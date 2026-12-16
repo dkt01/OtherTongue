@@ -41,6 +41,7 @@
     onback,
     onopen,
     onsettings,
+    onsearch,
     onemail,
     focusOnShow = false,
   }: {
@@ -50,6 +51,8 @@
     onback: () => void;
     onopen: (lessonId: string) => void;
     onsettings: () => void;
+    /** To the dictionary search field. */
+    onsearch: () => void;
     /** To the page that adds an email address. */
     onemail: () => void;
     /** True when the learner comes back from a lesson. The first load moves no focus. */
@@ -364,7 +367,7 @@
   >
     Skip to content
   </a>
-  <Masthead {onsettings} />
+  <Masthead {onsettings} {onsearch} />
   {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />

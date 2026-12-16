@@ -1,4 +1,5 @@
-// Fail if the PWA's initial load or the chunk of /review exceeds its budget (gzip, KiB).
+// Fail if the PWA's initial load, the chunk of /review or a dictionary chunk exceeds its budget
+// (gzip, KiB).
 // "Initial" = the entry chunk and its static imports, from Vite's manifest.
 // Lazy chunks (dynamic imports) are not counted, so code-splitting is never punished.
 // Budgets guard low-end phones; architect-frontend owns the numbers.
@@ -6,6 +7,8 @@
 // file of each type must have that name. They share one budget, and the service worker must not
 // precache them.
 // It also fails if the keyboard panel is not a lazy chunk (keyboard spec section 9, rule 1).
+// The dictionary has two lazy chunks (dictionary spec section 9). Each one counts with its static
+// imports that the initial load does not have. The initial load must not hold the module.
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -13,7 +16,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET = { js: 60, css: 20, review: 25 }; // KiB, gzip
+// Budgets in KiB, gzip. `dictionary` is the dictionary module (index, search and the Telugu
+// rules). `dictionaryScreen` is the dictionary screens.
+const BUDGET = { js: 60, css: 20, review: 25, dictionary: 7, dictionaryScreen: 8 };
 const dist = join('apps', 'web', 'dist');
 
 let manifest;
@@ -76,6 +81,38 @@ if (!manifest[PANEL]?.isDynamicEntry || seen.has(PANEL)) {
   process.exit(1);
 }
 console.log('OK   the keyboard panel is not in the initial chunk');
+
+// The dictionary chunks load on demand.
+for (const [key, budget, name] of [
+  ['src/lib/dictionary/engine.ts', BUDGET.dictionary, 'dictionary module'],
+  ['src/lib/dictionary/screen.ts', BUDGET.dictionaryScreen, 'dictionary screens'],
+]) {
+  if (!manifest[key]?.isDynamicEntry || seen.has(key)) {
+    console.error(`FAIL ${key} is not a lazy chunk of its own in the Vite manifest.`);
+    process.exit(1);
+  }
+  const own = new Set();
+  const visit = (at, visited = new Set()) => {
+    if (seen.has(at) || visited.has(at) || !manifest[at]) return;
+    visited.add(at);
+    own.add(manifest[at].file);
+    for (const imp of manifest[at].imports ?? []) visit(imp, visited);
+  };
+  visit(key);
+  const size = gzKiB(own);
+  const over = size > budget;
+  failed ||= over;
+  console.log(
+    `${over ? 'FAIL' : 'OK  '} ${name}, lazy JS (gzip): ${size.toFixed(1)} KiB of ${budget} KiB`,
+  );
+}
+// The manifest does not list the modules of a chunk. This outcome name of search.ts stays in the
+// minified code, so an initial chunk with it holds the module.
+if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('other-script'))) {
+  console.error('FAIL the initial load holds the dictionary module. Load it with import() only.');
+  process.exit(1);
+}
+console.log('OK   the dictionary module is not in the initial chunks');
 
 // The Telugu font and its licence files must work offline, so they must be in the precache.
 const fontRecord = JSON.parse(

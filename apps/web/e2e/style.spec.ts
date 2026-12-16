@@ -19,11 +19,16 @@ for (const [name, viewport] of [
     const masthead = page.getByRole('banner');
     // The Settings link also says the sync state.
     await expect(masthead).toHaveText(
-      /^\s*Other Tongue\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
+      name === 'phone'
+        ? /^\s*Other Tongue\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*Search the dictionary\s*$/
+        : /^\s*Other Tongue\s*Search the dictionary\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
     );
-    // Dictionary search and "Progress" come with their pages.
-    await expect(masthead.getByRole('link')).toHaveCount(1);
-    await expect(masthead.getByRole('link')).toHaveAccessibleName(/^Settings/);
+    // "Progress" comes with its page. The links are in the order on the screen.
+    await expect(masthead.getByRole('link')).toHaveText(
+      name === 'phone'
+        ? [/Settings/, /Search the dictionary/]
+        : [/Search the dictionary/, /Settings/],
+    );
     await expect(masthead.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([

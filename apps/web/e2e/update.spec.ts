@@ -146,7 +146,8 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   await expect(notice(page)).toBeVisible();
   await markDocument(page);
 
-  // The order on a phone: "Skip to content", "Settings", then the notice.
+  // The order on a phone: "Skip to content", "Settings", the dictionary link, then the notice.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -171,6 +172,7 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   expect(await isNewVersion(page)).toBe(false);
   await settle(page);
 
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');

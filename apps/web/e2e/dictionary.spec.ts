@@ -1,0 +1,402 @@
+// Dictionary search (docs/specs/dictionary.md, design/OtherTongue-6l7.34 option A).
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
+import { waitForServiceWorker } from './lib/service-worker';
+
+const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
+  id,
+  type: 'lexeme',
+  script,
+  romanization_iso15919: roman,
+  romanization_casual: [roman],
+  gloss_en: gloss,
+  part_of_speech: 'noun',
+  verification: 'native-verified',
+  ...extra,
+});
+
+/** The test course, with words for the match rules. */
+const words = () => [
+  ...rows(),
+  word('te-tammudu', 'తమ్ముడు', 'tammudu', ['younger brother', 'son']),
+  word('te-koduku', 'కొడుకు', 'koduku', ['son']),
+  word('te-muppai', 'ముప్పై', 'muppai', ['thirty'], { search_spellings: ['mupai'] }),
+  word('te-kannu', 'కన్ను', 'kannu', ['eye'], {
+    forms: [
+      {
+        id: 'te-kallu-plural',
+        kind: 'plural',
+        script: 'కళ్ళు',
+        romanization_casual: ['kallu'],
+        romanization_iso15919: 'kaḷḷu',
+      },
+    ],
+  }),
+];
+/** More words than one step of the list. */
+const many = () => [
+  ...words(),
+  ...Array.from({ length: 60 }, (_, i) =>
+    word(`te-many-${i}`, 'పదం', 'padam', [`sample number ${'x'.repeat(i + 1)}`]),
+  ),
+];
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const field = (page: Page) => page.getByRole('searchbox', { name: 'Search words' });
+const status = (page: Page) => page.locator('main [role="status"]');
+const searchLink = (page: Page) => page.getByRole('link', { name: 'Search the dictionary' });
+const results = (page: Page) => page.locator('.results a');
+const result = (page: Page, script: string) => results(page).filter({ hasText: script });
+
+/** Waits until the screens can render in the tap of the search link. */
+async function openCourse(page: Page, items = words(), path = '/') {
+  await openHome(page, path, items);
+  await page.waitForLoadState('networkidle');
+}
+
+async function axe(page: Page) {
+  const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
+}
+
+test('with no network, each kind of query finds the word, and "Back" returns to it', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openCourse(page);
+  await waitForServiceWorker(page);
+  await page.unroute('**/packs/te-core/**');
+  await context.setOffline(true);
+  await page.reload();
+
+  await searchLink(page).click();
+  await expect(page).toHaveURL('/dictionary');
+  await expect(page).toHaveTitle('Dictionary - Other Tongue');
+  await expect(field(page)).toBeFocused();
+  // A page with the field has no second search control.
+  await expect(searchLink(page)).toHaveCount(0);
+
+  for (const query of ['mother', 'amma', 'అమ్మ']) {
+    await field(page).fill(query);
+    await expect(result(page, 'అమ్మ')).toHaveCount(1);
+    await expect(status(page)).toHaveText('1 word.');
+  }
+  await expect(field(page)).toHaveAttribute('lang', 'te');
+  await expect(result(page, 'అమ్మ').locator('[lang="te"]')).not.toHaveCount(0);
+  await expect(result(page, 'అమ్మ')).toContainText('Unverified');
+  // The query is not in the address.
+  await expect(page).toHaveURL('/dictionary');
+
+  await result(page, 'అమ్మ').click();
+  await expect(page).toHaveURL('/dictionary/te-amma');
+  await expect(page).toHaveTitle('amma - Other Tongue');
+  await expect(h1(page)).toHaveText('అమ్మ');
+  await expect(h1(page)).toHaveAttribute('lang', 'te');
+  await expect(h1(page)).toBeFocused();
+  await expect(page.getByRole('listitem').filter({ hasText: 'mother' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back to results' }).click();
+  await expect(field(page)).toHaveValue('అమ్మ');
+  await expect(result(page, 'అమ్మ')).toBeFocused();
+
+  // A reload keeps the query of the history entry.
+  await page.reload();
+  await expect(field(page)).toHaveValue('అమ్మ');
+  await expect(result(page, 'అమ్మ')).toHaveCount(1);
+});
+
+test('the field has the focus when the tap handler of the search link returns', async ({
+  page,
+}) => {
+  await openCourse(page);
+  const focused = await page.evaluate(() => {
+    document.querySelector<HTMLElement>('[data-focus="search-link"]')!.click();
+    return document.activeElement?.id;
+  });
+  expect(focused).toBe('dictionary-search');
+});
+
+test('a vowel letter shows no akshara, and a match marks whole aksharas', async ({ page }) => {
+  await openCourse(page);
+  await searchLink(page).click();
+
+  await field(page).fill('అ');
+  await expect(status(page)).toHaveText('2 words.');
+  await expect(results(page)).toHaveCount(2);
+  await expect(results(page).filter({ hasText: 'short a' })).toHaveCount(0);
+
+  await field(page).fill('తమ్');
+  await expect(results(page).locator('mark')).toHaveText('తమ్ము');
+  await expect(results(page)).toHaveAccessibleName(/^తమ్ముడు tammudu younger brother/);
+  const size = (selector: string) =>
+    results(page)
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).fontSize);
+  expect(await size('.mid')).toBe('30px');
+  expect(await size('mark')).toBe('30px');
+  expect(await size('.mid [aria-hidden]')).toBe('30px');
+
+  // A matched form is at the size of running Telugu text.
+  await field(page).fill('కళ్ళు');
+  await expect(results(page)).toHaveCount(1);
+  expect(await size('.small')).toBe('22px');
+  expect(await size('.small mark')).toBe('22px');
+});
+
+test('the status region says why there is no result', async ({ page }) => {
+  await openCourse(page);
+  await searchLink(page).click();
+  for (const [query, message] of [
+    ['30', 'Type the number as a word, for example "thirty".'],
+    ['k', 'Type 2 or more letters.'],
+    ['qqqq', 'No words found. Check the spelling, or try the English word.'],
+  ] as const) {
+    await field(page).fill(query);
+    await expect(status(page)).toHaveText(message);
+    await expect(field(page)).toBeFocused();
+    await expect(results(page)).toHaveCount(0);
+  }
+});
+
+test('a row adds "Matched:" for another meaning, and no search spelling', async ({ page }) => {
+  await openCourse(page);
+  await searchLink(page).click();
+  await field(page).fill('son');
+  await expect(result(page, 'తమ్ముడు')).toContainText('Matched: son');
+  await expect(result(page, 'తమ్ముడు')).toHaveAccessibleName(/Matched: son/);
+  await expect(result(page, 'కొడుకు')).not.toContainText('Matched');
+
+  await field(page).fill('mupai');
+  await expect(result(page, 'ముప్పై')).toHaveCount(1);
+  await expect(result(page, 'ముప్పై')).not.toContainText('mupai');
+});
+
+for (const [layout, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`on a ${layout}, the keyboard shows more, opens a word and goes back`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openCourse(page, many());
+    await searchLink(page).press('Enter');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type('padam');
+    await expect(status(page)).toHaveText('60 words. 50 shown.');
+    await expect(results(page)).toHaveCount(50);
+
+    await page.getByRole('button', { name: 'Show 50 more' }).press('Enter');
+    await expect(results(page)).toHaveCount(60);
+    await expect(results(page).nth(50)).toBeFocused();
+    await expect(status(page)).toHaveText('60 words. 60 shown.');
+
+    const opened = results(page).nth(55);
+    const href = await opened.getAttribute('href');
+    await opened.press('Enter');
+    await expect(page).toHaveURL(href!);
+    await expect(h1(page)).toBeFocused();
+    await expect(h1(page)).toHaveCount(1);
+    // On a wide screen, the list is beside the word.
+    if (viewport === DESKTOP) await expect(opened).toHaveAttribute('aria-current', 'true');
+    else await expect(field(page)).toBeHidden();
+
+    await page.goBack();
+    await expect(field(page)).toHaveValue('padam');
+    await expect(results(page)).toHaveCount(60);
+    await expect(results(page).nth(55)).toBeFocused();
+  });
+}
+
+test('on an entry page of a phone, the search link gives the field', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openCourse(page);
+  await page.goto('/dictionary/te-akka');
+  await expect(h1(page)).toHaveText('అక్క');
+
+  // By the keyboard only.
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    if (await searchLink(page).evaluate((link) => link === document.activeElement)) break;
+  }
+  await expect(searchLink(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('amma');
+  await expect(result(page, 'అమ్మ')).toHaveCount(1);
+});
+
+for (const [layout, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`with no pack, "Try again" on an entry page of a ${layout} downloads the words`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.route('**/packs/te-core/**', (route) => route.abort());
+    await page.goto('/dictionary/te-amma');
+    const again = page.getByRole('main').getByRole('button', { name: 'Try again' });
+    // On a wide screen, the list beside the entry has its own button.
+    await expect(again).toHaveCount(viewport === DESKTOP ? 2 : 1);
+
+    await page.unroute('**/packs/te-core/**');
+    await serveCourse(page);
+    await again.last().press('Enter');
+    await expect(h1(page)).toHaveText('అమ్మ');
+    await expect(h1(page)).toBeFocused();
+    await expect(again).toHaveCount(0);
+    if (viewport === DESKTOP) await expect(field(page)).toBeVisible();
+  });
+}
+
+test('when the device storage fails, "Try again" reads the words again', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openCourse(page);
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (query) {
+      if (this.name === 'activePacks' && !sessionStorage.getItem('works')) {
+        throw new DOMException('test', 'UnknownError');
+      }
+      return get.call(this, query);
+    };
+  });
+  await page.goto('/dictionary/te-amma');
+  const main = page.getByRole('main');
+  await expect(main.getByText('Search did not start.')).toBeVisible();
+  await expect(main.getByText('The word did not load. Try again.')).toBeVisible();
+
+  await page.evaluate(() => sessionStorage.setItem('works', 'yes'));
+  await main.getByRole('button', { name: 'Try again' }).first().click();
+  await expect(h1(page)).toHaveText('అమ్మ');
+  await expect(h1(page)).toBeFocused();
+  await expect(field(page)).toBeVisible();
+});
+
+test('the status region keeps its text while the learner types, and empties before the next', async ({
+  page,
+}) => {
+  await openCourse(page);
+  await searchLink(page).click();
+  await field(page).fill('amma');
+  await expect(status(page)).toHaveText('1 word.');
+  await status(page).evaluate((region) => {
+    const texts: string[] = [];
+    new MutationObserver(() => texts.push(region.textContent ?? '')).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    Object.assign(window, { texts });
+  });
+  await field(page).fill('akka');
+  await expect(status(page)).toHaveText('1 word.');
+  // The same message again: the region was empty between the two.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { texts: string[] }).texts))
+    .toEqual(['', '1 word.']);
+});
+
+test('a change to the wide layout keeps the focus of the search link', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openCourse(page);
+  await searchLink(page).focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(searchLink(page)).toBeFocused();
+
+  // A wide entry page has no search link: the heading takes the focus.
+  await page.setViewportSize(PHONE);
+  await page.goto('/dictionary/te-akka');
+  await expect(h1(page)).toHaveText('అక్క');
+  await searchLink(page).focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(h1(page)).toBeFocused();
+});
+
+test('on a wide screen, "Back to search" of an unknown word stays in the app', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openCourse(page);
+  await page.goto('/dictionary/te-nothing');
+  await expect(h1(page)).toHaveText('Word not found');
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await page.getByRole('link', { name: 'Back to search' }).click();
+  await expect(page).toHaveURL('/dictionary');
+  await expect(h1(page)).toHaveText('Dictionary');
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
+});
+
+for (const [name, file, path, heading, title] of [
+  [
+    'the dictionary screens',
+    '**/assets/screen-*.js',
+    '/dictionary',
+    'Dictionary',
+    'Dictionary - Other Tongue',
+  ],
+  [
+    'an account page',
+    '**/assets/EmailScreen-*.js',
+    '/email',
+    'We could not load this page.',
+    'We could not load this page - Other Tongue',
+  ],
+] as const) {
+  test.describe(`when the file of ${name} does not load`, () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('the page says so', async ({ page }) => {
+      await openCourse(page);
+      await page.route(file, (route) => route.abort());
+      await page.goto(path);
+      await expect(page.getByRole('alert')).toContainText('Connect to the internet');
+      await expect(h1(page)).toHaveText(heading);
+      await expect(page).toHaveTitle(title);
+    });
+  });
+}
+
+test('an akshara and an unknown word are "not found"', async ({ page }) => {
+  await openCourse(page);
+  for (const id of ['te-a', 'te-nothing']) {
+    await page.goto(`/dictionary/${id}`);
+    await expect(h1(page)).toHaveText('Word not found');
+  }
+});
+
+test('with no pack, the dictionary asks for a first download', async ({ page }) => {
+  await page.route('**/packs/te-core/**', (route) => route.abort());
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+  await searchLink(page).click();
+
+  await expect(status(page)).toHaveText('The dictionary needs a first download.');
+  await expect(field(page)).toHaveCount(0);
+  await expect(h1(page)).toBeFocused();
+  await expect(searchLink(page)).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+
+  await page.unroute('**/packs/te-core/**');
+  await serveCourse(page);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(field(page)).toBeVisible();
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the dictionary has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const viewport of [PHONE, DESKTOP]) {
+      await page.setViewportSize(viewport);
+      await openCourse(page);
+      await searchLink(page).click();
+      expect(await axe(page)).toEqual([]);
+      await field(page).fill('తమ్');
+      await expect(results(page)).toHaveCount(1);
+      expect(await axe(page)).toEqual([]);
+      await results(page).click();
+      await expect(h1(page)).toHaveText('తమ్ముడు');
+      expect(await axe(page)).toEqual([]);
+    }
+  });
+}

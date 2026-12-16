@@ -3,6 +3,7 @@
   /** An arrow down to a line. */
   const TO_LINE = 'M12 3v12M7 10l5 5 5-5M5 21h14';
   const PATHS = {
+    search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4',
     check: 'M4 12.5 9.5 18 20 6.5',
     cross: 'M6 6l12 12M18 6 6 18',
     info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.6v.1',

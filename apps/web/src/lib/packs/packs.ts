@@ -404,6 +404,16 @@ export async function initializePacks(): Promise<void> {
   await cleanupPacks();
 }
 
+/** The version of the installed pack, or undefined if none is installed. */
+export async function readActiveVersion(packId: string): Promise<number | undefined> {
+  const db = await openContentDb();
+  try {
+    return (await db.activePacks.get(packId))?.version;
+  } finally {
+    db.close();
+  }
+}
+
 /** A single transaction pins the pointer and all items to one snapshot. */
 export async function readActivePack(
   packId: string,
