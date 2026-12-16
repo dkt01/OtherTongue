@@ -72,7 +72,7 @@ Dependabot alerts are a repository setting. A maintainer turns them on in **Sett
 
 ## Allowed licences
 
-`deny.toml` lists the licences that a Rust crate can have. CI fails on any other licence. Change the list only after a human review.
+`deny.toml` holds the full list of licences that a Rust crate can have. CI fails on any other licence. This table records why a licence was added, for each addition from 2026-12-14 on.
 
 | Licence | Why it was added |
 |---|---|
