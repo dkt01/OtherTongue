@@ -86,6 +86,7 @@
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
+  "examples": ["te-ex-house-grandpa-bed"],
   "sources": [
     {
       "source": "te-src-seed-relationships",
@@ -127,7 +128,7 @@
       }
     ]
   },
-  "revision": 4,
+  "revision": 5,
   "synonyms": ["te-tata"],
   "questions": ["B2-09"]
 }

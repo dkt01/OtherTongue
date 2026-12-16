@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-house-guests",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The ending -ndi on a verb makes a request polite: randi (come), kurchondi (sit). Say these two to guests and elders. They need no other word for please. In the door line, konchem (a little) makes the request softer.",
+  "items": ["te-ex-house-come-in", "te-ex-house-sit-on-cot", "te-ex-house-open-door"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Politeness and commands",
+      "supports": ["existence", "form"],
+      "note": "For the polite verb ending, both words and the softening word."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

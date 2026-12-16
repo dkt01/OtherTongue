@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-sit-on-cot",
+  "language": "te",
+  "script": "మంచం మీద కూర్చోండి.",
+  "romanization_iso15919": "maṁcaṁ mīda kūrcōṁḍi.",
+  "romanization_casual": [
+    "mancham meeda kurchondi",
+    "mancham meedha koorchondi",
+    "mancham mida kurchondi"
+  ],
+  "translation_en": "Please sit on the bed.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Postpositions, and Politeness and commands",
+      "supports": ["existence", "form"],
+      "note": "For the word for on and the polite word for sit. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-les-house-cot-seat"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
