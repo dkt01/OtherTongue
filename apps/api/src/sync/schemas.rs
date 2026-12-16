@@ -384,8 +384,8 @@ mod tests {
             let payload = non_visual(payload);
             assert!(!srs_v2_passes(&payload), "{payload}");
         }
-        // No `variant`, `variant` under another name, or a value other than
-        // the one constant.
+        // No `variant`, `Variant` in its place, or a value other than the one
+        // constant.
         assert!(!srs_v2_passes(&review()));
         let renamed = review_with("Variant", json!("non-visual"));
         assert!(!srs_v2_passes(&renamed), "{renamed}");

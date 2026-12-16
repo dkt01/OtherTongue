@@ -145,6 +145,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Account fields | `apps/api/migrations/20261211134103_users_and_invites.up.sql`, `..._recovery_codes.up.sql`; [auth spec](../specs/auth.md) sections 4.1, 4.3 | Yes |
 | Invite use | `invites.used_at`, `invites.used_by` (same migration) | Yes |
 | Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: yes, checked 2026-12-16 with bead OtherTongue-m2z (see "Not built yet", items 1 and 2) |
+| Progress: an answer with letter names | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2, `srs.reviewed` v2 | No. The server accepts the event (checked 2026-12-16 with bead OtherTongue-hg3b). The app does not write it. See "Not built yet", item 9 |
 | Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
 | Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
 | Email links, 30 minutes, address kept; a used link deleted at once, an unused one by the hourly cleanup | `..._email_tokens.up.sql`; `apps/api/src/auth/email_token.rs` (`take`); `apps/api/src/auth/session.rs` (`cleanup`, `CLEANUP_EVERY`); [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
@@ -176,6 +177,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
+9. **Answers with letter names.** The server accepts `srs.reviewed` version 2, but the app does not write it yet. Bead OtherTongue-6rtk adds the writer. The text says "It can say", so it is not false before then.
 
 ## Open points for the human
 
@@ -196,8 +198,9 @@ The legal-privacy agent is not a lawyer. These points are open. The reviewer not
 | A2 | Is "needed to give the service you asked for" a valid basis under the DPDP Act section 7 ("certain legitimate uses"), or is consent with a notice needed? | The DPDP Act has fewer bases than GDPR. Under the DPDP Rules 2025, Rule 3 (notice) applies from 13 May 2027. |
 | A3 | Problem reports go to GitHub (US) and are public. Is a notice enough for the transfer and for publication? | Free text can hold personal data even with the warning. Other people can keep copies. |
 | A4 | Is "no fixed time" for the program log and the database log acceptable? | GDPR Article 13(2)(a) asks for the period, or the criteria for it. |
-| A5 | Does the progress log (study history) count as profiling? | We use it only to schedule reviews on the device. No automated decision affects the user. |
+| A5 | Does the progress log (study history) count as profiling? | We use it only to schedule reviews and show progress on the device. No automated decision affects the user. |
 | A6 | Is a new text on the page enough notice of a change? | The app has no way to tell every user. An email address is optional. A change of purpose can need new notice or consent. |
+| A7 | Is a review event that shows a non-visual answer health data under GDPR and UK GDPR Article 9? If so, which Article 9(2) condition applies? | The event can suggest that the person uses a screen reader. One possible condition is explicit consent when the user turns the setting on. |
 
 ## Gate G6
 
