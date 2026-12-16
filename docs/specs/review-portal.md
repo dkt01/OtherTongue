@@ -457,7 +457,7 @@ The context of a row comes from each `lexeme` and `example` record whose `questi
 The tool exits with code 2 and writes nothing in these cases:
 
 1. The batch file has uncommitted changes, or it is not in `HEAD`.
-2. It is an audio batch (`**Batch:** A<n>`) and one of the audio refusals A1 to A6 below applies. An audio batch makes an audio set (section 13.4), not a text set.
+2. It is an audio batch (`**Batch:** A<n>`) and one of the audio refusals A1 to A7 below applies. An audio batch makes an audio set (section 13.4), not a text set.
 3. A row has the category `audio` or `vulgar`.
 4. A table has two or more answer columns (ADR-0016 section 11).
 5. The batch file has no open row.
@@ -472,8 +472,9 @@ For an audio batch, rules 1, 5, 6 and 9 apply. Rules 3, 4, 7 and 8 are for text 
 - **A2.** A row has a master with no audio entry, or with more than one.
 - **A3.** The audio entry of a row does not list the rendition of the row.
 - **A4.** The audio entries of the rows are of more than one language.
-- **A5.** A clip is vulgar (ADR-0019 section 1, rule 2). This is so when its text group is that of a vulgar holder of the same language. It is also so when a vulgar holder lists its audio key, also with other text. A retired holder counts too. A holder is a lexeme, an item of `forms` or an example. A form with no `register` of its own has the register of its lexeme.
+- **A5.** A clip is vulgar (ADR-0019 section 1, rule 2). This is so when its text group is that of a vulgar holder of the same language. It is also so when a vulgar holder lists the audio key of the clip, whatever other text the holder has. A retired holder counts too. A holder is a lexeme, an item of `forms` or an example. A form with no `register` of its own has the register of its lexeme.
 - **A6.** A `pick / reject` row is the only one of its text, or two rows that are not a repeat pair have one rendition. `review load` refuses such a set.
+- **A7.** The tool cannot read an audio entry file in `content/audio/<language>/entries`; it names the file.
 
 `review:set` warns, and still writes the set, when the current value of a record is not one of the choices of its row (rule P3). A row with no `Choices` column is an open question, not a refusal (ADR-0016 section 11).
 

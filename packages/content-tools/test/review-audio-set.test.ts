@@ -379,7 +379,9 @@ describe('review:set command for an audio batch', () => {
   );
   refusal(
     'an audio entry that is not JSON',
-    new RegExp(`cannot read the audio entry .*${basename(first.clip.path).replace('.', '\\.')}: `),
+    new RegExp(
+      `cannot read the audio entry .*${basename(first.clip.path).replaceAll('.', '\\.')}: `,
+    ),
     () => {
       const made = repo(rows);
       made.write(`content/${first.clip.path}`, '{');

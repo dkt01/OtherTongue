@@ -116,7 +116,8 @@ function loadRuleProblem(clips: Clip[]): string | undefined {
 
 /**
  * ADR-0019 section 1, rule 2: no vulgar audio. A clip is vulgar when its text group is the one of
- * a vulgar holder, or when a vulgar holder lists its key, also with other text.
+ * a vulgar holder. It is also so when a vulgar holder lists the audio key of the clip, whatever
+ * other text the holder has.
  */
 function vulgarProblem(input: AudioSetInput, clips: Clip[]): string | undefined {
   const loaded = <T extends Lexeme | Example>(records: T[]): Loaded<T>[] =>
@@ -136,6 +137,22 @@ function vulgarProblem(input: AudioSetInput, clips: Clip[]): string | undefined 
       return `row ${row.id}: its clip belongs to ${holder.id}, which has the register vulgar (ADR-0019 section 1, rule 2)`;
   }
   return undefined;
+}
+
+type Validators = WeakMap<object, ReturnType<typeof compileSchema>>;
+const validators = new WeakMap<object, Validators>();
+
+function compileSchema(setSchema: object, schema: object) {
+  return newAjv().addSchema(setSchema).compile(schema);
+}
+
+/** Compiles once for each pair of schema objects, because a compile is slow. */
+function validatorOf(setSchema: object, schema: object) {
+  const bySchema = validators.get(setSchema) ?? (new WeakMap() as Validators);
+  validators.set(setSchema, bySchema);
+  const validate = bySchema.get(schema) ?? compileSchema(setSchema, schema);
+  bySchema.set(schema, validate);
+  return validate;
 }
 
 /** The clips in a random listening order, with a number for each group of alternatives. */
@@ -206,7 +223,7 @@ export function buildAudioSet(input: AudioSetInput): AudioSetResult {
     bars: { correct_sounds: openBatch.bars.correct, natural: openBatch.bars.natural },
     clips: ordered(clips, input.random ?? ((n) => randomInt(n))),
   };
-  const validate = newAjv().addSchema(input.setSchema).compile(input.schema);
+  const validate = validatorOf(input.setSchema, input.schema);
   const invalid = schemaRefusal(validate, set, 'clips', set.clips);
   if (invalid !== undefined) return { refusal: invalid };
   return { set };
