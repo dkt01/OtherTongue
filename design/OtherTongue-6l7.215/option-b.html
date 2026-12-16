@@ -34,7 +34,7 @@ body.nohelp .help { display: none; }
 #kb { --h: 46px; background: var(--panel); padding: 6px; width: 100%; max-width: 720px; margin: 0 auto; position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--gap, 5px); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 #head { display: flex; gap: 6px; align-items: center; }
 #msg { flex: 1; font-size: .8rem; line-height: 1.3; min-height: 1.3em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#kb.tight { --gap: 3px; padding: 4px; } /* small screens: less space before the keys scroll */
+#kb.tight { --gap: 4px; padding: 4px; } /* small screens: less space before the keys scroll */
 #hidebtn { min-height: 44px; min-width: 64px; font-size: .9rem; }
 #keys { display: flex; flex-direction: column; gap: var(--gap, 5px); min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; } /* room for the focus ring */
 .grid { display: grid; gap: var(--gap, 5px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(var(--h), auto); }
@@ -51,13 +51,14 @@ body.nohelp .k small { display: none; }
 .k.sign { color: var(--sign); }
 .k:active, .k[aria-pressed='true'] { background: var(--accent); color: var(--onaccent); }
 .k:active small, .k[aria-pressed='true'] small { color: var(--onaccent); }
-.k[aria-pressed='true']::after { content: ''; position: absolute; left: 20%; right: 20%; top: 1px; height: 3px; background: currentColor; }
+.k[aria-pressed='true']::after { content: ''; position: absolute; left: 2px; top: 22%; bottom: 22%; width: 3px; background: currentColor; }
 .k[aria-pressed='true'] { font-weight: 700; }
 .k[aria-disabled='true'] { border-style: dashed; box-shadow: none; color: var(--off); background: var(--key); }
 .k.fn[aria-disabled='true'] { color: var(--offfn); background: var(--panel); }
 .k[aria-disabled='true'] small { color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .related { position: sticky; top: 0; z-index: 1; flex: none; background: var(--panel); box-shadow: 0 0 0 4px var(--panel); }
+.related.free { position: static; } /* low key area: the row scrolls with the keys */
 .bottom { grid-template-columns: minmax(0, 3fr) repeat(var(--n), minmax(0, 1fr)); }
 .k.text .g { font-size: min(.9rem, calc(var(--h) * .45), 30cqi); }
 .k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -88,7 +89,7 @@ body.nohelp .k small { display: none; }
       <button type="button" id="toggle" class="plain" aria-label="Telugu keys" aria-controls="kb" aria-expanded="true"></button>
     </div>
     <div id="result" role="status"></div>
-    <p class="help">Press the key for an English sound. The row above the keys offers longer and related letters. The row clears after any other edit or cursor move.</p>
+    <p class="help">Press the key for an English sound. For a longer or related letter, press it in the row above the keys. That row clears if you delete, type a space or move the cursor.</p>
     <p class="help" id="wordhelp">Pick a practice word. Type it. Press Enter on the keyboard.</p>
   </main>
   <section id="kb" aria-label="Telugu keyboard">
@@ -137,7 +138,12 @@ let open = true, target = null;
 const before = () => field.value.slice(0, field.selectionStart);
 const accepts = (ch) => field.selectionStart !== field.selectionEnd || press(before(), ch) !== before();
 const say = (t) => { msg.textContent = t; };
+// An edit makes an earlier check result old.
+function stale() {
+  if (target && $('result').textContent !== 'Type ' + target) $('result').textContent = 'Type ' + target;
+}
 function setText(head, tail) {
+  stale();
   field.value = head + tail;
   field.setSelectionRange(head.length, head.length);
 }
@@ -154,7 +160,7 @@ function del() {
   const { selectionStart: s, selectionEnd: e, value } = field;
   reset();
   if (s !== e) setText(value.slice(0, s), value.slice(e));
-  else if (!s) say('Nothing to delete');
+  else if (!s) say('nothing to delete');
   else { const cps = [...value.slice(0, s)]; cps.pop(); setText(cps.join(''), value.slice(e)); }
 }
 function check() {
@@ -183,7 +189,7 @@ function key(o) {
     if (o.sub) { const c = document.createElement('small'); c.textContent = o.sub; if (o.sub.length > 6) c.className = 'long'; c.setAttribute('aria-hidden', 'true'); b.append(c); }
   }
   if (o.off) b.setAttribute('aria-disabled', 'true');
-  b.act = o.off ? () => say('Not available here') : o.act;
+  b.act = o.off ? () => say('not available here') : o.act;
   return b;
 }
 function grid(cols, items) {
@@ -213,6 +219,7 @@ function render() {
   const scroll = keys.scrollTop;
   draw();
   $('bottom').replaceChildren(bottomRow());
+  stick();
   keys.scrollTop = scroll;
   if (focused) (kb.querySelector(`[data-id="${focused}"]`) || keys.querySelector('button')).focus();
 }
@@ -239,6 +246,7 @@ function fit() {
   while (px > 40 && kb.offsetHeight > cap) kb.style.setProperty('--h', --px + 'px');
   kb.style.maxHeight = cap + 'px';
   if (keys.scrollHeight > keys.clientHeight) kb.classList.add('tight');
+  stick();
 }
 
 kb.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -258,7 +266,7 @@ kb.addEventListener('click', (e) => {
   if (open) render();
 });
 kb.addEventListener('keydown', (e) => { if (e.key === 'Escape') field.focus(); });
-field.addEventListener('input', () => { reset(); render(); });
+field.addEventListener('input', () => { stale(); reset(); render(); });
 field.addEventListener('focus', () => { if (!open) setOpen(true); });
 field.addEventListener('click', () => { if (!open) setOpen(true); });
 document.addEventListener('selectionchange', () => { if (caretMoved()) render(); });
@@ -269,7 +277,7 @@ $('hidebtn').addEventListener('click', () => setOpen(false));
 $('theme').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.value; });
 $('width').addEventListener('change', fit);
 $('cap').addEventListener('change', fit);
-$('helpers').addEventListener('change', (e) => document.body.classList.toggle('nohelp', !e.target.checked));
+$('helpers').addEventListener('change', (e) => { document.body.classList.toggle('nohelp', !e.target.checked); fit(); });
 for (const b of document.querySelectorAll('.words button')) b.addEventListener('click', () => {
   target = b.dataset.word;
   for (const o of document.querySelectorAll('.words button')) o.setAttribute('aria-pressed', o === b);
@@ -283,6 +291,7 @@ new ResizeObserver(() => { if (device.clientWidth !== lastWidth) { lastWidth = d
 
 // Option B: sound keys. A key types the most usual letter for an English sound.
 // The row above then offers the related letters. A choice there replaces the last press.
+// ZWNJ and ZWJ do not replace the virama. They add to it.
 const ROWS = [
   [['అ', 'a'], ['ఇ', 'i'], ['ఉ', 'u'], ['ఎ', 'e'], ['ఒ', 'o'], ['ఋ', 'ru']],
   [['క', 'k'], ['గ', 'g'], ['చ', 'ch'], ['జ', 'j'], ['త', 't'], ['ద', 'd']],
@@ -298,6 +307,10 @@ const MORE = {
   'ర': [['ఱ', 'hard r']], 'ల': [['ళ', 'hard l']], 'స': [['శ', 'sh'], ['ష', 'hard sh']],
   'ం': [['ః', 'ah'], ['ఁ', 'half n']], [VIRAMA]: [[ZWNJ, 'split'], [ZWJ, 'half']],
 };
+const ADDS = [ZWNJ, ZWJ];
+// The text that a related letter c starts from.
+const start = (head, base, c) => ADDS.includes(c) ? press(head, base) : head;
+const changes = (head, c) => press(head, c) !== head;
 // The row clears after every edit or caret change that the row did not make, whatever has focus.
 // last = the latest sound key: text before it, text after the caret, and the choice now in the field.
 let last = null;
@@ -330,12 +343,14 @@ function hit(c) {
   last = { head, tail: value.slice(e), base: c, pick: c, now: before() };
   lastCaret = field.selectionStart + ':' + field.selectionEnd + ':' + field.value;
   if (c === 'అ' && isCons(head.slice(-1))) say('Short a is already in the letter.');
-  const related = (MORE[c] || []).filter(([v]) => press(head, v) !== head);
-  if (related.length) announce(['Related letters: ', ...related.flatMap(([v], i) => [i ? ', ' : '', ...spoken(head, v)])]);
+  const related = (MORE[c] || []).filter(([v]) => changes(start(head, c, v), v));
+  if (related.length) announce(['Related letters: ', ...related.flatMap(([v], i) => [i ? ', ' : '', ...spoken(start(head, c, v), v)])]);
 }
 function choose(c) {
-  if (c !== last.pick) announce([te(result(last.head, last.pick)), ' replaced with ', ...spoken(last.head, c)]);
-  setText(press(last.head, c), last.tail);
+  const { head, base, pick } = last;
+  const from = start(head, base, c);
+  if (c !== pick) announce(ADDS.includes(c) && !ADDS.includes(pick) ? [...spoken(from, c), ' added'] : [te(result(start(head, base, pick), pick)), ' replaced with ', ...spoken(from, c)]);
+  setText(press(from, c), last.tail);
   last.pick = c;
   last.now = before();
   lastCaret = field.selectionStart + ':' + field.selectionEnd + ':' + field.value;
@@ -345,8 +360,9 @@ function draw() {
   if (last && MORE[last.base]) {
     const list = [[last.base, ROWS.flat().find((k) => k[0] === last.base)[1]], ...MORE[last.base]];
     strip = grid(4, list.map(([c, latin]) => {
-      const usable = c === last.base || press(last.head, c) !== last.head;
-      const b = key({ glyph: result(last.head, c), say: sound(last.head, c), sub: latin, cls: 'sign', id: 'v' + c.codePointAt(0), off: !usable, act: () => choose(c) });
+      const from = start(last.head, last.base, c);
+      const usable = c === last.base || changes(from, c);
+      const b = key({ glyph: result(from, c), say: sound(from, c), sub: latin, cls: 'sign', id: 'v' + c.codePointAt(0), off: !usable, act: () => choose(c) });
       if (usable) b.setAttribute('aria-pressed', c === last.pick);
       return b;
     }));
@@ -367,7 +383,14 @@ function draw() {
     act: () => hit(c),
   }))));
   keys.replaceChildren(strip, ...rows);
-  keys.style.scrollPaddingTop = strip.offsetHeight + 8 + 'px'; // focus is not hidden under the sticky row
+}
+// The related row is sticky only if one full key row also fits below it.
+function stick() {
+  const strip = keys.querySelector('.related');
+  const row = strip.nextElementSibling;
+  const free = keys.clientHeight < strip.offsetHeight + row.offsetHeight + 12; // gap and focus ring
+  strip.classList.toggle('free', free);
+  keys.style.scrollPaddingTop = free ? '' : strip.offsetHeight + 8 + 'px'; // focus is not hidden under the sticky row
 }
 </script>
 </body>

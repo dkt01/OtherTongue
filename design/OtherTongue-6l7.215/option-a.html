@@ -34,7 +34,7 @@ body.nohelp .help { display: none; }
 #kb { --h: 46px; background: var(--panel); padding: 6px; width: 100%; max-width: 720px; margin: 0 auto; position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--gap, 5px); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 #head { display: flex; gap: 6px; align-items: center; }
 #msg { flex: 1; font-size: .8rem; line-height: 1.3; min-height: 1.3em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#kb.tight { --gap: 3px; padding: 4px; } /* small screens: less space before the keys scroll */
+#kb.tight { --gap: 4px; padding: 4px; } /* small screens: less space before the keys scroll */
 #hidebtn { min-height: 44px; min-width: 64px; font-size: .9rem; }
 #keys { display: flex; flex-direction: column; gap: var(--gap, 5px); min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; } /* room for the focus ring */
 .grid { display: grid; gap: var(--gap, 5px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(var(--h), auto); }
@@ -51,7 +51,7 @@ body.nohelp .k small { display: none; }
 .k.sign { color: var(--sign); }
 .k:active, .k[aria-pressed='true'] { background: var(--accent); color: var(--onaccent); }
 .k:active small, .k[aria-pressed='true'] small { color: var(--onaccent); }
-.k[aria-pressed='true']::after { content: ''; position: absolute; left: 20%; right: 20%; top: 1px; height: 3px; background: currentColor; }
+.k[aria-pressed='true']::after { content: ''; position: absolute; left: 2px; top: 22%; bottom: 22%; width: 3px; background: currentColor; }
 .k[aria-pressed='true'] { font-weight: 700; }
 .k[aria-disabled='true'] { border-style: dashed; box-shadow: none; color: var(--off); background: var(--key); }
 .k.fn[aria-disabled='true'] { color: var(--offfn); background: var(--panel); }
@@ -90,7 +90,7 @@ body.nohelp .k small { display: none; }
       <button type="button" id="toggle" class="plain" aria-label="Telugu keys" aria-controls="kb" aria-expanded="true"></button>
     </div>
     <div id="result" role="status"></div>
-    <p class="help">Pick a group under the letters (the alphabet order: క చ ట త ప), then a letter. Vowel signs show above the letters.</p>
+    <p class="help">Pick a group with the buttons below the letters. The groups follow the alphabet order (క చ ట త ప). Then press a letter. Its vowel signs show above the letters.</p>
     <p class="help" id="wordhelp">Pick a practice word. Type it. Press Enter on the keyboard.</p>
   </main>
   <section id="kb" aria-label="Telugu keyboard">
@@ -138,7 +138,12 @@ let open = true, target = null;
 const before = () => field.value.slice(0, field.selectionStart);
 const accepts = (ch) => field.selectionStart !== field.selectionEnd || press(before(), ch) !== before();
 const say = (t) => { msg.textContent = t; };
+// An edit makes an earlier check result old.
+function stale() {
+  if (target && $('result').textContent !== 'Type ' + target) $('result').textContent = 'Type ' + target;
+}
 function setText(head, tail) {
+  stale();
   field.value = head + tail;
   field.setSelectionRange(head.length, head.length);
 }
@@ -153,7 +158,7 @@ function type(ch) {
 function del() {
   const { selectionStart: s, selectionEnd: e, value } = field;
   if (s !== e) setText(value.slice(0, s), value.slice(e));
-  else if (!s) say('Nothing to delete');
+  else if (!s) say('nothing to delete');
   else { const cps = [...value.slice(0, s)]; cps.pop(); setText(cps.join(''), value.slice(e)); }
 }
 function check() {
@@ -182,7 +187,7 @@ function key(o) {
     if (o.sub) { const c = document.createElement('small'); c.textContent = o.sub; if (o.sub.length > 6) c.className = 'long'; c.setAttribute('aria-hidden', 'true'); b.append(c); }
   }
   if (o.off) b.setAttribute('aria-disabled', 'true');
-  b.act = o.off ? () => say('Not available here') : o.act;
+  b.act = o.off ? () => say('not available here') : o.act;
   return b;
 }
 function grid(cols, items) {
@@ -259,30 +264,30 @@ kb.addEventListener('click', (e) => {
   if (open) render();
 });
 kb.addEventListener('keydown', (e) => { if (e.key === 'Escape') field.focus(); });
-field.addEventListener('input', () => { reset(); render(); });
+field.addEventListener('input', () => { stale(); render(); });
 field.addEventListener('focus', () => { if (!open) setOpen(true); });
 field.addEventListener('click', () => { if (!open) setOpen(true); });
 document.addEventListener('selectionchange', () => { if (document.activeElement === field && caretMoved()) render(); });
 let lastCaret = '';
-function caretMoved() { const c = field.selectionStart + ':' + field.selectionEnd + ':' + field.value; const moved = c !== lastCaret; lastCaret = c; if (moved) onCaret(); return moved; }
+function caretMoved() { const c = field.selectionStart + ':' + field.selectionEnd + ':' + field.value; const moved = c !== lastCaret; lastCaret = c; return moved; }
 toggle.addEventListener('click', () => { setOpen(true); keys.querySelector('button').focus(); });
 $('hidebtn').addEventListener('click', () => setOpen(false));
 $('theme').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.value; });
 $('width').addEventListener('change', fit);
 $('cap').addEventListener('change', fit);
-$('helpers').addEventListener('change', (e) => document.body.classList.toggle('nohelp', !e.target.checked));
+$('helpers').addEventListener('change', (e) => { document.body.classList.toggle('nohelp', !e.target.checked); fit(); });
 for (const b of document.querySelectorAll('.words button')) b.addEventListener('click', () => {
   target = b.dataset.word;
   for (const o of document.querySelectorAll('.words button')) o.setAttribute('aria-pressed', o === b);
   $('wordhelp').textContent = `${b.dataset.roman}: ${b.dataset.en}`;
   $('result').textContent = 'Type ' + target;
-  field.value = ''; reset(); field.focus(); render();
+  field.value = ''; field.focus(); render();
   device.scrollIntoView();
 });
 let lastWidth = 0;
 new ResizeObserver(() => { if (device.clientWidth !== lastWidth) { lastWidth = device.clientWidth; fit(); } }).observe(device);
 
-// Option A: sound groups. Nine groups follow the alphabet order.
+// Option A: sound groups. Eight groups follow the alphabet order.
 const GROUPS = [
   { id: 'vow', tab: 'అ', name: 'Vowels', keys: ['అ', 'ఆ', 'ఇ', 'ఈ', 'ఉ', 'ః', 'ఊ', 'ఋ', 'ౠ', 'ఎ', 'ఏ', 'ఁ', 'ఐ', 'ఒ', 'ఓ', 'ఔ', ZWNJ, ZWJ] },
   { id: 'ka', tab: 'క', name: 'Group ka', keys: ['క', 'ఖ', 'గ', 'ఘ', 'ఙ'] },
@@ -296,8 +301,6 @@ const GROUPS = [
 const SIGNS = ['ఆ', 'ఇ', 'ఈ', 'ఉ', 'ఊ', 'ఎ', 'ఏ', 'ఐ', 'ఒ', 'ఓ', 'ఔ'];
 let group = 'ka';
 const char = (c, cls) => key({ glyph: glyphOf(c), say: nameOf(c), cls, id: 'c' + c.codePointAt(0), sub: LATIN[c], off: !accepts(c), act: () => { if (type(c) && isCons(c)) toTop = true; say(''); } });
-function reset() {}
-function onCaret() {}
 function draw() {
   const g = GROUPS.find((x) => x.id === group);
   const tabs = GROUPS.map((x) => {
