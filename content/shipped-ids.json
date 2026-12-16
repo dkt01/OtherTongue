@@ -343,6 +343,62 @@
     }
   },
   {
+    "id": "te-ex-house-amma-room",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-come-in",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-grandpa-bed",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-my-room",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-open-door",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-our-house",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-sit-on-cot",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-ex-house-very-nice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
     "id": "te-ex-leaving-polite",
     "first_pack": {
       "packId": "te-core",
@@ -588,6 +644,20 @@
     }
   },
   {
+    "id": "te-lesson-house-door-bed",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-lesson-house-room",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
     "id": "te-lesson-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -795,6 +865,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 9
+    }
+  },
+  {
+    "id": "te-note-house-endings",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
+    }
+  },
+  {
+    "id": "te-note-house-guests",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
     }
   },
   {
@@ -1054,6 +1138,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-vowel-signs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 18
     }
   },
   {

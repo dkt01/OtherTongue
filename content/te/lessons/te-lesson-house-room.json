@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-house-room",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Our house and a room",
+  "new_items": ["te-illu", "te-gadi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-illu", "te-gadi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-illu",
+        "answer": "gloss",
+        "choices": ["te-gadi", "te-sare"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-gadi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-illu", "te-untanu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-house-come-in",
+        "te-ex-house-our-house",
+        "te-ex-house-amma-room",
+        "te-ex-house-very-nice"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-house-endings"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-house-our-house",
+        "answer": "gloss",
+        "choices": ["te-ex-house-amma-room", "te-ex-house-very-nice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-house-very-nice",
+        "answer": "gloss",
+        "choices": ["te-ex-house-come-in", "te-ex-house-our-house"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-illu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-gadi", "te-sare"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-illu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-gadi",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

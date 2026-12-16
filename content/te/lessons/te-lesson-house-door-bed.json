@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-house-door-bed",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "The door and the bed",
+  "new_items": ["te-talupu", "te-mancham"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-talupu", "te-mancham"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-talupu",
+        "answer": "gloss",
+        "choices": ["te-mancham", "te-gadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mancham",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-talupu", "te-illu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-house-my-room",
+        "te-ex-house-sit-on-cot",
+        "te-ex-house-grandpa-bed",
+        "te-ex-house-open-door"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-house-guests"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-house-sit-on-cot",
+        "answer": "gloss",
+        "choices": ["te-ex-house-open-door", "te-ex-house-my-room"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-house-open-door",
+        "answer": "gloss",
+        "choices": ["te-ex-house-grandpa-bed", "te-ex-house-sit-on-cot"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-talupu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-mancham", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-talupu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-mancham",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

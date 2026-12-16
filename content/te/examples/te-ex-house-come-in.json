@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-come-in",
+  "language": "te",
+  "script": "రండి, రండి.",
+  "romanization_iso15919": "raṁḍi, raṁḍi.",
+  "romanization_casual": ["randi randi"],
+  "translation_en": "Please come in, come in.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Everyday commands",
+      "supports": ["existence"],
+      "note": "For the word, also used at a door. The repeat is agent knowledge."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
