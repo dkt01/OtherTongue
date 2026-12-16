@@ -59,6 +59,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
 - **Progress:** the app records your study as small events.
   - An event can say that you started, finished or reset a lesson.
   - It can say how you answered a quiz question: right, with a hint, or wrong.
+  - It can say that you answered a question with letter names instead of Telugu letters, which can suggest that you use a screen reader.
   - It can say that you are done with the first tour, or that a new feature opened for you.
   - An event can name the lesson or the word, and the type of question.
   - Each event holds the time on your device, a random code for your device and the time our server got it.

@@ -602,8 +602,10 @@ async fn a_bad_srs_v2_payload_is_invalid_and_not_stored(pool: PgPool) {
         .zip(&payloads)
         .map(|(n, payload)| typed_v2(&ravi, n, payload.clone()))
         .collect();
-    events.push(typed(&ravi, 7, "srs.reviewed", review_v2()));
-    let rejected: Vec<(u32, &str)> = (1..=7).map(|n| (n, "invalid_payload")).collect();
+    // A v2 payload sent as v1: v1 takes no `variant`.
+    let last = u32::try_from(events.len()).unwrap() + 1;
+    events.push(typed(&ravi, last, "srs.reviewed", review_v2()));
+    let rejected: Vec<(u32, &str)> = (1..=last).map(|n| (n, "invalid_payload")).collect();
     assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
     assert_eq!(stored(&pool, &ravi).await, (0, 0));
 }

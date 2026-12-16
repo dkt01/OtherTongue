@@ -349,7 +349,7 @@ mod tests {
     /// `docs/specs/progress.md` section 2, rule 3 for the schema files.
     #[test]
     fn the_srs_reviewed_v2_schema_file_is_the_block_of_the_spec() {
-        let block = spec_block("`srs.reviewed` v2 (ADR-0011 section 4");
+        let block = spec_block("`srs.reviewed` v2 (ADR-0011 section 4, rules 5 to 7)");
         assert_eq!(SRS_REVIEWED_V2, block);
     }
 
@@ -357,7 +357,7 @@ mod tests {
         srs_reviewed_v2(payload.as_object().unwrap())
     }
 
-    /// [`review`] as a letter-name answer.
+    /// Adds `variant` `non-visual` to a v1 payload, which makes it a v2 payload.
     fn non_visual(mut payload: Value) -> Value {
         payload["variant"] = json!("non-visual");
         payload
@@ -384,8 +384,11 @@ mod tests {
             let payload = non_visual(payload);
             assert!(!srs_v2_passes(&payload), "{payload}");
         }
-        // No `variant`, or a value other than the one constant.
+        // No `variant`, `variant` under another name, or a value other than
+        // the one constant.
         assert!(!srs_v2_passes(&review()));
+        let renamed = review_with("Variant", json!("non-visual"));
+        assert!(!srs_v2_passes(&renamed), "{renamed}");
         for value in [
             json!(null),
             json!(true),
