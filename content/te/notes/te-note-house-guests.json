@@ -4,7 +4,7 @@
   "id": "te-note-house-guests",
   "language": "te",
   "revision": 1,
-  "text_en": "Telugu has no separate word for please in these requests. The ending -andi makes them polite: randi (come), kurchondi (sit). Say them to guests and elders.",
+  "text_en": "These requests need no separate word for please. The ending -andi makes them polite: randi (come), kurchondi (sit). Say them to guests and elders.",
   "items": ["te-ex-house-come-in", "te-ex-house-sit-on-cot", "te-andi"],
   "sources": [
     {
