@@ -4,6 +4,7 @@
 //! process with an error that names the variable.
 
 use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
 
 use lettre::message::Mailbox;
 
@@ -36,6 +37,9 @@ pub struct Config {
     /// The public contact address (`OT_CONTACT_EMAIL`). `GET /api/v1/contact`
     /// and the review queue give it.
     pub contact_email: Option<Email>,
+    /// The folder of the audio clips of the review portal (`OT_AUDIO_DIR`).
+    /// `None` when it is not set: then no clip plays.
+    pub audio_dir: Option<PathBuf>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -161,6 +165,7 @@ impl Config {
         let min_app_build = read_min_app_build(&lookup)?;
         let trusted_proxy = read_trusted_proxy(&lookup)?;
         let contact_email = read_contact_email(&lookup)?;
+        let audio_dir = read_audio_dir(&lookup);
 
         Ok(Self {
             addr,
@@ -171,6 +176,7 @@ impl Config {
             public_origin,
             trusted_proxy,
             contact_email,
+            audio_dir,
         })
     }
 
@@ -218,6 +224,19 @@ impl CommandConfig {
 /// grant` reads it and the other commands do not.
 pub fn contact_email_from_env() -> Result<Option<Email>, ConfigError> {
     read_contact_email(&|name| std::env::var(name).ok())
+}
+
+/// Read `OT_AUDIO_DIR` from the process environment. `review load` reads it
+/// for an audio set, and the other commands do not.
+pub fn audio_dir_from_env() -> Option<PathBuf> {
+    read_audio_dir(&|name| std::env::var(name).ok())
+}
+
+/// Read `OT_AUDIO_DIR`. A blank value counts as not set.
+fn read_audio_dir(lookup: &impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    lookup("OT_AUDIO_DIR")
+        .filter(|v| !v.trim().is_empty())
+        .map(PathBuf::from)
 }
 
 /// Read `OT_CONTACT_EMAIL`: the address rules of the sign-in spec,

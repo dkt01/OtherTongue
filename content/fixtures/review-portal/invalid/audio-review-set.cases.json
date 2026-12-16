@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "name": "a text set format",
+      "changes": [
+        {
+          "pointer": "/format",
+          "value": "othertongue-review-set"
+        }
+      ],
+      "keyword": "const",
+      "error_path": "/format"
+    },
+    {
+      "name": "another version",
+      "changes": [
+        {
+          "pointer": "/version",
+          "value": 2
+        }
+      ],
+      "keyword": "const",
+      "error_path": "/version"
+    },
+    {
+      "name": "a text batch number",
+      "changes": [
+        {
+          "pointer": "/batch_number",
+          "value": "900"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/batch_number"
+    },
+    {
+      "name": "a title",
+      "changes": [
+        {
+          "pointer": "/title",
+          "value": "Audio batch"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": ""
+    },
+    {
+      "name": "no bars",
+      "changes": [
+        {
+          "pointer": "/bars",
+          "remove": true
+        }
+      ],
+      "keyword": "required",
+      "error_path": ""
+    },
+    {
+      "name": "a bar of 6",
+      "changes": [
+        {
+          "pointer": "/bars/natural",
+          "value": 6
+        }
+      ],
+      "keyword": "maximum",
+      "error_path": "/bars/natural"
+    },
+    {
+      "name": "no clip",
+      "changes": [
+        {
+          "pointer": "/clips",
+          "value": []
+        }
+      ],
+      "keyword": "minItems",
+      "error_path": "/clips"
+    },
+    {
+      "name": "a SHA-256 in capitals",
+      "changes": [
+        {
+          "pointer": "/clips/0/rendition_sha256",
+          "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/clips/0/rendition_sha256"
+    },
+    {
+      "name": "a path for an extension",
+      "changes": [
+        {
+          "pointer": "/clips/0/extension",
+          "value": "../webm"
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/clips/0/extension"
+    },
+    {
+      "name": "a text row ID",
+      "changes": [
+        {
+          "pointer": "/clips/0/row_id",
+          "value": "B900-01a"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/clips/0/row_id"
+    },
+    {
+      "name": "a group of 0",
+      "changes": [
+        {
+          "pointer": "/clips/3/group",
+          "value": 0
+        }
+      ],
+      "keyword": "minimum",
+      "error_path": "/clips/3/group"
+    },
+    {
+      "name": "no group field",
+      "changes": [
+        {
+          "pointer": "/clips/0/group",
+          "remove": true
+        }
+      ],
+      "keyword": "required",
+      "error_path": "/clips/0"
+    },
+    {
+      "name": "a master SHA-256",
+      "changes": [
+        {
+          "pointer": "/clips/0/master_sha256",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/clips/0"
+    },
+    {
+      "name": "an empty text",
+      "changes": [
+        {
+          "pointer": "/clips/0/text",
+          "value": ""
+        }
+      ],
+      "keyword": "minLength",
+      "error_path": "/clips/0/text"
+    }
+  ]
+}

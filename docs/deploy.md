@@ -637,7 +637,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 | Service | Networks | What it does |
 |---|---|---|
 | `caddy` | `hop`, `edge` | Serves the web app and sends `/api` to the API. It has the alias `othertongue-app-caddy` on the hop network and the fixed address `172.30.80.2` on `edge` ([`OT_EDGE_SUBNET_PREFIX`](configuration.md#compose-stack)). |
-| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. |
+| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. It mounts the folder of the [audio mirror](#audio-mirror) read-only at `/audio`. |
 | `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
 | `updater` | `updater` | The [DNS updater](#dns-updater). |
 
@@ -780,6 +780,8 @@ A review set is one JSON file with the open rows of one batch file ([review port
    ```
 
    Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no new reviewer: the command then fails with exit code 1. A repeat for a reviewer that the set has changes nothing, also on a closed set.
+
+The set file of an audio batch holds its clips in the listening order ([review portal spec](specs/review-portal.md#134-the-audio-set-file)). `npm run review:set` does not write it yet (bead OtherTongue-kd8s.4). Load it with the `review load` command of step 3, after the [audio mirror](#audio-mirror) has its clips and the stack has [`OT_AUDIO_MIRROR_DIR`](configuration.md#audio-mirror). Do not load an audio set before the audio card (bead OtherTongue-fx8t.33) is deployed: the web app cannot show it. The command checks each clip and refuses the set when one is missing or has other bytes. An audio set has one reviewer, so `review assign` refuses it.
 
 Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
 
@@ -1217,7 +1219,7 @@ The deployment host holds a second copy of every audio clip ([ADR-0017](adr/0017
 | User in the container | UID and GID 10003. It can write the mirror folder only. |
 | Source | The public repository on GitHub, with no sign-in. The job reads the commit of `main` once, and takes every file list from that commit. |
 | Mirror folder | One flat folder. Each file is named `<sha256>.flac` or `<sha256>.webm`. |
-| Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The review portal (bead OtherTongue-fx8t.31) mounts the folder read-only. |
+| Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The API of the review portal mounts the folder read-only. |
 | Who can write it | UID 10003 and root. No other service mounts it writable. |
 
 The host needs Docker with Compose. It does not need Node. After the setup, it needs no copy of the repository until you [update the job](operations.md#update-the-mirror-job).
@@ -1244,6 +1246,7 @@ Do these steps as root, from a copy of the repository at the version that you de
    The container reads `mirror.mjs` as UID 10003, so that file needs mode `0644`.
 
 4. [Run the mirror](operations.md#run-the-mirror) once. The first run downloads the Node image.
+5. For audio review in the portal, set [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack) to the mirror folder in `infra/.env` or in the Portainer stack environment too. Then start the stack again. The API mounts the folder read-only.
 
 ### Off-host copy of the mirror
 

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id FROM review_assignments s JOIN review_sets r ON r.id = s.set_id\n         WHERE (NOT starts_with(r.batch_number, 'A') OR r.closed_at IS NOT NULL)\n             AND (EXISTS (SELECT 1 FROM review_answers a\n                     WHERE a.assignment_id = s.id AND a.export_id IS NULL)\n                 OR EXISTS (SELECT 1 FROM review_comments c\n                     WHERE c.assignment_id = s.id AND c.export_id IS NULL))\n         ORDER BY s.id\n         FOR UPDATE OF s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f0dbb6bb060b40309e57b0e116b05693631567a0f3503a479b021a870b14e12f"
+}

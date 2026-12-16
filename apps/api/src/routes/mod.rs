@@ -87,6 +87,16 @@ mod tests {
     /// Routes that need no `OT-App-Build` header (ADR-0015 section 1, rule 2).
     const UNVERSIONED: [&str; 2] = ["/api/health", "/api/openapi.json"];
 
+    #[test]
+    fn the_clip_body_is_binary() {
+        let (_, document) = router().split_for_parts();
+        let path = "/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio";
+        assert_eq!(
+            json(&document)["paths"][path]["get"]["responses"]["200"]["content"]["audio/webm"]["schema"],
+            serde_json::json!({ "type": "string", "format": "binary" })
+        );
+    }
+
     fn json(document: &utoipa::openapi::OpenApi) -> Value {
         serde_json::to_value(document).unwrap()
     }
@@ -403,6 +413,7 @@ mod tests {
             "post /api/v1/auth/login",
             "get /api/v1/review/queue",
             "get /api/v1/review/assignments/{assignment_id}/items",
+            "get /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio",
             "put /api/v1/review/answers/{client_answer_id}",
             "put /api/v1/review/comments/{client_comment_id}",
         ] {

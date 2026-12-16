@@ -1,5 +1,6 @@
 //! The rate limits of the sign-in routes (`docs/specs/auth.md` section 6.2)
-//! and of the review writes (`docs/specs/review-portal.md` section 2.9).
+//! and of the review writes and clip reads (`docs/specs/review-portal.md`
+//! section 2.9).
 //!
 //! The counters are in memory, so each API process has its own, and a restart
 //! clears them. A key that comes from input (a username, an address) is kept
@@ -81,6 +82,10 @@ pub struct RateLimits {
     pub sign_in_alert: Rate,
     /// Writes of one reviewer to the review routes, all routes together.
     pub review_writes: Rate,
+    /// Clips that one reviewer reads. Each read hashes up to 2 MB.
+    pub review_clips: Rate,
+    /// Clip reads of one reviewer that run at the same time.
+    pub review_clips_at_once: usize,
 }
 
 impl RateLimits {
@@ -106,6 +111,8 @@ impl RateLimits {
             recovery_sets: rate(5, DAY),
             sign_in_alert: rate(1000, HOUR),
             review_writes: rate(120, MINUTE),
+            review_clips: rate(60, MINUTE),
+            review_clips_at_once: 4,
         }
     }
 }
@@ -303,6 +310,9 @@ struct State {
     step_up: HashMap<Uuid, Backoff>,
     recovery_sets: HashMap<Uuid, Quota>,
     review_writes: HashMap<Uuid, Window>,
+    review_clips: HashMap<Uuid, Window>,
+    /// The clip reads that run now. A user with none has no entry.
+    clips_running: HashMap<Uuid, usize>,
     /// The failed sign-ins of all clients, for the alert.
     failed_sign_ins: Window,
     /// The time of the last alert of each kind.
@@ -336,6 +346,9 @@ impl State {
         });
         drop_ended(&mut self.review_writes, |w| {
             w.count(now, limits.review_writes.window) == 0
+        });
+        drop_ended(&mut self.review_clips, |w| {
+            w.count(now, limits.review_clips.window) == 0
         });
     }
 }
@@ -458,6 +471,34 @@ impl Limiter {
         }
         window.push(now);
         Ok(())
+    }
+
+    /// Count a read of a clip by a reviewer. A refused one counts nothing.
+    pub fn review_clip(&self, user_id: Uuid) -> Result<(), Refused> {
+        let rate = self.0.limits.review_clips;
+        let (mut state, now) = self.lock();
+        let window = state.review_clips.entry(user_id).or_default();
+        if let Some(wait) = window.wait(now, rate.window, rate.max) {
+            return Err(refused("review_clips")(wait));
+        }
+        window.push(now);
+        Ok(())
+    }
+
+    /// Reserve a place for a clip read that `user_id` runs now. The place is
+    /// free again when the slot is dropped.
+    pub fn review_clip_slot(&self, user_id: Uuid) -> Result<ClipSlot, Refused> {
+        let max = self.0.limits.review_clips_at_once;
+        let (mut state, _) = self.lock();
+        let running = state.clips_running.get(&user_id).copied().unwrap_or(0);
+        if running >= max {
+            return Err(refused("review_clips_at_once")(BUSY_WAIT));
+        }
+        state.clips_running.insert(user_id, running + 1);
+        Ok(ClipSlot {
+            limiter: self.clone(),
+            user_id,
+        })
     }
 
     /// Start a sign-in for `name` from `ip`, before the password is verified.
@@ -648,6 +689,24 @@ impl Drop for SignInAttempt {
         if !self.settled {
             self.limiter.settle_sign_in(self, Outcome::Dropped);
         }
+    }
+}
+
+/// The place of one clip read that runs.
+#[must_use]
+#[derive(Debug)]
+pub struct ClipSlot {
+    limiter: Limiter,
+    user_id: Uuid,
+}
+
+impl Drop for ClipSlot {
+    fn drop(&mut self) {
+        let (mut state, _) = self.limiter.lock();
+        update_entry(&mut state.clips_running, self.user_id, |running| {
+            *running = running.saturating_sub(1);
+            *running == 0
+        });
     }
 }
 

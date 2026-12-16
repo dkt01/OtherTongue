@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO review_answers (user_id, client_answer_id, assignment_id, item_id,\n             language_id, kind, choice, text, replaces, forked, verdict, score_correct,\n             score_natural, wrong_sound, created_at)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,\n             clock_timestamp())\n         ON CONFLICT (user_id, client_answer_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Int2",
+        "Int2",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb918e8b85a38e374e81cb05f681ebea4a5d73584c91ceb2a838ad4047ebdcf5"
+}

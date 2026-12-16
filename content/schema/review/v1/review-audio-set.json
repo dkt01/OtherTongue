@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-audio-set.json",
+  "title": "Audio review set, version 1 (docs/specs/review-portal.md section 13.4)",
+  "description": "The set file of one audio batch file. The admin command review load reads it. The clips are in the listening order of position.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "language",
+    "batch",
+    "batch_number",
+    "reviewer",
+    "source",
+    "bars",
+    "clips"
+  ],
+  "properties": {
+    "format": { "const": "othertongue-review-audio-set" },
+    "version": { "const": 1 },
+    "language": { "$ref": "review-set.json#/$defs/language" },
+    "batch": { "$ref": "review-set.json#/$defs/batch" },
+    "batch_number": {
+      "description": "The **Batch:** line of the audio batch file.",
+      "type": "string",
+      "pattern": "^A[1-9][0-9]{0,5}$"
+    },
+    "reviewer": { "$ref": "review-set.json#/$defs/roleId" },
+    "source": { "$ref": "review-set.json#/$defs/source" },
+    "bars": {
+      "description": "The approval bars of the **Bars:** line.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["correct_sounds", "natural"],
+      "properties": {
+        "correct_sounds": { "$ref": "#/$defs/bar" },
+        "natural": { "$ref": "#/$defs/bar" }
+      }
+    },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 999,
+      "items": { "$ref": "#/$defs/clip" }
+    }
+  },
+  "$defs": {
+    "bar": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row_id", "position", "group", "text", "rendition_sha256", "extension"],
+      "properties": {
+        "row_id": { "type": "string", "pattern": "^A[1-9][0-9]{0,5}-[0-9]{3}$" },
+        "position": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "group": {
+          "description": "The number of a group of alternatives (pick / reject rows), or null.",
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 999
+        },
+        "text": { "$ref": "review-set.json#/$defs/shortText" },
+        "rendition_sha256": { "$ref": "review-set.json#/$defs/sha256" },
+        "extension": { "enum": ["webm"] }
+      }
+    }
+  }
+}

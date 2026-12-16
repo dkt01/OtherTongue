@@ -53,6 +53,14 @@ This migration adds the [review portal](specs/review-portal.md#13-review_sets-re
 
 Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
 
+### 20261216000102_review_audio
+
+This migration adds [audio review](specs/review-portal.md#13-audio-items): the table `review_clips`, the columns of an audio answer and the bars of a set.
+
+**A revert deletes every audio set, with its assignment, answers and exported marks.** Text sets stay. Close and export every audio set first ([deploy.md](deploy.md#export-close-and-purge-a-review)), and apply the export with `npm run review:apply`. After you apply the migration again, you can load the sets again.
+
+Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
+
 ## Rate limit alerts
 
 The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its log at `error`. Each one comes at most once in one hour. A restart of the API clears the counters.

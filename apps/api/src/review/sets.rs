@@ -2,6 +2,10 @@
 //! `review assign` and `review set close` (`docs/specs/review-portal.md`
 //! sections 1.3 and 9.3). No HTTP route does this work.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+use std::path::{Path, PathBuf};
+
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
@@ -9,7 +13,8 @@ use crate::auth::role::Role;
 use crate::auth::users;
 use crate::db::is_missing_table;
 use crate::review::audit::{self, Event};
-use crate::review::file::ReviewSet;
+use crate::review::clips::{self, ClipError};
+use crate::review::file::{AudioSet, ReviewSet};
 use crate::review::reviewers::RoleId;
 
 /// The key of the lock that runs two `review load` commands one after the
@@ -45,6 +50,22 @@ pub enum SetsError {
     /// A closed set takes no new reviewer.
     #[error("the set of this batch number is closed, so it takes no more reviewers")]
     Closed,
+    /// An audio set keeps the one assignment of its load (ADR-0019 section 2).
+    #[error("an audio set has exactly one reviewer, so it takes no more")]
+    AudioAssign,
+    /// The setting is not there, so no clip can be checked.
+    #[error(
+        "OT_AUDIO_DIR is not set. Set it for the API to the mounted clip folder, then run this command again"
+    )]
+    NoAudioDir,
+    /// A clip of an audio set cannot play (ADR-0019 section 3, rule 2).
+    #[error(
+        "the clip of row {row_id} is not usable: {problem}. Nothing changed. Run the audio mirror, then load again"
+    )]
+    Clip { row_id: String, problem: ClipError },
+    /// The task that reads the clips stopped.
+    #[error("cannot check the clips")]
+    ClipTask,
     /// The migrations have not run on this database.
     #[error(
         "the database has no table for review sets. Start the API once, so that it applies the migrations. Then run this command again."
@@ -114,6 +135,160 @@ async fn add_assignment(
     })
 }
 
+/// Start the transaction of a load, under the lock of the load commands.
+/// `None` when the batch is loaded from the same bytes. Another set of the
+/// batch, or of the batch number, is refused.
+async fn begin_load(
+    pool: &PgPool,
+    batch: &str,
+    batch_number: &str,
+    set_sha256: &str,
+) -> Result<Option<Transaction<'static, Postgres>>, SetsError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", LOAD_LOCK)
+        .execute(&mut *tx)
+        .await?;
+
+    let loaded = sqlx::query_scalar!("SELECT set_sha256 FROM review_sets WHERE batch = $1", batch,)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if let Some(loaded) = loaded {
+        return if loaded == set_sha256 {
+            Ok(None)
+        } else {
+            Err(SetsError::OtherSet)
+        };
+    }
+    let taken = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM review_sets WHERE batch_number = $1) AS "exists!""#,
+        batch_number,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if taken {
+        return Err(SetsError::BatchNumberTaken(batch_number.to_owned()));
+    }
+    Ok(Some(tx))
+}
+
+/// Check that each clip of the set is in `dir` and has its SHA-256.
+async fn check_clip_files(set: &AudioSet, dir: PathBuf) -> Result<(), SetsError> {
+    let files: Vec<(String, String, String)> = set
+        .clips
+        .iter()
+        .map(|clip| {
+            (
+                clip.row_id.clone(),
+                clip.rendition_sha256.clone(),
+                clip.extension.clone(),
+            )
+        })
+        .collect();
+    tokio::task::spawn_blocking(move || {
+        for (row_id, sha256, extension) in files {
+            if let Err(problem) = clips::read(&dir, &sha256, &extension) {
+                return Err(SetsError::Clip { row_id, problem });
+            }
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|_| SetsError::ClipTask)?
+}
+
+/// Store an audio set, its items and clips and the one assignment, in one
+/// transaction with the audit event. Each item and each group gets a random ID.
+/// The load refuses a set with a clip that `dir` does not have or has with
+/// other bytes. `set_sha256` is as for [`load`].
+pub async fn load_audio(
+    pool: &PgPool,
+    set: &AudioSet,
+    set_sha256: &str,
+    dir: Option<&Path>,
+) -> Result<SetChange, SetsError> {
+    let Some(mut tx) = begin_load(pool, &set.batch, &set.batch_number, set_sha256).await? else {
+        return Ok(SetChange::Unchanged);
+    };
+    let dir = dir.ok_or(SetsError::NoAudioDir)?;
+    // Inside the transaction on purpose: the load lock is held, so no other
+    // load of this batch runs between the check and the insert.
+    check_clip_files(set, dir.to_owned()).await?;
+    let user_id = lock_reviewer(&mut tx, &set.reviewer).await?;
+
+    // The portal writes the title and the intro, so no prose of the batch file
+    // reaches the reviewer (ADR-0019 section 2, rule 5).
+    let title = format!("Audio clips, batch {}", set.batch_number);
+    let set_id = sqlx::query_scalar!(
+        "INSERT INTO review_sets (language_id, batch, batch_number, reviewer_role_id, title,
+             intro, source_path, source_sha256, source_commit, set_sha256,
+             bar_correct, bar_natural)
+         VALUES ($1, $2, $3, $4, $5, '[]', $6, $7, $8, $9, $10, $11)
+         RETURNING id",
+        set.language,
+        set.batch,
+        set.batch_number,
+        set.reviewer.as_str(),
+        title,
+        set.source_path,
+        set.source_sha256,
+        set.source_commit,
+        set_sha256,
+        set.bar_correct,
+        set.bar_natural,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let mut groups: HashMap<u32, Uuid> = HashMap::new();
+    // At most 999 rows, so one statement for each is enough.
+    for clip in &set.clips {
+        let item_id = sqlx::query_scalar!(
+            "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,
+                 category, heading, instructions, question, choices)
+             VALUES ($1, $2, $3, '', $4, 'audio', '', '[]', '[]', '{}')
+             RETURNING id",
+            set_id,
+            set.language,
+            clip.row_id,
+            clip.position,
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let group_id = match clip.group {
+            Some(group) => Some(match groups.entry(group) {
+                Entry::Occupied(entry) => *entry.get(),
+                Entry::Vacant(entry) => *entry.insert(
+                    sqlx::query_scalar!(r#"SELECT gen_random_uuid() AS "id!""#)
+                        .fetch_one(&mut *tx)
+                        .await?,
+                ),
+            }),
+            None => None,
+        };
+        sqlx::query!(
+            "INSERT INTO review_clips
+                 (item_id, language_id, rendition_sha256, extension, script, group_id)
+             VALUES ($1, $2, $3, $4, $5, $6)",
+            item_id,
+            set.language,
+            clip.rendition_sha256,
+            clip.extension,
+            clip.text,
+            group_id,
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    add_assignment(&mut tx, set_id, user_id, &set.reviewer).await?;
+    let event = Event::SetLoaded {
+        batch_number: &set.batch_number,
+        role_id: set.reviewer.as_str(),
+        // A set has at most 999 clips.
+        items: i32::try_from(set.clips.len()).unwrap_or(i32::MAX),
+    };
+    audit::commit_with_event(tx, event).await?;
+    Ok(SetChange::Stored)
+}
+
 /// Store a set, its items and one assignment for the reviewer of the batch, in
 /// one transaction with the audit event. `set_sha256` is of the bytes that
 /// `set` came from: the same value again changes nothing.
@@ -122,33 +297,9 @@ pub async fn load(
     set: &ReviewSet,
     set_sha256: &str,
 ) -> Result<SetChange, SetsError> {
-    let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock($1)", LOAD_LOCK)
-        .execute(&mut *tx)
-        .await?;
-
-    let loaded = sqlx::query_scalar!(
-        "SELECT set_sha256 FROM review_sets WHERE batch = $1",
-        set.batch,
-    )
-    .fetch_optional(&mut *tx)
-    .await?;
-    if let Some(loaded) = loaded {
-        return if loaded == set_sha256 {
-            Ok(SetChange::Unchanged)
-        } else {
-            Err(SetsError::OtherSet)
-        };
-    }
-    let taken = sqlx::query_scalar!(
-        r#"SELECT EXISTS (SELECT 1 FROM review_sets WHERE batch_number = $1) AS "exists!""#,
-        set.batch_number,
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    if taken {
-        return Err(SetsError::BatchNumberTaken(set.batch_number.clone()));
-    }
+    let Some(mut tx) = begin_load(pool, &set.batch, &set.batch_number, set_sha256).await? else {
+        return Ok(SetChange::Unchanged);
+    };
     let user_id = lock_reviewer(&mut tx, &set.reviewer).await?;
 
     let set_id = sqlx::query_scalar!(
@@ -230,11 +381,14 @@ pub async fn assign(
     )
     .fetch_one(&mut *tx)
     .await?;
-    if assigned || set.closed {
+    let audio = batch_number.starts_with('A');
+    if assigned || set.closed || audio {
         // Release the row lock now, not when the pool takes the connection back.
         tx.rollback().await?;
         return if assigned {
             Ok(SetChange::Unchanged)
+        } else if audio {
+            Err(SetsError::AudioAssign)
         } else {
             Err(SetsError::Closed)
         };

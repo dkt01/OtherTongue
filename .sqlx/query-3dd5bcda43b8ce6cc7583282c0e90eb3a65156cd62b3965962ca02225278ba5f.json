@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.role_id, r.id AS set_id, r.batch, r.batch_number, r.language_id,\n             r.source_path, r.source_sha256, r.source_commit\n         FROM review_assignments s JOIN review_sets r ON r.id = s.set_id\n         WHERE s.id = ANY($1)\n         ORDER BY r.batch_number::integer",
+  "query": "SELECT s.id, s.role_id, r.id AS set_id, r.batch, r.batch_number, r.language_id,\n             r.source_path, r.source_sha256, r.source_commit,\n             CASE WHEN starts_with(r.batch_number, 'A') THEN\n                 to_char(r.closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')\n             END AS closed_at,\n             starts_with(r.batch_number, 'A') AS \"is_audio!\"\n         FROM review_assignments s JOIN review_sets r ON r.id = s.set_id\n         WHERE s.id = ANY($1)\n         ORDER BY starts_with(r.batch_number, 'A'), ltrim(r.batch_number, 'A')::integer",
   "describe": {
     "columns": [
       {
@@ -101,6 +101,18 @@
             "name": "source_commit"
           }
         }
+      },
+      {
+        "ordinal": 9,
+        "name": "closed_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "is_audio!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -117,8 +129,10 @@
       false,
       false,
       false,
-      false
+      false,
+      null,
+      null
     ]
   },
-  "hash": "b04e821101fb65a1830c14b5955551d5ebb90913279fb4ab20bfadaffb0d44bf"
+  "hash": "3dd5bcda43b8ce6cc7583282c0e90eb3a65156cd62b3965962ca02225278ba5f"
 }

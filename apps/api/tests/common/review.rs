@@ -19,8 +19,8 @@ pub fn read_json(path: &str) -> Value {
     serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
 }
 
-/// A validator of one of the two review schemas. The export schema refers to
-/// the set schema.
+/// A validator of a review schema. The export schema and the audio set schema
+/// refer to the set schema.
 #[allow(dead_code)]
 pub fn schema(name: &str) -> jsonschema::Validator {
     let registry = jsonschema::Registry::new()

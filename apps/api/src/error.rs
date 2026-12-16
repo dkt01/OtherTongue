@@ -105,6 +105,10 @@ pub enum ApiError {
     /// The item has the most comments that it takes.
     #[error("comment limit")]
     CommentLimit,
+    /// The server does not have the clip of an audio item, or its bytes are
+    /// not the ones of the batch (ADR-0019 section 3).
+    #[error("clip unavailable")]
+    ClipUnavailable,
     /// The answer does not fit the choices of the item.
     #[error("invalid choice")]
     InvalidChoice,
@@ -181,6 +185,7 @@ impl ApiError {
             Self::ItemExported => (StatusCode::CONFLICT, "item_exported"),
             Self::ItemNotExported => (StatusCode::CONFLICT, "item_not_exported"),
             Self::CommentLimit => (StatusCode::CONFLICT, "comment_limit"),
+            Self::ClipUnavailable => (StatusCode::NOT_FOUND, "clip_unavailable"),
             Self::InvalidChoice => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_choice"),
             Self::InvalidText => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_text"),
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
@@ -335,6 +340,7 @@ mod tests {
             (ApiError::ItemExported, 409, "item_exported"),
             (ApiError::ItemNotExported, 409, "item_not_exported"),
             (ApiError::CommentLimit, 409, "comment_limit"),
+            (ApiError::ClipUnavailable, 404, "clip_unavailable"),
             (ApiError::InvalidChoice, 422, "invalid_choice"),
             (ApiError::InvalidText, 422, "invalid_text"),
             (

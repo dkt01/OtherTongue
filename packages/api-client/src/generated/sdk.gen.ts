@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewClipData, ReviewClipErrors, ReviewClipResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -272,6 +272,10 @@ export const contact = <ThrowOnError extends boolean = false>(options?: Options<
  * set is closed or the item is exported. An exported item takes no new answer,
  * only a comment.
  *
+ * An item of an audio set takes the kind `audio`, `not_sure` or `skipped`, and
+ * a text item never takes `audio`. No route gives the content of an audio
+ * answer back.
+ *
  * A reviewer can write 120 times each minute to the review routes.
  */
 export const saveAnswer = <ThrowOnError extends boolean = false>(options: Options<SaveAnswerData, ThrowOnError>): RequestResult<SaveAnswerResponses, SaveAnswerErrors, ThrowOnError> => (options.client ?? client).put<SaveAnswerResponses, SaveAnswerErrors, ThrowOnError>({
@@ -291,7 +295,9 @@ export const saveAnswer = <ThrowOnError extends boolean = false>(options: Option
 /**
  * The items of one assignment of the user, with the answers and comments of the user.
  *
- * An assignment of another user is `404`, as one that does not exist.
+ * An assignment of another user is `404`, as one that does not exist. An audio
+ * set has an empty `items` and its clips in `audio`, with no answer content and
+ * no comments.
  */
 export const reviewItems = <ThrowOnError extends boolean = false>(options: Options<ReviewItemsData, ThrowOnError>): RequestResult<ReviewItemsResponses, ReviewItemsErrors, ThrowOnError> => (options.client ?? client).get<ReviewItemsResponses, ReviewItemsErrors, ThrowOnError>({
     security: [{
@@ -304,11 +310,29 @@ export const reviewItems = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
+ * The clip of an item of an audio set: the exact bytes of its rendition.
+ *
+ * The app loads the clips of the open item into memory and keeps no copy. A
+ * reviewer can read 60 clips each minute, and 4 at the same time. The response
+ * has no validator, and the route takes no range.
+ */
+export const reviewClip = <ThrowOnError extends boolean = false>(options: Options<ReviewClipData, ThrowOnError>): RequestResult<ReviewClipResponses, ReviewClipErrors, ThrowOnError> => (options.client ?? client).get<ReviewClipResponses, ReviewClipErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio',
+    ...options
+});
+
+/**
  * Save one comment on an exported item.
  *
  * The app makes the key, a new one for each comment. A repeat with the same key
  * and the same body is safe: it stores nothing and gets `200`, also after the
- * set is closed. An item takes 20 comments.
+ * set is closed. An item takes 20 comments, and a clip of an audio set takes
+ * none.
  *
  * A reviewer can write 120 times each minute to the review routes.
  */
