@@ -40,7 +40,11 @@
   }
 
   const entryId = $derived(visit.entryId);
-  const title = () => document.getElementById('dictionary-title');
+  /** The title of the page. On an entry page, it is the heading of the entry. */
+  const title = () => root.querySelector<HTMLElement>('main h1');
+  /** Counts "Try again". The list and the entry beside it both try again. */
+  let retries = $state(0);
+  const retry = () => retries++;
 
   $effect(() => {
     if (!entryId) document.title = 'Dictionary - Other Tongue';
@@ -55,7 +59,7 @@
     history.pushState(null, '', DICTIONARY_PATH);
     show('link');
     flushSync();
-    document.getElementById('dictionary-search')?.focus();
+    (document.getElementById('dictionary-search') ?? title())?.focus();
   }
 
   function openEntry(id: string) {
@@ -85,7 +89,8 @@
       wide = media.matches;
       if (!key) return;
       await tick();
-      root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`)?.focus();
+      // Some controls show on one layout only: then the title takes the focus.
+      (root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`) ?? title())?.focus();
     };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);
@@ -118,13 +123,13 @@
         {:else}
           <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
         {/if}
-        <DictionaryList {visit} onopen={openEntry} />
+        <DictionaryList {visit} {retries} onretry={retry} onopen={openEntry} />
       </div>
       {#if entryId}
         <div class={wide ? 'lesson-pane' : undefined}>
           <!-- A new entry is a new page: no state of the last one stays. -->
           {#key entryId}
-            <DictionaryEntry {visit} onback={wide ? undefined : back} />
+            <DictionaryEntry {visit} {retries} onretry={retry} beside={wide} onback={back} />
           {/key}
         </div>
       {:else if wide}

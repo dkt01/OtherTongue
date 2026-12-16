@@ -20,7 +20,18 @@
     type Visit,
   } from './view';
 
-  let { visit, onopen }: { visit: Visit; onopen: (lexemeId: string) => void } = $props();
+  let {
+    visit,
+    retries,
+    onretry,
+    onopen,
+  }: {
+    visit: Visit;
+    /** How often the learner asked to try again, on this page. */
+    retries: number;
+    onretry: () => void;
+    onopen: (lexemeId: string) => void;
+  } = $props();
 
   /** A screen reader gets a message this long after the last key. */
   const SETTLE_MS = 1000;
@@ -39,6 +50,7 @@
   let loading: Promise<void> | undefined;
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  let typedAt = 0;
 
   const result = $derived<SearchResult | null>(searcher ? searcher.search(query) : null);
   const hits = $derived(result?.kind === 'hits' ? result.hits : []);
@@ -53,13 +65,14 @@
   }
 
   /**
-   * One status region. It empties first, so that a screen reader also reads the same text again
-   * (spec section 5.1).
+   * One status region. When a message is due, it empties first, so that a screen reader also reads
+   * the same text again (spec section 5.1). It keeps the old text until then, so that the results do
+   * not move at each key.
    */
   function announce(delay = 0) {
     clearTimeout(announceTimer);
-    status = '';
     announceTimer = setTimeout(async () => {
+      status = '';
       // The empty region reaches the page before the new text.
       await tick();
       status = message();
@@ -91,14 +104,23 @@
       console.warn('dictionary: search did not start', error);
       await leaveField('error');
     }
-    announce();
+    // A learner who types while the words load hears the result after the last key.
+    announce(Math.max(0, typedAt + SETTLE_MS - Date.now()));
   }
 
-  /** The button goes away while it loads, so the title takes the focus. */
+  /** The button goes away while it loads, so the title of the page takes the focus. */
   function retry() {
-    document.getElementById('dictionary-title')?.focus();
-    loading = load(true);
+    document.querySelector<HTMLElement>('main h1')?.focus();
+    onretry();
   }
+
+  const firstRetry = untrack(() => retries);
+  $effect(() => {
+    if (retries === firstRetry) return;
+    untrack(() => {
+      if (phase === 'no-pack' || phase === 'error') loading = load(true);
+    });
+  });
 
   function store() {
     clearTimeout(saveTimer);
@@ -110,6 +132,7 @@
     query = value;
     shown = PAGE_SIZE;
     opened = undefined;
+    typedAt = Date.now();
     announce(SETTLE_MS);
     // Not at each key: WebKit limits the number of history writes.
     clearTimeout(saveTimer);

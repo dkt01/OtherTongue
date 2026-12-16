@@ -28,8 +28,20 @@
 
   const media = window.matchMedia('(min-width: 48rem)');
   let wide = $state(media.matches);
+  let header: HTMLElement;
   onMount(() => {
-    const relayout = () => (wide = media.matches);
+    // The search link moves on the page, so the focused one is a new element: focus it again. A
+    // wide entry page has no link: then the title of the page takes the focus.
+    const relayout = () => {
+      const active = document.activeElement as HTMLElement | null;
+      const held = header.contains(active) && active?.dataset.focus === 'search-link';
+      wide = media.matches;
+      if (!held) return;
+      setTimeout(() => {
+        const link = header.querySelector<HTMLElement>('[data-focus="search-link"]');
+        (link ?? document.querySelector<HTMLElement>('main h1'))?.focus();
+      });
+    };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);
   });
@@ -56,7 +68,7 @@
   {/if}
 {/snippet}
 
-<header class="masthead">
+<header class="masthead" bind:this={header}>
   <span class="brand">
     <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 5h16v11h-8l-5 4v-4H4z" />

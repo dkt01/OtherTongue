@@ -97,7 +97,8 @@
   gap: 0 0.625rem;
 }
 
-.path .roman {
+.path .result .roman,
+.path .headword + .roman {
   font-weight: 700;
 }
 
@@ -116,7 +117,13 @@
 }
 
 .path .matched .small:lang(te) {
-  font-size: 1.125rem;
+  font-size: var(--te);
+}
+
+/* `:lang(te)` in app.css also matches the parts of a marked word. They keep the size of the word. */
+.path .result [lang='te'] * {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 /* A fill and a thick line: the mark is not color alone. */
@@ -126,13 +133,18 @@
   border-bottom: 4px solid var(--accent);
 }
 
-.path .more {
+.path .results + .more {
   width: 100%;
 }
 
 .path h1.headword:lang(te) {
   font-size: 2.75rem;
   line-height: 1.6;
+}
+
+.path.wide h1.headword:lang(te) {
+  font-size: 3.5rem;
+  line-height: 1.7;
 }
 
 .path .meanings {

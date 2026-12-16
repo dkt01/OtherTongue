@@ -80,7 +80,7 @@
   });
 
   // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
-  // link can render the field in its tap. The index goes away at sign-out.
+  // link can render the field in its tap.
   let dictionary = $state.raw<typeof import('./lib/dictionary/screen')>();
   let dictionaryFailed = $state(false);
   const loadDictionaryScreen = () =>
@@ -89,11 +89,16 @@
       () => (dictionaryFailed = true),
     );
   $effect(() => {
+    // The words and the index go away at sign-out.
     if (auth.status === 'signedOut') untrack(() => dictionary?.clear());
     // Safari has no `requestIdleCallback`.
     else if (isDictionaryPath(path)) untrack(loadDictionaryScreen);
-    else if (auth.status === 'signedIn')
-      (window.requestIdleCallback ?? setTimeout)(loadDictionaryScreen);
+    else if (auth.status === 'signedIn') {
+      // A busy page can have no idle time, so the chunk also loads after 5 seconds.
+      if ('requestIdleCallback' in window)
+        requestIdleCallback(loadDictionaryScreen, { timeout: 5000 });
+      else setTimeout(loadDictionaryScreen);
+    }
   });
 
   // What the person typed stays only on sign-up and on the privacy note, until a sign-in.
@@ -246,16 +251,14 @@
     if (lessonId || before !== path) showHome();
   }
 
-  /** The error screen of an account form file. */
-  function showPageError(heading: HTMLElement) {
-    document.title = 'We could not load this page - Other Tongue';
+  /** The error screen of a file that did not load: it names the page and takes the focus. */
+  function showLoadError(heading: HTMLElement) {
+    document.title = `${heading.textContent!.slice(0, -1)} - Other Tongue`;
     heading.focus();
   }
 
-  /** The error screen of the player file: it names the page and takes the focus. */
-  function showLoadError(heading: HTMLElement) {
-    document.title = 'We could not load this lesson - Other Tongue';
-    heading.focus();
+  function nameDictionary(heading: HTMLElement) {
+    document.title = `${heading.textContent} - Other Tongue`;
   }
 </script>
 
@@ -263,6 +266,17 @@
   onpopstate={followAddress}
   onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
 />
+
+{#snippet loadError(what: string, onback: () => void)}
+  <main class="fallback">
+    <h1 tabindex="-1" use:showLoadError>We could not load this {what}.</h1>
+    <p role="alert">Connect to the internet, then try again.</p>
+    <div class="actions">
+      <button type="button" onclick={() => location.reload()}>Try again</button>
+      <button type="button" onclick={onback}>Back to the path</button>
+    </div>
+  </main>
+{/snippet}
 
 {#if auth.status === 'loading'}
   <main class="fallback"><p role="status">Loading…</p></main>
@@ -312,14 +326,7 @@
   {:then { default: AccountPage }}
     <AccountPage focusOnShow={returned} onnavigate={go} />
   {:catch}
-    <main class="fallback">
-      <h1 tabindex="-1" use:showPageError>We could not load this page.</h1>
-      <p role="alert">Connect to the internet, then try again.</p>
-      <div class="actions">
-        <button type="button" onclick={() => location.reload()}>Try again</button>
-        <button type="button" onclick={goHome}>Back to the path</button>
-      </div>
-    </main>
+    {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
   <SettingsScreen
@@ -334,14 +341,14 @@
     <dictionary.Page arrived={returned} onsettings={() => go(SETTINGS_PATH)} ontab={openTab} />
   {:else}
     <main class="fallback">
-      <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
+      <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
       {#if dictionaryFailed}
         <p role="alert">Search did not start. Connect to the internet, then try again.</p>
         <div class="actions">
           <button type="button" onclick={() => location.reload()}>Try again</button>
         </div>
       {:else}
-        <p role="status">Loading the dictionary…</p>
+        <p>Loading the dictionary…</p>
       {/if}
     </main>
   {/if}
@@ -362,14 +369,7 @@
     {:then { default: LessonPlayer }}
       <LessonPlayer {lessonId} onexit={closeLesson} />
     {:catch}
-      <main class="fallback">
-        <h1 tabindex="-1" use:showLoadError>We could not load this lesson.</h1>
-        <p role="alert">Connect to the internet, then try again.</p>
-        <div class="actions">
-          <button type="button" onclick={() => location.reload()}>Try again</button>
-          <button type="button" onclick={closeLesson}>Back to the path</button>
-        </div>
-      </main>
+      {@render loadError('lesson', closeLesson)}
     {/await}
   {/key}
 {:else}

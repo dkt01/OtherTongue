@@ -16,8 +16,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-// KiB, gzip. `dictionary` is the module (index, search and the Telugu rules), and
-// `dictionaryScreen` is the screens.
+// Budgets in KiB, gzip. `dictionary` is the dictionary module (index, search and the Telugu
+// rules). `dictionaryScreen` is the dictionary screens.
 const BUDGET = { js: 60, css: 20, review: 25, dictionary: 7, dictionaryScreen: 8 };
 const dist = join('apps', 'web', 'dist');
 

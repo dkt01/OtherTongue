@@ -22,6 +22,17 @@ const words = () => [
   word('te-tammudu', 'తమ్ముడు', 'tammudu', ['younger brother', 'son']),
   word('te-koduku', 'కొడుకు', 'koduku', ['son']),
   word('te-muppai', 'ముప్పై', 'muppai', ['thirty'], { search_spellings: ['mupai'] }),
+  word('te-kannu', 'కన్ను', 'kannu', ['eye'], {
+    forms: [
+      {
+        id: 'te-kallu-plural',
+        kind: 'plural',
+        script: 'కళ్ళు',
+        romanization_casual: ['kallu'],
+        romanization_iso15919: 'kaḷḷu',
+      },
+    ],
+  }),
 ];
 /** More words than one step of the list. */
 const many = () => [
@@ -119,6 +130,20 @@ test('a vowel letter shows no akshara, and a match marks whole aksharas', async 
   await field(page).fill('తమ్');
   await expect(results(page).locator('mark')).toHaveText('తమ్ము');
   await expect(results(page)).toHaveAccessibleName(/^తమ్ముడు tammudu younger brother/);
+  const size = (selector: string) =>
+    results(page)
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).fontSize);
+  expect(await size('.mid')).toBe('30px');
+  expect(await size('mark')).toBe('30px');
+  expect(await size('.mid [aria-hidden]')).toBe('30px');
+
+  // A matched form is at the size of running Telugu text.
+  await field(page).fill('కళ్ళు');
+  await expect(results(page)).toHaveCount(1);
+  expect(await size('.small')).toBe('22px');
+  expect(await size('.small mark')).toBe('22px');
 });
 
 test('the status region says why there is no result', async ({ page }) => {
@@ -201,6 +226,136 @@ test('on an entry page of a phone, the search link gives the field', async ({ pa
   await page.keyboard.type('amma');
   await expect(result(page, 'అమ్మ')).toHaveCount(1);
 });
+
+for (const [layout, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`with no pack, "Try again" on an entry page of a ${layout} downloads the words`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.route('**/packs/te-core/**', (route) => route.abort());
+    await page.goto('/dictionary/te-amma');
+    const again = page.getByRole('main').getByRole('button', { name: 'Try again' });
+    // On a wide screen, the list beside the entry has its own button.
+    await expect(again).toHaveCount(viewport === DESKTOP ? 2 : 1);
+
+    await page.unroute('**/packs/te-core/**');
+    await serveCourse(page);
+    await again.last().press('Enter');
+    await expect(h1(page)).toHaveText('అమ్మ');
+    await expect(h1(page)).toBeFocused();
+    await expect(again).toHaveCount(0);
+    if (viewport === DESKTOP) await expect(field(page)).toBeVisible();
+  });
+}
+
+test('when the device storage fails, "Try again" reads the words again', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openCourse(page);
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (query) {
+      if (this.name === 'activePacks' && !sessionStorage.getItem('works')) {
+        throw new DOMException('test', 'UnknownError');
+      }
+      return get.call(this, query);
+    };
+  });
+  await page.goto('/dictionary/te-amma');
+  const main = page.getByRole('main');
+  await expect(main.getByText('Search did not start.')).toBeVisible();
+  await expect(main.getByText('The word did not load. Try again.')).toBeVisible();
+
+  await page.evaluate(() => sessionStorage.setItem('works', 'yes'));
+  await main.getByRole('button', { name: 'Try again' }).first().click();
+  await expect(h1(page)).toHaveText('అమ్మ');
+  await expect(h1(page)).toBeFocused();
+  await expect(field(page)).toBeVisible();
+});
+
+test('the status region keeps its text while the learner types, and empties before the next', async ({
+  page,
+}) => {
+  await openCourse(page);
+  await searchLink(page).click();
+  await field(page).fill('amma');
+  await expect(status(page)).toHaveText('1 word.');
+  await status(page).evaluate((region) => {
+    const texts: string[] = [];
+    new MutationObserver(() => texts.push(region.textContent ?? '')).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    Object.assign(window, { texts });
+  });
+  await field(page).fill('akka');
+  await expect(status(page)).toHaveText('1 word.');
+  // The same message again: the region was empty between the two.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { texts: string[] }).texts))
+    .toEqual(['', '1 word.']);
+});
+
+test('a change to the wide layout keeps the focus of the search link', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openCourse(page);
+  await searchLink(page).focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(searchLink(page)).toBeFocused();
+
+  // A wide entry page has no search link: the heading takes the focus.
+  await page.setViewportSize(PHONE);
+  await page.goto('/dictionary/te-akka');
+  await expect(h1(page)).toHaveText('అక్క');
+  await searchLink(page).focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(h1(page)).toBeFocused();
+});
+
+test('on a wide screen, "Back to search" of an unknown word stays in the app', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openCourse(page);
+  await page.goto('/dictionary/te-nothing');
+  await expect(h1(page)).toHaveText('Word not found');
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await page.getByRole('link', { name: 'Back to search' }).click();
+  await expect(page).toHaveURL('/dictionary');
+  await expect(h1(page)).toHaveText('Dictionary');
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
+});
+
+for (const [name, file, path, heading, title] of [
+  [
+    'the dictionary screens',
+    '**/assets/screen-*.js',
+    '/dictionary',
+    'Dictionary',
+    'Dictionary - Other Tongue',
+  ],
+  [
+    'an account page',
+    '**/assets/EmailScreen-*.js',
+    '/email',
+    'We could not load this page.',
+    'We could not load this page - Other Tongue',
+  ],
+] as const) {
+  test.describe(`when the file of ${name} does not load`, () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('the page says so', async ({ page }) => {
+      await openCourse(page);
+      await page.route(file, (route) => route.abort());
+      await page.goto(path);
+      await expect(page.getByRole('alert')).toContainText('Connect to the internet');
+      await expect(h1(page)).toHaveText(heading);
+      await expect(page).toHaveTitle(title);
+    });
+  });
+}
 
 test('an akshara and an unknown word are "not found"', async ({ page }) => {
   await openCourse(page);
