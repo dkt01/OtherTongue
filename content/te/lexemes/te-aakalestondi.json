@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-hungry"],
+  "questions": ["B3-13"],
   "note": "Core entry list PHR-27. Spoken join of ఆకలి వేస్తోంది. The word నాకు before it is optional. A news report quotes it. A learner page gives నాకు ఆకలిగా ఉంది.",
   "verification": {
     "state": "agent-checked",
@@ -28,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

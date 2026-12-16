@@ -76,7 +76,7 @@ In a row with empty choices, the cell holds free text, `not sure`, `skipped` or 
 | `phrase` | Is this phrase or lesson line natural and common? If not, what do you say? | `yes; no` |
 | `confirm-list` | Is this item of a list right? One row for each item, in one group of five items at most, one aspect. | `yes; no` |
 | `kin` | One kin term: the term, its use or its path | named choices |
-| `forms` | Is this form right? | `yes; no` |
+| `forms` | Is this form right? Or which form do you say? | `yes; no`, or the forms when the row or its part instructions ask which form you say |
 | `open-question` | A free question | empty |
 
 A `register` row gives all six choices, so the current register of the record is always one of them:

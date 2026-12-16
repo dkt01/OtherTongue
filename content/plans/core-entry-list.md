@@ -190,7 +190,7 @@ Three rows add a form of a seed lexeme and say so: NUM-11 (నూట), BOD-11 (�
 | FOO-09 | పంచదార | pañcadāra | sugar. చక్కెర is another word | neu | Reason: basic food; OS 0 |
 | FOO-10 | నూనె | nūne | oil | neu | Reason: basic food; OS 1 |
 | FOO-11 | పప్పు | pappu | lentils, dal; also the dal dish | neu | Reason: basic food; OS 0 |
-| FOO-12 | చారు | cāru | thin lentil soup. రసం is used in other areas; check Krishna | neu | Reason: basic food; OS 1 |
+| FOO-12 | చారు | cāru | thin tamarind or pepper soup (rasam). రసం is used in other areas; check Krishna | neu | Reason: basic food; OS 1 |
 | FOO-13 | కూర | kūra | curry, side dish | neu | Reason: basic food; OS 0 |
 | FOO-14 | కూరగాయలు | kūragāyalu | vegetables | neu | WV; OS 0 |
 | FOO-15 | రొట్టె | roṭṭe | flatbread, bread | neu | WV; OS 1 |

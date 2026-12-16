@@ -49,7 +49,7 @@
       "note": "Eighty."
     }
   ],
-  "questions": ["pending-te-yanabai-rom", "pending-te-casual-dh-bh"],
+  "questions": ["pending-te-casual-dh-bh", "B3-04"],
   "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12: the speaker confirmed ఎనభై. The casual spelling was not asked.",
   "verification": {
     "state": "draft",
@@ -72,5 +72,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }
