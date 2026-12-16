@@ -12,13 +12,13 @@ These steps go from a clean NAS to a running app. They assume this:
 
 Docker Desktop on Windows or macOS is not tested as a deploy host. To only try the web app on your own computer, see [Caddy image](#caddy-image).
 
-Alpha 0 stores learner progress on the device only. But `infra/compose.yaml` runs the API and PostgreSQL too, so these steps deploy them. The API is then reachable from the internet. Sign-up needs an invite code, so make [no invite code](#make-an-invite-code) before Alpha 1.
+Alpha 0 stores learner progress on the device only. But `infra/compose.yaml` runs the API and PostgreSQL too, so these steps deploy them. The API is then reachable from the internet. Sign-up needs an invite code. Do not [make an invite code](#make-an-invite-code) before Alpha 1. Without a code, no person can sign up.
 
-Never put a token or a password in the repository, in a stack variable, in a command line or in a chat. In the commands, replace each `/path/to/...` with your own absolute path, and `<...>` with your own value.
+Never put a token or a password in the repository or in a stack variable. Never put one in a command line or in a chat. In the commands, replace each `/path/to/...` with your own absolute path. Replace each `<...>` with your own value.
 
 ### Prepare
 
-1. Set up the [DNS records](#dns-records-at-desec), the [router](#router-steps) and the [LAN DNS record](#lan-dns-record). Router steps 5 and 6 need the running app, so do them in step 16.
+1. Set up the [DNS records](#dns-records-at-desec), the [router](#router-steps) and the [LAN DNS record](#lan-dns-record). Router steps 5 and 6 need the running stack. Do router step 6 in step 14, and router step 5 in step 16.
 2. [Make a release](#make-a-release), or choose one that exists. Alpha 0 needs an [alpha release](#alpha-and-strict-releases). From the summary of its release run, note the version tag, the Caddy digest and the API digest.
 3. On the NAS, as root, check the host:
 
@@ -29,11 +29,11 @@ Never put a token or a password in the repository, in a stack variable, in a com
 
    The Compose version must be 2.23.1 or later. Portainer has its own Compose, so use a current Portainer too. `uname -m` must print `x86_64`, because a release builds Caddy for amd64 only. For another value, stop and ask the human.
 
-4. On the NAS, get the files of the release into a new folder. The commands in the later steps run from this folder:
+4. On the NAS, get the files of the release into a new folder for that version. This is the source folder of the release. Run each command that names a file in `infra/` from this folder:
 
    ```sh
    VERSION=vX.Y.Z-alpha.N
-   mkdir -p /path/to/othertongue-src && cd /path/to/othertongue-src
+   mkdir -p "/path/to/othertongue-src/$VERSION" && cd "/path/to/othertongue-src/$VERSION"
    curl -fsSL "https://github.com/dkt01/OtherTongue/archive/refs/tags/$VERSION.tar.gz" | tar xz --strip-components=1
    ```
 
@@ -52,15 +52,19 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
    ```sh
    VERSION=vX.Y.Z-alpha.N
    git fetch origin --tags && git checkout "$VERSION"
-   docker build --platform linux/amd64 -t "ghcr.io/dkt01/othertongue/dns-updater:$VERSION" infra/dns
-   docker push "ghcr.io/dkt01/othertongue/dns-updater:$VERSION"
+   docker build --platform linux/amd64 -t "ghcr.io/dkt01/othertongue/dns-updater:$VERSION-manual" infra/dns
+   docker push "ghcr.io/dkt01/othertongue/dns-updater:$VERSION-manual"
    ```
 
-   The last line of the push output has `digest: sha256:...`. Note this digest. Then run `docker logout ghcr.io`.
+   The `-manual` suffix keeps this tag apart from the tags of a release. The last line of the push output has `digest: sha256:...`. Note this digest. Then run `docker logout ghcr.io`.
 
 ### Prepare the host
 
-7. If the GHCR packages are private, make a second GitHub token with `read:packages` only. In Portainer, open **Registries**, add a custom registry with the address `ghcr.io`, turn on authentication and enter your user name and that token. For the Compose CLI, run `docker login ghcr.io` on the NAS instead.
+7. Do this step only if the GHCR packages are private.
+   - Make a second GitHub token with `read:packages` only.
+   - On the NAS, run `docker login ghcr.io -u <your GitHub user name>`. Paste the token when the command asks. Step 12 needs this sign-in.
+   - If you use Portainer, open **Registries** and add a custom registry with the address `ghcr.io`.
+   - In that registry, turn on authentication. Enter your user name and the same token.
 8. Make the [database secret files](#database-secret-files). Keep their folder for the next step.
 9. Make the updater token file in the same folder. Use bash. Paste the `home-ip-updater` token when the command asks:
 
@@ -70,23 +74,36 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
    chmod 400 /path/to/secrets/updater-token
    ```
 
-10. Make the network between the front proxy and Caddy. Choose a small subnet that no other network uses:
+10. Make the network between the front proxy and Caddy. The stack uses two subnets:
+    - `172.30.81.0/29` for this network. You can choose another small subnet.
+    - `172.30.80.0/24` for the network between Caddy and the API. The Compose file makes it.
+
+    First, list the subnets that the host uses now:
+
+    ```sh
+    docker network ls -q | xargs docker network inspect --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'
+    ip -4 route
+    ```
+
+    No line may overlap one of the two subnets. If `172.30.80.0/24` is in use, choose a free `/24` subnet. In step 11, set `OT_EDGE_SUBNET_PREFIX` to its first three numbers, for example `172.30.90`.
+
+    Then make the network:
 
     ```sh
     docker network create --internal --subnet 172.30.81.0/29 othertongue-hop
     ```
 
-    Connect the front proxy container to this network. Put the connection in the Compose file or the stack of the proxy, so that it stays when the proxy container is made again. Do not connect any other container. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
+    Connect the front proxy container to this network. Put the connection in the Compose file or the stack of the proxy. Then the connection stays when the proxy container is made again. Do not connect any other container. The proxy reaches Caddy at `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
 
 ### Start the stack
 
-11. Copy `infra/.env.example` to a file `stack.env` outside the source folder. Set these variables. Keep the commented lines commented. The [configuration reference](configuration.md#compose-stack) explains each variable.
+11. Copy `infra/.env.example` to a file `stack.env` outside the source folder. Set these variables. Keep the commented lines commented, except `OT_EDGE_SUBNET_PREFIX` if step 10 tells you to set it. The [configuration reference](configuration.md#compose-stack) explains each variable.
 
     | Variable | Value |
     |---|---|
     | `OT_CADDY_IMAGE`, `OT_CADDY_DIGEST` | `ghcr.io/dkt01/othertongue/caddy:<version>` and the Caddy digest without `sha256:` |
     | `OT_API_IMAGE`, `OT_API_DIGEST` | `ghcr.io/dkt01/othertongue/api:<version>` and the API digest without `sha256:` |
-    | `OT_UPDATER_IMAGE`, `OT_UPDATER_DIGEST` | `ghcr.io/dkt01/othertongue/dns-updater:<version>` and the digest of step 6 without `sha256:` |
+    | `OT_UPDATER_IMAGE`, `OT_UPDATER_DIGEST` | `ghcr.io/dkt01/othertongue/dns-updater:<version>-manual` and the digest of step 6 without `sha256:` |
     | `OT_DNS_UPDATER_SECRET_PATH` | `/path/to/secrets/updater-token` |
     | `OT_DATABASE_URL_SECRET_PATH` | `/path/to/secrets/database-url` |
     | `OT_POSTGRES_PASSWORD_SECRET_PATH` | `/path/to/secrets/postgres-password` |
@@ -97,41 +114,69 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
 
     Each path is a path on the Docker host, also when Portainer runs on another computer. Mail stays off in Alpha 0.
 
-12. In Portainer, open **Stacks** and click **Add stack**. Name it `othertongue`. Choose **Web editor** and paste `infra/compose.yaml` from the folder of step 4. Load `stack.env` as the environment variables. Then click **Deploy the stack**.
+12. Pull the images of the release, and start the stack.
 
-    Without Portainer, run these commands from the folder of step 4:
+    On the NAS, as root, define this shell function. All later `otc` commands on this page use it. Define it again in each new shell. Set `SRC` to the source folder of the release that is deployed:
 
     ```sh
-    docker compose --env-file /path/to/stack.env -p othertongue -f infra/compose.yaml config --quiet
-    docker compose --env-file /path/to/stack.env -p othertongue -f infra/compose.yaml up -d
+    STACK_ENV=/path/to/stack.env
+    SRC=/path/to/othertongue-src/vX.Y.Z-alpha.N
+    otc() { docker compose --env-file "$STACK_ENV" -p othertongue -f "$SRC/infra/compose.yaml" "$@"; }
     ```
 
-    At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations. `docker compose down -v` deletes this database.
+    Check the files and pull the images:
 
-13. Check the containers. All four must run, and none may restart again and again. In Portainer, open each container and its **Logs**:
+    ```sh
+    otc config --quiet
+    otc pull
+    ```
+
+    Then start the stack in one of these two ways.
+
+    **Portainer.** Portainer reads files from the computer that runs your browser, not from the NAS.
+    - Copy `stack.env` and `infra/compose.yaml` of the source folder to that computer. They hold no secrets.
+    - In Portainer, open **Stacks** and click **Add stack**. Name it `othertongue`.
+    - Choose **Web editor** and paste `infra/compose.yaml`.
+    - Load `stack.env` as the environment variables. As an alternative, paste its lines in the advanced mode of the environment variables.
+    - Click **Deploy the stack**. Then delete the two copies.
+
+    With Portainer, change a variable in the stack environment and also in `stack.env` on the NAS. The `otc` commands read `stack.env`.
+
+    **Compose CLI.** Run `otc up -d`.
+
+    At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations. `otc down -v` deletes this database.
+
+13. Check the containers. All four must run, and none may restart again and again. Run `otc ps`, or look at the container list in Portainer. Then read the logs. Run `otc logs <service>`, or open the container and its **Logs** in Portainer:
+    - `postgres`: the status is `healthy`.
     - `api`: `database ready`, then `listening`. A line that says mail is off is correct.
     - `caddy`: no line with the level `error`.
     - `updater`: `A record of app.othertongue.net set to <address>`, or `A record is current`. For an error, see [Watch the logs](#watch-the-logs).
-14. Check public DNS from a computer: `dig +short app.othertongue.net @ns1.desec.io`, or on Windows `nslookup app.othertongue.net ns1.desec.io`. The answer must be the public address of the home connection.
+14. Do router step 6 in [Router steps](#router-steps). It checks that public DNS gives the public address of the home connection.
 
 ### Add the certificate and check the app
 
-15. [Set up the front proxy](#caddy-behind-the-front-proxy), all its numbered steps in order. They send you to the [certificate job](#certificate-acme-client): first the staging certificate, then the production certificate and the daily job. The certificate settings are in the job, not in Caddy. The last step needs the outside expiry monitor of bead OtherTongue-uei.16. If it does not exist yet, write that down and continue.
-16. Do router steps 5 and 6 in [Router steps](#router-steps). On a phone with Wi-Fi off, `https://app.othertongue.net` must load with no certificate warning, and `https://app.othertongue.net/api/health` must show `"status":"ok"`.
+15. [Set up the front proxy](#caddy-behind-the-front-proxy), all its numbered steps in order. They send you to the [certificate job](#certificate-acme-client): first the staging certificate, then the production certificate and the daily job. The certificate settings are in the job, not in Caddy. The last step needs the outside expiry monitor of bead OtherTongue-uei.16. If the monitor does not exist yet, write that down. You can continue with these steps. Before real users use the app, get a decision from the owner.
+16. Do router step 5 in [Router steps](#router-steps). On a phone with Wi-Fi off, `https://app.othertongue.net` must load with no certificate warning, and `https://app.othertongue.net/api/health` must show `"status":"ok"`.
 17. In a desktop browser, open the app and then the developer console. It must show no Content Security Policy error.
 18. Check that the API sees the real client address: do the steps in [Client address](#client-address). A wrong `OT_FRONT_PROXY_RANGE` gives no error at the start, so do not skip this.
 19. Install the app on a phone (iPhone: Safari, **Share**, **Add to Home Screen**. Android: Chrome, **Install app**) and on a desktop browser. Finish one lesson. Turn on airplane mode, close the app and open it again. It must start, and your progress must be there.
 
 ### Update to a newer release
 
-1. Read the [upgrade notes](operations.md#upgrade-notes). If the database holds user data, run a [backup](#database-backups) first.
-2. Do steps 2 and 4 for the new version, with a new source folder.
-3. If `infra/dns/` changed, publish a new updater image (steps 5 and 6). Else keep the updater variables.
-4. In Portainer, open the stack `othertongue` and its **Editor**. Paste the new `infra/compose.yaml`. Set the image and digest variables to the new values, and add each new variable of `infra/.env.example`. Click **Update the stack**. With the Compose CLI, change `stack.env` and run the two commands of step 12 again.
-5. Do steps 13, 16 and 18 again.
-6. If files in `infra/acme/` changed, [update the certificate job](#update-the-job). If you use the audio mirror and `infra/audio-mirror/` changed, [update the mirror job](operations.md#update-the-mirror-job).
+In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-the-stack-alpha-0).
 
-To go back to an older release, follow [Roll back to an earlier version](#roll-back-to-an-earlier-version). Use the `infra/compose.yaml` of that release. An older API does not start if the database has a newer migration.
+1. Read the [upgrade notes](operations.md#upgrade-notes). If the database holds user data, run a [backup](#database-backups) first.
+2. Do deploy steps 2 and 4 for the new version. This makes a new source folder.
+3. If `infra/dns/` changed, publish a new updater image (deploy steps 5 and 6). If it did not change, keep the updater variables.
+4. In `stack.env`, set the image and digest variables to the new values. Add each new variable of the new `infra/.env.example`.
+5. Set `SRC` to the new source folder, and define `otc` again (deploy step 12). Run `otc config --quiet`. Then run `otc pull`.
+6. Start the new release:
+   - Portainer: open the stack `othertongue` and its **Editor**. Paste the new `infra/compose.yaml`. Make the same variable changes as in item 4. Then click **Update the stack**.
+   - Compose CLI: run `otc up -d`.
+7. Do deploy steps 13, 16 and 18 again.
+8. If files in `infra/acme/` changed, [update the certificate job](#update-the-job). If you use the audio mirror and `infra/audio-mirror/` changed, [update the mirror job](operations.md#update-the-mirror-job).
+
+To go back to an older release, follow [Roll back to an earlier version](#roll-back-to-an-earlier-version).
 
 ## Voice check page (GitHub Pages)
 
@@ -248,10 +293,17 @@ The digest is part of the version only if both are true: the command succeeds, a
 
 ### Roll back to an earlier version
 
-1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back). Do this before step 3.
-2. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
-3. Set the image variable and the digest variable to those values. An older API does not start if the database has a newer migration: first do [Roll back to an older API](building.md#roll-back-to-an-older-api). Read the [upgrade notes](operations.md#upgrade-notes) for settings that an older release needs.
-4. Run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back).
+2. If the database holds user data, run a [backup](#database-backups). Reverting a migration can delete data.
+3. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
+4. Get the files of the earlier release. Use its source folder. If the folder is gone, do step 4 of [Deploy the stack](#deploy-the-stack-alpha-0) with that version.
+5. Read the [upgrade notes](operations.md#upgrade-notes) for settings that an older release needs.
+6. An older API does not start if the database has a newer migration. In that case, first do [Roll back to an older API](building.md#roll-back-to-an-older-api).
+7. In `stack.env`, set the image and digest variables to the values of item 3.
+8. Set `SRC` to the source folder of the earlier release, and define `otc` again ([step 12](#start-the-stack)). Run `otc pull`.
+9. Start the earlier release:
+   - Portainer: open the stack and its **Editor**. Paste the `infra/compose.yaml` of the earlier release. Set the same values as in item 7. Then click **Update the stack**.
+   - Compose CLI: run `otc up -d`.
 
 Nothing is built again. Do not delete or move any release, tag or image. To take back content, publish a new release: its pack needs a higher [pack version](building.md#pack-version). A bad release also gets a new version number.
 
@@ -517,7 +569,7 @@ The token is the `home-ip-updater` token (see [Tokens](#tokens)). It is a secret
 
 ### Watch the logs
 
-The updater has no alert of its own. A failure shows only in its log. In Portainer, open the updater container and its **Logs**. For the Compose stack, run `docker compose --env-file infra/.env -f infra/compose.yaml logs updater`. Look for lines that have `error:` or `retry` after the time stamp. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file. The script reads the file at each check. If the error stays, restart the container: a replaced file can need this.
+The updater has no alert of its own. A failure shows only in its log. In Portainer, open the updater container and its **Logs**. With the Compose CLI, run `otc logs updater` ([the `otc` function](#start-the-stack)). Look for lines that have `error:` or `retry` after the time stamp. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file. The script reads the file at each check. If the error stays, restart the container: a replaced file can need this.
 
 ### Things to know
 
@@ -799,7 +851,14 @@ chmod 400 postgres-password postgres-app-password database-url
 
 Then set the three `_SECRET_PATH` variables to the absolute paths of the files. Use hex passwords as above: other characters can need escapes in the URL.
 
-PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
+PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again. Do this only for a new database, because it deletes all data. Run these commands ([the `otc` function](#start-the-stack)):
+
+```sh
+otc down
+docker volume rm othertongue_postgres_data
+```
+
+Then start the stack again: run `otc up -d`, or click **Update the stack** in Portainer.
 
 ### Turn on mail
 
@@ -818,7 +877,7 @@ Mail is off until you set `OT_SMTP_HOST`. The app then runs, but the email endpo
    chmod 400 /path/to/secrets/smtp-password
    ```
 
-2. Set these values in `infra/.env` or in the Portainer stack environment. Never put the password there. The variables are listed in [configuration.md](configuration.md#mail).
+2. Set these values in `stack.env` ([step 11](#start-the-stack)). If you use Portainer, set them in the stack environment too. Never put the password there. The variables are listed in [configuration.md](configuration.md#mail).
 
    | Variable | Value |
    |---|---|
@@ -829,10 +888,10 @@ Mail is off until you set `OT_SMTP_HOST`. The app then runs, but the email endpo
    | `OT_MAIL_FROM` | A sender that the relay accepts |
    | `OT_MAIL_REPLY_TO` | Optional. A mailbox that you read. |
 
-3. Start the stack again: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+3. Start the stack again: run `otc up -d` ([the `otc` function](#start-the-stack)), or update the stack in Portainer.
 4. Check the log of the API. It must show `listening`, and not `mail is off`. A wrong or missing value stops the API, and the log names the variable. This check does not connect to the relay.
 
-After you change the password file, restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml restart api`.
+After you change the password file, restart the API: `otc restart api`.
 
 ### Make an invite code
 
@@ -868,7 +927,7 @@ The command also writes one log line with `invite_created`. It shows in your ter
 
 A native speaker reviews content with an account that has the role `reviewer` ([review portal spec](specs/review-portal.md#92-reviewers-bead-othertongue-fx8t17)). No web page gives the role: you give it on the Docker host. The person signs up first, with an [invite code](#make-an-invite-code).
 
-1. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `infra/.env` or in the Portainer stack environment. It is the address that reviewers and other users write to. It is public: anyone can read it without sign-in. If your stack environment has the earlier contact setting for reviewers only, rename it to `OT_CONTACT_EMAIL`. The API does not read the earlier name. Then start the stack again. `reviewer grant` refuses to run without the address.
+1. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env` ([step 11](#start-the-stack)), and in the Portainer stack environment if you use Portainer. It is the address that reviewers and other users write to. It is public: anyone can read it without sign-in. If your stack environment has the earlier contact setting for reviewers only, rename it to `OT_CONTACT_EMAIL`. The API does not read the earlier name. Then start the stack again. `reviewer grant` refuses to run without the address.
 2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
 3. Give the role. Use the username of the account and a role ID, for example `ns-1`. The role ID is public: it goes into the content files. Do not use a name of the person. It has lowercase letters and digits in parts joined by `-`, starts with a letter and has at most 32 characters.
 
@@ -981,7 +1040,7 @@ The 90-day rules select a row only when its time has arrived. A voided export re
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).
 
-The [Compose stack](#compose-stack) passes this variable to the API only when `infra/.env` or the Portainer stack environment has it. To remove the minimum, delete the line. Do not leave `OT_MIN_APP_BUILD=` with no value: the API does not start with an empty value.
+The [Compose stack](#compose-stack) passes this variable to the API only when `stack.env` or the Portainer stack environment has it. To remove the minimum, delete the line. Do not leave `OT_MIN_APP_BUILD=` with no value: the API does not start with an empty value.
 
 Use an `infra/compose.yaml` from a release that has this variable. An older Compose file ignores the value without an error. Check the file before you use the steps below: it has the line `OT_MIN_APP_BUILD:` under the `api` service.
 
@@ -996,9 +1055,9 @@ Each release has its build number as the line `App build: <number>` in its GitHu
 ### Raise the minimum
 
 1. [Make a release](#make-a-release) that has the new web app. Write down its build number from the release notes.
-2. [Deploy](#compose-stack) that release. Run `docker compose --env-file infra/.env -f infra/compose.yaml ps` (or look in Portainer) and check that the Caddy image has the digest of the release. Then check that the web app loads.
-3. Only then set `OT_MIN_APP_BUILD` in `infra/.env` or in the Portainer stack environment. Set it to the oldest build that you still support. It must not be higher than the build number of the release that you deployed. Users who have not loaded the new version yet see "Update needed".
-4. Restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable. To recover, fix or remove the value and run the same command again.
+2. [Deploy](#update-to-a-newer-release) that release. Run `otc ps` ([the `otc` function](#start-the-stack)), or look in Portainer, and check that the Caddy image has the digest of the release. Then check that the web app loads.
+3. Only then set `OT_MIN_APP_BUILD` in `stack.env`, and in the Portainer stack environment if you use Portainer. Set it to the oldest build that you still support. It must not be higher than the build number of the release that you deployed. Users who have not loaded the new version yet see "Update needed".
+4. Restart the API: run `otc up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable. To recover, fix or remove the value and run the same command again.
 5. Check that the `api` container has `OT_MIN_APP_BUILD` with your value: open the container in Portainer and look at its environment variables, or run `docker inspect` on it. Then check that the web app loads and works. Users on a lower build now get "Update needed".
 
 ### Lower the minimum before you roll back
@@ -1372,7 +1431,7 @@ Do these steps as root, from a copy of the repository at the version that you de
    The container reads `mirror.mjs` as UID 10003, so that file needs mode `0644`.
 
 4. [Run the mirror](operations.md#run-the-mirror) once. The first run downloads the Node image.
-5. For audio review in the portal, set [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack) to the mirror folder in `infra/.env` or in the Portainer stack environment too. Then start the stack again. The API mounts the folder read-only.
+5. For audio review in the portal, set [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack) to the mirror folder in the `stack.env` of the app stack ([step 11](#start-the-stack)) too. If you use Portainer, set it in the stack environment. Then start the stack again. The API mounts the folder read-only.
 
 ### Off-host copy of the mirror
 
