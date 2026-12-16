@@ -1,7 +1,7 @@
 # Script quizzes without sight: 3 options
 
 - **Bead:** OtherTongue-luy. The human selects after the `accessibility` review. Nothing is built before that.
-- **Status:** 3 options ready. The `accessibility` review is done (see the last section).
+- **Status:** The human picked option A on 2026-12-15. The rules are in [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md) section 5, rule 13. The `accessibility` review is in the last section.
 - **Decision input:** the human chose "design an equivalent exercise, not a skip" on 2026-12-14. Learners must not skip quizzes (2026-12-07).
 - **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md) sections 4 and 5, [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [keyboard spec](../../docs/specs/keyboard.md), `apps/web/src/lib/player/ChoiceItem.svelte`, `MatchingItem.svelte`, `RecallItem.svelte`.
 - **Files:** [option-a.html](option-a.html), [option-b.html](option-b.html), [option-c.html](option-c.html). Each shows every screen in light and dark mode, at phone and desktop width. Under each screen, a grey box states what a screen reader, a braille display and a keyboard give. The Telugu in the mockups is draft content from `content/te/lexemes`. It is not native-verified.

@@ -15,7 +15,7 @@ Each row is one `(type, v)`. The envelope (`id`, `userId`, `deviceId`, `type`, `
 | `lesson.started` | 1 | `lessonId` | The engine starts a lesson (intent of `startLesson`) | 6l7.64, 6l7.68 |
 | `lesson.completed` | 1 | `lessonId` | The learner finishes the last step (ADR-0010 section 10, rule 8) | 6l7.64, 6l7.68, 6l7.66 |
 | `lesson.reset` | 1 | `lessonId` | The learner confirms "Start again from scratch" (section 5) | 6l7.70 |
-| `srs.reviewed` | 1 | `itemRef`, `quizType`, `promptFacet`, `answerFacet`, `grade`, `lessonId` (section 2) | Each scored outcome except `skipped` (ADR-0010 section 10, rule 6) | 6l7.63, 6l7.66, 6l7.69 |
+| `srs.reviewed` | 1, 2 | `itemRef`, `quizType`, `promptFacet`, `answerFacet`, `grade`, `lessonId`. Version 2 adds `variant` (section 2) | Each scored outcome except `skipped` (ADR-0010 section 10, rule 6) | 6l7.63, 6l7.66, 6l7.69 |
 | `onboarding.done` | 1 | None (empty object) | The learner finishes or skips the first-run tour | 6l7.76 |
 | `feature.unlocked` | 1 | `feature` | The app shows the notice for a new feature | 6l7.78 |
 
@@ -106,6 +106,49 @@ Rules for the files:
 }
 ```
 
+`srs.reviewed` v2 (ADR-0011 section 4, rules 5 to 7). It is for a scored step that used letter names (ADR-0010 section 5, rule 13). Bead OtherTongue-hg3b adds its file and the server check. Bead OtherTongue-6rtk adds the writer and the client folds.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "srs.reviewed v2 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "itemRef",
+    "quizType",
+    "promptFacet",
+    "answerFacet",
+    "grade",
+    "lessonId",
+    "variant"
+  ],
+  "properties": {
+    "itemRef": { "$ref": "#/$defs/id" },
+    "quizType": { "enum": ["recognition", "listening", "matching"] },
+    "promptFacet": { "$ref": "#/$defs/facet" },
+    "answerFacet": { "$ref": "#/$defs/facet" },
+    "grade": { "enum": ["correct", "hint", "wrong"] },
+    "lessonId": { "$ref": "#/$defs/id" },
+    "variant": { "const": "non-visual" }
+  },
+  "oneOf": [
+    {
+      "properties": { "promptFacet": { "const": "script" } },
+      "not": { "properties": { "answerFacet": { "const": "script" } } }
+    },
+    {
+      "properties": { "answerFacet": { "const": "script" } },
+      "not": { "properties": { "promptFacet": { "const": "script" } } }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+    "facet": { "enum": ["script", "audio", "gloss", "romanization"] }
+  }
+}
+```
+
 `onboarding.done` v1:
 
 ```json
@@ -187,7 +230,7 @@ Count each `srs.reviewed` v1 event once, by its `grade`. Order does not matter. 
 
 Speaking (`say_aloud`) and tracing give no event. The progress view says that they are practice and that the app does not count them (design README, decision 6; curriculum P14).
 
-**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown". ADR-0011 section 4 does not change.
+**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown". A `v: 2` event (letter names, ADR-0011 section 4, rule 5) counts in the same rows as a `v: 1` event.
 
 ### 3.3 Other events
 

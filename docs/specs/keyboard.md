@@ -560,11 +560,16 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 
 ### 8.2 Names table
 
-1. English names use a simple romanization that an English screen-reader voice can say. Example: ఖ is "kha", ఙ is "nga", ం is "anusvara (sunna)".
+1. English names use a simple romanization that an English screen-reader voice can say. Example: ఖ is "aspirated ka", ఙ is "nga", ం is "anusvara (sunna)".
    - A short name can sound wrong in English speech. Example: "a" can sound like the letter "ay". Use names that an English voice says correctly, for example "short a" for అ and "long aa" for ఆ.
+   - Two letters never have the same name, or names that an English voice says the same way (ADR-0010 section 5, rule 7). So:
+     - An aspirated consonant is "aspirated" and the name of the plain consonant. Example: థ is "aspirated ta". An English voice says "kha" and "ka" the same way, and a learner can type "tha" for త.
+     - ఎ is "short eh" and ఏ is "long eh". ఓ is "long o". An English voice says "e" and "ee" the same way, and says "oo" as the sound of ఊ.
+     - The sign of a long vowel has "long" in its name. Example: ీ is "vowel sign long ii".
    - KB-13a tests every key name with NVDA and TalkBack. The test records each name that the voice says wrongly. KB-12 then fixes the table.
 2. The table also stores a Telugu name for each key (for example పొల్లు for virama). v1 does not show it to screen readers. It exists for the native-speaker review (KB-12) and for a later setting.
 3. All names are draft until the native speaker verifies them (factory rule 7). The table has a `verification` field for each name.
+4. Script quizzes use the same names as letter names (`design/OtherTongue-luy/`, option A). A quiz reads a word as one name for each code point, in order. `letterName` in `lang-te/keyboard` gives the name of a code point. It also has names for code points that have no key: the signs ృ and ౄ, the letters ఴ ౘ ౙ ౚ, the Telugu digits and punctuation.
 
 ### 8.3 Fonts
 

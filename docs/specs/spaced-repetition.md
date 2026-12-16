@@ -95,10 +95,10 @@ The parser pattern does not check the calendar. For example, V8 reads 30 Februar
 `schedule` skips an event in each of these cases:
 
 1. The type is not `srs.reviewed`.
-2. `v` is not 1 (ADR-0002 event rule 6).
+2. `v` is not 1 or 2 (ADR-0002 event rule 6).
 3. It has a `rejected` mark.
 4. `occurredAt` does not parse.
-5. The payload does not match the whole JSON Schema of section 5 (ADR-0011 section 4, rule 2). These are examples:
+5. The payload does not match the whole JSON Schema of its `v` (section 5, and ADR-0011 section 4, rule 2). These are examples:
    - The payload is not an object.
    - A field is missing, or the payload has an extra field.
    - `itemRef` or `lessonId` does not match the ID pattern.
@@ -113,7 +113,9 @@ A duplicate `id` counts once. **Precondition:** all copies of one `id` are equal
 
 Sort by `(occurredAt, id)`: first `occurredAt` as integer milliseconds, then `id` in UTF-16 code unit order (`compareReplayKeys`). Arrival order and `serverSeq` have no effect. After sync, the order uses the `occurredAt` that the server limits, not the value that the client sent. The server stores both (ADR-0002 question Q1).
 
-## 5. The `srs.reviewed` v1 payload
+## 5. The `srs.reviewed` payload
+
+**Version 2.** A scored step that used letter names writes `v: 2` (ADR-0011 section 4, rules 5 to 7). Its schema is in [progress.md](progress.md) section 2. The scheduler reads a `v: 2` event the same as a `v: 1` event. It does not use `variant`. The schema below is for `v: 1`. Bead OtherTongue-6rtk adds `v: 2` to the scheduler and the writer.
 
 The scheduler checks the whole payload against this schema (section 4). To make cards, it uses only `itemRef`, `grade`, `promptFacet` and `answerFacet`. It does not use `quizType` or `lessonId` (ADR-0011 section 4, rule 2).
 

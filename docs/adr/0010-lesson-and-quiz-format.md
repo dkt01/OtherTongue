@@ -6,6 +6,7 @@
 - **Bead:** OtherTongue-6l7.24
 - **Decision record:** in the `--design` field of the bead. The human accepted the skeptic's cuts and answered Q1 to Q7 on 2026-12-06 (section 13, "Human answers"). The human accepted the ADR on 2026-12-06.
 - **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (completed in bead OtherTongue-6l7.48)
+- **Amended 2026-12-16** (bead OtherTongue-luy): letter names for learners who cannot see the script (section 5, rule 13).
 
 ## Context
 
@@ -166,7 +167,7 @@ Rules:
 6. **Same script.** A syllable item and a vowel-sign item never have the same script. They do not appear in one quiz step.
 7. **Text.** ADR-0008 D11 applies: NFC and no invisible format characters. U+200C and U+200D are an error in an akshara `script`, not a warning.
 8. **Audio.** A TTS model says a lone syllable badly, so the clip text follows the table. Every frame needs native listening (ADR-0006 D4) before strict mode uses the clip. The spec lists the frame options for the linguist to confirm.
-9. **Quizzes (Q3).** The table gives the quiz types for each kind. The spec gives the closed list of rare letters; they are recognition only. The quiz facets of an akshara are `script` and `audio` only. So the validator rejects these steps:
+9. **Quizzes (Q3).** The table gives the quiz types for each kind. The spec gives the closed list of rare letters; they are recognition only. The quiz facets of an akshara are `script` and `audio` only. A letter name (section 5, rule 13) is a way to show the `script` facet. It is not the `romanization` facet. So the validator rejects these steps:
    - a `recall` step with an akshara target or an akshara in `accepts`;
    - a `gloss` or `romanization` facet on an akshara, in any quiz type (prompt, answer or a matching side);
    - a `virama`, `doubled` or `conjunct` item in a quiz step.
@@ -206,6 +207,16 @@ Rules:
     - **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
     - **Matching tiles.** In a `matching` step, the learner must listen to an audio-only tile before they can select it. A tile with both written and spoken parts needs no listening. v1 cannot make a tile with both parts: a tile shows one facet, so only a tile of an `audio` side is audio-only (bead OtherTongue-6l7.60). Added 2026-12-10. The human's words, in chat: "if the tile has both written and spoken components, the user does not have to listen to the audio to choose it" (2026-12-09) and "yes, user must listen to audio before selecting" (2026-12-10).
     - **Audio tile on the left side.** This is the agent's reading of those answers, not the human's words. The learner does not select a left tile: they choose a match in its row. So the player disables the select of that row until the learner plays the sound. For an audio tile on the right side, the player disables its option in each select.
+13. **Letter names** (added 2026-12-16, bead OtherTongue-luy). A screen reader with a Telugu voice says a Telugu letter aloud. So on a script quiz it gives the answer. A device setting, "Quiz letters as names", replaces what assistive technology gets for the `script` facet. The design is option A in [design/OtherTongue-luy](../../design/OtherTongue-luy/README.md).
+    - **Scope.** `recognition`, `listening` and `matching` steps with a `script` facet. A `recall` step has no script prompt (rule 3), so it does not change. A `tracing` step has no score; the player adds only a text that says to press "Done".
+    - **Setting.** The player shows a notice once, before the first script quiz step. The setting is off until the learner turns it on. It is local to the device. It is not an event and does not sync. Each script quiz step has a button that changes it. The setting adds no skip; the skip of rule 8 does not change.
+    - **Names.** One English name for each code point of the item, in order ([keyboard.md](../specs/keyboard.md) section 8.2). A code point with a key has the name of that key, so the learner learns one set of names. A space is "space". A word is a list of names and is never one text. Names are draft until the native speaker verifies them. A test fails if an item of a script quiz step has a code point with no name.
+    - **Before the result.** No Telugu text of a script facet is in the accessibility tree. This includes the legend, the choices, the tiles and the select options. The names are the accessible text, with `lang="en"`. The player can keep the glyph on screen for a learner with low vision; then the glyph is `aria-hidden`.
+    - **After the result.** The glyph shows with `lang="te"`, as without the setting.
+    - **Present steps.** With the setting on, a `present` step also shows the names of each item, so that the learner can learn them. The Telugu text stays.
+    - **Same quiz.** The lesson files, the facets, the choices, the outcomes and rule 12 do not change. No sound plays by itself. The review record carries a `variant` field ([ADR-0011](0011-spaced-repetition-scheduler.md) section 4).
+    - **Not romanization.** Section 4, rules 9 and 12 still apply. A name says which written symbol is on the screen. It keeps apart letters that a casual spelling merges, for example "short a" and "long aa". Some names are spelled the same as the casual form, for example "ka". The learner must still link the name to the sound and, in a word, join the sounds. The human accepted this on 2026-12-15.
+    - **Limit.** The sound side is audio only, so a deaf-blind learner has no path in v1. The human accepted this on 2026-12-15. Bead OtherTongue-2ifd tracks it.
 
 ## 6. Verified state and strict mode
 
@@ -281,7 +292,7 @@ Rules:
 5. **Outcomes.** Each scored step ends with one outcome. A `matching` step ends with one outcome for each pair (the spec gives the rule). The outcomes are `correct` (`exact` or `variant`), `wrong` (`near`, `wrong`), `hint` (two `ambiguous` answers, or `reveal`) or `skipped`. One `ambiguous` answer or one `wrong-script` answer asks again with no outcome. A `tracing` step has no outcome.
    - **Look back** (added in bead OtherTongue-6l7.55). A learner can open an earlier step before the current scored step has an answer. Then the action `look-back` makes the outcome of the current step `hint`. The engine shows no answer, and the step stays open. The human decided this on 2026-12-07: "Count it as a hint".
 6. **Events.** The engine returns event intents. It does not store them. The caller stamps `occurredAt` and appends them ([ADR-0002](0002-offline-storage-and-sync.md), user event log). Intents: `lesson.started`, one review record for each scored outcome except `skipped`, and `lesson.completed`.
-7. **Review records.** Each review record carries the item ref, the quiz type, the prompt facet and the answer facet. So the SRS can schedule each item and facet. A `matching` step gives one review record for each pair. For `recall`, the answer facet is `script` (the typed form); bead OtherTongue-6l7.26 makes the final choice and gives the payloads.
+7. **Review records.** Each review record carries the item ref, the quiz type, the prompt facet and the answer facet. It also carries the `variant` of section 5, rule 13, when the setting is on for a script quiz step. So the SRS can schedule each item and facet. A `matching` step gives one review record for each pair. For `recall`, the answer facet is `script` (the typed form); bead OtherTongue-6l7.26 makes the final choice and gives the payloads.
 8. **Completion.** A lesson is complete when the learner finishes the last step. `lesson.completed` is the last event. v1 has no pass mark and does not count practice (tracing, `say_aloud`); bead OtherTongue-6l7.26 may decide later. A learner can redo any lesson (bead OtherTongue-6l7.70).
 9. The engine does not know about draft state. It passes the `romanization` field of a `present` step to the player.
 
