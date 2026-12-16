@@ -19,6 +19,8 @@ RUN mkdir -p apps/api/src \
 FROM deps AS build
 COPY .sqlx ./.sqlx
 COPY apps/api ./apps/api
+# The API includes the event schema files in the binary.
+COPY schemas ./schemas
 # Optimization level of the API crate only, not of the dependencies. A release keeps 3. CI passes 0
 # for a pull request and a push to main, to compile faster (docs/building.md).
 ARG APP_OPT_LEVEL=3

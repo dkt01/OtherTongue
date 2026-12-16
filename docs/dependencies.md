@@ -70,6 +70,14 @@ Dependabot alerts are a repository setting. A maintainer turns them on in **Sett
 4. A new Rust toolchain can add clippy warnings. Fix them in the update PR.
 5. `cargo-deny` runs on every PR. A new crate with a licence that is not allowed fails CI. Change `deny.toml` only after a human review.
 
+## Allowed licences
+
+`deny.toml` holds the full list of licences that a Rust crate can have. CI fails on any other licence. This table records why a licence was added, for each addition from 2026-12-14 on.
+
+| Licence | Why it was added |
+|---|---|
+| MIT-0 | The `borrow-or-share` crate, which the `jsonschema` crate of the API needs. A human allowed it on 2026-12-14 (bead OtherTongue-3l15). |
+
 ## Known advisories
 
 To accept a new advisory: review it with a human, add its ID to `scripts/npm-audit-accepted.json`, and add a row to this table.

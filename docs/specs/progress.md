@@ -47,8 +47,6 @@ Rules for the files:
 3. The bead that adds a file also adds a drift test. The test compares the file with the JSON block of this section. Any difference fails the test.
 4. If a file and this spec differ, this spec is the source. For `srs.reviewed`, the order of sources is: ADR-0011 section 4 first, then [spaced-repetition.md](spaced-repetition.md) section 5 (PR #96), then the copy in this section.
 
-**Interim, rules 1 and 2.** Until bead OtherTongue-3l15 (a human decision) is closed, the server does not read the files, and `schemas/` is not in the API Docker build context. The server checks each payload in Rust (`apps/api/src/sync/schemas.rs`), and a test holds each check to its file.
-
 `lesson.started` v1, `lesson.completed` v1 and `lesson.reset` v1 share one schema:
 
 ```json
