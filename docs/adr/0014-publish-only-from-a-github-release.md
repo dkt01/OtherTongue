@@ -117,6 +117,8 @@ CI publishes images only when a person publishes a GitHub release with a tag `vX
    6. A tag job (section 6). It needs all push jobs and has the same three write permissions. Its `contents: read` also lets it list the releases (section 8, rule 8). It does not use the `release` environment, because it reads no secret, and the approved push jobs gate it.
 5. **All or nothing before the push.** If one job of steps 1 to 4 fails, no push job starts. A push job pushes the image that a job of the same run built and tested. It does not build again.
 6. **Approvals.** A release needs two approvals. The signing job waits first, also while the list of public keys is empty. Then the four push jobs wait for the environment at the same time. Bead OtherTongue-uei.64 confirms the count in its test.
+
+   Amended 2026-12-16 (bead OtherTongue-uei.30). The human approved this in chat on 2026-12-16: "Accept two". A release needs two approvals also while the list of public keys is empty. Before this amendment, Alpha 0 needed one approval.
 7. **Pinned actions.** A release run uses the build jobs too. So every action in `ci.yml` is pinned to a full commit SHA, with the version in a comment.
 8. **Artifacts.** In a release run, the build jobs keep their artifacts for 30 days (`retention-days: 30`). GitHub allows a re-run for 30 days after the first run. A push job that finds no artifact fails. Then the human gives up the version (section 6, rule 5).
 9. **Concurrency.** A release run uses its own group, named by the tag. It is never cancelled by another run.

@@ -935,7 +935,8 @@ describe('workflow', () => {
     // Without the braced expressions, so an `if:` value is not counted twice.
     const lines = yaml.replace(/\$\{\{[\s\S]*?\}\}/g, '').split(/\r?\n/);
     lines.forEach((line, i) => {
-      const key = /^( *(?:- )?)if:(.*)$/.exec(line);
+      // Also a quoted key, and a key inside a flow mapping such as `{ if: ... }`.
+      const key = /^( *(?:- )?)(?:.*[{,] *)?["']?if["']?:(.*)$/.exec(line);
       if (!key) return;
       expressions.push(key[2]);
       for (const next of lines.slice(i + 1)) {
@@ -951,6 +952,9 @@ describe('workflow', () => {
     assert.equal(secretUses('      - if: >-\n          github.ref &&\n\n          secrets.A\n'), 1);
     assert.equal(secretUses('    if: ${{ secrets.A }}\n'), 1);
     assert.equal(secretUses('    if: |\n      ${{ secrets.A }}\n'), 1);
+    assert.equal(secretUses('      - { if: secrets.A, run: x }\n'), 1);
+    assert.equal(secretUses('      - {name: x, "if": secrets.A}\n'), 1);
+    assert.equal(secretUses("    'if': secrets.A\n"), 1);
     assert.equal(secretUses('      - if: always()\n        name: no secrets here\n'), 0);
   });
 

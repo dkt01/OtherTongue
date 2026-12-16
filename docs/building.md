@@ -1120,7 +1120,7 @@ What a release does depends on the key list:
 
 Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session. Run the commands from the root of the repository. The key files go in `~/pack-keys`, which is outside the repository. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
 
-Each key file has a serial number: `pack-key-<n>.pem`. The encrypted files `pack-key-<n>.pem.age` stay in `~/pack-keys`, so a number is never used again. Run `ls ~/pack-keys` first. Give a new key the number after the highest one. The first current key is number 1, and the first next key is number 2. If the folder already has keys, use higher numbers in the commands below.
+Each key file has a serial number: `pack-key-<n>.pem`. The encrypted files `pack-key-<n>.pem.age` stay in `~/pack-keys`, so the highest number there is the last one that was used. If the folder is lost, first copy the `.age` files back from the second copy. Without them, a number can be used again. Run `ls ~/pack-keys` first. Give a new key the number after the highest one. The first current key is number 1, and the first next key is number 2. If the folder already has keys, use higher numbers in the commands below.
 
 1. Disconnect the computer from the network. Then make the current key and the next key:
 
@@ -1155,8 +1155,8 @@ An app that has not updated yet still has the old next key in its list, so it ac
 To revoke a key that leaked, publish the release at once ([ADR-0002](adr/0002-offline-storage-and-sync.md) Q2). An app trusts the removed key until it updates.
 
 - **The current key leaked:** follow the rotation steps.
-- **The next key leaked:** make a new next key as in rotation step 1. Make its encrypted copy. Delete its plaintext `.pem` file. In one pull request, remove the leaked public key and add the new one as the next key. Do not set the secret to the leaked key. The secret stays the current key. Delete the `.age` file of the leaked next key. Delete its second copy too.
-- **Both keys leaked:** disconnect the computer from the network. Make two new keys with `keygen`, with the next two numbers. Make an encrypted copy of each new key. Delete each new plaintext `.pem` file. Store a second copy of each `.age` file. Connect to the network again. Decrypt the new current key. Set the secret to it. Delete its plaintext `.pem` file. Replace both public keys in one pull request. Delete the two old `.age` files. Delete their second copies too. An app that has not updated then refuses the new packs. It keeps its installed packs until it updates.
+- **The next key leaked:** make a new next key as in rotation step 1. In one pull request, remove the leaked public key and add the new one as the next key. Do not set the secret to the leaked key. The secret stays the current key. Delete the `.age` file of the leaked next key. Delete its second copy too.
+- **Both keys leaked:** disconnect the computer from the network. Make two new keys with `keygen`, with the next two numbers. Make an encrypted copy of each new key. Delete each new plaintext `.pem` file. Store a second copy of each `.age` file. Connect to the network again. Decrypt the new current key, which is the lower of the two new numbers. Set the secret to it. Delete its plaintext `.pem` file. Replace both public keys in one pull request. Delete the two old `.age` files. Delete their second copies too. An app that has not updated then refuses the new packs. It keeps its installed packs until it updates.
 
 ## Audio render
 
