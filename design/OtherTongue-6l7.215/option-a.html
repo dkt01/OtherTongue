@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option A: sound groups</title>
+<style>
+/* Colours: docs/specs/keyboard.md section 7.4, item 2. */
+:root { color-scheme: light; --page:#f4f4f6; --fg:#111; --muted:#4a4e57; --panel:#d3d6dc; --key:#fff; --fnfg:#111; --sign:#0a6cff; --accent:#0a6cff; --onaccent:#fff; --border:#6b6f78; --off:#6b6f78; --offfn:#5c6069; --focus:#0a6cff; --shadow:#b9bdc6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { color-scheme: dark; --page:#1c1c1e; --fg:#f2f2f2; --muted:#c4c4ca; --panel:#2e2e31; --key:#4a4a4e; --fnfg:#f2f2f2; --sign:#8ec2ff; --accent:#4d9bff; --onaccent:#111; --border:#8a8a90; --off:#a8a8ae; --offfn:#9a9aa0; --focus:#8ec2ff; --shadow:#000; } }
+:root[data-theme='dark'] { color-scheme: dark; --page:#1c1c1e; --fg:#f2f2f2; --muted:#c4c4ca; --panel:#2e2e31; --key:#4a4a4e; --fnfg:#f2f2f2; --sign:#8ec2ff; --accent:#4d9bff; --onaccent:#111; --border:#8a8a90; --off:#a8a8ae; --offfn:#9a9aa0; --focus:#8ec2ff; --shadow:#000; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--page); color: var(--fg); }
+[lang='te'] { font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; font-size: .85rem; }
+.toolbar select, .toolbar button, .toolbar label { min-height: 44px; font: inherit; }
+.toolbar label { display: inline-flex; align-items: center; gap: 4px; }
+select, .plain { background: var(--key); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; }
+#device { margin: 0 auto; width: 100%; display: flex; flex-direction: column; min-height: 100dvh; }
+#device.frame { border: 2px solid var(--border); min-height: 0; overflow: hidden; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 10px; width: 100%; max-width: 720px; margin: 0 auto; }
+h1 { font-size: 1rem; margin: 0 0 6px; }
+.fieldrow { display: flex; gap: 6px; align-items: flex-start; }
+textarea { flex: 1; min-width: 0; font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif; font-size: 1.6rem; line-height: 1.8; padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--key); color: var(--fg); resize: none; }
+#toggle { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.words { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.words button { min-height: 44px; min-width: 64px; font-size: 1.15rem; line-height: 1.8; }
+.words button[aria-pressed='true'] { border: 3px solid var(--accent); }
+.help { font-size: .85rem; color: var(--muted); margin: 4px 0; }
+body.nohelp .help { display: none; }
+#result { font-size: .95rem; min-height: 1.6em; }
+/* Panel */
+#kb { --h: 46px; background: var(--panel); padding: 6px; width: 100%; max-width: 720px; margin: 0 auto; position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--gap, 5px); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#head { display: flex; gap: 6px; align-items: center; }
+#msg { flex: 1; font-size: .8rem; line-height: 1.3; min-height: 1.3em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#kb.tight { --gap: 4px; padding: 4px; } /* small screens: less space before the keys scroll */
+#hidebtn { min-height: 44px; min-width: 64px; font-size: .9rem; }
+#keys { display: flex; flex-direction: column; gap: var(--gap, 5px); min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; } /* room for the focus ring */
+.grid { display: grid; gap: var(--gap, 5px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(var(--h), auto); }
+.k { container-type: inline-size; position: relative; border: 1px solid var(--border); border-radius: 6px; background: var(--key); color: var(--fg); padding: 0; font-size: 1.4rem; line-height: 1.2; box-shadow: 0 1px 0 var(--shadow); font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* Key glyph: spec section 7.5 (1.5rem, or 55% of the key height if that is smaller). Keys grow with larger text. */
+.k .g { font-size: min(1.4rem, calc(var(--h) * .55), 40cqi); }
+.k .g[lang='te'] { font-size: min(1.5rem, calc(var(--h) * .55)); }
+.k .g:last-child { line-height: 1.6; }
+.k small { font: 600 .7rem/1.1 system-ui, sans-serif; font-size: min(.7rem, 30cqi); color: var(--muted); max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.k small.long { font-size: min(.62rem, 30cqi); }
+.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.nohelp .k small { display: none; }
+.k.fn { background: var(--panel); color: var(--fnfg); }
+.k.sign { color: var(--sign); }
+.k:active, .k[aria-pressed='true'] { background: var(--accent); color: var(--onaccent); }
+.k:active small, .k[aria-pressed='true'] small { color: var(--onaccent); }
+.k[aria-pressed='true']::after { content: ''; position: absolute; left: 2px; top: 22%; bottom: 22%; width: 3px; background: currentColor; }
+.k[aria-pressed='true'] { font-weight: 700; }
+.k[aria-disabled='true'] { border-style: dashed; box-shadow: none; color: var(--off); background: var(--key); }
+.k.fn[aria-disabled='true'] { color: var(--offfn); background: var(--panel); }
+.k[aria-disabled='true'] small { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.nav { display: flex; gap: 6px; }
+.nav > :first-child { flex: 4; }
+.nav > :last-child { flex: 1; border-left: 2px solid var(--border); padding-left: 6px; }
+.bottom { grid-template-columns: minmax(0, 3fr) repeat(var(--n), minmax(0, 1fr)); }
+.k.text .g { font-size: min(.9rem, calc(var(--h) * .45), 30cqi); }
+.k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slot { font-size: .8rem; color: var(--fnfg); display: flex; align-items: center; justify-content: center; text-align: center; border: 1px dashed var(--border); border-radius: 6px; }
+@media (forced-colors: active) { .k { background: ButtonFace; color: ButtonText; border-color: ButtonBorder; } .k:active, .k[aria-pressed='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; } .k[aria-disabled='true'] { color: GrayText; border-color: GrayText; } }
+@media (prefers-contrast: more) { .k { border-width: 2px; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <label>Theme <select id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Size <select id="width"><option value="0">Fit window</option><option value="320x568">Phone 320 x 568</option><option value="360x640">Phone 360 x 640</option><option value="720">Desktop 720</option></select></label>
+  <label><input id="cap" type="checkbox" checked> 50% height cap</label>
+  <label><input id="helpers" type="checkbox" checked> Sound and English helpers</label>
+</div>
+<div id="device">
+  <main>
+    <h1>Option A: sound groups</h1>
+    <div class="words" role="group" aria-label="Practice words">
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="అమ్మ" data-roman="amma" data-en="mother">అమ్మ</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="ఇల్లు" data-roman="illu" data-en="house, home">ఇల్లు</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="తమ్ముడు" data-roman="thammudu" data-en="younger brother">తమ్ముడు</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="నమస్కారం" data-roman="namaskaaram" data-en="hello (respectful)">నమస్కారం</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="ధన్యవాదాలు" data-roman="dhanyavaadaalu" data-en="thank you (formal)">ధన్యవాదాలు</button>
+    </div>
+    <div class="fieldrow">
+      <textarea id="field" lang="te" rows="1" inputmode="none" aria-label="Telugu text" autocomplete="off" spellcheck="false"></textarea>
+      <button type="button" id="toggle" class="plain" aria-label="Telugu keys" aria-controls="kb" aria-expanded="true"></button>
+    </div>
+    <div id="result" role="status"></div>
+    <p class="help">Pick a group with the buttons below the letters. The groups follow the alphabet order (క చ ట త ప). Then press a letter. Its vowel signs show above the letters.</p>
+    <p class="help" id="wordhelp">Pick a practice word. Type it. Press Enter on the keyboard.</p>
+  </main>
+  <section id="kb" aria-label="Telugu keyboard">
+    <div id="head"><span id="msg" role="status"></span><button type="button" id="hidebtn" class="plain">Hide</button></div>
+    <div id="keys"></div>
+    <div id="bottom"></div>
+  </section>
+</div>
+<script>
+// Composition rules: copy of design/keyboard/compose.mjs (same rules, shortened).
+const VIRAMA = '్', ZWNJ = '‌', ZWJ = '‍';
+const SIGN = { 'అ': '', 'ఆ': 'ా', 'ఇ': 'ి', 'ఈ': 'ీ', 'ఉ': 'ు', 'ఊ': 'ూ', 'ఋ': 'ృ', 'ౠ': 'ౄ', 'ఎ': 'ె', 'ఏ': 'ే', 'ఐ': 'ై', 'ఒ': 'ొ', 'ఓ': 'ో', 'ఔ': 'ౌ' };
+const isCons = (c) => (c >= 'క' && c <= 'హ') || (c >= 'ౘ' && c <= 'ౚ');
+const isVow = (c) => c in SIGN;
+const isSign = (c) => c >= 'ా' && c <= 'ౌ';
+const isMod = (c) => c === 'ం' || c === 'ః' || c === 'ఁ';
+function press(t, k) {
+  const l = t.slice(-1);
+  if (isVow(k)) {
+    if (isCons(l)) return t + SIGN[k];
+    if (l === VIRAMA && isCons(t.slice(-2, -1))) return t.slice(0, -1) + SIGN[k];
+    return t + k;
+  }
+  if (k === VIRAMA) return isCons(l) ? t + k : t;
+  if (isMod(k)) return isCons(l) || isSign(l) || isVow(l) ? t + k : t;
+  if (k === ZWNJ || k === ZWJ) return l === VIRAMA ? t + k : t;
+  return t + k;
+}
+
+const NAMES = { 'అ': 'short a', 'ఆ': 'long aa', 'ఇ': 'short i', 'ఈ': 'long ee', 'ఉ': 'short u', 'ఊ': 'long oo', 'ఋ': 'vocalic r', 'ౠ': 'long vocalic r', 'ఎ': 'short e', 'ఏ': 'long e', 'ఐ': 'ai', 'ఒ': 'short o', 'ఓ': 'long o', 'ఔ': 'au', 'ం': 'anusvara (sunna)', 'ః': 'visarga', 'ఁ': 'candrabindu', '్': 'virama', '‌': 'zero width non-joiner', '‍': 'zero width joiner' };
+const LATIN = { 'క': 'ka', 'ఖ': 'kha', 'గ': 'ga', 'ఘ': 'gha', 'ఙ': 'nga', 'చ': 'cha', 'ఛ': 'chha', 'జ': 'ja', 'ఝ': 'jha', 'ఞ': 'nya', 'ట': 'hard ta', 'ఠ': 'hard tha', 'డ': 'hard da', 'ఢ': 'hard dha', 'ణ': 'hard na', 'త': 'ta', 'థ': 'tha', 'ద': 'da', 'ధ': 'dha', 'న': 'na', 'ప': 'pa', 'ఫ': 'pha', 'బ': 'ba', 'భ': 'bha', 'మ': 'ma', 'య': 'ya', 'ర': 'ra', 'ల': 'la', 'వ': 'va', 'శ': 'sha', 'ష': 'hard sha', 'స': 'sa', 'హ': 'ha', 'ళ': 'hard la', 'ఱ': 'hard ra' };
+const glyphOf = (c) => c === ZWNJ ? 'ZWNJ' : c === ZWJ ? 'ZWJ' : (isMod(c) || c === VIRAMA || isSign(c)) ? '◌' + c : c;
+const nameOf = (c) => NAMES[c] || LATIN[c] || c;
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-6-7z"/><path d="M12 9l6 6M18 9l-6 6"/></svg>',
+  enter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="11" rx="2"/><path d="M7 7h.01M12 7h.01M17 7h.01M8 11h8M9 18l3 3 3-3"/></svg>',
+  kb: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg>',
+};
+
+const $ = (id) => document.getElementById(id);
+const field = $('field'), kb = $('kb'), keys = $('keys'), msg = $('msg'), device = $('device'), toggle = $('toggle');
+toggle.innerHTML = ICON.kb;
+let open = true, target = null;
+const before = () => field.value.slice(0, field.selectionStart);
+const accepts = (ch) => field.selectionStart !== field.selectionEnd || press(before(), ch) !== before();
+const say = (t) => { msg.textContent = t; };
+// An edit makes an earlier check result old.
+function stale() {
+  if (target && $('result').textContent !== 'Type ' + target) $('result').textContent = 'Type ' + target;
+}
+function setText(head, tail) {
+  stale();
+  field.value = head + tail;
+  field.setSelectionRange(head.length, head.length);
+}
+// One key on the text field. Returns false if nothing changed.
+function type(ch) {
+  const { selectionStart: s, selectionEnd: e, value } = field;
+  const head = value.slice(0, s), next = press(head, ch);
+  if (next === head && s === e) return false;
+  setText(next, value.slice(e));
+  return true;
+}
+function del() {
+  const { selectionStart: s, selectionEnd: e, value } = field;
+  if (s !== e) setText(value.slice(0, s), value.slice(e));
+  else if (!s) say('nothing to delete');
+  else { const cps = [...value.slice(0, s)]; cps.pop(); setText(cps.join(''), value.slice(e)); }
+}
+function check() {
+  if (!target) { $('result').textContent = 'Pick a word above, then press Enter to check it.'; return; }
+  const ok = field.value.trim().normalize('NFC') === target.normalize('NFC');
+  $('result').textContent = ok ? 'Correct.' : 'Not yet. Compare your text with the word.';
+}
+
+// A key button. o: {glyph, say, sub, cls, act, off, id}
+// Accessible name = the hidden words, then the visible glyph. The words include the visible caption.
+const span = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; return e; };
+function key(o) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'k ' + (o.cls || '');
+  b.dataset.id = o.id || o.say;
+  let words = o.say || '';
+  if (o.sub && !` ${words.toLowerCase()} `.includes(` ${o.sub} `)) words = words ? `${o.sub}, ${words}` : o.sub;
+  if (words) b.append(span('sr', words + ' '));
+  if (o.icon) b.insertAdjacentHTML('beforeend', ICON[o.icon]);
+  else {
+    const g = span('g', o.glyph.replace('◌', ''));
+    if (/[ఀ-౿]/.test(o.glyph)) g.lang = 'te';
+    if (o.glyph.startsWith('◌')) { const dot = span('', '◌'); dot.setAttribute('aria-hidden', 'true'); g.prepend(dot); }
+    b.append(g);
+    if (o.sub) { const c = document.createElement('small'); c.textContent = o.sub; if (o.sub.length > 6) c.className = 'long'; c.setAttribute('aria-hidden', 'true'); b.append(c); }
+  }
+  if (o.off) b.setAttribute('aria-disabled', 'true');
+  b.act = o.off ? () => say('not available here') : o.act;
+  return b;
+}
+function grid(cols, items) {
+  const d = document.createElement('div');
+  d.className = 'grid';
+  d.style.setProperty('--cols', cols);
+  d.append(...items);
+  return d;
+}
+function bottomRow() {
+  const touch = device.clientWidth < 480 || matchMedia('(pointer: coarse)').matches;
+  const items = [
+    key({ glyph: 'space', id: 'Space', cls: 'fn text', act: () => type(' ') }),
+    key({ icon: 'back', say: 'Backspace', cls: 'fn', act: del }),
+    key({ icon: 'enter', say: 'Enter', cls: 'fn', act: check }),
+  ];
+  if (touch) items.push(key({ icon: 'hide', say: 'Hide keyboard', cls: 'fn', act: () => setOpen(false) }));
+  $('hidebtn').hidden = touch;
+  const d = grid(1, items);
+  d.classList.add('bottom');
+  d.style.setProperty('--n', items.length - 1);
+  return d;
+}
+
+let toTop = false; // set by a group or a consonant key: show the signs and letters again
+function render() {
+  const focused = kb.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  const scroll = toTop ? 0 : keys.scrollTop;
+  toTop = false;
+  draw();
+  $('bottom').replaceChildren(bottomRow());
+  keys.scrollTop = scroll;
+  if (focused) (kb.querySelector(`[data-id="${focused}"]`) || keys.querySelector('.letters button') || keys.querySelector('button')).focus(); // signs hidden: first letter of the group
+}
+function setOpen(v) {
+  open = v;
+  kb.hidden = !v;
+  toggle.setAttribute('aria-expanded', v);
+  if (v) fit(); else toggle.focus();
+}
+// Phone frames use the spec height cap (section 5.3): at most 50% of the viewport. Keys shrink to 40 first.
+function fit() {
+  const [w, h] = $('width').value.split('x').map(Number);
+  device.classList.toggle('frame', !!h);
+  device.style.width = w ? (w + (h ? 4 : 0)) + 'px' : '';
+  device.style.maxWidth = w ? 'none' : '';
+  device.style.height = h ? (h + 4) + 'px' : '';
+  let px = 46;
+  kb.style.setProperty('--h', px + 'px');
+  kb.style.maxHeight = '';
+  kb.classList.remove('tight');
+  render();
+  const cap = $('cap').checked ? (h || innerHeight) * 0.5 : 0;
+  if (!cap) return;
+  while (px > 40 && kb.offsetHeight > cap) kb.style.setProperty('--h', --px + 'px');
+  kb.style.maxHeight = cap + 'px';
+  if (keys.scrollHeight > keys.clientHeight) kb.classList.add('tight');
+}
+
+kb.addEventListener('pointerdown', (e) => e.preventDefault());
+kb.addEventListener('mousedown', (e) => e.preventDefault());
+let timer, repeated = false;
+kb.addEventListener('pointerdown', (e) => {
+  repeated = false;
+  if (e.target.closest('[data-id="Backspace"]')) timer = setTimeout(function loop() { repeated = true; del(); render(); timer = setTimeout(loop, 80); }, 450);
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => clearTimeout(timer));
+kb.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || !b.act) return;
+  if (repeated && e.detail) { repeated = false; return; }
+  say('');
+  b.act();
+  if (open) render();
+});
+kb.addEventListener('keydown', (e) => { if (e.key === 'Escape') field.focus(); });
+field.addEventListener('input', () => { stale(); render(); });
+field.addEventListener('focus', () => { if (!open) setOpen(true); });
+field.addEventListener('click', () => { if (!open) setOpen(true); });
+document.addEventListener('selectionchange', () => { if (document.activeElement === field && caretMoved()) render(); });
+let lastCaret = '';
+function caretMoved() { const c = field.selectionStart + ':' + field.selectionEnd + ':' + field.value; const moved = c !== lastCaret; lastCaret = c; return moved; }
+toggle.addEventListener('click', () => { setOpen(true); keys.querySelector('button').focus(); });
+$('hidebtn').addEventListener('click', () => setOpen(false));
+$('theme').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.value; });
+$('width').addEventListener('change', fit);
+$('cap').addEventListener('change', fit);
+$('helpers').addEventListener('change', (e) => { document.body.classList.toggle('nohelp', !e.target.checked); fit(); });
+for (const b of document.querySelectorAll('.words button')) b.addEventListener('click', () => {
+  target = b.dataset.word;
+  for (const o of document.querySelectorAll('.words button')) o.setAttribute('aria-pressed', o === b);
+  $('wordhelp').textContent = `${b.dataset.roman}: ${b.dataset.en}`;
+  $('result').textContent = 'Type ' + target;
+  field.value = ''; field.focus(); render();
+  device.scrollIntoView();
+});
+let lastWidth = 0;
+new ResizeObserver(() => { if (device.clientWidth !== lastWidth) { lastWidth = device.clientWidth; fit(); } }).observe(device);
+
+// Option A: sound groups. Eight groups follow the alphabet order.
+const GROUPS = [
+  { id: 'vow', tab: 'అ', name: 'Vowels', keys: ['అ', 'ఆ', 'ఇ', 'ఈ', 'ఉ', 'ః', 'ఊ', 'ఋ', 'ౠ', 'ఎ', 'ఏ', 'ఁ', 'ఐ', 'ఒ', 'ఓ', 'ఔ', ZWNJ, ZWJ] },
+  { id: 'ka', tab: 'క', name: 'Group ka', keys: ['క', 'ఖ', 'గ', 'ఘ', 'ఙ'] },
+  { id: 'ca', tab: 'చ', name: 'Group cha', keys: ['చ', 'ఛ', 'జ', 'ఝ', 'ఞ'] },
+  { id: 'tta', tab: 'ట', name: 'Group hard ta', keys: ['ట', 'ఠ', 'డ', 'ఢ', 'ణ'] },
+  { id: 'ta', tab: 'త', name: 'Group soft ta', keys: ['త', 'థ', 'ద', 'ధ', 'న'] },
+  { id: 'pa', tab: 'ప', name: 'Group pa', keys: ['ప', 'ఫ', 'బ', 'భ', 'మ'] },
+  { id: 'ya', tab: 'య', name: 'Group ya', keys: ['య', 'ర', 'ల', 'వ', 'ళ', 'ఱ'] },
+  { id: 'sa', tab: 'శ', name: 'Group sha', keys: ['శ', 'ష', 'స', 'హ'] },
+];
+const SIGNS = ['ఆ', 'ఇ', 'ఈ', 'ఉ', 'ఊ', 'ఎ', 'ఏ', 'ఐ', 'ఒ', 'ఓ', 'ఔ'];
+let group = 'ka';
+const char = (c, cls) => key({ glyph: glyphOf(c), say: nameOf(c), cls, id: 'c' + c.codePointAt(0), sub: LATIN[c], off: !accepts(c), act: () => { if (type(c) && isCons(c)) toTop = true; say(''); } });
+function draw() {
+  const g = GROUPS.find((x) => x.id === group);
+  const tabs = GROUPS.map((x) => {
+    const b = key({ glyph: x.tab, say: x.name, sub: x.id === 'vow' ? 'vowels' : x.name.replace('Group ', ''), cls: 'fn', id: 'tab-' + x.id, act: () => { group = x.id; toTop = true; } });
+    b.setAttribute('aria-pressed', x.id === group);
+    return b;
+  });
+  const set = (cols, label, items) => { const d = grid(cols, items); d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); return d; };
+  const nav = document.createElement('div');
+  nav.className = 'nav';
+  nav.append(set(4, 'Letter groups', tabs), set(1, 'Marks', [char('ం', 'fn'), char(VIRAMA, 'fn')]));
+  let body;
+  if (g.id === 'vow') {
+    body = [grid(6, g.keys.map((c) => char(c, SIGN[c] === undefined ? 'fn' : '')))];
+    body[0].classList.add('letters');
+  } else {
+    const letters = grid(6, g.keys.map((c) => char(c)));
+    letters.classList.add('letters');
+    const last = before().slice(-1);
+    let signs;
+    if (isCons(last) || last === VIRAMA) {
+      const cons = isCons(last) ? last : before().slice(-2, -1);
+      signs = grid(6, SIGNS.map((v) => key({ glyph: cons + SIGN[v], say: `${nameOf(cons)} ${nameOf(v)}`, cls: 'sign', id: 's' + v, act: () => type(v) })));
+    } else {
+      signs = document.createElement('div');
+      signs.className = 'slot';
+      signs.style.minHeight = 'calc(var(--h) * 2 + var(--gap, 5px))';
+      signs.style.flex = 'none';
+      signs.textContent = 'Vowel signs show here after a consonant.';
+    }
+    signs.setAttribute('role', 'group');
+    signs.setAttribute('aria-label', 'Vowel signs');
+    body = [signs, letters];
+  }
+  keys.replaceChildren(...body, nav);
+}
+</script>
+</body>
+</html>
