@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option B: Hear it, type it (luy)</title><style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;background:#d1d5db;color:#111827}
+body>h1{font-size:1.4rem;margin:0 0 4px}body>p{margin:4px 0;max-width:72ch}
+.screen>h2{font-size:1.1rem;margin:32px 0 4px}
+.frames{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}figcaption{font-size:.85rem;margin:0 0 4px;color:#374151}
+.f{border:2px solid #6b7280;border-radius:8px;padding:16px;overflow:hidden}
+.f.phone{width:360px}.f.desk{width:760px}
+.f.light{--bg:#fff;--fg:#111827;--mut:#4b5563;--bd:#6b7280;--ac:#1d4ed8;--onac:#fff;--soft:#eef2ff;--ok:#166534;background:var(--bg);color:var(--fg)}
+.f.dark{--bg:#111827;--fg:#f3f4f6;--mut:#cbd5e1;--bd:#9ca3af;--ac:#93c5fd;--onac:#111827;--soft:#1e293b;--ok:#86efac;background:var(--bg);color:var(--fg)}
+.f h3{font-size:1.1rem;margin:0 0 8px}.f p{margin:6px 0}
+.visually-hidden{position:absolute;left:-9999px}.mut{color:var(--mut);font-size:.9rem}
+.te{font-family:"Noto Sans Telugu","Nirmala UI","Gautami",sans-serif;font-size:1.6rem;line-height:1.9}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0;border:0}
+.opt{display:flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:6px 12px;border:2px solid var(--bd);border-radius:8px;flex:1 1 140px}
+.opt.sel{border-color:var(--ac);background:var(--soft)}
+.radio{width:18px;height:18px;border:2px solid var(--bd);border-radius:50%;flex:none}
+.sel .radio{background:var(--ac);border-color:var(--ac)}
+.btn{min-height:44px;min-width:44px;padding:8px 16px;border:2px solid var(--ac);border-radius:8px;background:transparent;color:var(--ac);font:inherit;font-weight:600}
+.btn.main{background:var(--ac);color:var(--onac)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.notice{border:2px solid var(--ac);background:var(--soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.field{min-height:44px;border:2px solid var(--bd);border-radius:8px;padding:4px 12px;display:flex;align-items:center;min-width:160px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;border-top:2px solid var(--bd);padding-top:8px;margin-top:10px}
+.key{min-width:56px;min-height:48px;border:2px solid var(--bd);border-radius:8px;text-align:center;padding:2px 6px}
+.key small{display:block;font-size:.75rem;color:var(--mut)}
+.key .te{font-size:1.3rem;line-height:1.5}
+.cell{display:inline-block;vertical-align:middle}
+.cell circle{stroke:var(--fg);stroke-width:1.5}
+.cell .on{fill:var(--fg)}.cell .off{fill:none;opacity:.55}
+.sound{display:flex;align-items:center;gap:8px;margin:6px 0}
+.ok{color:var(--ok);font-weight:600}
+.at{background:#fff;color:#111827;border:2px solid #374151;border-radius:8px;padding:8px 14px;margin:10px 0;max-width:760px}
+.at dt{font-weight:700;margin-top:6px}.at dd{margin:0 0 4px}
+.at code,.at q{font-family:ui-monospace,monospace;background:#e5e7eb;padding:0 4px;border-radius:3px;font-size:.9rem}
+table{border-collapse:collapse;background:#fff;max-width:900px}th,td{border:1px solid #6b7280;padding:6px 8px;text-align:left;vertical-align:top}
+</style></head><body>
+<h1>Option B: Hear it, type it</h1>
+<p>Idea: the learner hears a sound and types its letter with the Telugu keys. The keys have names. The typed letter is the answer.</p>
+<p>Static mockup for bead OtherTongue-luy. Each screen shows phone and desktop width in light and dark mode. The grey boxes below each screen state what a screen reader, a braille display and a keyboard give. Telugu letters here come from <code>content/te/lexemes</code>. They are draft content, not native-verified.</p>
+<section class="screen" id="on"><h2>1. How the learner gets the mode</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Type letters instead of picking?</h3>
+<div class="notice"><p>Letter steps show shapes. If you cannot see them, you can hear a sound and type its letter with the Telugu keys. Each key has a name, for example <q>long aa</q>. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Hear and type</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters by typing</q>.</p></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Type letters instead of picking?</h3>
+<div class="notice"><p>Letter steps show shapes. If you cannot see them, you can hear a sound and type its letter with the Telugu keys. Each key has a name, for example <q>long aa</q>. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Hear and type</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters by typing</q>.</p></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Type letters instead of picking?</h3>
+<div class="notice"><p>Letter steps show shapes. If you cannot see them, you can hear a sound and type its letter with the Telugu keys. Each key has a name, for example <q>long aa</q>. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Hear and type</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters by typing</q>.</p></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Type letters instead of picking?</h3>
+<div class="notice"><p>Letter steps show shapes. If you cannot see them, you can hear a sound and type its letter with the Telugu keys. Each key has a name, for example <q>long aa</q>. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Hear and type</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters by typing</q>.</p></div></figure></div><dl class="at"><dt>Screen reader</dt><dd>Heading, notice, two buttons. Shown once, before the first script quiz.</dd><dt>Braille display</dt><dd>English text only.</dd><dt>Keyboard</dt><dd>Tab, Enter. Opening the Telugu keys uses the toggle that the keyboard spec already defines (Alt+Down).</dd><dt>Not forced</dt><dd>No tutorial. The first typing step shows a one-line hint: "Press Tab to reach the keys".</dd></dl></section>
+<section class="screen" id="rec"><h2>2. Recognition becomes: hear a sound, type the letter</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Type the letter that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆ</span></div>
+<div class="keys" role="group"><div class="key"><span lang="te" class="te">అ</span><small>short a</small></div><div class="key"><span lang="te" class="te">ఆ</span><small>long aa</small></div><div class="key"><span lang="te" class="te">ఇ</span><small>short i</small></div><div class="key"><span lang="te" class="te">ఈ</span><small>long ii</small></div><div class="key"><span lang="te" class="te">ఉ</span><small>short u</small></div><div class="key"><span lang="te" class="te">ఊ</span><small>long uu</small></div></div>
+<p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Type the letter that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆ</span></div>
+<div class="keys" role="group"><div class="key"><span lang="te" class="te">అ</span><small>short a</small></div><div class="key"><span lang="te" class="te">ఆ</span><small>long aa</small></div><div class="key"><span lang="te" class="te">ఇ</span><small>short i</small></div><div class="key"><span lang="te" class="te">ఈ</span><small>long ii</small></div><div class="key"><span lang="te" class="te">ఉ</span><small>short u</small></div><div class="key"><span lang="te" class="te">ఊ</span><small>long uu</small></div></div>
+<p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Type the letter that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆ</span></div>
+<div class="keys" role="group"><div class="key"><span lang="te" class="te">అ</span><small>short a</small></div><div class="key"><span lang="te" class="te">ఆ</span><small>long aa</small></div><div class="key"><span lang="te" class="te">ఇ</span><small>short i</small></div><div class="key"><span lang="te" class="te">ఈ</span><small>long ii</small></div><div class="key"><span lang="te" class="te">ఉ</span><small>short u</small></div><div class="key"><span lang="te" class="te">ఊ</span><small>long uu</small></div></div>
+<p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Type the letter that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆ</span></div>
+<div class="keys" role="group"><div class="key"><span lang="te" class="te">అ</span><small>short a</small></div><div class="key"><span lang="te" class="te">ఆ</span><small>long aa</small></div><div class="key"><span lang="te" class="te">ఇ</span><small>short i</small></div><div class="key"><span lang="te" class="te">ఈ</span><small>long ii</small></div><div class="key"><span lang="te" class="te">ఉ</span><small>short u</small></div><div class="key"><span lang="te" class="te">ఊ</span><small>long uu</small></div></div>
+<p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Type the letter that you hear. Play sound, button. Edit, Telugu letter, blank.</q> Key buttons read <q>long aa</q> first, then the glyph (keyboard.md section 8.2). After a key, the live region says <q>long aa</q>.</dd><dt>Braille display</dt><dd>The field shows the typed letter. The braille table must support Telugu. If it does not, the live-region text <code>long aa</code> shows instead. A braille display user can also use the key names.</dd><dt>Keyboard</dt><dd>Tab to the field. A physical or OS Telugu keyboard also works (keyboard.md section 5). Enter checks.</dd><dt>No answer leak</dt><dd>The prompt is only a clip that plays on request. No Telugu text is on the page before the answer. The Telugu voice reads only what the learner types, which is feedback on their own input.</dd><dt>Scoring</dt><dd>Exact script match gives correct. A wrong key gives wrong. "Show key name" gives hint, as "Show answer" does today. This tests sound to letter. It is a harder skill than picking from 3, so the hint and the diff text are important.</dd></dl></section>
+<section class="screen" id="mat"><h2>3. Matching becomes: hear each sound, type each letter</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Type the letter for each sound</h3>
+<div class="row"><button type="button" class="btn">&#9654; Sound 1</button><span class="field" lang="te"><span lang="te" class="te">ఇ</span></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 2</button><span class="field" lang="te"></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 3</button><span class="field" lang="te"></span></div>
+<p class="mut">Sound 2 and sound 3 still need a letter.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Type the letter for each sound</h3>
+<div class="row"><button type="button" class="btn">&#9654; Sound 1</button><span class="field" lang="te"><span lang="te" class="te">ఇ</span></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 2</button><span class="field" lang="te"></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 3</button><span class="field" lang="te"></span></div>
+<p class="mut">Sound 2 and sound 3 still need a letter.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Type the letter for each sound</h3>
+<div class="row"><button type="button" class="btn">&#9654; Sound 1</button><span class="field" lang="te"><span lang="te" class="te">ఇ</span></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 2</button><span class="field" lang="te"></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 3</button><span class="field" lang="te"></span></div>
+<p class="mut">Sound 2 and sound 3 still need a letter.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Type the letter for each sound</h3>
+<div class="row"><button type="button" class="btn">&#9654; Sound 1</button><span class="field" lang="te"><span lang="te" class="te">ఇ</span></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 2</button><span class="field" lang="te"></span></div><div class="row"><button type="button" class="btn">&#9654; Sound 3</button><span class="field" lang="te"></span></div>
+<p class="mut">Sound 2 and sound 3 still need a letter.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Sound 1, play, button. Letter for sound 1, edit, Telugu letter, short i.</q></dd><dt>Braille display</dt><dd>One line for each row.</dd><dt>Keyboard</dt><dd>Tab moves down the rows. The key panel follows the focused field (6l7.9).</dd><dt>Scoring</dt><dd>One outcome for each sound. A letter that belongs to another sound in the step counts as wrong for this sound.</dd></dl></section>
+<section class="screen" id="res"><h2>4. Result with the text diff</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Almost</h3>
+<p class="ok">Check result</p>
+<p>You typed <span lang="te" class="te">అ</span>. Expected <span lang="te" class="te">ఆ</span>.</p>
+<p lang="en">Akshara 1: you typed <span lang="te">అ</span> (short a). Expected <span lang="te">ఆ</span> (long aa).</p>
+<div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Continue</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Almost</h3>
+<p class="ok">Check result</p>
+<p>You typed <span lang="te" class="te">అ</span>. Expected <span lang="te" class="te">ఆ</span>.</p>
+<p lang="en">Akshara 1: you typed <span lang="te">అ</span> (short a). Expected <span lang="te">ఆ</span> (long aa).</p>
+<div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Continue</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Almost</h3>
+<p class="ok">Check result</p>
+<p>You typed <span lang="te" class="te">అ</span>. Expected <span lang="te" class="te">ఆ</span>.</p>
+<p lang="en">Akshara 1: you typed <span lang="te">అ</span> (short a). Expected <span lang="te">ఆ</span> (long aa).</p>
+<div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Continue</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Almost</h3>
+<p class="ok">Check result</p>
+<p>You typed <span lang="te" class="te">అ</span>. Expected <span lang="te" class="te">ఆ</span>.</p>
+<p lang="en">Akshara 1: you typed <span lang="te">అ</span> (short a). Expected <span lang="te">ఆ</span> (long aa).</p>
+<div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Continue</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Almost. Akshara 1: you typed [Telugu voice: a], short a. Expected [Telugu voice: aa], long aa.</q> The Telugu voice now helps, because the step is over. The English names come right after, so a missing voice does not hide the result.</dd><dt>Braille display</dt><dd>The text diff line, with key names.</dd><dt>Keyboard</dt><dd>Focus moves to "Continue", as today.</dd><dt>Why text, not colour</dt><dd>keyboard.md section 6.4 already defines a text form of the diff.</dd></dl></section>
+<section class="screen" id="word"><h2>5. A word: hear it, type it</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Type the word that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play word</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆకు</span></div>
+<p class="mut">Hint: meaning, leaf. Typing the sounds in Latin letters also counts, as in recall today.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Type the word that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play word</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆకు</span></div>
+<p class="mut">Hint: meaning, leaf. Typing the sounds in Latin letters also counts, as in recall today.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Type the word that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play word</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆకు</span></div>
+<p class="mut">Hint: meaning, leaf. Typing the sounds in Latin letters also counts, as in recall today.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Type the word that you hear</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play word</button></div>
+<div class="field" lang="te"><span lang="te" class="te">ఆకు</span></div>
+<p class="mut">Hint: meaning, leaf. Typing the sounds in Latin letters also counts, as in recall today.</p><p class="mut">Typing on. Counts the same as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd>As step 2.</dd><dt>Braille display</dt><dd>The word, or the live-region key names.</dd><dt>Keyboard</dt><dd>The recall step already does this. Only the prompt text changes.</dd><dt>Open question</dt><dd>Casual romanization is accepted in recall (ADR-0010 section 5). For a letter step, accept it only for a word, not for a single letter, to keep the letter skill.</dd></dl></section>
+<section class="screen" id="other"><h2>6. Other quiz types</h2>
+<table><tr><th>Type</th><th>With typing</th></tr>
+<tr><td>Listening (hear, pick a letter)</td><td>Same as step 2: hear, type.</td></tr>
+<tr><td>Recall</td><td>No change.</td></tr>
+<tr><td>Tracing</td><td>"Drawing step. Press Done." No letter shown.</td></tr></table></section>
+</body></html>

@@ -7,5 +7,6 @@
 export * from './engine/index.ts';
 export { classify, teluguComposer, VOWEL_SIGN } from './keyboard/composer.ts';
 export { teluguLayout } from './keyboard/layout.ts';
+export { letterName } from './keyboard/letter-names.ts';
 export { keyNames } from './keyboard/names.ts';
 export type { KeyName, KeyNames, Verification } from './keyboard/names.ts';

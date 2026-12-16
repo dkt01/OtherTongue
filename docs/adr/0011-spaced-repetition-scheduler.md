@@ -1,6 +1,6 @@
 # ADR-0011: Spaced repetition scheduler
 
-- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08 (see "Amendments").
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08 and 2026-12-16 (see "Amendments").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
@@ -65,6 +65,8 @@ The chat answers for OQ4:
 - "What should the scheduler do with a bad lessonId or an extra field?" Answer: "Skip those too (Recommended)". The scheduler checks the whole payload, the same as the server check.
 - "What does 'A lesson should not be updated while it's in progress' cover?" Answer: "Due reviews fixed at start (Recommended)". A running lesson keeps the due reviews that it started with.
 
+Amended 2026-12-16 (bead OtherTongue-luy): `srs.reviewed` version 2 adds the field `variant` (section 3, step 1 and section 4). The human's words, in chat on 2026-12-15, are in the bead: accept the ADR-0010/0011 amendment (variant flag on `srs.reviewed`). On 2026-12-16 the human answered "Count it separately": a `v: 2` event is left out of the `readingScript` skill total (section 4, rule 6).
+
 ## 1. Unit of review and enrollment
 
 1. **Card.** A card is the schedule state of one item ref. The ref is the `itemRef` of a review record (section 4). It can be a lexeme, a form, an example or an akshara (letters and signs, ADR-0010 section 4).
@@ -115,7 +117,7 @@ dueCards(cards: Map<ItemRef, Card>, now: number): Card[];    // pure; now is an 
 
 `schedule` does these steps:
 
-1. Keep only events of type `srs.reviewed` with a known `v`. Skip the others, as ADR-0002 event rule 6 says. Also skip each event whose payload does not match the v1 schema (section 4, rule 2).
+1. Keep only events of type `srs.reviewed` with a known `v`. Skip the others, as ADR-0002 event rule 6 says. Also skip each event whose payload does not match the schema of its `v` (section 4, rule 2). The known versions are 1 and 2.
 2. Remove events with a duplicate `id` and events with a `rejected` mark (ADR-0002, derived state).
 3. Parse `occurredAt` to integer milliseconds. Use the one shared parser of the event log module, which `rebuildProgress` also uses (bead OtherTongue-uei.32). So both folds use one order. If the parse fails, skip the event. After sync, use the `occurredAt` value that ADR-0002 Q1 gives for the order.
 4. Sort by `(occurredAt, id)`. Compare `occurredAt` as integers. Compare `id` by UTF-16 code unit order.
@@ -144,7 +146,7 @@ Why every device gets the same schedule:
 
 ## 4. The `srs.reviewed` event
 
-This ADR fixes the payload of `srs.reviewed`, version `v: 1`. The review record of ADR-0010 section 10, rule 7 is this event. The engine returns it as an intent. The caller stamps `occurredAt` and appends it (ADR-0002, user event log).
+This ADR fixes the payload of `srs.reviewed`, versions `v: 1` and `v: 2`. The review record of ADR-0010 section 10, rule 7 is this event. The engine returns it as an intent. The caller stamps `occurredAt` and appends it (ADR-0002, user event log).
 
 | Field | Type | Rule |
 |---|---|---|
@@ -158,10 +160,17 @@ This ADR fixes the payload of `srs.reviewed`, version `v: 1`. The review record 
 Rules:
 
 1. The payload has no free text, no answer text, no response time and no score. This follows ADR-0002 event rule 4.
-2. The scheduler checks the whole payload against the v1 JSON Schema of the spec, the same as the server check (rule 3). It skips an event whose payload does not match. A missing or bad `lessonId`, or an extra field, is such a case. To make cards, it uses only `itemRef`, `grade` and the two facets. Bead OtherTongue-6l7.26 can use `quizType` and `lessonId` for progress.
+2. The scheduler checks the whole payload against the JSON Schema of its `v` in the spec, the same as the server check (rule 3). It skips an event whose payload does not match. A missing or bad `lessonId`, or an extra field, is such a case. To make cards, it uses only `itemRef`, `grade` and the two facets. Bead OtherTongue-6l7.26 can use `quizType` and `lessonId` for progress.
 3. The server schema check rejects extra fields, unknown enum values and IDs that do not match the pattern (ADR-0002, sync protocol). The client and the server also reject `promptFacet` equal to `answerFacet`. The spec gives the JSON Schema.
 4. A new field or a new grade needs a new `v`. An old client skips a `v` that it does not know (ADR-0002 event rule 6).
-5. Bead OtherTongue-6l7.26 copies this payload into `docs/specs/progress.md`. If that spec adds another event for the same answer (for example `quiz.answered`), the scheduler ignores it.
+5. **Version 2** is for a scored step that used letter names ([ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 13). The writer writes `v: 2` only for such a step. It writes `v: 1` for every other step.
+   - A `v: 2` payload has the six fields above and `variant`, a string with the one value `non-visual` (a `const` in the schema).
+   - Its `quizType` is `recognition`, `listening` or `matching`, never `recall`.
+   - Its `promptFacet` or `answerFacet` is `script`.
+   - The writer is the caller of the engine, not the engine ([ADR-0010](0010-lesson-and-quiz-format.md) section 10, rule 7). It uses the setting that is on when the step is scored.
+6. **`variant` has no effect on the schedule.** The scheduler reads a `v: 2` event the same as a `v: 1` event: same card, same grade, same facets. The progress fold also counts it the same, with one exception: a `v: 2` event does not count in the `readingScript` skill total ([progress.md](../specs/progress.md) section 3.2). It still counts in the other rows. The human decided this on 2026-12-16: "Count it separately". The field exists so that a later view can show a separate count.
+7. **Old versions.** An app or a server from before this change does not know `v: 2`. The old app skips the event, so its schedule differs until it updates (section 3, "Why every device gets the same schedule", item 6). The old server answers `unknown_type_or_version`, which is retryable ([sync.md](../specs/sync.md)). So the server with `v: 2` must be deployed before, or with, the first app that writes it.
+8. Bead OtherTongue-6l7.26 copies this payload into `docs/specs/progress.md`. If that spec adds another event for the same answer (for example `quiz.answered`), the scheduler ignores it.
 
 ## 5. Due reviews in a lesson
 

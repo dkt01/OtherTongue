@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option A: Letter names (luy)</title><style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;background:#d1d5db;color:#111827}
+body>h1{font-size:1.4rem;margin:0 0 4px}body>p{margin:4px 0;max-width:72ch}
+.screen>h2{font-size:1.1rem;margin:32px 0 4px}
+.frames{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}figcaption{font-size:.85rem;margin:0 0 4px;color:#374151}
+.f{border:2px solid #6b7280;border-radius:8px;padding:16px;overflow:hidden}
+.f.phone{width:360px}.f.desk{width:760px}
+.f.light{--bg:#fff;--fg:#111827;--mut:#4b5563;--bd:#6b7280;--ac:#1d4ed8;--onac:#fff;--soft:#eef2ff;--ok:#166534;background:var(--bg);color:var(--fg)}
+.f.dark{--bg:#111827;--fg:#f3f4f6;--mut:#cbd5e1;--bd:#9ca3af;--ac:#93c5fd;--onac:#111827;--soft:#1e293b;--ok:#86efac;background:var(--bg);color:var(--fg)}
+.f h3{font-size:1.1rem;margin:0 0 8px}.f p{margin:6px 0}
+.visually-hidden{position:absolute;left:-9999px}.mut{color:var(--mut);font-size:.9rem}
+.te{font-family:"Noto Sans Telugu","Nirmala UI","Gautami",sans-serif;font-size:1.6rem;line-height:1.9}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0;border:0}
+.opt{display:flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:6px 12px;border:2px solid var(--bd);border-radius:8px;flex:1 1 140px}
+.opt.sel{border-color:var(--ac);background:var(--soft)}
+.radio{width:18px;height:18px;border:2px solid var(--bd);border-radius:50%;flex:none}
+.sel .radio{background:var(--ac);border-color:var(--ac)}
+.btn{min-height:44px;min-width:44px;padding:8px 16px;border:2px solid var(--ac);border-radius:8px;background:transparent;color:var(--ac);font:inherit;font-weight:600}
+.btn.main{background:var(--ac);color:var(--onac)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.notice{border:2px solid var(--ac);background:var(--soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.field{min-height:44px;border:2px solid var(--bd);border-radius:8px;padding:4px 12px;display:flex;align-items:center;min-width:160px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;border-top:2px solid var(--bd);padding-top:8px;margin-top:10px}
+.key{min-width:56px;min-height:48px;border:2px solid var(--bd);border-radius:8px;text-align:center;padding:2px 6px}
+.key small{display:block;font-size:.75rem;color:var(--mut)}
+.key .te{font-size:1.3rem;line-height:1.5}
+.cell{display:inline-block;vertical-align:middle}
+.cell circle{stroke:var(--fg);stroke-width:1.5}
+.cell .on{fill:var(--fg)}.cell .off{fill:none;opacity:.55}
+.sound{display:flex;align-items:center;gap:8px;margin:6px 0}
+.ok{color:var(--ok);font-weight:600}
+.at{background:#fff;color:#111827;border:2px solid #374151;border-radius:8px;padding:8px 14px;margin:10px 0;max-width:760px}
+.at dt{font-weight:700;margin-top:6px}.at dd{margin:0 0 4px}
+.at code,.at q{font-family:ui-monospace,monospace;background:#e5e7eb;padding:0 4px;border-radius:3px;font-size:.9rem}
+table{border-collapse:collapse;background:#fff;max-width:900px}th,td{border:1px solid #6b7280;padding:6px 8px;text-align:left;vertical-align:top}
+</style></head><body>
+<h1>Option A: Letter names</h1>
+<p>Idea: the learner gets a short English name for each letter, for example "long aa", and links names to sounds. It reuses the existing pick and match steps.</p>
+<p>Static mockup for bead OtherTongue-luy. Each screen shows phone and desktop width in light and dark mode. The grey boxes below each screen state what a screen reader, a braille display and a keyboard give. Telugu letters here come from <code>content/te/lexemes</code>. They are draft content, not native-verified.</p>
+<section class="screen" id="on"><h2>1. How the learner gets the mode</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Learn letters by name?</h3>
+<div class="notice"><p>This lesson teaches Telugu letters by their shape. If you cannot see the shape, use letter names. Each letter has a short name, for example <q>long aa</q>. You learn which sound goes with each name. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Use letter names</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters as names</q>.</p></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Learn letters by name?</h3>
+<div class="notice"><p>This lesson teaches Telugu letters by their shape. If you cannot see the shape, use letter names. Each letter has a short name, for example <q>long aa</q>. You learn which sound goes with each name. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Use letter names</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters as names</q>.</p></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Learn letters by name?</h3>
+<div class="notice"><p>This lesson teaches Telugu letters by their shape. If you cannot see the shape, use letter names. Each letter has a short name, for example <q>long aa</q>. You learn which sound goes with each name. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Use letter names</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters as names</q>.</p></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 1 of 8</p><h3>Learn letters by name?</h3>
+<div class="notice"><p>This lesson teaches Telugu letters by their shape. If you cannot see the shape, use letter names. Each letter has a short name, for example <q>long aa</q>. You learn which sound goes with each name. The score is the same.</p>
+<div class="row"><button type="button" class="btn main">Use letter names</button><button type="button" class="btn">Keep letters</button></div></div>
+<p class="mut">You can change this later in Settings, Reading, <q>Quiz letters as names</q>.</p></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Learn letters by name? Heading level 3. This lesson teaches Telugu letters by their shape...</q> Then two buttons. The notice appears once, before the first step of a lesson that shows a script facet (a present step counts), and never again after a choice.</dd><dt>Braille display</dt><dd>Plain English text. No Telugu text on this screen.</dd><dt>Keyboard</dt><dd>Tab reaches both buttons. Enter chooses. The setting stays in Settings and works with a switch.</dd><dt>Not forced</dt><dd>The notice has no timer. A sighted learner presses "Keep letters". No tutorial follows.</dd></dl></section>
+<section class="screen" id="rec"><h2>2. Recognition: sound for a letter (script prompt becomes a name)</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Which sound does this letter make?</h3>
+<p>Letter name: <strong lang="en">long aa</strong> <span class="mut">(vowel)</span></p>
+<fieldset class="opts"><legend class="mut" style="width:100%">Choices (play a sound before you pick it)</legend>
+<div class="sound"><button type="button" class="btn">&#9654; Sound 1</button><label class="opt"><span class="radio"></span><span>Choice 1</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button><label class="opt sel"><span class="radio"></span><span>Choice 2</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button><label class="opt"><span class="radio"></span><span>Choice 3</span></label></div>
+</fieldset><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Which sound does this letter make?</h3>
+<p>Letter name: <strong lang="en">long aa</strong> <span class="mut">(vowel)</span></p>
+<fieldset class="opts"><legend class="mut" style="width:100%">Choices (play a sound before you pick it)</legend>
+<div class="sound"><button type="button" class="btn">&#9654; Sound 1</button><label class="opt"><span class="radio"></span><span>Choice 1</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button><label class="opt sel"><span class="radio"></span><span>Choice 2</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button><label class="opt"><span class="radio"></span><span>Choice 3</span></label></div>
+</fieldset><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Which sound does this letter make?</h3>
+<p>Letter name: <strong lang="en">long aa</strong> <span class="mut">(vowel)</span></p>
+<fieldset class="opts"><legend class="mut" style="width:100%">Choices (play a sound before you pick it)</legend>
+<div class="sound"><button type="button" class="btn">&#9654; Sound 1</button><label class="opt"><span class="radio"></span><span>Choice 1</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button><label class="opt sel"><span class="radio"></span><span>Choice 2</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button><label class="opt"><span class="radio"></span><span>Choice 3</span></label></div>
+</fieldset><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 3 of 8</p><h3>Which sound does this letter make?</h3>
+<p>Letter name: <strong lang="en">long aa</strong> <span class="mut">(vowel)</span></p>
+<fieldset class="opts"><legend class="mut" style="width:100%">Choices (play a sound before you pick it)</legend>
+<div class="sound"><button type="button" class="btn">&#9654; Sound 1</button><label class="opt"><span class="radio"></span><span>Choice 1</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button><label class="opt sel"><span class="radio"></span><span>Choice 2</span></label></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button><label class="opt"><span class="radio"></span><span>Choice 3</span></label></div>
+</fieldset><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Which sound does this letter make? Letter name: long aa, vowel. Choices, group. Play sound 1, button. Choice 1, radio, not checked.</q> No Telugu letter is in the page, so no Telugu voice speaks it.</dd><dt>Braille display</dt><dd><code>Letter name: long aa (vowel)</code> in the normal braille table. Nothing for a braille table to misread.</dd><dt>Keyboard</dt><dd>Keys 1 to 3 pick a choice (as today). Space on a play button plays the clip. Check stays off until the picked sound played.</dd><dt>No answer leak</dt><dd>The name is the same name that the earlier present step taught. No clip plays by itself. The Telugu glyph is not in the accessibility tree before the answer. After the result, the glyph shows with <code>lang="te"</code>, so the learner can hear it as feedback.</dd><dt>Scoring</dt><dd>Same outcomes as the letter version: correct, wrong, hint. The skill is name to sound. The review record keeps the authored item and quiz type. The answer schedules the same, but it does not count in the "reading script" total.</dd></dl></section>
+<section class="screen" id="lis"><h2>3. Listening: letter for a sound (answers are names)</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 4 of 8</p><h3>Which letter do you hear?</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<fieldset class="opts"><legend class="visually-hidden mut" style="width:100%">Letter names</legend>
+<label class="opt"><span class="radio"></span><span><span lang="en">short a</span></span></label><label class="opt sel"><span class="radio"></span><span><span lang="en">long aa</span></span></label><label class="opt"><span class="radio"></span><span><span lang="en">short i</span></span></label></fieldset>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 4 of 8</p><h3>Which letter do you hear?</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<fieldset class="opts"><legend class="visually-hidden mut" style="width:100%">Letter names</legend>
+<label class="opt"><span class="radio"></span><span><span lang="en">short a</span></span></label><label class="opt sel"><span class="radio"></span><span><span lang="en">long aa</span></span></label><label class="opt"><span class="radio"></span><span><span lang="en">short i</span></span></label></fieldset>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 4 of 8</p><h3>Which letter do you hear?</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<fieldset class="opts"><legend class="visually-hidden mut" style="width:100%">Letter names</legend>
+<label class="opt"><span class="radio"></span><span><span lang="en">short a</span></span></label><label class="opt sel"><span class="radio"></span><span><span lang="en">long aa</span></span></label><label class="opt"><span class="radio"></span><span><span lang="en">short i</span></span></label></fieldset>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 4 of 8</p><h3>Which letter do you hear?</h3>
+<div class="row"><button type="button" class="btn">&#9654; Play sound</button></div>
+<fieldset class="opts"><legend class="visually-hidden mut" style="width:100%">Letter names</legend>
+<label class="opt"><span class="radio"></span><span><span lang="en">short a</span></span></label><label class="opt sel"><span class="radio"></span><span><span lang="en">long aa</span></span></label><label class="opt"><span class="radio"></span><span><span lang="en">short i</span></span></label></fieldset>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Which letter do you hear? Play sound, button. Letter names, group. short a, radio, 1 of 3.</q> The name has <code>lang="en"</code>, so an English voice reads it.</dd><dt>Braille display</dt><dd>Three short English lines.</dd><dt>Keyboard</dt><dd>As step 2.</dd><dt>Why letter names, not Latin romanization</dt><dd>The name keeps long aand short vowels apart ("short a", "long aa"). A casual spelling such as "aa" or "a" can merge them. The names are the keyboard key names (keyboard.md section 8.2). They are not a romanization (ADR-0010 section 5, rule 13).</dd></dl></section>
+<section class="screen" id="mat"><h2>4. Matching: name with sound</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Match each letter name with its sound</h3>
+<div class="row"><label style="min-width:110px">Letter <strong lang="en">short a</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">long aa</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Sound 3 <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">short i</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div>
+<p class="mut">Sounds</p><div class="sound"><button type="button" class="btn">&#9654; Sound 1</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button></div>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Match each letter name with its sound</h3>
+<div class="row"><label style="min-width:110px">Letter <strong lang="en">short a</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">long aa</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Sound 3 <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">short i</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div>
+<p class="mut">Sounds</p><div class="sound"><button type="button" class="btn">&#9654; Sound 1</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button></div>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Match each letter name with its sound</h3>
+<div class="row"><label style="min-width:110px">Letter <strong lang="en">short a</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">long aa</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Sound 3 <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">short i</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div>
+<p class="mut">Sounds</p><div class="sound"><button type="button" class="btn">&#9654; Sound 1</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button></div>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 5 of 8</p><h3>Match each letter name with its sound</h3>
+<div class="row"><label style="min-width:110px">Letter <strong lang="en">short a</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">long aa</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Sound 3 <span aria-hidden="true">&#9662;</span></span></div><div class="row"><label style="min-width:110px">Letter <strong lang="en">short i</strong></label>
+<span class="field" style="min-width:150px;justify-content:space-between">Choose a sound <span aria-hidden="true">&#9662;</span></span></div>
+<p class="mut">Sounds</p><div class="sound"><button type="button" class="btn">&#9654; Sound 1</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 2</button></div><div class="sound"><button type="button" class="btn">&#9654; Sound 3</button></div>
+<p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>Letter short a. Choose a sound, combo box. Option 1: Sound 1.</q> Same native selects as the visual matching step. A select stays disabled until its sound played, and the player says when it unlocks.</dd><dt>Braille display</dt><dd>Short lines: <code>Letter short a</code>, <code>Choose a sound</code>.</dd><dt>Keyboard</dt><dd>Tab, arrow keys, no drag. No new pattern.</dd><dt>Scoring</dt><dd>One outcome for each pair, as ADR-0010 section 10, rule 5 says.</dd></dl></section>
+<section class="screen" id="word"><h2>5. A word: spell it by names, pick the word</h2><div class="frames"><figure><figcaption>Phone, 360 px, light mode</figcaption><div class="f phone light"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Which word is this?</h3>
+<p>The letters, in order: <strong lang="en">long aa, ka, vowel sign u</strong></p>
+<fieldset class="opts"><label class="opt sel"><span class="radio"></span><span><span lang="te-Latn">aaku</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">amma</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">ammu</span></span></label></fieldset>
+<p class="mut">After you check, the word shows: <span lang="te" class="te">ఆకు</span> (leaf).</p><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Phone, 360 px, dark mode</figcaption><div class="f phone dark"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Which word is this?</h3>
+<p>The letters, in order: <strong lang="en">long aa, ka, vowel sign u</strong></p>
+<fieldset class="opts"><label class="opt sel"><span class="radio"></span><span><span lang="te-Latn">aaku</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">amma</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">ammu</span></span></label></fieldset>
+<p class="mut">After you check, the word shows: <span lang="te" class="te">ఆకు</span> (leaf).</p><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, light mode</figcaption><div class="f desk light"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Which word is this?</h3>
+<p>The letters, in order: <strong lang="en">long aa, ka, vowel sign u</strong></p>
+<fieldset class="opts"><label class="opt sel"><span class="radio"></span><span><span lang="te-Latn">aaku</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">amma</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">ammu</span></span></label></fieldset>
+<p class="mut">After you check, the word shows: <span lang="te" class="te">ఆకు</span> (leaf).</p><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure>
+<figure><figcaption>Desktop, 760 px, dark mode</figcaption><div class="f desk dark"><p class="mut">Script lesson 2, step 6 of 8</p><h3>Which word is this?</h3>
+<p>The letters, in order: <strong lang="en">long aa, ka, vowel sign u</strong></p>
+<fieldset class="opts"><label class="opt sel"><span class="radio"></span><span><span lang="te-Latn">aaku</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">amma</span></span></label><label class="opt"><span class="radio"></span><span><span lang="te-Latn">ammu</span></span></label></fieldset>
+<p class="mut">After you check, the word shows: <span lang="te" class="te">ఆకు</span> (leaf).</p><p class="mut">Letter names on. Same outcomes as the letter version. <button type="button" class="btn">Use letters instead</button></p><div class="row"><button type="button" class="btn">Back</button><button type="button" class="btn main">Check</button></div></div></figure></div><dl class="at"><dt>Screen reader</dt><dd><q>The letters, in order: long aa, ka, vowel sign u.</q> The word is never said as one Telugu word, so the voice does not read it for the learner. The learner assembles the sounds.</dd><dt>Braille display</dt><dd><code>long aa, ka, vowel sign u</code></dd><dt>Keyboard</dt><dd>As step 2.</dd><dt>How the names are made</dt><dd>The player gives one name for each code point, in order (ADR-0010 section 5, rule 13). A vowel sign has its sign name, for example "vowel sign u". A conjunct such as స్త is "sa, virama, ta".</dd></dl></section>
+<section class="screen" id="other"><h2>6. Other quiz types</h2>
+<table><tr><th>Type</th><th>With letter names</th></tr>
+<tr><td>Recall (type the word)</td><td>No change. Its prompt is meaning or audio, and the answer is typed. It has no script prompt in v1.</td></tr>
+<tr><td>Tracing</td><td>Unscored and has "Done" with no tracing. The player shows "Drawing step. Press Done." and no letter.</td></tr>
+<tr><td>Result of a step</td><td>Shows "You picked short a. The right answer is ఆ (long aa)" in text. The glyph has <code>lang="te"</code> and the name has <code>lang="en"</code>, for each choice and each matching pair. So a learner with no Telugu voice can still tell the right answer.</td></tr></table></section>
+</body></html>
