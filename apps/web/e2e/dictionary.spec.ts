@@ -56,18 +56,17 @@ async function openCourse(page: Page, items = words(), path = '/') {
 }
 
 /**
- * Opens the dictionary and goes back, on the home screen. The screens are a lazy chunk that loads at
- * idle time. A tap on the search link before that puts the focus on the heading, not in the field
- * (spec dictionary.md 11.3, rule 7). After this, the chunk is in the page until the next load.
+ * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
+ * the search link before it puts the focus on the heading, not in the field. The signal is the
+ * request for the index code: only the screen chunk makes it, when it runs. This does not navigate,
+ * so the test fails if the preload does not run.
  */
-async function loadDictionaryScreen(page: Page) {
-  await searchLink(page).click();
-  await expect(field(page)).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL('/');
-  // Home moves the focus to its heading when its lessons are read. Wait, so it cannot take the
-  // focus from the next step.
-  await expect(h1(page)).toBeFocused();
+async function waitForDictionaryPreload(page: Page) {
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType('resource')
+      .some(({ name }) => /\/assets\/engine-[\w-]+\.js$/.test(name)),
+  );
 }
 
 async function axe(page: Page) {
@@ -85,7 +84,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await page.reload();
-  await loadDictionaryScreen(page);
+  await waitForDictionaryPreload(page);
 
   await searchLink(page).click();
   await expect(page).toHaveURL('/dictionary');
@@ -127,7 +126,6 @@ test('the field has the focus when the tap handler of the search link returns', 
   page,
 }) => {
   await openCourse(page);
-  await loadDictionaryScreen(page);
   const focused = await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-focus="search-link"]')!.click();
     return document.activeElement?.id;
@@ -198,7 +196,6 @@ for (const [layout, viewport] of [
   test(`on a ${layout}, the keyboard shows more, opens a word and goes back`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openCourse(page, many());
-    await loadDictionaryScreen(page);
     await searchLink(page).press('Enter');
     await expect(field(page)).toBeFocused();
     await page.keyboard.type('padam');
