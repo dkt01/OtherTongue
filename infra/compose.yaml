@@ -52,6 +52,12 @@ services:
       # No value on purpose: Compose passes the variable only when the stack environment has it.
       # Do not write ${OT_MIN_APP_BUILD:-}: an empty value stops the API (docs/deploy.md).
       OT_MIN_APP_BUILD:
+      # The clips of the review portal (ADR-0019 section 3). The mount is below.
+      OT_AUDIO_DIR: /audio
+    volumes:
+      # The folder of the audio mirror on the host, read-only (ADR-0017 section 6). While
+      # OT_AUDIO_MIRROR_DIR is not set, it is an empty volume, so no clip plays.
+      - ${OT_AUDIO_MIRROR_DIR:-audio_empty}:/audio:ro
     secrets:
       - database_url
       - smtp_password
@@ -136,6 +142,7 @@ configs:
 volumes:
   caddy_data:
   postgres_data:
+  audio_empty:
 
 networks:
   hop:

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewClipData, ReviewClipErrors, ReviewClipResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -300,6 +300,23 @@ export const reviewItems = <ThrowOnError extends boolean = false>(options: Optio
             type: 'apiKey'
         }],
     url: '/api/v1/review/assignments/{assignment_id}/items',
+    ...options
+});
+
+/**
+ * The clip of an item of an audio set: the exact bytes of its rendition.
+ *
+ * The app loads the clips of the open item into memory and keeps no copy. A
+ * reviewer can read 60 clips each minute. The response has no validator, and
+ * the route takes no range.
+ */
+export const reviewClip = <ThrowOnError extends boolean = false>(options: Options<ReviewClipData, ThrowOnError>): RequestResult<ReviewClipResponses, ReviewClipErrors, ThrowOnError> => (options.client ?? client).get<ReviewClipResponses, ReviewClipErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio',
     ...options
 });
 

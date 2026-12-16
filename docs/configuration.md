@@ -46,7 +46,7 @@ Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set
 
 The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong value stops the start, and the error names the variable. The API image sets `OT_API_ADDR=0.0.0.0:8080` and `OT_LOG_FORMAT=json`.
 
-The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`reviewer grant` and `reviewer revoke`](deploy.md#give-and-remove-the-reviewer-role), and [`review load` and `review assign`](deploy.md#load-a-review-set), and [`review set close`, `review export` and `review purge`](deploy.md#export-close-and-purge-a-review), are subcommands of the API. They read only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`. `reviewer grant` also reads `OT_CONTACT_EMAIL`.
+The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`reviewer grant` and `reviewer revoke`](deploy.md#give-and-remove-the-reviewer-role), and [`review load` and `review assign`](deploy.md#load-a-review-set), and [`review set close`, `review export` and `review purge`](deploy.md#export-close-and-purge-a-review), are subcommands of the API. They read only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`. `reviewer grant` also reads `OT_CONTACT_EMAIL`, and `review load` reads `OT_AUDIO_DIR` for an audio set.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -58,6 +58,7 @@ The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`review
 | `OT_TRUSTED_PROXY` | One IP address: the address of the reverse proxy (Caddy) as the API sees it. It has no port and no prefix length. A blank value counts as not set. The API reads the client address from `X-Forwarded-For` only when a request comes from this address ([auth spec](specs/auth.md#61-client-ip)). Some [rate limits](specs/auth.md#62-limits) count by that address. If the value is not set and `OT_PUBLIC_ORIGIN` uses `https`, the API logs a warning at start. Behind a proxy, all users then have the address of the proxy and share these limits. The Compose stack sets the value. | none (no proxy is trusted) | `172.30.80.2` | No |
 | `OT_PUBLIC_ORIGIN` | Public origin of the app, as the browser sees it: a scheme and a host (and a port). It has no path, query, fragment, user name or password. It must be `https`, except for a loopback host (`localhost` or a loopback address). The API refuses each request under `/api/v1/` with a method other than `GET` or `HEAD` whose `Origin` header is not this origin (`403 bad_origin`, [auth spec](specs/auth.md#511-origin-check-and-headers-bead-othertongue-uei38)). So if the value is wrong, nobody can sign up or sign in. The API also uses the value to name and mark the session cookies. With `https` they are `__Host-ot_session` and `__Host-ot_device`, with `Secure`. With `http` on a loopback host they are `ot_session` and `ot_device`, without `Secure` ([auth spec](specs/auth.md#71-cookies)). Links in mail start with it. The reset link is `<origin>/reset-password#token=...`. The verification link is `<origin>/verify-email#token=...`. A blank value counts as not set. | none (required, also when mail is off) | `https://app.example.net` | No |
 | `OT_CONTACT_EMAIL` | The contact address for all users. **It is public:** `GET /api/v1/contact` gives it to anyone, without sign-in. The review portal shows it to reviewers on the "How we keep your data" page of the [reviewer notice](legal/reviewer-notice.md). The learner [privacy note](legal/alpha-1-privacy-note.md) (`/privacy`) shows it to anyone. Use an address that you can publish. It is a server setting, not part of the release. A set value must be a valid ASCII address of at most 254 bytes, else the API does not start. The API stores it in lowercase. A blank value counts as not set. If it is not set, the API logs a warning at start. The route then gives null. The portal shows no address, and the privacy note says that the address is not available. [`reviewer grant`](deploy.md#give-and-remove-the-reviewer-role) also refuses to run ([review portal spec](specs/review-portal.md#27-the-reviewer-contact-address)). | none | `reviews@example.net` | No |
+| `OT_AUDIO_DIR` | Folder of the audio clips of the review portal: the folder of the [audio mirror](deploy.md#audio-mirror), with files named `<sha256>.webm`. The API only reads it, so mount it read-only. A blank value counts as not set. If it is not set, no clip plays (`404 clip_unavailable`) and `review load` refuses an audio set ([review portal spec](specs/review-portal.md#137-the-clip-route)). The Compose stack sets the value. | none | `/audio` | No |
 
 Sign-in and sessions have no other settings. The lifetimes of sessions and cookies are fixed ([auth spec](specs/auth.md#7-cookies-and-sessions)). A background task runs at start and then each hour. It deletes expired and idle sessions, and known devices whose last sign-in was 30 or more days ago.
 
@@ -133,6 +134,7 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
 | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
 | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it when you set `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
+| `OT_AUDIO_MIRROR_DIR` | Absolute path of the folder of the [audio mirror](deploy.md#audio-mirror) on the Docker host. Compose mounts it read-only at `/audio` in the API. Make the folder first: Docker makes a missing one with owner root, and the mirror job cannot write it. Without the value, the API has an empty volume there, so no clip plays. | none (an empty volume) | `/replace/with/absolute/path/to/audio-mirror` | No |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
 The Compose file also passes these variables to the API. Their rows are in [API](#api) and [Mail](#mail):
@@ -145,6 +147,7 @@ The Compose file also passes these variables to the API. Their rows are in [API]
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
+- API: `OT_AUDIO_DIR=/audio`, the mount of `OT_AUDIO_MIRROR_DIR` ([API](#api)).
 - API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_PASSWORD_SECRET_PATH` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default) ([API](#api)).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
@@ -175,7 +178,7 @@ The domain (`app.othertongue.net`), the renewal limit (30 days), the DNS propaga
 
 ## Audio mirror
 
-This is the setting of the [audio mirror](deploy.md#audio-mirror) (`infra/audio-mirror/compose.yaml`). On the host, it is in the file `.env` in the job folder of the mirror, not in the stack environment.
+This is the setting of the [audio mirror](deploy.md#audio-mirror) (`infra/audio-mirror/compose.yaml`). On the host, it is in the file `.env` in the job folder of the mirror. The [Compose stack](#compose-stack) reads a variable of the same name, to mount the folder for audio review.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|

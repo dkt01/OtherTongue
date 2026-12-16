@@ -781,6 +781,8 @@ A review set is one JSON file with the open rows of one batch file ([review port
 
    Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no new reviewer: the command then fails with exit code 1. A repeat for a reviewer that the set has changes nothing, also on a closed set.
 
+The set file of an audio batch holds its clips in the listening order ([review portal spec](specs/review-portal.md#134-the-audio-set-file)). `npm run review:set` does not write it yet. Load it with the same command, after the [audio mirror](#audio-mirror) has its clips and the stack has [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack). The command checks each clip and refuses the set when one is missing or has other bytes. An audio set has one reviewer, so `review assign` refuses it.
+
 Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Each change writes one log line, `review_set_loaded` or `review_assigned`, which shows in your terminal. The event also goes to the table `review_audit_events` in the database. It holds the batch number and the role ID, and no account ID.
@@ -1244,6 +1246,7 @@ Do these steps as root, from a copy of the repository at the version that you de
    The container reads `mirror.mjs` as UID 10003, so that file needs mode `0644`.
 
 4. [Run the mirror](operations.md#run-the-mirror) once. The first run downloads the Node image.
+5. For audio review in the portal, set [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack) to the mirror folder in `infra/.env` or in the Portainer stack environment too. Then start the stack again. The API mounts the folder read-only.
 
 ### Off-host copy of the mirror
 

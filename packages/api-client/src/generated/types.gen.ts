@@ -17,8 +17,17 @@ export type AnswerBody = {
      * Required for `choice`, and not allowed for the other kinds.
      */
     choice?: string | null;
+    /**
+     * The score "correct sounds" of a clip, 1 to 5. An `audio` answer with the
+     * verdict `approve` needs it.
+     */
+    correct_sounds?: number | null;
     item_id: string;
-    kind: AnswerKind;
+    kind: SentKind;
+    /**
+     * The score "natural" of a clip, 1 to 5, as `correct_sounds`.
+     */
+    natural?: number | null;
     /**
      * The `client_answer_id` of the answer that the card showed as the latest
      * one, or null when the card showed no answer.
@@ -30,6 +39,11 @@ export type AnswerBody = {
      * after NFC and a trim.
      */
     text?: string | null;
+    verdict?: AudioVerdict | null;
+    /**
+     * At least one sound of the clip is wrong. As `correct_sounds`.
+     */
+    wrong_sound?: boolean | null;
 };
 
 /**
@@ -49,6 +63,57 @@ export type AnswerSaved = {
      */
     latest: boolean;
 };
+
+/**
+ * The approval bars of an audio batch.
+ */
+export type AudioBars = {
+    correct_sounds: number;
+    natural: number;
+};
+
+/**
+ * One clip of an audio set. It holds no SHA-256, row ID or duration, and no
+ * content of an answer (ADR-0019 sections 2 and 4).
+ */
+export type AudioItem = {
+    /**
+     * The key of the latest own answer, to send as `replaces`. Null when the
+     * item has no answer.
+     */
+    client_answer_id: string | null;
+    /**
+     * The same for the clips of one group, of which the reviewer approves at
+     * most one. Null for a clip with no group.
+     */
+    group_id: string | null;
+    item_id: string;
+    /**
+     * "Clip N".
+     */
+    position: number;
+    state: ItemState;
+    /**
+     * The Telugu text that the voice must say.
+     */
+    text: string;
+};
+
+/**
+ * The clips of an audio set.
+ */
+export type AudioItems = {
+    bars: AudioBars;
+    /**
+     * In `position` order.
+     */
+    items: Array<AudioItem>;
+};
+
+/**
+ * The verdict of an audio answer.
+ */
+export type AudioVerdict = 'approve' | 'not_approve';
 
 /**
  * The kind of a block of text.
@@ -315,7 +380,8 @@ export type QueueAssignment = {
      */
     left: number;
     /**
-     * Items that were not exported and whose latest answer is `skipped`.
+     * Items that were not exported and whose latest answer is `skipped`. Always
+     * 0 for an audio set, where a skip counts as answered.
      */
     skipped: number;
     /**
@@ -529,6 +595,10 @@ export type ReviewItem = {
  */
 export type ReviewItems = {
     assignment_id: string;
+    /**
+     * The clips of an audio set. A text set has no such field.
+     */
+    audio?: AudioItems;
     batch_number: string;
     /**
      * The set takes no more answers.
@@ -539,7 +609,7 @@ export type ReviewItems = {
      */
     intro: Array<ReviewBlock>;
     /**
-     * In `position` order.
+     * In `position` order. Empty for an audio set.
      */
     items: Array<ReviewItem>;
     language: string;
@@ -569,6 +639,12 @@ export type ReviewQueue = {
  * release of such a path needs a new API prefix (ADR-0015 section 2, rule 2).
  */
 export type Role = 'student' | 'teacher' | 'admin' | 'reviewer';
+
+/**
+ * The kind of an answer that the app sends. `audio` is for a clip only, and a
+ * clip also takes `not_sure` and `skipped`.
+ */
+export type SentKind = 'choice' | 'other' | 'text' | 'not_sure' | 'skipped' | 'audio';
 
 /**
  * An account, as the app reads it.
@@ -1397,6 +1473,64 @@ export type ReviewItemsResponses = {
 };
 
 export type ReviewItemsResponse = ReviewItemsResponses[keyof ReviewItemsResponses];
+
+export type ReviewClipData = {
+    body?: never;
+    path: {
+        /**
+         * A UUID, lowercase with hyphens, as the queue gives it
+         */
+        assignment_id: string;
+        /**
+         * A UUID, lowercase with hyphens, as the items route gives it
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio';
+};
+
+export type ReviewClipErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: an ID is not a UUID in lowercase with hyphens
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `forbidden`: the user does not have the `reviewer` role
+     */
+    403: ErrorBody;
+    /**
+     * `not_found`: the user has no assignment with this ID, or the item is not a clip of it. Or `clip_unavailable`: the server does not have the clip
+     */
+    404: ErrorBody;
+    /**
+     * `set_closed`
+     */
+    409: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type ReviewClipError = ReviewClipErrors[keyof ReviewClipErrors];
+
+export type ReviewClipResponses = {
+    /**
+     * The clip
+     */
+    200: Array<number>;
+};
+
+export type ReviewClipResponse = ReviewClipResponses[keyof ReviewClipResponses];
 
 export type SaveCommentData = {
     body: CommentBody;

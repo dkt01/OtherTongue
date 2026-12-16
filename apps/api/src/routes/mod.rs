@@ -403,6 +403,7 @@ mod tests {
             "post /api/v1/auth/login",
             "get /api/v1/review/queue",
             "get /api/v1/review/assignments/{assignment_id}/items",
+            "get /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio",
             "put /api/v1/review/answers/{client_answer_id}",
             "put /api/v1/review/comments/{client_comment_id}",
         ] {

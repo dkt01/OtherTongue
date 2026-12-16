@@ -35,7 +35,8 @@ pub(crate) struct QueueAssignment {
     /// Items that were exported, and items whose latest answer is not
     /// `skipped`.
     answered: u32,
-    /// Items that were not exported and whose latest answer is `skipped`.
+    /// Items that were not exported and whose latest answer is `skipped`. Always
+    /// 0 for an audio set, where a skip counts as answered.
     skipped: u32,
     /// Items with no answer that were not exported.
     left: u32,
@@ -71,6 +72,10 @@ pub(crate) enum AnswerKind {
     Text,
     NotSure,
     Skipped,
+    /// An answer to a clip. No response has this value: it is only in a
+    /// request, as `SentKind`.
+    #[serde(skip)]
+    Audio,
 }
 
 impl AnswerKind {
@@ -82,6 +87,7 @@ impl AnswerKind {
             Self::Text => "text",
             Self::NotSure => "not_sure",
             Self::Skipped => "skipped",
+            Self::Audio => "audio",
         }
     }
 }
@@ -226,6 +232,44 @@ pub(crate) struct ReviewItem {
     comments: Vec<ReviewComment>,
 }
 
+/// The approval bars of an audio batch.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct AudioBars {
+    #[schema(minimum = 1, maximum = 5)]
+    correct_sounds: u8,
+    #[schema(minimum = 1, maximum = 5)]
+    natural: u8,
+}
+
+/// One clip of an audio set. It holds no SHA-256, row ID or duration, and no
+/// content of an answer (ADR-0019 sections 2 and 4).
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct AudioItem {
+    #[schema(value_type = String)]
+    item_id: Uuid,
+    /// "Clip N".
+    position: u32,
+    /// The same for the clips of one group, of which the reviewer approves at
+    /// most one. Null for a clip with no group.
+    #[schema(required = true, value_type = Option<String>)]
+    group_id: Option<Uuid>,
+    /// The Telugu text that the voice must say.
+    text: String,
+    state: ItemState,
+    /// The key of the latest own answer, to send as `replaces`. Null when the
+    /// item has no answer.
+    #[schema(required = true, value_type = Option<String>)]
+    client_answer_id: Option<Uuid>,
+}
+
+/// The clips of an audio set.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct AudioItems {
+    bars: AudioBars,
+    /// In `position` order.
+    items: Vec<AudioItem>,
+}
+
 /// Response body of `GET /api/v1/review/assignments/{assignment_id}/items`.
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct ReviewItems {
@@ -238,8 +282,12 @@ pub(crate) struct ReviewItems {
     intro: Vec<ReviewBlock>,
     /// The set takes no more answers.
     closed: bool,
-    /// In `position` order.
+    /// In `position` order. Empty for an audio set.
     items: Vec<ReviewItem>,
+    /// The clips of an audio set. A text set has no such field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    audio: Option<AudioItems>,
 }
 
 /// A stored value that does not match its expected type. `review load` checks
@@ -269,7 +317,8 @@ pub(crate) async fn assignments(
                   r.closed_at IS NOT NULL AS "closed!",
                   count(*) AS "items!",
                   count(*) FILTER (WHERE m.item_id IS NOT NULL) AS "exported!",
-                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind = 'skipped') AS "skipped!",
+                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind = 'skipped'
+                      AND i.category <> 'audio') AS "skipped!",
                   count(*) FILTER (WHERE m.item_id IS NULL AND a.kind IS NULL) AS "left!"
            FROM review_assignments s
            JOIN review_sets r ON r.id = s.set_id
@@ -283,7 +332,7 @@ pub(crate) async fn assignments(
            ) a ON true
            WHERE s.user_id = $1
            GROUP BY s.id, r.id
-           ORDER BY r.batch_number::integer"#,
+           ORDER BY starts_with(r.batch_number, 'A'), ltrim(r.batch_number, 'A')::integer"#,
         user_id,
     )
     .fetch_all(pool)
@@ -366,6 +415,51 @@ async fn own_comments(
     Ok(comments)
 }
 
+/// The clips of an audio set for one assignment. The caller checks the owner of
+/// the assignment first. No query reads the content of an answer.
+async fn audio_items(
+    pool: &PgPool,
+    set_id: Uuid,
+    assignment_id: Uuid,
+) -> Result<Vec<AudioItem>, ApiError> {
+    sqlx::query!(
+        r#"SELECT i.id, i.position, c.group_id, c.script,
+                  m.item_id IS NOT NULL AS "exported!",
+                  a.client_answer_id AS "client_answer_id?"
+           FROM review_items i
+           JOIN review_clips c ON c.item_id = i.id
+           LEFT JOIN review_exported_marks m ON m.assignment_id = $2 AND m.item_id = i.id
+           LEFT JOIN LATERAL (
+               SELECT client_answer_id FROM review_answers
+               WHERE assignment_id = $2 AND item_id = i.id
+               ORDER BY seq DESC
+               LIMIT 1
+           ) a ON true
+           WHERE i.set_id = $1
+           ORDER BY i.position"#,
+        set_id,
+        assignment_id,
+    )
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .map(|row| {
+        Ok(AudioItem {
+            item_id: row.id,
+            position: to_u32(row.position)?,
+            group_id: row.group_id,
+            text: row.script,
+            state: match (row.exported, row.client_answer_id) {
+                (true, _) => ItemState::Exported,
+                (false, Some(_)) => ItemState::Sent,
+                (false, None) => ItemState::NotAnswered,
+            },
+            client_answer_id: row.client_answer_id,
+        })
+    })
+    .collect()
+}
+
 /// The items of an assignment of the user. An assignment that does not exist and
 /// an assignment of another user are both `not_found`.
 pub(crate) async fn items(
@@ -377,7 +471,7 @@ pub(crate) async fn items(
     // them may run before it.
     let set = sqlx::query!(
         r#"SELECT r.id, r.batch_number, r.title, r.language_id, r.intro,
-                  r.closed_at IS NOT NULL AS "closed!"
+                  r.closed_at IS NOT NULL AS "closed!", r.bar_correct, r.bar_natural
            FROM review_assignments s
            JOIN review_sets r ON r.id = s.set_id
            WHERE s.id = $1 AND s.user_id = $2"#,
@@ -387,6 +481,27 @@ pub(crate) async fn items(
     .fetch_optional(pool)
     .await?
     .ok_or(ApiError::NotFound)?;
+
+    // Only an audio set has bars.
+    if let (Some(correct), Some(natural)) = (set.bar_correct, set.bar_natural) {
+        let bar = |bar: i16| u8::try_from(bar).map_err(|err| ApiError::Internal(Box::new(err)));
+        return Ok(ReviewItems {
+            assignment_id,
+            batch_number: set.batch_number,
+            title: set.title,
+            language: set.language_id,
+            intro: stored(set.intro)?,
+            closed: set.closed,
+            items: Vec::new(),
+            audio: Some(AudioItems {
+                bars: AudioBars {
+                    correct_sounds: bar(correct)?,
+                    natural: bar(natural)?,
+                },
+                items: audio_items(pool, set.id, assignment_id).await?,
+            }),
+        });
+    }
 
     let rows = sqlx::query!(
         r#"SELECT i.id, i.row_id, i.group_id, i.position, i.category, i.heading, i.instructions,
@@ -441,5 +556,6 @@ pub(crate) async fn items(
         intro: stored(set.intro)?,
         closed: set.closed,
         items,
+        audio: None,
     })
 }

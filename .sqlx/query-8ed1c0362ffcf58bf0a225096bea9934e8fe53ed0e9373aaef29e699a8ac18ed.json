@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,\n                 category, heading, instructions, question, choices)\n             VALUES ($1, $2, $3, $3, $4, 'audio', '', '[]', '[]', '{}')\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_items",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8ed1c0362ffcf58bf0a225096bea9934e8fe53ed0e9373aaef29e699a8ac18ed"
+}

@@ -186,7 +186,7 @@ async fn the_export_of_the_example_set_is_the_example_export(pool: PgPool) {
     let app = app(&pool);
     let mut reviewer = account(&app, &pool, "ravi", "ns-1").await;
     let set = read_json("content/fixtures/review-portal/review-set.example.json");
-    cli::load_review_set(&pool, set.to_string().as_bytes())
+    cli::load_review_set(&pool, set.to_string().as_bytes(), None)
         .await
         .unwrap();
     reviewer.assignment = sqlx::query_scalar("SELECT id FROM review_assignments")

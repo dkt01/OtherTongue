@@ -5,7 +5,7 @@
 //! of section 3.6. The image has no schema files, so they are code here. A test
 //! keeps the two the same (section 11.3).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value};
 use unicode_normalization::is_nfc;
@@ -91,8 +91,71 @@ pub struct FileError {
     pub problem: String,
 }
 
-/// Read and check a set file.
+/// The `format` of an audio set file (section 13.4).
+const AUDIO_FORMAT: &str = "othertongue-review-audio-set";
+
+/// A set file of one of the two kinds.
+#[derive(Debug)]
+pub enum SetFile {
+    Text(ReviewSet),
+    Audio(AudioSet),
+}
+
+/// An audio set file that passed every check (section 13.4).
+#[derive(Debug)]
+pub struct AudioSet {
+    pub language: String,
+    pub batch: String,
+    /// `A<n>`.
+    pub batch_number: String,
+    pub reviewer: RoleId,
+    pub source_path: String,
+    pub source_sha256: String,
+    pub source_commit: String,
+    /// The approval bar of the score "correct sounds".
+    pub bar_correct: i16,
+    /// The approval bar of the score "natural".
+    pub bar_natural: i16,
+    pub clips: Vec<Clip>,
+}
+
+/// One row of an audio batch file.
+#[derive(Debug)]
+pub struct Clip {
+    pub row_id: String,
+    pub position: i32,
+    /// The number of a group of alternatives, the same for each of its clips.
+    pub group: Option<u32>,
+    pub text: String,
+    pub rendition_sha256: String,
+    pub extension: String,
+}
+
+/// Read and check a set file of one of the two kinds, by its `format`.
+pub fn parse_any(bytes: &[u8]) -> Result<SetFile, FileError> {
+    let value = json(bytes)?;
+    let node = Node {
+        value: &value,
+        path: String::new(),
+    };
+    if value.get("format").and_then(Value::as_str) == Some(AUDIO_FORMAT) {
+        audio_set(&node).map(SetFile::Audio)
+    } else {
+        review_set(&node).map(SetFile::Text)
+    }
+}
+
+/// Read and check a text set file.
 pub fn parse(bytes: &[u8]) -> Result<ReviewSet, FileError> {
+    let value = json(bytes)?;
+    review_set(&Node {
+        value: &value,
+        path: String::new(),
+    })
+}
+
+/// The JSON of a file that is not too large.
+fn json(bytes: &[u8]) -> Result<Value, FileError> {
     let whole = |problem: String| FileError {
         field: "file".to_owned(),
         problem,
@@ -100,12 +163,7 @@ pub fn parse(bytes: &[u8]) -> Result<ReviewSet, FileError> {
     if bytes.len() > MAX_BYTES {
         return Err(whole("it has more than 4 MiB".to_owned()));
     }
-    let value: Value =
-        serde_json::from_slice(bytes).map_err(|err| whole(format!("it is not JSON: {err}")))?;
-    review_set(&Node {
-        value: &value,
-        path: String::new(),
-    })
+    serde_json::from_slice(bytes).map_err(|err| whole(format!("it is not JSON: {err}")))
 }
 
 /// A value of the file and where it is.
@@ -308,6 +366,167 @@ fn review_set(node: &Node<'_>) -> Result<ReviewSet, FileError> {
         intro: blocks(&set.get("intro"))?,
         items,
     })
+}
+
+fn audio_set(node: &Node<'_>) -> Result<AudioSet, FileError> {
+    let set = node.object(
+        &[
+            "format",
+            "version",
+            "language",
+            "batch",
+            "batch_number",
+            "reviewer",
+            "source",
+            "bars",
+            "clips",
+        ],
+        &[],
+    )?;
+    set.get("format").one_of(&[AUDIO_FORMAT])?;
+    let version = set.get("version");
+    if version.value.as_u64() != Some(1) {
+        return Err(version.error("it must be 1"));
+    }
+    let source_node = set.get("source");
+    let source = source_node.object(&["path", "sha256", "commit"], &[])?;
+    let bars_node = set.get("bars");
+    let bars = bars_node.object(&["correct_sounds", "natural"], &[])?;
+    let bar = |name| {
+        let node = bars.get(name);
+        node.value
+            .as_i64()
+            .and_then(|bar| i16::try_from(bar).ok())
+            .filter(|bar| (1..=5).contains(bar))
+            .ok_or_else(|| node.error("it must be a number from 1 to 5"))
+    };
+    let reviewer = set.get("reviewer");
+    let batch_number = set
+        .get("batch_number")
+        .matching(|text| text.strip_prefix('A').is_some_and(is_batch_number))?;
+    let clips: Vec<Clip> = set
+        .get("clips")
+        .array(1, 999)?
+        .iter()
+        .map(|node| clip(node, &batch_number))
+        .collect::<Result<_, _>>()?;
+    check_clips(&clips)?;
+
+    Ok(AudioSet {
+        language: set.get("language").matching(is_language)?,
+        batch: set.get("batch").matching(is_batch)?,
+        reviewer: RoleId::parse(reviewer.string()?)
+            .ok_or_else(|| reviewer.error("it is not a role ID"))?,
+        source_path: source.get("path").matching(is_source_path)?,
+        source_sha256: source.get("sha256").matching(|text| is_hex(text, 64))?,
+        source_commit: source
+            .get("commit")
+            .matching(|text| is_hex(text, 40) || is_hex(text, 64))?,
+        bar_correct: bar("correct_sounds")?,
+        bar_natural: bar("natural")?,
+        batch_number,
+        clips,
+    })
+}
+
+fn clip(node: &Node<'_>, batch_number: &str) -> Result<Clip, FileError> {
+    let clip = node.object(
+        &[
+            "row_id",
+            "position",
+            "group",
+            "text",
+            "rendition_sha256",
+            "extension",
+        ],
+        &[],
+    )?;
+    let row_node = clip.get("row_id");
+    let row_id = row_node.string()?;
+    let in_batch = row_id
+        .strip_prefix(batch_number)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .is_some_and(|number| number.len() == 3 && number.bytes().all(|b| b.is_ascii_digit()));
+    if !in_batch {
+        return Err(row_node.error("it is not a row ID of this batch"));
+    }
+    let number = |node: &Node<'_>| {
+        node.value
+            .as_u64()
+            .and_then(|number| u32::try_from(number).ok())
+            .filter(|number| (1..=999).contains(number))
+            .ok_or_else(|| node.error("it must be a number from 1 to 999"))
+    };
+    let position_node = clip.get("position");
+    let position = i32::try_from(number(&position_node)?)
+        .map_err(|_| position_node.error("it must be a number from 1 to 999"))?;
+    let group = clip.get("group").nullable().map(|node| number(&node));
+    Ok(Clip {
+        row_id: row_id.to_owned(),
+        position,
+        group: group.transpose()?,
+        text: clip.get("text").short_text()?,
+        rendition_sha256: clip
+            .get("rendition_sha256")
+            .matching(|text| is_hex(text, 64))?,
+        extension: clip.get("extension").one_of(&["webm"])?.to_owned(),
+    })
+}
+
+/// The rules across the clips of a set: positions 1 to n, unique row IDs, a
+/// group of two or more clips at positions next to each other, and one
+/// rendition at most twice (a repeat pair).
+fn check_clips(clips: &[Clip]) -> Result<(), FileError> {
+    let error = |index: usize, field: &str, problem: &str| FileError {
+        field: format!("clips[{index}].{field}"),
+        problem: problem.to_owned(),
+    };
+    let mut positions = HashSet::new();
+    let mut row_ids = HashSet::new();
+    let mut renditions: HashMap<&str, usize> = HashMap::new();
+    let mut groups: HashMap<u32, Vec<i32>> = HashMap::new();
+    for (index, clip) in clips.iter().enumerate() {
+        if !usize::try_from(clip.position).is_ok_and(|position| position <= clips.len())
+            || !positions.insert(clip.position)
+        {
+            return Err(error(
+                index,
+                "position",
+                "the positions must be 1 to n, each once",
+            ));
+        }
+        if !row_ids.insert(clip.row_id.as_str()) {
+            return Err(error(index, "row_id", "another clip has this row ID"));
+        }
+        let uses = renditions.entry(&clip.rendition_sha256).or_default();
+        *uses += 1;
+        if *uses > 2 {
+            return Err(error(
+                index,
+                "rendition_sha256",
+                "a clip is in a set at most twice",
+            ));
+        }
+        if let Some(group) = clip.group {
+            groups.entry(group).or_default().push(clip.position);
+        }
+    }
+    for (index, clip) in clips.iter().enumerate() {
+        let Some(places) = clip.group.and_then(|group| groups.get(&group)) else {
+            continue;
+        };
+        let (Some(first), Some(last)) = (places.iter().min(), places.iter().max()) else {
+            continue;
+        };
+        if places.len() < 2 || usize::try_from(last - first + 1).ok() != Some(places.len()) {
+            return Err(error(
+                index,
+                "group",
+                "a group has two or more clips at positions next to each other",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn item(node: &Node<'_>, batch_number: &str) -> Result<Item, FileError> {

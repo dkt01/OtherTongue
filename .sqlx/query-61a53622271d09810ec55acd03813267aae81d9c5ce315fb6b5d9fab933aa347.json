@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.assignment_id, a.item_id, a.kind, a.choice, a.text, a.replaces,\n                  NOT EXISTS (SELECT 1 FROM review_answers n\n                      WHERE n.assignment_id = a.assignment_id AND n.item_id = a.item_id\n                        AND n.seq > a.seq) AS \"latest!\"\n           FROM review_answers a\n           WHERE a.user_id = $1 AND a.client_answer_id = $2",
+  "query": "SELECT a.assignment_id, a.item_id, a.kind, a.choice, a.text, a.replaces,\n                  a.verdict, a.score_correct, a.score_natural, a.wrong_sound,\n                  NOT EXISTS (SELECT 1 FROM review_answers n\n                      WHERE n.assignment_id = a.assignment_id AND n.item_id = a.item_id\n                        AND n.seq > a.seq) AS \"latest!\"\n           FROM review_answers a\n           WHERE a.user_id = $1 AND a.client_answer_id = $2",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,50 @@
       },
       {
         "ordinal": 6,
+        "name": "verdict",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "verdict"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "score_correct",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "score_correct"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "score_natural",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "score_natural"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "wrong_sound",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "wrong_sound"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "latest!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -89,8 +133,12 @@
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
       null
     ]
   },
-  "hash": "6a25e56d7a27476e7da80673c06c169c22639fa667a853ebea0290284390010a"
+  "hash": "61a53622271d09810ec55acd03813267aae81d9c5ce315fb6b5d9fab933aa347"
 }

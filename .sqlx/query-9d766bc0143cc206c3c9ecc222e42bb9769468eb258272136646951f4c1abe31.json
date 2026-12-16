@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, r.batch_number, r.title, r.language_id,\n                  r.closed_at IS NOT NULL AS \"closed!\",\n                  count(*) AS \"items!\",\n                  count(*) FILTER (WHERE m.item_id IS NOT NULL) AS \"exported!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind = 'skipped') AS \"skipped!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind IS NULL) AS \"left!\"\n           FROM review_assignments s\n           JOIN review_sets r ON r.id = s.set_id\n           JOIN review_items i ON i.set_id = r.id\n           LEFT JOIN review_exported_marks m ON m.assignment_id = s.id AND m.item_id = i.id\n           LEFT JOIN LATERAL (\n               SELECT kind FROM review_answers\n               WHERE assignment_id = s.id AND item_id = i.id\n               ORDER BY seq DESC\n               LIMIT 1\n           ) a ON true\n           WHERE s.user_id = $1\n           GROUP BY s.id, r.id\n           ORDER BY r.batch_number::integer",
+  "query": "SELECT s.id, r.batch_number, r.title, r.language_id,\n                  r.closed_at IS NOT NULL AS \"closed!\",\n                  count(*) AS \"items!\",\n                  count(*) FILTER (WHERE m.item_id IS NOT NULL) AS \"exported!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind = 'skipped'\n                      AND i.category <> 'audio') AS \"skipped!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind IS NULL) AS \"left!\"\n           FROM review_assignments s\n           JOIN review_sets r ON r.id = s.set_id\n           JOIN review_items i ON i.set_id = r.id\n           LEFT JOIN review_exported_marks m ON m.assignment_id = s.id AND m.item_id = i.id\n           LEFT JOIN LATERAL (\n               SELECT kind FROM review_answers\n               WHERE assignment_id = s.id AND item_id = i.id\n               ORDER BY seq DESC\n               LIMIT 1\n           ) a ON true\n           WHERE s.user_id = $1\n           GROUP BY s.id, r.id\n           ORDER BY starts_with(r.batch_number, 'A'), ltrim(r.batch_number, 'A')::integer",
   "describe": {
     "columns": [
       {
@@ -95,5 +95,5 @@
       null
     ]
   },
-  "hash": "72fe47cfacc8f9cbbbb8b516a1ebfabdb8dc3bc686e656b0310355d997c3edde"
+  "hash": "9d766bc0143cc206c3c9ecc222e42bb9769468eb258272136646951f4c1abe31"
 }

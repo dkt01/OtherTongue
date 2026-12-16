@@ -10,9 +10,9 @@
 - **Rank:** If this spec and an ADR disagree, the ADR wins. Section 12.2 lists where this spec differs from older text in the build beads.
 - **Notice:** [docs/legal/reviewer-notice.md](../legal/reviewer-notice.md) (the first-sign-in text, the terms version, the retention promises).
 - **Design:** option B of [design/OtherTongue-fx8t.9](../../design/OtherTongue-fx8t.9/README.md), chosen by the human on 2026-12-12 (bead OtherTongue-fx8t.10).
-- **JSON Schemas:** [review-set.json](../../content/schema/review/v1/review-set.json) and [review-export.json](../../content/schema/review/v1/review-export.json) in `content/schema/review/v1/`. Examples: [content/fixtures/review-portal/](../../content/fixtures/review-portal/).
+- **JSON Schemas:** [review-set.json](../../content/schema/review/v1/review-set.json), [review-audio-set.json](../../content/schema/review/v1/review-audio-set.json) (section 13.4) and [review-export.json](../../content/schema/review/v1/review-export.json) in `content/schema/review/v1/`. Examples: [content/fixtures/review-portal/](../../content/fixtures/review-portal/).
 
-This spec gives the contract of the portal: tables, routes, bodies, error codes, the two JSON files, the admin commands and the retention. When the code of a route exists, its OpenAPI document (from utoipa) becomes the source of truth for that route. The two JSON Schema files stay the source of truth for the two JSON files.
+This spec gives the contract of the portal: tables, routes, bodies, error codes, the JSON files, the admin commands and the retention. When the code of a route exists, its OpenAPI document (from utoipa) becomes the source of truth for that route. The JSON Schema files stay the source of truth for the JSON files.
 
 ## 1. Tables
 
@@ -195,6 +195,7 @@ The table has no user ID, no answer text and no comment text (ADR-0016 section 8
 | `PUT /api/v1/review/answers/{client_answer_id}` | `AnswerBody` | `201` or `200`, `AnswerSaved` | `401`, `400 invalid_path`, `403 terms_required`, `404 not_found`, `409 idempotency_conflict`, `409 set_closed`, `409 item_exported`, `422 invalid_choice`, `422 invalid_text`, `429 rate_limited` | fx8t.20 |
 | `PUT /api/v1/review/comments/{client_comment_id}` | `CommentBody` | `201` or `200`, `CommentSaved` | `401`, `400 invalid_path`, `403 terms_required`, `404 not_found`, `409 idempotency_conflict`, `409 set_closed`, `409 item_not_exported`, `409 comment_limit`, `422 invalid_text`, `429 rate_limited` | fx8t.20 |
 | `POST /api/v1/review/terms` | `{"terms_version": string}` | `204` | `401`, `422 invalid_terms_version`, `429 rate_limited` | fx8t.17 |
+| `GET /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio` | none | `200`, the clip | Section 13.7 | fx8t.32 |
 
 Every route can return `400 update_required`. Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
 
@@ -226,14 +227,14 @@ Every route can return `400 update_required`. Each `PUT` and `POST` can also ret
 | `terms.current_version` | The constant `REVIEWER_TERMS_VERSION` in the API code (section 2.6) |
 | `terms.accepted` | True if `reviewer_terms_acceptances` has a row for the user and the current version |
 | `contact_email` | `OT_CONTACT_EMAIL` (section 2.7), or null when it is not set |
-| `assignments` | Each assignment of the user, also of a closed set. Ordered by `batch_number` as a number. |
+| `assignments` | Each assignment of the user, also of a closed set. Text batches by `batch_number` as a number, then audio batches `A<n>` by `n`. |
 | `items` | The number of items of the set |
 | `answered` | Pairs with an exported mark, and pairs whose latest answer is not `skipped` |
 | `skipped` | Pairs with no mark whose latest answer is `skipped` |
 | `left` | Pairs with no mark and no answer |
 | `exported` | Pairs with an exported mark |
 
-`answered + skipped + left = items`. The route does not need a terms acceptance, because the client reads `terms` here. The client makes a time estimate from `left`. One query reads the counts of all assignments.
+For an audio set, a skip counts as answered, so `skipped` is 0 (section 13.6). `answered + skipped + left = items`. The route does not need a terms acceptance, because the client reads `terms` here. The client makes a time estimate from `left`. One query reads the counts of all assignments.
 
 ### 2.4 `GET /api/v1/review/assignments/{assignment_id}/items`
 
@@ -289,7 +290,7 @@ The route gives the items of one assignment in `position` order, all in one resp
 | `answer` | The latest own answer of the pair (highest `seq`), or null. It is also null when purge deleted the answers of an exported pair. |
 | `comments` | Own comments of the pair, in `seq` order: `{"client_comment_id", "text", "exported": boolean}` |
 
-`title` and `language` are the set fields. The other item fields are the set fields of section 3.2. The route uses four queries: the set, which checks the owner of the assignment; the items with their marks; the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`); and the comments.
+An audio set has an empty `items` and the field `audio` (section 13.6). `title` and `language` are the set fields. The other item fields are the set fields of section 3.2. For a text set, the route uses four queries: the set, which checks the owner of the assignment; the items with their marks; the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`); and the comments.
 
 ### 2.5 `PUT /api/v1/review/answers/{client_answer_id}`
 
@@ -365,11 +366,12 @@ A comment that commits after a claim waits for the next export (ADR-0016 section
 | Limit | Key | Value | Routes |
 |---|---|---|---|
 | Review writes | User ID | 120 requests in each window of 60 seconds, with the window type of the per-IP limit of auth spec section 6.2 | answers, comments, terms |
+| Review clips | User ID | 60 requests in each window of 60 seconds, with the same window type | the clip route (section 13.7) |
 
 1. Each request that reaches the rate limit check counts. A replay counts, and so does a request that the handler refuses. A request that an earlier check of section 2.1, rule 2 refuses does not count. Above the limit: `429 rate_limited` with `Retry-After`.
-2. Each refusal goes to the security log module with the limit name `review_writes` (auth spec section 9, rule 4).
-3. `RateLimits::alpha1()` gets the value. The unit test of auth spec section 6.5, rule 2 checks it.
-4. The `GET` routes have no limit of their own. They need a reviewer session.
+2. Each refusal goes to the security log module with the limit name `review_writes` or `review_clips` (auth spec section 9, rule 4).
+3. `RateLimits::alpha1()` gets the values. The unit test of auth spec section 6.5, rule 2 checks it.
+4. The other `GET` routes have no limit of their own. They need a reviewer session. The clip route has one, because each request reads and hashes a file of up to 2 MB.
 
 ### 2.10 Error codes
 
@@ -385,6 +387,7 @@ A comment that commits after a claim waits for the next export (ADR-0016 section
 | `comment_limit` | 409 | The pair has 20 comments (section 2.8) | fx8t.20 |
 | `invalid_choice` | 422 | Section 2.5, step 7 | fx8t.20 |
 | `invalid_text` | 422 | Section 7 | fx8t.20 |
+| `clip_unavailable` | 404 | The server does not have the clip (section 13.7) | fx8t.32 |
 
 Each code is a variant of `ApiError`. The unit test of `error.rs` lists it. These codes of the review routes exist already: `update_required`, `bad_origin`, `unauthenticated`, `not_found`, `invalid_path`, `invalid_json`, `invalid_body`, `unsupported_media_type`, `payload_too_large` and `rate_limited`.
 
@@ -489,7 +492,7 @@ Schema: [review-export.json](../../content/schema/review/v1/review-export.json).
 | `format`, `version` | `othertongue-review-export`, `1` |
 | `export_id` | The key of the `review_exports` row |
 | `created_at` | The UTC time of the claim, in whole seconds |
-| `sets[]` | Each set with a claimed answer or comment, ordered by `batch_number` as a number. `batch`, `batch_number`, `language` and `source` come from the set. |
+| `sets[]` | Each set with a claimed answer or comment. Text sets come first, ordered by `batch_number` as a number. Audio sets follow (section 13.1). `batch`, `batch_number`, `language` and `source` come from the set. |
 | `answers[]` | For each pair with claimed answers, the latest one (highest `seq`), in item `position` order, then in `reviewer` order: `row_id`, `reviewer` (the `role_id` of the assignment), `kind`, `cell`, `fork` |
 | `comments[]` | Each claimed comment, in item `position` order, then in `seq` order: `row_id`, `reviewer`, `text` |
 
@@ -548,7 +551,7 @@ The "may cover" list is rule P2. The layout is design option B (bead OtherTongue
 3. The rows of one group show as parts of one card (ADR-0016 section 4, rule 3). Each part sends its own answer.
 4. A row of an old-style table shows its instructions and its question cells, and no context (ADR-0016 section 11). A portal row shows its heading.
 5. The set `intro` shows at the start of each visit to an assignment, in a panel that the reviewer can close.
-6. `audio` and `vulgar` never reach a card in v1, because `review:set` and `review load` refuse them (sections 3.5 and 3.6).
+6. A text set never holds `audio` or `vulgar`, because `review:set` and `review load` refuse them (sections 3.5 and 3.6). Audio clips are in audio sets (section 13).
 
 ## 7. Input limits
 
@@ -727,7 +730,9 @@ othertongue-api review set close <batch>
 5. In one transaction: insert the set, the items and one assignment for that user and role ID. Write the event.
 6. Print the batch number, the item count and the role ID.
 
-**`review assign`** (bead fx8t.18): the profile of the role ID must have a user with the `reviewer` role. If the set already has an assignment for the role ID, change nothing, also when the set is closed. Otherwise, a closed set exits 1, and an open set gets the new assignment. The command locks the set row. Only the answers of the `**Reviewer:**` role ID fill cells (rule P9).
+An audio set file (section 13.4) takes the same command. Section 13.5 gives its checks.
+
+**`review assign`** (bead fx8t.18): an audio set takes no new assignment (section 13.5). The profile of the role ID must have a user with the `reviewer` role. If the set already has an assignment for the role ID, change nothing, also when the set is closed. Otherwise, a closed set exits 1, and an open set gets the new assignment. The command locks the set row. Only the answers of the `**Reviewer:**` role ID fill cells (rule P9).
 
 **`review set close`** (bead fx8t.21): lock the assignment rows of the set in `id` order. Then lock the set row. If `review assign` added an assignment before that lock, release all locks and start again. Set `closed_at = now()` if it is null. A closed set does not change. After the close, the answer and comment routes give `409 set_closed`. The next export still takes the unexported rows of the set (ADR-0016 section 4, rule 10). Run `review purge` before the close (section 10.3, rule 3).
 
@@ -743,7 +748,7 @@ The `umask 077` makes a new export file readable by its owner only, because it h
 
 **`review export create`** works in one transaction:
 
-1. Find the assignments that have an answer row or a comment row with no `export_id`. Lock them in `id` order. If there is none, print "Nothing to export." to standard error, write nothing to standard output, and exit 0.
+1. Find the assignments that have an answer row or a comment row with no `export_id`, and that are not of an open audio set (section 13.1). Lock them in `id` order. If there is none, print "Nothing to export." to standard error, write nothing to standard output, and exit 0.
 2. Make the export ID (UUIDv4). Use `now()` as the export time.
 3. `UPDATE review_answers SET export_id = $1 WHERE export_id IS NULL AND assignment_id = ANY($2) RETURNING ...`. Do the same for `review_comments`. This claim is the "clear" of the epic. Nothing is deleted.
 4. Build the JSON only from the returned rows and the set and item fields (ADR-0016 section 9, rule 2). For each pair, the entry is the latest returned answer.
@@ -914,7 +919,11 @@ SELECT r.batch_number, s.created_at
 FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
 WHERE s.role_id = $1 ORDER BY r.batch_number;
 
-SELECT r.batch_number, i.row_id, a.kind, a.choice, a.text, a.created_at, a.export_id
+-- An open audio set gives the clip number, not the row ID, so the reviewer stays blind.
+SELECT r.batch_number, i.position,
+    CASE WHEN r.batch_number NOT LIKE 'A%' OR r.closed_at IS NOT NULL THEN i.row_id END AS row_id,
+    a.kind, a.choice, a.text, a.verdict, a.score_correct, a.score_natural, a.wrong_sound,
+    a.created_at, a.export_id
 FROM review_answers a
 JOIN review_assignments s ON s.id = a.assignment_id
 JOIN review_sets r ON r.id = s.set_id
@@ -989,9 +998,9 @@ Hard rule 9 in [factory.md](../factory.md):
 ### 11.3 How the tools and the API tests use the JSON Schemas
 
 1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `allErrors: true, strict: true, strictRequired: false` of `newAjv()` in `packages/content-tools/src/schemas.ts`, which the content checks use too. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
-2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `audio-review-export.*` (section 13.1), for the same export schema. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
+2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `audio-review-export.*` (section 13.1), for the same export schema. The audio set file has `audio-review-set.*` (section 13.4). The test of the tools does not read it yet; a Rust test does. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
 3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It reads `invalid/review-set.cases.json`, applies each case to the set example, and checks that the schema and `review load` both refuse the result. So the Rust checks and the schema agree on each case. The Ajv test of rule 2 pins the keyword and the path; the Rust test does not compare them, because each validator reports the errors under `oneOf` and `if` in its own way. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
-4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`. One exception: bead OtherTongue-fx8t.34 added the audio set of section 13.1 to the schema and the tools only. Bead OtherTongue-fx8t.32 adds it to the API.
+4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`. One exception: bead OtherTongue-fx8t.34 added the audio set of section 13.1 to the schema and the tools only. Bead OtherTongue-fx8t.32 added it to the API.
 5. The content checks skip the folders `content/schema/` and `content/fixtures/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
 
 ## 12. Decisions on the open points, and differences from bead text
@@ -1030,21 +1039,21 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 
 ## 13. Audio items
 
-- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). Bead OtherTongue-fx8t.32 completes the other parts.
+- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). The API parts are complete (bead OtherTongue-fx8t.32, sections 13.4 to 13.8). Not built: `npm run review:set` does not write the audio set file yet (section 13.4), and the audio card is bead OtherTongue-fx8t.33.
 - **Decisions:** [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md).
 
-The other sections of this spec describe text sets only. The beads add:
+The other sections of this spec describe text sets, and name where audio sets differ. The beads add:
 
 | Part | ADR-0019 | Bead |
 |---|---|---|
-| Set file for an audio batch, the listening order and the load checks | sections 2 and 3 | fx8t.32 |
+| Set file for an audio batch and the load checks. The listening order comes from `review:set` | sections 2 and 3 | fx8t.32 (the file and the load) |
 | Clip table, answer columns and the down step | section 7 | fx8t.32 |
 | Item fields, the clip route and the answer kind `audio` | sections 2 to 5 | fx8t.32 |
 | Close mark in the export, apply rules and the batch tool rule | sections 5 and 6 | fx8t.34 |
 
 ### 13.1 Audio sets in the export
 
-This is the contract that bead fx8t.32 implements. Until then, no export holds an audio set. The schema is [review-export.json](../../content/schema/review/v1/review-export.json) (`$defs/audioSet` and `$defs/audioAnswer`). The example is [audio-review-export.example.json](../../content/fixtures/review-portal/audio-review-export.example.json). The file stays `version` 1: each export with text sets only stays valid, and its bytes do not change.
+This is the contract of `review export create` for an audio set. The schema is [review-export.json](../../content/schema/review/v1/review-export.json) (`$defs/audioSet` and `$defs/audioAnswer`). The example is [audio-review-export.example.json](../../content/fixtures/review-portal/audio-review-export.example.json). The file stays `version` 1: each export with text sets only stays valid, and its bytes do not change.
 
 1. **Which sets.** `review export create` takes no answer of an open audio set (no `closed_at`). It claims the answers of a closed one as it claims text answers (section 9.4). So an audio set is in one export, unless the admin voids it.
 2. **Set.** A set is an audio set when `batch_number` starts with `A`. It has these fields, each required:
@@ -1105,6 +1114,102 @@ This is the contract that bead fx8t.32 implements. Until then, no export holds a
 ### 13.3 The audio batch tool
 
 `npm run content:audio-bundle` refuses a clip whose entry is not `approved` when its text group has an `approved` entry ([ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md) section 5, rule 6). The human names a planned replacement candidate with `--replacement <key>`. The option also refuses a key that is `approved`, or whose text has no `approved` clip. The other refusals of the tool hold (see [building.md](../building.md#audio-review-bundle)).
+
+### 13.4 The audio set file
+
+`review load` reads it from standard input, as a text set file. Schema: [review-audio-set.json](../../content/schema/review/v1/review-audio-set.json). Example: [audio-review-set.example.json](../../content/fixtures/review-portal/audio-review-set.example.json). Invalid cases: `invalid/audio-review-set.cases.json`. `npm run review:set` is to write it. It does not yet: it refuses an audio batch (section 3.5, rule 2).
+
+| Field | Rule |
+|---|---|
+| `format`, `version` | `othertongue-review-audio-set`, `1`. `review load` reads the kind of set from `format` |
+| `language`, `batch`, `reviewer`, `source` | As for a text set (section 3.2) |
+| `batch_number` | `A<n>`, the `**Batch:**` line |
+| `bars` | `{"correct_sounds", "natural"}`, the `**Bars:**` line, each 1 to 5 |
+| `clips[].row_id` | `<batch_number>-<nnn>` |
+| `clips[].position` | The place in the listening order, 1 to n |
+| `clips[].group` | A number (1 to 999) for the `pick / reject` rows of one group, else null. The API replaces it with a random ID |
+| `clips[].text` | The Telugu text that the voice must say |
+| `clips[].rendition_sha256`, `clips[].extension` | The rendition of the row, and `webm` |
+
+The file has no title and no prose of the batch file (ADR-0019 section 2, rule 5). The writer of the file makes the order (ADR-0019 section 2, rule 1) and refuses vulgar audio (section 1, rule 2). The API cannot check the two, because it has no content records.
+
+A set has 1 to 999 clips. `review load` also checks that positions are 1 to n, that row IDs are unique, that a group has two or more clips at positions next to each other, and that one rendition is in the set at most twice.
+
+### 13.5 Load and storage
+
+1. `review load` checks that each clip is the file `<rendition_sha256>.<extension>` in the folder `OT_AUDIO_DIR`, at most 2,000,000 bytes, with that SHA-256. One bad clip, or no folder, refuses the set and names the row. It stores nothing.
+2. The same bytes again change nothing, and the command does not read the clips then. Other bytes for a loaded batch are refused. So one audio batch has one listening order.
+3. An audio set has exactly one assignment. `review assign` for another role ID exits 1.
+4. The migration of bead fx8t.32 adds:
+
+   | Table | Columns |
+   |---|---|
+   | `review_sets` | `bar_correct`, `bar_natural` (`smallint`, set for an `A<n>` batch only). `batch_number` takes `A<n>` |
+   | `review_clips` (new) | `item_id` (primary key), `language_id`, `rendition_sha256`, `extension`, `script`, `group_id` (`uuid` or null) |
+   | `review_answers` | `verdict`, `score_correct`, `score_natural`, `wrong_sound`, each nullable, and the `kind` `audio`. `CHECK` constraints keep the rules of section 13.8 |
+
+5. An audio item is a `review_items` row with the category `audio`. The set has a portal title (`Audio clips, batch A<n>`) and an empty intro. The app owns the text of the card.
+6. The down step deletes every audio set with its assignment, answers and marks. [operations.md](../operations.md#database-migrations) gives the steps before it.
+
+### 13.6 Items and queue
+
+`GET .../items` of an audio set has an empty `items` and this field. A text set has no such field.
+
+```json
+"audio": {
+  "bars": { "correct_sounds": 4, "natural": 3 },
+  "items": [
+    {
+      "item_id": "0c9a8b7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d",
+      "position": 1,
+      "group_id": null,
+      "text": "తాతయ్య",
+      "state": "not_answered",
+      "client_answer_id": null
+    }
+  ]
+}
+```
+
+1. `group_id` marks a group. The card shows the note "approve at most one" for its clips. An item holds no `Choices` cell: the verdict is always `approve` or `not_approve`.
+2. `client_answer_id` is the key of the latest own answer, for `replaces`. The response has no kind and no content of an answer.
+3. `state` is as for a text item. So a skip is `sent`, and the queue counts it in `answered`.
+4. No reviewer response holds a SHA-256, a row ID, a text group ID, a duration or a file path.
+
+### 13.7 The clip route
+
+`GET /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio`, with `RequireRole<Reviewer>`. It needs no terms acceptance, as the items route.
+
+| Status | When |
+|---|---|
+| `200` | The clip: the exact bytes of the file, `Content-Type: audio/webm`, `Cache-Control: no-store` |
+| `400 invalid_path`, `401`, `403 forbidden` | As the other review routes |
+| `404 not_found` | The assignment belongs to another user, or the item is not a clip of its set |
+| `404 clip_unavailable` | The file is not in `OT_AUDIO_DIR`, is larger than 2,000,000 bytes, or has the wrong SHA-256. Also with no folder |
+| `409 set_closed` | The set is closed |
+| `429 rate_limited` | More than 60 requests of the user in 60 seconds, with `Retry-After` (section 2.9) |
+
+1. The file name comes only from the stored SHA-256 and extension. No request value goes into a path.
+2. Each request reads the whole file and checks the SHA-256 before it sends a byte.
+3. No `ETag`, `Last-Modified` or `Content-Disposition` header, and no `Range` support.
+4. A log line holds the user ID, the assignment ID, the item ID and the reason. It never holds the SHA-256.
+5. The app must treat `429` as a wait: it asks again after `Retry-After`.
+
+### 13.8 Audio answers
+
+`PUT /api/v1/review/answers/{client_answer_id}` takes these fields too (ADR-0019 section 4):
+
+| Field | Rule |
+|---|---|
+| `kind` | An audio item takes `audio`, `not_sure` or `skipped`. A text item never takes `audio`. A wrong kind for the item is `422 invalid_choice` |
+| `verdict` | `approve` or `not_approve`. Required for `audio` |
+| `correct_sounds`, `natural` | 1 to 5, or null |
+| `wrong_sound` | `true`, `false` or null |
+
+1. An `approve` needs `correct_sounds`, `natural` and `wrong_sound`. A missing one, a score out of range, or one of the four fields on another kind is `422 invalid_body`. An `audio` answer takes no `choice` and no `text`.
+2. The server stores the values as sent. It does not turn an approve below a bar into `not_approve` (section 13.1, rule 5).
+3. The response and a replay give IDs only. A replay compares all fields.
+4. The comment route refuses an audio item with `409 comment_limit`: the item takes no comment. The code is not new, because a new error code on a path needs a new API prefix (ADR-0015 section 2).
 
 ## Links
 

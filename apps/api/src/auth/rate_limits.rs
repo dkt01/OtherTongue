@@ -1,5 +1,6 @@
 //! The rate limits of the sign-in routes (`docs/specs/auth.md` section 6.2)
-//! and of the review writes (`docs/specs/review-portal.md` section 2.9).
+//! and of the review writes and clip reads (`docs/specs/review-portal.md`
+//! section 2.9).
 //!
 //! The counters are in memory, so each API process has its own, and a restart
 //! clears them. A key that comes from input (a username, an address) is kept
@@ -81,6 +82,8 @@ pub struct RateLimits {
     pub sign_in_alert: Rate,
     /// Writes of one reviewer to the review routes, all routes together.
     pub review_writes: Rate,
+    /// Clips that one reviewer reads. Each read hashes up to 2 MB.
+    pub review_clips: Rate,
 }
 
 impl RateLimits {
@@ -106,6 +109,7 @@ impl RateLimits {
             recovery_sets: rate(5, DAY),
             sign_in_alert: rate(1000, HOUR),
             review_writes: rate(120, MINUTE),
+            review_clips: rate(60, MINUTE),
         }
     }
 }
@@ -303,6 +307,7 @@ struct State {
     step_up: HashMap<Uuid, Backoff>,
     recovery_sets: HashMap<Uuid, Quota>,
     review_writes: HashMap<Uuid, Window>,
+    review_clips: HashMap<Uuid, Window>,
     /// The failed sign-ins of all clients, for the alert.
     failed_sign_ins: Window,
     /// The time of the last alert of each kind.
@@ -336,6 +341,9 @@ impl State {
         });
         drop_ended(&mut self.review_writes, |w| {
             w.count(now, limits.review_writes.window) == 0
+        });
+        drop_ended(&mut self.review_clips, |w| {
+            w.count(now, limits.review_clips.window) == 0
         });
     }
 }
@@ -455,6 +463,18 @@ impl Limiter {
         let window = state.review_writes.entry(user_id).or_default();
         if let Some(wait) = window.wait(now, rate.window, rate.max) {
             return Err(refused("review_writes")(wait));
+        }
+        window.push(now);
+        Ok(())
+    }
+
+    /// Count a read of a clip by a reviewer. A refused one counts nothing.
+    pub fn review_clip(&self, user_id: Uuid) -> Result<(), Refused> {
+        let rate = self.0.limits.review_clips;
+        let (mut state, now) = self.lock();
+        let window = state.review_clips.entry(user_id).or_default();
+        if let Some(wait) = window.wait(now, rate.window, rate.max) {
+            return Err(refused("review_clips")(wait));
         }
         window.push(now);
         Ok(())

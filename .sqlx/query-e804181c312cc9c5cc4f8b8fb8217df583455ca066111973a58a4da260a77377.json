@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.language_id, i.choices, r.closed_at IS NOT NULL AS \"closed!\"\n           FROM review_items i\n           JOIN review_sets r ON r.id = i.set_id\n           WHERE i.id = $1 AND i.set_id = $2",
+  "query": "SELECT i.language_id, i.choices, r.closed_at IS NOT NULL AS \"closed!\",\n                  i.category = 'audio' AS \"audio!\"\n           FROM review_items i\n           JOIN review_sets r ON r.id = i.set_id\n           WHERE i.id = $1 AND i.set_id = $2",
   "describe": {
     "columns": [
       {
@@ -30,6 +30,12 @@
         "name": "closed!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "audio!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -41,8 +47,9 @@
     "nullable": [
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "036a70cd60c4e1791257184e8047c9fa42ba3b6cc7458431b070af498637febb"
+  "hash": "e804181c312cc9c5cc4f8b8fb8217df583455ca066111973a58a4da260a77377"
 }

@@ -4,7 +4,7 @@
 use axum::{
     Json,
     extract::{DefaultBodyLimit, State},
-    http::StatusCode,
+    http::{HeaderName, StatusCode, header},
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -17,9 +17,10 @@ use crate::auth::current_user::{RequireRole, Reviewer};
 use crate::auth::security_log::record_refusal;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::{ApiJson, ApiPath};
+use crate::review::audio;
 use crate::review::queue::{self, AnswerKind, QueueAssignment, ReviewItems};
 use crate::review::terms::{self, REVIEWER_TERMS_VERSION};
-use crate::review::writes::{self, Answer, Comment, Stored};
+use crate::review::writes::{self, Answer, AudioVerdict, Comment, Stored};
 use crate::state::AppState;
 
 /// Largest body of a review route (section 2.1, rule 5).
@@ -31,6 +32,7 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(accept_terms))
         .routes(routes!(review_queue))
         .routes(routes!(review_items))
+        .routes(routes!(review_clip))
         .routes(routes!(save_answer))
         .routes(routes!(save_comment))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
@@ -187,6 +189,34 @@ pub(crate) async fn review_items(
     Ok(Json(items))
 }
 
+/// The kind of an answer that the app sends. `audio` is for a clip only, and a
+/// clip also takes `not_sure` and `skipped`.
+// Not `AnswerKind`: that enum is in responses, and a new value there needs a new
+// API prefix (ADR-0015 section 2).
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum SentKind {
+    Choice,
+    Other,
+    Text,
+    NotSure,
+    Skipped,
+    Audio,
+}
+
+impl From<SentKind> for AnswerKind {
+    fn from(kind: SentKind) -> Self {
+        match kind {
+            SentKind::Choice => Self::Choice,
+            SentKind::Other => Self::Other,
+            SentKind::Text => Self::Text,
+            SentKind::NotSure => Self::NotSure,
+            SentKind::Skipped => Self::Skipped,
+            SentKind::Audio => Self::Audio,
+        }
+    }
+}
+
 /// Request body of `PUT /api/v1/review/answers/{client_answer_id}`. A missing
 /// field is the same as null.
 // No `Debug`: a text of a reviewer must not reach a log.
@@ -197,7 +227,7 @@ pub(crate) struct AnswerBody {
     assignment_id: Uuid,
     #[schema(value_type = String)]
     item_id: Uuid,
-    kind: AnswerKind,
+    kind: SentKind,
     /// Required for `choice`, and not allowed for the other kinds.
     choice: Option<String>,
     /// Required for `other` and `text`. A `choice` takes it for the choice `no`
@@ -208,28 +238,52 @@ pub(crate) struct AnswerBody {
     /// one, or null when the card showed no answer.
     #[schema(value_type = Option<String>)]
     replaces: Option<Uuid>,
+    /// Required for `audio`, and not allowed for the other kinds.
+    verdict: Option<AudioVerdict>,
+    /// The score "correct sounds" of a clip, 1 to 5. An `audio` answer with the
+    /// verdict `approve` needs it.
+    #[schema(minimum = 1, maximum = 5)]
+    correct_sounds: Option<u8>,
+    /// The score "natural" of a clip, 1 to 5, as `correct_sounds`.
+    #[schema(minimum = 1, maximum = 5)]
+    natural: Option<u8>,
+    /// At least one sound of the clip is wrong. As `correct_sounds`.
+    wrong_sound: Option<bool>,
 }
 
 impl AnswerBody {
     /// The body as an answer, when it has the fields of its kind.
     fn into_answer(self) -> Result<Answer, ApiError> {
+        let no_words = self.choice.is_none() && self.text.is_none();
         let fields_fit = match self.kind {
-            AnswerKind::Choice => self.choice.is_some(),
-            AnswerKind::Other | AnswerKind::Text => self.choice.is_none() && self.text.is_some(),
-            AnswerKind::NotSure | AnswerKind::Skipped => {
-                self.choice.is_none() && self.text.is_none()
-            }
+            SentKind::Choice => self.choice.is_some(),
+            SentKind::Other | SentKind::Text => self.choice.is_none() && self.text.is_some(),
+            SentKind::NotSure | SentKind::Skipped => no_words,
+            SentKind::Audio => no_words && self.verdict.is_some(),
         };
-        if !fields_fit {
+        let scores = [self.correct_sounds, self.natural];
+        let audio_fields_fit = if matches!(self.kind, SentKind::Audio) {
+            // An approve needs all three (ADR-0019 section 4, rule 2).
+            scores.iter().flatten().all(|score| (1..=5).contains(score))
+                && (self.verdict != Some(AudioVerdict::Approve)
+                    || (scores.iter().all(Option::is_some) && self.wrong_sound.is_some()))
+        } else {
+            self.verdict.is_none() && scores == [None, None] && self.wrong_sound.is_none()
+        };
+        if !fields_fit || !audio_fields_fit {
             return Err(ApiError::InvalidBody);
         }
         Ok(Answer {
             assignment_id: self.assignment_id,
             item_id: self.item_id,
-            kind: self.kind,
+            kind: self.kind.into(),
             choice: self.choice,
             text: self.text,
             replaces: self.replaces,
+            verdict: self.verdict,
+            correct_sounds: self.correct_sounds.map(i16::from),
+            natural: self.natural.map(i16::from),
+            wrong_sound: self.wrong_sound,
         })
     }
 }
@@ -345,6 +399,65 @@ pub(crate) async fn save_answer(
             latest,
         }),
     ))
+}
+
+/// The clip of an item of an audio set: the exact bytes of its rendition.
+///
+/// The app loads the clips of the open item into memory and keeps no copy. A
+/// reviewer can read 60 clips each minute. The response has no validator, and
+/// the route takes no range.
+#[utoipa::path(
+    get,
+    path = "/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio",
+    tag = "review",
+    params(
+        ("assignment_id" = String, Path, description = "A UUID, lowercase with hyphens, as the queue gives it"),
+        ("item_id" = String, Path, description = "A UUID, lowercase with hyphens, as the items route gives it"),
+    ),
+    security(("session_cookie" = [])),
+    responses(
+        (status = OK, description = "The clip", body = Vec<u8>, content_type = "audio/webm"),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
+                Or `invalid_path`: an ID is not a UUID in lowercase with hyphens",
+            body = ErrorBody
+        ),
+        (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = "`forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
+        (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID, or the item is not a clip of it. Or `clip_unavailable`: the server does not have the clip", body = ErrorBody),
+        (status = CONFLICT, description = "`set_closed`", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+    ),
+)]
+pub(crate) async fn review_clip(
+    State(state): State<AppState>,
+    // The session and role check comes before the path.
+    reviewer: RequireRole<Reviewer>,
+    ApiPath((assignment_id, item_id)): ApiPath<(String, String)>,
+) -> Result<([(HeaderName, &'static str); 1], Vec<u8>), ApiError> {
+    let assignment_id = path_uuid(&assignment_id)?;
+    let item_id = path_uuid(&item_id)?;
+    let user_id = reviewer.user.user_id;
+    let limit = state.limits.review_clip(user_id);
+    record_refusal(&state.db, Some(user_id), limit).await?;
+    let bytes = audio::clip(
+        &state.db,
+        state.audio_dir.as_ref(),
+        user_id,
+        assignment_id,
+        item_id,
+    )
+    .await?;
+    // `review_clips` takes the extension `webm` only. The layer of `/api/`
+    // adds `Cache-Control: no-store`.
+    Ok(([(header::CONTENT_TYPE, "audio/webm")], bytes))
 }
 
 /// Save one comment on an exported item.
