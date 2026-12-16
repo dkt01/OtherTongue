@@ -191,7 +191,8 @@ describe('settings store', () => {
       expect(s.get('keyboardMode')).toBe('system');
       expect(put).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1000); // the late error arrives inside the test
-      expect(warn).toHaveBeenCalledTimes(1); // the timeout warned; the late error did not
+      expect(warn).toHaveBeenCalledTimes(2); // the timeout, then the late error, once
+      expect(warn.mock.calls[1]?.[0]).toContain('load failed');
     } finally {
       vi.useRealTimers();
     }
@@ -295,7 +296,61 @@ describe('settings store', () => {
     }
   });
 
-  it('stays broken after a load that fails late: no write, no second warning', async () => {
+  const lateRows = [
+    { key: 'setting:soundSteps', value: false },
+    { key: 'setting:voiceCheck', value: { voiceURI: 'v', answer: 'no' } },
+    { key: 'setting:theme', value: 'dark' },
+  ];
+
+  it('a load in time applies soundSteps and voiceCheck', async () => {
+    const name = `db-${dbCounter++}`;
+    await seed(name, lateRows);
+    const { s } = fresh(name);
+    await s.ready;
+    expect(s.get('soundSteps')).toBe(false);
+    expect(s.get('voiceCheck')).toEqual({ voiceURI: 'v', answer: 'no' });
+    expect(s.get('theme')).toBe('dark');
+  });
+
+  it('a late load does not apply soundSteps or voiceCheck, but their writes are saved', async () => {
+    const name = `db-${dbCounter++}`;
+    await seed(name, lateRows);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+    try {
+      const slow = slowOpen(2000);
+      const { s } = fresh(name);
+      await vi.advanceTimersByTimeAsync(2600); // past the timeout, then the database answers
+      expect(s.persistent).toBe(true);
+      expect(s.get('theme')).toBe('dark');
+      expect(s.get('soundSteps')).toBe(true);
+      expect(s.get('voiceCheck')).toBeNull();
+      slow.restore();
+    } finally {
+      vi.useRealTimers();
+    }
+    // The stored rows stay for the next start.
+    expect(await rowsOf(name)).toMatchObject({ 'setting:soundSteps': false });
+
+    vi.useFakeTimers();
+    try {
+      const slow = slowOpen(2000);
+      const { s } = fresh(name);
+      await vi.advanceTimersByTimeAsync(1600);
+      void s.set('soundSteps', true);
+      void s.reset('voiceCheck');
+      await vi.advanceTimersByTimeAsync(1000);
+      slow.restore();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await rowsOf(name)).toEqual({
+      'setting:soundSteps': true,
+      'setting:theme': 'dark',
+    });
+  });
+
+  it('stays broken after a load that fails late: no write, one warning for the failure', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.useFakeTimers();
     try {
@@ -314,7 +369,8 @@ describe('settings store', () => {
       await expect(s.set('keyboardMode', 'system')).resolves.toBeUndefined();
       expect(put).not.toHaveBeenCalled();
       expect(s.persistent).toBe(false);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(2); // the timeout, then the load
+      expect(warn.mock.calls[1]?.[0]).toContain('load failed');
     } finally {
       vi.useRealTimers();
     }

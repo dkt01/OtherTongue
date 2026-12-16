@@ -15,6 +15,12 @@ const LOAD_TIMEOUT_MS = 1500;
 const PREFIX = 'setting:';
 
 /**
+ * The lesson player reads these once, to build the lesson. A load that ends after the timeout
+ * does not apply their stored rows, so they do not change under a lesson.
+ */
+const NOT_APPLIED_LATE: readonly SettingKey[] = ['soundSteps', 'voiceCheck'];
+
+/**
  * Opens the settings database. Dexie is loaded here, on demand, so it stays out of
  * the initial chunk. Also used by tests to seed rows.
  */
@@ -40,11 +46,14 @@ export async function openSettingsDb(name: string): Promise<SettingsDb> {
  *   and writes are queued. A late load that succeeds applies the stored rows of the keys
  *   not set or reset here, saves the queued writes and makes `persistent` true again.
  *   A page that closes before that loses the queued writes.
+ * - So after a load timeout, a value can change once after `ready`, and consumers must cope
+ *   with that. The exceptions are `soundSteps` and `voiceCheck`: a late load does not apply
+ *   them, and their writes are queued and saved like the others.
  * - After a failed open or load (also a late one), the store stays broken: writes skip the
  *   database and `persistent` stays false.
  * - A failed open, load or write never rejects. The in-memory value stays, `persistent`
- *   becomes false and a warning goes to the console. A failure after a load timeout that
- *   warned adds no warning for the open or the load.
+ *   becomes false and a warning goes to the console. A late failure of the open or the load
+ *   warns too, after the warning of the timeout.
  *
  * Which database: the default `ot-settings` is a device-scoped database. It survives
  * sign-out, so it may hold only device and keyboard preferences, never personal data.
@@ -62,15 +71,14 @@ export function createSettingsStore(dbName = 'ot-settings') {
   // Set after a failed open or load. Later writes skip the database, so each toggle does
   // not log another warning.
   let dbBroken = false;
+  // Set when the load did not end within LOAD_TIMEOUT_MS. It stays set.
   let timedOut = false;
+  // Set when the load ends, with success or failure. Until then, a write may have to stop waiting.
   let loadEnded = false;
 
   function fail(what: 'open' | 'load' | 'write' | 'reset', error: unknown) {
     status.persistent = false;
-    if (what === 'open' || what === 'load') {
-      dbBroken = true;
-      if (timedOut) return; // the timeout already warned about this database
-    }
+    if (what === 'open' || what === 'load') dbBroken = true;
     console.warn(`settings: ${what} failed; the value stays in memory only`, error);
   }
 
@@ -86,9 +94,10 @@ export function createSettingsStore(dbName = 'ot-settings') {
       for (const row of rows) {
         if (typeof row.key !== 'string' || !row.key.startsWith(PREFIX)) continue;
         const name = row.key.slice(PREFIX.length);
-        if (Object.hasOwn(settingDefs, name) && !touched.has(name as SettingKey)) {
-          stored[name as SettingKey] = row.value;
-        }
+        if (!Object.hasOwn(settingDefs, name)) continue;
+        const key = name as SettingKey;
+        if (touched.has(key) || (timedOut && NOT_APPLIED_LATE.includes(key))) continue;
+        stored[key] = row.value;
       }
       if (timedOut) status.persistent = true; // the database answered after all
     })
@@ -98,7 +107,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
       loadEnded = true;
     });
 
-  // Resolves only if the load does not end in time. Nothing waits on the database after that.
+  // Resolves only if the load does not end in time. After that, no caller waits on the database.
   let timer: ReturnType<typeof setTimeout>;
   const gaveUp = new Promise<void>((resolve) => {
     timer = setTimeout(() => {

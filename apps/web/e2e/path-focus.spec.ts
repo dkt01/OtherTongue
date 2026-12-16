@@ -132,6 +132,45 @@ test.describe('wide', () => {
     await expect(button(page, 'Got it')).toHaveCount(0);
   });
 
+  test('a late settings load that removes the tip moves the focus', async ({ page }) => {
+    await openHome(page);
+    await button(page, 'Got it').click();
+    await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
+
+    // The settings database answers only when the test lets it. The load then ends late.
+    await page.addInitScript(() => {
+      const realOpen = indexedDB.open.bind(indexedDB);
+      const released = new Promise<void>((resolve) => {
+        (window as unknown as { releaseSettings: () => void }).releaseSettings = resolve;
+      });
+      indexedDB.open = (name: string, version?: number) => {
+        if (name !== 'ot-settings') return realOpen(name, version);
+        const held: Record<string, unknown> = {};
+        void released.then(() => {
+          const real = realOpen(name, version);
+          for (const on of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
+            real[on] = (event: Event) => {
+              held.result = real.result;
+              held.transaction = real.transaction;
+              (held[on] as ((event: Event) => void) | undefined)?.(event);
+            };
+          }
+        });
+        return held as unknown as IDBOpenDBRequest;
+      };
+    });
+    await page.reload();
+
+    // The load timed out, so the tip is back until the database answers.
+    await button(page, 'Got it').focus();
+    await expect(button(page, 'Got it')).toBeFocused();
+    await page.evaluate(() =>
+      (window as unknown as { releaseSettings: () => void }).releaseSettings(),
+    );
+    await expect(button(page, 'Got it')).toHaveCount(0);
+    await expect(link(page, 'Open next lesson')).toBeFocused();
+  });
+
   test('the keyboard alone opens the next lesson', async ({ page }) => {
     await openHome(page);
     await addEvents(page, completed('te-lesson-1'));

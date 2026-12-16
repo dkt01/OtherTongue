@@ -103,6 +103,14 @@
   const isOpen = (unit: Unit) =>
     toggled[unit.id] ?? (unit.number === startUnit || unit.number === selected?.unitNumber);
 
+  // A settings load that ends late can remove the tip while "Got it" has the focus. This runs
+  // before the DOM changes, so the button still has it.
+  $effect.pre(() => {
+    if (firstRun) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active?.dataset.focus === 'tip') void focus('open', 'heading');
+  });
+
   $effect(() => {
     const page =
       phase === 'error' ? 'Lessons could not load' : lessonPage ? selected!.title : heading;
