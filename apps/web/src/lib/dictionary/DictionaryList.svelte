@@ -1,0 +1,277 @@
+<!-- The search field, the status region and the results (spec dictionary.md sections 5 to 7). -->
+<script lang="ts">
+  import { onDestroy, tick, untrack } from 'svelte';
+  import { plainClick } from '../path/plain-click';
+  import Icon from '../player/Icon.svelte';
+  import { teluguLang } from '../telugu';
+  import { loadDictionary, type Dictionary, type Searcher } from './data';
+  import './dictionary.css';
+  import type { SearchResult } from './search';
+  import {
+    entryPath,
+    LOADING,
+    markStart,
+    NO_PACK,
+    PAGE_SIZE,
+    readSaved,
+    row,
+    save,
+    statusText,
+    type Visit,
+  } from './view';
+
+  let { visit, onopen }: { visit: Visit; onopen: (lexemeId: string) => void } = $props();
+
+  /** A screen reader gets a message this long after the last key. */
+  const SETTLE_MS = 1000;
+  const SAVE_MS = 300;
+
+  let phase = $state<'loading' | 'ready' | 'no-pack' | 'error'>('loading');
+  let query = $state('');
+  let shown = $state(PAGE_SIZE);
+  let opened: string | undefined;
+  let status = $state('');
+  let online = $state(navigator.onLine);
+  let dictionary = $state.raw<Dictionary | null>(null);
+  let searcher = $state.raw<Searcher | null>(null);
+  let list = $state<HTMLElement>();
+  let field = $state<HTMLInputElement>();
+  let loading: Promise<void> | undefined;
+  let announceTimer: ReturnType<typeof setTimeout> | undefined;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const result = $derived<SearchResult | null>(searcher ? searcher.search(query) : null);
+  const hits = $derived(result?.kind === 'hits' ? result.hits : []);
+  const rows = $derived(
+    hits.slice(0, shown).map((hit) => row(dictionary!.words.get(hit.lexemeId)!, hit)),
+  );
+
+  function message() {
+    if (phase === 'loading') return LOADING;
+    if (phase === 'no-pack') return NO_PACK;
+    return result ? statusText(result, shown) : '';
+  }
+
+  /**
+   * One status region. It empties first, so that a screen reader also reads the same text again
+   * (spec section 5.1).
+   */
+  function announce(delay = 0) {
+    clearTimeout(announceTimer);
+    status = '';
+    announceTimer = setTimeout(async () => {
+      // The empty region reaches the page before the new text.
+      await tick();
+      status = message();
+    }, delay);
+  }
+
+  /** If the field goes away while it has the focus, the title takes it (spec 11.3, rule 7). */
+  async function leaveField(next: 'no-pack' | 'error') {
+    const held = document.activeElement === field;
+    phase = next;
+    await tick();
+    if (held) document.getElementById('dictionary-title')?.focus();
+  }
+
+  async function load(again = false) {
+    phase = 'loading';
+    announce();
+    try {
+      const found = await loadDictionary(again);
+      if (found) {
+        const built = await found.searcher();
+        dictionary = found;
+        searcher = built;
+        phase = 'ready';
+      } else {
+        await leaveField('no-pack');
+      }
+    } catch (error) {
+      console.warn('dictionary: search did not start', error);
+      await leaveField('error');
+    }
+    announce();
+  }
+
+  /** The button goes away while it loads, so the title takes the focus. */
+  function retry() {
+    document.getElementById('dictionary-title')?.focus();
+    loading = load(true);
+  }
+
+  function store() {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    save({ query, shown, ...(opened ? { opened } : {}) });
+  }
+
+  function type(value: string) {
+    query = value;
+    shown = PAGE_SIZE;
+    opened = undefined;
+    announce(SETTLE_MS);
+    // Not at each key: WebKit limits the number of history writes.
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(store, SAVE_MS);
+  }
+
+  async function showMore() {
+    const first = shown;
+    shown += PAGE_SIZE;
+    store();
+    announce();
+    await tick();
+    list?.querySelectorAll<HTMLElement>('a')[first]?.focus();
+  }
+
+  function open(id: string) {
+    opened = id;
+    store();
+    onopen(id);
+  }
+
+  /** "Back" puts the focus on the row that opened the entry, or else on the title. */
+  async function focusOpened(id: string | undefined) {
+    const before = document.activeElement;
+    await loading;
+    await tick();
+    // The learner moved the focus while the words loaded.
+    if (document.activeElement !== before && document.activeElement !== document.body) return;
+    const link = id
+      ? list?.querySelector<HTMLElement>(`[data-focus="row-${CSS.escape(id)}"]`)
+      : null;
+    if (link) link.focus();
+    else if (document.activeElement !== field) {
+      document.getElementById('dictionary-title')?.focus();
+    }
+  }
+
+  // Each visit of the search page shows what its history entry has. So does the first one of an
+  // entry page, for the list beside it.
+  $effect.pre(() => {
+    const { entryId, how } = visit;
+    untrack(() => {
+      const first = !loading;
+      if (entryId && !first) return;
+      // A timer that waits would write to the entry of another page.
+      clearTimeout(saveTimer);
+      saveTimer = undefined;
+      const saved = readSaved(history.state);
+      const changed = saved.query !== query || saved.shown !== shown;
+      ({ query, shown } = saved);
+      opened = saved.opened;
+      if (first) loading = load();
+      else if (changed) announce();
+      if (!entryId && how === 'history') void focusOpened(saved.opened);
+    });
+  });
+
+  onDestroy(() => {
+    clearTimeout(announceTimer);
+    clearTimeout(saveTimer);
+  });
+</script>
+
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+
+{#if phase === 'loading' || phase === 'ready'}
+  <div class="search-field">
+    <label for="dictionary-search">Search words</label>
+    <span class="hint" id="dictionary-hint">Telugu, romanized or English</span>
+    <span class="box">
+      <Icon name="search" />
+      <input
+        bind:this={field}
+        id="dictionary-search"
+        data-focus="search-field"
+        type="search"
+        value={query}
+        lang={teluguLang(query)}
+        aria-describedby="dictionary-hint"
+        autocapitalize="none"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        oninput={(event) => type(event.currentTarget.value)}
+        onblur={() => saveTimer !== undefined && store()}
+      />
+    </span>
+  </div>
+{/if}
+
+<p class="status-line" role="status">{status}</p>
+
+{#snippet telugu(text: string, size: 'mid' | 'small')}
+  {@const parts = searcher && markStart(text, query, searcher.normalize, searcher.aksharas)}
+  <span class={size} lang="te">
+    {#if parts}
+      <!-- The name of the link holds the whole word, not its parts. -->
+      <span aria-hidden="true"><mark>{parts[0]}</mark>{parts[1]}</span>
+      <span class="visually-hidden">{text}</span>
+    {:else}
+      {text}
+    {/if}
+  </span>
+{/snippet}
+
+{#if phase === 'loading'}
+  <div aria-hidden="true">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+{:else if phase === 'no-pack'}
+  <p>
+    {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,
+    the dictionary works offline.
+  </p>
+  <button type="button" class="button" onclick={retry}>Try again</button>
+{:else if phase === 'error'}
+  <div class="notice" role="alert">
+    <p><strong>Search did not start.</strong></p>
+    <p>Your progress is not affected. Try again.</p>
+    <button type="button" class="button" onclick={retry}>Try again</button>
+  </div>
+{:else if rows.length > 0}
+  <ul class="results" bind:this={list}>
+    {#each rows as word (word.id)}
+      <li>
+        <a
+          class="result"
+          data-focus="row-{word.id}"
+          href={entryPath(word.id)}
+          aria-current={visit.entryId === word.id ? 'true' : undefined}
+          onclick={plainClick(() => open(word.id))}
+        >
+          <span class="grow">
+            {@render telugu(word.script, 'mid')}
+            <span class="line">
+              <span class="roman" lang="te-Latn">{word.romanization}</span>
+              <span class="muted">{word.gloss}</span>
+            </span>
+            {#if word.meaning}
+              <span class="matched">Matched: {word.meaning}</span>
+            {/if}
+            {#if word.form}
+              <span class="matched">
+                Matched {word.form.label}:
+                {@render telugu(word.form.script, 'small')}
+                <span lang="te-Latn">{word.form.romanization}</span>
+              </span>
+            {/if}
+            {#if word.unverified}
+              <span><span class="tag"><Icon name="alert" /> Unverified</span></span>
+            {/if}
+          </span>
+          <Icon name="next" />
+        </a>
+      </li>
+    {/each}
+  </ul>
+  {#if hits.length > shown}
+    <button type="button" class="button more" data-focus="more" onclick={showMore}>
+      Show {PAGE_SIZE} more
+    </button>
+  {/if}
+{/if}

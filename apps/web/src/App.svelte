@@ -1,12 +1,10 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
   import { askBeforeLeave } from './lib/auth/codes';
-  import EmailScreen from './lib/auth/EmailScreen.svelte';
   import ForgotPassword from './lib/auth/ForgotPassword.svelte';
   import { takeLinkToken } from './lib/auth/link-token';
-  import NewCodesScreen from './lib/auth/NewCodesScreen.svelte';
   import Recover from './lib/auth/Recover.svelte';
   import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
   import ResetPassword from './lib/auth/ResetPassword.svelte';
@@ -19,6 +17,7 @@
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
   import {
+    DICTIONARY_PATH,
     EMAIL_PATH,
     FROM_SIGN_UP,
     homePath,
@@ -40,6 +39,7 @@
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
+  const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
   const auth = getAuth();
@@ -79,6 +79,23 @@
     if (leave) untrack(() => goHome());
   });
 
+  // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
+  // link can render the field in its tap. The index goes away at sign-out.
+  let dictionary = $state.raw<typeof import('./lib/dictionary/screen')>();
+  let dictionaryFailed = $state(false);
+  const loadDictionaryScreen = () =>
+    void import('./lib/dictionary/screen').then(
+      (module) => (dictionary = module),
+      () => (dictionaryFailed = true),
+    );
+  $effect(() => {
+    if (auth.status === 'signedOut') untrack(() => dictionary?.clear());
+    // Safari has no `requestIdleCallback`.
+    else if (isDictionaryPath(path)) untrack(loadDictionaryScreen);
+    else if (auth.status === 'signedIn')
+      (window.requestIdleCallback ?? setTimeout)(loadDictionaryScreen);
+  });
+
   // What the person typed stays only on sign-up and on the privacy note, until a sign-in.
   $effect(() => {
     const onDraftPage = path === SIGN_UP_PATH || isPrivacyPath(path);
@@ -107,6 +124,20 @@
     history.replaceState(null, '', to);
     path = location.pathname;
     lessonId = null;
+  }
+
+  /**
+   * The masthead search link. iOS opens the keyboard only for a focus in the handler of the tap,
+   * so the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
+   */
+  function openSearch() {
+    history.pushState(null, '', DICTIONARY_PATH);
+    returned = true;
+    path = DICTIONARY_PATH;
+    lessonId = null;
+    flushSync();
+    const field = document.getElementById('dictionary-search');
+    (field ?? document.getElementById('dictionary-title'))?.focus();
   }
 
   function goHome() {
@@ -195,7 +226,13 @@
     resetToken = takeTokenAt(RESET_PATH) ?? resetToken;
     verification = takeLinkToVerify() ?? verification;
     path = location.pathname;
-    if (isUserPage(path) || isAccountPath(path) || isReviewPath(path) || isPrivacyPath(path)) {
+    if (
+      isUserPage(path) ||
+      isAccountPath(path) ||
+      isReviewPath(path) ||
+      isPrivacyPath(path) ||
+      isDictionaryPath(path)
+    ) {
       returned = true;
       lessonId = null;
       return;
@@ -207,6 +244,12 @@
     }
     route = parseHomePath(location.pathname);
     if (lessonId || before !== path) showHome();
+  }
+
+  /** The error screen of an account form file. */
+  function showPageError(heading: HTMLElement) {
+    document.title = 'We could not load this page - Other Tongue';
+    heading.focus();
   }
 
   /** The error screen of the player file: it names the page and takes the focus. */
@@ -262,17 +305,46 @@
   {/key}
 {:else if isPrivacyPath(path)}
   <PrivacyScreen focusOnShow={returned} onnavigate={go} />
-{:else if path === EMAIL_PATH}
-  <EmailScreen focusOnShow={returned} onnavigate={go} />
-{:else if path === NEW_CODES_PATH}
-  <NewCodesScreen focusOnShow={returned} onnavigate={go} />
+{:else if path === EMAIL_PATH || path === NEW_CODES_PATH}
+  <!-- These forms work online only. They load on demand, so that the first screen stays small. -->
+  {#await path === EMAIL_PATH ? import('./lib/auth/EmailScreen.svelte') : import('./lib/auth/NewCodesScreen.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: AccountPage }}
+    <AccountPage focusOnShow={returned} onnavigate={go} />
+  {:catch}
+    <main class="fallback">
+      <h1 tabindex="-1" use:showPageError>We could not load this page.</h1>
+      <p role="alert">Connect to the internet, then try again.</p>
+      <div class="actions">
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+        <button type="button" onclick={goHome}>Back to the path</button>
+      </div>
+    </main>
+  {/await}
 {:else if path === SETTINGS_PATH}
   <SettingsScreen
     focusOnShow={returned}
     onnavigate={go}
     ontab={openTab}
     onsignout={() => (returned = true)}
+    onsearch={openSearch}
   />
+{:else if isDictionaryPath(path)}
+  {#if dictionary}
+    <dictionary.Page arrived={returned} onsettings={() => go(SETTINGS_PATH)} ontab={openTab} />
+  {:else}
+    <main class="fallback">
+      <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
+      {#if dictionaryFailed}
+        <p role="alert">Search did not start. Connect to the internet, then try again.</p>
+        <div class="actions">
+          <button type="button" onclick={() => location.reload()}>Try again</button>
+        </div>
+      {:else}
+        <p role="status">Loading the dictionary…</p>
+      {/if}
+    </main>
+  {/if}
 {:else if isReviewPath(path)}
   <!-- The review portal is online only. A learner never downloads it. -->
   {#await import('./lib/review/ReviewPage.svelte')}
@@ -308,6 +380,7 @@
     onback={backToList}
     onopen={openLesson}
     onsettings={() => go(SETTINGS_PATH)}
+    onsearch={openSearch}
     onemail={() => go(EMAIL_PATH)}
   />
 {/if}

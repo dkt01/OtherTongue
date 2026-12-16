@@ -1,23 +1,38 @@
 <!--
   The masthead of every page with navigation (design/OtherTongue-uei.42, option C). The Settings
-  link also says the sync state. The design puts dictionary search here too. It comes with the
-  bead that builds it: the app shows no control for a feature that it does not have.
+  link also says the sync state. The dictionary search link looks like a field
+  (design/OtherTongue-6l7.34, option A). A page with a search field does not have it.
 -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Icon from '../player/Icon.svelte';
   import { syncView } from '../sync/view';
   import { plainClick } from './plain-click';
-  import { SETTINGS_PATH } from './routes';
+  import { DICTIONARY_PATH, SETTINGS_PATH } from './routes';
 
   let {
     onsettings,
+    onsearch,
     current = false,
   }: {
     /** With none, there is no Settings link: nobody is signed in. */
     onsettings?: () => void;
     /** True on the Settings page. */
     current?: boolean;
+    /**
+     * With none, there is no search link. It must put the search field on the page and focus it
+     * before it returns (docs/specs/dictionary.md section 11.3, rule 7).
+     */
+    onsearch?: () => void;
   } = $props();
+
+  const media = window.matchMedia('(min-width: 48rem)');
+  let wide = $state(media.matches);
+  onMount(() => {
+    const relayout = () => (wide = media.matches);
+    media.addEventListener('change', relayout);
+    return () => media.removeEventListener('change', relayout);
+  });
 
   const sync = $derived(syncView());
   /** The visible words stay together at the start; the words for the "!" mark come last. */
@@ -26,6 +41,21 @@
   );
 </script>
 
+<!-- The DOM order is the order on the screen: on a phone, the link has a line under the others. -->
+{#snippet search()}
+  {#if onsearch}
+    <a
+      class="button search"
+      data-focus="search-link"
+      href={DICTIONARY_PATH}
+      onclick={plainClick(onsearch)}
+    >
+      <Icon name="search" />
+      Search the dictionary
+    </a>
+  {/if}
+{/snippet}
+
 <header class="masthead">
   <span class="brand">
     <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
@@ -33,6 +63,7 @@
     </svg>
     Other Tongue
   </span>
+  {#if wide}{@render search()}{/if}
   {#if onsettings}
     <a
       class="button account"
@@ -54,4 +85,5 @@
       </span>
     </a>
   {/if}
+  {#if !wide}{@render search()}{/if}
 </header>

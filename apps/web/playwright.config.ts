@@ -25,8 +25,8 @@ export default defineConfig({
       // e2e/api/ needs the real API (playwright.api.config.ts).
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
     },
-    // The focus rules of the home screen, of the account screens, of /review and of the privacy
-    // note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
+    // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
+    // the privacy note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
@@ -40,6 +40,7 @@ export default defineConfig({
         '**/e2e/review.spec.ts',
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
+        '**/e2e/dictionary.spec.ts',
       ],
     },
     // After the other tests, so that they do not take CPU time from the measurement.

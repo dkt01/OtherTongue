@@ -26,12 +26,15 @@
     onnavigate,
     ontab,
     onsignout,
+    onsearch,
   }: {
     focusOnShow: boolean;
     onnavigate: (path: string) => void;
     ontab: (tab: Tab) => void;
     /** Before a sign-out: the sign-in page takes the place of this one and must take the focus. */
     onsignout: () => void;
+    /** To the dictionary search field. */
+    onsearch: () => void;
   } = $props();
 
   const auth = getAuth();
@@ -114,7 +117,7 @@
   >
     Skip to content
   </a>
-  <Masthead current onsettings={() => heading.focus()} />
+  <Masthead current onsettings={() => heading.focus()} {onsearch} />
   {#if wide}<Tabs tab={null} onpick={ontab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />

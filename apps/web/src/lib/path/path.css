@@ -217,6 +217,17 @@
   stroke-linejoin: round;
 }
 
+/* The dictionary link looks like a field. On a phone, it has its own line. */
+.path .masthead .search {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+  background: var(--surface);
+}
+
+.path.wide .masthead .search {
+  flex: 0 1 420px;
+}
+
 /* --- "Update ready" ------------------------------------------------------------------------- */
 
 /* A strip under the masthead. With no new version, only the empty status region is there. */

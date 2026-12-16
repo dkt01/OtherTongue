@@ -1,0 +1,73 @@
+/** The words of the installed pack, through the pack read layer. It needs no network. */
+import { PACK_ID } from '../packs/id';
+import { packsReady, readCourseRows, updatePack } from '../packs/startup';
+import type { Lexeme, SearchResult } from './search';
+
+export type Word = Omit<Lexeme, 'forms'> & {
+  verification?: string;
+  forms?: (NonNullable<Lexeme['forms']>[number] & { kind?: string })[];
+};
+
+export interface Searcher {
+  search(query: string): SearchResult;
+  normalize(text: string): string;
+  aksharas(text: string): string[];
+}
+
+export interface Dictionary {
+  /** By ID. No akshara (spec section 2, rule 2). */
+  words: Map<string, Word>;
+  /** Builds the index on the first call. */
+  searcher(): Promise<Searcher>;
+}
+
+/** The entries among the rows of a pack. */
+export function entries(rows: readonly object[]): Word[] {
+  return (rows as (Word & { type?: string })[]).filter(
+    (row) => row.type === 'lexeme' && row.part_of_speech !== 'akshara',
+  );
+}
+
+export function dictionary(words: Word[]): Dictionary {
+  let built: Promise<Searcher> | undefined;
+  return {
+    words: new Map(words.map((word) => [word.id, word])),
+    searcher() {
+      built ??= import('./engine').then(({ buildIndex, search, lang }) => {
+        const index = buildIndex(words, lang);
+        return {
+          search: (query: string) => search(index, query, lang),
+          normalize: (text: string) => lang.normalizeTelugu(text),
+          aksharas: lang.aksharas,
+        };
+      });
+      built.catch(() => (built = undefined));
+      return built;
+    },
+  };
+}
+
+const readPackVersion = async () => (await packsReady()).readActiveVersion(PACK_ID);
+
+/** The words and the index of one pack version. They are in memory only (spec section 3). */
+let kept: { version: number; value: Dictionary } | undefined;
+export const clear = () => void (kept = undefined);
+
+/**
+ * Null if no pack is installed, also after a try to download one. `again` starts a new try.
+ * Rejects if the device storage fails.
+ */
+export async function loadDictionary(again = false): Promise<Dictionary | null> {
+  let version = await readPackVersion();
+  if (version === undefined) {
+    await updatePack({ again });
+    version = await readPackVersion();
+    if (version === undefined) return null;
+  }
+  if (kept?.version === version) return kept.value;
+  const rows = await readCourseRows();
+  if (!rows) return null;
+  const value = dictionary(entries(rows));
+  kept = { version, value };
+  return value;
+}
