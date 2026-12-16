@@ -1,6 +1,137 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack, database backup and certificate parts have been written so far.
+To put the app on a host, start at [Deploy the stack](#deploy-the-stack-alpha-0). It gives the steps in order and links to the other parts of this page. The numbered steps for accounts and backups (Alpha 1) are not written yet (bead OtherTongue-uei.59).
+
+## Deploy the stack (Alpha 0)
+
+These steps go from a clean NAS to a running app. They assume this:
+
+- The host is a Linux NAS with Docker, Docker Compose 2.23.1 or later, Portainer, `openssl`, `curl` and a task scheduler that can run a script as root. You can open a root shell on it, for example with SSH.
+- A front reverse proxy already runs on the host and owns public ports 80 and 443.
+- You own the DNS zone at deSEC, and you have the two tokens of [Tokens](#tokens).
+
+Docker Desktop on Windows or macOS is not tested as a deploy host. To only try the web app on your own computer, see [Caddy image](#caddy-image).
+
+Alpha 0 stores learner progress on the device only. But `infra/compose.yaml` runs the API and PostgreSQL too, so these steps deploy them. The API is then reachable from the internet. Sign-up needs an invite code, so make [no invite code](#make-an-invite-code) before Alpha 1.
+
+Never put a token or a password in the repository, in a stack variable, in a command line or in a chat. In the commands, replace each `/path/to/...` with your own absolute path, and `<...>` with your own value.
+
+### Prepare
+
+1. Set up the [DNS records](#dns-records-at-desec), the [router](#router-steps) and the [LAN DNS record](#lan-dns-record). Router steps 5 and 6 need the running app, so do them in step 16.
+2. [Make a release](#make-a-release), or choose one that exists. Alpha 0 needs an [alpha release](#alpha-and-strict-releases). From the summary of its release run, note the version tag, the Caddy digest and the API digest.
+3. On the NAS, as root, check the host:
+
+   ```sh
+   docker compose version
+   uname -m
+   ```
+
+   The Compose version must be 2.23.1 or later. Portainer has its own Compose, so use a current Portainer too. `uname -m` must print `x86_64`, because a release builds Caddy for amd64 only. For another value, stop and ask the human.
+
+4. On the NAS, get the files of the release into a new folder. The commands in the later steps run from this folder:
+
+   ```sh
+   VERSION=vX.Y.Z-alpha.N
+   mkdir -p /path/to/othertongue-src && cd /path/to/othertongue-src
+   curl -fsSL "https://github.com/dkt01/OtherTongue/archive/refs/tags/$VERSION.tar.gz" | tar xz --strip-components=1
+   ```
+
+### Publish the DNS updater image
+
+A release does not publish the [DNS updater](#dns-updater) image yet (bead OtherTongue-uei.65). Do these steps on a computer with Docker and a clone of the repository, not on the NAS. The NAS then never holds a token that can write packages.
+
+5. Make a GitHub token with `write:packages`. Sign in to GHCR. The command asks for the token, so it stays out of the shell history:
+
+   ```sh
+   docker login ghcr.io -u <your GitHub user name>
+   ```
+
+6. Build and push the image from the release tag:
+
+   ```sh
+   VERSION=vX.Y.Z-alpha.N
+   git fetch origin --tags && git checkout "$VERSION"
+   docker build --platform linux/amd64 -t "ghcr.io/dkt01/othertongue/dns-updater:$VERSION" infra/dns
+   docker push "ghcr.io/dkt01/othertongue/dns-updater:$VERSION"
+   ```
+
+   The last line of the push output has `digest: sha256:...`. Note this digest. Then run `docker logout ghcr.io`.
+
+### Prepare the host
+
+7. If the GHCR packages are private, make a second GitHub token with `read:packages` only. In Portainer, open **Registries**, add a custom registry with the address `ghcr.io`, turn on authentication and enter your user name and that token. For the Compose CLI, run `docker login ghcr.io` on the NAS instead.
+8. Make the [database secret files](#database-secret-files). Keep their folder for the next step.
+9. Make the updater token file in the same folder. Use bash. Paste the `home-ip-updater` token when the command asks:
+
+   ```bash
+   (umask 077; read -rs -p 'home-ip-updater token: ' T && printf '%s' "$T" > /path/to/secrets/updater-token)
+   chown 10001 /path/to/secrets/updater-token
+   chmod 400 /path/to/secrets/updater-token
+   ```
+
+10. Make the network between the front proxy and Caddy. Choose a small subnet that no other network uses:
+
+    ```sh
+    docker network create --internal --subnet 172.30.81.0/29 othertongue-hop
+    ```
+
+    Connect the front proxy container to this network. Put the connection in the Compose file or the stack of the proxy, so that it stays when the proxy container is made again. Do not connect any other container. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
+
+### Start the stack
+
+11. Copy `infra/.env.example` to a file `stack.env` outside the source folder. Set these variables. Keep the commented lines commented. The [configuration reference](configuration.md#compose-stack) explains each variable.
+
+    | Variable | Value |
+    |---|---|
+    | `OT_CADDY_IMAGE`, `OT_CADDY_DIGEST` | `ghcr.io/dkt01/othertongue/caddy:<version>` and the Caddy digest without `sha256:` |
+    | `OT_API_IMAGE`, `OT_API_DIGEST` | `ghcr.io/dkt01/othertongue/api:<version>` and the API digest without `sha256:` |
+    | `OT_UPDATER_IMAGE`, `OT_UPDATER_DIGEST` | `ghcr.io/dkt01/othertongue/dns-updater:<version>` and the digest of step 6 without `sha256:` |
+    | `OT_DNS_UPDATER_SECRET_PATH` | `/path/to/secrets/updater-token` |
+    | `OT_DATABASE_URL_SECRET_PATH` | `/path/to/secrets/database-url` |
+    | `OT_POSTGRES_PASSWORD_SECRET_PATH` | `/path/to/secrets/postgres-password` |
+    | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | `/path/to/secrets/postgres-app-password` |
+    | `OT_HOP_NETWORK` | `othertongue-hop` |
+    | `OT_FRONT_PROXY_RANGE` | The subnet of step 10, or the fixed address of the proxy on that network with `/32` |
+    | `OT_PUBLIC_ORIGIN` | `https://app.othertongue.net` |
+
+    Each path is a path on the Docker host, also when Portainer runs on another computer. Mail stays off in Alpha 0.
+
+12. In Portainer, open **Stacks** and click **Add stack**. Name it `othertongue`. Choose **Web editor** and paste `infra/compose.yaml` from the folder of step 4. Load `stack.env` as the environment variables. Then click **Deploy the stack**.
+
+    Without Portainer, run these commands from the folder of step 4:
+
+    ```sh
+    docker compose --env-file /path/to/stack.env -p othertongue -f infra/compose.yaml config --quiet
+    docker compose --env-file /path/to/stack.env -p othertongue -f infra/compose.yaml up -d
+    ```
+
+    At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations. `docker compose down -v` deletes this database.
+
+13. Check the containers. All four must run, and none may restart again and again. In Portainer, open each container and its **Logs**:
+    - `api`: `database ready`, then `listening`. A line that says mail is off is correct.
+    - `caddy`: no line with the level `error`.
+    - `updater`: `A record of app.othertongue.net set to <address>`, or `A record is current`. For an error, see [Watch the logs](#watch-the-logs).
+14. Check public DNS from a computer: `dig +short app.othertongue.net @ns1.desec.io`, or on Windows `nslookup app.othertongue.net ns1.desec.io`. The answer must be the public address of the home connection.
+
+### Add the certificate and check the app
+
+15. [Set up the front proxy](#caddy-behind-the-front-proxy), all its numbered steps in order. They send you to the [certificate job](#certificate-acme-client): first the staging certificate, then the production certificate and the daily job. The certificate settings are in the job, not in Caddy. The last step needs the outside expiry monitor of bead OtherTongue-uei.16. If it does not exist yet, write that down and continue.
+16. Do router steps 5 and 6 in [Router steps](#router-steps). On a phone with Wi-Fi off, `https://app.othertongue.net` must load with no certificate warning, and `https://app.othertongue.net/api/health` must show `"status":"ok"`.
+17. In a desktop browser, open the app and then the developer console. It must show no Content Security Policy error.
+18. Check that the API sees the real client address: do the steps in [Client address](#client-address). A wrong `OT_FRONT_PROXY_RANGE` gives no error at the start, so do not skip this.
+19. Install the app on a phone (iPhone: Safari, **Share**, **Add to Home Screen**. Android: Chrome, **Install app**) and on a desktop browser. Finish one lesson. Turn on airplane mode, close the app and open it again. It must start, and your progress must be there.
+
+### Update to a newer release
+
+1. Read the [upgrade notes](operations.md#upgrade-notes). If the database holds user data, run a [backup](#database-backups) first.
+2. Do steps 2 and 4 for the new version, with a new source folder.
+3. If `infra/dns/` changed, publish a new updater image (steps 5 and 6). Else keep the updater variables.
+4. In Portainer, open the stack `othertongue` and its **Editor**. Paste the new `infra/compose.yaml`. Set the image and digest variables to the new values, and add each new variable of `infra/.env.example`. Click **Update the stack**. With the Compose CLI, change `stack.env` and run the two commands of step 12 again.
+5. Do steps 13, 16 and 18 again.
+6. If files in `infra/acme/` changed, [update the certificate job](#update-the-job). If you use the audio mirror and `infra/audio-mirror/` changed, [update the mirror job](operations.md#update-the-mirror-job).
+
+To go back to an older release, follow [Roll back to an earlier version](#roll-back-to-an-earlier-version). Use the `infra/compose.yaml` of that release. An older API does not start if the database has a newer migration.
 
 ## Voice check page (GitHub Pages)
 
@@ -67,7 +198,7 @@ npm run content:pack -- --bump --register --advance
 8. Click **Review deployments** and approve the `release` environment.
 9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
 10. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
-11. [Deploy](#compose-stack) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
+11. [Deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 
@@ -153,7 +284,7 @@ In another terminal, run `curl --fail http://127.0.0.1:8080/api/health`. Stop th
 
 ## DNS and network
 
-This part says where the DNS of `othertongue.net` lives and which records it holds. It also says what each API token can change, and how the router and the home network reach the NAS. It holds no tokens and no home IP address. The tokens stay in the owner's password manager and in secret files on the NAS (see bead OtherTongue-uei.8). "pm" in this part means the project manager agent (see [factory.md](factory.md)).
+This part says where the DNS of `othertongue.net` lives and which records it holds. It also says what each API token can change, and how the router and the home network reach the NAS. It holds no tokens and no home IP address. The tokens stay in the owner's password manager and in secret files on the NAS ([Deploy the stack](#deploy-the-stack-alpha-0)). "pm" in this part means the project manager agent (see [factory.md](factory.md)).
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
@@ -280,7 +411,7 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8).
+6. Replace the secret file of the updater on the NAS (step 9 of [Deploy the stack](#deploy-the-stack-alpha-0)) and restart the updater.
 7. Replace the token file of the ACME client too. It is the file at the path in `OT_ACME_TOKEN_SECRET_PATH`. See [Replace the token](#replace-the-token).
 
 | Option | Effect |
@@ -324,7 +455,7 @@ Do these steps on the router admin page. The names of the menus differ by router
 2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and ask the human (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
 3. Check that public TCP 80 and 443 are forwarded to the front proxy. Do not change other rules.
 4. Before the first certificate request with HTTP-01, test port 80 from outside. On a phone with Wi-Fi off, open `http://app.othertongue.net/`. The front proxy must answer, for example with a redirect to HTTPS. A timeout means that port 80 does not reach the proxy. Fix that first.
-5. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
+5. After the stack runs, test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
 6. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
 
 If the page loads from outside but not from inside the home network, use the next section.
@@ -645,14 +776,9 @@ The hop network is external: only the front proxy and Caddy may join it. Create 
 
 `docker compose down -v` deletes the database. Set up the [database backups](#database-backups) before users add data.
 
-1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. Set `OT_FRONT_PROXY_RANGE` to the address of the proxy on this network, for example `192.0.2.10/32`. If the proxy has no fixed address, set it to the subnet of this network. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
-2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build the updater image from `infra/dns/Dockerfile` and give it a tag. Push it to a registry that the host can read. Record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
-3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
-4. Make the [database secret files](#database-secret-files).
-5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name, the front proxy range and `OT_PUBLIC_ORIGIN`, for example `https://app.othertongue.net`. The stack does not start without it, so add it to `infra/.env` before you start an existing stack again. Before you upgrade a stack, read the [upgrade notes](operations.md#upgrade-notes). To send mail, also [turn on mail](#turn-on-mail). The variables are listed in [configuration.md](configuration.md#compose-stack).
-6. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
-7. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations.
-8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So check that the API sees the real client address, not the address of the front proxy ([Client address](#client-address)).
+The steps to deploy this file are in [Deploy the stack](#deploy-the-stack-alpha-0).
+
+The updater reads its token from a file. After you replace the file, restart the updater: a file bind mount can keep the old file.
 
 All services rotate their logs and prohibit new privileges. `caddy`, `api` and `updater` also drop all capabilities and have a read-only root file system. `postgres` does not: its entrypoint starts as root to set the owner of the data, then runs the server as the `postgres` user. The Caddy data volume contains no ACME account key. The stack does not configure the front proxy or its certificate.
 
