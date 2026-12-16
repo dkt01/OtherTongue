@@ -13,6 +13,7 @@ yanked = "deny"
 confidence-threshold = 0.9
 allow = [
   "MIT",
+  "MIT-0", # borrow-or-share (jsonschema): permissive, no attribution needed
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
   "0BSD", # quoted_printable (lettre): permissive, no attribution needed
