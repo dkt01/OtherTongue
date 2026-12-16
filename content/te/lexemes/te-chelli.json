@@ -50,7 +50,7 @@
       "source": "te-src-wikt-chelli",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "Gives younger sister. Its plural చెల్లులు is not used here."
+      "note": "Gives younger sister. The record does not use its plural చెల్లులు. B3-20 asks which plural people say."
     }
   ],
   "questions": ["pending-kin-call-long", "B3-20"],
