@@ -8,11 +8,19 @@
  * compares it with the input. Nothing else can differ: no padding, tag, attachment, unknown
  * element, other size form or byte after the end.
  */
-import { check } from './error.ts';
+import { check, MAX_SECONDS } from './error.ts';
 
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 1024 * 1024;
 /** 20 ms at 48 kHz: the frame duration of libopus. */
 const FRAME = 960;
+/**
+ * The caps of the profile. libopus at 32 kbit/s writes packets of 185 bytes at most, and 169 bytes
+ * on average, for the loudest noise.
+ */
+const MAX_PACKET = 400;
+const MAX_AVERAGE_PACKET = 240;
+/** The master of MAX_SECONDS and the pre-skip. */
+const MAX_PACKETS = MAX_SECONDS * 50 + 1;
 /** The longest cluster in ms: the default limit of the muxer. */
 const CLUSTER_MS = 5000;
 /** RFC 6716 section 3.1: the TOC configurations with a frame of 20 ms. */
@@ -65,20 +73,23 @@ function element(id: string, data: Buffer, sizeLength?: number): Buffer {
 
 const group = (id: string, ...children: Buffer[]) => element(id, Buffer.concat(children));
 
-/** An unsigned integer element in its shortest form. */
-function uint(id: string, value: number): Buffer {
+/** The shortest big-endian bytes of an unsigned number. */
+function bigEndian(value: number): Buffer {
   const out: number[] = [];
   let rest = value;
   do {
     out.unshift(rest % 256);
     rest = Math.floor(rest / 256);
   } while (rest > 0);
-  return element(id, Buffer.from(out));
+  return Buffer.from(out);
 }
+
+/** An unsigned integer element in its shortest form. */
+const uint = (id: string, value: number) => element(id, bigEndian(value));
 
 /** A positive signed integer element in its shortest form: a set high bit needs a 0 byte. */
 function int(id: string, value: number): Buffer {
-  const bytes = uint(id, value).subarray(id.length / 2 + 1);
+  const bytes = bigEndian(value);
   return element(id, bytes[0]! & 0x80 ? Buffer.concat([Buffer.alloc(1), bytes]) : bytes);
 }
 
@@ -181,8 +192,8 @@ function readElement(data: Buffer, at: number): Element {
 }
 
 function opusPacket(packet: Buffer): Buffer {
-  // TOC byte and one frame of 1 to 1275 bytes (RFC 6716 sections 3.1 and 3.2.1).
-  check(packet.length >= 2 && packet.length <= 1276, 'wrong Opus packet length');
+  // TOC byte and one frame (RFC 6716 sections 3.1 and 3.2.1).
+  check(packet.length >= 2 && packet.length <= MAX_PACKET, 'wrong Opus packet length');
   const toc = packet[0]!;
   check((toc & 4) === 0, 'a stereo Opus packet');
   // Code 0 is one frame. So a packet has no padding and no frame length table.
@@ -197,6 +208,7 @@ function readPackets(data: Buffer): Packets {
   let discard = 0;
   const block = (body: Buffer) => {
     check(body.length >= 4 && body[0] === 0x81, 'a block of another track');
+    check(packets.length < MAX_PACKETS, 'the audio is too long');
     packets.push(opusPacket(body.subarray(4)));
   };
   for (let at = 0; at < data.length;) {
@@ -227,6 +239,8 @@ function readPackets(data: Buffer): Packets {
     }
   }
   check(packets.length > 0, 'no audio block');
+  const total = packets.reduce((sum, packet) => sum + packet.length, 0);
+  check(total <= packets.length * MAX_AVERAGE_PACKET, 'the average bitrate is too high');
   return { packets, discard };
 }
 
@@ -235,12 +249,13 @@ function clusters({ packets, discard }: Packets, base: number) {
   const out: Buffer[] = [];
   const points: Buffer[] = [];
   let at = base;
-  // A block starts a new cluster if it ends more than 5 s after the start of this one.
-  const end = (index: number) =>
-    timeOf(index) + (index === packets.length - 1 ? Math.round((FRAME - discard) / 48) : 20);
+  // A block starts a new cluster if it ends more than 5 s after the start of this one. The last
+  // block never does: the muxer keeps it in the open cluster.
+  const fits = (index: number, start: number) =>
+    index === packets.length - 1 || timeOf(index) + 20 - start <= CLUSTER_MS;
   for (let first = 0; first < packets.length;) {
     let next = first + 1;
-    while (next < packets.length && end(next) - timeOf(first) <= CLUSTER_MS) next++;
+    while (next < packets.length && fits(next, timeOf(first))) next++;
     const time = timeOf(first);
     const stamp = uint(ID.timestamp, time);
     const blocks = packets.slice(first, next).map((packet, i) => {

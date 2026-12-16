@@ -28,6 +28,7 @@ export interface Recipe {
   tts_text: string | null;
   voice: { preset: string };
   seed: number;
+  post: { master: string };
 }
 
 export interface Review {
@@ -45,9 +46,9 @@ export interface Review {
 export interface Entry {
   id: string;
   recipe: Recipe;
-  master: { sha256: string };
-  renditions: { sha256: string }[];
-  rendered: unknown;
+  master: { sha256: string; bytes: number; duration_ms: number; sample_rate: number };
+  renditions: { profile: string; sha256: string; bytes: number }[];
+  rendered: { tool_commit: string };
   screening: { verdict: 'pass' | 'borderline' | 'removed' } | null;
   status: string;
   superseded_by: string | null;
@@ -66,11 +67,18 @@ export interface Placed {
   entry: Entry;
 }
 
+/** One file of a release. */
+export interface Asset {
+  name: string;
+  sha256: string;
+  bytes: number;
+}
+
 export interface Store {
   tag: string;
   language_id: string;
   replaced_by: string | null;
-  assets: { name: string; sha256: string; bytes: number }[];
+  assets: Asset[];
 }
 
 export interface Manifest {

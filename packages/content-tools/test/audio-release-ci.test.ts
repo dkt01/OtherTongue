@@ -7,15 +7,13 @@ import { describe, test } from 'node:test';
 import { audioState, checkPublished, compareDraft } from '../src/audio/import-flow.ts';
 import type { ReleasePlan } from '../src/audio/import-flow.ts';
 import type { Manifest, Store } from '../src/audio/manifest.ts';
-import { checkReleases } from '../src/audio/release-ci.ts';
+import { checkReleases, DOWNLOADS } from '../src/audio/release-ci.ts';
 import { httpApi, publicAsset } from '../src/audio/release-net.ts';
 import type { GitHubApi } from '../src/audio/release-net.ts';
 import { flac, webm } from './audio-format-helpers.ts';
-import { assertSome, tempFolder } from './helpers.ts';
-import { git } from './base-helpers.ts';
 import { audioErrors, kannuClip, masterOf, renditionOf, sha } from './audio-helpers.ts';
-import { compare } from './base-helpers.ts';
-import { validTree } from './helpers.ts';
+import { compare, git } from './base-helpers.ts';
+import { assertSome, tempFolder, validTree } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 const hash = (value: Buffer) => createHash('sha256').update(value).digest('hex');
@@ -120,6 +118,36 @@ describe('rule 4.8.8 and the weekly check', () => {
     m.stores.set(FILE, { file: FILE, store: { ...store, assets: [other] } });
     const errors = await run({ manifest: m, api: fake(release), download: async () => bad });
     assertSome(errors, /truncated file|not a FLAC file/);
+  });
+
+  test('the downloads run a few at a time, and the errors keep the order of the assets', async () => {
+    const many = Array.from({ length: 40 }, (_, i) => {
+      const id = sha(String(i));
+      return { name: `${id}.flac`, sha256: id, bytes: 1 };
+    });
+    const release = released();
+    release.assets = many.map((a, i) => ({
+      id: i + 1,
+      name: a.name,
+      size: 1,
+      digest: `sha256:${a.sha256}`,
+    }));
+    const m = manifest();
+    m.stores.set(FILE, { file: FILE, store: { ...store, assets: many } });
+    let running = 0;
+    let most = 0;
+    const slow = async () => {
+      most = Math.max(most, ++running);
+      await new Promise((done) => setImmediate(done));
+      running--;
+      return Buffer.from('x');
+    };
+    const errors = await run({ manifest: m, api: fake(release), download: slow });
+    assert.equal(most, DOWNLOADS);
+    assert.deepEqual(
+      errors.map((e) => e.split(': ')[1]),
+      many.map((a) => a.name),
+    );
   });
 
   test('a changed live file gets no download; one that becomes live again does', async () => {
@@ -272,6 +300,28 @@ describe('the offline rules of the stores files', () => {
     assert.deepEqual(errors(listed(NEW, null, [x, y])), []);
     assertSome(errors(), /must name a live stores file/);
     assertSome(errors(listed(NEW, null, [x])), /lacks .*rule 4\.8\.8/);
+  });
+
+  test('a stores file of the base is not deleted, and a replaced one does not change', () => {
+    const base = (tree: Tree) => {
+      tree.set(path(OLD), listed(OLD, NEW, [x]));
+      tree.set(path(NEW), listed(NEW, null, [x]));
+    };
+    const errors = (edit: (head: Tree) => void) => compare(edit, base).errorLines;
+    assert.deepEqual(
+      errors(() => {}),
+      [],
+    );
+    for (const tag of [OLD, NEW])
+      assertSome(
+        errors((head) => void head.delete(path(tag))),
+        /is deleted or is not valid/,
+      );
+    for (const changed of [listed(OLD, NEW, [x, y]), listed(OLD, null, [x])])
+      assertSome(
+        errors((head) => void head.set(path(OLD), changed)),
+        /replaced stores file/,
+      );
   });
 
   test('a new live stores file lists no taken-down file and at most 900 assets', () => {

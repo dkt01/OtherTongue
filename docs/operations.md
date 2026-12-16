@@ -157,7 +157,7 @@ The review portal deletes old data only when the admin runs a command. Run it ea
 
 Each import makes one immutable GitHub release with the tag `audio-<language>-<YYYYMMDD>-<n>`, and a `content/audio/<language>/stores/<tag>.json` that lists it ([building.md](building.md#audio-import)). Only the human uploads, publishes and deletes a release. No job deletes one. You can delete an orphan release that no `stores/` file names.
 
-The workflow `Audio store check` runs each week. If it fails, its log names the `stores/` file and the asset. GitHub turns off scheduled workflows after 60 days with no repository activity: then run it by hand from the Actions tab.
+The workflow `Audio store check` runs each week. If it fails, its log names the `stores/` file and the asset. GitHub turns off scheduled workflows after 60 days with no repository activity. Then run it by hand from the Actions tab.
 
 ### Restore a lost release
 
@@ -179,13 +179,13 @@ It adds the new `stores/` file and sets `replaced_by` in the old one. Open the P
 
 Only for abusive or unlawful content ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 5). The list takes every file of an entry: its master and each rendition. A value can never leave the list, so check each one.
 
-Do steps 1 to 3 for each release that a `stores/` file names and that holds a listed file. Delete an orphan release that holds one at once.
+Do steps 1 to 3, in this order, for each release that a `stores/` file names and that holds a listed file. Then do step 4. Delete an orphan release that holds a listed file at once.
 
-1. Publish the other files in a new release. Run `restore` as above, with `--without <sha256>` once for each value. Upload, compare and publish. Do not run `apply` yet. If all files of the release are listed, skip this step.
+1. Publish the other files in a new release. Run `restore` as above, with `--without <sha256>` once for each value. Run the upload, `compare`, publish and `published` steps. Do not run `apply` yet. If all files of the release are listed, skip this step.
 2. Merge one PR that does all of this:
    - Run `apply` for the folder of step 1. If you skipped step 1, keep the old `stores/` file.
    - Add the values to `content/audio/<language>/takedowns.json`: `{"language_id": "te", "takedowns": [...]}`, sorted, in the canonical form.
-   - Set `"audio": []` on each holder of the taken-down keys, and remove their requests from `requests.json`. Abandon an open audio batch that names a listed file.
+   - Remove the taken-down keys from the `audio` list of each holder, and remove their requests from `requests.json`. Abandon an open audio batch that names a listed file.
 3. Delete the old release: `gh release delete <old tag>`.
 4. Delete the listed files from the mirror folder. Delete them from the off-host copy where the backup tool allows it.
 

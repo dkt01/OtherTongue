@@ -13,7 +13,17 @@ import type { Manifest } from './manifest.ts';
 export const takenDown = (manifest: Manifest): Set<string> =>
   new Set([...manifest.takedowns.values()].flatMap((list) => list.hashes));
 
-/** ADR-0017 section 6.5: listed audio cannot be requested or added to a review. */
+/** The list of a `takedowns.json` of the base, or `undefined` if it has none. */
+function listOf(text: string): unknown[] | undefined {
+  try {
+    const list = (JSON.parse(text) as { takedowns?: unknown } | null)?.takedowns;
+    return Array.isArray(list) ? list : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** ADR-0017 section 6, rule 5: listed audio cannot be requested or added to a review. */
 export function checkTakedowns(
   manifest: Manifest,
   holders: Holder[],
@@ -55,20 +65,11 @@ export function checkTakedowns(
     if (!base) continue;
     const oldText = base.audio.get(list.file);
     if (oldText !== undefined) {
-      try {
-        const old: unknown = JSON.parse(oldText);
-        if (
-          typeof old !== 'object' ||
-          old === null ||
-          !Array.isArray((old as { takedowns?: unknown }).takedowns)
-        )
-          throw new Error('invalid list');
-        for (const value of (old as { takedowns: unknown[] }).takedowns)
-          if (typeof value !== 'string' || !hashes.has(value))
-            report.error(list.file, language, 'takedowns', 'a takedown value must not be removed');
-      } catch {
+      const old = listOf(oldText);
+      if (!old)
         report.error(list.file, language, 'takedowns', 'cannot read takedowns from the base');
-      }
+      else if (old.some((value) => typeof value !== 'string' || !hashes.has(value)))
+        report.error(list.file, language, 'takedowns', 'a takedown value must not be removed');
     }
     for (const { name, rel, batch } of batches) {
       const oldRows = new Set(

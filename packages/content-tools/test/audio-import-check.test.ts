@@ -1,7 +1,7 @@
 /** The checks and the local steps of an import (ADR-0017 section 3). No test uses the network. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import { checkFlac } from '../src/audio/format/flac.ts';
@@ -142,7 +142,7 @@ describe('the checks of an output folder', () => {
     writeFileSync(join(o.root, `files/${MASTER}.flac`), Buffer.concat([master, Buffer.from('x')]));
     assert.throws(() => check(o), /wrong SHA-256/);
     const extra = output();
-    writeFileSync(join(extra.root, 'files/note.txt'), 'x');
+    writeFileSync(join(extra.root, 'files', `${COMMIT}.flac`), 'x');
     assert.throws(() => check(extra), /wrong SHA-256/);
     const lost = output();
     rmSync(join(lost.root, `files/${MASTER}.flac`));
@@ -150,6 +150,14 @@ describe('the checks of an output folder', () => {
   });
 
   test('no file that the render does not write', () => {
+    // The name is refused before the SHA-256 list is read.
+    const planted = output();
+    writeFileSync(join(planted.root, 'files/note.txt'), 'x');
+    assert.throws(() => check(planted), /Unexpected file/);
+    refuses(
+      (o) => void o.files.set(`content/audio/hi/entries/aa/${COMMIT}.json`, Buffer.from('{}')),
+      /Unexpected file/,
+    );
     refuses((o) => void o.files.set('notes.txt', Buffer.from('x')), /Unexpected file/);
     refuses((o) => void o.files.set(`files/${COMMIT}.flac`, master), /Unreferenced asset/);
   });
@@ -166,8 +174,21 @@ describe('the checks of an output folder', () => {
     }, /not a FLAC file/);
   });
 
+  test('too many files or a large file stop before a file is read', () => {
+    const large = output();
+    writeFileSync(join(large.root, 'plan.json'), Buffer.alloc(4 * 1024 * 1024 + 1));
+    assert.throws(() => check(large), /Too large: plan\.json/);
+    const many = output();
+    for (let i = 0; i < 1400; i++)
+      writeFileSync(join(many.root, 'files', `${String(i).padStart(64, '0')}.flac`), '');
+    assert.throws(() => check(many), /too many files/);
+  });
+
   test('a key that does not match its recipe, or is not in the plan', () => {
-    refuses((o) => ((o.clip.entry.recipe as Json).seed = 9), /key|schema/);
+    refuses(
+      (o) => ((o.clip.entry.recipe as Json).seed = 9),
+      /does not equal the hash of the recipe/,
+    );
     refuses((o) => void o.trusted.items.set(o.clip.id, { seed: 1 }), /rebuilt recipe/);
     refuses((o) => (o.plan.items = [{ id: COMMIT }]), /not in the plan/);
   });
@@ -256,6 +277,13 @@ describe('apply', () => {
     const o = output();
     const into = tempFolder();
     const run = () => applyImport(into, check(o), o.trusted, releaseOf(o));
+    // One target differs: no file is written.
+    const entry = join(into, 'content', o.clip.path);
+    mkdirSync(dirname(entry), { recursive: true });
+    writeFileSync(entry, '{}\n');
+    assert.throws(run, /exists with other content/);
+    assert.ok(!existsSync(join(into, 'content/audio/te/stores')));
+    rmSync(entry);
     assert.equal(run().length, 2);
     assert.equal(run().length, 2); // The same bytes: no change.
     assert.match(read(into, 'audio/te/stores/audio-te-20261216-2.json'), /"replaced_by": null/);
@@ -292,7 +320,8 @@ describe('the release and the restore', () => {
   test('the commands name the draft, the commit and the folder', () => {
     const text = commands(releaseOf(output()), 'o/r', 'C:\\out');
     assert.match(text, /--draft --latest=false --target a{64}/);
-    assert.match(text, /"C:\/out"\/files\/\*/);
+    assert.match(text, /in 'C:\/out'\/files\/\*/);
+    assert.match(commands(releaseOf(output()), 'o/r', "a'b"), /--out 'a'\\''b'/);
     assert.ok(text.indexOf('compare') < text.indexOf('--draft=false'));
   });
 

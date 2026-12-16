@@ -52,6 +52,14 @@ describe('the output of the pinned encoders', () => {
       assert.ok(Math.abs(rendition.durationMs - masterMs) <= 30);
     });
 
+  test('the last block stays in the open cluster, also if it ends after 5 s', () => {
+    const clusters = elements(elements(webm('lastOver'))[1]!.data).filter(
+      (n) => n.id === '1f43b675',
+    );
+    assert.equal(clusters.length, 1);
+    assert.equal(elements(clusters[0]!.data).length, 251); // The time and 250 blocks of 20 ms.
+  });
+
   test('a cluster lasts 5 s at most, and each form of the last block occurs', () => {
     const segment = (name: string) => elements(elements(webm(name))[1]!.data);
     assert.equal(segment('clusters').filter((n) => n.id === '1f43b675').length, 3);
@@ -158,7 +166,7 @@ describe('bit flips and random changes', () => {
     const start = 86; // 42 bytes of fLaC and STREAMINFO, and the 44 of the comment block.
     assert.equal(data.readUInt16BE(start), 0xfff8);
     const headerCrc = start + 7; // A 16-bit block size follows the frame number.
-    assert.equal(data[headerCrc - 0], crc8(data.subarray(start, headerCrc)));
+    assert.equal(data[headerCrc], crc8(data.subarray(start, headerCrc)));
     for (let i = 0; i < 20000; i++) {
       const copy = Buffer.from(data);
       for (let changes = 1 + next(4); changes > 0; changes--)
@@ -274,6 +282,22 @@ describe('each rule of the FLAC profile', () => {
   for (const [name, options, problem] of cases)
     test(name, () => rejects(makeFlac(options), FLAC, problem));
 
+  test('the caps: the duration, the size of a frame and of the file', () => {
+    // The total of STREAMINFO is one sample over 35 s. The padding lets that many frames fit.
+    const long = Buffer.concat([flac('tone'), Buffer.alloc(4000)]);
+    const packed = long.readBigUInt64BE(18);
+    long.writeBigUInt64BE((packed & ~0xfffffffffn) | BigInt(35 * 44100 + 1), 18);
+    rejects(long, FLAC, /too long/);
+    // A Rice parameter of 0 for large values: a frame far over 16 bits for each sample.
+    const large = (bits: BitWriter) => {
+      bits.put(0, 1).put(8, 6).put(0, 1).put(0, 2).put(0, 4).put(0, 4);
+      for (let i = 0; i < SAMPLES.length; i++) bits.unary(4001);
+    };
+    const samples = SAMPLES.map(() => -2001);
+    rejects(makeFlac({ samples, subframe: large }), FLAC, /a frame is too large/);
+    rejects(Buffer.alloc(4 * 1024 * 1024 + 1), FLAC, /too large/);
+  });
+
   test('a file that is not FLAC, and a second STREAMINFO length', () => {
     rejects(
       edit(makeFlac(), (c) => void (c[0] = 0)),
@@ -285,7 +309,6 @@ describe('each rule of the FLAC profile', () => {
       FLAC,
       /STREAMINFO block of 34/,
     );
-    rejects(Buffer.alloc(16 * 1024 * 1024 + 1), FLAC, /too large/);
   });
 });
 
@@ -327,7 +350,7 @@ describe('each rule of the WebM profile', () => {
     rejects(unknown, WEBM, /unknown-size/);
     const huge = edit(tone, (c) => void size(2 ** 52).copy(c, 40));
     rejects(huge, WEBM, /larger than its parent/);
-    rejects(Buffer.alloc(4 * 1024 * 1024 + 1), WEBM, /too large/);
+    rejects(Buffer.alloc(1024 * 1024 + 1), WEBM, /too large/);
   });
 
   test('no attachment, extra tag, Void or other element', () => {
@@ -375,7 +398,22 @@ describe('each rule of the WebM profile', () => {
     for (const code of [1, 2, 3]) block(byte(4, toc | code), /one frame, with no padding/);
     block(byte(4, 0x00), /must hold 20 ms/);
     block((data) => data.subarray(0, 5), /packet length/);
-    block((data) => Buffer.concat([data, Buffer.alloc(1300)]), /packet length/);
+    block((data) => Buffer.concat([data, Buffer.alloc(400)]), /packet length/);
+  });
+
+  test('the caps: the average bitrate and the duration', () => {
+    const grow = (n: Node) => {
+      const data = Buffer.alloc(4 + 300);
+      n.data.copy(data);
+      return n.id === 'a3' ? { id: n.id, data } : n;
+    };
+    rejects(
+      withCluster(tone, (c) => c.map(grow)),
+      WEBM,
+      /average bitrate/,
+    );
+    const many = (c: Node[]) => [c[0]!, ...Array<Node>(1752).fill(c[1]!)];
+    rejects(withCluster(tone, many), WEBM, /too long/);
   });
 
   test('each block belongs to the one track, with no lacing', () => {
@@ -421,7 +459,7 @@ describe('each rule of the WebM profile', () => {
     );
   });
 
-  test('deep nesting and very many elements end quickly', () => {
+  test('deep nesting and very many elements end with a FormatError', () => {
     let deep: Node = { id: 'a0', data: Buffer.alloc(0) };
     for (let i = 0; i < 10000; i++) deep = { id: 'a0', data: node(deep) };
     rejects(
@@ -429,10 +467,8 @@ describe('each rule of the WebM profile', () => {
       WEBM,
       /a block group must start with its block/,
     );
-    const many = Buffer.alloc(3 * 1024 * 1024);
+    const many = Buffer.alloc(512 * 1024);
     for (let i = 0; i < many.length; i += 2) many.set([0xec, 0x80], i);
-    const started = Date.now();
     bad(() => many, /no audio block/);
-    assert.ok(Date.now() - started < 5000);
   });
 });

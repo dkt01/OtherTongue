@@ -1,7 +1,7 @@
 /**
  * Small synthetic fixtures for the format check, and builders of changed files. The fixtures are
  * the output of the pinned encoders (soundfile 0.14.0, imageio-ffmpeg 0.8.2 in linux/amd64). They
- * are base64, because rule 4.8.7 allows no audio file in the repository.
+ * are base64, because rule 4.8.7 allows no audio file in the repository. `fixtures/make-audio-formats.py` writes them.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

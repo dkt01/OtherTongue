@@ -7,10 +7,16 @@
  * frame sizes, the sample count and the MD5 of STREAMINFO.
  */
 import { createHash } from 'node:crypto';
-import { check } from './error.ts';
+import { check, MAX_SECONDS } from './error.ts';
 
 const BLOCK = 4096;
-const MAX_BYTES = 16 * 1024 * 1024;
+/** MAX_SECONDS at 48 kHz and 16 bits, with room for the headers. */
+const MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * The cap of a frame over its samples in 16 bits: its headers, and what a coded frame of libFLAC
+ * can take over a verbatim one (25 bytes for full noise). So it also caps the average bitrate.
+ */
+const FRAME_SLACK = 256;
 const MAX_LPC_ORDER = 8;
 const MAX_PARTITION_ORDER = 6;
 const VENDOR = Buffer.from('reference libFLAC 1.4.3 20230623', 'ascii');
@@ -234,6 +240,7 @@ export function checkFlac(data: Buffer): FlacInfo {
   const total = Number(packed & 0xfffffffffn);
   // Each frame holds 4096 samples at most and has 9 bytes at least.
   check(total > 0 && total <= (data.length / 9) * BLOCK, 'wrong total sample count');
+  check(total <= MAX_SECONDS * sampleRate, 'the audio is too long');
   const md5 = data.subarray(26, 42);
   let at = 42 + COMMENT.length;
   check(
@@ -270,6 +277,7 @@ export function checkFlac(data: Buffer): FlacInfo {
     const end = bits.at / 8;
     check(bits.read(16) === crc16(data.subarray(start, end)), 'wrong frame CRC');
     at = end + 2;
+    check(at - start <= size * 2 + FRAME_SLACK, 'a frame is too large');
     smallest = Math.min(smallest, at - start);
     largest = Math.max(largest, at - start);
     const pcm = Buffer.allocUnsafe(size * 2);

@@ -27,7 +27,16 @@ import {
   sha,
 } from './audio-helpers.ts';
 import type { Answer, Clip } from './audio-helpers.ts';
-import { cloneLexeme, FILES, rec, schemaDir, tempFolder, validTree, writeTree } from './helpers.ts';
+import {
+  cloneLexeme,
+  FILES,
+  rec,
+  schemaDir,
+  tempFolder,
+  validTree,
+  writeTree,
+  assertSome,
+} from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 /** Every line must match one of the patterns, and every pattern must match a line. */
@@ -114,9 +123,34 @@ describe('files: canonical form, NFC and integers (rule 4.8.4), kind (rule 4.8.1
   test('a list of strings must be sorted', () => {
     const tree = validTree();
     const clip = addClip(tree, makeClip('చేప'));
-    (clip.entry.screening as Json).flags = ['b', 'a'];
+    (clip.entry.screening as Json).flags = ['very-short', 'low-peak'];
     tree.set(clip.path, clip.entry);
     assertErrors(audioErrors(tree), /flags: a list of strings must be sorted/);
+  });
+
+  test('the text that the render container writes has a form and a bound', () => {
+    const cases: [string, unknown, RegExp][] = [
+      ['rendered.date', '2026-12-20 and more', /rendered\.date: value does not match/],
+      ['rendered.toolchain.ffmpeg', 'x'.repeat(33), /toolchain\.ffmpeg: value does not match/],
+      ['rendered.toolchain.arch', 'x86 64', /toolchain\.arch: value does not match/],
+      ['screening.profile', 'Screen v1', /screening\.profile: value does not match/],
+      ['screening.asr.repo', 'no-slash', /asr\.repo: value does not match/],
+      ['screening.asr.revision', 'main', /asr\.revision: value does not match/],
+      ['screening.transcript', 'x'.repeat(2001), /transcript: value does not match/],
+      ['screening.transcript', 'a\u0000b', /transcript: value does not match/],
+      ['screening.cer', '1', /screening\.cer: value does not match/],
+      ['screening.flags', ['hidden text'], /flags\[0\]: value does not match/],
+      ['screening.flags', Array(7).fill('low-peak'), /flags: the list is too long/],
+    ];
+    for (const [field, value, problem] of cases) {
+      const tree = validTree();
+      const clip = addClip(tree, makeClip('చేప'));
+      const keys = field.split('.');
+      const last = keys.pop()!;
+      keys.reduce((at, key) => at[key] as Json, clip.entry)[last] = value;
+      tree.set(clip.path, clip.entry);
+      assertSome(audioErrors(tree), problem);
+    }
   });
 
   test('an unknown file and an unknown field fail', () => {
@@ -412,7 +446,10 @@ describe('status and records (rules 4.8.5, 4.8.13, section 6 rules 4 to 6 and 13
     const { clips } = scenario(tree, { answers: APPROVE, records: true });
     const entry = entryOf(tree, clips[0]!) as unknown as Parameters<typeof approvedRenditions>[0];
     assert.deepEqual(approvedRenditions(entry), [renditionOf(clips[0]!)]);
-    entry.renditions = [...entry.renditions, { sha256: sha('new format') }];
+    entry.renditions = [
+      ...entry.renditions,
+      { ...entry.renditions[0]!, sha256: sha('new format') },
+    ];
     assert.deepEqual(approvedRenditions(entry), [renditionOf(clips[0]!)]);
     assert.deepEqual(approvedRenditions({ ...entry, status: 'screened' }), []);
     assert.deepEqual(approvedRenditions({ ...entry, reviews: [] }), []);

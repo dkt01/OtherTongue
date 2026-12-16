@@ -62,6 +62,7 @@ A person renders audio on a local machine with the `tools/tts` container. The hu
 No product entry exists yet, so these changes need no migration.
 
 1. **`rendered`.** The fields are `date`, `tool_commit`, `image_digest` and `toolchain`, in this order. `tool_commit` is the 40-character tool commit. `image_digest` is the digest of the image that rendered the clip. `workflow_commit` and `run_id` drop.
+   - Bead OtherTongue-6l7.174: this repository uses SHA-256 git objects, so `tool_commit` can also have 64 characters.
 2. **Machine part.** The tool writes the machine part (ADR-0009 section 3, rule 5). Nobody attests it. It is the renderer's claim. So the `synthetic` and `generator` fields of the pack manifest (ADR-0009 section 10, rule 6) and the Parler credit line also rest on this claim. ADR-0009 section 6, rule 1 (immutable machine part) and rule 4.8.13 (status from screening) stay as consistency checks.
 3. **`stores/` files.** Each asset has `name`, `sha256` and `bytes`. The bundle fields `subject_sha256s` and `predicate_type` drop. Bundles do not exist. Each `name` matches `^[a-f0-9]{64}\.(flac|webm)$`, and its first 64 characters equal `sha256`. The validator, the import tool, the pack build and the host mirror check the name before they use it in a path. A new encoding profile adds its extension in its own PR.
 4. The audio validator bead changes `packages/content-tools/src/audio/shape.ts` to match. The pinned gitleaks hook must pass on a sample entry with `image_digest`.

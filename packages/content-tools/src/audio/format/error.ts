@@ -6,3 +6,9 @@ export class FormatError extends Error {
 export function check(ok: boolean, problem: string): asserts ok {
   if (!ok) throw new FormatError(problem);
 }
+
+/**
+ * The longest clip of both profiles. `generation.max_length` of the TTS profile gives 30.3 s at
+ * most.
+ */
+export const MAX_SECONDS = 35;

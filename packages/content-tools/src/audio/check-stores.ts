@@ -10,6 +10,21 @@ import type { Manifest, Store } from './manifest.ts';
 
 /** ADR-0017 section 3: at most 900 assets in one release. */
 export const MAX_ASSETS = 900;
+const STORE_FILE = /^audio\/[a-z]{2,3}\/stores\/([a-z0-9-]+)\.json$/;
+
+/** `replaced_by` of a `stores/` file of the base. `undefined` if the text is not JSON. */
+function replacedByOf(text: string): unknown {
+  try {
+    return (JSON.parse(text) as { replaced_by?: unknown }).replaced_by;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The base had this file as a live file, so its assets passed the format check before. */
+export const wasLive = (text: string | undefined): boolean =>
+  text !== undefined && replacedByOf(text) === null;
+const replacedOnBase = (text: string) => typeof replacedByOf(text) === 'string';
 
 export function checkStores(manifest: Manifest, report: Report, base?: BaseTree): void {
   const taken = takenDown(manifest);
@@ -42,6 +57,14 @@ export function checkStores(manifest: Manifest, report: Report, base?: BaseTree)
   }
 
   if (!base) return;
+  for (const [file, text] of base.audio) {
+    const tag = STORE_FILE.exec(file)?.[1];
+    if (!tag) continue;
+    const now = manifest.stores.get(file);
+    if (!now) report.error(file, tag, '', 'a stores file of the base is deleted or is not valid');
+    else if (replacedOnBase(text) && `${JSON.stringify(now.store, null, 2)}\n` !== text)
+      report.error(file, tag, '', 'a replaced stores file must not change');
+  }
   for (const { file, store } of manifest.stores.values()) {
     const fail = (field: string, problem: string) => report.error(file, store.tag, field, problem);
     const text = base.audio.get(file);
@@ -60,13 +83,5 @@ export function checkStores(manifest: Manifest, report: Report, base?: BaseTree)
     const held = new Set(next.assets.map((a) => a.sha256));
     const lost = store.assets.filter((a) => !held.has(a.sha256) && !taken.has(a.sha256));
     if (lost.length) fail('replaced_by', `the new stores file lacks ${lost[0]!.name} (rule 4.8.8)`);
-  }
-}
-
-function replacedOnBase(text: string): boolean {
-  try {
-    return (JSON.parse(text) as { replaced_by?: unknown }).replaced_by !== null;
-  } catch {
-    return false;
   }
 }

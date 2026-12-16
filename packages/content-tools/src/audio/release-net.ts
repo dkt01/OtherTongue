@@ -2,7 +2,7 @@
  * The reads of GitHub releases for the import tool and the CI checks (ADR-0017 sections 3 and 4).
  * Nothing here writes to GitHub: only the human uploads, publishes and deletes a release.
  */
-import { createHash } from 'node:crypto';
+import { sha256 } from './hash.ts';
 import type { Release, ReleaseAsset } from './release-check.ts';
 import { readBody } from './rework.ts';
 
@@ -75,7 +75,7 @@ export async function fillDigests(
       continue;
     }
     const bytes = await api.asset(`repos/${repo}/releases/assets/${asset.id}`, limit);
-    const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+    const digest = `sha256:${sha256(bytes)}`;
     assets.push({ ...asset, digest });
   }
   return { ...release, assets };

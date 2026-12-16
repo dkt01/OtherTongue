@@ -1,9 +1,5 @@
 /** The local and GitHub release facts needed by ADR-0017 sections 3 and 4. */
-export interface StoreAsset {
-  name: string;
-  sha256: string;
-  bytes: number;
-}
+import type { Asset } from './manifest.ts';
 
 export interface ReleaseAsset {
   name: string;
@@ -22,7 +18,7 @@ export interface Release {
 /** Compare the entire release, not just the assets that happen to match. */
 export function checkRelease(
   tag: string,
-  expected: StoreAsset[],
+  expected: Asset[],
   release: Release,
   options: { draft: boolean; targetCommit?: string },
 ): string[] {
@@ -32,7 +28,7 @@ export function checkRelease(
   if (!options.draft && release.immutable !== true) errors.push('release is not immutable');
   if (options.targetCommit !== undefined && release.target_commitish !== options.targetCommit)
     errors.push('release target differs from the tool commit');
-  const want = new Map<string, StoreAsset>();
+  const want = new Map<string, Asset>();
   for (const asset of expected) {
     if (
       !/^[a-f0-9]{64}\.(flac|webm)$/.test(asset.name) ||

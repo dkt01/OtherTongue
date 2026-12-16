@@ -5,17 +5,19 @@
  * The folder is not trusted. The trusted values are the caller's: the recipes rebuilt with the
  * profile of the tool commit, the entries and the takedown lists of main and of the PR head.
  */
-import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Report } from '../report.ts';
+import { MAX_ASSETS } from './check-stores.ts';
+import { SCREENING_STATUS } from './check-status.ts';
 import { checkFlac } from './format/flac.ts';
 import { checkFormat, extensionOf } from './format/index.ts';
 import { checkWebm } from './format/webm.ts';
+import { GIT_ID, sha256 } from './hash.ts';
 import { audioId } from './key.ts';
 import { loadManifest } from './manifest.ts';
-import type { Store } from './manifest.ts';
+import type { Asset, Entry, Store } from './manifest.ts';
 import { MAX_KEYS } from './plan.ts';
 
 export type ImportMode = 'render' | 'screen-only' | 'add-rendition';
@@ -25,6 +27,13 @@ export const RELEASE_FILE = 'release.json';
 /** The largest file that the render can write. */
 const MAX_FILE = 16 * 1024 * 1024;
 const MAX_JSON = 4 * 1024 * 1024;
+/** SHA256SUMS, plan.json, the files, one entry for each key and the draft stores file. */
+const MAX_FILES = 2 + MAX_ASSETS + MAX_KEYS + 1;
+/** Far above 450 keys of real clips. The checks hold the files in memory. */
+const MAX_TOTAL = 2 ** 31;
+/** Each path that a render writes. `checkImport` then fixes the language. */
+const OUTPUT_PATH =
+  /^(SHA256SUMS|plan\.json|files\/[a-f0-9]{64}\.(flac|webm)|content\/audio\/[a-z]{2,3}\/(entries\/[a-f0-9]{2}\/[a-f0-9]{64}|stores\/audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3})\.json)$/;
 /** How far the rendition can differ in length from its master, in ms (the codec pre-skip). */
 const LENGTH_SLACK_MS = 60;
 
@@ -50,11 +59,7 @@ export interface Trusted {
   takedowns: ReadonlySet<string>;
 }
 
-export interface Asset {
-  name: string;
-  sha256: string;
-  bytes: number;
-}
+export type { Asset };
 
 export interface Import {
   plan: Plan;
@@ -64,26 +69,32 @@ export interface Import {
   assets: Asset[];
 }
 
-const sum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
-
-/** List only regular files. Never follow a link, including directory links. */
+/**
+ * The files of the output, without `release.json`. It never follows a link. It checks the names,
+ * the number and the sizes of all files before it reads one.
+ */
 function filesBelow(root: string): Map<string, Buffer> {
   if (!lstatSync(root).isDirectory()) throw new Error('The output must be a real directory');
-  const files = new Map<string, Buffer>();
+  const paths: string[] = [];
+  let total = 0;
   const walk = (folder: string) => {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
       const path = folder ? `${folder}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(path);
       else if (!entry.isFile()) throw new Error(`Not a regular file: ${path}`);
       else if (path !== RELEASE_FILE) {
-        const limit = path.endsWith('.json') ? MAX_JSON : MAX_FILE;
-        if (lstatSync(join(root, path)).size > limit) throw new Error(`Too large: ${path}`);
-        files.set(path, readFileSync(join(root, path)));
+        if (!OUTPUT_PATH.test(path)) throw new Error(`Unexpected file in the output: ${path}`);
+        const { size } = lstatSync(join(root, path));
+        if (size > (path.endsWith('.json') ? MAX_JSON : MAX_FILE))
+          throw new Error(`Too large: ${path}`);
+        total += size;
+        if (paths.push(path) > MAX_FILES || total > MAX_TOTAL)
+          throw new Error('The output has too many files, or too many bytes');
       }
     }
   };
   walk('');
-  return files;
+  return new Map(paths.map((path) => [path, readFileSync(join(root, path))]));
 }
 
 /** Each file is in SHA256SUMS with its hash, and each name of the list is a file. */
@@ -99,7 +110,7 @@ function checkSums(files: ReadonlyMap<string, Buffer>): void {
   }
   for (const [path, bytes] of files) {
     if (path === 'SHA256SUMS') continue;
-    if (expected.get(path) !== sum(bytes)) throw new Error(`Missing or wrong SHA-256: ${path}`);
+    if (expected.get(path) !== sha256(bytes)) throw new Error(`Missing or wrong SHA-256: ${path}`);
     expected.delete(path);
   }
   if (expected.size) throw new Error('SHA256SUMS names missing files');
@@ -111,8 +122,8 @@ export function readPlan(text: string): Plan {
   if (
     !['render', 'screen-only', 'add-rendition'].includes(plan.mode) ||
     !/^[a-z]{2,3}$/.test(plan.language_id) ||
-    !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(plan.tool_commit) ||
-    !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(plan.head_sha) ||
+    !GIT_ID.test(plan.tool_commit) ||
+    !GIT_ID.test(plan.head_sha) ||
     !Number.isSafeInteger(plan.pr) ||
     plan.pr < 1 ||
     !Array.isArray(plan.items) ||
@@ -129,27 +140,9 @@ export function readPlan(text: string): Plan {
   return plan;
 }
 
-interface FullEntry {
-  id: string;
-  recipe: { language_id: string; post: { master: string } };
-  master: { sha256: string; bytes: number; duration_ms: number; sample_rate: number };
-  renditions: { profile: string; sha256: string; bytes: number }[];
-  rendered: { tool_commit: string };
-  screening: { verdict: string } | null;
-  status: string;
-  superseded_by: string | null;
-  reviews: unknown[];
-}
-
-const STATUS: Record<string, string> = {
-  pass: 'screened',
-  borderline: 'screen-borderline',
-  removed: 'screen-failed',
-};
-
-function checkStatus(entry: FullEntry): void {
-  const want = entry.screening === null ? 'generated' : STATUS[entry.screening.verdict];
-  if (entry.status !== want) throw new Error(`Status does not match screening: ${entry.id}`);
+function checkStatus(entry: Entry): void {
+  if (entry.status !== SCREENING_STATUS[entry.screening?.verdict ?? 'null'])
+    throw new Error(`Status does not match screening: ${entry.id}`);
 }
 
 /** The file of `files/` that an entry names, after the checks of hash, size, format and takedown. */
@@ -163,14 +156,14 @@ function checkAsset(
   const name = `${file.sha256}.${extensionOf(profile)}`;
   const bytes = files.get(`files/${name}`);
   if (!bytes) throw new Error(`Missing file: files/${name}`);
-  if (sum(bytes) !== file.sha256 || bytes.length !== file.bytes)
+  if (sha256(bytes) !== file.sha256 || bytes.length !== file.bytes)
     throw new Error(`Wrong hash or size: ${name}`);
   checkFormat(bytes, profile);
   return { asset: { name, sha256: file.sha256, bytes: file.bytes }, bytes };
 }
 
 function checkRendered(
-  entry: FullEntry,
+  entry: Entry,
   plan: Plan,
   trusted: Trusted,
   files: ReadonlyMap<string, Buffer>,
@@ -198,7 +191,7 @@ function checkRendered(
 }
 
 /** `screen-only`: `screening` and `status` of a `generated` entry change, and nothing else. */
-function checkScreened(entry: FullEntry, old: FullEntry): void {
+function checkScreened(entry: Entry, old: Entry): void {
   if (old.status !== 'generated' || old.screening !== null || entry.screening === null)
     throw new Error(`screen-only takes a generated entry and adds its screening: ${entry.id}`);
   checkStatus(entry);
@@ -208,8 +201,8 @@ function checkScreened(entry: FullEntry, old: FullEntry): void {
 
 /** `add-rendition`: one rendition of the current profile is added, and nothing else changes. */
 function checkAdded(
-  entry: FullEntry,
-  old: FullEntry,
+  entry: Entry,
+  old: Entry,
   trusted: Trusted,
   files: ReadonlyMap<string, Buffer>,
 ): Asset[] {
@@ -246,12 +239,11 @@ export function checkImport(root: string, trusted: Trusted): Import {
   const planFile = files.get('plan.json');
   if (!planFile) throw new Error('Missing file: plan.json');
   const plan = readPlan(planFile.toString('utf8'));
-  const allowed = new RegExp(
-    `^(SHA256SUMS|plan\\.json|files/[a-f0-9]{64}\\.(flac|webm)|content/audio/${plan.language_id}/` +
-      `(entries/[a-f0-9]{2}/[a-f0-9]{64}|stores/audio-${plan.language_id}-[0-9]{8}-[0-9]{1,3})\\.json)$`,
-  );
+  // The content files are of the language of the plan.
+  const folder = `content/audio/${plan.language_id}/`;
   for (const path of files.keys())
-    if (!allowed.test(path)) throw new Error(`Unexpected file in the output: ${path}`);
+    if (path.startsWith('content/') && !path.startsWith(folder))
+      throw new Error(`Unexpected file in the output: ${path}`);
 
   const report = new Report();
   const manifest = loadManifest(join(root, 'content'), report);
@@ -265,11 +257,11 @@ export function checkImport(root: string, trusted: Trusted): Import {
   const assets = new Map<string, Asset>();
   const masters = new Set<string>();
   for (const [key, { file, entry }] of manifest.entries) {
-    const clip = entry as unknown as FullEntry;
+    const clip = entry;
     if (!planned.has(key)) throw new Error(`The key is not in the plan: ${key}`);
     if (clip.recipe.language_id !== plan.language_id || audioId(clip.recipe) !== key)
       throw new Error(`Wrong language or key: ${key}`);
-    const old = trusted.items.get(key) as FullEntry | undefined;
+    const old = trusted.items.get(key) as Entry | undefined;
     if (!old) throw new Error(`The key is not requested, or its entry exists: ${key}`);
     let used: Asset[] = [];
     if (plan.mode === 'render') {

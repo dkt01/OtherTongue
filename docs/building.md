@@ -576,7 +576,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017). Check 10 is not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -875,7 +875,7 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 |---|---|
 | 4.8.1, 4.8.2 | A key in `audio` has no entry. Or the entry has another `script` (byte for byte), `tts_text` or language than its holder. Or a file of an entry is in no live `stores/` file, and is not taken down. |
 | 4.8.3 | An entry `id` or a `key-vectors.json` `expected_id` is not the hash of its recipe. |
-| 4.8.4 | A file under `content/audio/` is not in the canonical form (`JSON.stringify(value, null, 2)` and one line feed). Or it has a wrong key order, an unsorted list, an unknown field, a string that is not NFC or a number with a fraction. Or it is a file that the layout does not name. |
+| 4.8.4 | A file under `content/audio/` is not in the canonical form (`JSON.stringify(value, null, 2)` and one line feed). Or it has a wrong key order, an unsorted list, an unknown field, a string that is not NFC or a number with a fraction. Or it is a file that the layout does not name. Or a field that the render writes (`rendered`, `screening`) has a wrong form or is too long. |
 | 4.8.5, 4.8.13, section 6 rules 4 to 6 | The status does not follow the review records and the screening verdict. Or a record breaks the order, the fields, the bars of its batch or the master and rendition hashes of its entry. |
 | 4.8.6 | Content refers to a `superseded` or `withdrawn` entry. Or a request in `requests.json` matches a `rejected`, `superseded` or `withdrawn` recipe. Or an item takes the key of a `rejected` entry that the base did not hold (needs `--base`). |
 | 4.8.7 | A file with an audio extension (`.opus`, `.ogg`, `.oga`, `.flac`, `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.webm`) is outside `spikes/`. It reads `git ls-files` (tracked files, and untracked files that git does not ignore). The pre-commit hook also runs when such a file changes. |
@@ -888,7 +888,7 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
 | 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The [repair of a duplicate](#repair-of-a-duplicate) batch number is allowed: it changes no other line, and each row ID keeps its number part. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
-| 4.8.8 (offline part) | `replaced_by` of a `stores/` file does not name a live `stores/` file that holds each SHA-256 of the old one, without the taken-down ones. Or a new `stores/` file has more than 900 assets, or is live and lists a taken-down file (needs `--base`). |
+| 4.8.8 (offline part) | `replaced_by` of a `stores/` file does not name a live `stores/` file that holds each SHA-256 of the old one, without the taken-down ones. Or a new `stores/` file has more than 900 assets, or is live and lists a taken-down file. Or a `stores/` file of the base is deleted, or a replaced one changes (all need `--base`). |
 | Takedown ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 5) | A `takedowns.json` is not sorted, or lists one file of an entry and not the others. Or a holder or a request uses a taken-down entry. Or a value or a list of the base is gone, or a new batch row names a listed file (needs `--base`). |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
@@ -1182,11 +1182,13 @@ It stops on the first problem:
 - a [taken-down](operations.md#take-down-audio) file, or a draft `stores/` file that does not list exactly the files;
 - a tool commit that is not on `main` of GitHub.
 
-If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A `screen-only` output has no files, so no release: go to step 4.
+If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A second run keeps that file only if it matches the output. A `screen-only` output has no files. So it needs no release. Go to step 4.
 
 **2. Upload a draft, compare and publish.** Only the human does this, in Git Bash or a POSIX shell outside an agent session. Run the printed commands in order: `gh release create ... --draft`, one `gh release upload` for each file, `compare`, `gh release edit ... --draft=false`, `published`.
 
 `compare` reads the draft: the target commit, the names, the sizes and the SHA-256 digests. It downloads an asset that has no digest. If it fails, delete the draft and start again. `compare` and `published` refuse to run when `CLAUDECODE` is set.
+
+GitHub never reuses the tag of a deleted immutable release, and `check` cannot see such a tag. If `gh release create` refuses the tag, raise the last number of `tag` in `release.json`. Then run `check` again, and use the commands that it prints.
 
 **3. Check the published release.** `published` checks that the release is immutable, that its tag points at the tool commit and that the tool commit is still on `main`.
 
@@ -1204,14 +1206,14 @@ To restore a lost release or to take down a file, see [operations.md](operations
 
 ### Audio format check
 
-One function, `checkFormat(bytes, profile)` in `packages/content-tools/src/audio/format/`, reads a master or a rendition ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 2, rule 5). The import tool, CI and the pack build use it. The list of a profile ID never changes: an encoder that writes other bytes needs a new profile ID.
+One function, `checkFormat(bytes, profile)` in `packages/content-tools/src/audio/format/`, reads a master or a rendition ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 2, rule 5). The import tool, CI and the pack build use it. The list of a profile ID never changes. An encoder that writes other bytes needs a new profile ID. Both profiles accept 35 s of audio at most. The render gives 30.3 s at most.
 
 | Profile | What it accepts |
 |---|---|
-| `flac-16-v1` (RFC 9639) | Mono, 16 bits, 8 to 48 kHz, 16 MiB at most. One `STREAMINFO` block, then one `VORBIS_COMMENT` block with the vendor string of libFLAC 1.4.3 and no comment. No other block. Frames of 4096 samples. Each subframe is decoded: the check covers the CRCs, the padding bits, the frame sizes, the sample count and the MD5. |
-| `webm-opus-32k-v1` (RFC 8794, 9559, 6716, 7845) | 4 MiB at most. Byte for byte the file that the ffmpeg muxer of `tools/tts` writes for its Opus packets: one mono Opus track, its fixed tags, clusters of 5 s and their cues. Each packet holds one frame of 20 ms, with no padding. |
+| `flac-16-v1` (RFC 9639) | Mono, 16 bits, 8 to 48 kHz, 4 MiB at most. One `STREAMINFO` block, then one `VORBIS_COMMENT` block with the vendor string of libFLAC 1.4.3 and no comment. No other block. Frames of 4096 samples, each at most 256 bytes over its samples in 16 bits. The check decodes each subframe. It covers the CRCs, the padding bits, the frame sizes, the sample count and the MD5. |
+| `webm-opus-32k-v1` (RFC 8794, 9559, 6716, 7845) | 1 MiB at most. A packet of 400 bytes at most, and 240 bytes on average. Byte for byte the file that the ffmpeg muxer of `tools/tts` writes for its Opus packets: one mono Opus track, its fixed tags, clusters of 5 s and their cues. Each packet holds one frame of 20 ms, with no padding. |
 
-The test fixtures are in `packages/content-tools/test/fixtures/audio-formats.json`, as base64. They are synthetic signals through `soundfile` 0.14.0 and `imageio-ffmpeg` 0.8.2 on Linux.
+The test fixtures are in `packages/content-tools/test/fixtures/audio-formats.json`, as base64. `make-audio-formats.py` in the same folder writes them. They are synthetic signals through `soundfile` 0.14.0 and `imageio-ffmpeg` 0.8.2 on Linux.
 
 The check cannot find data that is hidden inside valid audio:
 
@@ -1357,7 +1359,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
-One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
+Two more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)).
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 

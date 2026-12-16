@@ -2,26 +2,30 @@
  * The steps of an import and of a restore (ADR-0017 sections 3 and 6). `import-cli.ts` calls them.
  * Nothing here uploads, publishes or deletes a release.
  */
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { readBlobs } from '../base.ts';
+import { Report } from '../report.ts';
 import { MAX_ASSETS } from './check-stores.ts';
 import { checkFormat, profileOfName } from './format/index.ts';
-import { RELEASE_FILE } from './import-check.ts';
-import type { Asset, Import, Plan, Trusted } from './import-check.ts';
-import type { Store } from './manifest.ts';
+import { GIT_ID, sha256 } from './hash.ts';
+import { checkImport, readPlan, RELEASE_FILE } from './import-check.ts';
+import type { Import, Plan, Trusted } from './import-check.ts';
+import { loadManifest } from './manifest.ts';
+import type { Asset, Store } from './manifest.ts';
 import { checkRelease } from './release-check.ts';
-import { draftRelease, fillDigests, publishedRelease } from './release-net.ts';
+import { profiles } from './release-ci.ts';
+import { allReleases, draftRelease, fillDigests, publishedRelease } from './release-net.ts';
 import type { GitHubApi } from './release-net.ts';
-import { existingFromRepo, gitIn, planFromRepo } from './render-repo.ts';
+import { existingFromRepo, gitIn, localDate, planFromRepo, toolCommit } from './render-repo.ts';
 import { safePath } from './tool.ts';
 
 const MAX_FILE = 16 * 1024 * 1024;
 const TAG = /^audio-([a-z]{2,3})-[0-9]{8}-[0-9]{1,3}$/;
+const HASH = /^[a-f0-9]{64}$/;
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 /** `release.json`: the tag and the assets of one release, for the compare steps. */
 export interface ReleasePlan {
@@ -33,18 +37,38 @@ export interface ReleasePlan {
   assets: Asset[];
 }
 
+/**
+ * `release.json` of an output folder. The folder is not trusted: with a `plan.json`, it is the
+ * output of a render, so the file must be of that plan and can never be a restore.
+ */
 export function readReleasePlan(out: string): ReleasePlan {
   const plan = JSON.parse(readFileSync(join(out, RELEASE_FILE), 'utf8')) as ReleasePlan;
   if (
     TAG.exec(plan.tag)?.[1] !== plan.language_id ||
-    !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(plan.tool_commit) ||
+    !GIT_ID.test(plan.tool_commit) ||
     !(plan.replaces === null || TAG.exec(plan.replaces)?.[1] === plan.language_id) ||
     !Array.isArray(plan.assets) ||
     plan.assets.length < 1 ||
     plan.assets.length > MAX_ASSETS
   )
     throw new Error(`Invalid ${RELEASE_FILE}`);
+  const render = join(out, 'plan.json');
+  if (existsSync(render)) {
+    const made = readPlan(readFileSync(render, 'utf8'));
+    if (
+      plan.replaces !== null ||
+      plan.tool_commit !== made.tool_commit ||
+      plan.language_id !== made.language_id
+    )
+      throw new Error(`${RELEASE_FILE} is not of this output. Delete it and run check again.`);
+  }
   return plan;
+}
+
+/** A `release.json` of a render lists exactly the files that passed the checks. */
+function matchOutput(release: ReleasePlan, result: Import): void {
+  if (release.replaces !== null || !isDeepStrictEqual(release.assets, result.assets))
+    throw new Error('The release does not hold the assets of the output folder');
 }
 
 /** The files that the human uploads are the files of the list: no more, no less, not changed. */
@@ -73,8 +97,10 @@ export function audioState(repo: string, refs: string[], language: string) {
       ...['ls-tree', '-r', '-z', '--full-tree', ref, '--', `content/audio/${language}`],
     );
     const found = listing.split('\0').flatMap((record) => {
-      const m = /^100(?:644|755) blob ([a-f0-9]+)\t(.+)$/.exec(record);
-      return m && wanted.test(m[2]!) ? [{ oid: m[1]!, path: m[2]! }] : [];
+      const m = /^([0-9]+) [a-z]+ ([a-f0-9]+)\t(.+)$/.exec(record);
+      if (!m || !wanted.test(m[3]!)) return [];
+      if (m[1] !== '100644' && m[1] !== '100755') throw new Error(`Not a regular file: ${m[3]}`);
+      return [{ oid: m[2]!, path: m[3]! }];
     });
     const texts = readBlobs(
       found.map((f) => f.oid),
@@ -123,10 +149,13 @@ export function nextTag(language: string, date: string, used: Iterable<string>):
   return start + (last + 1);
 }
 
+/** One word of a POSIX shell. */
+const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
+
 /** The commands of the human: steps 3 to 7 of ADR-0017 section 3. */
 export function commands(release: ReleasePlan, repo: string, out: string): string {
   const { tag, tool_commit: commit } = release;
-  const folder = out.replaceAll('\\', '/');
+  const folder = quote(out.replaceAll('\\', '/'));
   const tool = 'npm run content:audio-import --';
   return `Tag: ${tag}
 Target commit: ${commit}
@@ -136,11 +165,11 @@ Run these in Git Bash or a POSIX shell, outside an agent session.
 Only the human uploads and publishes.
 
 gh release create ${tag} --repo ${repo} --draft --latest=false --target ${commit} --title ${tag} --notes "Audio store. Data only. See ADR-0017."
-for f in "${folder}"/files/*; do gh release upload ${tag} "$f" --repo ${repo} || break; done
-${tool} compare --out "${folder}"
+for f in ${folder}/files/*; do gh release upload ${tag} "$f" --repo ${repo} || break; done
+${tool} compare --out ${folder}
 gh release edit ${tag} --repo ${repo} --draft=false --latest=false
-${tool} published --out "${folder}"
-${tool} apply --out "${folder}" --into "<checkout for the PR>"
+${tool} published --out ${folder}
+${tool} apply --out ${folder} --into "<checkout for the PR>"
 
 If compare fails, delete the draft (gh release delete ${tag} --repo ${repo}) and start again.`;
 }
@@ -188,29 +217,35 @@ export async function checkPublished(
   return errors;
 }
 
-/** The content file in `into`. No path component can be a link. */
-function target(into: string, path: string): string {
+interface Write {
+  /** The path under `content/`. */
+  path: string;
+  data: string | Buffer;
+  /** The content that the checks saw. A file with none is new. */
+  from?: string;
+}
+
+/**
+ * Write all files or none: it checks each target first. An existing file changes only from the
+ * content that the checks saw. No path component can be a link.
+ */
+function writeAll(into: string, writes: Write[]): string[] {
   const content = join(into, 'content');
-  const file = join(content, path);
-  safePath(content, file);
-  mkdirSync(dirname(file), { recursive: true });
-  return file;
-}
-
-/** Write a new file. An existing file stays as it is. */
-function create(file: string, data: string | Buffer): void {
-  if (!existsSync(file)) writeFileSync(file, data, { flag: 'wx' });
-  else if (!readFileSync(file).equals(Buffer.from(data)))
-    throw new Error(`The file exists with other content: ${file}`);
-}
-
-/** Change a file only from the content that the checks saw. */
-function change(file: string, from: string, to: string | Buffer): void {
-  const now = readFileSync(file);
-  if (now.equals(Buffer.from(to))) return;
-  if (!now.equals(Buffer.from(from)))
-    throw new Error(`The file differs from the one that was checked: ${file}`);
-  writeFileSync(file, to);
+  const pending = writes.flatMap(({ path, data, from }) => {
+    const file = join(content, path);
+    safePath(content, file);
+    const now = existsSync(file) ? readFileSync(file) : undefined;
+    if (now?.equals(Buffer.from(data))) return [];
+    if (from === undefined && now) throw new Error(`The file exists with other content: ${file}`);
+    if (from !== undefined && !now?.equals(Buffer.from(from)))
+      throw new Error(`The file differs from the one that was checked: ${file}`);
+    return [{ file, data }];
+  });
+  for (const { file, data } of pending) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, data);
+  }
+  return writes.map((w) => w.path);
 }
 
 const storePath = (language: string, tag: string) => `audio/${language}/stores/${tag}.json`;
@@ -229,38 +264,35 @@ export function applyImport(
   trusted: Trusted,
   release: ReleasePlan | undefined,
 ): string[] {
-  const written: string[] = [];
+  const writes: Write[] = [];
   if (release) {
-    if (json(release.assets) !== json(result.assets))
-      throw new Error('The release does not hold the assets of the output folder');
-    const path = storePath(release.language_id, release.tag);
-    create(target(into, path), newStore(release));
-    written.push(path);
+    matchOutput(release, result);
+    writes.push({ path: storePath(release.language_id, release.tag), data: newStore(release) });
   } else if (result.assets.length) throw new Error('The files need a release first');
-  for (const [path, bytes] of result.entries) {
-    const file = target(into, path);
-    if (result.plan.mode === 'render') create(file, bytes);
+  for (const [path, data] of result.entries) {
+    if (result.plan.mode === 'render') writes.push({ path, data });
     else {
-      const id = (JSON.parse(bytes.toString('utf8')) as { id: string }).id;
-      change(file, json(trusted.items.get(id)), bytes);
+      const id = (JSON.parse(data.toString('utf8')) as { id: string }).id;
+      writes.push({ path, data, from: json(trusted.items.get(id)) });
     }
-    written.push(path);
   }
-  return written;
+  return writeAll(into, writes);
 }
 
 /** Step 6 of a restore: the new `stores/` file, and `replaced_by` in the old one. */
 export function applyRestore(into: string, release: ReleasePlan): string[] {
   const { language_id: language, replaces } = release;
   if (!replaces) throw new Error('This release is not a restore');
-  const oldFile = target(into, storePath(language, replaces));
-  const text = readFileSync(oldFile, 'utf8');
+  const oldPath = storePath(language, replaces);
+  safePath(join(into, 'content'), join(into, 'content', oldPath));
+  const text = readFileSync(join(into, 'content', oldPath), 'utf8');
   const old = JSON.parse(text) as Store;
   if (old.replaced_by !== null && old.replaced_by !== release.tag)
     throw new Error(`${replaces} is already replaced by ${old.replaced_by}`);
-  create(target(into, storePath(language, release.tag)), newStore(release));
-  change(oldFile, text, json({ ...old, replaced_by: release.tag }));
-  return [storePath(language, release.tag), storePath(language, replaces)];
+  return writeAll(into, [
+    { path: storePath(language, release.tag), data: newStore(release) },
+    { path: oldPath, data: json({ ...old, replaced_by: release.tag }), from: text },
+  ]);
 }
 
 export interface Restore {
@@ -309,4 +341,138 @@ export function prepareRestore(restore: Restore): ReleasePlan {
   };
   writeFileSync(join(out, RELEASE_FILE), json(release), { flag: 'wx' });
   return release;
+}
+
+/** GitHub with the credentials of the person, and `owner/name` of the repository. */
+export interface Github {
+  api: GitHubApi;
+  name: string;
+}
+
+/** The tags that are taken: tags, releases with drafts, and the stores files of main. */
+export async function takenTags(repo: string, github: Github, language: string) {
+  const refs = gitIn(repo, 'ls-remote', '--tags', 'origin', `audio-${language}-*`);
+  const tags = [...refs.matchAll(/refs\/tags\/(audio-[a-z0-9-]+)/g)].map((m) => m[1]!);
+  const releases = (await allReleases(github.api, github.name)).map((r) => r.tag_name);
+  return [...tags, ...releases, ...mainTags(repo, language)];
+}
+
+const mainTags = (repo: string, language: string) =>
+  audioState(repo, ['origin/main'], language).stores.map(
+    (text) => (JSON.parse(text) as { tag: string }).tag,
+  );
+
+/**
+ * The checks of step 1, with the recipes of this checkout, which must be a clean checkout of the
+ * tool commit on main (section 3, step 2).
+ */
+export async function checkOutput(repo: string, out: string, github: Github) {
+  const plan = readPlan(readFileSync(join(out, 'plan.json'), 'utf8'));
+  if (toolCommit(repo) !== plan.tool_commit)
+    throw new Error(`Run this from a clean checkout of the tool commit ${plan.tool_commit}`);
+  const pr = await github.api.json(`repos/${github.name}/pulls/${plan.pr}`);
+  if (pr === undefined) throw new Error(`No pull request ${plan.pr}`);
+  const trusted = trustedFromRepo(repo, pr, plan);
+  return { trusted, result: checkImport(out, trusted) };
+}
+
+/** Step 1 and 2: check the output, write `release.json`, and give the text for the person. */
+export async function checkStep(
+  repo: string,
+  out: string,
+  github: Github,
+  now: Date,
+): Promise<string> {
+  const { result } = await checkOutput(repo, out, github);
+  const { plan, assets, entries } = result;
+  const passed = `The output folder passes: ${entries.size} entries, ${assets.length} files.`;
+  if (assets.length === 0)
+    return `${passed}\nNo release is needed. Run: npm run content:audio-import -- apply --out ${quote(out)} --into <checkout for the PR>`;
+  const path = join(out, RELEASE_FILE);
+  let release: ReleasePlan;
+  if (existsSync(path)) {
+    release = readReleasePlan(out);
+    matchOutput(release, result);
+    if (mainTags(repo, plan.language_id).includes(release.tag))
+      throw new Error(`A stores file of main has the tag ${release.tag}`);
+  } else {
+    const tags = await takenTags(repo, github, plan.language_id);
+    release = {
+      tag: nextTag(plan.language_id, localDate(now), tags),
+      tool_commit: plan.tool_commit,
+      language_id: plan.language_id,
+      replaces: null,
+      assets,
+    };
+    writeFileSync(path, json(release), { flag: 'wx' });
+  }
+  checkFolder(out, release.assets);
+  return `${passed}\n${commands(release, github.name, out)}`;
+}
+
+/** Step 6, after the checks of steps 1 and 5 again. */
+export async function applyStep(
+  repo: string,
+  out: string,
+  into: string,
+  github: Github,
+): Promise<string[]> {
+  const release = existsSync(join(out, RELEASE_FILE)) ? readReleasePlan(out) : undefined;
+  if (release) {
+    const problems = await checkPublished(repo, release, github.name, github.api);
+    if (problems.length) throw new Error(problems.join('\n'));
+  }
+  // `readReleasePlan` refuses a restore in a folder with a plan.json.
+  if (release?.replaces) return applyRestore(into, release);
+  const { trusted, result } = await checkOutput(repo, out, github);
+  return applyImport(into, result, trusted, release);
+}
+
+export interface RestoreRequest {
+  language: string;
+  oldTag: string;
+  from: string;
+  out: string;
+  without: string[];
+}
+
+/** A restore of a lost release, from a checkout of the newest main (section 6, rule 3). */
+export async function restoreStep(
+  repo: string,
+  request: RestoreRequest,
+  github: Github,
+  now: Date,
+): Promise<string> {
+  const { language, oldTag, from, out, without } = request;
+  if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Invalid language ID');
+  if (!without.every((v) => HASH.test(v))) throw new Error('--without takes a SHA-256');
+  const commit = toolCommit(repo);
+  if (gitIn(repo, 'rev-parse', 'origin/main').trim() !== commit)
+    throw new Error('Run a restore from a checkout of the newest origin/main');
+  if (existsSync(out) && readdirSync(out).length) throw new Error('The output folder is not empty');
+  const problems = new Report();
+  const manifest = loadManifest(join(repo, 'content'), problems);
+  if (problems.errors.length) throw new Error('content/audio is not valid');
+  const found = manifest.stores.get(storePath(language, oldTag));
+  if (!found || found.store.replaced_by !== null)
+    throw new Error(`No live stores file ${oldTag} on main`);
+  const taken = audioState(repo, ['origin/main'], language).takedowns;
+  const tags = await takenTags(repo, github, language);
+  mkdirSync(out, { recursive: true });
+  const release = prepareRestore({
+    store: found.store,
+    from: realpathSync(from),
+    out,
+    without: new Set([...taken, ...without]),
+    profiles: profiles(manifest),
+    tag: nextTag(language, localDate(now), tags),
+    toolCommit: commit,
+  });
+  return commands(release, github.name, out);
+}
+
+/** Steps 3 to 5 are the human's, outside an agent session (section 3, rule 3). */
+export function humanOnly(command: string, env: Record<string, string | undefined>): void {
+  if ((command === 'compare' || command === 'published') && env.CLAUDECODE)
+    throw new Error('Only the human runs this step, in a terminal outside an agent session');
 }
