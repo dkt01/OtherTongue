@@ -1118,42 +1118,45 @@ What a release does depends on the key list:
 
 ##### Make the keys
 
-Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session, at the root of the repository. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
+Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session. Run the commands from the root of the repository. The key files go in `~/pack-keys`, which is outside the repository. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
 
-Each key file has a serial number: `pack-key-<n>.pem`. A new key takes the next number after the highest one in `~/pack-keys`. So a new key never replaces the encrypted copy of another key. The first current key is number 1, and the first next key is number 2.
+Each key file has a serial number: `pack-key-<n>.pem`. The encrypted files `pack-key-<n>.pem.age` stay in `~/pack-keys`, so a number is never used again. Run `ls ~/pack-keys` first. Give a new key the number after the highest one. The first current key is number 1, and the first next key is number 2. If the folder already has keys, use higher numbers in the commands below.
 
-1. Disconnect the computer from the network. Then make the current key and the next key in a folder outside the repository:
+1. Disconnect the computer from the network. Then make the current key and the next key:
 
    ```sh
-   mkdir -p ~/pack-keys
+   mkdir -m 700 -p ~/pack-keys
+   ls ~/pack-keys
    node scripts/pack-signature.mjs keygen ~/pack-keys/pack-key-1.pem
    node scripts/pack-signature.mjs keygen ~/pack-keys/pack-key-2.pem
    ```
 
    Each `keygen` command writes a private key (PKCS#8 PEM) and prints only the public key. It never replaces a file, and it refuses a file path inside this repository. The file mode is 0600. Windows ignores the mode, so use a folder that only your account can read.
 
-2. Make an encrypted copy of each private key: `age -p -o ~/pack-keys/pack-key-1.pem.age ~/pack-keys/pack-key-1.pem`, and the same for number 2. `age` asks for a passphrase. Keep the two `.age` files and the passphrase somewhere safe outside the repository, not on the deployment host and not in a synced or shared folder.
+2. Make an encrypted copy of each private key: `age -p -o ~/pack-keys/pack-key-1.pem.age ~/pack-keys/pack-key-1.pem`, and the same for number 2. `age` asks for a passphrase. Keep the two `.age` files in `~/pack-keys`. Put a second copy of them in another place. Store that copy and the passphrase outside the repository. Do not store them on the deployment host. Do not store them in a synced or shared folder.
 3. Connect to the network again. Check the `release` environment on GitHub (Settings, Environments; bead OtherTongue-uei.64 made it): deployment from tags `v*` only, and yourself as the required reviewer.
 4. Set the secret to the current private key: `gh secret set OT_PACK_SIGNING_KEY --env release < ~/pack-keys/pack-key-1.pem`.
 5. Give an agent only the two public keys, or open a pull request yourself that adds them to `signing-keys.json`: `{"keys": ["<current>", "<next>"]}`. Do step 4 before you merge it: with keys in the list, a release with no secret fails.
-6. Delete the plaintext files: `rm ~/pack-keys/pack-key-1.pem ~/pack-keys/pack-key-2.pem`.
+6. Delete the plaintext files: `rm ~/pack-keys/pack-key-1.pem ~/pack-keys/pack-key-2.pem`. Do not delete the `.age` files.
 
 ##### Rotate or revoke a key
 
+The numbers below are those of the first rotation: the old current key is number 1, the old next key is number 2 and the new key is number 3. At a later rotation, use the numbers of your files.
+
 To rotate:
 
-1. Make a new key with `keygen` and its encrypted copy, as in [Make the keys](#make-the-keys), with the next serial number. It is the new next key.
-2. Decrypt the copy of the old next key, for example number 2: `age -d -o ~/pack-keys/pack-key-2.pem ~/pack-keys/pack-key-2.pem.age`. Set the secret to it, as in step 4 of Make the keys. Then delete the plaintext files.
+1. Disconnect the computer from the network. Run `ls ~/pack-keys`. Make the new next key with the number after the highest one: `node scripts/pack-signature.mjs keygen ~/pack-keys/pack-key-3.pem`. Make its encrypted copy: `age -p -o ~/pack-keys/pack-key-3.pem.age ~/pack-keys/pack-key-3.pem`. Delete the plaintext file: `rm ~/pack-keys/pack-key-3.pem`. Store a second copy of the `.age` file, as in step 2 of [Make the keys](#make-the-keys). Then connect to the network again.
+2. Decrypt the old next key: `age -d -o ~/pack-keys/pack-key-2.pem ~/pack-keys/pack-key-2.pem.age`. Set the secret to it: `gh secret set OT_PACK_SIGNING_KEY --env release < ~/pack-keys/pack-key-2.pem`. Delete the plaintext file: `rm ~/pack-keys/pack-key-2.pem`.
 3. In one pull request, remove the old current key from `signing-keys.json` and add the new public key: `{"keys": ["<old next>", "<new>"]}`. Then publish a release.
-4. The old next key is now the current key. Delete the `.age` file of the removed key.
+4. The old next key is now the current key. Delete `pack-key-1.pem.age`, the encrypted file of the old current key. Delete its second copy too.
 
 An app that has not updated yet still has the old next key in its list, so it accepts the new packs.
 
 To revoke a key that leaked, publish the release at once ([ADR-0002](adr/0002-offline-storage-and-sync.md) Q2). An app trusts the removed key until it updates.
 
 - **The current key leaked:** follow the rotation steps.
-- **The next key leaked:** make a new key as in rotation step 1. In one pull request, remove the leaked public key and add the new one as the next key. Do not set the secret to the leaked key: the secret stays the current key. Delete the `.age` file of the leaked key.
-- **Both keys leaked:** make two new keys, set the secret to the new current key, and replace both public keys in one pull request. Then an app that has not updated refuses the new packs, and keeps its installed packs until it updates. Delete the two old `.age` files.
+- **The next key leaked:** make a new next key as in rotation step 1. Make its encrypted copy. Delete its plaintext `.pem` file. In one pull request, remove the leaked public key and add the new one as the next key. Do not set the secret to the leaked key. The secret stays the current key. Delete the `.age` file of the leaked next key. Delete its second copy too.
+- **Both keys leaked:** disconnect the computer from the network. Make two new keys with `keygen`, with the next two numbers. Make an encrypted copy of each new key. Delete each new plaintext `.pem` file. Store a second copy of each `.age` file. Connect to the network again. Decrypt the new current key. Set the secret to it. Delete its plaintext `.pem` file. Replace both public keys in one pull request. Delete the two old `.age` files. Delete their second copies too. An app that has not updated then refuses the new packs. It keeps its installed packs until it updates.
 
 ## Audio render
 
@@ -1415,7 +1418,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 |---|---|---|
 | 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
 | 2 | All the build and test jobs above, but not `Caddy image (amd64)` | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images. |
-| 3 | `Release packs (unsigned)` | Builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and uploads only their manifests. It runs beside the jobs of row 2. |
+| 3 | `Release packs (unsigned)` | Builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and uploads only their manifests. Writes the pack table to the run summary. It runs beside the jobs of row 2. |
 | 4 | `Sign content packs` | Waits for approval in the `release` environment. Signs the manifests ([Pack signature](#pack-signature)). |
 | 5 | `Caddy image (amd64)` | Builds the web app and the packs with the same release check, verifies and adds the signatures, tests the image and saves it. Prints the [build number](#build-number) in the run summary. |
 | 6 | `Release builds and tests passed` | Passes only if every job before it passed. |

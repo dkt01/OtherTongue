@@ -928,13 +928,36 @@ describe('workflow', () => {
       (m) => m[1],
     );
 
+  // Counts the word 'secrets' in each expression: inside ${{ }}, and in an `if:` value, which
+  // needs no braces. The value includes the lines of a block that are indented below the key.
+  function secretUses(yaml) {
+    const expressions = yaml.match(/\$\{\{[\s\S]*?\}\}/g) ?? [];
+    // Without the braced expressions, so an `if:` value is not counted twice.
+    const lines = yaml.replace(/\$\{\{[\s\S]*?\}\}/g, '').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const key = /^( *(?:- )?)if:(.*)$/.exec(line);
+      if (!key) return;
+      expressions.push(key[2]);
+      for (const next of lines.slice(i + 1)) {
+        if (next.trim() !== '' && next.search(/\S/) <= key[1].length) break;
+        expressions.push(next);
+      }
+    });
+    return expressions.flatMap((expression) => expression.match(/\bsecrets\b/g) ?? []).length;
+  }
+
+  test('the count of secret uses includes an if value with no braces', () => {
+    assert.equal(secretUses("    if: secrets.A != ''\n"), 1);
+    assert.equal(secretUses('      - if: >-\n          github.ref &&\n\n          secrets.A\n'), 1);
+    assert.equal(secretUses('    if: ${{ secrets.A }}\n'), 1);
+    assert.equal(secretUses('    if: |\n      ${{ secrets.A }}\n'), 1);
+    assert.equal(secretUses('      - if: always()\n        name: no secrets here\n'), 0);
+  });
+
   test('only the signing step of one release job reads the signing key (section 7)', () => {
     assert.equal(ci.match(/secrets\.OT_PACK_SIGNING_KEY/g).length, 1);
     // Also a use inside a function, such as toJSON(secrets) or format('{0}', secrets.NAME).
-    const uses = (ci.match(/\$\{\{[\s\S]*?\}\}/g) ?? []).flatMap(
-      (expression) => expression.match(/\bsecrets\b/g) ?? [],
-    );
-    assert.equal(uses.length, 1, 'no other secret');
+    assert.equal(secretUses(ci), 1, 'no other secret');
     assert.ok(!ci.includes('secrets: inherit'));
     const signing = job('sign-packs');
     const steps = signing.split(/\n {6}- /);
