@@ -5,6 +5,8 @@ pub mod limits;
 mod schemas;
 pub mod store;
 
+pub use schemas::{SchemaError, warm_up};
+
 use serde::{Deserialize, Serialize, de::IgnoredAny};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;

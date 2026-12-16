@@ -201,6 +201,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     init_logs(config.json_logs, std::io::stdout);
 
+    // A schema file that does not compile stops the start, not a push.
+    othertongue_api::sync::warm_up()
+        .inspect_err(|err| tracing::error!(%err, "event schemas not ready"))?;
+
     // Fail before the port opens, so a client never reaches an API without its database.
     let pool = db::connect_and_migrate(&config.database_url)
         .await

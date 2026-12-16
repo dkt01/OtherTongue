@@ -1,62 +1,86 @@
-//! The payload checks of the event types. Each check is the Rust form of a schema
-//! file in `schemas/events/` (`docs/specs/progress.md` section 2). The server
-//! does not read the files. The tests hold each check to its file.
+//! The payload checks of the event types. Each check validates the payload with
+//! a schema file in `schemas/events/` (`docs/specs/progress.md` section 2). The
+//! files are part of the binary. A rule that a JSON Schema cannot express, for
+//! example a real calendar date, belongs in Rust (see `occurredAt` in
+//! [`super`]).
 
+use std::sync::LazyLock;
+
+use jsonschema::Validator;
 use serde_json::{Map, Value};
 
-/// The empty `onboarding.done` v1 payload.
-pub(super) fn onboarding_done_v1(payload: &Map<String, Value>) -> bool {
-    payload.is_empty()
+/// A schema file that does not compile.
+#[derive(Debug, Clone, thiserror::Error)]
+#[error("event schema {file} does not compile: {reason}")]
+pub struct SchemaError {
+    file: &'static str,
+    reason: String,
 }
 
-/// The `feature.unlocked` v1 payload names the dictionary only.
-pub(super) fn feature_unlocked_v1(payload: &Map<String, Value>) -> bool {
-    payload.len() == 1 && payload.get("feature").and_then(Value::as_str) == Some("dictionary")
+const LESSON_V1: &str = include_str!("../../../../schemas/events/lesson.v1.schema.json");
+const SRS_REVIEWED_V1: &str =
+    include_str!("../../../../schemas/events/srs.reviewed.v1.schema.json");
+const ONBOARDING_V1: &str =
+    include_str!("../../../../schemas/events/onboarding.done.v1.schema.json");
+const FEATURE_V1: &str = include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
+
+/// The compiled schema files.
+struct Schemas {
+    lesson: Validator,
+    srs_reviewed: Validator,
+    onboarding_done: Validator,
+    feature_unlocked: Validator,
 }
 
-/// The check of `lesson.started`, `lesson.completed` and `lesson.reset` v1:
-/// `lessonId` and no other field (`lesson.v1.schema.json`).
-pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
-    payload.len() == 1 && payload.get("lessonId").is_some_and(is_id)
-}
-
-/// The check of `srs.reviewed` v1 (`srs.reviewed.v1.schema.json`): these six
-/// fields and no other. The two facets differ, and for `recall` the answer facet
-/// is `script`.
-pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
-    const QUIZ_TYPES: &[&str] = &["recognition", "recall", "listening", "matching"];
-    const FACETS: &[&str] = &["script", "audio", "gloss", "romanization"];
-    const GRADES: &[&str] = &["correct", "hint", "wrong"];
-    let id = |field| payload.get(field).is_some_and(is_id);
-    let one_of = |field, values: &[&str]| {
-        payload
-            .get(field)
-            .and_then(Value::as_str)
-            .filter(|value| values.contains(value))
-    };
-    let (Some(quiz), Some(prompt), Some(answer)) = (
-        one_of("quizType", QUIZ_TYPES),
-        one_of("promptFacet", FACETS),
-        one_of("answerFacet", FACETS),
-    ) else {
-        return false;
-    };
-    payload.len() == 6
-        && id("itemRef")
-        && id("lessonId")
-        && prompt != answer
-        && (quiz != "recall" || answer == "script")
-        && one_of("grade", GRADES).is_some()
-}
-
-/// A string that matches `^[a-z0-9-]{1,64}$`.
-fn is_id(value: &Value) -> bool {
-    value.as_str().is_some_and(|id| {
-        (1..=64).contains(&id.len())
-            && id
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
+    Ok(Schemas {
+        lesson: compile("lesson.v1", LESSON_V1)?,
+        srs_reviewed: compile("srs.reviewed.v1", SRS_REVIEWED_V1)?,
+        onboarding_done: compile("onboarding.done.v1", ONBOARDING_V1)?,
+        feature_unlocked: compile("feature.unlocked.v1", FEATURE_V1)?,
     })
+});
+
+fn compile(file: &'static str, source: &str) -> Result<Validator, SchemaError> {
+    let error = |reason: String| SchemaError { file, reason };
+    let schema: Value = serde_json::from_str(source).map_err(|err| error(err.to_string()))?;
+    jsonschema::validator_for(&schema).map_err(|err| error(err.to_string()))
+}
+
+/// Compile the schema files. The server calls it before it serves, so that a bad
+/// file stops the start and no request meets it.
+pub fn warm_up() -> Result<(), SchemaError> {
+    SCHEMAS.as_ref().map(|_| ()).map_err(Clone::clone)
+}
+
+/// True if `payload` matches the schema. It is false if the files do not
+/// compile, which [`warm_up`] and the tests rule out.
+fn matches(schema: fn(&Schemas) -> &Validator, payload: &Map<String, Value>) -> bool {
+    // The validator takes a `Value`. An event is 4 KiB at most.
+    let payload = Value::Object(payload.clone());
+    SCHEMAS
+        .as_ref()
+        .is_ok_and(|schemas| schema(schemas).is_valid(&payload))
+}
+
+/// The check of `onboarding.done` v1.
+pub(super) fn onboarding_done_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.onboarding_done, payload)
+}
+
+/// The check of `feature.unlocked` v1.
+pub(super) fn feature_unlocked_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.feature_unlocked, payload)
+}
+
+/// The check of `lesson.started`, `lesson.completed` and `lesson.reset` v1.
+pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.lesson, payload)
+}
+
+/// The check of `srs.reviewed` v1.
+pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.srs_reviewed, payload)
 }
 
 #[cfg(test)]
@@ -65,14 +89,6 @@ mod tests {
     use serde_json::json;
 
     const SPEC: &str = include_str!("../../../../docs/specs/progress.md");
-    const LESSON_V1: &str = include_str!("../../../../schemas/events/lesson.v1.schema.json");
-    const SRS_REVIEWED_V1: &str =
-        include_str!("../../../../schemas/events/srs.reviewed.v1.schema.json");
-    const ONBOARDING_V1: &str =
-        include_str!("../../../../schemas/events/onboarding.done.v1.schema.json");
-    const FEATURE_V1: &str =
-        include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
-
     /// The first JSON block of the spec after the text `lead`.
     fn spec_block(lead: &str) -> &'static str {
         let after = &SPEC[SPEC.find(lead).unwrap()..];
@@ -87,32 +103,37 @@ mod tests {
     }
 
     #[test]
-    fn onboarding_and_feature_checks_match_their_schemas() {
+    fn the_schema_files_compile() {
+        assert!(warm_up().is_ok());
+    }
+
+    #[test]
+    fn a_bad_schema_is_an_error_that_names_the_file() {
+        for source in ["{", r#"{ "type": 1 }"#, r##"{ "$ref": "#/$defs/none" }"##] {
+            let error = compile("test.v1", source).unwrap_err().to_string();
+            assert!(error.starts_with("event schema test.v1 "), "{error}");
+        }
+    }
+
+    #[test]
+    fn an_onboarding_payload_is_empty_and_a_feature_payload_names_the_dictionary() {
         let cases = [
-            json!({}),
-            json!({"extra": true}),
-            json!({"feature": "dictionary"}),
-            json!({"feature": "typing-preview"}),
-            json!({"feature": null}),
-            json!({"feature": ["dictionary"]}),
-            json!({"feature": "dictionary", "extra": null}),
-        ];
-        for (source, check) in [
+            (json!({}), true, false),
+            (json!({"extra": true}), false, false),
+            (json!({"feature": "dictionary"}), false, true),
+            (json!({"feature": "typing-preview"}), false, false),
+            (json!({"feature": null}), false, false),
+            (json!({"feature": ["dictionary"]}), false, false),
             (
-                ONBOARDING_V1,
-                onboarding_done_v1 as fn(&Map<String, Value>) -> bool,
+                json!({"feature": "dictionary", "extra": null}),
+                false,
+                false,
             ),
-            (FEATURE_V1, feature_unlocked_v1),
-        ] {
-            let schema: Value = serde_json::from_str(source).unwrap();
-            let schema = jsonschema::validator_for(&schema).unwrap();
-            for payload in &cases {
-                assert_eq!(
-                    check(payload.as_object().unwrap()),
-                    schema.is_valid(payload),
-                    "{payload}"
-                );
-            }
+        ];
+        for (payload, onboarding, feature) in cases {
+            let fields = payload.as_object().unwrap();
+            assert_eq!(onboarding_done_v1(fields), onboarding, "{payload}");
+            assert_eq!(feature_unlocked_v1(fields), feature, "{payload}");
         }
     }
 
@@ -169,18 +190,22 @@ mod tests {
         }
     }
 
+    /// Each ASCII character after `a`, and each length around the limits, with
+    /// whether `^[a-z0-9-]{1,64}$` matches it.
+    fn swept_ids() -> impl Iterator<Item = (String, bool)> {
+        let characters = (0..128_u8).map(char::from).map(|c| {
+            let good = c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+            (format!("a{c}"), good)
+        });
+        let lengths = (0..=70).map(|length| ("a".repeat(length), (1..=64).contains(&length)));
+        characters.chain(lengths)
+    }
+
     #[test]
-    fn the_lesson_check_agrees_with_the_schema_file() {
-        let schema: Value = serde_json::from_str(LESSON_V1).unwrap();
-        let schema = jsonschema::validator_for(&schema).unwrap();
-        // Each ASCII character, and each length around the limits.
-        let characters = (0..128_u8).map(|byte| format!("a{}", char::from(byte)));
-        let lengths = (0..=70).map(|length| "a".repeat(length));
-        let ids = characters
-            .chain(lengths)
-            .map(|id| json!({ "lessonId": id }));
-        for payload in ids.chain(good()).chain(bad()) {
-            assert_eq!(passes(&payload), schema.is_valid(&payload), "{payload}");
+    fn a_lesson_id_has_only_the_characters_and_lengths_of_the_pattern() {
+        for (id, good) in swept_ids() {
+            let payload = json!({ "lessonId": id });
+            assert_eq!(passes(&payload), good, "{payload}");
         }
     }
 
@@ -303,17 +328,12 @@ mod tests {
     }
 
     #[test]
-    fn the_srs_reviewed_check_agrees_with_the_schema_file() {
-        let schema: Value = serde_json::from_str(SRS_REVIEWED_V1).unwrap();
-        let schema = jsonschema::validator_for(&schema).unwrap();
-        // Each ASCII character, and each length around the limits, in both IDs.
-        let characters = (0..128_u8).map(|byte| format!("a{}", char::from(byte)));
-        let lengths = (0..=70).map(|length| "a".repeat(length));
-        let ids = characters
-            .chain(lengths)
-            .flat_map(|id| ["itemRef", "lessonId"].map(|field| review_with(field, json!(id))));
-        for payload in ids.chain(combinations()).chain(bad_reviews()) {
-            assert_eq!(srs_passes(&payload), schema.is_valid(&payload), "{payload}");
+    fn the_ids_of_an_srs_payload_follow_the_pattern() {
+        for (id, good) in swept_ids() {
+            for field in ["itemRef", "lessonId"] {
+                let payload = review_with(field, json!(id));
+                assert_eq!(srs_passes(&payload), good, "{payload}");
+            }
         }
     }
 }
