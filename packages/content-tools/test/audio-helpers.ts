@@ -69,8 +69,8 @@ export function makeClip(text: string, options: ClipOptions = {}): Clip {
     ],
     rendered: {
       date: '2026-12-20',
-      workflow_commit: 'a'.repeat(40),
-      run_id: '1',
+      tool_commit: 'a'.repeat(64),
+      image_digest: `sha256:${'b'.repeat(64)}`,
       toolchain: { ffmpeg: '7.0', arch: 'x86_64' },
     },
     screening: {
@@ -111,9 +111,34 @@ export function review(
   };
 }
 
+/** The stores file of a clip that lists its master and renditions. */
+export function storeClip(tree: Tree, clip: Clip): void {
+  const language = (clip.entry.recipe as { language_id: string }).language_id;
+  const tag = `audio-${language}-20261220-1`;
+  const path = `audio/${language}/stores/${tag}.json`;
+  const old = tree.get(path) as { assets: Json[] } | undefined;
+  const assets = [
+    ...(old?.assets ?? []),
+    { name: `${masterOf(clip)}.flac`, sha256: masterOf(clip), bytes: 52114 },
+    ...(clip.entry.renditions as { sha256: string; bytes: number }[]).map((r) => ({
+      name: `${r.sha256}.webm`,
+      sha256: r.sha256,
+      bytes: r.bytes,
+    })),
+  ];
+  const byName = new Map(assets.map((a) => [String((a as Json).name), a]));
+  tree.set(path, {
+    tag,
+    language_id: language,
+    replaced_by: null,
+    assets: [...byName.keys()].sort().map((name) => byName.get(name)!),
+  });
+}
+
 /** Put a clip in the tree, and optionally give it to a holder (a record file of the tree). */
 export function addClip(tree: Tree, clip: Clip, holders: string[] = []): Clip {
   tree.set(clip.path, clip.entry);
+  storeClip(tree, clip);
   for (const file of holders) rec(tree, file).audio = [clip.id];
   return clip;
 }

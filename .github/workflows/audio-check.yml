@@ -1,0 +1,33 @@
+name: Audio store check
+
+# Weekly (ADR-0009 section 11.5; ADR-0017 section 4, rule 4): each file of each live stores/ file
+# is in its release with the right size and SHA-256. It compares the asset digests of GitHub and
+# downloads no file. A failed run tells the owner. To restore a lost release, see
+# docs/operations.md, "Audio releases".
+#
+# GitHub turns off scheduled workflows after 60 days with no repository activity.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check audio releases
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --workspace packages/content-tools --workspace packages/lang-te --include-workspace-root
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node packages/content-tools/src/audio/release-cli.ts weekly

@@ -839,6 +839,13 @@ jobs:
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}
         run: node packages/content-tools/src/pack/check-base-cli.ts "$CONTENT_BASE"
+      # ADR-0017 section 4, rules 1 and 3: the release of each new or changed stores file, and the
+      # format check of each asset of a new one. The token only reads public releases.
+      - name: Check the audio releases
+        env:
+          CONTENT_BASE: ${{ steps.base.outputs.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node packages/content-tools/src/audio/release-cli.ts changed "$CONTENT_BASE"
       # Standard library only: no model and no Python packages (docs/building.md, "Audio render").
       - name: Test the audio render logic
         run: python3 -m unittest discover -s tools/tts
