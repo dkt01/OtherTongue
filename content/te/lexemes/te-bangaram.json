@@ -56,7 +56,7 @@
       "note": "Alternative form of బంగారము, gold."
     }
   ],
-  "questions": ["pending-other-no-plural", "B3-33c"],
+  "questions": ["pending-other-no-plural"],
   "note": "Agent knowledge, no source: the word is also used as an endearment (\"darling\"). This is not claimed as a gloss here.",
   "verification": {
     "state": "draft",
@@ -76,5 +76,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

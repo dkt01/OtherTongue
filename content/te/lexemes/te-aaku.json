@@ -49,7 +49,7 @@
       "note": "Part of a plant. Plural ఆకులు."
     }
   ],
-  "questions": ["B3-33a"],
+  "questions": [],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -68,5 +68,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

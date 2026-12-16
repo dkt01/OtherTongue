@@ -66,7 +66,7 @@
       "note": "Flower. Plurals పువ్వులు and పూలు."
     }
   ],
-  "questions": ["B3-33b"],
+  "questions": [],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -85,5 +85,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

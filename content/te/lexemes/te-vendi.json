@@ -36,7 +36,7 @@
       "note": "The metal."
     }
   ],
-  "questions": ["B3-33d"],
+  "questions": [],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -50,5 +50,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

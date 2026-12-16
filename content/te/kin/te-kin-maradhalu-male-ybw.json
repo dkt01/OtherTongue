@@ -20,7 +20,7 @@
       "supports": ["existence"]
     }
   ],
-  "questions": ["B2-07", "B3-25"],
+  "questions": ["B2-07"],
   "note": "D9: the seed row ended with the question \"Younger brother's wife?\" and the answer was only \"correct\": a man's younger brother's wife. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16). B2-07 asks the woman's case; the man's case is not asked yet and needs a row in the next batch.",
   "verification": {
     "state": "draft",
@@ -38,5 +38,5 @@
     ],
     "reopened": []
   },
-  "revision": 2
+  "revision": 1
 }

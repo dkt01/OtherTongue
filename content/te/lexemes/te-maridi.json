@@ -41,7 +41,7 @@
       "note": "Gives husband's younger brother. Also gives younger sister's husband and a spouse's brother, which the record does not list (batch 2 row B2-02)."
     }
   ],
-  "questions": ["B2-01a", "B2-01f", "B2-01g", "B3-12", "pending-kin-call-no-form"],
+  "questions": ["B2-01a", "B2-01f", "B2-01g", "pending-kin-call-no-form", "B3-21"],
   "note": "Batch 1 D10 confirmed the two meanings. The seed meaning \"Husband's brother's wife (younger)\" is wrong per D10 and is not in gloss_en.",
   "verification": {
     "state": "draft",

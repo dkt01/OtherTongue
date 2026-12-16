@@ -50,7 +50,7 @@
       "source": "te-src-wikt-cheyyi",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "Hand. Alternative form చేయి. The page gives the plural చెయ్యులు, which is not used here (B3-14)."
+      "note": "Hand. Alternative form చేయి. The page gives the plural చెయ్యులు, which is not used here (B3-18)."
     },
     {
       "source": "te-src-wikt-cheyi",
@@ -65,7 +65,7 @@
       "note": "Plural చేతులు."
     }
   ],
-  "questions": ["spec-rom-R13", "B3-14", "pending-other-gloss-wide", "B3-32"],
+  "questions": ["spec-rom-R13", "pending-other-gloss-wide", "B3-18"],
   "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec-rom-R13). చేయి is in accepted_spellings while spec-rom-R13 is open.",
   "verification": {
     "state": "draft",

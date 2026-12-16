@@ -30,7 +30,7 @@
       "note": "The numeral 20."
     }
   ],
-  "questions": ["B3-07"],
+  "questions": [],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -44,5 +44,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

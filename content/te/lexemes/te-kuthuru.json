@@ -61,7 +61,7 @@
       "note": "Gives daughter and the plural కూతుళ్ళు."
     }
   ],
-  "questions": ["B3-18", "pending-kin-call-no-form"],
+  "questions": ["pending-kin-plural-kuthuru", "pending-kin-call-no-form", "B3-22"],
   "verification": {
     "state": "draft",
     "reviewer": null,

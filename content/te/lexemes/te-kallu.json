@@ -60,7 +60,7 @@
     }
   ],
   "note": "Batch 1 B1: one eye is కన్ను and కళ్ళు is the plural. The seed row has the plural only. \"kanu\" is search only, because it is also a spelling of the verb కను (ADR-0008 section 15.1).",
-  "questions": ["pending-other-plural-eye", "B3-02"],
+  "questions": ["pending-other-plural-eye", "B3-08"],
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -54,7 +54,7 @@ Do not add a second row for these.
 | Topic | Where it is asked |
 |---|---|
 | "th" or "t", "d" or "dh" (for example మరదలు, "maradhalu" or "maradalu"), double letters, long vowels, and the main spelling of తాతయ్య, అత్తయ్య, పెద్దనాన్న | R17a to R17d in [`romanization.md`](../../docs/specs/romanization.md) section 9 |
-| Spelling of మొగుడు (the list has a different vowel sign) | R10, and `pending-mogudu-spelling` |
+| Spelling of మొగుడు (the list has a different vowel sign) | R10, and batch 3 row B3-02 |
 | "babai" or "babayi", and which of బాబాయ్ and బాబాయి is standard | R3 |
 | Is బావా the word, or the call form of బావ? | Batch 2 row B2-16a |
 | Whether family words change when you call the person (general question) | Batch 2 row B2-16b. The `pending-kin-call-*` rows and `pending-kin-ok-vocative` ask about each exact form. Bead i3w.25 leaves out a form that a B2-16b answer already confirms. |

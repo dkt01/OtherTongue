@@ -45,8 +45,8 @@ const rules = folder<KinRule & { candidates?: string[] }>('te/kin/');
 const lexemes = folder<{ id: string; script: string; superseded_by?: string }>('te/lexemes/');
 
 /**
- * These lexemes keep the seed spelling until the speaker answers (B2-16a for బావా, and
- * pending-mogudu-spelling). For them only, the join also takes `seed_telugu` (spec section 5).
+ * These lexemes keep the seed spelling until the speaker answers (B2-16a for బావా, B3-02 for
+ * మెుగుడు). For them only, the join also takes `seed_telugu` (spec section 5).
  */
 const SEED_SPELLING_JOIN = new Set(['kin.bava', 'kin.mogudu']);
 

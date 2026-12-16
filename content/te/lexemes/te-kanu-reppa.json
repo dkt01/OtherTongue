@@ -39,8 +39,8 @@
       "note": "Describes the cover above the eye (the eyelid), not the eyelash, so it does not support the gloss. Plural కనురెప్పలు."
     }
   ],
-  "questions": ["B3-20"],
-  "note": "The seed romanization has a space that the script does not have. Question: does కనురెప్ప mean the eyelash, the eyelid, or both? The cited dictionary describes the eyelid, not the eyelash (B3-20).",
+  "questions": ["B3-24"],
+  "note": "The seed romanization has a space that the script does not have. Question: does కనురెప్ప mean the eyelash, the eyelid, or both? The cited dictionary describes the eyelid, not the eyelash (B3-24).",
   "verification": {
     "state": "draft",
     "reviewer": null,
