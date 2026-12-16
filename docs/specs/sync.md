@@ -137,7 +137,7 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 
 ## 7. Add an event type
 
-`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. It holds `lesson.started`, `lesson.completed`, `lesson.reset`, `srs.reviewed`, `onboarding.done` and `feature.unlocked` v1. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types.
+`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. It holds `lesson.started`, `lesson.completed`, `lesson.reset`, `srs.reviewed`, `onboarding.done` and `feature.unlocked` v1, and `srs.reviewed` v2 (an answer that used letter names). [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types. The server that accepts `srs.reviewed` v2 must be deployed before, or with, the first app that writes it ([ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 4, rule 7).
 
 To add a type:
 

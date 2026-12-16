@@ -20,6 +20,8 @@ pub struct SchemaError {
 const LESSON_V1: &str = include_str!("../../../../schemas/events/lesson.v1.schema.json");
 const SRS_REVIEWED_V1: &str =
     include_str!("../../../../schemas/events/srs.reviewed.v1.schema.json");
+const SRS_REVIEWED_V2: &str =
+    include_str!("../../../../schemas/events/srs.reviewed.v2.schema.json");
 const ONBOARDING_V1: &str =
     include_str!("../../../../schemas/events/onboarding.done.v1.schema.json");
 const FEATURE_V1: &str = include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
@@ -28,6 +30,7 @@ const FEATURE_V1: &str = include_str!("../../../../schemas/events/feature.unlock
 struct Schemas {
     lesson: Validator,
     srs_reviewed: Validator,
+    srs_reviewed_v2: Validator,
     onboarding_done: Validator,
     feature_unlocked: Validator,
 }
@@ -36,6 +39,7 @@ static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
     Ok(Schemas {
         lesson: compile("lesson.v1", LESSON_V1)?,
         srs_reviewed: compile("srs.reviewed.v1", SRS_REVIEWED_V1)?,
+        srs_reviewed_v2: compile("srs.reviewed.v2", SRS_REVIEWED_V2)?,
         onboarding_done: compile("onboarding.done.v1", ONBOARDING_V1)?,
         feature_unlocked: compile("feature.unlocked.v1", FEATURE_V1)?,
     })
@@ -81,6 +85,11 @@ pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
 /// The check of `srs.reviewed` v1.
 pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
     matches(|schemas| &schemas.srs_reviewed, payload)
+}
+
+/// The check of `srs.reviewed` v2: an answer that used letter names.
+pub(super) fn srs_reviewed_v2(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.srs_reviewed_v2, payload)
 }
 
 #[cfg(test)]
@@ -335,5 +344,75 @@ mod tests {
                 assert_eq!(srs_passes(&payload), good, "{payload}");
             }
         }
+    }
+
+    /// `docs/specs/progress.md` section 2, rule 3 for the schema files.
+    #[test]
+    fn the_srs_reviewed_v2_schema_file_is_the_block_of_the_spec() {
+        let block = spec_block("`srs.reviewed` v2 (ADR-0011 section 4");
+        assert_eq!(SRS_REVIEWED_V2, block);
+    }
+
+    fn srs_v2_passes(payload: &Value) -> bool {
+        srs_reviewed_v2(payload.as_object().unwrap())
+    }
+
+    /// [`review`] as a letter-name answer.
+    fn non_visual(mut payload: Value) -> Value {
+        payload["variant"] = json!("non-visual");
+        payload
+    }
+
+    /// ADR-0011 section 4, rule 5: never `recall`, and one facet is `script`.
+    #[test]
+    fn a_v2_payload_is_not_recall_and_has_one_script_facet() {
+        for payload in combinations().into_iter().map(non_visual) {
+            let (quiz, prompt, answer) = (
+                &payload["quizType"],
+                &payload["promptFacet"],
+                &payload["answerFacet"],
+            );
+            let good = quiz != "recall" && (prompt == "script") != (answer == "script");
+            assert_eq!(srs_v2_passes(&payload), good, "{payload}");
+        }
+    }
+
+    #[test]
+    fn a_v2_payload_with_a_missing_extra_or_bad_field_fails() {
+        assert!(srs_v2_passes(&non_visual(review())));
+        for payload in bad_reviews() {
+            let payload = non_visual(payload);
+            assert!(!srs_v2_passes(&payload), "{payload}");
+        }
+        // No `variant`, or a value other than the one constant.
+        assert!(!srs_v2_passes(&review()));
+        for value in [
+            json!(null),
+            json!(true),
+            json!(""),
+            json!("visual"),
+            json!("Non-Visual"),
+            json!("non-visual\n"),
+            json!(["non-visual"]),
+        ] {
+            let payload = review_with("variant", value);
+            assert!(!srs_v2_passes(&payload), "{payload}");
+        }
+    }
+
+    #[test]
+    fn the_ids_of_a_v2_payload_follow_the_pattern() {
+        for (id, good) in swept_ids() {
+            for field in ["itemRef", "lessonId"] {
+                let payload = non_visual(review_with(field, json!(id)));
+                assert_eq!(srs_v2_passes(&payload), good, "{payload}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_v1_payload_takes_no_variant() {
+        assert!(srs_passes(&review()));
+        assert!(!srs_passes(&non_visual(review())));
     }
 }

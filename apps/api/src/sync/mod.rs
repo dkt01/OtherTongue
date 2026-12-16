@@ -58,6 +58,11 @@ pub const EVENT_TYPES: &[EventType] = &[
         check: schemas::srs_reviewed_v1,
     },
     EventType {
+        name: "srs.reviewed",
+        v: 2,
+        check: schemas::srs_reviewed_v2,
+    },
+    EventType {
         name: "onboarding.done",
         v: 1,
         check: schemas::onboarding_done_v1,
