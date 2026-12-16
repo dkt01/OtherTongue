@@ -55,6 +55,20 @@ async function openCourse(page: Page, items = words(), path = '/') {
   await page.waitForLoadState('networkidle');
 }
 
+/**
+ * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
+ * the search link before it puts the focus on the heading, not in the field. The signal is the
+ * request for the index code: only the screen chunk makes it, when it runs. This does not navigate,
+ * so the test fails if the preload does not run.
+ */
+async function waitForDictionaryPreload(page: Page) {
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType('resource')
+      .some(({ name }) => /\/assets\/engine-[\w-]+\.js$/.test(name)),
+  );
+}
+
 async function axe(page: Page) {
   const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
@@ -70,6 +84,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await page.reload();
+  await waitForDictionaryPreload(page);
 
   await searchLink(page).click();
   await expect(page).toHaveURL('/dictionary');
