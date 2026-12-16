@@ -273,7 +273,9 @@ describe('ci.yml', () => {
   test('a skippable job waits for the filter and runs when the filter gives no answer', () => {
     for (const name of JOBS) {
       const text = job(name);
-      assert.ok(text.includes('\n    needs: [release-check, changes]\n'), name);
+      // A release builds the Caddy image with the signatures of sign-packs (release.test.mjs).
+      const after = name === 'caddy-image' ? ', sign-packs' : '';
+      assert.ok(text.includes(`\n    needs: [release-check, changes${after}]\n`), name);
       assert.match(text, /if: >-\n {6}\$\{\{ !cancelled\(\) && /, name);
       assert.ok(text.includes(`&& !contains(needs.changes.outputs.skip, ',${name},') }}`), name);
     }

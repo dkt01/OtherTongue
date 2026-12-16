@@ -756,11 +756,13 @@ describe('baseline manifests and the release build', () => {
     write(
       'packages/content-tools/src/pack/cli.ts',
       `const fs = process.getBuiltinModule('node:fs');
-      console.log('pack', JSON.stringify(process.argv.slice(2)));
+      const args = process.argv.slice(2);
+      console.log('pack', JSON.stringify(args));
+      const out = args[0] === '--out' ? args[1] : 'dist/packs';
       for (const packId of ['te-core', 'hi-core']) {
-        fs.mkdirSync('dist/packs/' + packId, { recursive: true });
+        fs.mkdirSync(out + '/' + packId, { recursive: true });
         const manifest = { packId, version: 2, mode: 'strict', lessonIds: [] };
-        fs.writeFileSync('dist/packs/' + packId + '/manifest.json', JSON.stringify(manifest));
+        fs.writeFileSync(out + '/' + packId + '/manifest.json', JSON.stringify(manifest));
       }`,
     );
     write('node_modules/vite/package.json', JSON.stringify({ name: 'vite' }));
@@ -781,6 +783,29 @@ describe('baseline manifests and the release build', () => {
     assert.deepEqual(passed, buildOptions(await index, ['te-core', 'hi-core'], out));
     assert.match(readFileSync(summary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
     assert.match(readFileSync(summary, 'utf8'), /release notes: `App build: 2`\n/);
+
+    // The `packs` command takes the same options, and builds into its own folder.
+    const only = join(tree, 'packs-only');
+    const packsSummary = join(tree, 'packs-summary');
+    const signing = spawnSync(process.execPath, [join(tree, 'scripts/release.mjs'), 'packs'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        TAG: 'v1.1.0',
+        MODE: 'strict',
+        BASELINE_DIR: out,
+        PACKS_DIR: only,
+        GITHUB_STEP_SUMMARY: packsSummary,
+      },
+    });
+    assert.equal(signing.status, 0, signing.stderr);
+    assert.deepEqual(JSON.parse(/^pack (.*)$/m.exec(signing.stdout)[1]), [
+      '--out',
+      only,
+      ...passed,
+    ]);
+    assert.equal(checkBuiltPacks(only, 'strict', ['te-core', 'hi-core']).length, 2);
+    assert.match(readFileSync(packsSummary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
   });
 
   test('the web build refuses every other option, such as an override', () => {
@@ -814,6 +839,9 @@ describe('workflow', () => {
   });
 
   const job = (name) => new RegExp(`\n  ${name}:\n[\\s\\S]*?(?=\n\n  \\S|$)`).exec(ci)[0];
+  const jobNames = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map(
+    (m) => m[1],
+  );
   const releaseOnly =
     "github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')";
 
@@ -853,9 +881,8 @@ describe('workflow', () => {
     // A new job that builds the web app must join the list above.
     const builds =
       /run: (npm run build|npm test$|npm run test:e2e|node scripts\/release\.mjs build)/m;
-    const names = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)];
     assert.deepEqual(
-      names.map((m) => m[1]).filter((name) => builds.test(job(name))),
+      jobNames.filter((name) => builds.test(job(name))),
       builders,
     );
   });
@@ -896,10 +923,111 @@ describe('workflow', () => {
     }
   });
 
-  test('the push gate needs every check, build and test job', () => {
-    const jobs = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map(
+  const needs = (name) =>
+    [.../\n {4}needs:\n((?: {6}- \S+\n)+)/.exec(job(name))[1].matchAll(/- (\S+)/g)].map(
       (m) => m[1],
     );
+
+  // Counts the word 'secrets' in each expression: inside ${{ }}, and in an `if:` value, which
+  // needs no braces. The value includes the lines of a block that are indented below the key.
+  function secretUses(yaml) {
+    const expressions = yaml.match(/\$\{\{[\s\S]*?\}\}/g) ?? [];
+    // Without the braced expressions, so an `if:` value is not counted twice.
+    const lines = yaml.replace(/\$\{\{[\s\S]*?\}\}/g, '').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      // Also a quoted key, and a key inside a flow mapping such as `{ if: ... }`.
+      const key = /^( *(?:- )?)(?:.*[{,] *)?["']?if["']?:(.*)$/.exec(line);
+      if (!key) return;
+      expressions.push(key[2]);
+      for (const next of lines.slice(i + 1)) {
+        if (next.trim() !== '' && next.search(/\S/) <= key[1].length) break;
+        expressions.push(next);
+      }
+    });
+    return expressions.flatMap((expression) => expression.match(/\bsecrets\b/g) ?? []).length;
+  }
+
+  test('the count of secret uses includes an if value with no braces', () => {
+    assert.equal(secretUses("    if: secrets.A != ''\n"), 1);
+    assert.equal(secretUses('      - if: >-\n          github.ref &&\n\n          secrets.A\n'), 1);
+    assert.equal(secretUses('    if: ${{ secrets.A }}\n'), 1);
+    assert.equal(secretUses('    if: |\n      ${{ secrets.A }}\n'), 1);
+    assert.equal(secretUses('      - { if: secrets.A, run: x }\n'), 1);
+    assert.equal(secretUses('      - {name: x, "if": secrets.A}\n'), 1);
+    assert.equal(secretUses("    'if': secrets.A\n"), 1);
+    assert.equal(secretUses('      - if: always()\n        name: no secrets here\n'), 0);
+  });
+
+  test('only the signing step of one release job reads the signing key (section 7)', () => {
+    assert.equal(ci.match(/secrets\.OT_PACK_SIGNING_KEY/g).length, 1);
+    // Also a use inside a function, such as toJSON(secrets) or format('{0}', secrets.NAME).
+    assert.equal(secretUses(ci), 1, 'no other secret');
+    assert.ok(!ci.includes('secrets: inherit'));
+    const signing = job('sign-packs');
+    const steps = signing.split(/\n {6}- /);
+    const withKey = steps.filter((step) => step.includes('secrets.OT_PACK_SIGNING_KEY'));
+    assert.equal(withKey.length, 1);
+    assert.match(
+      withKey[0],
+      /\n {8}env:\n {10}OT_PACK_SIGNING_KEY: \$\{\{ secrets\.OT_PACK_SIGNING_KEY \}\}\n/,
+    );
+    assert.match(withKey[0], /\n {8}run: node scripts\/pack-signature\.mjs sign /);
+    assert.ok(signing.includes(`\n    if: ${releaseOnly}\n`));
+    assert.ok(signing.includes('\n    environment: release\n'));
+    assert.ok(signing.includes('\n    permissions:\n      contents: read\n    outputs:\n'));
+  });
+
+  test('the signing job installs nothing and restores no cache', () => {
+    const signing = job('sign-packs');
+    for (const word of [/\bnpm\b/, /\bnpx\b/, /actions\/cache/, /rust-cache/, /^ +cache:/m]) {
+      assert.doesNotMatch(signing.replace(/^ *#.*$/gm, ''), word);
+    }
+    assert.ok(signing.includes('package-manager-cache: false'));
+    assert.deepEqual(
+      [...signing.matchAll(/\brun: (.*)/g)].map((m) => m[1].split(' ').slice(0, 3).join(' ')),
+      ['node scripts/pack-signature.mjs sign'],
+    );
+    // The script itself imports only Node.js built-in modules.
+    const source = read('scripts/pack-signature.mjs');
+    for (const [, from] of source.matchAll(/\bfrom '([^']+)'/g)) assert.match(from, /^node:/);
+    assert.doesNotMatch(source, /\bimport\(/);
+  });
+
+  test('signing runs after every build and test job, and before the Caddy image', () => {
+    const later = ['caddy-image', 'sign-packs'];
+    assert.deepEqual(
+      needs('sign-packs').sort(),
+      needs('release-ready')
+        .filter((name) => !later.includes(name))
+        .sort(),
+    );
+    for (const name of ['release-packs', 'sign-packs']) {
+      assert.ok(needs('release-ready').includes(name), name);
+      assert.ok(job(name).includes(`\n    if: ${releaseOnly}\n`), name);
+      assert.ok(jobNames.includes(name), name);
+    }
+    const image = job('caddy-image');
+    assert.ok(image.includes('needs: [release-check, changes, sign-packs]'));
+    assert.ok(
+      image.includes(
+        "&& (needs.sign-packs.result == 'success' || github.event_name != 'release'\n" +
+          "      || !startsWith(github.event.release.tag_name, 'v'))",
+      ),
+    );
+    // Verify and add the signatures after the release build and before the image build.
+    assert.match(
+      image,
+      /release\.mjs build\n[\s\S]*pack-signature\.mjs attach [^\n]* apps\/web\/dist\/packs\n[\s\S]*docker build /,
+    );
+  });
+
+  test('the unsigned artifact holds only manifests', () => {
+    const packing = job('release-packs');
+    assert.ok(packing.includes('path: ${{ runner.temp }}/release-packs/*/manifest.json\n'));
+    assert.ok(!packing.includes('environment:'));
+  });
+
+  test('the push gate needs every check, build and test job', () => {
     const publish = /^release-(ready|tags)$|-push(-amd64|-arm64)?$/;
     // api-cache-prune runs after a push to main only. A release run skips it, so release-ready
     // must not need it: that would skip the release gate.
@@ -907,7 +1035,7 @@ describe('workflow', () => {
     const gate = /\n {2}release-ready:\n[\s\S]*?needs:\n((?: {6}- \S+\n)+)/.exec(ci)[1];
     assert.deepEqual(
       [...gate.matchAll(/- (\S+)/g)].map((m) => m[1]).sort(),
-      jobs.filter((j) => !publish.test(j) && !pushOnly.includes(j)).sort(),
+      jobNames.filter((j) => !publish.test(j) && !pushOnly.includes(j)).sort(),
     );
   });
 

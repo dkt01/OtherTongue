@@ -198,6 +198,12 @@ Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7
 
 **Do not publish a release before the environment exists.** GitHub makes a missing environment by itself, with no protection. The images are then published with no approval.
 
+A release signs the content pack manifests with a private key that only you make ([Pack signature](building.md#pack-signature)). To set up the keys, follow [Make the keys](building.md#make-the-keys) (bead OtherTongue-uei.83). Until the public keys are in the repository:
+
+- A strict release fails.
+- An alpha release has unsigned packs. Its run summary shows a warning. Alpha 0 can ship like this.
+- Do not publish an Alpha 1 release. Its packs must be signed ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature", rule 7). The workflow does not stop an unsigned Alpha 1 release, because it is an alpha release.
+
 ### Versions
 
 | Tag | Pre-release flag (**Set as a pre-release**) | Content packs |
@@ -219,11 +225,12 @@ Both use the same workflow and the same steps. Only the tag and the flag differ 
 | Lessons in the packs | Verified lessons and draft lessons. A draft lesson shows a banner. | Verified lessons only. Until a native speaker verifies lessons, a strict pack has none. |
 | `mode` in each pack manifest | `alpha` | `strict`. The build fails on an `alpha` manifest. |
 | Pack version check | Yes | Yes |
+| Pack signature | Signed if the key list has keys. With an empty list, unsigned, with a warning. | Signed. Fails if the key list is empty. |
 | Lesson check: no lesson of the last strict release is missing | No | Yes. It has no override. |
 
 The release workflow compares the new packs with at most two earlier releases: the last release and the last strict release, by version number. It first checks the attestation of their Caddy images, then reads their pack manifests. A release with no Caddy version tag was given up, so the workflow skips it.
 
-The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with and each release that it skipped. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
+The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with, each release that it skipped and whether the packs are signed. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
 
 A changed pack needs a higher pack version than it had in the releases that the workflow compares with. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
 
@@ -239,8 +246,8 @@ npm run content:pack -- --bump --register --advance
 4. Set the pre-release flag as in the table above. Add no files.
 5. Click **Publish release**. A draft starts nothing.
 6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release.
-8. Click **Review deployments** and approve the `release` environment.
+7. Each release needs two approvals, also while the key list is empty. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
+8. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
 9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
 10. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
 11. [Deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
@@ -249,11 +256,15 @@ npm run content:pack -- --bump --register --advance
 
 - If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
 - If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
-- If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it, reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
+- If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it (each release needs two approvals), reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
 - If the `Release check` job cannot verify an earlier image, a tag on GHCR can point to a wrong image. See [Repair a moved version tag](#repair-a-moved-version-tag).
-- If the `Caddy image (amd64)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
-- If the `Caddy image (amd64)` job says that a previous manifest names no current pack, a released pack is missing from the content. You cannot remove a pack in v1. Restore it in a pull request. Then publish a new version number.
-- If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images.
+- If the `Release packs (unsigned)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
+- If the `Release packs (unsigned)` job says that a previous manifest names no current pack, a released pack is missing from the content. You cannot remove a pack in v1. Restore it in a pull request. Then publish a new version number.
+- If the `Sign content packs` job says that the secret `OT_PACK_SIGNING_KEY` is not set, or is not an unencrypted Ed25519 private key, set the secret again. Decrypt the current key from its `.age` file, do step 4 of [Make the keys](building.md#make-the-keys) with it, and delete the plaintext file. Then click **Re-run failed jobs** and approve again.
+- If the `Sign content packs` job says that the public half of the secret is not in the key list, find which of the two is wrong. For a wrong secret, set the current key in the same way, click **Re-run failed jobs** and approve again. For a wrong key list, fix `signing-keys.json` in a pull request. Then publish a new version number, because a re-run reads the same list.
+- If the `Sign content packs` job says that the key list is empty, this is a strict release with no keys. [Make the keys](building.md#make-the-keys) and add the public keys in a pull request. Then publish a new version number.
+- If the `Caddy image (amd64)` job says that a signature does not verify over the built manifest, or that a pack has no signature, no image is published. Click **Re-run failed jobs** once. It uses the same signatures. If it fails again, file a bead. Publish a new version number after the fix.
+- If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images. A job that uses the `release` environment needs approval again.
 - If the re-run fails too, publish a new version number. Tags of the failed version can stay on GHCR. Do not deploy them. You can say so in its release notes.
 - After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content. The job `Tag the release` stops an old run only if the newer release already has its version tag.
 
@@ -786,6 +797,8 @@ The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console 
 CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request and push to `main`. Only a [release](#make-a-release) publishes it: it pushes the tested image to `ghcr.io/dkt01/othertongue/caddy` with the tags `sha-<full commit SHA>` and the version, for example `v0.1.0`. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
 
 The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
+
+An image of a signed release also serves `/packs/<pack id>/manifest.sig`, next to `manifest.json` ([Pack signature](building.md#pack-signature)). An image of an unsigned release, a pull request or a push has no such file.
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 

@@ -111,12 +111,14 @@ CI publishes images only when a person publishes a GitHub release with a tag `vX
 4. **Release run, in order:**
    1. A check job: sections 2 and 3, and the previous manifests of section 8, which it saves as an artifact of the run. It has `contents: read`, `packages: read`, `attestations: read` and `actions: read` only.
    2. The same build and test jobs as on a push to `main`, plus the build and test of the DNS updater image. So in an alpha release, the `web` and `e2e` jobs test strict packs. Only the Caddy image job builds alpha packs, and no end-to-end test runs on them. Bead OtherTongue-uei.72 adds that test.
-   3. From Alpha 1 only: a signing job (section 7, rule 5).
-   4. The Caddy image job builds the web app and the packs in the mode from section 3, with the release check of section 8. Then it builds and tests the image. From Alpha 1, it uses the signed packs of step 3. So the Alpha 1 sync bead moves the pack build to a job before the signing job.
+   3. A signing job (section 7, rule 5). It runs in every release. While the list of public keys is empty, an alpha release gets no signature and a strict release fails.
+   4. The Caddy image job builds the web app and the packs in the mode from section 3, with the release check of section 8. Then it builds and tests the image. A job before the signing job builds the same packs, with the same release check. The Caddy image job builds them again, and adds each signature of step 3 only after it verifies over the manifest of this build.
    5. Four push jobs: Caddy, API amd64, API arm64 and DNS updater. Each runs in the `release` environment and needs every job of steps 1 to 4. Each pushes one tested image, attests its digest and passes the digest as a job output. It takes the digest from the result of its own push. It does not read a `sha-*` tag for this. Each has `packages: write`, `id-token: write` and `attestations: write`, and no other write permission.
    6. A tag job (section 6). It needs all push jobs and has the same three write permissions. Its `contents: read` also lets it list the releases (section 8, rule 8). It does not use the `release` environment, because it reads no secret, and the approved push jobs gate it.
 5. **All or nothing before the push.** If one job of steps 1 to 4 fails, no push job starts. A push job pushes the image that a job of the same run built and tested. It does not build again.
-6. **Approvals.** Alpha 0 needs one approval: the four push jobs wait for the environment at the same time. From Alpha 1, the signing job waits first, so a release needs two approvals. Bead OtherTongue-uei.64 confirms the count in its test.
+6. **Approvals.** A release needs two approvals. The signing job waits first, also while the list of public keys is empty. Then the four push jobs wait for the environment at the same time. Bead OtherTongue-uei.64 confirms the count in its test.
+
+   Amended 2026-12-16 (bead OtherTongue-uei.30). The human approved this in chat on 2026-12-16: "Accept two". A release needs two approvals also while the list of public keys is empty. Before this amendment, Alpha 0 needed one approval.
 7. **Pinned actions.** A release run uses the build jobs too. So every action in `ci.yml` is pinned to a full commit SHA, with the version in a comment.
 8. **Artifacts.** In a release run, the build jobs keep their artifacts for 30 days (`retention-days: 30`). GitHub allows a re-run for 30 days after the first run. A push job that finds no artifact fails. Then the human gives up the version (section 6, rule 5).
 9. **Concurrency.** A release run uses its own group, named by the tag. It is never cancelled by another run.
@@ -133,11 +135,11 @@ The push jobs do not run as one transaction. So only the tag job writes `<versio
 
 ## 7. Environment, signing key and tag rulesets
 
-1. **One environment, `release`.** Every push job runs in it. From Alpha 1, the signing job also runs in it.
+1. **One environment, `release`.** Every push job runs in it. The signing job also runs in it.
 2. **Deployment rule.** The environment allows tags `v*` only. It allows no branch. So a run from a branch, a pull request or a tag such as `audio-*` cannot use it.
 3. **Required reviewer.** The human. "Prevent self-review" stays off, because the human both publishes the release and approves it.
 4. **Tag rulesets.** A ruleset has one bypass list for all its rules. So two rulesets target `refs/tags/v*`. Ruleset 1 restricts creations, with the repository admin role as the only bypass. Ruleset 2 restricts updates and deletions, with no bypass. GitHub combines the rules of both. Bead OtherTongue-uei.64 sets the rulesets and the environment. It also tests that ruleset 1 stops a new `v*` tag that another user makes from the release page.
-5. **Signing job.** The pack signing key is a secret of the `release` environment. Only the signing job gets it, and only its signing step reads it, through `env:`. The job runs after the build and test jobs and before the Caddy image job. It takes the unsigned manifests from an artifact of the same run. It checks out the tagged commit and runs a signing script that uses only Node.js built-in modules. It installs no dependency and restores no cache. It uploads only the signatures. This replaces "runs only on `main`" in ADR-0002 Q2. Pull request and push runs never get the key. The Alpha 1 sync bead builds this job.
+5. **Signing job.** The pack signing key is a secret of the `release` environment. Only the signing job gets it, and only its signing step reads it, through `env:`. The job runs after the build and test jobs and before the Caddy image job. It takes the unsigned manifests from an artifact of the same run. It checks out the tagged commit and runs a signing script that uses only Node.js built-in modules. It installs no dependency and restores no cache. It uploads only the signatures. This replaces "runs only on `main`" in ADR-0002 Q2. Pull request and push runs never get the key. Bead OtherTongue-uei.30 builds this job.
 6. **No workflow input.** The release workflow has no `workflow_dispatch` input. The tag, the flag and the committed files are the only inputs.
 
 ## 8. Release check without an override
@@ -210,7 +212,7 @@ The [lessons spec](../specs/lessons.md) section 5, rule 7 and section 7 ("Modes"
   - The signing key reaches only the signing job of release runs on `v*` tags after approval.
   - An image that a branch run pushes to a version tag does not change the digests of the release run. The release check and the verify command refuse it.
 - **Bad:**
-  - Each publish needs a release and an approval, and two approvals from Alpha 1. An urgent fix waits for a content pull request (H6).
+  - Each publish needs a release and two approvals. An urgent fix waits for a content pull request (H6).
   - An older version gets no patch release (section 8, rule 4). A released pack cannot be removed (section 8, rule 7).
   - The push jobs are not one transaction. A failure can leave `sha-*` tags with no version tag until a re-run.
   - A digest that does not come from a release run or from earlier deploy settings needs the verify command and `gh`.
@@ -222,7 +224,7 @@ The [lessons spec](../specs/lessons.md) section 5, rule 7 and section 7 ("Modes"
   - Bead OtherTongue-uei.66: pass the pack mode and the previous manifests to the release build, change `checkRelease`, and add the version checks to the check job and the tag job (sections 3, 5 and 8).
   - Bead OtherTongue-uei.72: an end-to-end test of alpha packs in an alpha release (section 5, rule 4, step 2).
   - The G3 release bead: refuse `-alpha.N` tags after G3 (section 3, rule 5).
-  - The Alpha 1 sync bead: the signing job in the `release` environment (section 7, rule 5).
+  - Bead OtherTongue-uei.30: the signing job in the `release` environment (section 7, rule 5).
 
 ## Revisit when
 

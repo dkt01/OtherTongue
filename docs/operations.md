@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror and audio release parts, the review data purge and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror and audio release parts, the review data purge, the rate limit alerts and a leaked pack signing key. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Upgrade notes
 
@@ -69,6 +69,10 @@ The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its lo
 |---|---|---|
 | `the global sign-up limit is reached; sign-ups are refused` | The API made 20 accounts in one hour and then refused a sign-up. | Look at the `sign_up` lines of the [security log](specs/auth.md#9-security-log). If you did not expect these accounts, check who has your invite codes. Sign-up works again when the oldest account of the 20 is one hour old. |
 | `many failed sign-ins in the last hour` | More than 1,000 sign-ins failed in one hour (field `threshold`). This can be password guessing. The alert refuses nothing. The other limits still apply. | Look at the `sign_in_failed` lines of the security log. A `user_id` that comes back often names an account that someone tries to open. |
+
+## Leaked pack signing key
+
+If a private key that signs content packs leaked, or may have leaked, revoke it at once. Follow [Rotate or revoke a key](building.md#rotate-or-revoke-a-key).
 
 ## Database backups
 
