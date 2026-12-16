@@ -1,8 +1,8 @@
-import { hasOnlyKeys, ID, readSrsPayload } from '../srs/payload';
+import { hasOnlyKeys, ID, readSrsPayload, srsVersion } from '../srs/payload';
 import { EVENT_VERSIONS, type EventType, type FeatureId } from './types';
 
 /**
- * The run-time payload checks of the v1 events (docs/specs/progress.md section 2). The fold and
+ * The run-time payload checks of the events (docs/specs/progress.md section 2). The fold and
  * `appendEvent` both use them, so the fold skips exactly what the writer refuses.
  */
 
@@ -29,7 +29,12 @@ export function readFeature(payload: Payload): FeatureId | null {
     : null;
 }
 
-/** True if `type` is a known type and the payload matches its v1 schema. */
+/** The `v` that the writer gives to this event. Only `srs.reviewed` has a v2. */
+export function payloadVersion(type: EventType, payload: Payload): number {
+  return type === 'srs.reviewed' && payload ? srsVersion(payload) : EVENT_VERSIONS[type];
+}
+
+/** True if `type` is a known type and the payload matches the schema of its version. */
 export function isValidPayload(type: string, payload: Payload): boolean {
   if (!Object.hasOwn(EVENT_VERSIONS, type)) return false;
   switch (type as EventType) {
@@ -38,7 +43,7 @@ export function isValidPayload(type: string, payload: Payload): boolean {
     case 'lesson.reset':
       return readLessonId(payload) !== null;
     case 'srs.reviewed':
-      return readSrsPayload(payload) !== null;
+      return !!payload && readSrsPayload(payload, srsVersion(payload)) !== null;
     case 'onboarding.done':
       return isOnboardingPayload(payload);
     case 'feature.unlocked':

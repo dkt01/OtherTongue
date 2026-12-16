@@ -600,3 +600,16 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* A checkbox of Settings with its label. */
+.path .setting .toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+
+.path .setting .toggle input {
+  width: 1.5rem;
+  height: 1.5rem;
+}

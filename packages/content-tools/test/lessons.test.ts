@@ -786,6 +786,14 @@ const CASES: Case[] = [
     fail: (t) => (rec(t, PATHS.word(AKKA)).gloss_en = ['older brother']),
     match: /"te-anna" has the same main gloss in this track/,
   },
+  {
+    name: 'a word step from script to romanization is weak with letter names',
+    level: 'warning',
+    fail: (t) =>
+      steps(t, PATHS.hello).push(recognition(AMMA, [NANNA, ANNA], 'script', 'romanization')),
+    pass: (t) => steps(t, PATHS.letters).push(recognition(A, [MA], 'script', 'romanization')),
+    match: /letter names are close to the romanization/,
+  },
 ];
 
 /** A second language with one word, one note and one lesson. */

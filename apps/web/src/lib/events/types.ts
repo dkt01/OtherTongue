@@ -50,8 +50,8 @@ export type EventType = keyof typeof EVENT_VERSIONS;
 export type FeatureId = 'dictionary';
 
 /**
- * What a caller may append. Each payload is exactly the v1 schema of the spec, section 2: no
- * extra field, no free text and no score.
+ * What a caller may append. Each payload is exactly a schema of the spec, section 2: no extra
+ * field, no free text and no score. A `srs.reviewed` payload with `variant` is written as v2.
  */
 export type EventInput =
   | { type: 'lesson.started'; payload: { lessonId: string } }

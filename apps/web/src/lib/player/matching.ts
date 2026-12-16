@@ -82,17 +82,26 @@ export interface Part {
 
 /**
  * The sentence that gives one right pair after the result, for example "అక్క (akka) is “older
- * sister”." `sound` is the number of the audio tile of this pair, if the step has audio.
+ * sister”." `sound` is the number of the audio tile of this pair, if the step has audio. `names`
+ * are the letter names of the word, which follow it while letter names are on.
  */
-export function answerSentence(quiz: MatchingQuiz, item: ItemView, sound?: number): Part[] {
-  const script: Part = { text: item.script, lang: 'te' };
+export function answerSentence(
+  quiz: MatchingQuiz,
+  item: ItemView,
+  sound?: number,
+  names: string | null = null,
+): Part[] {
+  const script: Part[] = [{ text: item.script, lang: 'te' }];
+  if (names) {
+    script.push({ text: ' (letters: ' }, { text: names, lang: 'en' }, { text: ')' });
+  }
   const romanization: Part = { text: item.romanization, lang: 'te-Latn' };
-  const word = [script, { text: ' (' }, romanization, { text: ')' }];
+  const word = [...script, { text: ' (' }, romanization, { text: ')' }];
   const sides = [quiz.left, quiz.right];
   const meaning = sides.includes('gloss') ? `“${facetText(item, 'gloss').text}”` : '';
   if (sides.includes('audio')) {
     return [{ text: `Sound ${sound} is ` }, ...word, { text: meaning ? `, ${meaning}.` : '.' }];
   }
   if (meaning) return [...word, { text: ` is ${meaning}.` }];
-  return [script, { text: ' is ' }, romanization, { text: '.' }];
+  return [...script, { text: ' is ' }, romanization, { text: '.' }];
 }

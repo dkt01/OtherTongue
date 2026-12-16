@@ -60,6 +60,10 @@ export const settingDefs = {
     default: null,
     isValid: isVoiceCheck,
   } satisfies SettingDef<VoiceCheck | null>,
+  /** "Quiz letters as names" (ADR-0010 section 5, rule 13). Device only; it does not sync. */
+  quizLetterNames: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** The one-time notice of that setting has been answered. */
+  letterNamesNoticeSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** The "Romanization" switch. Home and the lesson player share it (design 6l7.32, decision 8). */
   showRomanization: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** The "English" switch, shared in the same way. */

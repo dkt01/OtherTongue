@@ -128,6 +128,31 @@ function checkQuiz(corpus: Corpus, r: Report, at: Where, field: string, quiz: Qu
   }
 }
 
+/**
+ * A word step whose other facet is romanization tests little with letter names: the names are close
+ * to the casual form (ADR-0010 section 5, rule 13, "Limit"). A step of letters only is not warned.
+ */
+function warnNamedRomanization(corpus: Corpus, r: Report, at: Where, field: string, quiz: Quiz) {
+  const sides =
+    quiz.type === 'recognition'
+      ? [quiz.prompt, quiz.answer]
+      : quiz.type === 'matching'
+        ? [quiz.left, quiz.right]
+        : [];
+  if (!sides.includes('script') || !sides.includes('romanization')) return;
+  const word = scoredTargets(quiz).some((ref) => {
+    const item = resolveItem(corpus, ref);
+    return item !== undefined && item.aksharaKind === undefined;
+  });
+  if (!word) return;
+  r.warn(
+    at.file,
+    at.id,
+    field,
+    'a word step with "script" and "romanization": letter names are close to the romanization',
+  );
+}
+
 /** Refs, quiz fields and warnings of one lesson, with no lesson order. */
 function checkLesson(corpus: Corpus, r: Report, { file, rec }: Loaded<Lesson>): void {
   const at = { file, id: rec.id };
@@ -158,7 +183,10 @@ function checkLesson(corpus: Corpus, r: Report, { file, rec }: Loaded<Lesson>): 
     } else {
       const quiz = step.quiz;
       const good = quizRefs(quiz).map((item) => ref(`${field}.quiz`, item));
-      if (good.every(Boolean)) checkQuiz(corpus, r, at, `${field}.quiz`, quiz);
+      if (good.every(Boolean)) {
+        checkQuiz(corpus, r, at, `${field}.quiz`, quiz);
+        warnNamedRomanization(corpus, r, at, `${field}.quiz`, quiz);
+      }
     }
   });
 

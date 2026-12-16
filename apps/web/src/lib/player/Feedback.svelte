@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import { getLetterNaming, isScriptQuiz } from './letter-names';
   import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
@@ -19,6 +20,7 @@
   let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
     $props();
 
+  const naming = getLetterNaming();
   const typed = $derived(typedText(draft));
 
   const outcome = $derived<Outcome | null>(
@@ -50,12 +52,15 @@
           <p>You chose choice {step.options.indexOf(step.chosen) + 1}. The answer is:</p>
         {:else}
           {@const chosen = facetText(items.item(step.chosen), step.quiz.answer)}
-          <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>”. The answer is:</p>
+          {@const names =
+            step.quiz.answer === 'script' && isScriptQuiz(step.quiz) ? naming(chosen.text) : null}
+          <!-- prettier-ignore -->
+          <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>{names ? ' (letters: ' : ''}{#if names}<span lang="en">{names}</span>){/if}”. The answer is:</p>
         {/if}
       {:else}
         <p>The answer is:</p>
       {/if}
-      <ItemList items={[items.item(step.quiz.target)]} />
+      <ItemList items={[items.item(step.quiz.target)]} named={isScriptQuiz(step.quiz)} />
     {/if}
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}

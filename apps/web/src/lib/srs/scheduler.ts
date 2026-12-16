@@ -20,7 +20,6 @@ export const GRACE_MS = 43_200_000; // 12 hours
 export const MAX_DUE_IN_LESSON = 10;
 
 export const SRS_EVENT_TYPE = 'srs.reviewed';
-export const SRS_EVENT_VERSION = 1;
 
 // --- Types ------------------------------------------------------------------------------------
 
@@ -77,9 +76,10 @@ export function schedule(events: Iterable<UserEvent>): Map<ItemRef, Card> {
   // Each time is parsed once. A parse inside the sort made the rebuild many times slower.
   const unique = new Map<string, { id: string; t: number; p: UsedFields }>();
   for (const e of events) {
-    if (e.type !== SRS_EVENT_TYPE || e.v !== SRS_EVENT_VERSION || e.rejected) continue;
+    if (e.type !== SRS_EVENT_TYPE || e.rejected) continue;
     const t = parseOccurredAt(e.occurredAt);
-    const p = readSrsPayload(e.payload);
+    // v1 and v2 schedule the same (ADR-0011 section 4, rule 6).
+    const p = readSrsPayload(e.payload, e.v);
     if (p && !Number.isNaN(t)) unique.set(e.id, { id: e.id, t, p });
   }
 

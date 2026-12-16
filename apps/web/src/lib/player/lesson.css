@@ -700,3 +700,27 @@
     border-right: 2px solid CanvasText;
   }
 }
+
+/* --- Letter names --------------------------------------------------------------------------- */
+
+/* The English names beside a glyph ("Quiz letters as names"). */
+.lesson .names {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.lesson .letter-names {
+  margin-top: 0.5rem;
+}
+
+.lesson .letter-names ul {
+  list-style: none;
+  padding: 0;
+}
+
+.lesson .letter-names li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

@@ -134,6 +134,24 @@ describe('event types', () => {
     for (const value of Object.values(event.payload)) expect(typeof value).toBe('string');
   });
 
+  it('writes a letter-name answer as srs.reviewed v2', async () => {
+    const { log } = fresh();
+    const event = await log.appendEvent({
+      type: 'srs.reviewed',
+      payload: {
+        itemRef: 'w-1',
+        quizType: 'matching',
+        promptFacet: 'script',
+        answerFacet: 'gloss',
+        grade: 'correct',
+        lessonId: 'l1',
+        variant: 'non-visual',
+      },
+    });
+    expect(event.v).toBe(2);
+    expect((await log.progress()).skills.readingScript.correct).toBe(0);
+  });
+
   it('folds each type that it wrote', async () => {
     const { log } = fresh();
     for (const input of inputs) await log.appendEvent(input);

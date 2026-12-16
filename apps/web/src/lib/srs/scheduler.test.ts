@@ -426,6 +426,15 @@ describe('properties over random review histories', () => {
   });
 });
 
+describe('srs.reviewed v2 (letter names)', () => {
+  it('schedules as the same v1 event does', () => {
+    const v1 = ev(T0, 'correct');
+    const v2 = { ...v1, v: 2, payload: { ...v1.payload, variant: 'non-visual' } };
+    expect(card([v2])).toEqual(card([v1]));
+    expect(card([v2])).toBeDefined();
+  });
+});
+
 describe('dueCards', () => {
   const at = (itemRef: string, due: number): [string, Card] => [
     itemRef,

@@ -20,6 +20,7 @@
   import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import ColorsChoice from './ColorsChoice.svelte';
+  import { getSettings } from './settings.svelte';
 
   let {
     focusOnShow,
@@ -38,6 +39,7 @@
   } = $props();
 
   const auth = getAuth();
+  const settings = getSettings();
   const media = window.matchMedia('(min-width: 48rem)');
   let wide = $state(media.matches);
   let question = $state.raw<ReturnType<typeof signOutQuestion> | null>(null);
@@ -179,6 +181,25 @@
         </div>
         <p class="muted" role="status">{sending ? 'Sending your Review answers…' : ''}</p>
         <p role="alert">{failed ? 'We could not sign you out. Try again.' : ''}</p>
+      </section>
+      <section class="group" aria-labelledby="reading-title">
+        <h2 id="reading-title">Reading</h2>
+        <div class="setting">
+          <label class="grow toggle">
+            <input
+              type="checkbox"
+              checked={settings.get('quizLetterNames')}
+              aria-describedby="letter-names-hint"
+              onchange={(event) =>
+                void settings.set('quizLetterNames', event.currentTarget.checked)}
+            />
+            <strong>Quiz letters as names</strong>
+          </label>
+          <span class="hint" id="letter-names-hint">
+            For screen readers: script quizzes give English letter names, for example “long aa”, in
+            place of Telugu letters. This device only.
+          </span>
+        </div>
       </section>
       <section class="group" aria-labelledby="device-title">
         <h2 id="device-title">This device</h2>
