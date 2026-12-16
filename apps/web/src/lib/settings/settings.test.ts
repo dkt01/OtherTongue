@@ -185,59 +185,192 @@ describe('settings store', () => {
       expect(s.loaded).toBe(true);
       expect(s.persistent).toBe(false);
       expect(s.get('keyboardMode')).toBe('auto');
-      // After the timeout, set resolves, changes memory, and never touches the database.
+      // After the timeout, set resolves and changes memory. The database has not answered yet.
       await s.set('keyboardMode', 'system');
       await s.reset('keyboardHidden');
       expect(s.get('keyboardMode')).toBe('system');
       expect(put).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1000); // the late error arrives inside the test
-      expect(warn).toHaveBeenCalledTimes(1); // the timeout warned; the late error did not
+      expect(warn).toHaveBeenCalledTimes(2); // the timeout, then the late error, once
+      expect(warn.mock.calls[1]?.[0]).toContain('load failed');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('ignores a load that finishes after the timeout; persistent stays false; writes do not hang', async () => {
+  /** A slow database: open starts only after `ms`, then works. Needs fake timers. */
+  function slowOpen(ms: number) {
+    const realOpen = indexedDB.open.bind(indexedDB);
+    const state = { openedAt: -1 };
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((n, v) => {
+      const fake: Record<string, unknown> = {};
+      setTimeout(() => {
+        const real = realOpen(n, v);
+        for (const ev of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
+          real[ev] = (e: Event) => {
+            if (ev === 'onsuccess') state.openedAt = Date.now();
+            fake.result = real.result;
+            fake.transaction = real.transaction;
+            (fake[ev] as ((e: Event) => void) | undefined)?.(e);
+          };
+        }
+      }, ms);
+      return fake as unknown as IDBOpenDBRequest;
+    });
+    return { state, restore: () => spy.mockRestore() };
+  }
+
+  /** The stored rows as key and value, read with real timers. */
+  async function rowsOf(name: string) {
+    const db = await openSettingsDb(name);
+    const rows = await db.kv.toArray();
+    db.close();
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  }
+
+  it('a set after the timeout reaches the database when it answers late', async () => {
     const name = `db-${dbCounter++}`;
-    await seed(name, [{ key: 'setting:keyboardMode', value: 'system' }]);
+    await seed(name, [
+      { key: 'setting:keyboardMode', value: 'system' },
+      { key: 'setting:keyboardHintSeen', value: true },
+      { key: 'setting:theme', value: 'dark' },
+    ]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.useFakeTimers();
     try {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      // A slow database: open starts only after 2000 ms, then works.
-      const realOpen = indexedDB.open.bind(indexedDB);
-      let openedAt = -1;
-      const getAll = vi.spyOn(IDBObjectStore.prototype, 'getAll');
-      const openCursor = vi.spyOn(IDBObjectStore.prototype, 'openCursor');
-      vi.spyOn(indexedDB, 'open').mockImplementation((n, v) => {
-        const fake: Record<string, unknown> = {};
-        setTimeout(() => {
-          const real = realOpen(n, v);
-          for (const ev of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
-            real[ev] = (e: Event) => {
-              if (ev === 'onsuccess') openedAt = Date.now();
-              fake.result = real.result;
-              fake.transaction = real.transaction;
-              (fake[ev] as ((e: Event) => void) | undefined)?.(e);
-            };
-          }
-        }, 2000);
-        return fake as unknown as IDBOpenDBRequest;
-      });
+      const slow = slowOpen(2000);
+      const put = vi.spyOn(IDBObjectStore.prototype, 'put');
       const { s } = fresh(name);
       const start = Date.now();
+      let early = false;
+      // Made before the timeout: it resolves at the timeout, and is saved later.
+      void s.set('keyboardMode', 'auto').then(() => (early = true));
       await vi.advanceTimersByTimeAsync(1600);
+      expect(early).toBe(true);
       expect(s.loaded).toBe(true);
-      const write = s.set('keyboardHidden', true); // must not hang
+      expect(s.persistent).toBe(false);
+      let done = 0;
+      void s.set('keyboardHidden', false).then(() => done++);
+      void s.set('keyboardHidden', true).then(() => done++);
+      void s.reset('keyboardHintSeen').then(() => done++);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(3); // no wait for the database
+      expect(put).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1000); // the database now answers
-      await write;
-      await vi.advanceTimersByTimeAsync(500);
-      // The late open and read really ran, after the timeout, so the test is not vacuous.
-      expect(openedAt - start).toBeGreaterThanOrEqual(2000);
-      expect(getAll.mock.calls.length + openCursor.mock.calls.length).toBeGreaterThan(0);
-      expect(s.get('keyboardMode')).toBe('auto'); // the late load is ignored
+      expect(slow.state.openedAt - start).toBeGreaterThanOrEqual(2000);
+      expect(s.persistent).toBe(true);
+      expect(s.get('theme')).toBe('dark'); // the late load applies the other keys
+      expect(s.get('keyboardMode')).toBe('auto'); // the set wins over the stored row
+      expect(s.get('keyboardHintSeen')).toBe(false); // so does the reset
+      expect(s.get('keyboardHidden')).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(1);
+      slow.restore();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await rowsOf(name)).toEqual({
+      'setting:keyboardMode': 'auto',
+      'setting:keyboardHidden': true, // call order: the last set wins
+      'setting:theme': 'dark',
+    });
+  });
+
+  it('a failed write after a late load warns and reports persistent=false', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+    try {
+      slowOpen(2000);
+      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+        throw new Error('quota');
+      });
+      const { s } = fresh();
+      await vi.advanceTimersByTimeAsync(1600);
+      await s.set('keyboardHidden', true); // queued
+      await vi.advanceTimersByTimeAsync(1000);
       expect(s.get('keyboardHidden')).toBe(true);
       expect(s.persistent).toBe(false);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(2); // the timeout, then the write
+      expect(warn.mock.calls[1]?.[0]).toContain('write failed');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  const lateRows = [
+    { key: 'setting:soundSteps', value: false },
+    { key: 'setting:voiceCheck', value: { voiceURI: 'v', answer: 'no' } },
+    { key: 'setting:theme', value: 'dark' },
+  ];
+
+  it('a load in time applies soundSteps and voiceCheck', async () => {
+    const name = `db-${dbCounter++}`;
+    await seed(name, lateRows);
+    const { s } = fresh(name);
+    await s.ready;
+    expect(s.get('soundSteps')).toBe(false);
+    expect(s.get('voiceCheck')).toEqual({ voiceURI: 'v', answer: 'no' });
+    expect(s.get('theme')).toBe('dark');
+  });
+
+  it('a late load does not apply soundSteps or voiceCheck, but their writes are saved', async () => {
+    const name = `db-${dbCounter++}`;
+    await seed(name, lateRows);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+    try {
+      const slow = slowOpen(2000);
+      const { s } = fresh(name);
+      await vi.advanceTimersByTimeAsync(2600); // past the timeout, then the database answers
+      expect(s.persistent).toBe(true);
+      expect(s.get('theme')).toBe('dark');
+      expect(s.get('soundSteps')).toBe(true);
+      expect(s.get('voiceCheck')).toBeNull();
+      slow.restore();
+    } finally {
+      vi.useRealTimers();
+    }
+    // The stored rows stay for the next start.
+    expect(await rowsOf(name)).toMatchObject({ 'setting:soundSteps': false });
+
+    vi.useFakeTimers();
+    try {
+      const slow = slowOpen(2000);
+      const { s } = fresh(name);
+      await vi.advanceTimersByTimeAsync(1600);
+      void s.set('soundSteps', true);
+      void s.reset('voiceCheck');
+      await vi.advanceTimersByTimeAsync(1000);
+      slow.restore();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await rowsOf(name)).toEqual({
+      'setting:soundSteps': true,
+      'setting:theme': 'dark',
+    });
+  });
+
+  it('stays broken after a load that fails late: no write, one warning for the failure', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+    try {
+      slowOpen(2000);
+      const refuse = () => {
+        throw new Error('read refused');
+      };
+      const getAll = vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(refuse);
+      const cursor = vi.spyOn(IDBObjectStore.prototype, 'openCursor').mockImplementation(refuse);
+      const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+      const { s } = fresh();
+      await vi.advanceTimersByTimeAsync(1600);
+      await expect(s.set('keyboardHidden', true)).resolves.toBeUndefined(); // queued
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(getAll.mock.calls.length + cursor.mock.calls.length).toBeGreaterThan(0);
+      await expect(s.set('keyboardMode', 'system')).resolves.toBeUndefined();
+      expect(put).not.toHaveBeenCalled();
+      expect(s.persistent).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(2); // the timeout, then the load
+      expect(warn.mock.calls[1]?.[0]).toContain('load failed');
     } finally {
       vi.useRealTimers();
     }
