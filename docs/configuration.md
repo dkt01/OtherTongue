@@ -117,7 +117,7 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 
 ## Compose stack
 
-`infra/compose.yaml` reads these variables ([Compose stack](deploy.md#compose-stack)). Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens or passwords in these values. Compose stops with an error if a required one is not set.
+`infra/compose.yaml` reads these variables ([Compose stack](deploy.md#compose-stack)). Copy `infra/.env.example` to a file `stack.env` outside the source folder ([deployment step 11](deploy.md#start-the-stack)). For Portainer, set the same values in the stack environment too. Do not put tokens or passwords in these values. Compose stops with an error if a required one is not set.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|

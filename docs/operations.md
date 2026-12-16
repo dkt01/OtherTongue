@@ -8,7 +8,7 @@ This guide is a stub. It has only upgrade notes, notes on database migrations, t
 
 The setting is now [`OT_CONTACT_EMAIL`](configuration.md#api). The API does not read the earlier contact setting for reviewers.
 
-- **Before you upgrade:** rename the earlier setting to `OT_CONTACT_EMAIL` in `infra/.env` or in the Portainer stack environment. If you do not, the address disappears and `reviewer grant` refuses to run.
+- **Before you upgrade:** rename the earlier setting to `OT_CONTACT_EMAIL` in `stack.env` ([deployment step 11](deploy.md#start-the-stack)) and in the Portainer stack environment. If you do not, the address disappears and `reviewer grant` refuses to run.
 - **To roll back to a release from before this change:** set both settings. Also use the `infra/compose.yaml` of that release, because the newer file passes only `OT_CONTACT_EMAIL` to the API.
 
 ## Database migrations
