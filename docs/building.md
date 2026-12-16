@@ -1118,34 +1118,42 @@ What a release does depends on the key list:
 
 ##### Make the keys
 
-Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
+Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session, at the root of the repository. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
+
+Each key file has a serial number: `pack-key-<n>.pem`. A new key takes the next number after the highest one in `~/pack-keys`. So a new key never replaces the encrypted copy of another key. The first current key is number 1, and the first next key is number 2.
 
 1. Disconnect the computer from the network. Then make the current key and the next key in a folder outside the repository:
 
    ```sh
-   node scripts/pack-signature.mjs keygen ~/pack-keys/current.pem
-   node scripts/pack-signature.mjs keygen ~/pack-keys/next.pem
+   mkdir -p ~/pack-keys
+   node scripts/pack-signature.mjs keygen ~/pack-keys/pack-key-1.pem
+   node scripts/pack-signature.mjs keygen ~/pack-keys/pack-key-2.pem
    ```
 
-   Make the folder `~/pack-keys` first. Each command writes a private key (PKCS#8 PEM) and prints only the public key. It never replaces a file, and it refuses a folder of this repository. The file mode is 0600. Windows ignores the mode, so use a folder that only your account can read.
+   Each `keygen` command writes a private key (PKCS#8 PEM) and prints only the public key. It never replaces a file, and it refuses a file path inside this repository. The file mode is 0600. Windows ignores the mode, so use a folder that only your account can read.
 
-2. In that folder (`cd ~/pack-keys`), make an encrypted copy of each private key: `age -p -o current.pem.age current.pem`, and the same for `next.pem`. `age` asks for a passphrase. Keep the two `.age` files and the passphrase off the NAS, and not in the repository.
+2. Make an encrypted copy of each private key: `age -p -o ~/pack-keys/pack-key-1.pem.age ~/pack-keys/pack-key-1.pem`, and the same for number 2. `age` asks for a passphrase. Keep the two `.age` files and the passphrase somewhere safe outside the repository, not on the deployment host and not in a synced or shared folder.
 3. Connect to the network again. Check the `release` environment on GitHub (Settings, Environments; bead OtherTongue-uei.64 made it): deployment from tags `v*` only, and yourself as the required reviewer.
-4. Set the secret to the current private key: `gh secret set OT_PACK_SIGNING_KEY --env release < current.pem`.
+4. Set the secret to the current private key: `gh secret set OT_PACK_SIGNING_KEY --env release < ~/pack-keys/pack-key-1.pem`.
 5. Give an agent only the two public keys, or open a pull request yourself that adds them to `signing-keys.json`: `{"keys": ["<current>", "<next>"]}`. Do step 4 before you merge it: with keys in the list, a release with no secret fails.
-6. Delete the plaintext files `current.pem` and `next.pem`.
+6. Delete the plaintext files: `rm ~/pack-keys/pack-key-1.pem ~/pack-keys/pack-key-2.pem`.
 
 ##### Rotate or revoke a key
 
 To rotate:
 
-1. Make a new key with `keygen`, and its encrypted copy. It is the new next key.
-2. Decrypt the copy of the old next key: `age -d -o next.pem next.pem.age`. Set the secret to it, as in step 4 above. Then delete the plaintext files.
-3. In one pull request, remove the old current key from `signing-keys.json` and add the new public key. Then publish a release.
+1. Make a new key with `keygen` and its encrypted copy, as in [Make the keys](#make-the-keys), with the next serial number. It is the new next key.
+2. Decrypt the copy of the old next key, for example number 2: `age -d -o ~/pack-keys/pack-key-2.pem ~/pack-keys/pack-key-2.pem.age`. Set the secret to it, as in step 4 of Make the keys. Then delete the plaintext files.
+3. In one pull request, remove the old current key from `signing-keys.json` and add the new public key: `{"keys": ["<old next>", "<new>"]}`. Then publish a release.
+4. The old next key is now the current key. Delete the `.age` file of the removed key.
 
 An app that has not updated yet still has the old next key in its list, so it accepts the new packs.
 
-To revoke a key that leaked, do the same steps, and publish the release at once ([ADR-0002](adr/0002-offline-storage-and-sync.md) Q2). An app trusts the removed key until it updates. If both keys leaked, make two new keys. Then an app that has not updated refuses the new packs, and keeps its installed packs until it updates.
+To revoke a key that leaked, publish the release at once ([ADR-0002](adr/0002-offline-storage-and-sync.md) Q2). An app trusts the removed key until it updates.
+
+- **The current key leaked:** follow the rotation steps.
+- **The next key leaked:** make a new key as in rotation step 1. In one pull request, remove the leaked public key and add the new one as the next key. Do not set the secret to the leaked key: the secret stays the current key. Delete the `.age` file of the leaked key.
+- **Both keys leaked:** make two new keys, set the secret to the new current key, and replace both public keys in one pull request. Then an app that has not updated refuses the new packs, and keeps its installed packs until it updates. Delete the two old `.age` files.
 
 ## Audio render
 
@@ -1407,12 +1415,12 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 |---|---|---|
 | 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
 | 2 | All the build and test jobs above, but not `Caddy image (amd64)` | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images. |
-| 2 | `Release packs (unsigned)` | Builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and uploads only their manifests. It runs beside the jobs of the row above. |
-| 3 | `Sign content packs` | Waits for approval in the `release` environment. Signs the manifests ([Pack signature](#pack-signature)). |
-| 4 | `Caddy image (amd64)` | Builds the web app and the packs with the same release check, verifies and adds the signatures, tests the image and saves it. Prints the [build number](#build-number) in the run summary. |
-| 5 | `Release builds and tests passed` | Passes only if every job before it passed. |
-| 6 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for a second approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
-| 7 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
+| 3 | `Release packs (unsigned)` | Builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and uploads only their manifests. It runs beside the jobs of row 2. |
+| 4 | `Sign content packs` | Waits for approval in the `release` environment. Signs the manifests ([Pack signature](#pack-signature)). |
+| 5 | `Caddy image (amd64)` | Builds the web app and the packs with the same release check, verifies and adds the signatures, tests the image and saves it. Prints the [build number](#build-number) in the run summary. |
+| 6 | `Release builds and tests passed` | Passes only if every job before it passed. |
+| 7 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for a second approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
+| 8 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 

@@ -786,6 +786,7 @@ describe('baseline manifests and the release build', () => {
 
     // The `packs` command takes the same options, and builds into its own folder.
     const only = join(tree, 'packs-only');
+    const packsSummary = join(tree, 'packs-summary');
     const signing = spawnSync(process.execPath, [join(tree, 'scripts/release.mjs'), 'packs'], {
       encoding: 'utf8',
       env: {
@@ -794,6 +795,7 @@ describe('baseline manifests and the release build', () => {
         MODE: 'strict',
         BASELINE_DIR: out,
         PACKS_DIR: only,
+        GITHUB_STEP_SUMMARY: packsSummary,
       },
     });
     assert.equal(signing.status, 0, signing.stderr);
@@ -803,6 +805,7 @@ describe('baseline manifests and the release build', () => {
       ...passed,
     ]);
     assert.equal(checkBuiltPacks(only, 'strict', ['te-core', 'hi-core']).length, 2);
+    assert.match(readFileSync(packsSummary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
   });
 
   test('the web build refuses every other option, such as an override', () => {
@@ -836,6 +839,9 @@ describe('workflow', () => {
   });
 
   const job = (name) => new RegExp(`\n  ${name}:\n[\\s\\S]*?(?=\n\n  \\S|$)`).exec(ci)[0];
+  const jobNames = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map(
+    (m) => m[1],
+  );
   const releaseOnly =
     "github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')";
 
@@ -875,9 +881,8 @@ describe('workflow', () => {
     // A new job that builds the web app must join the list above.
     const builds =
       /run: (npm run build|npm test$|npm run test:e2e|node scripts\/release\.mjs build)/m;
-    const names = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)];
     assert.deepEqual(
-      names.map((m) => m[1]).filter((name) => builds.test(job(name))),
+      jobNames.filter((name) => builds.test(job(name))),
       builders,
     );
   });
@@ -918,9 +923,6 @@ describe('workflow', () => {
     }
   });
 
-  const jobNames = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map(
-    (m) => m[1],
-  );
   const needs = (name) =>
     [.../\n {4}needs:\n((?: {6}- \S+\n)+)/.exec(job(name))[1].matchAll(/- (\S+)/g)].map(
       (m) => m[1],
@@ -928,7 +930,11 @@ describe('workflow', () => {
 
   test('only the signing step of one release job reads the signing key (section 7)', () => {
     assert.equal(ci.match(/secrets\.OT_PACK_SIGNING_KEY/g).length, 1);
-    assert.equal(ci.match(/\$\{\{ *secrets\b/g).length, 1, 'no other secret');
+    // Also a use inside a function, such as toJSON(secrets) or format('{0}', secrets.NAME).
+    const uses = (ci.match(/\$\{\{[\s\S]*?\}\}/g) ?? []).flatMap(
+      (expression) => expression.match(/\bsecrets\b/g) ?? [],
+    );
+    assert.equal(uses.length, 1, 'no other secret');
     assert.ok(!ci.includes('secrets: inherit'));
     const signing = job('sign-packs');
     const steps = signing.split(/\n {6}- /);
@@ -995,9 +1001,6 @@ describe('workflow', () => {
   });
 
   test('the push gate needs every check, build and test job', () => {
-    const jobs = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map(
-      (m) => m[1],
-    );
     const publish = /^release-(ready|tags)$|-push(-amd64|-arm64)?$/;
     // api-cache-prune runs after a push to main only. A release run skips it, so release-ready
     // must not need it: that would skip the release gate.
@@ -1005,7 +1008,7 @@ describe('workflow', () => {
     const gate = /\n {2}release-ready:\n[\s\S]*?needs:\n((?: {6}- \S+\n)+)/.exec(ci)[1];
     assert.deepEqual(
       [...gate.matchAll(/- (\S+)/g)].map((m) => m[1]).sort(),
-      jobs.filter((j) => !publish.test(j) && !pushOnly.includes(j)).sort(),
+      jobNames.filter((j) => !publish.test(j) && !pushOnly.includes(j)).sort(),
     );
   });
 

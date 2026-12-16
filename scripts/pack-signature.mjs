@@ -54,7 +54,7 @@ function requireMode(mode) {
   if (mode !== 'alpha' && mode !== 'strict') throw new Error('MODE must be "alpha" or "strict".');
 }
 
-function noKeys(mode) {
+function refuseStrictWithoutKeys(mode) {
   if (mode === 'strict') {
     throw new Error(
       'The key list is empty, and a strict release must have signed packs. Add the public keys ' +
@@ -79,7 +79,6 @@ function privateKeyFrom(pem, keys) {
     key = createPrivateKey(pem);
   } catch {
     // No detail: a message about the value must not reach the log.
-    key = undefined;
   }
   if (key?.asymmetricKeyType !== 'ed25519') {
     throw new Error('OT_PACK_SIGNING_KEY is not an unencrypted Ed25519 private key in PEM.');
@@ -98,7 +97,7 @@ function privateKeyFrom(pem, keys) {
 export function signPacks({ manifests, out, mode, pem, keys }) {
   requireMode(mode);
   if (keys.length === 0) {
-    noKeys(mode);
+    refuseStrictWithoutKeys(mode);
     return false;
   }
   const key = privateKeyFrom(pem, keys);
@@ -125,7 +124,7 @@ export function signPacks({ manifests, out, mode, pem, keys }) {
 export function attachSignatures({ signatures, packs, mode, keys }) {
   requireMode(mode);
   if (keys.length === 0) {
-    noKeys(mode);
+    refuseStrictWithoutKeys(mode);
     return [];
   }
   const verified = packIds(packs).map((packId) => {

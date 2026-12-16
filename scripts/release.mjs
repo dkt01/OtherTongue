@@ -404,13 +404,31 @@ function releaseInputs(env) {
 const web = join(root, 'apps', 'web');
 const runInWeb = (args) => execFileSync(process.execPath, args, { cwd: web, stdio: 'inherit' });
 
+/** The run summary of the packs that a release built. */
+function packSummary(release, mode, built) {
+  return [
+    `## Content packs of release ${release}`,
+    '',
+    `Pack mode: ${code(mode)}.`,
+    '',
+    '| Pack | Version | Mode in the manifest | Lessons |',
+    '|---|---|---|---|',
+    ...built.map(
+      (m) => `| ${code(m.packId)} | ${m.version} | ${code(m.mode)} | ${m.lessonIds.length} |`,
+    ),
+    '',
+  ].join('\n');
+}
+
 /** The packs of the release build with no web app, in the folder PACKS_DIR. */
 function packs(env) {
-  const { mode, packIds, options } = releaseInputs(env);
+  const { release, mode, packIds, options } = releaseInputs(env);
   const out = resolve(required(env, 'PACKS_DIR'));
   const cli = join(root, 'packages', 'content-tools', 'src', 'pack', 'cli.ts');
   runInWeb([cli, '--out', out, ...options]);
-  checkBuiltPacks(out, mode, packIds);
+  const summary = packSummary(release, mode, checkBuiltPacks(out, mode, packIds));
+  console.log(summary);
+  append(env.GITHUB_STEP_SUMMARY, summary);
 }
 
 function build(env) {
@@ -425,16 +443,7 @@ function build(env) {
     // The workflow cannot edit the release (ADR-0014 section 4, rule 7), so a person does.
     `Add this line to the release notes: ${code(`App build: ${appBuild}`)}`,
     '',
-    `## Content packs of release ${release}`,
-    '',
-    `Pack mode: ${code(mode)}.`,
-    '',
-    '| Pack | Version | Mode in the manifest | Lessons |',
-    '|---|---|---|---|',
-    ...built.map(
-      (m) => `| ${code(m.packId)} | ${m.version} | ${code(m.mode)} | ${m.lessonIds.length} |`,
-    ),
-    '',
+    packSummary(release, mode, built),
     baselineSummary(index),
     '',
   ].join('\n');
