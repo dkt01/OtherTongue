@@ -1704,8 +1704,10 @@ The script runs only `bd list`, `bd show`, `bd create`, `bd update` and
 `node scripts/bead.mjs <id>...` is the short form of `bd show` for agents. It
 prints every text field of each bead in full. It removes the padding, the titles
 of closed linked beads and the dispatch lines that a later one replaced. It runs
-`bd` read-only. If `bd` times out (120 s), it tries once more. It exits with code 1 if it does not find an id, and with code 2
-for a flag. [factory.md](factory.md#beads) has the rules for agents.
+`bd` read-only. Each call to `bd` has a timeout of 55 s. If `bd` times out, the
+script tries once more. After two timeouts it exits with code 1. It also exits
+with code 1 if it does not find an id, and with code 2 for a flag.
+[factory.md](factory.md#beads) has the rules for agents.
 
 ## Factory usage
 

@@ -93,28 +93,39 @@ test('asks bd for the dependents and the comments', () => {
   assert.deepEqual(args, [['show', 'x', '--json', '--include-dependents', '--include-comments']]);
 });
 
-test('tries again once when bd times out', () => {
-  const timeout = { error: { code: 'ETIMEDOUT' } };
-  const results = [timeout, { status: 0, stdout: JSON.stringify([bead]), stderr: '' }];
-  const lines = { out: [], err: [], calls: 0 };
-  const code = main(['x'], {
-    run: () => results[lines.calls++],
-    out: (text) => lines.out.push(text),
-    err: (text) => lines.err.push(text),
-  });
-  assert.equal(code, 0);
-  assert.equal(lines.calls, 2);
-  assert.equal(lines.out.length, 1);
+const timeout = { error: { code: 'ETIMEDOUT' } };
 
-  const twice = { out: [], err: [], calls: 0 };
-  const failed = main(['x'], {
-    run: () => (twice.calls++, timeout),
-    out: (text) => twice.out.push(text),
-    err: (text) => twice.err.push(text),
+/** Runs main with a list of results for bd. Counts the calls to bd. */
+function runCounted(results) {
+  const seen = { out: [], err: [], calls: 0 };
+  const code = main(['x'], {
+    run: () => {
+      const result = results[seen.calls];
+      seen.calls += 1;
+      return result;
+    },
+    out: (text) => seen.out.push(text),
+    err: (text) => seen.err.push(text),
   });
-  assert.equal(failed, 1);
-  assert.equal(twice.calls, 2);
-  assert.match(twice.err.at(-1), /could not run bd \(ETIMEDOUT\)/);
+  return { ...seen, code };
+}
+
+test('tries again once when bd times out, then succeeds', () => {
+  const seen = runCounted([timeout, { status: 0, stdout: JSON.stringify([bead]), stderr: '' }]);
+  assert.equal(seen.code, 0);
+  assert.equal(seen.calls, 2);
+  assert.equal(seen.out.length, 1);
+});
+
+test('exits with 1 after two timeouts', () => {
+  const seen = runCounted([timeout, timeout]);
+  assert.equal(seen.code, 1);
+  assert.equal(seen.calls, 2);
+  assert.equal(seen.out.length, 0);
+  assert.equal(
+    seen.err.at(-1),
+    'bead: bd timed out twice (55 s each). Run bd show x to see the problem.',
+  );
 });
 
 test('gives a clear error when bd prints no JSON', () => {

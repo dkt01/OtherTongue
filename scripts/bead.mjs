@@ -106,7 +106,8 @@ function runBd(args) {
   return spawnSync('bd', ['--readonly', '--sandbox', ...args], {
     env: { ...process.env, ...BD_ENV },
     encoding: 'utf8',
-    timeout: 120_000,
+    // Two attempts must fit in the 120 s default limit of the Bash tool.
+    timeout: 55_000,
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   });
@@ -121,10 +122,14 @@ export function main(ids, { run = runBd, out = console.log, err = console.error 
   }
   const args = ['show', ...ids, '--json', '--include-dependents', '--include-comments'];
   let result = run(args);
-  // bd can be slow when its store is large. One more try often succeeds.
+  // A timeout can be a slow start, so try one more time.
   if (result.error?.code === 'ETIMEDOUT') {
     err('bead: bd timed out. Trying once more.');
     result = run(args);
+    if (result.error?.code === 'ETIMEDOUT') {
+      err(`bead: bd timed out twice (55 s each). Run bd show ${ids.join(' ')} to see the problem.`);
+      return 1;
+    }
   }
   if (result.error) {
     err(`bead: could not run bd (${result.error.code})`);
