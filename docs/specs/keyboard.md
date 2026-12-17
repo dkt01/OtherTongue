@@ -62,7 +62,7 @@ The sign row keeps the approved auto-hide (human decision on Q17, 2026-12-05). W
 | Keyboard dock | `apps/web/src/lib/keyboard/KeyboardDock.svelte` | Yes | Mount point in the app shell. Loads the panel on first need. Owns the two announcement live regions. They are in the DOM from app start (section 7.3). |
 | Keyboard panel | `apps/web/src/lib/keyboard/KeyboardPanel.svelte`, `Key.svelte` | Yes | Rendering, pointer and key events, hold-to-repeat, the visible message line |
 | UI message catalog | `apps/web/src/lib/i18n/` (made in KB-5a if it does not exist) | No | UI text (section 8.1) |
-| Keyboard mode setting | App settings store (prerequisite P-1) | n/a | `auto` or `system`, and the desktop hidden state. The keyboard reads the mode. Only the desktop hide button writes (the hidden state). The per-field toggle writes nothing persistent. |
+| Keyboard mode setting | App settings store (prerequisite P-1) | n/a | `auto` or `system`, and the desktop hidden state. The keyboard reads the mode. The "Telugu keyboard" choice in Settings writes the mode. The desktop hide button writes the hidden state. The Alt+Down hint flag is written once, on the first Alt+Down. The per-field toggle writes nothing persistent. |
 
 Rules:
 

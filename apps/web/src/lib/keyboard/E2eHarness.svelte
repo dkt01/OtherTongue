@@ -3,6 +3,7 @@
   imports it. The dev playground (KB-5b) replaces it for manual use.
 -->
 <script lang="ts">
+  import KeyboardToggle from './KeyboardToggle.svelte';
   import { keyboardTarget } from './keyboardTarget';
 
   let first = $state('');
@@ -17,7 +18,7 @@
 
   <label for="kb-first">First field</label>
   <input id="kb-first" lang="te" bind:value={first} {@attach keyboardTarget({ lang: 'te' })} />
-  <button type="button" data-keyboard-toggle>Toggle of the first field</button>
+  <KeyboardToggle />
 
   <label for="kb-second">Second field</label>
   <input

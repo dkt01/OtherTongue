@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
+import { storedSetting } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
 // Keyboard spec sections 4.1.1 (tests 1 to 6 and 8), 4.2, 5.3 and 7. The app has no screen with
@@ -96,7 +97,7 @@ test('3: focus from a key to a second field moves the target there', async ({ pa
 test('4: Tab to the toggle keeps the target and the panel', async ({ page }) => {
   await focusFirst(page);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Toggle of the first field' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Telugu keys' })).toBeFocused();
   await expect(panel(page)).toBeVisible();
   await key(page, 'ka').click();
   await expect(first(page)).toHaveValue('క');
@@ -503,7 +504,7 @@ test.describe('touch hide key', () => {
     await first(page).tap();
     await key(page, 'hide').tap();
     await expect(panel(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Toggle of the first field' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Telugu keys' })).toBeFocused();
   });
 });
 
@@ -523,4 +524,142 @@ test('hold on backspace repeats, and a short press deletes once', async ({ page 
   await key(page, 'ka').click();
   await key(page, 'backspace').click();
   await expect(first(page)).toHaveValue('క'.repeat(kept));
+});
+
+// KB-8: the mode setting, the toggle, the hide button and the hint (spec sections 5.1 and 7.6).
+
+const toggle = (page: Page) => page.getByRole('button', { name: 'Telugu keys' });
+
+test('7.6: the toggle has the name, the panel id and a 44 x 44 px target', async ({ page }) => {
+  await open(page);
+  const box = (await toggle(page).boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await first(page).focus();
+  await expect(panel(page)).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+  const id = await panel(page).getAttribute('id');
+  await expect(toggle(page)).toHaveAttribute('aria-controls', id!);
+});
+
+test('4.1.1 test 7: Tab to the toggle, Enter, then Enter on the first key', async ({ page }) => {
+  await focusFirst(page);
+  await page.keyboard.press('Tab');
+  await expect(toggle(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(key(page, 'ka')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('క');
+  // Enter on the toggle with the panel open does not collapse it.
+  await toggle(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(panel(page)).toBeVisible();
+  await expect(key(page, 'ka')).toBeFocused();
+});
+
+test('7.6: the Alt+Down hint shows, is read until Alt+Down is used, and stays visible', async ({
+  page,
+}) => {
+  await open(page);
+  const hint = page.getByText(/^(Alt|Option)\+Down: Telugu keys$/);
+  await expect(hint).toBeVisible();
+  await expect(first(page)).toHaveAccessibleDescription(/Telugu keys/);
+  await first(page).focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(key(page, 'ka')).toBeFocused();
+  await expect(first(page)).not.toHaveAccessibleDescription(/Telugu keys/);
+  await expect(hint).toBeVisible();
+  await expect.poll(() => storedSetting(page, 'keyboardHintSeen')).toBe(true);
+});
+
+test('5.1: the hide button hides the panel for good, also after an offline reload', async ({
+  context,
+  page,
+}) => {
+  await focusFirst(page);
+  await page.getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  // A pointer press leaves the focus in the field.
+  await expect(first(page)).toBeFocused();
+  await expect.poll(() => storedSetting(page, 'keyboardHidden')).toBe(true);
+  await waitForServiceWorker(page);
+  await page.unrouteAll();
+  await context.setOffline(true);
+  await page.reload();
+  await addFields(page);
+  await first(page).focus();
+  await expect(first(page)).toBeFocused();
+  await expect(panel(page)).toHaveCount(0);
+  // The toggle brings the panel back for this focus.
+  await toggle(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(key(page, 'ka')).toBeFocused();
+});
+
+test('5.1: the hide button from the keyboard moves focus to the toggle', async ({ page }) => {
+  await focusFirst(page);
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  const hide = page.getByRole('button', { name: 'Hide keyboard' });
+  await hide.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(toggle(page)).toBeFocused();
+});
+
+test('5.1: "System" in Settings shows no panel, and the choice stays after a reload', async ({
+  page,
+}) => {
+  await serveCourse(page);
+  await page.goto('/settings');
+  await page
+    .getByRole('group', { name: 'Telugu keyboard' })
+    .getByRole('radio', { name: 'System' })
+    .check();
+  await expect.poll(() => storedSetting(page, 'keyboardMode')).toBe('system');
+  await page.reload();
+  await expect(
+    page.getByRole('group', { name: 'Telugu keyboard' }).getByRole('radio', { name: 'System' }),
+  ).toBeChecked();
+  await page.goto('/');
+  await addFields(page);
+  await first(page).focus();
+  await expect(first(page)).toHaveAttribute('inputmode', 'text');
+  await expect(panel(page)).toHaveCount(0);
+  // A pointer press on the toggle switches this field to the panel, and back.
+  await toggle(page).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(first(page)).toBeFocused();
+  await expect(first(page)).toHaveAttribute('inputmode', 'none');
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(first(page)).toHaveAttribute('inputmode', 'text');
+});
+
+test.describe('5.1 on a touch device', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('the field has inputmode none, and only a character key from a physical keyboard collapses', async ({
+    page,
+  }) => {
+    await open(page);
+    await first(page).tap();
+    await expect(first(page)).toHaveAttribute('inputmode', 'none');
+    await expect(panel(page)).toBeVisible();
+    // No Alt+Down hint on a touch device: the toggle is the way in.
+    await expect(page.getByText(/Down: Telugu keys/)).toHaveCount(0);
+    for (const name of ['Tab', 'ArrowLeft', 'Escape', 'Shift', 'Backspace']) {
+      await first(page).press(name === 'Tab' ? 'Shift+Tab' : name);
+      await first(page).focus();
+      await expect(panel(page)).toBeVisible();
+    }
+    await first(page).press('a');
+    await expect(panel(page)).toHaveCount(0);
+    await expect(first(page)).toHaveValue('a');
+    // A tap on the field brings it back.
+    await first(page).tap();
+    await expect(panel(page)).toBeVisible();
+  });
 });

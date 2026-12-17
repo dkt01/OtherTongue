@@ -9,7 +9,7 @@
   import { tick } from 'svelte';
   import { keyboardText } from '../i18n/en';
   import { createClickRules } from './click-rules';
-  import type { KeyboardController } from './controller.svelte';
+  import { KEYBOARD_PANEL_ID, type KeyboardController } from './controller.svelte';
   import Key from './Key.svelte';
 
   let { controller }: { controller: KeyboardController } = $props();
@@ -43,7 +43,7 @@
   let viewportHeight = $state(window.visualViewport?.height ?? window.innerHeight);
   let stopId = $state('');
   /** A fine pointer shows the hide button of the header, not the hide key (section 5.1). */
-  let coarse = $state(window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const coarse = $derived(controller.coarse);
 
   const wide = $derived(width >= WIDE_PANEL_PX);
   const short = $derived(viewportHeight < SHORT_VIEWPORT_PX);
@@ -73,13 +73,9 @@
     const update = () => (viewportHeight = viewport?.height ?? window.innerHeight);
     viewport?.addEventListener('resize', update);
     window.addEventListener('resize', update);
-    const pointer = window.matchMedia?.('(pointer: coarse)');
-    const pointerChange = () => (coarse = pointer?.matches ?? false);
-    pointer?.addEventListener('change', pointerChange);
     return () => {
       viewport?.removeEventListener('resize', update);
       window.removeEventListener('resize', update);
-      pointer?.removeEventListener('change', pointerChange);
     };
   });
 
@@ -287,7 +283,7 @@
 <!-- The handlers only keep the focus where it is. The keys are buttons. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
-  id="ot-keyboard-panel"
+  id={KEYBOARD_PANEL_ID}
   class="keyboard"
   class:short
   aria-label={keyboardText.panel}
