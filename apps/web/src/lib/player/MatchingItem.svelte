@@ -6,11 +6,16 @@
   of "Sound N" above the rows. An audio tile cannot be picked before the learner played it: its
   option is disabled, or, for a left tile, the select of its row is. A screen reader hears when a
   pick becomes possible. After the result, each sound shows its word.
+
+  With letter names on, a script tile also shows the names, and before the result only the names
+  are in the accessibility tree. An option of a select is one text, so it holds only the names.
 -->
 <script lang="ts">
   import type { Facet } from '../lesson/types';
   import { facetText } from './choices';
+  import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
+  import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
   import { pick, pickedFor, sideNouns } from './matching';
   import { unlocked } from './messages';
   import PlayControl from './PlayControl.svelte';
@@ -20,6 +25,10 @@
   let { step, items, readOnly, draft, ondraft, played, onplayed, onfail }: QuizItemProps = $props();
 
   const id = $props.id();
+  const naming = getLetterNaming();
+  const namesOf = (script: string) => namesForQuiz(naming, step.quiz, script);
+  /** True while names take the place of a script facet. */
+  const named = $derived(namesOf('') !== null);
 
   const text = (ref: string, facet: Exclude<Facet, 'audio'>) => facetText(items.item(ref), facet);
 
@@ -49,7 +58,11 @@
 {#snippet sound(ref: string, number: number)}
   {@const item = items.item(ref)}
   <span>
-    Sound {number}{#if readOnly}: <span lang="te">{item.script}</span>
+    Sound {number}{#if readOnly}: <Glyph
+        script={item.script}
+        names={namesOf(item.script)}
+        hidden={!hasResult(step)}
+      />
       (<span lang="te-Latn">{item.romanization}</span>){item.meaning
         ? `, ${item.meaning}`
         : ''}{/if}
@@ -93,6 +106,11 @@
           </label>
           {@render sound(ref, i + 1)}
         </div>
+      {:else if quiz.left === 'script' && namesOf(items.item(ref).script)}
+        {@const script = items.item(ref).script}
+        <label for="{id}-{i}" class="tile">
+          <Glyph {script} names={namesOf(script)} hidden={!hasResult(step)} />
+        </label>
       {:else}
         {@const label = text(ref, quiz.left)}
         <label for="{id}-{i}" class="tile" lang={label.lang}>{label.text}</label>
@@ -100,7 +118,7 @@
       <div class="pick">
         <select
           id="{id}-{i}"
-          class:te={quiz.right === 'script'}
+          class:te={quiz.right === 'script' && !named}
           value={shown}
           disabled={readOnly || locked}
           aria-describedby={describedBy(i, locked)}
@@ -115,10 +133,19 @@
               </option>
             {:else}
               {@const value = text(option, quiz.right)}
-              <option value={option} lang={value.lang}>{value.text}</option>
+              {@const names = quiz.right === 'script' ? namesOf(value.text) : null}
+              <option value={option} lang={names ? 'en' : value.lang}>{names ?? value.text}</option>
             {/if}
           {/each}
         </select>
+        <!-- The select holds the names only, so a result row adds the glyph. Before a result (a
+          skipped step) the glyph is hidden from assistive technology. -->
+        {#if readOnly && quiz.right === 'script' && shown}
+          {@const script = items.item(shown).script}
+          {#if namesOf(script)}
+            <span lang="te" aria-hidden={hasResult(step) ? undefined : 'true'}>{script}</span>
+          {/if}
+        {/if}
         {#if readOnly}
           <span
             id="{id}-{i}-result"

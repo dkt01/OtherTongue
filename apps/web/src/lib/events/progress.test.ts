@@ -297,6 +297,53 @@ describe('rebuildProgress', () => {
     });
   });
 
+  // progress spec section 8: the rows of bead 6rtk.
+  describe('srs.reviewed v2 (letter names)', () => {
+    const v2 = (over: Record<string, unknown> = {}) =>
+      ev('srs.reviewed', srs({ variant: 'non-visual', ...over }), { v: 2 });
+    const heard = { quizType: 'listening', promptFacet: 'audio', answerFacet: 'script' };
+    const none = { correct: 0, hint: 0, wrong: 0 };
+
+    it('counts in listening, and not in readingScript', () => {
+      const p = rebuildProgress([v2(heard)]);
+      expect(p.skills.listening.correct).toBe(1);
+      expect(p.skills.readingScript).toEqual(none);
+    });
+
+    it('counts in no row for a script prompt with a gloss answer', () => {
+      expect(rebuildProgress([v2()]).skills).toEqual({
+        listening: none,
+        readingScript: none,
+        typedRecall: none,
+      });
+    });
+
+    it.each([
+      ['recall', { ...heard, quizType: 'recall' }],
+      ['no script facet', { promptFacet: 'audio', answerFacet: 'gloss' }],
+      ['no variant', { ...heard, variant: undefined }],
+      ['another variant', { ...heard, variant: 'x' }],
+    ])('skips a payload with %s', (_name, over) => {
+      const payload = JSON.parse(JSON.stringify(srs({ variant: 'non-visual', ...over })));
+      expect(rebuildProgress([ev('srs.reviewed', payload, { v: 2 })]).skills.listening).toEqual(
+        none,
+      );
+    });
+
+    it('skips an unknown version', () => {
+      const p = rebuildProgress([
+        ev('srs.reviewed', srs({ ...heard, variant: 'non-visual' }), { v: 3 }),
+      ]);
+      expect(p.skills.listening).toEqual(none);
+      expect(p.skills.readingScript).toEqual(none);
+    });
+
+    it('is not a v1 payload', () => {
+      const p = rebuildProgress([ev('srs.reviewed', srs({ ...heard, variant: 'non-visual' }))]);
+      expect(p.skills.listening).toEqual(none);
+    });
+  });
+
   it('folds onboarding.done and each feature notice once', () => {
     const p = rebuildProgress([
       ev('onboarding.done', {}),

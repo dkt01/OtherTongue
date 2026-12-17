@@ -276,6 +276,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Gloss | Two lexemes of the track have the same main gloss (the first `gloss_en` value, any case). |
 | Notes | An item of a note step is not met before the step. |
 | Notes | A Latin-letter Telugu word in `text_en` is not a spelling of an item in `items`. |
+| Letter names | A `recognition` or `matching` step with the facets `script` and `romanization` has a word as a target. It tests little when the learner uses letter names (ADR-0010 section 5, rule 13). A step with only letters is not warned. |
 
 **How the note check finds a Telugu word.** The check takes a word of `text_en` as Telugu in either of these cases:
 

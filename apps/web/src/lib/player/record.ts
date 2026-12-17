@@ -5,9 +5,15 @@ import type { NewEvent } from '../events/log';
 import type { EventInput } from '../events/types';
 import type { EngineEvent } from '../lesson/types';
 
-/** The stored event of one engine intent (docs/specs/spaced-repetition.md section 5). */
-export function toEventInput(event: EngineEvent): EventInput {
+/**
+ * The stored event of one engine intent (docs/specs/spaced-repetition.md section 5). With
+ * `letterNames`, a script quiz answer gets `variant`, so it is `srs.reviewed` v2 (ADR-0011
+ * section 4, rule 5).
+ */
+export function toEventInput(event: EngineEvent, letterNames = false): EventInput {
   if (event.type === 'review') {
+    const script = event.prompt === 'script' || event.answer === 'script';
+    const nonVisual = letterNames && script && event.quizType !== 'recall';
     return {
       type: 'srs.reviewed',
       payload: {
@@ -17,6 +23,7 @@ export function toEventInput(event: EngineEvent): EventInput {
         answerFacet: event.answer,
         grade: event.outcome,
         lessonId: event.lessonId,
+        ...(nonVisual && { variant: 'non-visual' as const }),
       },
     };
   }
@@ -31,6 +38,8 @@ export function toEventInput(event: EngineEvent): EventInput {
 export function createRecorder(
   append: (event: NewEvent) => Promise<unknown>,
   onstatus: (saved: boolean) => void,
+  /** The "Quiz letters as names" setting. It is read when the step is scored. */
+  letterNames: () => boolean = () => false,
 ) {
   const queue: NewEvent[] = [];
   let writing: Promise<void> | null = null;
@@ -57,7 +66,8 @@ export function createRecorder(
   function record(events: readonly EngineEvent[]): Promise<void> {
     if (events.length === 0) return writing ?? Promise.resolve();
     const occurredAt = new Date();
-    queue.push(...events.map((e) => ({ ...toEventInput(e), occurredAt })));
+    const names = letterNames();
+    queue.push(...events.map((e) => ({ ...toEventInput(e, names), occurredAt })));
     return flush();
   }
 

@@ -11,6 +11,8 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import LateNames from './LateNames.svelte';
+  import { getLetterNaming, isScriptQuiz } from './letter-names';
   import * as messages from './messages';
   import { ignoreKeyRepeat } from './press';
   import QuizPrompt from './QuizPrompt.svelte';
@@ -51,6 +53,10 @@
     onworked,
     onplayed,
     ondraft,
+    letterNames,
+    offered,
+    namesNote,
+    onletternames,
   }: {
     draft: boolean;
     session: Session;
@@ -76,7 +82,16 @@
     onworked: () => void;
     onplayed: (ref: string) => void;
     ondraft: (draft: AnswerValue[]) => void;
+    /** The "Quiz letters as names" setting. */
+    letterNames: boolean;
+    /** The items of the offer "turned on late". Empty for no offer. */
+    offered: string[];
+    /** What the last choice of letter names did, for the step it was made on. */
+    namesNote: { view: number; text: string; failed: boolean } | null;
+    onletternames: (on: boolean) => void;
   } = $props();
+
+  const naming = getLetterNaming();
 
   const view = $derived(session.view);
   const position = $derived(session.engine.position);
@@ -219,6 +234,9 @@
                 onclick={() => (picked = { view, index: i })}
               >
                 <span lang="te">{item.script}</span>
+                {#if naming(item.script)}
+                  <span class="names" lang="en">{naming(item.script)}</span>
+                {/if}
                 {#if helpers.romanization && step.romanization === 'show'}
                   <span lang="te-Latn">{item.romanization}</span>
                 {/if}
@@ -231,7 +249,11 @@
       {:else if reading}
         {@const refs = step.quiz.type === 'matching' ? step.quiz.pairs : [step.quiz.target]}
         <p>{refs.length === 1 ? 'The word of this step:' : 'The words of this step:'}</p>
-        <ItemList items={refs.map((ref) => items.item(ref))} large />
+        <ItemList
+          items={refs.map((ref) => items.item(ref))}
+          named={isScriptQuiz(step.quiz)}
+          large
+        />
       {:else}
         <QuizPrompt {step} {items} number={view + 1} onplayed={worked} onfail={fail} />
       {/if}
@@ -287,9 +309,23 @@
         />
       {/if}
     {/key}
+    {#if 'quiz' in step && isScriptQuiz(step.quiz) && open}
+      <div class="letter-names">
+        <button type="button" class="btn link" onclick={() => onletternames(!letterNames)}>
+          {letterNames ? 'Use letters instead' : 'Use letter names'}
+        </button>
+        {#if letterNames && offered.length > 0}
+          {#key view}<LateNames items={offered.map((ref) => items.item(ref))} />{/key}
+        {/if}
+      </div>
+    {/if}
     <div role="status">
       {#if cannotAnswer}<p>You can skip this step. Your result does not change.</p>{/if}
+      {#if namesNote?.view === view && !namesNote.failed}<p class="muted">{namesNote.text}</p>{/if}
     </div>
+    {#if namesNote?.view === view && namesNote.failed}
+      <p class="muted" role="alert">{namesNote.text}</p>
+    {/if}
 
     <div role="status" aria-atomic="true">
       {#key `${view} ${feedbackKey}`}

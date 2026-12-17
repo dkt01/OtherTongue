@@ -5,6 +5,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Items } from './items';
+  import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE } from './messages';
   import { isSkipped, type AnswerValue } from './session';
@@ -15,6 +16,8 @@
     draft = [],
   }: { step: MatchingState; items: Items; draft?: AnswerValue[] } = $props();
 
+  const naming = getLetterNaming();
+  const namesOf = (script: string) => namesForQuiz(naming, step.quiz, script);
   const outcomes = $derived(step.left.map((ref) => step.outcomes[ref]));
   const right = $derived(outcomes.filter((o) => o === 'correct').length);
   const hinted = $derived(outcomes.includes('hint'));
@@ -43,7 +46,8 @@
       </strong>
     </p>
     {#each missed as ref (ref)}
-      {@const parts = answerSentence(step.quiz, items.item(ref), soundOf(ref))}
+      {@const item = items.item(ref)}
+      {@const parts = answerSentence(step.quiz, item, soundOf(ref), namesOf(item.script))}
       <!-- One line, so that the sentence gets no extra space between its parts. -->
       <!-- prettier-ignore -->
       <p>{#each parts as part, i (i)}<span lang={part.lang}>{part.text}</span>{/each}</p>

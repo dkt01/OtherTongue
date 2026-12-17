@@ -65,6 +65,9 @@ export function lookedBack(step: number): string {
   return `You looked back before you answered step ${step}. Step ${step} now counts as a hint.`;
 }
 
+export const LETTER_NAMES_FAILED =
+  'The letter names did not load. Connect to the internet. Then try again.';
+
 export const AUDIO_FAILED = 'Audio is not available on this device';
 /** ADR-0012 section 5, rule 5: the exact text. */
 export const DRAFT_AUDIO = 'Draft audio';

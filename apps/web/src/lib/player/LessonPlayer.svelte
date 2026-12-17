@@ -21,8 +21,17 @@
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
   import LeaveDialog from './LeaveDialog.svelte';
+  import {
+    requireNames,
+    tryLoadSpeller,
+    presentedItems,
+    setLetterNaming,
+    showsScript,
+    type Speller,
+  } from './letter-names';
+  import LetterNamesNotice from './LetterNamesNotice.svelte';
   import './lesson.css';
-  import { heading, listenFirst, needAnswer, summary } from './messages';
+  import { heading, LETTER_NAMES_FAILED, listenFirst, needAnswer, summary } from './messages';
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
   import * as run from './session';
@@ -40,6 +49,15 @@
   const accept = createPressGuard();
   const voice = createDeviceVoice(settings);
   setDeviceVoice(voice);
+  /** Loaded with the lesson. */
+  let speller = $state.raw<Speller | null>(null);
+  /** The one accessor of "letter names on": the setting is on and the names table is loaded. */
+  const namesOn = $derived(settings.get('quizLetterNames') && speller !== null);
+  setLetterNaming((script) => (namesOn && speller ? speller(script) : null));
+  /** What the learner hears after a choice of letter names, for the step it was made on. */
+  let namesNote = $state<{ view: number; text: string; failed: boolean } | null>(null);
+  /** The step on which the learner turned the setting on late. Null before that. */
+  let offeredAt = $state<number | null>(null);
 
   let saveFailed = $state(false);
   /** Changes on each failed "Save again", so that the failure is announced again. */
@@ -51,6 +69,7 @@
       saveFailed = !saved;
       if (!saved) savedMessage = '';
     },
+    () => namesOn,
   );
 
   let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
@@ -64,8 +83,21 @@
   /** Gives the lesson with the due reviews of this start, for one sound state. */
   let lessonFor: (sound: run.Sound) => LoadedLesson;
   let restarting = false;
+  /** The offer of this run of the lesson has been made. */
+  let offerMade = false;
   let destroyed = false;
 
+  /** The notice takes the place of the first step that shows Telugu letters. */
+  const notice = $derived(
+    !namesOn &&
+      !settings.get('letterNamesNoticeSeen') &&
+      !!session &&
+      session.view === session.engine.position &&
+      showsScript(session.engine.step),
+  );
+  const offered = $derived(
+    session && offeredAt === session.view ? presentedItems(session.engine) : [],
+  );
   const sound = $derived<run.Sound>({ on: settings.get('soundSteps'), voice: voice.hasVoice });
   const helpers = $derived<Helpers>({
     romanization: settings.get('showRomanization'),
@@ -117,12 +149,15 @@
   async function load() {
     phase = 'loading';
     try {
-      const [prepared] = await Promise.all([
+      const [prepared, names] = await Promise.all([
         read(),
+        // A failed import must not stop a lesson that does not use the names.
+        tryLoadSpeller(),
         findTeluguVoice(window.speechSynthesis),
         settings.ready,
       ]);
       voice.load();
+      speller = requireNames(names, settings.get('quizLetterNames'));
       lessonFor = prepared;
       lesson = assemble(lessonFor(sound), newSeed());
       document.title = `${lesson!.input.lesson.title_en} - Other Tongue`;
@@ -172,8 +207,41 @@
   /** Starts the lesson at step 1. */
   function begin() {
     clearMessages();
+    offeredAt = null;
+    offerMade = false;
+    namesNote = null;
     apply(run.startSession(engine, lesson!.input, sound));
     phase = 'step';
+  }
+
+  /**
+   * The choice of the notice (`fromNotice`) or of the button of a script quiz step. The step keeps
+   * its focus on the button, and a status line says what changed.
+   */
+  async function chooseLetterNames(on: boolean, fromNotice: boolean) {
+    const view = session?.view ?? 0;
+    if (on && !speller) {
+      // The table did not load with the lesson. Try again, and set nothing if it fails.
+      speller = await tryLoadSpeller();
+      if (!speller) {
+        namesNote = { view, text: LETTER_NAMES_FAILED, failed: true };
+        return;
+      }
+    }
+    void settings.set('letterNamesNoticeSeen', true);
+    void settings.set('quizLetterNames', on);
+    // Turned on after a `present` step: one offer of what the lesson has presented. Turned off, the
+    // offer goes, and turning on again does not make a second one.
+    offeredAt = null;
+    if (on && !offerMade && session && presentedItems(session.engine).length > 0) {
+      offeredAt = session.view;
+      offerMade = true;
+    }
+    message = '';
+    namesNote = fromNotice
+      ? null
+      : { view, text: on ? 'Letter names on.' : 'Letter names off.', failed: false };
+    if (fromNotice) void focus();
   }
 
   function start() {
@@ -376,8 +444,21 @@
       onstart={start}
       onback={() => history.leave()}
     />
+  {:else if phase === 'step' && session && lesson && notice}
+    <LetterNamesNotice
+      draft={lesson.draft}
+      number={session.view + 1}
+      total={session.engine.steps.length}
+      failed={namesNote?.failed === true}
+      onchoose={(on) => void chooseLetterNames(on, true)}
+      onclose={() => (leaveOpen = true)}
+    />
   {:else if phase === 'step' && session && lesson}
     <StepScreen
+      letterNames={namesOn}
+      {offered}
+      {namesNote}
+      onletternames={(on) => void chooseLetterNames(on, false)}
       draft={lesson.draft}
       {session}
       items={lesson.items}

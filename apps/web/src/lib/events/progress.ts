@@ -69,8 +69,10 @@ function sortedEntries(o: Record<string, unknown>): [string, unknown][] {
   return Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/** `srs.reviewed` also has v2, which `readSrsPayload` checks. */
 const isKnown = (e: UserEvent) =>
-  Object.hasOwn(EVENT_VERSIONS, e.type) && EVENT_VERSIONS[e.type as EventType] === e.v;
+  Object.hasOwn(EVENT_VERSIONS, e.type) &&
+  (e.type === 'srs.reviewed' || EVENT_VERSIONS[e.type as EventType] === e.v);
 
 const fresh = (lessonId: string, at: string): LessonProgress => ({
   lessonId,
@@ -114,12 +116,13 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
     if (!isKnown(e)) continue;
     switch (e.type as EventType) {
       case 'srs.reviewed': {
-        const p = readSrsPayload(e.payload);
+        const p = readSrsPayload(e.payload, e.v);
         if (!p) break;
         const audio = p.promptFacet === 'audio' || p.answerFacet === 'audio';
         const script = p.promptFacet === 'script' || p.answerFacet === 'script';
         if (audio) skills.listening[p.grade]++;
-        if (script && p.quizType !== 'recall') skills.readingScript[p.grade]++;
+        // A letter-name answer (v2) did not read the script (progress spec section 3.2).
+        if (script && p.quizType !== 'recall' && e.v === 1) skills.readingScript[p.grade]++;
         if (p.quizType === 'recall') skills.typedRecall[p.grade]++;
         break;
       }

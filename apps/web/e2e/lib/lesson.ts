@@ -126,14 +126,11 @@ async function activeVersion(page: Page) {
   return row?.version;
 }
 
-/**
- * Writes the answer "Yes" to the voice check for the pretend voice, with plain IndexedDB. Dexie
- * version 1 is IndexedDB version 10.
- */
-async function passVoiceCheck(page: Page) {
+/** Writes settings with plain IndexedDB. Dexie version 1 is IndexedDB version 10. */
+export async function writeSettings(page: Page, settings: Record<string, unknown>) {
   const tab = await page.context().newPage();
   await tab.goto('/');
-  await tab.evaluate(async () => {
+  await tab.evaluate(async (settings) => {
     const request = indexedDB.open('ot-settings', 10);
     request.onupgradeneeded = () => {
       request.result.createObjectStore('kv', { keyPath: 'key' });
@@ -143,19 +140,20 @@ async function passVoiceCheck(page: Page) {
       request.onerror = () => reject(request.error);
     });
     const write = db.transaction('kv', 'readwrite');
-    write
-      .objectStore('kv')
-      .put({ key: 'setting:voiceCheck', value: { voiceURI: 'test', answer: 'yes' } });
+    for (const [name, value] of Object.entries(settings)) {
+      write.objectStore('kv').put({ key: `setting:${name}`, value });
+    }
     await new Promise((resolve) => (write.oncomplete = resolve));
     db.close();
-  });
+  }, settings);
   await tab.close();
 }
 
 /**
  * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
- * and `speech` how it speaks. `checked: false` leaves the voice check to do. `data` replaces the
- * fixture, under the same ID. `earlier` adds more lessons to the pack.
+ * and `speech` how it speaks. `checked: false` leaves the voice check to do. `notice: true`
+ * leaves the letter-names notice to answer. `data` replaces the fixture, under the same ID.
+ * `earlier` adds more lessons to the pack.
  */
 export async function openLesson(
   page: Page,
@@ -165,16 +163,22 @@ export async function openLesson(
     speech = 'works',
     checked = true,
     earlier = [],
+    notice = false,
   }: {
     voice?: boolean;
     data?: LoadedLesson;
     speech?: SpeechMode;
     checked?: boolean;
     earlier?: Lesson[];
+    notice?: boolean;
   } = {},
 ) {
   await installLesson(page, data, earlier);
-  if (checked) await passVoiceCheck(page);
+  const settings = {
+    ...(checked && { voiceCheck: { voiceURI: 'test', answer: 'yes' } }),
+    ...(!notice && { letterNamesNoticeSeen: true }),
+  };
+  if (Object.keys(settings).length > 0) await writeSettings(page, settings);
   await fakeSpeech(page, voice ? 'te-IN' : 'en-US', speech);
   await page.goto(`/lesson/${LESSON_ID}`);
 }

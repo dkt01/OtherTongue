@@ -32,6 +32,19 @@ describe('toEventInput', () => {
     });
   });
 
+  it('adds the variant for a script quiz answer with letter names', () => {
+    const { type, payload } = toEventInput(review, true);
+    expect(payload).toMatchObject({ variant: 'non-visual' });
+    expect(isValidPayload(type, payload)).toBe(true);
+  });
+
+  it.each<EngineEvent>([
+    { ...review, type: 'review', quizType: 'recall', prompt: 'audio', answer: 'script' },
+    { ...review, type: 'review', prompt: 'audio', answer: 'gloss' },
+  ])('writes no variant for $quizType from $prompt to $answer', (event) => {
+    expect(toEventInput(event, true).payload).not.toHaveProperty('variant');
+  });
+
   it.each([started, review, completed])('gives a payload that the log accepts: $type', (event) => {
     const { type, payload } = toEventInput(event);
     expect(isValidPayload(type, payload)).toBe(true);
@@ -47,6 +60,20 @@ describe('createRecorder', () => {
     void recorder.record([started]);
     await recorder.record([review, completed]);
     expect(stored).toEqual(['lesson.started', 'srs.reviewed', 'lesson.completed']);
+  });
+
+  it('reads the letter-name setting when the step is scored', async () => {
+    const stored: NewEvent[] = [];
+    let names = false;
+    const recorder = createRecorder(
+      async (e) => void stored.push(e),
+      vi.fn(),
+      () => names,
+    );
+    await recorder.record([review]);
+    names = true;
+    await recorder.record([review]);
+    expect(stored.map((e) => 'variant' in e.payload)).toEqual([false, true]);
   });
 
   it('keeps a failed event first, tells the learner, and saves it on retry', async () => {

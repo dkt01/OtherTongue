@@ -1,12 +1,12 @@
 /**
- * The check of an `srs.reviewed` v1 payload (ADR-0011 section 4). The scheduler and the progress
- * fold use this one check, so both skip the same events.
+ * The check of an `srs.reviewed` payload, v1 and v2 (ADR-0011 section 4). The scheduler and the
+ * progress fold use this one check, so both skip the same events.
  */
 import type { Facet, ReviewEvent } from '../lesson/types';
 
 export type Grade = ReviewEvent['outcome'];
 
-/** The payload of `srs.reviewed` v1 (ADR-0011 section 4). */
+/** The payload of `srs.reviewed` v1, and of v2 with `variant` (ADR-0011 section 4). */
 export type SrsReviewedPayload = {
   itemRef: string;
   quizType: ReviewEvent['quizType'];
@@ -14,7 +14,12 @@ export type SrsReviewedPayload = {
   answerFacet: Facet;
   grade: Grade;
   lessonId: string;
+  /** Only in v2: the learner answered with letter names (ADR-0010 section 5, rule 13). */
+  variant?: 'non-visual';
 };
+
+/** The payload version: 2 only with `variant`. */
+export const srsVersion = (payload: object): 1 | 2 => ('variant' in payload ? 2 : 1);
 
 /** The one ID form for `itemRef` and `lessonId` (ADR-0011 section 4, spec progress.md section 2). */
 export const ID = /^[a-z0-9-]{1,64}$/;
@@ -44,14 +49,25 @@ const isKey = (record: object, value: unknown) =>
 const isId = (value: unknown) => typeof value === 'string' && ID.test(value);
 
 /**
- * The payload, or null for one that does not match the v1 schema (ADR-0011 section 4, rule 2).
- * The check covers the whole payload, also `quizType`, `lessonId` and extra fields.
+ * The payload, or null for one that does not match the schema of its `v` (ADR-0011 section 4,
+ * rule 2), and for an unknown `v`. The check covers the whole payload, also `quizType`,
+ * `lessonId` and extra fields. v2 also needs `variant`, a `script` facet and no `recall`.
  */
 export function readSrsPayload(
   payload: Record<string, unknown> | undefined,
+  v: number,
 ): SrsReviewedPayload | null {
-  const { itemRef, quizType, promptFacet, answerFacet, grade, lessonId, ...extra } = payload ?? {};
+  const { variant, ...rest } = payload ?? {};
+  const { itemRef, quizType, promptFacet, answerFacet, grade, lessonId, ...extra } = rest;
+  const versionFits =
+    v === 1
+      ? variant === undefined
+      : v === 2 &&
+        variant === 'non-visual' &&
+        quizType !== 'recall' &&
+        (promptFacet === 'script' || answerFacet === 'script');
   const valid =
+    versionFits &&
     isId(itemRef) &&
     isKey(QUIZ_TYPES, quizType) &&
     isKey(FACETS, promptFacet) &&
@@ -60,7 +76,7 @@ export function readSrsPayload(
     isKey(GRADES, grade) &&
     isId(lessonId) &&
     Object.keys(extra).length === 0;
-  return valid
-    ? ({ itemRef, quizType, promptFacet, answerFacet, grade, lessonId } as SrsReviewedPayload)
-    : null;
+  if (!valid) return null;
+  const read = { itemRef, quizType, promptFacet, answerFacet, grade, lessonId };
+  return (variant ? { ...read, variant } : read) as SrsReviewedPayload;
 }

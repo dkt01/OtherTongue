@@ -4,6 +4,7 @@
   import type { RomanizationDisplay } from '../lesson/types';
   import { fitWord } from './fit-word';
   import type { ItemView } from './items';
+  import { getLetterNaming } from './letter-names';
   import { AUDIO_FAILED, NO_AUDIO } from './messages';
   import PlayControl from './PlayControl.svelte';
   import type { Sound } from './session';
@@ -27,6 +28,8 @@
     sound: Sound;
   } = $props();
 
+  const naming = getLetterNaming();
+  const names = $derived(naming(item.script));
   let revealed = $state(false);
   /** The number of failed presses. Each one is announced. */
   let failures = $state(0);
@@ -46,6 +49,7 @@
 
 <div class="word">
   <p class="huge" lang="te" use:fitWord>{item.script}</p>
+  {#if names}<p><span class="names" lang="en">{names}</span></p>{/if}
   {#if shown}
     <p class="rom" tabindex="-1" bind:this={romanizationLine}>
       <span lang="te-Latn">{item.romanization}</span>

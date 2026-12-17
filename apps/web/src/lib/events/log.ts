@@ -1,8 +1,8 @@
 import { getDeviceId, openUserDb, type UserDb } from './db';
-import { isValidPayload } from './payload';
+import { isValidPayload, payloadVersion } from './payload';
 import { requestPersistenceIfNeeded } from './persist';
 import { rebuildProgress, type Progress } from './progress';
-import { EVENT_VERSIONS, type EventInput, type UserEvent } from './types';
+import type { EventInput, UserEvent } from './types';
 import { uuidv7 } from './uuid';
 
 /** Longest wait for the database to open before a call gives up. */
@@ -86,7 +86,7 @@ export function createEventLog(userId: string) {
       userId,
       deviceId,
       type: input.type,
-      v: EVENT_VERSIONS[input.type],
+      v: payloadVersion(input.type, input.payload),
       occurredAt,
       payload: input.payload,
     };

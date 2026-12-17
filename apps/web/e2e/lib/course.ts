@@ -88,9 +88,17 @@ export async function addEvents(
 export const completed = (...ids: string[]) =>
   ids.map((lessonId) => ({ type: 'lesson.completed', payload: { lessonId } }));
 
+/** Answers the notice of "Quiz letters as names", which shows once on a device. */
+export async function keepLetters(page: Page) {
+  const keep = page.getByRole('button', { name: 'Keep letters' });
+  await expect(keep.or(page.getByRole('button', { name: 'Continue' }))).toBeVisible();
+  if (await keep.isVisible()) await press(page, 'Keep letters');
+}
+
 /** One lesson of the test course, from its start screen back to the home screen. */
 export async function finishCourseLesson(page: Page) {
   await press(page, 'Start lesson');
+  await keepLetters(page);
   await press(page, 'Continue');
   await expect(h1(page)).toHaveText('Lesson complete');
   await press(page, 'Back to the path');
