@@ -68,8 +68,6 @@ export const settingDefs = {
   showRomanization: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** The "English" switch, shared in the same way. */
   showEnglish: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
-  /** Home screen: the learner closed the first-run tip. */
-  homeTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** Lesson start screen: the learner closed the first-run tip. */
   lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
 };

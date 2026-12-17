@@ -62,6 +62,12 @@ describe('summarize', () => {
     expect(home.inReview).toEqual(new Set(['te-amma']));
   });
 
+  it('says whether the tour was done', () => {
+    expect(summarize(quizRows, events).onboardingDone).toBe(false);
+    const done = event(9, 'onboarding.done', {});
+    expect(summarize(quizRows, [...events, done]).onboardingDone).toBe(true);
+  });
+
   it('keeps a lesson completed after a reset', () => {
     const reset = event(3, 'lesson.reset', { lessonId: 'te-lesson-1' });
     const home = summarize(quizRows, [...events, reset]);

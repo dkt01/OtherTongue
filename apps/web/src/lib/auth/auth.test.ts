@@ -150,6 +150,31 @@ describe('sign in and sign up', () => {
     expect(with_.auth.user?.username).toBe('Asha');
   });
 
+  it('knows that the account was made on this device, until a sign-in or a sign-out', async () => {
+    const body = { invite_code: 'x', username: 'Asha', password: 'pw' };
+    const { auth } = setup({
+      signup: async () => made,
+      session: async () => ok(ASHA),
+      login: async () => ok(ASHA),
+    });
+    await auth.start();
+    expect(auth.signedUpHere).toBe(false);
+    await auth.signUp(body);
+    expect(auth.signedUpHere).toBe(true);
+    await auth.signIn('Asha', 'pw');
+    expect(auth.signedUpHere).toBe(false);
+    await auth.signUp(body);
+    expect(auth.signedUpHere).toBe(true);
+    await auth.signOut();
+    expect(auth.signedUpHere).toBe(false);
+  });
+
+  it('does not say that the account is new after a sign-up that failed', async () => {
+    const { auth } = setup({ signup: async () => made });
+    await auth.signUp({ invite_code: 'x', username: 'Asha', password: 'pw' });
+    expect(auth.signedUpHere).toBe(false);
+  });
+
   it('drops an earlier sign-out after a sign-up with no session', async () => {
     await writeDevice({ pendingLogout: true });
     const { auth, api } = setup({ signup: async () => made });

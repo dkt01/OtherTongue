@@ -63,7 +63,13 @@ export const link = (page: Page, name: string) => page.getByRole('link', { name,
 export async function openHome(page: Page, path = '/', items?: Row[]) {
   await serveCourse(page, items);
   await page.goto(path);
-  await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+  const romanization = page.getByRole('button', { name: 'Romanization' });
+  const skip = page.getByRole('button', { name: 'Skip to lessons' });
+  // A test that synced the account gets the first-run tour (bead 6l7.76). These tests are not
+  // about it.
+  await expect(romanization.or(skip)).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+  await expect(romanization).toBeVisible();
 }
 
 /** Appends events to the log of the app, then loads the page again. */

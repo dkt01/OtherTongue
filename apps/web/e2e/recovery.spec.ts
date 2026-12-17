@@ -100,7 +100,8 @@ test.describe('the recovery codes', () => {
 
     await saved(page).check();
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(h1(page)).toHaveText('Welcome');
+    // A new account gets the first-run tour before the lessons.
+    await expect(h1(page)).toHaveText('Before you start');
     await expect(h1(page)).toBeFocused();
     await expect(page).toHaveURL('/');
 
@@ -192,7 +193,7 @@ test.describe('the recovery codes', () => {
     await page.keyboard.press('Space');
     await tabTo(page, 'Continue');
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Before you start');
   });
 });
 

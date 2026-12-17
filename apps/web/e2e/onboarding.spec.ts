@@ -1,0 +1,141 @@
+// The first-run tour and Help (design/OtherTongue-6l7.36, option C; bead 6l7.76).
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { h1, openHome, PHONE, serveCourse } from './lib/course';
+import { waitForServiceWorker } from './lib/service-worker';
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/**
+ * Marks the account as synced, as a first pull that ran to its end does. The tour waits for the
+ * data of the account (design, "A message is decided once"), and the stub API has no sync.
+ */
+async function markSynced(page: Page) {
+  await page.evaluate(async () => {
+    const db = await window.otEventLog!.database();
+    await db.kv.put({ key: 'lastSuccessAt', value: new Date().toISOString() });
+  });
+}
+
+/** Opens the app, marks the account as synced, and loads the page again for the tour. */
+async function openFirstRun(page: Page) {
+  await openHome(page);
+  await markSynced(page);
+  await page.reload();
+  await expect(h1(page)).toHaveText('Before you start');
+}
+
+test.use({ viewport: PHONE });
+
+test.describe('the first run', () => {
+  test('shows the welcome page once, and "Skip to lessons" ends it', async ({ page }) => {
+    await openFirstRun(page);
+    await expect(page).toHaveTitle('Welcome - Other Tongue');
+    // The first load moves no focus.
+    await expect(page.locator('body')).toBeFocused();
+    await expect(page.locator('[lang="te"]').first()).toHaveText('నమస్కారం');
+    await expect(page.locator('[lang="te-Latn"]').first()).toHaveText('namaskaaram');
+
+    await button(page, 'Skip to lessons').click();
+    await expect(h1(page)).toHaveText('Lessons');
+    await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+    await expect(h1(page)).toHaveText('Lessons');
+  });
+
+  test('"Start lesson 1" opens the first lesson and ends the tour', async ({ page }) => {
+    await openFirstRun(page);
+    await button(page, 'Start lesson 1').click();
+    await expect(page).toHaveURL('/lesson/te-lesson-1');
+
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+    await expect(h1(page)).toHaveText('Lessons');
+  });
+
+  test('the keyboard alone ends the tour', async ({ page }) => {
+    await openFirstRun(page);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      if (await button(page, 'Skip to lessons').evaluate((el) => el === document.activeElement))
+        break;
+    }
+    await expect(button(page, 'Skip to lessons')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('Lessons');
+  });
+
+  test('shows no tour before the data of the account is there', async ({ page }) => {
+    await openHome(page);
+    await expect(h1(page)).toHaveText('Welcome');
+    await expect(button(page, 'Skip to lessons')).toHaveCount(0);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the welcome page has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openFirstRun(page);
+      const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      const violations = results.violations.flatMap((v) =>
+        v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
+      );
+      expect(violations).toEqual([]);
+    });
+  }
+});
+
+test.describe('Help', () => {
+  test('shows the welcome page again, and "Close" returns to the button', async ({ page }) => {
+    await openHome(page);
+    await page.getByRole('link', { name: 'Help', exact: true }).click();
+    await expect(page).toHaveURL('/help');
+    await expect(h1(page)).toHaveText('Help');
+    await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await button(page, 'Show the welcome page again').click();
+    await expect(page).toHaveURL('/welcome');
+    await expect(h1(page)).toHaveText('Before you start');
+    await expect(h1(page)).toBeFocused();
+    // Opened again: no first-run buttons, and no event.
+    await expect(button(page, 'Skip to lessons')).toHaveCount(0);
+
+    await button(page, 'Close').click();
+    await expect(page).toHaveURL('/help');
+    await expect(button(page, 'Show the welcome page again')).toBeFocused();
+    const done = await page.evaluate(async () =>
+      (await window.otEventLog!.events()).some((e) => e.type === 'onboarding.done'),
+    );
+    expect(done).toBe(false);
+  });
+
+  test('has no axe violations in the dark theme, and works with the keyboard', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openHome(page, '/');
+    await page.getByRole('link', { name: 'Help', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('Help');
+    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test('Help and the welcome page open with no network', async ({ page, context }) => {
+    await serveCourse(page);
+    await page.goto('/');
+    await waitForServiceWorker(page);
+    await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+    await context.setOffline(true);
+    await page.goto('/help');
+    await expect(h1(page)).toHaveText('Help');
+    await button(page, 'Show the welcome page again').click();
+    await expect(h1(page)).toHaveText('Before you start');
+    await expect(page.locator('[lang="te"]').first()).toBeVisible();
+    await button(page, 'Close').click();
+    await expect(h1(page)).toHaveText('Help');
+  });
+});

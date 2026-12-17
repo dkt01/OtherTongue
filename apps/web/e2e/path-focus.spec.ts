@@ -2,7 +2,6 @@
 // and the wide layout. These tests run in Chromium and in Firefox (build requirement 11).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addEvents, completed, DESKTOP, h1, link, openHome, PHONE, row, tab } from './lib/course';
-import { storedSetting } from './lib/lesson';
 
 const lessonHeading = (page: Page, level: 1 | 2, name: string) =>
   page.getByRole('heading', { level, name, exact: true });
@@ -115,60 +114,6 @@ test.describe('wide', () => {
     await page.keyboard.press('Space');
     await expect(english).toHaveAttribute('aria-pressed', 'false');
     await expect(english).toBeFocused();
-  });
-
-  test('"Got it" moves the focus to the first lesson, and the tip stays away', async ({ page }) => {
-    await openHome(page);
-    await tabTo(page, button(page, 'Got it'));
-    await page.keyboard.press('Enter');
-    await expect(link(page, 'Open next lesson')).toBeFocused();
-    await expect(h1(page)).toHaveText('Lessons');
-    // The write ends a moment after the key press. A reload before that can lose it.
-    await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
-    await page.reload();
-    // The heading is "Lessons" while the page loads. Wait for the list first.
-    await expect(button(page, 'Romanization')).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
-    await expect(button(page, 'Got it')).toHaveCount(0);
-  });
-
-  test('a late settings load that removes the tip moves the focus', async ({ page }) => {
-    await openHome(page);
-    await button(page, 'Got it').click();
-    await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
-
-    // The settings database answers only when the test lets it. The load then ends late.
-    await page.addInitScript(() => {
-      const realOpen = indexedDB.open.bind(indexedDB);
-      const released = new Promise<void>((resolve) => {
-        (window as unknown as { releaseSettings: () => void }).releaseSettings = resolve;
-      });
-      indexedDB.open = (name: string, version?: number) => {
-        if (name !== 'ot-settings') return realOpen(name, version);
-        const held: Record<string, unknown> = {};
-        void released.then(() => {
-          const real = realOpen(name, version);
-          for (const on of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
-            real[on] = (event: Event) => {
-              held.result = real.result;
-              held.transaction = real.transaction;
-              (held[on] as ((event: Event) => void) | undefined)?.(event);
-            };
-          }
-        });
-        return held as unknown as IDBOpenDBRequest;
-      };
-    });
-    await page.reload();
-
-    // The load timed out, so the tip is back until the database answers.
-    await button(page, 'Got it').focus();
-    await expect(button(page, 'Got it')).toBeFocused();
-    await page.evaluate(() =>
-      (window as unknown as { releaseSettings: () => void }).releaseSettings(),
-    );
-    await expect(button(page, 'Got it')).toHaveCount(0);
-    await expect(link(page, 'Open next lesson')).toBeFocused();
   });
 
   test('the keyboard alone opens the next lesson', async ({ page }) => {
