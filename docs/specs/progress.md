@@ -112,15 +112,7 @@ Rules for the files:
   "title": "srs.reviewed v2 payload",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "itemRef",
-    "quizType",
-    "promptFacet",
-    "answerFacet",
-    "grade",
-    "lessonId",
-    "variant"
-  ],
+  "required": ["itemRef", "quizType", "promptFacet", "answerFacet", "grade", "lessonId", "variant"],
   "properties": {
     "itemRef": { "$ref": "#/$defs/id" },
     "quizType": { "enum": ["recognition", "listening", "matching"] },

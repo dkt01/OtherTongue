@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "srs.reviewed v2 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemRef", "quizType", "promptFacet", "answerFacet", "grade", "lessonId", "variant"],
+  "properties": {
+    "itemRef": { "$ref": "#/$defs/id" },
+    "quizType": { "enum": ["recognition", "listening", "matching"] },
+    "promptFacet": { "$ref": "#/$defs/facet" },
+    "answerFacet": { "$ref": "#/$defs/facet" },
+    "grade": { "enum": ["correct", "hint", "wrong"] },
+    "lessonId": { "$ref": "#/$defs/id" },
+    "variant": { "const": "non-visual" }
+  },
+  "oneOf": [
+    {
+      "properties": { "promptFacet": { "const": "script" } },
+      "not": { "properties": { "answerFacet": { "const": "script" } } }
+    },
+    {
+      "properties": { "answerFacet": { "const": "script" } },
+      "not": { "properties": { "promptFacet": { "const": "script" } } }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+    "facet": { "enum": ["script", "audio", "gloss", "romanization"] }
+  }
+}

@@ -550,6 +550,66 @@ async fn a_bad_srs_payload_is_invalid_and_not_stored(pool: PgPool) {
     assert_eq!(stored(&pool, &ravi).await, (0, 0));
 }
 
+/// An `srs.reviewed` v2 payload: an answer that used letter names.
+fn review_v2() -> Value {
+    json!({
+        "itemRef": "te-letter-1",
+        "quizType": "recognition",
+        "promptFacet": "script",
+        "answerFacet": "romanization",
+        "grade": "correct",
+        "lessonId": "te-1",
+        "variant": "non-visual",
+    })
+}
+
+/// An `srs.reviewed` v2 event.
+fn typed_v2(user: &User, n: u32, payload: Value) -> Value {
+    with(typed(user, n, "srs.reviewed", payload), "v", json!(2))
+}
+
+#[sqlx::test]
+async fn the_server_accepts_srs_reviewed_v2(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [typed_v2(&ravi, 1, review_v2())];
+    assert_pushed(&push(&app, &ravi, &events).await, &[1], &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    let expected = with(events[0].clone(), "serverSeq", json!(1));
+    assert_eq!(reply.body["events"], json!([expected]));
+}
+
+/// Each version has its own schema: v2 needs `variant`, and v1 refuses it.
+#[sqlx::test]
+async fn a_bad_srs_v2_payload_is_invalid_and_not_stored(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let mut missing = review_v2();
+    missing.as_object_mut().unwrap().remove("variant");
+    let payloads = [
+        missing,
+        with(review_v2(), "variant", json!("visual")),
+        with(review_v2(), "score", json!(80)),
+        with(review_v2(), "quizType", json!("recall")),
+        // Neither facet is `script`.
+        with(review_v2(), "promptFacet", json!("audio")),
+        // Both facets are `script`.
+        with(review_v2(), "answerFacet", json!("script")),
+    ];
+    let mut events: Vec<Value> = (1..)
+        .zip(&payloads)
+        .map(|(n, payload)| typed_v2(&ravi, n, payload.clone()))
+        .collect();
+    // A v2 payload sent as v1: v1 takes no `variant`.
+    let last = u32::try_from(events.len()).unwrap() + 1;
+    events.push(typed(&ravi, last, "srs.reviewed", review_v2()));
+    let rejected: Vec<(u32, &str)> = (1..=last).map(|n| (n, "invalid_payload")).collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
 /// The scheduler of the app does not compare the copies of one `id`, so the
 /// server must reject a later copy with other content
 /// (`docs/specs/spaced-repetition.md` section 4).
@@ -597,7 +657,7 @@ async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
             "v",
             json!(2),
         ),
-        with(typed(&ravi, 4, "srs.reviewed", review()), "v", json!(2)),
+        with(typed(&ravi, 4, "srs.reviewed", review()), "v", json!(3)),
         event(&ravi, 5),
     ];
     let rejected: Vec<(u32, &str)> = (1..=5).map(|n| (n, "unknown_type_or_version")).collect();
