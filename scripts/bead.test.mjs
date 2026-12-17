@@ -93,6 +93,41 @@ test('asks bd for the dependents and the comments', () => {
   assert.deepEqual(args, [['show', 'x', '--json', '--include-dependents', '--include-comments']]);
 });
 
+const timeout = { error: { code: 'ETIMEDOUT' } };
+
+/** Runs main with a list of results for bd. Counts the calls to bd. */
+function runCounted(results) {
+  const seen = { out: [], err: [], calls: 0 };
+  const code = main(['x'], {
+    run: () => {
+      const result = results[seen.calls];
+      seen.calls += 1;
+      return result;
+    },
+    out: (text) => seen.out.push(text),
+    err: (text) => seen.err.push(text),
+  });
+  return { ...seen, code };
+}
+
+test('tries again once when bd times out, then succeeds', () => {
+  const seen = runCounted([timeout, { status: 0, stdout: JSON.stringify([bead]), stderr: '' }]);
+  assert.equal(seen.code, 0);
+  assert.equal(seen.calls, 2);
+  assert.equal(seen.out.length, 1);
+});
+
+test('exits with 1 after two timeouts', () => {
+  const seen = runCounted([timeout, timeout]);
+  assert.equal(seen.code, 1);
+  assert.equal(seen.calls, 2);
+  assert.equal(seen.out.length, 0);
+  assert.equal(
+    seen.err.at(-1),
+    'bead: bd timed out twice (55 s each). Run bd show x to see the problem.',
+  );
+});
+
 test('gives a clear error when bd prints no JSON', () => {
   const empty = run(['x'], { status: 0, stdout: '', stderr: '' });
   assert.equal(empty.code, 1);
