@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import type { Auth } from '../auth/auth.svelte';
 import { getEventLog } from '../events/log';
 import { updateNeeded } from '../pwa/update-needed.svelte';
+import { persistAtInstalledStart } from '../pwa/installed-start';
 import { syncApi } from './api';
 import { createSyncController } from './controller';
 import { syncStore } from './store.svelte';
@@ -29,7 +30,11 @@ export function startSync(auth: Auth) {
     const userId = $derived(auth.status === 'signedIn' ? (auth.user?.userId ?? null) : null);
     $effect(() => {
       const id = userId;
-      untrack(() => controller.user(id));
+      untrack(() => {
+        controller.user(id);
+        // The first start as an installed app asks the browser to keep the data.
+        if (id) void persistAtInstalledStart();
+      });
     });
     // After a new sign-in of the same user.
     let expired = false;

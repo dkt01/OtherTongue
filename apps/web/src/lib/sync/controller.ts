@@ -6,6 +6,7 @@ import { onEventAppended, type EventLog } from '../events/log';
 import type { SyncApi } from './api';
 import { readCounts, SEEN_KEY } from './counts';
 import { syncOnce, type Outcome } from './engine';
+import { syncHooks } from './hooks';
 import { createSyncLoop } from './loop';
 import type { SyncStore } from './store.svelte';
 
@@ -66,6 +67,8 @@ export function createSyncController({ auth, api, store, log, updateNeeded }: Co
           // The server still knows the session, or did not answer: try again later.
           if (!auth.expired) return { kind: 'retry' };
         }
+        syncHooks.shortRetry =
+          outcome.kind === 'retry' && outcome.retryAfter !== undefined && outcome.retryAfter <= 1;
         return outcome;
       } finally {
         if (live()) await recount();
@@ -110,6 +113,7 @@ export function createSyncController({ auth, api, store, log, updateNeeded }: Co
   }
 
   store.acknowledge = () => current?.acknowledge() ?? Promise.resolve();
+  syncHooks.syncNow = () => current?.loop.resume() ?? Promise.resolve();
 
   return {
     /** The signed-in user, or `null`. */

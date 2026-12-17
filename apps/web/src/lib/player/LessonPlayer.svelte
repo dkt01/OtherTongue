@@ -13,6 +13,7 @@
     resolvableDueReviews,
   } from '../lesson/engine';
   import type { LessonInput } from '../lesson/types';
+  import { decideInstallBox } from '../pwa/decide';
   import type { VoiceCheck } from '../settings/definitions';
   import { getSettings } from '../settings/settings.svelte';
   import { createDeviceVoice, setDeviceVoice } from './device-voice.svelte';
@@ -76,6 +77,9 @@
   let lesson = $state.raw<{ input: LessonInput; items: Items; draft: boolean } | null>(null);
   let session = $state.raw<run.Session | null>(null);
   let leaveOpen = $state(false);
+  /** The end screen has the install box. Decided before the screen renders. */
+  let installBox = $state(false);
+  let finishing = false;
   let message = $state('');
   let feedbackKey = $state(0);
   let announcement = $state('');
@@ -295,7 +299,18 @@
     clearMessages();
     apply(run.leaveStep(engine, session!, sound));
     if (session!.engine.step) history.reached(session!.view);
-    else phase = 'end';
+    else void finish();
+    void focus();
+  }
+
+  /** The end screen: decide about the install box first, so that nothing shows later. */
+  async function finish() {
+    if (finishing) return;
+    finishing = true;
+    installBox = await decideInstallBox();
+    finishing = false;
+    if (destroyed) return;
+    phase = 'end';
     void focus();
   }
 
@@ -500,6 +515,7 @@
       draft={lesson.draft}
       summary={summary(session)}
       {words}
+      install={installBox}
       onpath={() => history.leave()}
       onagain={() => void again()}
     />

@@ -9,6 +9,8 @@
   import { plainClick } from '../path/plain-click';
   import type { Tab } from '../path/routes';
   import Tabs from '../path/Tabs.svelte';
+  import InstallSteps from '../pwa/InstallSteps.svelte';
+  import { installNow } from '../pwa/install-now';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
@@ -73,6 +75,12 @@
       <button type="button" class="button" bind:this={again} onclick={onwelcome}>
         Show the welcome page again
       </button>
+      {#if installNow() !== 'installed'}
+        <section aria-labelledby="install-title">
+          <h2 id="install-title">Install the app</h2>
+          <InstallSteps where="help" headingId="install-title" />
+        </section>
+      {/if}
     </div>
   </main>
   {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}

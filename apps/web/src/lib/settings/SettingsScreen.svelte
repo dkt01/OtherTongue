@@ -187,6 +187,10 @@
       </section>
       <section class="group" aria-labelledby="device-title">
         <h2 id="device-title">This device</h2>
+        <!-- A lazy chunk, and the service worker precaches it, so that it works offline. -->
+        {#await import('../pwa/InstallSetting.svelte') then { default: InstallSetting }}
+          <InstallSetting onsteps={onhelp} />
+        {/await}
         <ColorsChoice />
         <KeyboardChoice />
       </section>
