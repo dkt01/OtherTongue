@@ -71,6 +71,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
 - **Program log:** the technical log of our app. It records the same events, and a line when we send you an email. A line holds your user ID, the event and the time. It holds no user name, email address or password.
 - **Database log:** the technical log of errors in our database. Some error lines hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name.
 - **Problem reports:** if you send a problem report, it holds the text that you write and the type of problem. It also holds the app version and the screen or lesson that you were on. We do not add your user name or email address to it.
+- **Problem report receipts:** if you try to send a problem report, we temporarily link your account ID to the submission ID, the time you tried to send it, and the result. If GitHub creates the report and tells us its issue number, we keep that number in the receipt. The receipt stays on our server and in its backups. GitHub does not receive it.
 - **Request log:** a log of the requests to our web server. It holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie.
 - **Backups:** we make an encrypted copy of the database each day.
 
@@ -97,6 +98,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **To give you the app that you asked for.** Account, invite, progress, sessions, device cookie and emails. Basis: needed to give the service you asked for.
 - **To keep the service safe.** Device cookie, security log, program log, database log, request log and backups. Basis: security of the service.
 - **To fix problems in the app.** Problem reports. Basis: you choose to send a report.
+- **To prevent duplicate reports and limit how many reports the service sends.** Problem report receipts. Basis: security and operation of the service.
 
 ### Where it goes
 
@@ -115,7 +117,8 @@ Progress from before you had an account does not move to your account. Your prog
 - **Email links:** the link works for 30 minutes. If you use it, the system immediately deletes the link and the address. If you do not use it, an hourly cleanup deletes them after the link stops working, normally within an hour.
 - **Security log:** 90 days. If the admin deletes your account, each entry still stays for its 90 days. It then has no link to you.
 - **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
-- **Problem reports:** until the project deletes them. You can ask the admin to delete a report. Copies that other people made can stay.
+- **Public problem reports:** we have no fixed time for keeping reports. The admin removes personal data found during triage. You can ask the admin to delete a report. Copies that other people made can stay.
+- **Private problem report receipts:** we normally delete them from our server within 25 hours and 5 minutes. If we delete your account earlier, we delete its receipts from the server at that time. Copies can stay in backups for the period below.
 - **Request log:** at most 14 days.
 - **Backups:** at most 183 days, but if the daily copy stops, the newest copy stays until a newer one exists. Deleted data stays in backups until the system deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
@@ -125,7 +128,7 @@ Progress from before you had an account does not move to your account. Your prog
 To use a right, ask the admin. The admin does the work by hand and answers within 30 days.
 
 - **See:** the app shows your progress. Ask the admin for the rest of your data.
-- **Copy:** ask the admin. The admin sends your account data, your progress and the security log entries with your user ID in one file.
+- **Copy:** ask the admin. The admin sends your account data, your progress, the security log entries with your user ID, and any problem report receipts still on the server in one file.
 - **Correct:** ask the admin to correct your data.
 - **Delete:** ask the admin. The admin deletes your account and your progress on our server. To delete the copy on a device, sign out on that device. Backups and logs keep some data for the times above.
 - **Complain:** you can tell the admin, and you can complain to a data protection authority. In India this is the Data Protection Board of India. Indian law asks you to tell the admin first. In the EU or the UK, use the authority of your country.
@@ -173,8 +176,8 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 2. **Server rejects free text in events.** The progress spec forbids it (section 1, rule 2, and the schemas of section 2). Built: the server checks came with beads OtherTongue-6l7.65, OtherTongue-1k8 and OtherTongue-m2z.
 3. **18-month deletion and the warning emails.** No job deletes inactive accounts, and no warning email exists (bead OtherTongue-uei.26, not in the milestone). The first Alpha 1 account reaches 17 months (the first warning) in about mid-2028. Bead uei.26 must ship before then. Until then the text states a rule, which is true as long as no account reaches the limit.
 4. **Account deletion on request.** No route and no admin command deletes an account. The admin deletes it by hand in the database (`DELETE FROM users`, which cascades to sessions, devices, tokens, recovery codes, roles and events, and sets `security_events.user_id` and `invites.used_by` to null). The tombstone and the `410 account_deleted` answer of ADR-0002 are not built (bead OtherTongue-uei.26). So a device of a deleted user keeps its copy until sign-out. The text says "sign out on that device" for this reason.
-5. **Copy of your data.** No export exists (bead OtherTongue-0qc, not in the milestone). The admin makes the file by hand from `users`, `invites`, `user_events` and `security_events`. Bead OtherTongue-0qc must include the security log entries (its notes say so).
-6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
+5. **Copy of your data.** No export exists (bead OtherTongue-0qc, not in the milestone). The admin makes the file by hand from `users`, `invites`, `user_events` and `security_events`. Include any problem report receipts still in the live database for that account. Bead OtherTongue-0qc records the requirements for security log entries and receipts.
+6. **Problem reports.** The [spec](../specs/problem-report.md) gives the public fields, private receipts, and deletion at triage. The API is bead OtherTongue-6l7.79. The form is bead OtherTongue-6l7.80. The learner text says "if you send" or "if you try to send", so it also applies before the feature exists.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
 
@@ -182,7 +185,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 
 1. **H1, contact address for learners.** Answered: one public contact setting for all users (bead OtherTongue-5nhv). Bead OtherTongue-6l7.211 adds the route, and bead OtherTongue-6l7.210 shows the address on the page.
 2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
-3. **H3, problem report retention.** The text says "until the project deletes them". A fixed period (for example: delete or edit the report text when the issue closes) is a policy choice. Decide it with bead OtherTongue-6l7.28.
+3. **H3, problem report retention.** Decided (human, 2026-12-14, bead OtherTongue-5nhv). Alpha 1 has no fixed retention period for public reports. The admin removes personal data at triage and deletes reports on request.
 4. **H4, off-site backup location and region.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. This note and the reviewer notice say "a cloud storage service in the United States".
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
