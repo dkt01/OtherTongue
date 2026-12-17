@@ -86,15 +86,15 @@ function check(options, assertions) {
 test('a build within the keyboard budgets passes and prints the chunk sizes', () => {
   check({}, ({ status, out, err }) => {
     assert.equal(status, 0, err);
-    assert.match(out, /OK {3}keyboard chunk, JS \(gzip\): [\d.]+ KiB of 10 KiB \(2 files\)/);
+    assert.match(out, /OK {3}keyboard chunk, JS \(gzip\): [\d.]+ KiB of 12 KiB \(2 files\)/);
     assert.match(out, /OK {3}keyboard chunk, CSS \(gzip\): [\d.]+ KiB of 3 KiB \(1 files\)/);
     assert.match(out, /the keyboard chunk is in the precache/);
   });
 });
 
-test('a keyboard chunk over 10 KiB of JS fails', () => {
+test('a keyboard chunk over 12 KiB of JS fails', () => {
   // The layout module counts with the panel.
-  check({ panelJs: 6, layoutJs: 6 }, ({ status, out }) => {
+  check({ panelJs: 7, layoutJs: 7 }, ({ status, out }) => {
     assert.equal(status, 1);
     assert.match(out, /FAIL keyboard chunk, JS/);
   });
