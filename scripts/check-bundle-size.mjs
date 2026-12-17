@@ -7,6 +7,9 @@
 // file of each type must have that name. They share one budget, and the service worker must not
 // precache them.
 // It also fails if the keyboard panel is not a lazy chunk (keyboard spec section 9, rule 1).
+// The keyboard chunk (the panel, its own imports and the lazy Telugu layout module) has a JS
+// budget and a CSS budget. Its files must be in the service worker precache (keyboard spec
+// section 10, rule 2).
 // The dictionary has two lazy chunks (dictionary spec section 9). Each one counts with its static
 // imports that the initial load does not have. The initial load must not hold the module.
 // It also fails if the Telugu font or its licence files are not in the precache,
@@ -18,7 +21,16 @@ import { gzipSync } from 'node:zlib';
 
 // Budgets in KiB, gzip. `dictionary` is the dictionary module (index, search and the Telugu
 // rules). `dictionaryScreen` is the dictionary screens.
-const BUDGET = { js: 60, css: 20, review: 25, dictionary: 7, dictionaryScreen: 8 };
+// `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
+const BUDGET = {
+  js: 60,
+  css: 20,
+  review: 25,
+  dictionary: 7,
+  dictionaryScreen: 8,
+  keyboardJs: 10,
+  keyboardCss: 3,
+};
 const dist = join('apps', 'web', 'dist');
 
 let manifest;
@@ -82,6 +94,29 @@ if (!manifest[PANEL]?.isDynamicEntry || seen.has(PANEL)) {
 }
 console.log('OK   the keyboard panel is not in the initial chunk');
 
+// The keyboard chunk is the panel with everything that only it loads: static imports that the
+// initial load does not have, and its dynamic imports (the layout module loads with the panel).
+const keyboard = { js: new Set(), css: new Set() };
+const visitKeyboard = (at) => {
+  if (seen.has(at) || !manifest[at] || keyboard.js.has(manifest[at].file)) return;
+  keyboard.js.add(manifest[at].file);
+  for (const css of manifest[at].css ?? []) keyboard.css.add(css);
+  for (const imp of [...(manifest[at].imports ?? []), ...(manifest[at].dynamicImports ?? [])])
+    visitKeyboard(imp);
+};
+visitKeyboard(PANEL);
+for (const [kind, budget] of [
+  ['js', BUDGET.keyboardJs],
+  ['css', BUDGET.keyboardCss],
+]) {
+  const size = gzKiB(keyboard[kind]);
+  const over = size > budget;
+  failed ||= over;
+  console.log(
+    `${over ? 'FAIL' : 'OK  '} keyboard chunk, ${kind.toUpperCase()} (gzip): ${size.toFixed(1)} KiB of ${budget} KiB (${keyboard[kind].size} files)`,
+  );
+}
+
 // The dictionary chunks load on demand.
 for (const [key, budget, name] of [
   ['src/lib/dictionary/engine.ts', BUDGET.dictionary, 'dictionary module'],
@@ -136,6 +171,18 @@ if (!serviceWorker.includes(`url:"${fontUrl}",revision:null`)) {
   process.exit(1);
 }
 console.log('OK   the Telugu font and its licence files are in the precache');
+// The keyboard must work on the first offline start, so its files must be in the precache.
+const keyboardUncached = [...keyboard.js, ...keyboard.css].filter(
+  (file) => !serviceWorker.includes(`"${file}"`),
+);
+if (keyboardUncached.length > 0) {
+  console.error(
+    `FAIL the keyboard chunk is not in the service worker precache: ${keyboardUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the keyboard chunk is in the precache');
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {
