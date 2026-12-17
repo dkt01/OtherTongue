@@ -39,7 +39,6 @@ try {
 
   container = docker(
     'run',
-    '--rm',
     '--detach',
     '--read-only',
     '--cap-drop=ALL',

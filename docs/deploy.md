@@ -762,7 +762,7 @@ All paths are below `https://<app host>/packs/`. The pack ID is for example `te-
 
 - A release compares its packs with the last release and the last strict release, and fails if a changed pack does not have a higher version ([Alpha and strict releases](#alpha-and-strict-releases)). Versions never go down, so this also covers older releases.
 - That release check compares the SHA-256 of `pack.json`, not the audio and font files. For those, the content build and CI do it: `content/pack-version.json` records a hash of everything that ships, with the files, and a changed hash needs a higher version ([Pack version](building.md#pack-version)).
-- The limits: a release with no Caddy version tag is not compared, and an image of a pull request, a push or a local build has no release check. Do not deploy such an image to the public host. Suppose two different images serve one version path. Then a client that kept the old file gets a hash mismatch when it installs, until the next pack version.
+- The limits: a release with no Caddy version tag is not compared. An image of a pull request, a push or a local build has no release check. Do not deploy such an image to the public host. If two different images serve one version path, a client that kept the old file gets a hash mismatch when it installs, until the next pack version.
 
 To check the headers of a running host:
 
