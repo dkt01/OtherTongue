@@ -189,19 +189,21 @@
       <section class="group" aria-labelledby="reading-title">
         <h2 id="reading-title">Reading</h2>
         <div class="setting">
-          <label class="grow toggle">
-            <input
-              type="checkbox"
-              checked={settings.get('quizLetterNames')}
-              aria-describedby="letter-names-hint"
-              onchange={(event) =>
-                void settings.set('quizLetterNames', event.currentTarget.checked)}
-            />
-            <strong>Quiz letters as names</strong>
-          </label>
-          <span class="hint" id="letter-names-hint">
-            For screen readers: script quizzes give English letter names, for example “long aa”, in
-            place of Telugu letters. This device only.
+          <span class="grow">
+            <label class="toggle">
+              <input
+                type="checkbox"
+                checked={settings.get('quizLetterNames')}
+                aria-describedby="letter-names-hint"
+                onchange={(event) =>
+                  void settings.set('quizLetterNames', event.currentTarget.checked)}
+              />
+              <strong>Quiz letters as names</strong>
+            </label>
+            <span class="hint" id="letter-names-hint">
+              For screen readers: script quizzes give English letter names, for example “long aa”,
+              in place of Telugu letters. This device only.
+            </span>
           </span>
         </div>
       </section>
