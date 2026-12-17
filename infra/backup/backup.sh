@@ -78,6 +78,18 @@ esac
 [ -d "$OT_BACKUP_DIR" ] || fail 'the backup folder is missing'
 require_private "$OT_BACKUP_DIR"
 
+# Check every name before any deletion, including the early expiration pass.
+now=$(date -u +%s) || fail 'cannot read the host clock'
+all=$(list_dumps "$OT_BACKUP_DIR")
+newest=$(printf '%s\n' "$all" | tail -n 1)
+for name in $all; do
+  read_dump_name "$name"
+  [ "$epoch" -le $((now + 300)) ] || fail 'a dump has a date more than 5 minutes in the future; check the host clock'
+  if [ "$name" = "$newest" ] && [ $((now - epoch)) -gt $((max_age_days * 86400)) ]; then
+    fail 'the newest dump is more than 183 days old; check the host clock and backup history'
+  fi
+done
+
 delete() {
   if ! rm -f "${OT_BACKUP_DIR:?}/${1:?}"; then
     printf 'backup: error: cannot delete the old dump %s\n' "$1" >&2

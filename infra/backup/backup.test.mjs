@@ -126,6 +126,17 @@ function job(t, { settings = {}, rc = {}, dumps = [], now } = {}) {
 
 // --- Retention ---
 
+test('future dump stops both modes before any deletion', (t) => {
+  for (const args of [[], ['--prune']]) {
+    const dumps = [at('2025-01-01T00:00:00'), at('2026-12-11T12:05:01')];
+    const j = job(t, { dumps, now: new Date('2026-12-11T12:00:00Z') });
+    const result = j.backup(...args);
+    assert.notEqual(result.code, 0);
+    assert.match(result.out, /more than 5 minutes in the future/);
+    assert.deepEqual(j.files(), dumps.sort());
+  }
+});
+
 test('keeps 7 daily, 4 weekly and 6 monthly dumps', (t) => {
   const j = job(t, {
     dumps: days('2025-11-01', '2026-12-11'),
@@ -165,12 +176,13 @@ test('deletes a dump that is more than 183 days old, also when the rule would ke
   assert.deepEqual(j.files(), kept);
 });
 
-test('never deletes the newest dump, however old it is', (t) => {
+test('refuses pruning when the newest dump is over 183 days old', (t) => {
   const dumps = ['2020-01-01', '2020-02-29', '2021-08-09'].map((day) => at(`${day}T03:15:00`));
   const j = job(t, { dumps, now: new Date('2026-12-11T12:00:00Z') });
   const { code, out } = j.backup('--prune');
-  assert.equal(code, 0, out);
-  assert.deepEqual(j.files(), [dumps[2]]);
+  assert.notEqual(code, 0, out);
+  assert.match(out, /newest dump is more than 183 days old/);
+  assert.deepEqual(j.files(), dumps);
 });
 
 // The same rule in JavaScript, to check the date arithmetic of lib.sh.
@@ -228,7 +240,10 @@ test('applies the rule over gaps, year ends and leap days', (t) => {
 
 test('leaves other files alone', (t) => {
   const others = ['notes.txt', 'othertongue-latest.dump.age', 'othertongue-20200101T000000Z.dump'];
-  const j = job(t, { dumps: [...others, ...days('2025-01-01', '2025-03-01')] });
+  const j = job(t, {
+    dumps: [...others, ...days('2025-01-01', '2025-03-01')],
+    now: new Date('2025-03-02T00:00:00Z'),
+  });
   assert.equal(j.backup('--prune').code, 0);
   for (const file of others) assert.ok(j.files().includes(file), file);
 });
@@ -288,18 +303,11 @@ for (const [what, options, message] of [
   });
 }
 
-test('a failed run keeps the newest dump when all dumps are over the 183-day limit', (t) => {
+test('a stale newest dump prevents deletion and backup', (t) => {
   const j = job(t, { rc: { pg_dump: 1 }, dumps: EXPIRED });
   assert.notEqual(j.backup().code, 0);
-  assert.deepEqual(j.files(), [EXPIRED[1]]);
-});
-
-test('a new dump replaces a newest dump that is over the 183-day limit', (t) => {
-  const j = job(t, { dumps: EXPIRED });
-  const { code, out } = j.backup();
-  assert.equal(code, 0, out);
-  assert.equal(j.files().length, 1);
-  assert.ok(!EXPIRED.includes(j.files()[0]));
+  assert.deepEqual(j.files(), EXPIRED);
+  assert.deepEqual(j.calls(), []);
 });
 
 test('output that is not an age file is not kept', (t) => {

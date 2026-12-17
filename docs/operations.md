@@ -109,6 +109,8 @@ The test must print `restore-test: passed`. It fails in these cases:
 - The newest dump is 26 hours old or older.
 - The key cannot decrypt the dump.
 - The dump does not restore.
+- The folder, key, PostgreSQL image or temporary folder is missing or unavailable.
+- The scratch database, role or migration checks fail.
 
 The test restores into a new PostgreSQL container with no network, and removes the container at the end. It does not touch the live database.
 
@@ -138,6 +140,12 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 
 | Error | What to do |
 |---|---|
+| `usage: backup.sh [--prune]` | Use the documented command. |
+| `run the script with its absolute path` | Use an absolute path. |
+| `OT_BACKUP_DIR must be an absolute path` | Set an absolute backup folder path. |
+| `cannot read the host clock` | Check the host clock and the date command. |
+| `a dump has a date more than 5 minutes in the future` | Check the host clock and the named dates before running again. |
+| `the newest dump is more than 183 days old` | Check the host clock against a trusted source and correct it if needed. If the clock is correct, investigate the backup gap. After confirming the dates, move the old dumps to a protected location, run a new backup, and dispose of the old dumps under the retention policy. The job cannot distinguish a fast clock from a real gap and leaves all dumps until an operator acts. |
 | `... is missing, is a link, has another owner or an ACL, or its group or others can write it` | Check the file or folder that the line names. Root must own it. Remove write access for its group and for others, and remove any ACL. |
 | `the backup folder is missing` | Check that the file system is mounted. Check `OT_BACKUP_DIR`. |
 | `cannot write the backup folder` | Check that the file system has free space and is not read-only. |
@@ -145,8 +153,14 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 | `age failed` | Check the public key. If Docker says that it has no such image, build it again. |
 | `cannot delete the old dump` | Check that the file system is not read-only. Check the file that the line names. |
 | `OT_BACKUP_AGE_RECIPIENT holds a private key` | Remove the key from the host. Make a new key pair, because this one is not safe now. |
+| `OT_BACKUP_CONTAINER must be a container name` | Set the container name in `backup.env`. |
+| `OT_BACKUP_AGE_RECIPIENT must be one public age key` | Set one public age key in `backup.env`. |
+| `cannot make a temporary folder` | Check the temporary file system and its free space. |
+| `the output is not an age file` | Check the age image and its output. |
+| `cannot apply the 183-day limit` | Check the preceding error and the backup folder. |
+| `cannot apply the retention rule` | Check the preceding error and the backup folder. |
 
-### Not written yet
+## Not written yet
 
 Bead OtherTongue-tqm.1 adds these parts:
 

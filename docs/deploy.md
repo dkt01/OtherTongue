@@ -1124,7 +1124,7 @@ A script on the host dumps the database once each day and encrypts the dump with
 | Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
 | File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
 | Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
-| 183-day limit | Each run also deletes every dump that is more than 183 days old, by the date in its name. It does this also when the dump fails. It never deletes the newest dump. A run that stops at a check of the job folder, the settings file or the backup folder deletes nothing. |
+| 183-day limit | Each run deletes dumps more than 183 days old, except the newest, even if the dump fails. If the newest dump is already more than 183 days old, the job stops without deletion; see [Backup errors](operations.md#backup-errors). Checks of the job folder, settings file, backup folder and dump dates come first. Checks of the container name and recipient come after this deletion. |
 | Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
 | Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
 | Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
