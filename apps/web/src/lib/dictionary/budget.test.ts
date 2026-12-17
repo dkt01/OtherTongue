@@ -10,6 +10,11 @@ import { buildIndex, search, serializeIndex, type Lexeme } from './search';
 const root = fileURLToPath(new URL('../../../../../', import.meta.url));
 const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+// Thread CPU time, not elapsed time. See specs/dictionary.md section 9, definition 9.
+const cpuMilliseconds = (start: NodeJS.CpuUsage) => {
+  const used = process.threadCpuUsage(start);
+  return (used.user + used.system) / 1000;
+};
 
 describe('dictionary budgets', () => {
   it('fits the full pack and scale fixture, and keeps the index on serialization', () => {
@@ -39,9 +44,9 @@ describe('dictionary budgets', () => {
     const times: number[] = [];
     let scaled = full;
     for (let i = 0; i < 5; i++) {
-      const start = performance.now();
+      const start = process.threadCpuUsage();
       scaled = buildIndex(scale, lang);
-      times.push(performance.now() - start);
+      times.push(cpuMilliseconds(start));
     }
     expect(bytes(serializeIndex(scaled))).toBeLessThanOrEqual(bytes(scale) / 2);
     expect(median(times)).toBeLessThanOrEqual(300);
@@ -49,9 +54,9 @@ describe('dictionary budgets', () => {
     expect(search(restored, 'ka', lang)).toEqual(search(scaled, 'ka', lang));
     const queryTimes: number[] = [];
     for (let i = 0; i < 20; i++) {
-      const start = performance.now();
-      search(scaled, 'ka', lang);
-      queryTimes.push(performance.now() - start);
+      const start = process.threadCpuUsage();
+      for (let j = 0; j < 10; j++) search(scaled, 'ka', lang);
+      queryTimes.push(cpuMilliseconds(start) / 10);
     }
     expect(median(queryTimes)).toBeLessThanOrEqual(20);
   }, 30000);

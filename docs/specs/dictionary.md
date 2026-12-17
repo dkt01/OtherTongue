@@ -169,8 +169,8 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 | Dictionary screen chunk, as shipped | At most 8 KiB JS gzip, without the module chunk. Proposed by bead OtherTongue-6l7.72; `architect-frontend` owns the number. The chunk was 5.7 KiB when that bead added the first entry page. | Build check, bead OtherTongue-6l7.72 |
 | `lang-te/text` with `searchKey` | The existing 3 KiB JS gzip budget (keyboard.md section 9) | Existing lang-te size test |
 | Initial JS, with the masthead focus of section 11.3, rule 7 | The existing 60 KiB JS gzip budget | `scripts/check-bundle-size.mjs`, bead OtherTongue-6l7.72 |
-| Build, scale fixture (CI guard) | Median of 5 runs at most 300 ms | Vitest, Node, no throttle |
-| Query, scale fixture (CI guard) | The 2-letter Latin query `ka`: median of 20 runs at most 20 ms | Vitest, Node, no throttle |
+| Build, scale fixture (CI guard) | Median of 5 runs at most 300 ms | Vitest, Node thread CPU time, no throttle |
+| Query, scale fixture (CI guard) | The 2-letter Latin query `ka`: median of 20 batches, at most 20 ms per query | Vitest, Node thread CPU time, 10 queries per batch, no throttle |
 | Build, full pack, reference phone | At most 300 ms | Measured once (section 12, rule 3) |
 | Key change to updated results, reference phone | At most 100 ms | Measured once (section 12, rule 3) |
 
@@ -184,6 +184,7 @@ Definitions:
 6. **A miss.** If a budget fails, the builder stops and reports to `architect-frontend`. Do not raise a budget in the same PR.
 7. **Memory.** The index is the only new long-lived structure. Its heap use is not a CI gate. Bead OtherTongue-6l7.71 reports the heap growth after a build of the scale fixture in its PR.
 8. **Reference phone.** The low-end Android phone of Gate G3 (ADR-0002, context).
+9. **CI timing.** Both Node CI rows are loose guards against growth. The reference-phone rows are the real budget, and they measure elapsed time. The Node checks measure CPU time of the test thread. This time excludes the time that the thread waits for the CPU. Load from other processes can still raise it somewhat. It does not count GC work on V8 helper threads. On Windows it moves in steps of about 15.6 ms. So the query check divides each batch time of 10 queries by 10 before it finds the median. Baseline, on a Windows dev machine on 2026-12-16: the scale build took about 80-125 ms of thread CPU time against about 190-275 ms elapsed. One query took about 2-8 ms of CPU time. On this basis `architect-frontend` accepted 300 ms and 20 ms (bead OtherTongue-drzw).
 
 ## 10. Categories
 
