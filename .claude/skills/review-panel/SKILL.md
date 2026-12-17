@@ -13,6 +13,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 - The changed lines of the change are its additions plus its deletions.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `node scripts/bead.mjs <id>` for the acceptance criteria.
+- Get the CI status of the head one time, for the brief. For a PR, run `gh pr checks <n>` and `gh pr view <n> --json headRefOid`. Write one line, `<ci-status>`: `passed` (every check passed, and the checks are for `headRefOid`), `failed: <name and link of each failed check>`, or `pending`. For a branch with no PR, write `no PR, no CI result`. Reviewers do not query CI themselves.
 - Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
@@ -85,6 +86,7 @@ In panel run 1, give each one the same short brief:
 ```
 Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>.
 Bead <id>. Acceptance criteria: <list>.
+CI for the head: <ci-status>. Do not query CI. To read the log of a failed check, run `gh run view <run-id> --log-failed`; the run id is in its link.
 The diff is in <diff-file>. Read it yourself. Read every changed line.
 Find each changed file with Grep (^diff --git), then Read one file at a time with offset and limit.
 Read nearby code as needed. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
@@ -98,6 +100,7 @@ In panel runs 2 and later, give each one this brief. Fill in `<fix-file>` from s
 ```
 Review the fix in PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>, reviewed head <reviewed-head>.
 Bead <id>. Acceptance criteria: <list>.
+CI for the head: <ci-status>. Do not query CI. To read the log of a failed check, run `gh run view <run-id> --log-failed`; the run id is in its link.
 Your open findings: <each one with severity, file:line, problem and fix, or "none">
 The fix diff is in <fix-file>. The full PR diff is in <diff-file>. Read the fix diff yourself. Read every changed line of it.
 Read one changed file at a time with offset and limit. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
