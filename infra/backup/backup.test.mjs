@@ -126,15 +126,34 @@ function job(t, { settings = {}, rc = {}, dumps = [], now } = {}) {
 
 // --- Retention ---
 
-test('future dump stops both modes before any deletion', (t) => {
-  for (const args of [[], ['--prune']]) {
+for (const args of [[], ['--prune']]) {
+  const mode = args[0] ?? 'backup';
+  test(`future dump stops ${mode} mode before any deletion or new dump`, (t) => {
     const dumps = [at('2025-01-01T00:00:00'), at('2026-12-11T12:05:01')];
     const j = job(t, { dumps, now: new Date('2026-12-11T12:00:00Z') });
     const result = j.backup(...args);
     assert.notEqual(result.code, 0);
-    assert.match(result.out, /more than 5 minutes in the future/);
+    assert.match(result.out, /dump othertongue-\S+ has a date more than 5 minutes in the future/);
     assert.deepEqual(j.files(), dumps.sort());
-  }
+    assert.deepEqual(j.calls(), []);
+  });
+}
+
+test('accepts a dump exactly 300 seconds ahead', (t) => {
+  const dumps = [at('2026-12-10T03:15:00'), at('2026-12-11T12:05:00')];
+  const j = job(t, { dumps, now: new Date('2026-12-11T12:00:00Z') });
+  const { code, out } = j.backup('--prune');
+  assert.equal(code, 0, out);
+});
+
+test('accepts a newest dump exactly 183 days old and refuses 184 days', (t) => {
+  const now = new Date('2026-12-11T12:00:00Z');
+  const ok = job(t, { dumps: [at('2026-06-11T12:00:00')], now });
+  assert.equal(ok.backup('--prune').code, 0);
+  const bad = job(t, { dumps: [at('2026-06-10T12:00:00')], now });
+  const { code, out } = bad.backup('--prune');
+  assert.notEqual(code, 0, out);
+  assert.match(out, /newest dump is more than 183 days old/);
 });
 
 test('keeps 7 daily, 4 weekly and 6 monthly dumps', (t) => {

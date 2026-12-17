@@ -120,7 +120,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **Public problem reports:** we have no fixed time for keeping reports. The admin removes personal data found during triage. You can ask the admin to delete a report. Copies that other people made can stay.
 - **Private problem report receipts:** we normally delete them from our server within 25 hours and 5 minutes. If we delete your account earlier, we delete its receipts from the server at that time. Copies can stay in backups for the period below.
 - **Request log:** at most 14 days.
-- **Backups:** at most 183 days, but if the daily copy stops, the newest copy stays until a newer one exists. Deleted data stays in backups until the system deletes the copies that hold it.
+- **Backups:** at most 183 days, but if the daily copy stops for more than 183 days, all copies stay until the admin checks the backups and acts. Deleted data stays in backups until the system deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
 
 ### Your rights

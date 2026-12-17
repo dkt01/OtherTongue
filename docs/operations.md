@@ -106,10 +106,12 @@ You need Docker, a POSIX shell (Git Bash on Windows) and a copy of the repositor
 
 The test must print `restore-test: passed`. It fails in these cases:
 
+- The folder with dumps has no dump.
 - The newest dump is 26 hours old or older.
+- The newest dump has a date more than 5 minutes in the future.
 - The key cannot decrypt the dump.
 - The dump does not restore.
-- The folder, key, PostgreSQL image or temporary folder is missing or unavailable.
+- The folder with dumps, the key, PostgreSQL image or temporary folder is missing or unavailable.
 - The scratch database, role or migration checks fail.
 
 The test restores into a new PostgreSQL container with no network, and removes the container at the end. It does not touch the live database.
@@ -144,8 +146,8 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 | `run the script with its absolute path` | Use an absolute path. |
 | `OT_BACKUP_DIR must be an absolute path` | Set an absolute backup folder path. |
 | `cannot read the host clock` | Check the host clock and the date command. |
-| `a dump has a date more than 5 minutes in the future` | Check the host clock and the named dates before running again. |
-| `the newest dump is more than 183 days old` | Check the host clock against a trusted source and correct it if needed. If the clock is correct, investigate the backup gap. After confirming the dates, move the old dumps to a protected location, run a new backup, and dispose of the old dumps under the retention policy. The job cannot distinguish a fast clock from a real gap and leaves all dumps until an operator acts. |
+| `has a date more than 5 minutes in the future` | The message names the dump. Check the host clock and the date in that dump name before you run again. |
+| `the newest dump is more than 183 days old` | The job deleted nothing and made no dump. Do these steps. 1. Confirm the host clock with a trusted source. 2. Delete every dump that is more than 183 days old, except the newest. 3. Move the newest dump to a folder that only root can read. 4. Run the job, then the restore test. 5. Delete the moved copy. |
 | `... is missing, is a link, has another owner or an ACL, or its group or others can write it` | Check the file or folder that the line names. Root must own it. Remove write access for its group and for others, and remove any ACL. |
 | `the backup folder is missing` | Check that the file system is mounted. Check `OT_BACKUP_DIR`. |
 | `cannot write the backup folder` | Check that the file system has free space and is not read-only. |
