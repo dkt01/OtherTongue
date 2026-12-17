@@ -2,7 +2,7 @@
   The keyboard panel (keyboard spec sections 4.2, 5.3, 7.1 to 7.5): header (page buttons, message
   line, hide button), sign row slot, the keys of the current page and the bottom row. The panel
   draws the layout once. Context changes only the sign row and the unavailable states.
-  The arrow-key grid is KB-7.
+  The arrow keys move focus in the rendered grid of buttons (7.2, item 4).
 -->
 <script lang="ts">
   import type { KeyDef } from '@othertongue/lang-te/keyboard';
@@ -10,6 +10,7 @@
   import { keyboardText } from '../i18n/en';
   import { createClickRules } from './click-rules';
   import { KEYBOARD_PANEL_ID, type KeyboardController } from './controller.svelte';
+  import { moveFor, nextCell, type Cell } from './grid';
   import Key from './Key.svelte';
 
   let { controller }: { controller: KeyboardController } = $props();
@@ -118,7 +119,19 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the count below is the state
   const down = new Set<number>();
   let fingersDown = $state(0);
-  const setDown = (id: number, on: boolean) => {
+  /**
+   * The key under each pointer that is down. Firefox sets no `:active` when the press is cancelled
+   * (the panel keeps the focus in the field), so the key gets `data-pressed` for the pressed style.
+   */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it
+  const pressed = new Map<number, HTMLElement>();
+  const setDown = (id: number, on: boolean, el?: HTMLElement) => {
+    pressed.get(id)?.removeAttribute('data-pressed');
+    pressed.delete(id);
+    if (on && el) {
+      el.setAttribute('data-pressed', '');
+      pressed.set(id, el);
+    }
     if (on) down.add(id);
     else down.delete(id);
     fingersDown = down.size;
@@ -187,7 +200,7 @@
     // The hide key acts on click only, so that a press that slides off it does nothing.
     if (key.role === 'hide') return;
     rules.pointerDown(key.id);
-    setDown(event.pointerId, true);
+    setDown(event.pointerId, true, event.currentTarget as HTMLElement);
     // A drag that scrolls the key area must not type the key under the finger: a touch or a pen
     // on a scrolling area types on release, unless a cancel or a leave comes first.
     const waits =
@@ -256,6 +269,52 @@
     target.scrollIntoView?.({ block: 'nearest' });
   }
 
+  /**
+   * A page button selects its page. The keys of the old page leave the DOM: if one of them has
+   * focus, focus moves to the page button first. Otherwise the browser drops the focus to `body`
+   * and the focus-leave check closes the panel (section 7.2, items 6 and 8).
+   */
+  function selectPage(id: string, button: HTMLElement): void {
+    if (scrollEl?.contains(document.activeElement)) button.focus();
+    controller.page = id;
+  }
+
+  /** The blocks of the grid, in DOM order: the header, the sign row, the page rows, the bottom row. */
+  const BLOCKS = '.header, .signs, .row';
+
+  /** Arrow keys, Home, End and Escape (section 7.2, items 4 and 7). */
+  function keyDown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.shiftKey) return;
+    const from = (event.target as HTMLElement).closest('button');
+    if (!from || !root?.contains(from)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      controller.returnToField();
+      return;
+    }
+    // Ctrl changes only Home and End.
+    if (event.ctrlKey && event.key !== 'Home' && event.key !== 'End') return;
+    const move = moveFor(event.key, event.ctrlKey);
+    if (!move) return;
+    event.preventDefault();
+    // Buttons that do not render (the hide key or the hide button, by pointer type) have no box.
+    const blocks = [...root.querySelectorAll(BLOCKS)];
+    const cells = [...root.querySelectorAll<HTMLButtonElement>('button')]
+      .map((button) => ({ button, rect: button.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0)
+      .map(({ button, rect }) => ({
+        button,
+        band: blocks.indexOf(button.closest(BLOCKS)!),
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+      }));
+    const current = cells.find((cell) => cell.button === from);
+    if (!current) return;
+    nextCell<Cell & { button: HTMLButtonElement }>(cells, current, move).button.focus();
+  }
+
   function handlers(key: KeyDef, inScroll: boolean) {
     return {
       onpointerdown: (event: PointerEvent) => pointerDown(event, key, inScroll),
@@ -298,6 +357,7 @@
   {@attach controller.panelRoot}
   onpointerdown={(event) => event.preventDefault()}
   onmousedown={(event) => event.preventDefault()}
+  onkeydown={keyDown}
   onfocusin={focusIn}
   onfocusout={(event) => controller.focusLeft(event.relatedTarget)}
 >
@@ -308,7 +368,7 @@
         class="page"
         aria-pressed={candidate.id === page?.id}
         tabindex="-1"
-        onclick={() => (controller.page = candidate.id)}
+        onclick={(event) => selectPage(candidate.id, event.currentTarget)}
       >
         <span class="visually-hidden">{language?.keyName(candidate.tabNameId)} </span><span
           lang="te"
@@ -551,6 +611,15 @@
     }
     .hide-button {
       display: none;
+    }
+  }
+  /* A safety net (section 7.4, item 8): nothing in the panel animates now, and this keeps it so. */
+  @media (prefers-reduced-motion: reduce) {
+    .keyboard,
+    .keyboard :global(*) {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
     }
   }
   @media (forced-colors: active) {
