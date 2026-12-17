@@ -261,7 +261,7 @@ the installed workspace dependencies.
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The pack signature test runs in Chromium, Firefox and WebKit. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app does not check the signature yet (bead uei.31). Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
@@ -367,6 +367,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `email.spec.ts` | The screen that adds or changes the email address and the `/verify-email` page ([auth spec sections 5.8](specs/auth.md#58-post-apiv1authemail) and [5.9](specs/auth.md#59-post-apiv1authemailverify)) with a pretend API. It checks that the token leaves the address before it is sent, that the token is sent once, the error messages, a new sign-in after an ended session, no network, keyboard-only use, `lang="te"`, the end of the deletion notice, axe in both themes and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `dictionary.spec.ts` | [Dictionary search](specs/dictionary.md): a Telugu, a romanized and an English query with no network; the entry page and "Back"; the focus from the masthead search link; keyboard-only use on both layouts; no akshara; the messages; no pack; axe in both themes. It runs in Chromium and Firefox. |
+| `pack-signature.spec.ts` | The [signature check of content packs](#the-check-in-the-app): the current key and the next key install; a bad signature, one changed byte or a wrong `packId` writes nothing. It runs in Chromium, Firefox and WebKit (Playwright project `webkit`). |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `style.spec.ts` | The [overall style and navigation](../design/OtherTongue-uei.42/README.md). On both layouts, it checks the masthead and "Skip to content". In forced colors, only the current tab and the chosen lesson row show a bar. Also in forced colors, a line separates the 2 lesson panes, and the progress bar has a border. The viewport allows pinch zoom. At 320 px with 200% text, a long word and a long phrase stay inside their box. Wide words in the home word list stay on one line. The reading version with 3 words does not scroll sideways. At 320 px, a long word of the reading version stays inside its box. A word that is too long for 20 px text scrolls inside its box. The large word grows again when the window gets wider. |
 | `theme.spec.ts` | The "Colors" choice in Settings ([design](../design/OtherTongue-uei.42/README.md)): System, Light and Dark, also against the device colors; the choice after a reload, with no network and after sign-out; the colors before the app code runs; keyboard-only use; axe; and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the no-network test, which also covers sign-out. |
@@ -1108,7 +1109,7 @@ The file is append-only. `npm run content:validate -- --base <git ref>` rejects 
 
 #### Pack signature
 
-A release signs each pack manifest with Ed25519 ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature"; [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 7, rule 5). A pull request, a push to `main` and a local build make no signature. The app does not check the signature yet (bead OtherTongue-uei.31).
+A release signs each pack manifest with Ed25519 ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature"; [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 7, rule 5). A pull request, a push to `main` and a local build make no signature. The app checks the signature before it installs a pack ([The check in the app](#the-check-in-the-app)).
 
 - **Signature file.** `<packId>/manifest.sig`, next to `manifest.json`. It holds the 64 bytes of the signature, with no text encoding.
 - **Signed bytes.** The ASCII text `othertongue-pack-manifest-v1`, then one zero byte, then the bytes of `manifest.json`.
@@ -1128,6 +1129,23 @@ What a release does depends on the key list:
 | Has keys | Each pack is signed. Fails if the secret is missing or is not an Ed25519 private key, or if its public key is not in the list. | The same. |
 
 **Each release needs two approvals**, also while the list is empty: first `Sign content packs`, then the push jobs.
+
+##### The check in the app
+
+The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key check is in [`signature.ts`](../apps/web/src/lib/packs/signature.ts). It uses the Ed25519 code of [`@noble/curves`](https://github.com/paulmillr/noble-curves), so the result is the same in each browser.
+
+1. The app fetches `manifest.json` and `manifest.sig`. It checks the signature over the raw bytes with each listed key, before it parses the manifest.
+2. Then it checks `packId` and `version`, and the minimum version of the pack (`minVersions` in `signature.ts`). Raise a minimum to stop the install of an old, signed pack that has a known error.
+3. If a check fails, the app writes nothing and keeps the installed version.
+
+The app asks for no signature in these cases:
+
+- The key list is empty. No release is signed yet.
+- The dev server and the end-to-end build. Their packs are unsigned.
+
+**With keys in the list, a production build refuses unsigned packs.** This includes a local build and an image from a pull request or a push. Such an app installs no pack.
+
+The test `e2e/pack-signature.spec.ts` runs in Chromium, Firefox and WebKit, with its own keys.
 
 ##### Make the keys
 
@@ -1403,7 +1421,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test) | No | `End-to-end shard 1 of 4` to `4 of 4` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test also in WebKit | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
@@ -1476,7 +1494,7 @@ Rules for `ci.yml`:
 - A job that a pull request can skip needs `changes`, and its `if` tests the output `skip` for its own job ID. Its ID is also in `JOBS` of `scripts/ci-changes.mjs`. `npm run test:scripts` checks this.
 - A new job must be in the `needs` list of `release-ready`. A new build or test job must also be in the `needs` list of `sign-packs`. `npm run test:release` checks both. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
-- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/4`. In CI each shard also has `--workers=3`. The Playwright default is half of the cores.
+- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --project=webkit --fully-parallel --shard=1/4`. In CI each shard also has `--workers=3`. The Playwright default is half of the cores.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
 - `Caddy image (amd64)` needs `Sign content packs`, which needs the build and test jobs. A pull request and a push skip `Sign content packs`, but GitHub decides that only after the jobs that it needs end. So `Caddy image (amd64)` starts after them.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).

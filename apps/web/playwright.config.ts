@@ -42,20 +42,27 @@ export default defineConfig({
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
         '**/e2e/dictionary.spec.ts',
+        '**/pack-signature.spec.ts',
       ],
+    },
+    // The signature check of the content packs runs on all three engines.
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: ['**/pack-signature.spec.ts'],
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
       name: 'fold-time',
       use: chromium,
       testMatch: '**/fold-time.spec.ts',
-      dependencies: ['chromium', 'firefox'],
+      dependencies: ['chromium', 'firefox', 'webkit'],
     },
     {
       name: 'tti',
       use: chromium,
       testMatch: '**/tti.spec.ts',
-      dependencies: ['chromium', 'firefox', 'fold-time'],
+      dependencies: ['chromium', 'firefox', 'webkit', 'fold-time'],
     },
   ],
   webServer: [

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { version as appVersion } from '../../../package.json';
 import { openContentDb } from './db';
@@ -51,6 +52,8 @@ async function serve(
     /** Bodies of the pack files by path. Any other path gets the pack bytes. */
     files?: Record<string, string>;
     headers?: Record<string, string>;
+    /** The body of `manifest.sig`, from the served manifest bytes. Without it, there is none. */
+    sign?: (manifest: Uint8Array) => Uint8Array<ArrayBuffer>;
   } = {},
 ) {
   const items: unknown[] = Array.from({ length: count }, (_, i) => ({
@@ -79,6 +82,10 @@ async function serve(
     'fetch',
     vi.fn(async (url: URL) => {
       if (String(url).endsWith('manifest.json')) return new Response(JSON.stringify(manifest));
+      if (String(url).endsWith('manifest.sig'))
+        return options.sign
+          ? new Response(options.sign(new TextEncoder().encode(JSON.stringify(manifest))))
+          : new Response(null, { status: 404 });
       const path = Object.keys(files).find((p) => String(url).endsWith(`/${version}/${p}`));
       return path
         ? new Response(new TextEncoder().encode(files[path]), { headers: options.headers })
@@ -645,3 +652,94 @@ describe('the download deadline', () => {
     expect(install.outcome()).toBe('Pack fetch timed out');
   });
 });
+
+describe('pack signature', () => {
+  const current = generateKeyPairSync('ed25519');
+  const next = generateKeyPairSync('ed25519');
+  const raw = (key: KeyObject) =>
+    Buffer.from(key.export({ format: 'jwk' }).x!, 'base64url').toString('base64');
+  const trust = {
+    keys: [raw(current.publicKey), raw(next.publicKey)],
+    minVersions: { 'te-core': 1 },
+  };
+  const signWith =
+    (key: KeyObject, prefix = 'othertongue-pack-manifest-v1\0') =>
+    (manifest: Uint8Array) =>
+      new Uint8Array(sign(null, Buffer.concat([Buffer.from(prefix), manifest]), key));
+  const signed = signWith(current.privateKey);
+  const install = () => installPack('te-core', 1, '/packs/', undefined, trust);
+
+  it.each([
+    ['the current key', current.privateKey],
+    ['the next key', next.privateKey],
+  ])('installs a manifest signed with %s', async (_name, key) => {
+    await serve(1, 2, undefined, { sign: signWith(key) });
+    await expect(install()).resolves.toBe('installed');
+  });
+
+  it.each([
+    ['no signature file', undefined],
+    ['a key that is not listed', signWith(generateKeyPairSync('ed25519').privateKey)],
+    ['no prefix in the signed bytes', signWith(current.privateKey, '')],
+    ['one changed byte of the signature', (m: Uint8Array) => flip(signed(m), 10)],
+    ['one changed byte of the manifest', (m: Uint8Array) => signed(flip(m.slice(), 10))],
+    ['a short signature', (m: Uint8Array) => signed(m).slice(0, 63)],
+    ['a long signature', (m: Uint8Array) => new Uint8Array([...signed(m), 0])],
+  ])('writes nothing with %s', async (_name, bad) => {
+    await serve(1, 2, undefined, { sign: bad });
+    await expect(install()).rejects.toThrow();
+    await expectNothingWritten();
+  });
+
+  it('verifies before it parses the manifest', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) =>
+        String(url).endsWith('manifest.json')
+          ? new Response('not JSON')
+          : new Response(new Uint8Array(64)),
+      ),
+    );
+    await expect(install()).rejects.toThrow('signature refused');
+  });
+
+  it.each([
+    ['packId', 'hi-core'],
+    ['version', 2],
+  ])('writes nothing when a signed manifest has another %s', async (field, value) => {
+    await serve(
+      1,
+      2,
+      (manifest) => {
+        manifest[field] = value;
+      },
+      { sign: signed },
+    );
+    await expect(install()).rejects.toThrow('Invalid or incompatible');
+    await expectNothingWritten();
+  });
+
+  it('refuses a version below the minimum of the app', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await expect(
+      installPack('te-core', 1, '/packs/', undefined, {
+        ...trust,
+        minVersions: { 'te-core': 2 },
+      }),
+    ).rejects.toThrow('older');
+    await expectNothingWritten();
+  });
+
+  it('keeps the old version when an update has a bad signature', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await installLatestPack('te-core', '/packs/', trust);
+    await serve(2, 2, undefined, { sign: (m) => flip(signed(m), 0) });
+    await expect(installLatestPack('te-core', '/packs/', trust)).rejects.toThrow('refused');
+    expect((await readActivePack('te-core'))?.[0]?.text).toBe('v1');
+  });
+});
+
+function flip<T extends Uint8Array>(bytes: T, index: number): T {
+  bytes[index]! ^= 1;
+  return bytes;
+}

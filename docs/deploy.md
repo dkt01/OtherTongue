@@ -832,7 +832,7 @@ CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` fo
 
 The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
 
-An image of a signed release also serves `/packs/<pack id>/manifest.sig`, next to `manifest.json` ([Pack signature](building.md#pack-signature)). An image of an unsigned release, a pull request or a push has no such file.
+An image of a signed release also serves `/packs/<pack id>/manifest.sig`, next to `manifest.json` ([Pack signature](building.md#pack-signature)). An image of an unsigned release, a pull request or a push has no such file. When the key list has keys, the app in such an image installs no pack ([The check in the app](building.md#the-check-in-the-app)).
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 
