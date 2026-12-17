@@ -60,6 +60,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let deletionNotice = $state(false);
   /** In memory only, until the learner leaves the screen of the recovery codes. */
   let newAccount = $state.raw<NewAccount | null>(null);
+  /** The account was made on this device in this page load, so it has nothing to pull. */
+  let signedUpHere = $state(false);
   /** Another tab changed the user: this page must load again, after any codes that show. */
   let stale = false;
   /** The request for a new set of codes that runs now. It goes on after the learner leaves. */
@@ -274,6 +276,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   /** Runs a route that answers with a new session. */
   function open(send: () => Promise<Result<SessionInfo>>): Promise<Result<true>> {
     return enter(async () => {
+      signedUpHere = false;
       const result = await send();
       return result.ok ? adopt(result.value) : result;
     });
@@ -294,6 +297,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       const done = session.ok ? await adopt(session.value, made) : failed('sign_in_needed');
       // The account exists also with no session, so its codes show all the same.
       if (!done.ok) newAccount = made && { ...made, problem: done.failure };
+      signedUpHere = done.ok;
       return done;
     });
   }
@@ -370,6 +374,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     expired = false;
     deletionNotice = false;
     newAccount = null;
+    signedUpHere = false;
     renewFailure = undefined;
     status = 'signedOut';
     announce('user');
@@ -432,6 +437,10 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     dismissCodes,
     get newAccount() {
       return newAccount;
+    },
+    /** The learner made this account on this device, since the page loaded. */
+    get signedUpHere() {
+      return signedUpHere;
     },
     /** True while a request for new codes runs. The server can have replaced the old set. */
     get renewingCodes() {

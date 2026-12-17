@@ -39,9 +39,12 @@ test('a new person saves the codes and uses one to set a new password', async ({
   expect(codes).toHaveLength(10);
   await page.getByLabel('I saved these codes').check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  // An account made on this device gets the tour before home.
+  await expect(h1(page)).toHaveText('Before you start');
+  await page.getByRole('button', { name: 'Skip to lessons' }).click();
+  await expect(h1(page)).toHaveText('Lessons');
   await page.reload();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText('Lessons');
   await expect(page.getByText(codes[0]!)).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Settings' }).click();
@@ -54,7 +57,8 @@ test('a new person saves the codes and uses one to set a new password', async ({
   await newPassword(page).fill(NEW_PASSWORD);
   await setPassword(page);
 
-  await expect(h1(page)).toHaveText('Welcome');
+  // The data of the account is on the server again, so the first sync can bring the tour state.
+  await expect(h1(page)).toHaveText(/^(Welcome|Lessons|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({
     status: 200,
     body: { username, recovery_codes_left: 9 },
@@ -95,7 +99,8 @@ test('a person with a verified address sets a new password from the mailed link'
   await newPassword(page).fill(NEW_PASSWORD);
   await setPassword(page);
 
-  await expect(h1(page)).toHaveText('Welcome');
+  // This device may get the tour, depending on the first sync of the account.
+  await expect(h1(page)).toHaveText(/^(Welcome|Lessons|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
 });
 

@@ -7,6 +7,7 @@ import { waitForServiceWorker } from '../lib/service-worker';
 
 interface Row {
   id: string;
+  type?: string;
   serverSeq?: number;
 }
 
@@ -22,17 +23,30 @@ function stored(page: Page, userId: string) {
     const db = await wait(indexedDB.open(name));
     const all = (table: string) =>
       wait(db.transaction(table).objectStore(table).getAll() as IDBRequest<Row[]>);
-    const out = { events: await all('events'), outbox: await all('outbox') };
+    const events = await all('events');
+    const outbox = await all('outbox');
     db.close();
-    return out;
+    // Skipping the first-run tour writes `onboarding.done`. These tests count the other events.
+    const tour = new Set(events.filter((e) => e.type === 'onboarding.done').map((e) => e.id));
+    return {
+      events: events.filter((e) => !tour.has(e.id)),
+      outbox: outbox.filter((r) => !tour.has(r.id)),
+    };
   }, `ot-user-${userId}`);
 }
 
 /** The events that the server has for the user of the session. */
 async function onServer(page: Page) {
   const answer = await apiFetch(page, '/api/v1/sync/events?after=0');
-  return (answer.body as { events: (Row & { userId: string })[] }).events;
+  const events = (answer.body as { events: (Row & { userId: string })[] }).events;
+  return events.filter((e) => e.type !== 'onboarding.done');
 }
+
+/** The sequence numbers, from 1: the tour event of the account can come before them. */
+const sequence = (events: Row[] | undefined) => {
+  const numbers = (events ?? []).map((e) => e.serverSeq!).sort((a, b) => a - b);
+  return numbers.map((n) => n - numbers[0]! + 1);
+};
 
 const settings = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Settings/ });
 const event = (type: string) => ({ type, payload: { lessonId: 'te-lesson-1' } });
@@ -50,7 +64,14 @@ async function start(
   await signInDevice(context, user);
   await serveCourse(page);
   await page.goto('/');
-  await expect(h1(page)).toHaveText('Welcome');
+  // A new account that synced gets the first-run tour (bead 6l7.76). These tests are not about it.
+  const list = page.getByRole('button', { name: 'Romanization' });
+  const skip = page.getByRole('button', { name: 'Skip to lessons' });
+  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(list).toBeVisible();
+  await expect(h1(page)).toHaveText(/^(Welcome|Lessons)$/);
   await synced(page);
 }
 
@@ -75,7 +96,7 @@ test('events made offline reach the server and come back with serverSeq', async 
   await synced(page);
   const after = await stored(page, user.userId);
   expect(after?.outbox).toEqual([]);
-  expect(after?.events.map((e) => e.serverSeq).sort()).toEqual([1, 2]);
+  expect(sequence(after?.events)).toEqual([1, 2]);
   expect((await onServer(page)).map((e) => e.id).sort()).toEqual(
     offline?.events.map((e) => e.id).sort(),
   );
@@ -89,9 +110,7 @@ test('events made offline reach the server and come back with serverSeq', async 
   await synced(second);
   // The home page reads the pulled progress: lesson 1 is done, so it is not the first run.
   await expect(h1(second)).toHaveText('Lessons');
-  expect((await stored(second, user.userId))!.events.map((e) => e.serverSeq).sort()).toEqual([
-    1, 2,
-  ]);
+  expect(sequence((await stored(second, user.userId))!.events)).toEqual([1, 2]);
   await device.close();
 });
 

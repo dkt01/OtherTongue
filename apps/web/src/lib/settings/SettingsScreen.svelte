@@ -29,6 +29,7 @@
     ontab,
     onsignout,
     onsearch,
+    onhelp,
   }: {
     focusOnShow: boolean;
     onnavigate: (path: string) => void;
@@ -37,6 +38,7 @@
     onsignout: () => void;
     /** To the dictionary search field. */
     onsearch: () => void;
+    onhelp: () => void;
   } = $props();
 
   const auth = getAuth();
@@ -120,7 +122,7 @@
   >
     Skip to content
   </a>
-  <Masthead current onsettings={() => heading.focus()} {onsearch} />
+  <Masthead current onsettings={() => heading.focus()} {onsearch} {onhelp} />
   {#if wide}<Tabs tab={null} onpick={ontab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />

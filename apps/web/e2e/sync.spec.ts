@@ -2,7 +2,7 @@
 // against the real API is in api/sync.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
-import { addEvents, h1, openHome } from './lib/course';
+import { addEvents, h1, openHome, settleHome } from './lib/course';
 import { E2E_USER_DB } from './lib/signed-in';
 
 // So that `page.route` sees the requests to the API.
@@ -14,6 +14,7 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Sync' });
 
 interface Sent {
   id: string;
+  type?: string;
 }
 
 /** The 2 sync routes. `reason` rejects each pushed event. */
@@ -22,14 +23,18 @@ async function serveSync(page: Page, reason?: string) {
   await page.route('**/api/v1/sync/events*', async (route) => {
     if (route.request().method() === 'POST') {
       const { events } = route.request().postDataJSON() as { events: Sent[] };
-      const ids = events.map((event) => event.id);
-      if (!reason)
-        stored.push(...events.map((e, i) => ({ ...e, serverSeq: stored.length + i + 1 })));
+      // The server rejects the changes of the learner, but takes `onboarding.done`: a rejected one
+      // would bring the first-run tour back at each start.
+      const refused = (event: Sent) => reason !== undefined && event.type !== 'onboarding.done';
+      const taken = events.filter((event) => !refused(event));
+      stored.push(...taken.map((e, i) => ({ ...e, serverSeq: stored.length + i + 1 })));
       return route.fulfill({
         json: {
-          accepted: reason ? [] : ids,
+          accepted: taken.map((event) => event.id),
           duplicates: [],
-          rejected: reason ? ids.map((id) => ({ id, reason })) : [],
+          rejected: events
+            .filter(refused)
+            .map((event) => ({ id: event.id, reason: reason as string })),
         },
       });
     }
@@ -72,7 +77,8 @@ test('says the state in the masthead and in Settings, also offline', async ({ pa
 
   await context.setOffline(false);
   await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
-  expect(stored).toHaveLength(1);
+  // `openHome` also skips the first-run tour, which writes `onboarding.done`.
+  expect(stored.filter((event) => event.type === 'lesson.started')).toHaveLength(1);
 });
 
 test('after a 401, keeps the changes and asks for a sign-in', async ({ page }) => {
@@ -132,6 +138,8 @@ test('the Settings link and the sync panel fit 320 px with 200% text', async ({ 
   await serveSync(page, 'invalid_payload');
   await openHome(page);
   await addEvents(page, started);
+  // The rejected change leaves no progress, so the reload can bring the tour.
+  await settleHome(page);
   await openSettings(page);
   await expect(panel(page)).toContainText('could not sync');
   await page.addStyleTag({ content: ':root { font-size: 200%; }' });
@@ -157,15 +165,19 @@ test('says that it cannot check the sync state when the sync code does not load'
   await expectNoViolations(page);
 });
 
-test('keeps the focus on the page when a sync removes the focused control', async ({
+test('keeps the focus on the page when a sync changes the focused control', async ({
   page,
   context,
 }) => {
   const stored = await serveSync(page);
   await openHome(page);
+  // The label depends on whether the tour was shown first.
+  const nextLesson = page.getByRole('link', { name: /^(Open next lesson|Start lesson 1)$/ });
   await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
-  await page.getByRole('button', { name: 'Got it' }).focus();
-  // Progress of another device: the first-run tip goes away.
+  const card = (title: string) => page.getByRole('heading', { level: 2, name: title });
+  await expect(card('Mother')).toBeVisible();
+  await nextLesson.focus();
+  // Progress of another device: the first lesson is done, so the card shows the next lesson.
   stored.push({
     id: '01890a5d-ac96-774b-bcce-b302099a8057',
     userId: SESSION.user_id,
@@ -174,12 +186,15 @@ test('keeps the focus on the page when a sync removes the focused control', asyn
     v: 1,
     occurredAt: '2026-12-13T10:00:00.000Z',
     payload: { lessonId: 'te-lesson-1' },
-    serverSeq: 1,
+    // After the `onboarding.done` that `openHome` pushed.
+    serverSeq: stored.length + 1,
   } as Sent & { serverSeq: number });
   await context.setOffline(true);
   await context.setOffline(false);
-  await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(0);
-  await expect(h1(page)).toBeFocused();
+  // The pulled event moved the card to lesson 2.
+  await expect(card('First letters')).toBeVisible();
+  await expect(nextLesson).toBeVisible();
+  await expect(page.locator('body')).not.toBeFocused();
 });
 
 // Progress spec section 10: the database of Alpha 0 goes away for a signed-in device.

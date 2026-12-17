@@ -19,11 +19,13 @@
   let {
     arrived,
     onsettings,
+    onhelp,
     ontab,
   }: {
     /** False on the first load, which moves no focus. */
     arrived: boolean;
     onsettings: () => void;
+    onhelp: () => void;
     ontab: (tab: Tab) => void;
   } = $props();
 
@@ -108,7 +110,7 @@
     Skip to content
   </a>
   <!-- A page with the search field has no second search control. -->
-  <Masthead {onsettings} onsearch={entryId && !wide ? openSearch : undefined} />
+  <Masthead {onsettings} {onhelp} onsearch={entryId && !wide ? openSearch : undefined} />
   {#if wide}<Tabs tab={null} onpick={ontab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />

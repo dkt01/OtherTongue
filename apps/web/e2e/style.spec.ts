@@ -20,14 +20,14 @@ for (const [name, viewport] of [
     // The Settings link also says the sync state.
     await expect(masthead).toHaveText(
       name === 'phone'
-        ? /^\s*Other Tongue\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*Search the dictionary\s*$/
-        : /^\s*Other Tongue\s*Search the dictionary\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
+        ? /^\s*Other Tongue\s*Help\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*Search the dictionary\s*$/
+        : /^\s*Other Tongue\s*Search the dictionary\s*Help\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
     );
     // "Progress" comes with its page. The links are in the order on the screen.
     await expect(masthead.getByRole('link')).toHaveText(
       name === 'phone'
-        ? [/Settings/, /Search the dictionary/]
-        : [/Search the dictionary/, /Settings/],
+        ? [/Help/, /Settings/, /Search the dictionary/]
+        : [/Search the dictionary/, /Help/, /Settings/],
     );
     await expect(masthead.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('main')).toHaveCount(1);

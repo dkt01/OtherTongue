@@ -3,9 +3,16 @@
   next lesson. On a wide screen the list and the lesson are two panes. On a phone they are two
   pages. The rules are in next.ts, course.ts and ../srs/due.ts.
 -->
+<script module lang="ts">
+  /** The users who got the tour in this page load. A later visit to home shows none. */
+  const tourDecided: string[] = [];
+</script>
+
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
+  import { getEventLog } from '../events/log';
+  import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -43,6 +50,8 @@
     onsettings,
     onsearch,
     onemail,
+    onhelp,
+    ontour,
     focusOnShow = false,
   }: {
     route: HomeRoute;
@@ -55,6 +64,12 @@
     onsearch: () => void;
     /** To the page that adds an email address. */
     onemail: () => void;
+    onhelp: () => void;
+    /**
+     * Called once, when the first load ends, if the learner gets the first-run tour. It gets the
+     * lesson that "Start lesson 1" opens.
+     */
+    ontour: (firstLesson: string | null) => void;
     /** True when the learner comes back from a lesson. The first load moves no focus. */
     focusOnShow?: boolean;
   } = $props();
@@ -83,10 +98,12 @@
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
   const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
   const lessonPage = $derived(phase === 'ready' && !wide && selected !== null);
+  // The welcome page (6l7.76) replaces the tip of the first visit. Until the learner finishes or
+  // skips it, the first lesson says "First lesson".
   const firstRun = $derived(
     !script &&
       tabLessons.length > 0 &&
-      !settings.get('homeTipSeen') &&
+      data?.onboardingDone === false &&
       !tabLessons.some((l) => data?.progress[l.id]),
   );
   const heading = $derived(
@@ -102,14 +119,6 @@
   );
   const isOpen = (unit: Unit) =>
     toggled[unit.id] ?? (unit.number === startUnit || unit.number === selected?.unitNumber);
-
-  // A settings load that ends late can remove the tip while "Got it" has the focus. This runs
-  // before the DOM changes, so the button still has it.
-  $effect.pre(() => {
-    if (firstRun) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (active?.dataset.focus === 'tip') void focus('open', 'heading');
-  });
 
   $effect(() => {
     const page =
@@ -164,6 +173,22 @@
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 
+  /** True when the tour is due, once for this user in this page load. */
+  async function tourNow(found: HomeData): Promise<boolean> {
+    // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
+    const { decideTour, hasSynced } = await import('../onboarding/decide');
+    return decideTour({
+      userId: auth.user?.userId,
+      hasLessons: found.course.lessons.length > 0,
+      signedUpHere: auth.signedUpHere,
+      synced: async () => hasSynced(await getEventLog().database()),
+      onboardingDone: found.onboardingDone,
+      hasProgress: Object.keys(found.progress).length > 0,
+      busyPage: () => updateNeeded.active || appUpdate.visible || syncStore.failed,
+      shown: tourDecided,
+    });
+  }
+
   async function load(again = false) {
     dataVersion = syncStore.version;
     phase = 'loading';
@@ -190,6 +215,11 @@
           .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
       }
       if (!found) throw new Error('No content pack is installed');
+      // Decided once, before the page shows, so that no tour opens over a page that is in use.
+      if (!again && (await tourNow(found))) {
+        ontour(mainNext(found.course.lessons, found.completed)?.id ?? null);
+        return;
+      }
       show(found);
       phase = 'ready';
       if (focusOnShow || again) void focus('heading', 'lesson-heading');
@@ -261,12 +291,6 @@
     auth.dismissNotice();
     void focus('heading', 'lesson-heading');
   }
-
-  /** The tip and its button go away, so the focus moves to the button of the first lesson. */
-  function closeTip() {
-    void settings.set('homeTipSeen', true);
-    void focus('open');
-  }
 </script>
 
 {#snippet switches()}
@@ -332,12 +356,6 @@
       </span>
     </p>
   {/if}
-  {#if firstRun}
-    <div class="tip">
-      <p>Start with lesson 1. What you answer comes back later for review, inside new lessons.</p>
-      <button type="button" class="button link" data-focus="tip" onclick={closeTip}>Got it</button>
-    </div>
-  {/if}
 {/snippet}
 
 {#snippet list()}
@@ -375,7 +393,7 @@
   >
     Skip to content
   </a>
-  <Masthead {onsettings} {onsearch} />
+  <Masthead {onsettings} {onsearch} {onhelp} />
   {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />

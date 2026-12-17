@@ -12,6 +12,8 @@ import { buildCourse, type Course } from './course';
 
 export interface HomeData {
   course: Course;
+  /** The log has `onboarding.done`. */
+  onboardingDone: boolean;
   progress: Record<string, LessonProgress>;
   /** Lessons that were ever completed, also before a reset. */
   completed: Set<string>;
@@ -26,10 +28,11 @@ export interface HomeData {
 
 /** The course and the progress, from the pack rows and the event log. */
 export function summarize(rows: readonly object[], events: readonly UserEvent[]) {
-  const progress = rebuildProgress(events).lessons;
+  const { lessons: progress, onboardingDone } = rebuildProgress(events);
   const cards = schedule(events);
   return {
     course: buildCourse(rows),
+    onboardingDone,
     progress,
     completed: completedLessons(progress),
     cards,

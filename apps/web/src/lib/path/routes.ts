@@ -43,6 +43,11 @@ export const FROM_SIGN_UP = 'otFromSignUp';
 /** Dictionary search (docs/specs/dictionary.md section 11.3). */
 export const DICTIONARY_PATH = '/dictionary';
 
+/** Help. It has the way to see the welcome page again. */
+export const HELP_PATH = '/help';
+/** The welcome page, opened again from Help. */
+export const WELCOME_PATH = '/welcome';
+
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 

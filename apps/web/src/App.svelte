@@ -11,12 +11,14 @@
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
   import VerifyEmail from './lib/auth/VerifyEmail.svelte';
+  import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
   import {
     DICTIONARY_PATH,
     EMAIL_PATH,
     FROM_SIGN_UP,
+    HELP_PATH,
     homePath,
     isPrivacyPath,
     isReviewPath,
@@ -28,11 +30,11 @@
     SIGN_IN_PATH,
     SIGN_UP_PATH,
     VERIFY_EMAIL_PATH,
+    WELCOME_PATH,
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
-  import PrivacyScreen from './lib/privacy/PrivacyScreen.svelte';
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
@@ -58,6 +60,12 @@
     return token ? createVerification(token, () => void auth.emailVerified()) : null;
   };
   let verification = $state.raw(takeLinkToVerify());
+  /** The first-run tour is on screen. It holds the lesson that "Start lesson 1" opens. */
+  let tour = $state.raw<{ firstLesson: string | null } | null>(null);
+  /** The event that ends the tour is being saved. A second press does nothing. */
+  let endingTour = false;
+  /** The learner comes back to Help from the welcome page: the button that opened it has the focus. */
+  let helpRefocus = $state(false);
   /** A page of the signed-in person. */
   const isUserPage = (at: string) => at === SETTINGS_PATH || needsSession(at);
 
@@ -74,6 +82,18 @@
     const leave =
       (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && isUserPage(path));
     if (leave) untrack(() => goHome());
+  });
+
+  // Nothing of the first-run tour or of Help goes to the next person on this device.
+  $effect(() => {
+    if (auth.status === 'signedOut') {
+      tour = null;
+      helpRefocus = false;
+    }
+  });
+  // Help used the focus hint when it opened. A later visit to Help starts with the heading.
+  $effect(() => {
+    if (path !== HELP_PATH && path !== WELCOME_PATH) helpRefocus = false;
   });
 
   // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
@@ -106,6 +126,8 @@
 
   /** Marks a history entry that has the list before it. */
   const FROM_LIST = 'otFromList';
+  /** Marks the welcome page that Help opened. */
+  const FROM_HELP = 'otFromHelp';
 
   /** To a page that is not a home page or a lesson. */
   function go(to: string, username = '', why?: Failure) {
@@ -188,6 +210,47 @@
     lessonId = id;
   }
 
+  /** Finishing or skipping the tour writes `onboarding.done`. Reopening it from Help writes nothing. */
+  async function endTour(): Promise<void> {
+    // A second press while the event is saved does nothing.
+    if (!tour || endingTour) return;
+    endingTour = true;
+    try {
+      await getEventLog().appendEvent({ type: 'onboarding.done', payload: {} });
+    } catch (error) {
+      console.warn('tour: cannot save that the tour is done', error);
+    }
+    endingTour = false;
+    tour = null;
+    returned = true;
+  }
+
+  async function startFirstLesson(id: string) {
+    if (!tour || endingTour) return;
+    await endTour();
+    openLesson(id);
+  }
+
+  function openHelp() {
+    helpRefocus = false;
+    go(HELP_PATH);
+  }
+
+  /** The welcome page opened from Help: "Close" goes back in the history. */
+  function openWelcome() {
+    returned = true;
+    history.pushState({ [FROM_HELP]: true }, '', WELCOME_PATH);
+    path = WELCOME_PATH;
+    lessonId = null;
+  }
+
+  /** Back to Help with no new history entry: Help opened the welcome page just before. */
+  function closeWelcome() {
+    helpRefocus = true;
+    if (history.state?.[FROM_HELP]) history.back();
+    else replace(HELP_PATH);
+  }
+
   function showHome() {
     returned = true;
     lessonId = null;
@@ -233,7 +296,9 @@
       isAccountPath(path) ||
       isReviewPath(path) ||
       isPrivacyPath(path) ||
-      isDictionaryPath(path)
+      isDictionaryPath(path) ||
+      path === HELP_PATH ||
+      path === WELCOME_PATH
     ) {
       returned = true;
       lessonId = null;
@@ -339,7 +404,14 @@
     <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
   {/key}
 {:else if isPrivacyPath(path)}
-  <PrivacyScreen focusOnShow={returned} onnavigate={go} />
+  <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
+  {#await import('./lib/privacy/PrivacyScreen.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: PrivacyScreen }}
+    <PrivacyScreen focusOnShow={returned} onnavigate={go} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if path === EMAIL_PATH || path === NEW_CODES_PATH}
   <!-- These forms work online only. They load on demand, so that the first screen stays small. -->
   {#await path === EMAIL_PATH ? import('./lib/auth/EmailScreen.svelte') : import('./lib/auth/NewCodesScreen.svelte')}
@@ -356,10 +428,39 @@
     ontab={openTab}
     onsignout={() => (returned = true)}
     onsearch={openSearch}
+    onhelp={openHelp}
   />
+{:else if path === HELP_PATH}
+  {#await import('./lib/onboarding/Help.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Help }}
+    <Help
+      focusOnShow={returned}
+      refocus={helpRefocus}
+      onwelcome={openWelcome}
+      onsettings={() => go(SETTINGS_PATH)}
+      onsearch={openSearch}
+      ontab={openTab}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
+{:else if path === WELCOME_PATH}
+  {#await import('./lib/onboarding/Welcome.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Welcome }}
+    <Welcome mode={{ kind: 'again', onclose: closeWelcome }} focusOnShow={returned} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
-    <dictionary.Page arrived={returned} onsettings={() => go(SETTINGS_PATH)} ontab={openTab} />
+    <dictionary.Page
+      arrived={returned}
+      onsettings={() => go(SETTINGS_PATH)}
+      onhelp={openHelp}
+      ontab={openTab}
+    />
   {:else}
     <main class="fallback">
       <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
@@ -393,6 +494,22 @@
       {@render loadError('lesson', closeLesson)}
     {/await}
   {/key}
+{:else if tour}
+  {#await import('./lib/onboarding/Welcome.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Welcome }}
+    <Welcome
+      mode={{
+        kind: 'first-run',
+        firstLesson: tour.firstLesson,
+        onstart: (id) => void startFirstLesson(id),
+        onskip: () => void endTour(),
+      }}
+      focusOnShow={returned}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else}
   <Home
     {route}
@@ -403,6 +520,8 @@
     onsettings={() => go(SETTINGS_PATH)}
     onsearch={openSearch}
     onemail={() => go(EMAIL_PATH)}
+    onhelp={openHelp}
+    ontour={(firstLesson) => (tour = { firstLesson })}
   />
 {/if}
 

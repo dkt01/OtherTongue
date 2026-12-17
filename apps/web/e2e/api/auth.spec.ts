@@ -18,6 +18,24 @@ async function openSettings(page: Page) {
   await expect(h1(page)).toHaveText('Settings');
 }
 
+/**
+ * Waits for home. A learner with no progress who has the data of the account gets the first-run
+ * tour first (bead 6l7.76). Whether a sign-in on a device gets it depends on the first sync, so
+ * this skips it when it shows.
+ */
+/** The home heading is "Lessons" once the tour is done, and "Welcome" before. */
+const HOME = /^(Welcome|Lessons)$/;
+
+async function reachHome(page: Page) {
+  const list = page.getByRole('button', { name: 'Romanization' });
+  const skip = page.getByRole('button', { name: 'Skip to lessons' });
+  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(list).toBeVisible();
+  await expect(h1(page)).toHaveText(HOME);
+}
+
 const signOut = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true }).click();
 
 test.beforeEach(async ({ page }) => {
@@ -38,7 +56,16 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText('Welcome');
+  // An account made on this device gets the tour before home.
+  await expect(h1(page)).toHaveText('Before you start');
+  await page.getByRole('button', { name: 'Skip to lessons' }).click();
+  await expect(h1(page)).toHaveText('Lessons');
+  // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: /^Settings, Synced/ }),
+  ).toBeVisible({
+    timeout: 20_000,
+  });
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
   await expect(page.getByText('Your account has no verified email address.')).toBeVisible();
   await page.getByRole('button', { name: 'Not now' }).click();
@@ -53,7 +80,7 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   await fillSignIn(page, username);
   // After a sign-out on Settings, the next sign-in starts at home.
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200 });
 });
 
@@ -63,12 +90,12 @@ test('a start with no network keeps the user, and a sign-out then reaches the se
 }) => {
   const { username } = await makeUser();
   await fillSignIn(page, username);
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
   await waitForServiceWorker(page);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
   await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
   await openSettings(page);
   await expect(page.getByText(`Signed in as ${username}`)).toBeVisible();
@@ -93,18 +120,18 @@ test('after the session ends, the app keeps the user and asks for a new sign-in'
 }) => {
   const { username } = await makeUser();
   await fillSignIn(page, username);
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
 
   await context.clearCookies();
   await page.reload();
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
   await openSettings(page);
   await expect(page.getByText('Your session ended')).toBeVisible();
   await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Username')).toHaveValue(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await reachHome(page);
   await openSettings(page);
   await expect(page.getByText('Your session ended')).toHaveCount(0);
 });
