@@ -41,6 +41,8 @@ if (import.meta.env.PROD) {
       // more. If another tab applies it, this tab must still open a lesson: load that code now.
       void Promise.all([
         import('./lib/player/LessonPlayer.svelte'),
+        // The lesson loads the letter names with this.
+        import('@othertongue/lang-te/keyboard'),
         import('./lib/path/load'),
         import('./lib/privacy/PrivacyPage.svelte'),
         import('./lib/auth/EmailScreen.svelte'),

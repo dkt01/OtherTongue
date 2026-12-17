@@ -117,7 +117,8 @@ test('the keyboard picks a choice, and number keys work only in the choices', as
   await page.keyboard.press('4');
   await expect(radios.nth(2)).toBeChecked();
 
-  // "Back", then the main button.
+  // "Use letter names", "Back", then the main button.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();

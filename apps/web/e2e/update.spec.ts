@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
-import { h1, link, openHome, PHONE, serveCourse } from './lib/course';
+import { h1, keepLetters, link, openHome, PHONE, serveCourse } from './lib/course';
 import { press } from './lib/lesson';
 import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -194,6 +194,7 @@ test('no notice shows during a lesson; it shows after the learner leaves', async
   await comeBack(page);
   await waitingWorker(page);
   await press(page, 'Start lesson');
+  await keepLetters(page);
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   await expect(reload(page)).toHaveCount(0);
@@ -251,6 +252,7 @@ test('"Reload" in one tab does not reload another tab', async ({ page, context, 
   // The lesson goes on, in the old version.
   expect(await sameDocument(page)).toBe(true);
   await press(page, 'Start lesson');
+  await keepLetters(page);
   await press(page, 'Continue');
   await expect(h1(page)).toHaveText('Lesson complete');
   await press(page, 'Back to the path');

@@ -182,6 +182,10 @@
         <p class="muted" role="status">{sending ? 'Sending your Review answers…' : ''}</p>
         <p role="alert">{failed ? 'We could not sign you out. Try again.' : ''}</p>
       </section>
+      <section class="group" aria-labelledby="device-title">
+        <h2 id="device-title">This device</h2>
+        <ColorsChoice />
+      </section>
       <section class="group" aria-labelledby="reading-title">
         <h2 id="reading-title">Reading</h2>
         <div class="setting">
@@ -200,10 +204,6 @@
             place of Telugu letters. This device only.
           </span>
         </div>
-      </section>
-      <section class="group" aria-labelledby="device-title">
-        <h2 id="device-title">This device</h2>
-        <ColorsChoice />
       </section>
     </div>
   </main>

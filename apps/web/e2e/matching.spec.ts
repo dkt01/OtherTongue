@@ -133,7 +133,8 @@ test('the keyboard alone makes the pairs and checks them', async ({ page }) => {
     await page.keyboard.press('ArrowDown');
     await expect(selects.nth(i)).not.toHaveValue('');
   }
-  // "Back", then the main button.
+  // "Use letter names", which a step with a script side has, "Back", then the main button.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();
