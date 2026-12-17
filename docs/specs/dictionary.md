@@ -184,7 +184,7 @@ Definitions:
 6. **A miss.** If a budget fails, the builder stops and reports to `architect-frontend`. Do not raise a budget in the same PR.
 7. **Memory.** The index is the only new long-lived structure. Its heap use is not a CI gate. Bead OtherTongue-6l7.71 reports the heap growth after a build of the scale fixture in its PR.
 8. **Reference phone.** The low-end Android phone of Gate G3 (ADR-0002, context).
-9. **CI timing.** The Node checks measure CPU time of the test thread, not elapsed time. This excludes time when other processes use the CPU. The query check divides each batch time by 10 before it finds the median. Batching gives useful resolution on Windows. The reference-phone checks measure elapsed time.
+9. **CI timing.** Both Node CI rows are loose guards against growth. The reference-phone rows are the real budget, and they measure elapsed time. The Node checks measure CPU time of the test thread. This time excludes the time that the thread waits for the CPU. Load from other processes can still raise it somewhat. It does not count GC work on V8 helper threads. On Windows it moves in steps of about 15.6 ms. So the query check divides each batch time of 10 queries by 10 before it finds the median. Baseline, on a Windows dev machine on 2026-12-16: the scale build took about 80-125 ms of thread CPU time against about 190-275 ms elapsed. One query took about 2-8 ms of CPU time. On this basis `architect-frontend` accepted 300 ms and 20 ms (bead OtherTongue-drzw).
 
 ## 10. Categories
 

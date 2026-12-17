@@ -10,9 +10,10 @@ import { buildIndex, search, serializeIndex, type Lexeme } from './search';
 const root = fileURLToPath(new URL('../../../../../', import.meta.url));
 const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+// Thread CPU time, not elapsed time. See specs/dictionary.md section 9, definition 9.
 const cpuMilliseconds = (start: NodeJS.CpuUsage) => {
-  const elapsed = process.threadCpuUsage(start);
-  return (elapsed.user + elapsed.system) / 1000;
+  const used = process.threadCpuUsage(start);
+  return (used.user + used.system) / 1000;
 };
 
 describe('dictionary budgets', () => {
