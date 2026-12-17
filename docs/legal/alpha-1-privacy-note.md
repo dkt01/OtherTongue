@@ -120,7 +120,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **Public problem reports:** we have no fixed time for keeping reports. The admin removes personal data found during triage. You can ask the admin to delete a report. Copies that other people made can stay.
 - **Private problem report receipts:** we normally delete them from our server within 25 hours and 5 minutes. If we delete your account earlier, we delete its receipts from the server at that time. Copies can stay in backups for the period below.
 - **Request log:** at most 14 days.
-- **Backups:** at most 183 days, but if the daily copy stops for more than 183 days, all copies stay until the admin checks the backups and acts. Deleted data stays in backups until the system deletes the copies that hold it.
+- **Backups:** at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. Deleted data stays in backups until the system or the admin deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
 
 ### Your rights
@@ -157,7 +157,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Database log: user name or email in error lines, size limit | `apps/api/src/auth/users.rs` (unique constraints `users_username_canonical_key`, `users_username_skeleton_key`, `users_email_key`; PostgreSQL default error logging writes the key value); `infra/compose.yaml` (postgres, `json-file`, 10 MB x 5). Bead OtherTongue-0jgz | Yes |
 | Problem reports are public | [plan.md](../plan.md), stack table, row "Error reports" (GitHub Issues); the repository is public. The API is not built (see "Not built yet", item 6) | No |
 | Request log (proxy log), 14 days | [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md), row "Access log" | Front proxy; outside this repository |
-| Backups: daily, encrypted, 183 days, newest kept | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Choose the off-site copy" | Yes (the off-site copy is an operator step) |
+| Backups: daily, encrypted, 183 days, newest kept; copies can stay longer if the job fails | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Choose the off-site copy" | Yes (the off-site copy is an operator step) |
 | Off-site backup copy in a cloud storage service in the United States | Human, 2026-12-14, bead OtherTongue-fx8t.41; [deploy.md](../deploy.md), "Choose the off-site copy" | No. See "Not built yet", item 8 |
 | No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
 | Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |

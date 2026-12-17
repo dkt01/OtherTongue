@@ -141,7 +141,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Backups',
-      'The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily copy stops, the newest copy stays until a newer one exists.',
+      'The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts.',
     ],
   ),
   text(
@@ -243,7 +243,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ['Proxy log', 'At most 14 days.'],
     [
       'Backups',
-      'At most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. A deleted answer stays in the backups until the system deletes the copies that hold it.',
+      'At most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. A deleted answer stays in the backups until the system or the admin deletes the copies that hold it.',
     ],
   ),
   heading('Your rights'),
@@ -261,7 +261,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Delete',
-      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion.',
+      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system or the admin deletes the copies that hold it (at most 183 days). There is one exception. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion.',
     ],
     [
       'Stop future use',

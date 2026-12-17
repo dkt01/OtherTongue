@@ -112,6 +112,7 @@ The test must print `restore-test: passed`. It fails in these cases:
 - The key cannot decrypt the dump.
 - The dump does not restore.
 - The folder with dumps, the key, PostgreSQL image or temporary folder is missing or unavailable.
+- The scratch PostgreSQL container or database does not start.
 - The scratch database, role or migration checks fail.
 
 The test restores into a new PostgreSQL container with no network, and removes the container at the end. It does not touch the live database.
@@ -142,12 +143,12 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 
 | Error | What to do |
 |---|---|
-| `usage: backup.sh [--prune]` | Use the documented command. |
+| `usage: backup.sh [--prune]` | Run the command in [Database backups](deploy.md#database-backups). |
 | `run the script with its absolute path` | Use an absolute path. |
 | `OT_BACKUP_DIR must be an absolute path` | Set an absolute backup folder path. |
 | `cannot read the host clock` | Check the host clock and the date command. |
-| `has a date more than 5 minutes in the future` | The message names the dump. Check the host clock and the date in that dump name before you run again. |
-| `the newest dump is more than 183 days old` | The job deleted nothing and made no dump. Do these steps. 1. Confirm the host clock with a trusted source. 2. Delete every dump that is more than 183 days old, except the newest. 3. Move the newest dump to a folder that only root can read. 4. Run the job, then the restore test. 5. Delete the moved copy. |
+| `has a date more than 5 minutes in the future` | The message names the dump. If the clock is wrong, correct it and run the job again. If the clock is right, a person decides what to do with that dump, then moves it out of the backup folder. Then run the job and the restore test. |
+| `the newest dump is more than 183 days old` | The job deleted nothing and made no dump. Do these steps. 1. Compare the host clock with a trusted source. If it is wrong, correct it, run the job again and stop. Do not delete any dump. 2. If the clock is right, delete every dump more than 183 days old except the newest. 3. Move the newest dump to a folder that only root can read, outside off-site copies and snapshots. 4. Run the job, then the restore test. 5. After the restore test prints `restore-test: passed`, delete the moved copy. |
 | `... is missing, is a link, has another owner or an ACL, or its group or others can write it` | Check the file or folder that the line names. Root must own it. Remove write access for its group and for others, and remove any ACL. |
 | `the backup folder is missing` | Check that the file system is mounted. Check `OT_BACKUP_DIR`. |
 | `cannot write the backup folder` | Check that the file system has free space and is not read-only. |
