@@ -4,7 +4,16 @@ import { contrast, parseColor } from './contrast';
 describe('contrast', () => {
   it('reads rgb() and rgba()', () => {
     expect(parseColor('rgb(10, 108, 255)')).toEqual([10, 108, 255]);
-    expect(parseColor('rgba(0, 0, 0, 0.5)')).toEqual([0, 0, 0]);
+    expect(parseColor('rgba(0, 0, 0, 1)')).toEqual([0, 0, 0]);
+    expect(parseColor('rgb(1 2 3 / 100%)')).toEqual([1, 2, 3]);
+  });
+
+  it('throws on a colour that is not opaque', () => {
+    expect(() => parseColor('rgba(0, 0, 0, 0.5)')).toThrow(/not opaque/);
+    expect(() => parseColor('rgb(0 0 0 / 50%)')).toThrow(/not opaque/);
+  });
+
+  it('throws on a name', () => {
     expect(() => parseColor('red')).toThrow();
   });
 

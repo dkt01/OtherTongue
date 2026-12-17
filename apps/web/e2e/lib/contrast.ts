@@ -3,8 +3,15 @@
 export type Rgb = [number, number, number];
 
 export function parseColor(css: string): Rgb {
-  const match = /^rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)/.exec(css);
+  const match =
+    /^rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)(?:\s*[,/]\s*(\d*\.?\d+%?))?\s*\)/.exec(
+      css,
+    );
   if (!match) throw new Error(`Cannot read the colour "${css}"`);
+  // A colour with some transparency has no single contrast ratio: the test must flatten it first.
+  const alpha = match[4];
+  if (alpha !== undefined && (alpha.endsWith('%') ? parseFloat(alpha) / 100 : Number(alpha)) < 1)
+    throw new Error(`The colour "${css}" is not opaque`);
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 

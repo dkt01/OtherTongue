@@ -64,13 +64,13 @@ export default defineConfig({
       name: 'fold-time',
       use: chromium,
       testMatch: '**/fold-time.spec.ts',
-      dependencies: ['chromium', 'firefox', 'webkit'],
+      dependencies: ['chromium', 'firefox', 'webkit', 'webkit-keyboard'],
     },
     {
       name: 'tti',
       use: chromium,
       testMatch: '**/tti.spec.ts',
-      dependencies: ['chromium', 'firefox', 'webkit', 'fold-time'],
+      dependencies: ['chromium', 'firefox', 'webkit', 'webkit-keyboard', 'fold-time'],
     },
   ],
   webServer: [

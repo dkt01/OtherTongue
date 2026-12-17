@@ -193,6 +193,29 @@ describe('announcements (section 7.3)', () => {
     expect(announced()).toBe('deleted zero width non-joiner');
   });
 
+  it('names a vowel sign after a sign key whose output is the vowel letter (the real layout)', async () => {
+    // As in the Telugu layout: the sign key outputs the vowel letter, and the field holds the sign.
+    const signKey = { ...KEYS.sign, output: 'ఇ' };
+    const real: typeof fakeLanguage = {
+      ...fakeLanguage,
+      layout: {
+        ...fakeLanguage.layout,
+        pages: [
+          {
+            ...fakeLanguage.layout.pages[0]!,
+            rows: [[KEYS.ka, { ...KEYS.ka, id: 'te-i', nameId: 'i', output: 'ఇ', glyph: 'ఇ' }]],
+          },
+        ],
+        optionalRows: [{ context: ['after-consonant'], keys: [signKey] }],
+      },
+      keyName: (nameId) => (nameId === 'i' ? 'i' : fakeLanguage.keyName(nameId)),
+    };
+    controller = new KeyboardController({ te: async () => real });
+    await target({}, 'కి');
+    controller.press(KEYS.backspace);
+    expect(announced()).toBe('deleted vowel sign i');
+  });
+
   it('says "deleted character" for a code point with no name', async () => {
     await target({}, 'a😀');
     controller.press(KEYS.backspace);

@@ -3,8 +3,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { contrast } from './lib/contrast';
 import { link, serveCourse } from './lib/course';
 
-// KB-7 (keyboard spec sections 7.1 to 7.5, and the groups 6, 10, 12, 13, 14 and 16 of 12.3). The
-// checklist of the items is in the pull request. Each test name starts with the spec item.
+// KB-7 (keyboard spec sections 7.1 to 7.5, and the groups 6, 10, 12, 13, 14 and 16 of 12.3). Each
+// test name starts with the spec item. The per-item table (test file and test name) is in the pull
+// request. Items that e2e/keyboard.spec.ts already tests are not tested again here: 7.2 item 1
+// ('6: a press in a gap or on the padding keeps the focus') and 7.2 item 3 ('1: Alt+Down, then
+// Enter on a key types into the field' and '4.1.1 test 7: Tab to the toggle, Enter, then Enter on
+// the first key'), 7.5 toggle size ('7.6: the toggle has the name, the panel id and a 44 x 44 px
+// target') and the 200% and 400% zoom of 7.4 item 9 (the height-cap tests).
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -20,9 +25,9 @@ async function open(page: Page) {
   // The home screen takes the focus when its lessons or its load error show: wait for one of
   // them. (WebKit does not take the test course, and the keyboard does not need it.)
   await expect(
-    link(page, 'Start lesson 1').or(
-      page.getByRole('heading', { name: 'The lessons could not load' }),
-    ),
+    link(page, 'Start lesson 1')
+      .or(page.getByRole('heading', { name: 'The lessons could not load' }))
+      .or(page.getByRole('heading', { name: 'No lessons yet' })),
   ).toBeVisible();
   await page.evaluate(() => window.otKeyboardHarness!());
 }
@@ -118,7 +123,7 @@ test('7.1 items 1, 2, 7, 8, 9, 10: landmark, buttons, sign group, page buttons, 
   await expect(first(page)).toHaveAttribute('lang', 'te');
 });
 
-test('7.1 items 3 and 4: names are the English name then the glyph, with lang te', async ({
+test('7.1 item 3: ka and the sign i have the English name then the glyph, with lang te', async ({
   page,
 }) => {
   await focusFirst(page);
@@ -132,21 +137,57 @@ test('7.1 items 3 and 4: names are the English name then the glyph, with lang te
   await expect(sign.locator('[lang="te"]')).toContainText('ి');
   // The dotted circle is outside the name.
   await expect(sign.locator('[aria-hidden="true"]')).toHaveText('◌');
-  // Every Telugu key has its visible glyph in its name, in a lang="te" span.
-  const bad = await panel(page)
-    .locator('[data-key-id]')
-    .evaluateAll((els) => {
-      const problems: string[] = [];
-      for (const el of els) {
-        if (el.querySelector('.glyph:not([lang="te"]):not([aria-hidden])'))
-          problems.push(`${el.className}: no lang`);
-        const lang = el.querySelector<HTMLElement>('[lang="te"]');
-        if (lang && lang.textContent && !lang.closest('button')) problems.push('detached glyph');
-      }
-      return problems;
-    });
-  expect(bad).toEqual([]);
-  // Item 4: function keys have a name and show an icon only.
+});
+
+test('7.1 item 3: every Telugu key of both pages and the sign row ends its name with its glyph', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  await key(page, 'ka').click();
+  await expect(signRow(page)).toBeVisible();
+  const checked = new Set<string>();
+  const checkPage = async () => {
+    const keys = await panel(page)
+      .locator('[data-key-id]')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const lang = el.querySelector<HTMLElement>('[lang="te"]');
+          const rest = el.cloneNode(true) as HTMLElement;
+          rest
+            .querySelectorAll('.visually-hidden, [lang="te"], [aria-hidden="true"]')
+            .forEach((n) => n.remove());
+          return {
+            id: el.getAttribute('data-key-id')!,
+            role: el.classList[1]!,
+            glyph: (lang?.textContent ?? '').replace('\u25cc', '').trim(),
+            hasLang: lang !== null,
+            // Any visible text outside the lang="te" span.
+            stray: (rest.textContent ?? '').trim(),
+          };
+        }),
+      );
+    for (const { id, role, glyph, hasLang, stray } of keys) {
+      if (['space', 'backspace', 'enter', 'hide', 'joiner'].includes(role)) continue;
+      checked.add(id);
+      expect(hasLang, `${id} has a lang="te" glyph`).toBe(true);
+      expect(glyph, `${id} glyph`).not.toBe('');
+      expect(stray, `${id} text outside lang="te"`).toBe('');
+      const button = panel(page).locator(`[data-key-id="${id}"]`);
+      const escaped = glyph.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      await expect(button, id).toHaveAccessibleName(new RegExp(`^[^\\s\u25cc].* ${escaped}$`));
+      await expect(button, id).not.toHaveAccessibleName(/\u25cc/);
+    }
+  };
+  await checkPage(); // The consonants page, with the sign row.
+  await panel(page).locator('.page').first().click();
+  await expect(key(page, 'a')).toBeVisible();
+  await checkPage(); // The vowels page, with the sign row.
+  expect(checked.size).toBeGreaterThan(60);
+  for (const id of ['te-ka', 'te-a', 'te-sign-i']) expect(checked.has(id), id).toBe(true);
+});
+
+test('7.1 item 4: function keys have a name and show an icon only', async ({ page }) => {
+  await focusFirst(page);
   for (const [id, name] of [
     ['backspace', 'backspace'],
     ['enter', 'enter'],
@@ -191,6 +232,7 @@ test('7.2 item 2: one tab stop, the first key, then the last focused key', async
   await panel(page).locator('.page').first().click();
   await expect(key(page, 'a')).toBeVisible();
   await expect(panel(page).locator('button[tabindex="0"]')).toHaveCount(1);
+  await expect(panel(page).locator('button[tabindex="0"]')).toHaveAttribute('data-key-id', 'te-a');
 });
 
 test('7.2 item 4: arrow keys, Home, End, Ctrl+Home and Ctrl+End move in the grid', async ({
@@ -237,9 +279,18 @@ test('7.2 item 4: arrow keys, Home, End, Ctrl+Home and Ctrl+End move in the grid
   await expect(panel(page).locator('.page').first()).toBeFocused();
   // Ctrl+End is the last key of the panel, Ctrl+Home the first.
   await page.keyboard.press('Control+End');
-  const last = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom);
-  const bottom = await rect(key(page, 'enter'));
-  expect(Math.abs(last - bottom.bottom)).toBeLessThan(2);
+  // The last key of the panel is the rightmost key of the bottom row that has a box.
+  const rightmost = await panel(page)
+    .locator('.bottom button')
+    .evaluateAll((els) => {
+      const boxes = els
+        .map((el) => ({ id: el.getAttribute('data-key-id'), right: el.getBoundingClientRect() }))
+        .filter(({ right }) => right.width > 0)
+        .sort((x, y) => y.right.right - x.right.right);
+      return boxes[0]!.id;
+    });
+  expect(rightmost).toBeTruthy();
+  expect(await focused()).toBe(rightmost);
   await page.keyboard.press('Control+Home');
   await expect(panel(page).locator('.page').first()).toBeFocused();
 });
@@ -261,14 +312,24 @@ test('7.2 item 4: Up and Down skip the sign slot while the row is hidden, and us
   await expect(panel(page).locator('button:focus')).toHaveCount(1);
 });
 
-test('7.2 item 4: unavailable keys are in the grid', async ({ page }) => {
+test('7.2 item 4: unavailable keys are in the grid, Up, Down, Left and Right stop on them', async ({
+  page,
+}) => {
   await intoPanel(page);
-  // The last page row holds the virama: Down from ka goes there, row by row.
-  await key(page, 'virama').focus();
+  const virama = key(page, 'virama');
+  await expect(virama).toHaveAttribute('aria-disabled', 'true');
+  // From the row above: Down from the key above the virama reaches it.
+  await virama.focus();
+  await page.keyboard.press('ArrowUp');
+  const above = await page.evaluate(() => document.activeElement!.getAttribute('data-key-id'));
+  expect(above).not.toBe('te-virama');
+  await page.keyboard.press('ArrowDown');
+  await expect(virama).toBeFocused();
+  // From its row: Right and Left.
   await page.keyboard.press('ArrowRight');
   await expect(key(page, 'anusvara')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(key(page, 'virama')).toBeFocused();
+  await expect(virama).toBeFocused();
 });
 
 test('7.2 item 5, 6: Enter and Space press a key, Enter on a page button selects it', async ({
@@ -320,9 +381,7 @@ test('7.2 item 9: focus shows a 2 px outline with a 2 px offset', async ({ page 
   });
 });
 
-test('7.2 item 10: hide from the panel moves focus to the toggle, from outside it does not', async ({
-  page,
-}) => {
+test('7.2 item 10: hide button from the keyboard moves focus to the toggle', async ({ page }) => {
   await intoPanel(page);
   await key(page, 'ka').focus();
   await page.keyboard.press('ArrowUp');
@@ -335,6 +394,15 @@ test('7.2 item 10: hide from the panel moves focus to the toggle, from outside i
   await expect(panel(page)).toHaveCount(0);
   await expect(toggle(page)).toBeFocused();
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('7.2 item 10: hide button with the pointer, focus outside the panel, does not move focus', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  await panel(page).getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(first(page)).toBeFocused();
 });
 
 test.describe('7.2 item 10 on a touch screen', () => {
@@ -420,8 +488,15 @@ test('7.3 items 3, 5, 6: backspace announces what it removed, and the messages s
   await expect(status(page)).toHaveText('nothing to delete');
   // Messages go to the status, not to the hidden regions.
   expect(await announced(page)).toEqual(['deleted vowel sign i']);
-  // The message stays until the next key press.
-  await page.waitForTimeout(300);
+  // The message stays until the next key press: three frames later it is still there.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+      ),
+  );
   await expect(status(page)).toHaveText('nothing to delete');
   await key(page, 'ka').click();
   await expect(status(page)).toHaveText('');
@@ -430,6 +505,30 @@ test('7.3 items 3, 5, 6: backspace announces what it removed, and the messages s
   await first(page).evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 1));
   await key(page, 'backspace').click();
   await expect.poll(async () => (await announced(page)).at(-1)).toBe('deleted character');
+});
+
+test('7.3 item 6: the same message again is cleared and set again', async ({ page }) => {
+  await focusFirst(page);
+  await page.evaluate(() => {
+    const log: string[] = [];
+    (window as unknown as { otStatus: string[] }).otStatus = log;
+    const el = document.querySelector('[aria-label="Telugu keyboard"] [role="status"]')!;
+    new MutationObserver(() => log.push(el.textContent ?? '')).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  const log = () =>
+    page.evaluate(() => [...(window as unknown as { otStatus: string[] }).otStatus]);
+  // The field is empty: backspace says "nothing to delete".
+  await key(page, 'backspace').click();
+  await expect(status(page)).toHaveText('nothing to delete');
+  await key(page, 'backspace').click();
+  // The text was cleared and then set again, so a screen reader reads it again.
+  await expect
+    .poll(async () => (await log()).join('|'))
+    .toBe('nothing to delete||nothing to delete');
 });
 
 test('7.3 item 4: hold on backspace announces the first deletion and then the total', async ({
@@ -468,17 +567,31 @@ test('7.3 item 7: the sign row showing or hiding is not announced when focus is 
 // ---------------------------------------------------------------------------------------------
 // 7.4 Visual and motion
 
-const THEMES = ['light', 'dark'] as const;
 const PANEL_BG = { light: 'rgb(211, 214, 220)', dark: 'rgb(46, 46, 49)' };
 
-for (const scheme of THEMES) {
-  test(`12.3 group 13: every colour pair of 7.4 item 2 passes, ${scheme} theme`, async ({
+// The dark colours come from the device setting, and from the choice "Dark" in Settings (the
+// attribute data-theme on the root) with a light device.
+const SCENARIOS = [
+  { name: 'light theme', scheme: 'light', device: 'light', attribute: null },
+  { name: 'dark theme', scheme: 'dark', device: 'dark', attribute: null },
+  {
+    name: 'dark theme from html[data-theme="dark"] with a light device',
+    scheme: 'dark',
+    device: 'light',
+    attribute: 'dark',
+  },
+] as const;
+
+for (const { name, scheme, device, attribute } of SCENARIOS) {
+  test(`12.3 group 13: every colour pair of 7.4 item 2 passes, ${name}`, async ({
     browserName,
     page,
   }) => {
     test.skip(browserName !== 'chromium', 'reads :active, Chromium only');
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.emulateMedia({ colorScheme: device });
     await focusFirst(page);
+    if (attribute)
+      await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), attribute);
     const panelBg = (await styleOf(panel(page), 'background-color'))['background-color']!;
     expect(panelBg).toBe(PANEL_BG[scheme]);
     const pair = async (el: Locator, fg = 'color', bg = 'background-color') => {
@@ -640,13 +753,51 @@ test('7.4 items 4, 7: forced colours use system colours, and GrayText for unavai
   expect(selected).toEqual({ 'background-color': highlight, color: highlightText });
 });
 
+test('7.4 item 7: a pressed key uses Highlight and HighlightText in forced colours', async ({
+  browserName,
+  page,
+}) => {
+  test.skip(browserName !== 'chromium', 'forced colours emulation is Chromium only');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await focusFirst(page);
+  const [highlight, highlightText] = await Promise.all([
+    resolve(page, 'background-color', 'Highlight'),
+    resolve(page, 'color', 'HighlightText'),
+  ]);
+  const box = (await key(page, 'kha').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  expect(await styleOf(key(page, 'kha'), 'background-color', 'color')).toEqual({
+    'background-color': highlight,
+    color: highlightText,
+  });
+  await page.mouse.up();
+});
+
+test('7.4 item 7: the pressed style shows with data-pressed, for a browser that sets no :active', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  const kha = key(page, 'kha');
+  const normal = await styleOf(kha, 'background-color');
+  const box = (await kha.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(kha).toHaveAttribute('data-pressed', '');
+  expect((await styleOf(kha, 'background-color'))['background-color']).not.toBe(
+    normal['background-color'],
+  );
+  await page.mouse.up();
+  await expect(kha).not.toHaveAttribute('data-pressed');
+});
+
 test('7.4 item 8: with reduced motion, no transition or animation runs, and repeat still works', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await focusFirst(page);
   const motion = await panel(page)
-    .locator('*')
+    .locator('xpath=self::*|.//*')
     .evaluateAll(
       (els) =>
         els
@@ -747,7 +898,48 @@ for (const [width, height] of SIZES) {
         els.map((el) => el.getBoundingClientRect().height).filter((h) => h > 0),
       );
     for (const h of keys) expect(h).toBeGreaterThanOrEqual(minHeight - 0.5);
+    // Gap between keys: 4 px at least, in a row, between the lines of the sign row and between the
+    // page rows (7.5). Each block alone: the sign row slot lies over the page rows when they scroll.
+    const gaps = await panel(page).evaluate((root) => {
+      const lines = (block: Element) => {
+        const boxes = [...block.querySelectorAll('button')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        const byTop: DOMRect[][] = [];
+        for (const r of boxes) {
+          const line = byTop.find((l) => Math.abs(l[0]!.top - r.top) < 2);
+          if (line) line.push(r);
+          else byTop.push([r]);
+        }
+        return byTop.sort((a, b) => a[0]!.top - b[0]!.top);
+      };
+      const sameRow: number[] = [];
+      const between: number[] = [];
+      for (const block of root.querySelectorAll('.signs, .row')) {
+        const found = lines(block);
+        for (const line of found) {
+          line.sort((a, b) => a.left - b.left);
+          for (let i = 1; i < line.length; i++) sameRow.push(line[i]!.left - line[i - 1]!.right);
+        }
+        for (let i = 1; i < found.length; i++)
+          between.push(found[i]![0]!.top - Math.max(...found[i - 1]!.map((r) => r.bottom)));
+      }
+      const rows = [...root.querySelectorAll('.scroll .row')].map((row) =>
+        row.getBoundingClientRect(),
+      );
+      for (let i = 1; i < rows.length; i++) between.push(rows[i]!.top - rows[i - 1]!.bottom);
+      return { sameRow, between };
+    });
+    expect(gaps.sameRow.length).toBeGreaterThan(20);
+    expect(gaps.between.length).toBeGreaterThan(2);
+    expect(Math.min(...gaps.sameRow)).toBeGreaterThanOrEqual(4 - 0.1);
+    expect(Math.min(...gaps.between)).toBeGreaterThanOrEqual(4 - 0.1);
     // Toggle and desktop hide button: 44 x 44.
+    const toggleBox = await toggle(page).boundingBox();
+    if (toggleBox) {
+      expect(toggleBox.width).toBeGreaterThanOrEqual(44);
+      expect(toggleBox.height).toBeGreaterThanOrEqual(44);
+    }
     if (width >= 1000) {
       const hide = (await panel(page)
         .getByRole('button', { name: 'Hide keyboard' })

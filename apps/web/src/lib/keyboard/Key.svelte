@@ -80,7 +80,7 @@
   .space {
     font-size: 0.875rem;
   }
-  .key:not([aria-disabled='true']):active {
+  .key:not([aria-disabled='true']):is(:active, [data-pressed]) {
     color: var(--on-press);
     background: var(--press);
   }
@@ -106,7 +106,7 @@
       background: ButtonFace;
       border-color: ButtonBorder;
     }
-    .key:not([aria-disabled='true']):active {
+    .key:not([aria-disabled='true']):is(:active, [data-pressed]) {
       color: HighlightText;
       background: Highlight;
     }

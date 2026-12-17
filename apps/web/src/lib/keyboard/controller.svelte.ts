@@ -537,7 +537,8 @@ export class KeyboardController {
     // consonant, and the sign is what the field holds. The glyph of the key shows that sign.
     const key =
       keys.find((candidate) => candidate.output === removed) ??
-      keys.find((candidate) => candidate.role === 'sign' && candidate.glyph.endsWith(removed));
+      (removed &&
+        keys.find((candidate) => candidate.role === 'sign' && candidate.glyph.endsWith(removed)));
     const name = key && language.keyName(key.nameId);
     return name ? text.deleted(name) : text.deletedCharacter;
   }

@@ -777,7 +777,7 @@ jobs:
         run: sudo sh scripts/ensure-apt-source.sh
       - run: npx playwright install --with-deps chromium firefox webkit
       # --fully-parallel splits the tests of one file, so that the parts have about equal size.
-      - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
+      - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
 
   # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
   e2e-timing:
