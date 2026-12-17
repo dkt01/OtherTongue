@@ -6,8 +6,9 @@
 #
 # The folder of this script also holds lib.sh and backup.env (settings). Only root may write
 # that folder. The host holds only the public age key, so it cannot read its own backups.
-# It exits with an error if any step fails. A run that makes no dump deletes only the dumps
-# that are more than 183 days old, and never the newest dump.
+# It exits with an error if any step fails. It fails before any deletion and before a new dump
+# if a dump is dated in the future or the newest dump is more than 183 days old. A run that
+# makes no dump deletes only the dumps that are more than 183 days old, and never the newest.
 # Setup: docs/deploy.md, "Database backups". Errors and updates: docs/operations.md.
 set -eu
 umask 077
@@ -77,6 +78,19 @@ esac
 # A missing folder usually means that its file system is not mounted, so do not make it.
 [ -d "$OT_BACKUP_DIR" ] || fail 'the backup folder is missing'
 require_private "$OT_BACKUP_DIR"
+
+# Check every name before any deletion or new dump, including the early expiration pass. A
+# dump dated in the future, or a newest dump over 183 days old, stops the job here.
+now=$(date -u +%s) || fail 'cannot read the host clock'
+all=$(list_dumps "$OT_BACKUP_DIR")
+newest=$(printf '%s\n' "$all" | tail -n 1)
+for name in $all; do
+  read_dump_name "$name"
+  [ "$epoch" -le $((now + 300)) ] || fail "dump $name has a date more than 5 minutes in the future; check the host clock"
+  if [ "$name" = "$newest" ] && [ $((now - epoch)) -gt $((max_age_days * 86400)) ]; then
+    fail 'the newest dump is more than 183 days old; check the host clock and backup history'
+  fi
+done
 
 delete() {
   if ! rm -f "${OT_BACKUP_DIR:?}/${1:?}"; then
