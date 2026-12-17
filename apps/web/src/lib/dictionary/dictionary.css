@@ -160,3 +160,29 @@
     border-left-color: Highlight;
   }
 }
+
+/* "Only learned words" (spec section 8, rule 9): a native checkbox with a visible label. */
+.path .search-field + .toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+
+.path .search-field + .toggle input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.path .show-all {
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* The state is a check mark and a word, not color alone. */
+.path .tag.learned {
+  border-color: var(--line);
+  background: transparent;
+  color: inherit;
+}

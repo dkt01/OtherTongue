@@ -17,13 +17,38 @@ const MESSAGES = {
   short: 'Type 2 or more letters.',
 };
 
-/** The text of the status region (spec section 5.1). */
-export function statusText(result: SearchResult, shown: number): string {
+/** What the filter of section 8 knows about the list. */
+export interface FilterState {
+  onlyLearned: boolean;
+  /** The learner has learned one word or more of the dictionary. */
+  hasLearned: boolean;
+}
+
+const words = (count: number, more = false) =>
+  `${count} ${more ? 'more ' : ''}${count === 1 ? 'word' : 'words'}`;
+
+/** The text of the status region (spec section 5.1 and section 8, rules 5 and 6). */
+export function statusText(
+  result: SearchResult,
+  shown: number,
+  filter: FilterState = { onlyLearned: false, hasLearned: true },
+): string {
   if (result.kind !== 'hits') return MESSAGES[result.kind];
   const total = result.hits.length;
-  if (total === 0) return 'No words found. Check the spelling, or try the English word.';
-  const count = total === 1 ? '1 word.' : `${total} words.`;
-  return total > PAGE_SIZE ? `${count} ${Math.min(shown, total)} shown.` : count;
+  const other = filter.onlyLearned ? result.otherCount : 0;
+  if (total === 0 && other === 0) {
+    return 'No words found. Check the spelling, or try the English word.';
+  }
+  if (!filter.hasLearned && filter.onlyLearned) {
+    return `You have not learned words yet. ${words(other)} ${other === 1 ? 'matches' : 'match'}.`;
+  }
+  let text = total === 0 ? 'No learned words found.' : `${words(total)}.`;
+  if (total > PAGE_SIZE) text += ` ${Math.min(shown, total)} shown.`;
+  if (other > 0) {
+    const verb = other === 1 ? 'matches' : 'match';
+    text += ` ${words(other, total > 0)} ${verb} that you have not learned.`;
+  }
+  return text;
 }
 
 const FORM_KINDS: Record<string, string> = {
@@ -39,6 +64,8 @@ export interface Row {
   romanization: string;
   gloss: string;
   unverified: boolean;
+  /** The learner has learned the word. Only a list with the filter off shows it. */
+  learned?: true;
   /** An English meaning that is not the main one (H17). */
   meaning?: string;
   /** A matched form that is not the headword. */
@@ -56,6 +83,7 @@ export function row(word: Word, hit: Hit): Row {
     romanization: word.romanization_casual[0] ?? '',
     gloss,
     unverified: word.verification === 'agent-checked',
+    ...(hit.learned ? { learned: true as const } : {}),
     ...(field === 'gloss_en' && text !== gloss ? { meaning: text } : {}),
     ...(form && form.script !== word.script
       ? {

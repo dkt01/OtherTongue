@@ -1,7 +1,7 @@
 /** The words of the installed pack, through the pack read layer. It needs no network. */
 import { PACK_ID } from '../packs/id';
 import { packsReady, readCourseRows, updatePack } from '../packs/startup';
-import type { Lexeme, SearchResult } from './search';
+import type { Lexeme, SearchOptions, SearchResult } from './search';
 
 export type Word = Omit<Lexeme, 'forms'> & {
   verification?: string;
@@ -9,7 +9,7 @@ export type Word = Omit<Lexeme, 'forms'> & {
 };
 
 export interface Searcher {
-  search(query: string): SearchResult;
+  search(query: string, options?: SearchOptions): SearchResult;
   normalize(text: string): string;
   aksharas(text: string): string[];
 }
@@ -36,7 +36,7 @@ export function dictionary(words: Word[]): Dictionary {
       built ??= import('./engine').then(({ buildIndex, search, lang }) => {
         const index = buildIndex(words, lang);
         return {
-          search: (query: string) => search(index, query, lang),
+          search: (query: string, options?: SearchOptions) => search(index, query, lang, options),
           normalize: (text: string) => lang.normalizeTelugu(text),
           aksharas: lang.aksharas,
         };
@@ -82,4 +82,15 @@ async function read(again: boolean): Promise<Dictionary | null> {
   const value = dictionary(entries(rows));
   kept = { version, value };
   return value;
+}
+
+/**
+ * True if the learner has learned one word of the dictionary or more (spec section 8, rule 2). A
+ * card for an ID that is not in the index does not count. A form card counts for its lexeme.
+ */
+export function hasLearnedWord(words: ReadonlyMap<string, Word>, learned: ReadonlySet<string>) {
+  for (const word of words.values()) {
+    if (learned.has(word.id) || word.forms?.some((form) => learned.has(form.id))) return true;
+  }
+  return false;
 }
