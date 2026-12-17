@@ -65,6 +65,8 @@
   let verification = $state.raw(takeLinkToVerify());
   /** The first-run tour is on screen. It holds the lesson that "Start lesson 1" opens. */
   let tour = $state.raw<{ firstLesson: string | null } | null>(null);
+  /** The event that ends the tour is being saved. A second press does nothing. */
+  let endingTour = false;
   /** The learner comes back to Help from the welcome page: the button that opened it has the focus. */
   let helpRefocus = $state(false);
   /** A page of the signed-in person. */
@@ -83,6 +85,18 @@
     const leave =
       (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && isUserPage(path));
     if (leave) untrack(() => goHome());
+  });
+
+  // Nothing of the first-run tour or of Help goes to the next person on this device.
+  $effect(() => {
+    if (auth.status === 'signedOut') {
+      tour = null;
+      helpRefocus = false;
+    }
+  });
+  // Help used the focus hint when it opened. A later visit to Help starts with the heading.
+  $effect(() => {
+    if (path !== HELP_PATH && path !== WELCOME_PATH) helpRefocus = false;
   });
 
   // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
@@ -115,6 +129,8 @@
 
   /** Marks a history entry that has the list before it. */
   const FROM_LIST = 'otFromList';
+  /** Marks the welcome page that Help opened. */
+  const FROM_HELP = 'otFromHelp';
 
   /** To a page that is not a home page or a lesson. */
   function go(to: string, username = '', why?: Failure) {
@@ -199,16 +215,21 @@
 
   /** Finishing or skipping the tour writes `onboarding.done`. Reopening it from Help writes nothing. */
   async function endTour(): Promise<void> {
+    // A second press while the event is saved does nothing.
+    if (!tour || endingTour) return;
+    endingTour = true;
     try {
       await getEventLog().appendEvent({ type: 'onboarding.done', payload: {} });
     } catch (error) {
       console.warn('tour: cannot save that the tour is done', error);
     }
+    endingTour = false;
     tour = null;
     returned = true;
   }
 
   async function startFirstLesson(id: string) {
+    if (!tour || endingTour) return;
     await endTour();
     openLesson(id);
   }
@@ -218,9 +239,19 @@
     go(HELP_PATH);
   }
 
+  /** The welcome page opened from Help: "Close" goes back in the history. */
+  function openWelcome() {
+    returned = true;
+    history.pushState({ [FROM_HELP]: true }, '', WELCOME_PATH);
+    path = WELCOME_PATH;
+    lessonId = null;
+  }
+
+  /** Back to Help with no new history entry: Help opened the welcome page just before. */
   function closeWelcome() {
-    go(HELP_PATH);
     helpRefocus = true;
+    if (history.state?.[FROM_HELP]) history.back();
+    else replace(HELP_PATH);
   }
 
   function showHome() {
@@ -399,19 +430,13 @@
   <Help
     focusOnShow={returned}
     refocus={helpRefocus}
-    onwelcome={() => go(WELCOME_PATH)}
+    onwelcome={openWelcome}
     onsettings={() => go(SETTINGS_PATH)}
     onsearch={openSearch}
+    ontab={openTab}
   />
 {:else if path === WELCOME_PATH}
-  <Welcome
-    again
-    firstLesson={null}
-    focusOnShow={returned}
-    onstart={() => {}}
-    onskip={() => {}}
-    onclose={closeWelcome}
-  />
+  <Welcome mode={{ kind: 'again', onclose: closeWelcome }} focusOnShow={returned} />
 {:else if isDictionaryPath(path)}
   {#if dictionary}
     <dictionary.Page
@@ -455,12 +480,13 @@
   {/key}
 {:else if tour}
   <Welcome
-    again={false}
-    firstLesson={tour.firstLesson}
+    mode={{
+      kind: 'first-run',
+      firstLesson: tour.firstLesson,
+      onstart: (id) => void startFirstLesson(id),
+      onskip: () => void endTour(),
+    }}
     focusOnShow={returned}
-    onstart={(id) => void startFirstLesson(id)}
-    onskip={() => void endTour()}
-    onclose={() => {}}
   />
 {:else}
   <Home

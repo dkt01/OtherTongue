@@ -59,7 +59,7 @@ export async function capture(
     } else {
       // The home screen first: it installs the test course, which a lesson route needs.
       await openHome(page);
-      // A fast sync can bring the first-run tour, which `openHome` skips. Then the link says "Open".
+      // A fast sync can bring the first-run tour, which `openHome` skips. Then the link says "Open next lesson".
       await expect(
         page
           .getByRole('link', { name: 'Start lesson 1' })

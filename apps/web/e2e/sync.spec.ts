@@ -170,6 +170,8 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
   const stored = await serveSync(page);
   await openHome(page);
   await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
+  const card = (title: string) => page.getByRole('heading', { level: 2, name: title });
+  await expect(card('Mother')).toBeVisible();
   await page.getByRole('link', { name: 'Open next lesson' }).focus();
   // Progress of another device: the first lesson is done, so the card shows the next lesson.
   stored.push({
@@ -180,10 +182,13 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
     v: 1,
     occurredAt: '2026-12-13T10:00:00.000Z',
     payload: { lessonId: 'te-lesson-1' },
-    serverSeq: 1,
+    // After the `onboarding.done` that `openHome` pushed.
+    serverSeq: stored.length + 1,
   } as Sent & { serverSeq: number });
   await context.setOffline(true);
   await context.setOffline(false);
+  // The pulled event moved the card to lesson 2.
+  await expect(card('First letters')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
   await expect(page.locator('body')).not.toBeFocused();
 });

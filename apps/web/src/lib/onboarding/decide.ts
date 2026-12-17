@@ -29,3 +29,41 @@ export async function hasSynced(db: UserDb): Promise<boolean> {
   const last = await db.kv.get(LAST_SUCCESS_KEY);
   return typeof last?.value === 'string';
 }
+
+export interface TourQuestion {
+  /** The signed-in user, or `undefined` when nobody is. */
+  userId: string | undefined;
+  /** The course has a lesson. */
+  hasLessons: boolean;
+  /** The account was made on this device. */
+  signedUpHere: boolean;
+  /** True when a sync of this account ran to its end. */
+  synced: () => Promise<boolean>;
+  onboardingDone: boolean;
+  hasProgress: boolean;
+  busyPage: () => boolean;
+  /** The users who got the tour in this page load. This function adds to it. */
+  shown: string[];
+}
+
+/**
+ * True once per user and page load, when the tour is due. A page that is not ready to decide, or
+ * not due, records nothing: a later visit to home decides again. A failure is no tour.
+ */
+export async function decideTour(question: TourQuestion): Promise<boolean> {
+  const { userId, shown } = question;
+  if (!userId || shown.includes(userId) || !question.hasLessons) return false;
+  try {
+    const due = tourDue({
+      onboardingDone: question.onboardingDone,
+      hasProgress: question.hasProgress,
+      dataReady: question.signedUpHere || (await question.synced()),
+      busyPage: question.busyPage(),
+    });
+    if (due) shown.push(userId);
+    return due;
+  } catch (error) {
+    console.warn('tour: cannot decide', error);
+    return false;
+  }
+}

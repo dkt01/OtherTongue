@@ -1,7 +1,7 @@
 // The first-run tour and Help (design/OtherTongue-6l7.36, option C; bead 6l7.76).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { h1, openHome, PHONE, serveCourse } from './lib/course';
+import { DESKTOP, h1, link, openHome, PHONE, serveCourse, tab } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -39,6 +39,7 @@ test.describe('the first run', () => {
 
     await button(page, 'Skip to lessons').click();
     await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toBeFocused();
     await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
 
     await page.reload();
@@ -65,6 +66,33 @@ test.describe('the first run', () => {
     }
     await expect(button(page, 'Skip to lessons')).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toBeFocused();
+  });
+
+  test('the first Tab stop is "Skip to content", which moves the focus to the page', async ({
+    page,
+  }) => {
+    await openFirstRun(page);
+    await page.keyboard.press('Tab');
+    await expect(link(page, 'Skip to content')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('works with no network, also after a reload', async ({ page, context }) => {
+    await serveCourse(page);
+    await page.goto('/');
+    await waitForServiceWorker(page);
+    await expect(h1(page)).toBeVisible();
+    await markSynced(page);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(h1(page)).toHaveText('Before you start');
+    await button(page, 'Skip to lessons').click();
+    await expect(h1(page)).toHaveText('Lessons');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
     await expect(h1(page)).toHaveText('Lessons');
   });
 
@@ -114,6 +142,29 @@ test.describe('Help', () => {
     expect(done).toBe(false);
   });
 
+  test('has the skip link first, and the Help link keeps the focus on the heading', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await page.goto('/help');
+    await expect(h1(page)).toHaveText('Help');
+    await page.keyboard.press('Tab');
+    await expect(link(page, 'Skip to content')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+    await link(page, 'Help').click();
+    await expect(h1(page)).toBeFocused();
+  });
+
+  test('goes to the lessons by the tabs', async ({ page }) => {
+    await openHome(page);
+    await link(page, 'Help').click();
+    await expect(h1(page)).toHaveText('Help');
+    await tab(page, 'Lessons').click();
+    await expect(page).toHaveURL('/');
+    await expect(h1(page)).toHaveText('Lessons');
+  });
+
   test('has no axe violations in the dark theme, and works with the keyboard', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await openHome(page, '/');
@@ -138,4 +189,30 @@ test.describe('Help', () => {
     await button(page, 'Close').click();
     await expect(h1(page)).toHaveText('Help');
   });
+});
+
+test.describe('on a wide screen', () => {
+  test.use({ viewport: DESKTOP });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the welcome page and Help have no axe violations in the ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await openFirstRun(page);
+      const scan = async () =>
+        (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) =>
+          v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}`),
+        );
+      expect(await scan()).toEqual([]);
+      await button(page, 'Skip to lessons').click();
+      await expect(h1(page)).toHaveText('Lessons');
+      await link(page, 'Help').click();
+      await expect(h1(page)).toHaveText('Help');
+      // The tabs are above the page here.
+      await expect(tab(page, 'Lessons')).toBeVisible();
+      expect(await scan()).toEqual([]);
+      await tab(page, 'Lessons').click();
+      await expect(h1(page)).toHaveText('Lessons');
+    });
+  }
 });

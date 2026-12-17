@@ -17,7 +17,10 @@
     helpCurrent = false,
     current = false,
   }: {
-    /** With none, there is no Help link (design/OtherTongue-6l7.36, decision 6). */
+    /**
+     * If `onhelp` is not set, there is no Help link (design/OtherTongue-6l7.36, decision 6). On the
+     * Help page, it focuses the heading.
+     */
     onhelp?: () => void;
     /** True on the Help page. */
     helpCurrent?: boolean;
@@ -82,13 +85,13 @@
     Other Tongue
   </span>
   {#if wide}{@render search()}{/if}
-  {#if onhelp || helpCurrent}
+  {#if onhelp}
     <a
       class="button help"
       data-focus="help"
       href={HELP_PATH}
       aria-current={helpCurrent ? 'page' : undefined}
-      onclick={plainClick(() => (helpCurrent ? undefined : onhelp?.()))}
+      onclick={plainClick(() => onhelp?.())}
     >
       <Icon name="help" />
       Help

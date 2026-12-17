@@ -6,25 +6,27 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import '../path/path.css';
+  import { plainClick } from '../path/plain-click';
   import Masthead from '../path/Masthead.svelte';
 
+  /** The first run ends in a lesson or in the list. A page that Help opens again ends with "Close". */
+  type Mode =
+    | {
+        kind: 'first-run';
+        /** The lesson that "Start lesson 1" opens, or `null` when there is none. */
+        firstLesson: string | null;
+        onstart: (lessonId: string) => void;
+        onskip: () => void;
+      }
+    | { kind: 'again'; onclose: () => void };
+
   let {
-    again,
-    firstLesson,
+    mode,
     focusOnShow,
-    onstart,
-    onskip,
-    onclose,
   }: {
-    /** True when Help opened the page again. It writes no event. */
-    again: boolean;
-    /** The lesson that "Start lesson 1" opens, or `null` when there is none. */
-    firstLesson: string | null;
+    mode: Mode;
     /** True after the learner moved here from another page. The first run moves no focus. */
     focusOnShow: boolean;
-    onstart: (lessonId: string) => void;
-    onskip: () => void;
-    onclose: () => void;
   } = $props();
 
   let heading: HTMLElement;
@@ -33,14 +35,15 @@
     document.title = 'Welcome - Other Tongue';
     if (focusOnShow) heading.focus();
   });
+  const skipToContent = () => document.getElementById('content')?.focus();
 </script>
 
 <div class="path">
+  <a class="button skip" href="#content" onclick={plainClick(skipToContent)}>Skip to content</a>
   <Masthead />
-  <main id="content">
+  <main id="content" tabindex="-1">
     <div class="page welcome">
-      <h1 tabindex="-1" bind:this={heading} aria-describedby="welcome-lead">Before you start</h1>
-      <p id="welcome-lead" class="muted">Three short ideas.</p>
+      <h1 tabindex="-1" bind:this={heading}>Before you start</h1>
       <h2>Lessons are short</h2>
       <p>
         Every lesson is open. “Next” marks the lesson that we suggest. Words you answer come back
@@ -55,28 +58,20 @@
       </p>
       <h2>Help is always here</h2>
       <p>
-        Press Help at the top of any main page. It works offline, and you can see this page again
+        Press Help at the top of any main page. It works offline, and you can see this tour again
         there.
       </p>
       <div class="welcome-actions">
-        {#if again}
-          <button type="button" class="button primary" data-focus="close" onclick={onclose}>
-            Close
-          </button>
+        {#if mode.kind === 'again'}
+          <button type="button" class="button primary" onclick={mode.onclose}>Close</button>
         {:else}
+          {@const { firstLesson, onstart, onskip } = mode}
           {#if firstLesson}
-            <button
-              type="button"
-              class="button primary"
-              data-focus="start"
-              onclick={() => onstart(firstLesson)}
-            >
+            <button type="button" class="button primary" onclick={() => onstart(firstLesson)}>
               Start lesson 1
             </button>
           {/if}
-          <button type="button" class="button" data-focus="skip-tour" onclick={onskip}>
-            Skip to lessons
-          </button>
+          <button type="button" class="button" onclick={onskip}>Skip to lessons</button>
         {/if}
       </div>
     </div>

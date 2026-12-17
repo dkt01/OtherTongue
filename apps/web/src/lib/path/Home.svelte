@@ -4,7 +4,7 @@
   pages. The rules are in next.ts, course.ts and ../srs/due.ts.
 -->
 <script module lang="ts">
-  /** The users whose tour was decided in this page load. A later visit to home decides nothing. */
+  /** The users who got the tour in this page load. A later visit to home shows none. */
   const tourDecided: string[] = [];
 </script>
 
@@ -12,7 +12,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
   import { getEventLog } from '../events/log';
-  import { hasSynced, tourDue } from '../onboarding/decide';
+  import { decideTour, hasSynced } from '../onboarding/decide';
   import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
@@ -174,23 +174,18 @@
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 
-  /** True when this page load has no decision yet for the signed-in user, and the tour is due. */
+  /** True when the tour is due, once for this user in this page load. */
   async function tourNow(found: HomeData): Promise<boolean> {
-    const userId = auth.user?.userId;
-    if (!userId || tourDecided.includes(userId) || found.course.lessons.length === 0) return false;
-    tourDecided.push(userId);
-    try {
-      const dataReady = auth.signedUpHere || (await hasSynced(await getEventLog().database()));
-      return tourDue({
-        onboardingDone: found.onboardingDone,
-        hasProgress: Object.keys(found.progress).length > 0,
-        dataReady,
-        busyPage: updateNeeded.active || appUpdate.visible || syncStore.failed,
-      });
-    } catch (error) {
-      console.warn('home: cannot decide on the tour', error);
-      return false;
-    }
+    return decideTour({
+      userId: auth.user?.userId,
+      hasLessons: found.course.lessons.length > 0,
+      signedUpHere: auth.signedUpHere,
+      synced: async () => hasSynced(await getEventLog().database()),
+      onboardingDone: found.onboardingDone,
+      hasProgress: Object.keys(found.progress).length > 0,
+      busyPage: () => updateNeeded.active || appUpdate.visible || syncStore.failed,
+      shown: tourDecided,
+    });
   }
 
   async function load(again = false) {
