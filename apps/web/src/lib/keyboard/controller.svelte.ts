@@ -340,6 +340,11 @@ export class KeyboardController {
     else field?.blur();
   }
 
+  /** Escape in the panel: focus goes back to the target field, and the panel stays open (7.2). */
+  returnToField(): void {
+    this.target?.focus();
+  }
+
   /**
    * The hide button of the header (fine pointer): the panel collapses and the field stays the
    * target. Focus moves only if it was in the panel. The hidden state is saved: the next
@@ -523,11 +528,16 @@ export class KeyboardController {
     const language = this.loaded?.language;
     if (!language) return text.deletedCharacter;
     const { pages, optionalRows, bottomRow } = language.layout;
-    const key = [
+    const keys = [
       ...pages.flatMap((page) => page.rows.flat()),
       ...optionalRows.flatMap((row) => row.keys),
       ...bottomRow,
-    ].find((candidate) => candidate.output === removed);
+    ];
+    // A vowel sign key outputs the vowel letter. The composer turns it into the sign after a
+    // consonant, and the sign is what the field holds. The glyph of the key shows that sign.
+    const key =
+      keys.find((candidate) => candidate.output === removed) ??
+      keys.find((candidate) => candidate.role === 'sign' && candidate.glyph.endsWith(removed));
     const name = key && language.keyName(key.nameId);
     return name ? text.deleted(name) : text.deletedCharacter;
   }

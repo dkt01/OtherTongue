@@ -41,6 +41,7 @@ export default defineConfig({
         '**/e2e/review.spec.ts',
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
+        '**/keyboard-a11y.spec.ts',
         '**/e2e/dictionary.spec.ts',
         '**/pack-signature.spec.ts',
       ],
@@ -50,6 +51,13 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch: ['**/pack-signature.spec.ts'],
+    },
+    // Group 14 of the keyboard spec (section 12.3): the keys do not move when the sign row changes.
+    {
+      name: 'webkit-keyboard',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: ['**/keyboard-a11y.spec.ts'],
+      grep: /group 14/,
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
