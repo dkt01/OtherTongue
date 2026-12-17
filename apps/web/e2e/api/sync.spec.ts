@@ -65,9 +65,12 @@ async function start(
   await serveCourse(page);
   await page.goto('/');
   // A new account that synced gets the first-run tour (bead 6l7.76). These tests are not about it.
-  await expect(h1(page)).toHaveText(/^(Welcome|Before you start)$/);
+  const list = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
+  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
   if (await skip.isVisible()) await skip.click();
+  await expect(list).toBeVisible();
   await expect(h1(page)).toHaveText(/^(Welcome|Lessons)$/);
   await synced(page);
 }

@@ -25,21 +25,15 @@ async function openSettings(page: Page) {
  */
 /** The home heading is "Lessons" once the tour is done, and "Welcome" before. */
 const HOME = /^(Welcome|Lessons)$/;
-const HOME_OR_TOUR = /^(Welcome|Lessons|Before you start)$/;
 
 async function reachHome(page: Page) {
+  const list = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  await expect(h1(page)).toHaveText(HOME_OR_TOUR);
-  // The tour can show after the first sync ends, so skip it at each try.
-  await expect
-    .poll(
-      async () => {
-        if (await skip.isVisible()) await skip.click();
-        return h1(page).textContent();
-      },
-      { timeout: 20_000 },
-    )
-    .toMatch(HOME);
+  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(list).toBeVisible();
+  await expect(h1(page)).toHaveText(HOME);
 }
 
 const signOut = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true }).click();
