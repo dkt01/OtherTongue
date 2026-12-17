@@ -55,7 +55,7 @@
   const namesOn = $derived(settings.get('quizLetterNames') && speller !== null);
   setLetterNaming((script) => (namesOn && speller ? speller(script) : null));
   /** What the learner hears after a choice of letter names, for the step it was made on. */
-  let namesNote = $state<{ view: number; text: string } | null>(null);
+  let namesNote = $state<{ view: number; text: string; failed: boolean } | null>(null);
   /** The step on which the learner turned the setting on late. Null before that. */
   let offeredAt = $state<number | null>(null);
 
@@ -224,7 +224,7 @@
       // The table did not load with the lesson. Try again, and set nothing if it fails.
       speller = await tryLoadSpeller();
       if (!speller) {
-        namesNote = { view, text: LETTER_NAMES_FAILED };
+        namesNote = { view, text: LETTER_NAMES_FAILED, failed: true };
         return;
       }
     }
@@ -238,7 +238,9 @@
       offerMade = true;
     }
     message = '';
-    namesNote = fromNotice ? null : { view, text: on ? 'Letter names on.' : 'Letter names off.' };
+    namesNote = fromNotice
+      ? null
+      : { view, text: on ? 'Letter names on.' : 'Letter names off.', failed: false };
     if (fromNotice) void focus();
   }
 
@@ -447,7 +449,7 @@
       draft={lesson.draft}
       number={session.view + 1}
       total={session.engine.steps.length}
-      failed={namesNote?.text === LETTER_NAMES_FAILED}
+      failed={namesNote?.failed === true}
       onchoose={(on) => void chooseLetterNames(on, true)}
       onclose={() => (leaveOpen = true)}
     />

@@ -66,7 +66,7 @@ export function lookedBack(step: number): string {
 }
 
 export const LETTER_NAMES_FAILED =
-  'The letter names did not load. Connect to the internet, then try again.';
+  'The letter names did not load. Connect to the internet. Then try again.';
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
 /** ADR-0012 section 5, rule 5: the exact text. */

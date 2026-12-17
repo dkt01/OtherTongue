@@ -18,7 +18,7 @@ A script quiz shows a Telugu glyph. A screen reader with a Telugu voice reads th
 | `listening` | The answer is `script`. | The Telugu voice reads each choice. This gives the answer. |
 | `matching` | A side is `script`. | The Telugu voice reads the tile. This gives the answer. |
 | `recall` | Answer is `script`, typed. No script prompt in v1. | No leak. The prompt is meaning or audio. No change needed. |
-| `tracing` | A guide letter. Unscored. "Done" works with no drawing. | No score. Needs only a non-visual text: "Drawing step. Press Done." |
+| `tracing` | A guide letter. Unscored. "Done" works with no drawing. | No score. Needs only a non-visual text: "Tracing step. Press Done." |
 
 All 3 options cover recognition, listening and matching. Each also gives the word case (a decodable word), because a Telugu voice reading a whole word is the same leak.
 

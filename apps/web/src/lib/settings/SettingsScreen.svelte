@@ -201,9 +201,9 @@
               <strong>Quiz letters as names</strong>
             </label>
             <span class="hint" id="letter-names-hint">
-              For screen readers: quizzes give English letter names, for example “long aa”, in place
-              of Telugu letters. This setting applies to this device only. Your progress records
-              which answers used letter names.
+              For screen readers: script quizzes give English letter names, for example “long aa”,
+              in place of Telugu letters. This setting applies to this device only. Your progress
+              records which answers used letter names.
             </span>
           </span>
         </div>

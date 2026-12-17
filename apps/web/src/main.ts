@@ -48,7 +48,6 @@ if (import.meta.env.PROD) {
         import('./lib/auth/EmailScreen.svelte'),
         import('./lib/auth/NewCodesScreen.svelte'),
         import('./lib/dictionary/screen'),
-        import('./lib/settings/SettingsScreen.svelte'),
       ]).catch((error: unknown) => console.warn('update: cannot load the app code', error));
     });
   });

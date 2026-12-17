@@ -247,4 +247,10 @@ describe('matching text', () => {
     );
     expect(parts.find((p) => p.text === 'a, k, k, a')?.lang).toBe('en');
   });
+
+  it('gives the letter names of a script and romanization step', () => {
+    const parts = answerSentence(quiz('script', 'romanization'), items.item(B), 2, 'a, k, k, a');
+    expect(parts.map((p) => p.text).join('')).toBe('అక్క (letters: a, k, k, a) is akka.');
+    expect(parts.find((p) => p.text === 'a, k, k, a')?.lang).toBe('en');
+  });
 });

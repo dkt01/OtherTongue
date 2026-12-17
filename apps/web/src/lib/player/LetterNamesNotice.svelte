@@ -51,7 +51,6 @@
     </button>
   </div>
   <p class="muted">
-    You can change this later in Settings. Open the Reading section and find “Quiz letters as
-    names”.
+    You can change this later in Settings. Open the Reading section. Find “Quiz letters as names”.
   </p>
 </div>

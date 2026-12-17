@@ -138,11 +138,13 @@
             {/if}
           {/each}
         </select>
-        <!-- The select shows names only, so the result shows the glyph beside them. -->
+        <!-- The select holds the names only, so a result row adds the glyph. Before a result (a
+          skipped step) the glyph is hidden from assistive technology. -->
         {#if readOnly && quiz.right === 'script' && shown}
           {@const script = items.item(shown).script}
-          <!-- The select already has the names, so only the glyph is added. -->
-          {#if namesOf(script)}<span lang="te">{script}</span>{/if}
+          {#if namesOf(script)}
+            <span lang="te" aria-hidden={hasResult(step) ? undefined : 'true'}>{script}</span>
+          {/if}
         {/if}
         {#if readOnly}
           <span

@@ -122,7 +122,11 @@ function exposed(root: Element): string {
 }
 
 let cleanup = () => {};
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  voice.available = false;
+});
 
 function render<Props extends Record<string, unknown>>(
   component: Component<Props>,
@@ -260,6 +264,18 @@ describe('after the result, or with names off', () => {
     expect(page.querySelectorAll('.pick .names')).toHaveLength(0);
   });
 
+  it('hides the glyph beside a skipped matching row from assistive technology', () => {
+    const step = {
+      ...pairs,
+      quiz: { ...pairs.quiz, left: 'gloss' as const, right: 'script' as const },
+      closed: true,
+      outcomes: { 'te-amma': 'skipped' as const, 'te-akka': 'skipped' as const },
+    };
+    const page = render(MatchingItem, { ...base, step, readOnly: true });
+    expect(exposed(page)).not.toMatch(TELUGU);
+    expect(page.querySelector('.pick span[lang="te"][aria-hidden="true"]')).not.toBeNull();
+  });
+
   it('keeps the Telugu text with names off', () => {
     const page = render(ChoiceItem, { ...base, step: listening }, false);
     expect(exposed(page)).toContain('అమ్మ');
@@ -293,7 +309,5 @@ describe('the offer of names turned on late', () => {
     expect(ids).toHaveLength(2);
     for (const id of ids) expect(page.querySelector(`#${id}`)?.textContent).toBeTruthy();
     expect(page.textContent).toContain('Silent');
-    vi.unstubAllGlobals();
-    voice.available = false;
   });
 });

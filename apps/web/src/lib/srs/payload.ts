@@ -61,7 +61,7 @@ export function readSrsPayload(
   const { itemRef, quizType, promptFacet, answerFacet, grade, lessonId, ...extra } = rest;
   const versionFits =
     v === 1
-      ? !!payload && !Object.hasOwn(payload, 'variant')
+      ? variant === undefined
       : v === 2 &&
         variant === 'non-visual' &&
         quizType !== 'recall' &&
@@ -78,5 +78,5 @@ export function readSrsPayload(
     Object.keys(extra).length === 0;
   if (!valid) return null;
   const read = { itemRef, quizType, promptFacet, answerFacet, grade, lessonId };
-  return (v === 2 ? { ...read, variant } : read) as SrsReviewedPayload;
+  return (variant ? { ...read, variant } : read) as SrsReviewedPayload;
 }

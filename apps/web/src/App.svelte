@@ -3,11 +3,8 @@
   import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
   import { askBeforeLeave } from './lib/auth/codes';
-  import ForgotPassword from './lib/auth/ForgotPassword.svelte';
   import { takeLinkToken } from './lib/auth/link-token';
-  import Recover from './lib/auth/Recover.svelte';
   import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
-  import ResetPassword from './lib/auth/ResetPassword.svelte';
   import { accountScreen, isAccountPath, needsSession } from './lib/auth/screens';
   import SignIn from './lib/auth/SignIn.svelte';
   import SignUp from './lib/auth/SignUp.svelte';
@@ -36,9 +33,7 @@
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import PrivacyScreen from './lib/privacy/PrivacyScreen.svelte';
-  // Keeps the style of the colors choice in the first stylesheet. Loaded late, a Firefox page
-  // crashed in the axe scan of Settings (theme.spec.ts).
-  import './lib/settings/ColorsChoice.svelte';
+  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -308,13 +303,37 @@
     ondone={signedIn}
   />
 {:else if authForm === 'recover'}
-  <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+  <!-- These three forms work online only. They load on demand, so that the first screen stays small. -->
+  {#await import('./lib/auth/Recover.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Recover }}
+    <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if authForm === 'forgot'}
-  <ForgotPassword focusOnShow={returned} onnavigate={go} />
+  {#await import('./lib/auth/ForgotPassword.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: ForgotPassword }}
+    <ForgotPassword focusOnShow={returned} onnavigate={go} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if authForm === 'reset'}
-  {#key resetToken}
-    <ResetPassword token={resetToken} focusOnShow={returned} onnavigate={go} ondone={passwordSet} />
-  {/key}
+  {#await import('./lib/auth/ResetPassword.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: ResetPassword }}
+    {#key resetToken}
+      <ResetPassword
+        token={resetToken}
+        focusOnShow={returned}
+        onnavigate={go}
+        ondone={passwordSet}
+      />
+    {/key}
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if authForm === 'verify'}
   {#key verification}
     <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
@@ -331,20 +350,13 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <!-- Settings loads on demand, so that the first screen stays small. -->
-  {#await import('./lib/settings/SettingsScreen.svelte')}
-    <main class="fallback"><p role="status">Loading…</p></main>
-  {:then { default: SettingsScreen }}
-    <SettingsScreen
-      focusOnShow={returned}
-      onnavigate={go}
-      ontab={openTab}
-      onsignout={() => (returned = true)}
-      onsearch={openSearch}
-    />
-  {:catch}
-    {@render loadError('page', goHome)}
-  {/await}
+  <SettingsScreen
+    focusOnShow={returned}
+    onnavigate={go}
+    ontab={openTab}
+    onsignout={() => (returned = true)}
+    onsearch={openSearch}
+  />
 {:else if isDictionaryPath(path)}
   {#if dictionary}
     <dictionary.Page arrived={returned} onsettings={() => go(SETTINGS_PATH)} ontab={openTab} />
