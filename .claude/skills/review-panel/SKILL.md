@@ -17,8 +17,9 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
   - For a PR, run `gh pr checks <n>` and `gh pr view <n> --json headRefOid`.
   - `passed`: the `gh pr checks` exit code is 0, the list has the jobs of the `CI` workflow (for example `Rust tests` and `Web tests`), and `gh pr view` gives a `headRefOid` that equals the one from the first bullet.
   - `pending`: the exit code is 8, or the output is `no checks reported`.
-  - `failed: <name and link of each failed check>`: the exit code is 1. Also list a skipped or cancelled check, and a check that has no run id in its link. Write its link as given. Do not write `passed` while any such check is in the list.
+  - `failed: <name and link of each failed check>`: the exit code is 1. Also list a cancelled check, and a failed check that has no run id in its link. Write its link as given. Ignore a skipped job: it is not a failure, and a normal PR has many skipped jobs. Do not write `passed` while any failed or cancelled check is in the list.
   - `no PR, no CI result`: the change is a branch with no PR.
+  - Any other result (exit 0 but no `CI` workflow jobs in the list, a `headRefOid` that differs from the one in the first bullet, another exit code, or a `gh` error): write `pending: <reason>`. If the head differs, read `headRefOid` again and rebuild the brief with it.
 - Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
