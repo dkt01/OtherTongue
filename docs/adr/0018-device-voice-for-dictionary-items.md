@@ -94,7 +94,7 @@ The device `te` voice can speak a dictionary item that has no shipped clip. A di
 2. **Offline.** The dictionary needs no network (dictionary.md section 12). A voice that needs the network fails offline. Rule 1 then applies. The front-end bead tests airplane mode on the Android test phone.
 3. **No new storage.** The app stores nothing about which source played. It adds no event type, no setting and no Dexie table. The only stored data is the existing check answer of ADR-0006 D9 rule 3.
 4. **Source on each render.** The page reads the clip, or its absence, from the installed pack on each render. The label and the source follow from it.
-5. **No bytes in packs.** Packs and the app shell gain no bytes for this ADR. The dictionary reuses the speech module. The device-voice code does not go into the initial load. The existing budgets apply (dictionary.md section 9; initial JS 60 KiB gzip).
+5. **No bytes in packs.** Packs and the app shell gain no bytes for this ADR. The dictionary reuses the speech module. The device-voice code does not go into the initial load. The existing budgets apply (dictionary.md section 9; initial JS 64 KiB gzip).
 6. **Service worker.** No new cache rule.
 
 ## 5. A clip replaces the device voice
