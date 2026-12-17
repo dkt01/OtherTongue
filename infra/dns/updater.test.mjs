@@ -2,10 +2,10 @@
 // Run: npm run test:infra
 // Needs sh and curl on the PATH (Git Bash on Windows).
 // The addresses below are well-known public service addresses, used only as test data.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -17,6 +17,13 @@ const V4 = '1.1.1.1';
 const V4_NEW = '9.9.9.9';
 const V6 = '2606:4700::1111';
 const V6_NEW = '2620:fe::fe';
+
+// Each fake server is closed after the last test in this file ends, also when a test failed
+// before its own close call. An open server keeps the test process alive, so the run stalls.
+const fakes = new Set();
+after(() => {
+  for (const f of fakes) f.close();
+});
 
 // A fake deSEC API with a store of rrsets. It records each request.
 function startFake({ records = {}, ip4 = V4, ip6 = V6, status = {} } = {}) {
@@ -58,16 +65,44 @@ function startFake({ records = {}, ip4 = V4, ip6 = V6, status = {} } = {}) {
   return new Promise((resolve) =>
     server.listen(0, '127.0.0.1', () => {
       const base = `http://127.0.0.1:${server.address().port}`;
-      resolve({ base, calls, store, close: () => server.close() });
+      const fake = {
+        base,
+        calls,
+        store,
+        close: () => {
+          server.close();
+          server.closeAllConnections();
+        },
+      };
+      fakes.add(fake);
+      resolve(fake);
     }),
   );
+}
+
+// A run that does not end within 60 s fails its test. It does not stall the other tests.
+// A normal run takes a few seconds. The limit leaves room for a slow Windows machine.
+const RUN_LIMIT_MS = 60_000;
+
+// Stop the child and everything it started. On Windows, "sh" can resolve to
+// "Git\bin\sh.exe". That file only starts "Git\usr\bin\bash.exe". child.kill() ends the
+// starter and leaves bash running with the pipes open, so the test process never ends.
+// taskkill /T ends the whole tree. Do nothing if the child has ended: Windows can give
+// its pid to another program.
+function killTree(child) {
+  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  } else {
+    child.kill('SIGKILL');
+  }
 }
 
 function run(fake, { token = GOOD, env = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ot-dns-'));
   const tokenFile = join(dir, 'token');
   writeFileSync(tokenFile, `${token}\n`);
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const child = spawn('sh', [SCRIPT], {
       env: {
         PATH: process.env.PATH,
@@ -86,7 +121,18 @@ function run(fake, { token = GOOD, env = {} } = {}) {
     let out = '';
     child.stdout.on('data', (c) => (out += c));
     child.stderr.on('data', (c) => (out += c));
+    const timer = setTimeout(() => {
+      killTree(child);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      child.unref(); // If taskkill failed, the child must not keep this process alive.
+      rmSync(dir, { recursive: true, force: true });
+      reject(
+        new Error(`update.sh did not end in ${RUN_LIMIT_MS / 1000} s. Output so far:\n${out}`),
+      );
+    }, RUN_LIMIT_MS);
     child.on('close', (code) => {
+      clearTimeout(timer);
       rmSync(dir, { recursive: true, force: true });
       resolve({ code, out });
     });
@@ -392,17 +438,21 @@ test('refuses plain http to 127.0.0.1 outside test mode', { timeout: 20000 }, as
     },
   });
   t.after(() => {
-    child.kill();
+    killTree(child);
     fake.close();
     rmSync(dir, { recursive: true, force: true });
   });
   let out = '';
-  await new Promise((resolve) =>
+  await new Promise((resolve, reject) => {
     child.stdout.on('data', (c) => {
       out += c;
       if (/retry A/.test(out)) resolve();
-    }),
-  );
+    });
+    // If the script ends before its first retry line, fail at once with its output.
+    child.on('close', (code) =>
+      reject(new Error(`update.sh ended with code ${code} before a retry line. Output:\n${out}`)),
+    );
+  });
   assert.match(out, /finder URL for A must use https/);
   assert.equal(fake.calls.length, 0);
 });
