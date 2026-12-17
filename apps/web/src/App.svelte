@@ -36,7 +36,9 @@
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import PrivacyScreen from './lib/privacy/PrivacyScreen.svelte';
-  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
+  // Keeps the style of the colors choice in the first stylesheet. Loaded late, a Firefox page
+  // crashed in the axe scan of Settings (theme.spec.ts).
+  import './lib/settings/ColorsChoice.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -329,13 +331,20 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <SettingsScreen
-    focusOnShow={returned}
-    onnavigate={go}
-    ontab={openTab}
-    onsignout={() => (returned = true)}
-    onsearch={openSearch}
-  />
+  <!-- Settings loads on demand, so that the first screen stays small. -->
+  {#await import('./lib/settings/SettingsScreen.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: SettingsScreen }}
+    <SettingsScreen
+      focusOnShow={returned}
+      onnavigate={go}
+      ontab={openTab}
+      onsignout={() => (returned = true)}
+      onsearch={openSearch}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
     <dictionary.Page arrived={returned} onsettings={() => go(SETTINGS_PATH)} ontab={openTab} />

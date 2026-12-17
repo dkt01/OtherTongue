@@ -15,7 +15,7 @@
   import { facetText } from './choices';
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
-  import { getLetterNaming, hasResult, isScriptQuiz } from './letter-names';
+  import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
   import { pick, pickedFor, sideNouns } from './matching';
   import { unlocked } from './messages';
   import PlayControl from './PlayControl.svelte';
@@ -26,7 +26,7 @@
 
   const id = $props.id();
   const naming = getLetterNaming();
-  const namesOf = (script: string) => (isScriptQuiz(step.quiz) ? naming(script) : null);
+  const namesOf = (script: string) => namesForQuiz(naming, step.quiz, script);
   /** True while names take the place of a script facet. */
   const named = $derived(namesOf('') !== null);
 
@@ -141,9 +141,8 @@
         <!-- The select shows names only, so the result shows the glyph beside them. -->
         {#if readOnly && quiz.right === 'script' && shown}
           {@const script = items.item(shown).script}
-          {#if namesOf(script)}
-            <span><Glyph {script} names={namesOf(script)} hidden={!hasResult(step)} /></span>
-          {/if}
+          <!-- The select already has the names, so only the glyph is added. -->
+          {#if namesOf(script)}<span lang="te">{script}</span>{/if}
         {/if}
         {#if readOnly}
           <span

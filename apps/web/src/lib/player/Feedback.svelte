@@ -8,7 +8,7 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
-  import { getLetterNaming, isScriptQuiz } from './letter-names';
+  import { getLetterNaming, isScriptQuiz, namesForQuiz } from './letter-names';
   import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
@@ -53,7 +53,7 @@
         {:else}
           {@const chosen = facetText(items.item(step.chosen), step.quiz.answer)}
           {@const names =
-            step.quiz.answer === 'script' && isScriptQuiz(step.quiz) ? naming(chosen.text) : null}
+            step.quiz.answer === 'script' ? namesForQuiz(naming, step.quiz, chosen.text) : null}
           <!-- prettier-ignore -->
           <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>{names ? ' (letters: ' : ''}{#if names}<span lang="en">{names}</span>){/if}”. The answer is:</p>
         {/if}

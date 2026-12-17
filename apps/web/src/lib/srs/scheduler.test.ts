@@ -433,6 +433,12 @@ describe('srs.reviewed v2 (letter names)', () => {
     expect(card([v2])).toEqual(card([v1]));
     expect(card([v2])).toBeDefined();
   });
+
+  it('skips an unknown version', () => {
+    const v1 = ev(T0, 'correct');
+    const v3 = { ...v1, v: 3, payload: { ...v1.payload, variant: 'non-visual' } };
+    expect(card([v3])).toBeUndefined();
+  });
 });
 
 describe('dueCards', () => {

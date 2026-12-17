@@ -5,7 +5,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Items } from './items';
-  import { getLetterNaming, isScriptQuiz } from './letter-names';
+  import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE } from './messages';
   import { isSkipped, type AnswerValue } from './session';
@@ -17,7 +17,7 @@
   }: { step: MatchingState; items: Items; draft?: AnswerValue[] } = $props();
 
   const naming = getLetterNaming();
-  const namesOf = (script: string) => (isScriptQuiz(step.quiz) ? naming(script) : null);
+  const namesOf = (script: string) => namesForQuiz(naming, step.quiz, script);
   const outcomes = $derived(step.left.map((ref) => step.outcomes[ref]));
   const right = $derived(outcomes.filter((o) => o === 'correct').length);
   const hinted = $derived(outcomes.includes('hint'));

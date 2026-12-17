@@ -54,13 +54,14 @@
     >
       {target.script}
     </p>
+    <!-- A tracing step is not scored and has no names. With the setting on, it says what to do. -->
     {#if names}
       <p>
         {Array.from(target.script).length === 1 ? 'Letter name' : 'The letters, in order'}:
         <strong lang="en">{names}</strong>
       </p>
     {:else if quiz.type === 'tracing' && naming(target.script) !== null}
-      <p>Drawing step. Press Done.</p>
+      <p>Tracing step. Press Done.</p>
     {/if}
   {:else if prompt === 'gloss'}
     <!-- The ids describe the answer field of a recall step. -->

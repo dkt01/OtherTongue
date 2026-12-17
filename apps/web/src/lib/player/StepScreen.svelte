@@ -55,6 +55,7 @@
     ondraft,
     letterNames,
     offered,
+    namesNote,
     onletternames,
   }: {
     draft: boolean;
@@ -85,6 +86,8 @@
     letterNames: boolean;
     /** The items of the offer "turned on late". Empty for no offer. */
     offered: string[];
+    /** What the last choice of letter names did, for the step it was made on. */
+    namesNote: { view: number; text: string } | null;
     onletternames: (on: boolean) => void;
   } = $props();
 
@@ -306,9 +309,8 @@
         />
       {/if}
     {/key}
-    {#if 'quiz' in step && isScriptQuiz(step.quiz)}
+    {#if 'quiz' in step && isScriptQuiz(step.quiz) && !earlier && !reading}
       <div class="letter-names">
-        {#if letterNames}<p class="muted">Letter names on.</p>{/if}
         <button type="button" class="btn link" onclick={() => onletternames(!letterNames)}>
           {letterNames ? 'Use letters instead' : 'Use letter names'}
         </button>
@@ -319,6 +321,7 @@
     {/if}
     <div role="status">
       {#if cannotAnswer}<p>You can skip this step. Your result does not change.</p>{/if}
+      {#if namesNote?.view === view}<p class="muted">{namesNote.text}</p>{/if}
     </div>
 
     <div role="status" aria-atomic="true">

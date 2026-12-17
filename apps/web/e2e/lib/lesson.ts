@@ -152,7 +152,8 @@ export async function writeSettings(page: Page, settings: Record<string, unknown
 /**
  * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
  * and `speech` how it speaks. `checked: false` leaves the voice check to do. `notice: true`
- * leaves the letter-names notice to answer. `data` replaces the fixture, under the same ID. `earlier` adds more lessons to the pack.
+ * leaves the letter-names notice to answer. `data` replaces the fixture, under the same ID.
+ * `earlier` adds more lessons to the pack.
  */
 export async function openLesson(
   page: Page,

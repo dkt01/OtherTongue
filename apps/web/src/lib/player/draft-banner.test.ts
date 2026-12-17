@@ -73,6 +73,7 @@ const step = (draft: boolean) =>
     onworked: nothing,
     letterNames: false,
     offered: [],
+    namesNote: null,
     onletternames: () => {},
     ondraft: nothing,
   });

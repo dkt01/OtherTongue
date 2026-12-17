@@ -791,8 +791,8 @@ const CASES: Case[] = [
     level: 'warning',
     fail: (t) =>
       steps(t, PATHS.hello).push(recognition(AMMA, [NANNA, ANNA], 'script', 'romanization')),
-    pass: (t) => steps(t, PATHS.letters).push(recognition(A, [MA], 'script', 'romanization')),
-    match: /letter names are close to the romanization/,
+    pass: (t) => steps(t, PATHS.hello).push(recognition(AMMA, [NANNA, ANNA], 'script', 'gloss')),
+    match: /tests little with letter names/,
   },
 ];
 

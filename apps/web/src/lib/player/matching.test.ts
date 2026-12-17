@@ -239,4 +239,12 @@ describe('matching text', () => {
     // Telugu is marked.
     expect(parts.find((p) => p.text === 'అక్క')?.lang).toBe('te');
   });
+
+  it('puts the letter names inside the parentheses of the romanization', () => {
+    const parts = answerSentence(quiz('script', 'gloss'), items.item(B), 2, 'a, k, k, a');
+    expect(parts.map((p) => p.text).join('')).toBe(
+      `అక్క (akka, letters: a, k, k, a) is “meaning of ${B}”.`,
+    );
+    expect(parts.find((p) => p.text === 'a, k, k, a')?.lang).toBe('en');
+  });
 });

@@ -108,7 +108,8 @@ test('a lesson with letter names has no Telugu text before a result, and saves v
   }
   await noTelugu(page);
   await press(page, 'Check');
-  await expect(page.locator('.mrow').first().locator('.names')).toBeVisible();
+  // The select has the names. The glyph beside it has none, so a reader does not hear them twice.
+  await expect(page.locator('.mrow').first().locator('.names')).toHaveCount(0);
   await expect(page.locator('.mrow').first().locator('[lang="te"]')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
@@ -130,7 +131,9 @@ test('turned on late: one offer of the names and sounds, with no look-back', asy
   await goToStep(page, 3);
   await expect(page.getByRole('button', { name: 'Show the letter names' })).toHaveCount(0);
   await press(page, 'Use letter names');
-  await expect(heading(page)).toBeFocused();
+  // The focus stays on the button, and the status area says what changed.
+  await expect(button(page, 'Use letters instead')).toBeFocused();
+  await expect(page.getByText('Letter names on.', { exact: true })).toBeVisible();
   await noTelugu(page);
 
   await press(page, 'Show the letter names you have seen');
@@ -143,6 +146,11 @@ test('turned on late: one offer of the names and sounds, with no look-back', asy
   // The button changes the setting back.
   await press(page, 'Use letters instead');
   await expect(list).toHaveCount(0);
+  await expect(page.getByText('Letter names off.', { exact: true })).toBeVisible();
+  // Off and on again on the same step makes no second offer.
+  await press(page, 'Use letter names');
+  await expect(page.getByRole('button', { name: 'Show the letter names' })).toHaveCount(0);
+  await press(page, 'Use letters instead');
   await expect(page.getByRole('group', { name: 'Meaning of అమ్మ' })).toBeVisible();
 
   await page.getByRole('radio', { name: 'mother' }).check();

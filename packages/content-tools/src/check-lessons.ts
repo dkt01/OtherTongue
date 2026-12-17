@@ -149,7 +149,7 @@ function warnNamedRomanization(corpus: Corpus, r: Report, at: Where, field: stri
     at.file,
     at.id,
     field,
-    'a word step with "script" and "romanization": letter names are close to the romanization',
+    'a word step with "script" and "romanization" tests little with letter names. Use letters only, or add a meaning facet.',
   );
 }
 

@@ -7,13 +7,19 @@
   import { tick } from 'svelte';
   import type { ItemView } from './items';
   import { getLetterNaming } from './letter-names';
-  import { AUDIO_FAILED, DRAFT_AUDIO, VOICE_KIND } from './messages';
+  import { getDeviceVoice } from './device-voice.svelte';
+  import { AUDIO_FAILED, DRAFT_AUDIO, SILENT_MODE_ADVICE, VOICE_KIND } from './messages';
   import PlayControl from './PlayControl.svelte';
+  import { isIosDevice } from './voice';
 
   let { items }: { items: ItemView[] } = $props();
 
   const naming = getLetterNaming();
   const id = $props.id();
+  const voice = getDeviceVoice();
+  const ios = isIosDevice(navigator);
+  /** The label, and on iOS the advice, describe each play button (as `VoiceNote` does). */
+  const described = $derived(`${id}-draft${ios ? ` ${id}-silent` : ''}`);
   let open = $state(false);
   let failures = $state(0);
   let list = $state<HTMLElement>();
@@ -33,7 +39,10 @@
   {:else}
     <div role="group" aria-labelledby="{id}-title" tabindex="-1" bind:this={list}>
       <p id="{id}-title"><strong>Names and sounds from this lesson</strong></p>
-      <p class="muted" id="{id}-draft">{DRAFT_AUDIO}, {VOICE_KIND}</p>
+      {#if voice.available}
+        <p class="muted" id="{id}-draft">{DRAFT_AUDIO}, {VOICE_KIND}</p>
+        {#if ios}<p id="{id}-silent" class="silent-mode">{SILENT_MODE_ADVICE}</p>{/if}
+      {/if}
       <ul class="items">
         {#each items as item (item.ref)}
           {@const names = naming(item.script) ?? ''}
@@ -42,7 +51,7 @@
             <span lang="en">{names}</span>
             <PlayControl
               named={{ item, names }}
-              describedBy="{id}-draft"
+              describedBy={voice.available ? described : undefined}
               onfail={() => (failures += 1)}
             />
           </li>

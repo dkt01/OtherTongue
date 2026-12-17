@@ -8,7 +8,7 @@
   import { choiceForKey, choiceMark, facetText, GROUP_NAME } from './choices';
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
-  import { getLetterNaming, hasResult, isScriptQuiz } from './letter-names';
+  import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
   import PlayControl from './PlayControl.svelte';
   import type { QuizItemProps } from './quiz-items';
   import VoiceNote from './VoiceNote.svelte';
@@ -18,7 +18,7 @@
   const name = $props.id();
   const naming = getLetterNaming();
   /** The names of a text of this step, or null. */
-  const namesOf = (script: string) => (isScriptQuiz(step.quiz) ? naming(script) : null);
+  const namesOf = (script: string) => namesForQuiz(naming, step.quiz, script);
   /** A skipped step has no result, also in the earlier view. */
   const hidden = $derived(!hasResult(step));
   let group = $state<HTMLElement>();

@@ -5,16 +5,20 @@
 <script lang="ts">
   import DraftBanner from './DraftBanner.svelte';
   import Icon from './Icon.svelte';
+  import { LETTER_NAMES_FAILED } from './messages';
   import { ignoreKeyRepeat } from './press';
 
   let {
     draft,
+    failed,
     number,
     total,
     onchoose,
     onclose,
   }: {
     draft: boolean;
+    /** The names did not load, so the choice was not made. */
+    failed: boolean;
     number: number;
     total: number;
     onchoose: (useNames: boolean) => void;
@@ -36,6 +40,7 @@
     names. Each letter has a short name, for example “long aa”. You learn which sound goes with each
     name.
   </p>
+  {#if failed}<p role="alert">{LETTER_NAMES_FAILED}</p>{/if}
   <!-- The same style: no choice is the main one. -->
   <div class="actions">
     <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={() => onchoose(true)}>
@@ -45,5 +50,8 @@
       Keep letters
     </button>
   </div>
-  <p class="muted">You can change this later in Settings, Reading, “Quiz letters as names”.</p>
+  <p class="muted">
+    You can change this later in Settings. Open the Reading section and find “Quiz letters as
+    names”.
+  </p>
 </div>

@@ -13,15 +13,20 @@ import {
   isScriptQuiz,
   letterNamingContext,
   loadSpeller,
+  namesForQuiz,
+  requireNames,
+  tryLoadSpeller,
   presentedItems,
   showsScript,
   spell,
 } from './letter-names';
+import LateNames from './LateNames.svelte';
 import MatchingItem from './MatchingItem.svelte';
 import QuizPrompt from './QuizPrompt.svelte';
 
+const voice = vi.hoisted(() => ({ available: false }));
 vi.mock('./device-voice.svelte', () => ({
-  getDeviceVoice: () => ({ available: false, hasVoice: false }),
+  getDeviceVoice: () => ({ ...voice, hasVoice: voice.available, slow: false }),
 }));
 
 const speller = (script: string) => spell(script, letterName);
@@ -35,6 +40,31 @@ describe('spell', () => {
 
   it('loads the names on demand', async () => {
     expect((await loadSpeller())('ా')).toBe('vowel sign long aa');
+  });
+
+  it('gives null when the table does not load', async () => {
+    expect(await tryLoadSpeller(() => Promise.reject(new Error('offline')))).toBeNull();
+    expect(await tryLoadSpeller(() => Promise.resolve(speller))).toBe(speller);
+  });
+
+  it('fails a lesson for a missing table only when the setting is on', () => {
+    expect(requireNames(null, false)).toBeNull();
+    expect(requireNames(speller, true)).toBe(speller);
+    expect(() => requireNames(null, true)).toThrow();
+  });
+
+  it('gives names for a script quiz only', () => {
+    const recognition: Quiz = {
+      type: 'recognition',
+      target: 'te-amma',
+      prompt: 'script',
+      answer: 'gloss',
+      choices: ['te-akka'],
+    };
+    const recall: Quiz = { type: 'recall', target: 'te-amma', prompt: 'gloss' };
+    expect(namesForQuiz(speller, recognition, 'అ')).toBe('short a');
+    expect(namesForQuiz(speller, recall, 'అ')).toBeNull();
+    expect(namesForQuiz(() => null, recognition, 'అ')).toBeNull();
   });
 });
 
@@ -225,13 +255,45 @@ describe('after the result, or with names off', () => {
     };
     const page = render(MatchingItem, { ...base, step, readOnly: true });
     const rows = [...page.querySelectorAll('.pick > span:not(.res)')].map(exposed);
-    expect(rows[0]).toContain('అమ్మ');
-    expect(rows[0]).toContain('short a, ma, virama, ma');
+    expect(rows[0]).toBe('అమ్మ');
+    // The names are in the select. They are not repeated beside it.
+    expect(page.querySelectorAll('.pick .names')).toHaveLength(0);
   });
 
   it('keeps the Telugu text with names off', () => {
     const page = render(ChoiceItem, { ...base, step: listening }, false);
     expect(exposed(page)).toContain('అమ్మ');
     expect(page.querySelector('.names')).toBeNull();
+  });
+});
+
+describe('the offer of names turned on late', () => {
+  const offered = [records[0]!, records[1]!].map((r) => createItems(records).item(r.id));
+  const open = (page: Element) => (page.querySelector('button.link') as HTMLButtonElement).click();
+
+  it('has the draft label only when a device voice is available', () => {
+    voice.available = false;
+    const page = render(LateNames, { items: offered });
+    open(page);
+    flushSync();
+    expect(page.textContent).not.toContain('Draft audio');
+    expect(page.querySelector('[id$="-draft"]')).toBeNull();
+  });
+
+  it('describes each play button with the label and, on iOS, the silent-mode advice', () => {
+    voice.available = true;
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
+      maxTouchPoints: 5,
+    });
+    const page = render(LateNames, { items: offered });
+    open(page);
+    flushSync();
+    const ids = page.querySelector('button.play')!.getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(page.querySelector(`#${id}`)?.textContent).toBeTruthy();
+    expect(page.textContent).toContain('Silent');
+    vi.unstubAllGlobals();
+    voice.available = false;
   });
 });

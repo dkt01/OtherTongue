@@ -330,6 +330,14 @@ describe('rebuildProgress', () => {
       );
     });
 
+    it('skips an unknown version', () => {
+      const p = rebuildProgress([
+        ev('srs.reviewed', srs({ ...heard, variant: 'non-visual' }), { v: 3 }),
+      ]);
+      expect(p.skills.listening).toEqual(none);
+      expect(p.skills.readingScript).toEqual(none);
+    });
+
     it('is not a v1 payload', () => {
       const p = rebuildProgress([ev('srs.reviewed', srs({ ...heard, variant: 'non-visual' }))]);
       expect(p.skills.listening).toEqual(none);

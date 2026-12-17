@@ -1,6 +1,6 @@
 /**
- * The check of an `srs.reviewed` payload, v1 and v2 (ADR-0011 section 4). The scheduler and the progress
- * fold use this one check, so both skip the same events.
+ * The check of an `srs.reviewed` payload, v1 and v2 (ADR-0011 section 4). The scheduler and the
+ * progress fold use this one check, so both skip the same events.
  */
 import type { Facet, ReviewEvent } from '../lesson/types';
 

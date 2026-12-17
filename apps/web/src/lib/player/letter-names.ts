@@ -24,6 +24,19 @@ export async function loadSpeller(): Promise<Speller> {
   return (script) => spell(script, letterName);
 }
 
+/**
+ * The names table, or null if it did not load. A lesson that does not use the names must not fail
+ * for it (see `requireNames`).
+ */
+export const tryLoadSpeller = (load: () => Promise<Speller> = loadSpeller) =>
+  load().catch(() => null);
+
+/** Throws when the setting is on and the names did not load: that lesson cannot be quizzed. */
+export function requireNames(names: Speller | null, settingOn: boolean): Speller | null {
+  if (!names && settingOn) throw new Error('letter names did not load');
+  return names;
+}
+
 /** True for a scored step with a `script` facet: the scope of the setting. */
 export function isScriptQuiz(quiz: Quiz): boolean {
   switch (quiz.type) {
@@ -61,7 +74,11 @@ export function presentedItems({ steps, position }: EngineState): string[] {
 const KEY = Symbol('letter-names');
 
 /** The names of a text while the setting is on, else null. The getter keeps it reactive. */
-type Naming = (script: string) => string | null;
+export type Naming = (script: string) => string | null;
+
+/** The names of a text of a quiz step. Null for another step, or with the setting off. */
+export const namesForQuiz = (naming: Naming, quiz: Quiz, script: string): string | null =>
+  isScriptQuiz(quiz) ? naming(script) : null;
 
 export const setLetterNaming = (naming: Naming) => setContext(KEY, naming);
 
