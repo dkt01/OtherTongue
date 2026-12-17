@@ -20,6 +20,7 @@
   import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import ColorsChoice from './ColorsChoice.svelte';
+  import KeyboardChoice from './KeyboardChoice.svelte';
   import { getSettings } from './settings.svelte';
 
   let {
@@ -185,6 +186,7 @@
       <section class="group" aria-labelledby="device-title">
         <h2 id="device-title">This device</h2>
         <ColorsChoice />
+        <KeyboardChoice />
       </section>
       <section class="group" aria-labelledby="reading-title">
         <h2 id="reading-title">Reading</h2>

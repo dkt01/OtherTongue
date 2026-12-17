@@ -2,7 +2,7 @@
  * Connects one native `<input>` or `<textarea>` to the keyboard (keyboard spec section 4.1):
  * `<input bind:value {@attach keyboardTarget({ lang: 'te' })} />`.
  *
- * KB-8 adds the `inputmode` and mode logic, the per-field toggle and its hint.
+ * The controller keeps the `inputmode` and the hint reference of the field up to date (`watch`).
  */
 
 import { untrack } from 'svelte';
@@ -14,6 +14,7 @@ import {
   type KeyboardTargetOptions,
 } from './controller.svelte';
 import { dock } from './dock.svelte';
+import { typesCharacter } from './physical-keys';
 
 export function keyboardTarget(options: KeyboardTargetOptions, controller = keyboard) {
   return (field: KeyboardField): (() => void) => {
@@ -23,15 +24,22 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
       target.addEventListener(type, listener, { signal: listeners.signal });
     const endComposing = () => (attached.composing = false);
 
-    on(field, 'focusin', () => void controller.focus(field));
+    on(field, 'focusin', () => {
+      controller.describeHint(field);
+      void controller.focus(field);
+    });
+    // A tap on a field that a physical key collapsed brings the panel back (decision Q14).
+    on(field, 'pointerdown', () => controller.reveal(field));
     on(field, 'focusout', (event) => {
       endComposing();
       controller.focusLeft((event as FocusEvent).relatedTarget);
     });
     on(field, 'keydown', (event) => {
       const { key, altKey, ctrlKey, metaKey, shiftKey } = event as KeyboardEvent;
+      if (typesCharacter(event as KeyboardEvent)) return controller.collapseForKeys(field);
       if (key !== 'ArrowDown' || !altKey || ctrlKey || metaKey || shiftKey) return;
       event.preventDefault();
+      controller.noteShortcutUsed();
       void controller.focusPanel(field);
     });
     on(field, 'compositionstart', () => (attached.composing = true));
@@ -56,6 +64,7 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
       }
     });
     field.setAttribute('aria-keyshortcuts', 'Alt+ArrowDown');
+    const unwatch = controller.watch(field);
 
     // An attachment is an effect. It must not run again when the controller changes.
     untrack(() => {
@@ -66,6 +75,7 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
 
     return () => {
       listeners.abort();
+      unwatch();
       field.removeAttribute('aria-keyshortcuts');
       untrack(() => controller.release(field));
     };

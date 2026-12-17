@@ -15,6 +15,7 @@ export const keyboardText = {
   backspace: 'Backspace',
   hide: 'Hide keyboard',
   hint: 'Alt+Down: Telugu keys',
+  hintMac: 'Option+Down: Telugu keys',
   signsHidden: 'vowel signs hidden',
   notAvailable: 'not available here',
   nothingToDelete: 'nothing to delete',

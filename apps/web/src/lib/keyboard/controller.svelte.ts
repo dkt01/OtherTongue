@@ -12,7 +12,29 @@ import type {
   KeyDef,
 } from '@othertongue/lang-te/keyboard';
 import { keyboardText as text } from '../i18n/en';
+import { getSettings } from '../settings/settings.svelte';
 import { keyboardLanguages, type KeyboardLanguage, type KeyboardLanguages } from './languages';
+import {
+  createKeyboardMode,
+  memorySettings,
+  type KeyboardModeState,
+  type ModeSettings,
+  type PointerQuery,
+} from './mode.svelte';
+
+/** The `id` of the panel. The toggle refers to it with `aria-controls` (section 7.6). */
+export const KEYBOARD_PANEL_ID = 'ot-keyboard-panel';
+
+/** What the controller reads of the settings and of the device. Tests give their own. */
+export interface KeyboardEnv {
+  /** The settings store. Default: settings in memory. */
+  settings?: () => ModeSettings;
+  /** The `(pointer: coarse)` query. Default: the one of the window. */
+  pointer?: PointerQuery | null;
+}
+
+/** How a person chose the input method of one field, for the current focus (section 5.1). */
+type Override = { field: KeyboardField; value: 'panel' | 'system' };
 
 export type KeyboardField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -41,6 +63,16 @@ export function toggleOf(field: KeyboardField): Element | null {
   const next = field.nextElementSibling;
   const selector = '[data-keyboard-toggle]';
   return next?.matches(selector) ? next : (next?.querySelector(selector) ?? null);
+}
+
+/** The visible hint of the toggle: in the element after the field, or directly after the toggle. */
+function hintOf(field: KeyboardField): Element | null {
+  const selector = '[data-keyboard-hint]';
+  const toggle = toggleOf(field);
+  const after = toggle?.nextElementSibling;
+  return (
+    field.nextElementSibling?.querySelector(selector) ?? (after?.matches(selector) ? after : null)
+  );
 }
 
 function editState(field: KeyboardField): EditState {
@@ -86,7 +118,17 @@ export class KeyboardController {
   /** Set while the panel redraws and so moves focus itself (section 4.1.1). */
   panelUpdating = false;
 
+  /** The person chose the panel or the system keyboard for the focused field. */
+  override = $state.raw<Override | null>(null);
+  /** A physical key collapsed the panel on a touch device. The toggle or a tap brings it back. */
+  collapsed = $state(false);
+
   readonly #languages: KeyboardLanguages;
+  /**
+   * The mode, the hidden state, the hint flag and the pointer type. Made in the constructor:
+   * a reactive value that is first made inside an effect is not tracked by that effect.
+   */
+  readonly state: KeyboardModeState;
   // Not reactive on purpose: nothing renders from it.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   readonly #fields = new Map<EventTarget, AttachedField>();
@@ -97,8 +139,42 @@ export class KeyboardController {
   #repeated = 0;
   #loading: Promise<void> | null = null;
 
-  constructor(languages: KeyboardLanguages) {
+  constructor(languages: KeyboardLanguages, env: KeyboardEnv = {}) {
     this.#languages = languages;
+    this.state = createKeyboardMode((env.settings ?? memorySettings)(), env.pointer, () =>
+      this.#pointerChanged(),
+    );
+  }
+
+  /** The main pointer is coarse. The panel has the hide key then, not the hide button. */
+  get coarse(): boolean {
+    return this.state.coarse;
+  }
+
+  /**
+   * The `inputmode` of the field. `none` if the panel is its input method, so that the system
+   * keyboard stays closed. Otherwise `text` (section 5.1).
+   */
+  inputmodeFor(field: KeyboardField): 'none' | 'text' {
+    const choice = this.override?.field === field ? this.override.value : null;
+    if (choice) return choice === 'panel' ? 'none' : 'text';
+    return this.state.mode === 'auto' && this.coarse ? 'none' : 'text';
+  }
+
+  /** Should the panel show for the field now? The first table of section 5.1. */
+  #shows(field: KeyboardField): boolean {
+    const choice = this.override?.field === field ? this.override.value : null;
+    if (choice) return choice === 'panel';
+    if (this.collapsed || this.state.mode !== 'auto') return false;
+    return this.coarse || !this.state.hidden;
+  }
+
+  #pointerChanged(): void {
+    const field = this.target;
+    if (!field || !this.state.loaded) return;
+    this.open = this.#shows(field);
+    const lang = this.#fields.get(field)?.options.lang;
+    if (this.open && lang) void this.#load(lang);
   }
 
   attach(field: KeyboardField, attached: AttachedField): void {
@@ -120,31 +196,133 @@ export class KeyboardController {
     (next as HTMLElement | undefined)?.focus();
   }
 
-  /** The field got focus: it is the target, and the panel shows. */
-  focus(field: KeyboardField): Promise<void> {
+  /**
+   * The field got focus: it is the target. The panel shows if the mode and the device ask for it
+   * (section 5.1). The first decision waits for the settings, so the panel does not flash.
+   */
+  focus(field: KeyboardField, choice?: Override['value']): Promise<void> {
     const options = this.#fields.get(field)?.options;
     if (!options || !this.#languages[options.lang]) return Promise.resolve();
     if (this.target !== field) {
       this.target = field;
+      // A choice that the person made for this field stays through its own focus change.
+      if (this.override?.field !== field) this.override = null;
+      this.collapsed = false;
       this.page = options.page ?? this.loaded?.language.layout.defaultPage ?? '';
       this.#clearMessage();
       this.#wantsFocus = false;
     }
-    this.open = true;
-    this.refresh();
-    return this.#load(options.lang);
+    if (choice) {
+      this.override = { field, value: choice };
+      this.collapsed = false;
+    }
+    const decide = (): Promise<void> => {
+      if (this.target !== field) return Promise.resolve();
+      this.open = this.#shows(field);
+      this.refresh();
+      return this.open ? this.#load(options.lang) : Promise.resolve();
+    };
+    if (this.state.loaded) return decide();
+    this.open = false;
+    return this.state.ready.then(decide);
   }
 
-  /** Opens the panel for the field and moves focus to the tab stop of the panel. */
+  /**
+   * Opens the panel for the field and moves focus to the tab stop of the panel. This is the
+   * keyboard way in (Alt+Down and the toggle, section 7.6). It opens the panel in every mode.
+   */
   focusPanel(field: KeyboardField): Promise<void> {
-    const loading = this.focus(field);
+    const loading = this.focus(field, 'panel');
+    // After `focus`, which resets the flag when the target changes.
     this.#wantsFocus = true;
     this.#focusTabStop();
     return loading;
   }
 
+  /**
+   * A pointer press on the toggle: this field switches between the panel and the system keyboard
+   * for the current focus. It writes no setting. The blur and the new focus end an open IME
+   * composition, and the system applies the new `inputmode` (section 5.1).
+   */
+  switchInput(field: KeyboardField): void {
+    const attached = this.#fields.get(field);
+    if (!attached) return;
+    attached.composing = false;
+    const toPanel = !(this.target === field && this.open);
+    // Decides, and loads the language if the panel opens. The focus event decides again.
+    void this.focus(field, toPanel ? 'panel' : 'system');
+    field.inputMode = this.inputmodeFor(field);
+    // The check on focus-leave must not close the panel during the blur.
+    this.panelUpdating = true;
+    try {
+      if (document.activeElement === field) field.blur();
+      field.focus();
+    } finally {
+      this.panelUpdating = false;
+    }
+  }
+
+  /** A tap on the field brings back a panel that a physical key collapsed (decision Q14). */
+  reveal(field: KeyboardField): void {
+    if (this.target !== field || !this.collapsed) return;
+    this.collapsed = false;
+    void this.focus(field);
+  }
+
+  /** A physical key that types reached the field of a touch device (decision Q10). */
+  collapseForKeys(field: KeyboardField): void {
+    if (this.target !== field || !this.open || !this.coarse) return;
+    this.collapsed = true;
+    this.open = false;
+    this.#clearMessage();
+  }
+
+  /** The person used Alt+Down: the visible hint is not needed any more. */
+  noteShortcutUsed(): void {
+    this.state.markHintSeen();
+  }
+
+  /**
+   * Keeps the attributes of the field up to date: `inputmode`, and the reference to the visible
+   * hint of the toggle (section 4.1, item 4). Returns the cleanup.
+   */
+  watch(field: KeyboardField): () => void {
+    const stop = $effect.root(() => {
+      $effect(() => {
+        field.inputMode = this.inputmodeFor(field);
+      });
+      $effect(() => {
+        const wanted = !this.coarse && this.state.loaded && !this.state.hintSeen;
+        this.#describe(field, wanted);
+      });
+    });
+    return () => {
+      stop();
+      field.removeAttribute('inputmode');
+      this.#describe(field, false);
+    };
+  }
+
+  /** Adds or removes the hint id in `aria-describedby`. Other ids stay. */
+  #describe(field: KeyboardField, wanted: boolean): void {
+    const id = hintOf(field)?.id;
+    if (!id) return;
+    const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const others = ids.filter((other) => other !== id);
+    const next = wanted ? [...others, id] : others;
+    if (next.length > 0) field.setAttribute('aria-describedby', next.join(' '));
+    else field.removeAttribute('aria-describedby');
+  }
+
+  /** The hint can render after the field. The attachment calls this on focus. */
+  describeHint(field: KeyboardField): void {
+    this.#describe(field, !this.coarse && this.state.loaded && !this.state.hintSeen);
+  }
+
   close(): void {
     this.target = null;
+    this.override = null;
+    this.collapsed = false;
     this.open = false;
     this.#wantsFocus = false;
     this.#clearMessage();
@@ -164,7 +342,8 @@ export class KeyboardController {
 
   /**
    * The hide button of the header (fine pointer): the panel collapses and the field stays the
-   * target. Focus moves only if it was in the panel. KB-8 keeps the hidden state.
+   * target. Focus moves only if it was in the panel. The hidden state is saved: the next
+   * focus on a fine pointer starts hidden.
    */
   collapse(): void {
     const field = this.target;
@@ -173,6 +352,7 @@ export class KeyboardController {
     this.open = false;
     this.#wantsFocus = false;
     this.#clearMessage();
+    this.state.setHidden(true);
     if (!inPanel) return;
     const toggle = toggleOf(field);
     if (toggle instanceof HTMLElement) toggle.focus();
@@ -388,4 +568,5 @@ export class KeyboardController {
   }
 }
 
-export const keyboard = new KeyboardController(keyboardLanguages);
+// The settings store starts here, outside any effect, so that every effect tracks it.
+export const keyboard = new KeyboardController(keyboardLanguages, { settings: getSettings });
