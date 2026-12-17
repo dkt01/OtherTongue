@@ -106,7 +106,7 @@ function runBd(args) {
   return spawnSync('bd', ['--readonly', '--sandbox', ...args], {
     env: { ...process.env, ...BD_ENV },
     encoding: 'utf8',
-    timeout: 60_000,
+    timeout: 120_000,
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   });
@@ -119,7 +119,13 @@ export function main(ids, { run = runBd, out = console.log, err = console.error 
     (help ? out : err)(HELP);
     return help ? 0 : 2;
   }
-  const result = run(['show', ...ids, '--json', '--include-dependents', '--include-comments']);
+  const args = ['show', ...ids, '--json', '--include-dependents', '--include-comments'];
+  let result = run(args);
+  // bd can be slow when its store is large. One more try often succeeds.
+  if (result.error?.code === 'ETIMEDOUT') {
+    err('bead: bd timed out. Trying once more.');
+    result = run(args);
+  }
   if (result.error) {
     err(`bead: could not run bd (${result.error.code})`);
     return 1;

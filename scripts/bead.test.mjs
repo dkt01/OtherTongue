@@ -93,6 +93,30 @@ test('asks bd for the dependents and the comments', () => {
   assert.deepEqual(args, [['show', 'x', '--json', '--include-dependents', '--include-comments']]);
 });
 
+test('tries again once when bd times out', () => {
+  const timeout = { error: { code: 'ETIMEDOUT' } };
+  const results = [timeout, { status: 0, stdout: JSON.stringify([bead]), stderr: '' }];
+  const lines = { out: [], err: [], calls: 0 };
+  const code = main(['x'], {
+    run: () => results[lines.calls++],
+    out: (text) => lines.out.push(text),
+    err: (text) => lines.err.push(text),
+  });
+  assert.equal(code, 0);
+  assert.equal(lines.calls, 2);
+  assert.equal(lines.out.length, 1);
+
+  const twice = { out: [], err: [], calls: 0 };
+  const failed = main(['x'], {
+    run: () => (twice.calls++, timeout),
+    out: (text) => twice.out.push(text),
+    err: (text) => twice.err.push(text),
+  });
+  assert.equal(failed, 1);
+  assert.equal(twice.calls, 2);
+  assert.match(twice.err.at(-1), /could not run bd \(ETIMEDOUT\)/);
+});
+
 test('gives a clear error when bd prints no JSON', () => {
   const empty = run(['x'], { status: 0, stdout: '', stderr: '' });
   assert.equal(empty.code, 1);
