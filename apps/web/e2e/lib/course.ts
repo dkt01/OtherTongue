@@ -59,17 +59,23 @@ export const tab = (page: Page, name: 'Lessons' | 'Script') =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
 export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 
+/**
+ * Waits for the list on the home screen. A test that synced the account gets the first-run tour
+ * (bead 6l7.76) when home loads. These tests are not about it, so this skips it.
+ */
+export async function settleHome(page: Page) {
+  const romanization = page.getByRole('button', { name: 'Romanization' });
+  const skip = page.getByRole('button', { name: 'Skip to lessons' });
+  await expect(romanization.or(skip)).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+  await expect(romanization).toBeVisible();
+}
+
 /** Opens the home screen with the test course and waits for the list. */
 export async function openHome(page: Page, path = '/', items?: Row[]) {
   await serveCourse(page, items);
   await page.goto(path);
-  const romanization = page.getByRole('button', { name: 'Romanization' });
-  const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  // A test that synced the account gets the first-run tour (bead 6l7.76). These tests are not
-  // about it.
-  await expect(romanization.or(skip)).toBeVisible();
-  if (await skip.isVisible()) await skip.click();
-  await expect(romanization).toBeVisible();
+  await settleHome(page);
 }
 
 /** Appends events to the log of the app, then loads the page again. */

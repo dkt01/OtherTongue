@@ -2,7 +2,7 @@
 // against the real API is in api/sync.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
-import { addEvents, h1, openHome } from './lib/course';
+import { addEvents, h1, openHome, settleHome } from './lib/course';
 import { E2E_USER_DB } from './lib/signed-in';
 
 // So that `page.route` sees the requests to the API.
@@ -138,6 +138,8 @@ test('the Settings link and the sync panel fit 320 px with 200% text', async ({ 
   await serveSync(page, 'invalid_payload');
   await openHome(page);
   await addEvents(page, started);
+  // The rejected change leaves no progress, so the reload can bring the tour.
+  await settleHome(page);
   await openSettings(page);
   await expect(panel(page)).toContainText('could not sync');
   await page.addStyleTag({ content: ':root { font-size: 200%; }' });

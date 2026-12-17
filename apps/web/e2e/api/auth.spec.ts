@@ -58,6 +58,12 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   await expect(h1(page)).toHaveText('Before you start');
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
   await expect(h1(page)).toHaveText('Lessons');
+  // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: /^Settings, Synced/ }),
+  ).toBeVisible({
+    timeout: 20_000,
+  });
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
   await expect(page.getByText('Your account has no verified email address.')).toBeVisible();
   await page.getByRole('button', { name: 'Not now' }).click();
