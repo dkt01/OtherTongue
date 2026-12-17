@@ -735,10 +735,44 @@ What Caddy does:
 - It serves the PWA. A path with no dot in its name gets `index.html` (the SPA fallback) with `Cache-Control: no-cache`.
 - A missing file gets 404, never `index.html`.
 - It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
+- It serves the content packs under `/packs/` with their own cache headers ([Content pack files](#content-pack-files)).
 - It sends `/api/*` to the API (`api:8080` on the `edge` network). It sends the client address to the API in `X-Forwarded-For` ([Client address](#client-address)).
 - It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400` to each response. The API does not set them.
 - It sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email`, and `strict-origin-when-cross-origin` on every other path.
 - It sets no `Cache-Control` on `/api/`. The API sets `Cache-Control: no-store` on each of its responses under `/api/`. So each header comes from one layer ([auth spec](specs/auth.md#511-origin-check-and-headers-bead-othertongue-uei38)).
+
+#### Content pack files
+
+Decision (bead OtherTongue-uei.58): Caddy serves the packs as static files. There is no API route for them. The packs are public, so they need no access control, and they ship inside the Caddy image with the build of the PWA that reads them. A route in the API would add code and load and protect nothing. A pack that only some users may read would need a new decision.
+
+All paths are below `https://<app host>/packs/`. The pack ID is for example `te-core`.
+
+| Path | `Cache-Control` of a file that exists | Missing file |
+|---|---|---|
+| `<pack id>/manifest.json` | `no-store` | 404 with `no-store` |
+| `<pack id>/manifest.sig` (only in an image of a signed release) | `no-store` | 404 with `no-store` |
+| `<pack id>/<version>/...`: `pack.json`, audio clips and fonts | `public, max-age=31536000, immutable` | 404 with no `Cache-Control` |
+
+- A missing file under `/packs/` is a 404, never `index.html`.
+- The clips are inside the packs, so this one rule set covers packs and clips. There is no separate audio store ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md)).
+- The front proxy must not change these headers, and must not keep its own copy of a response against them.
+- The app itself asks for every pack file with the fetch option `cache: 'no-store'` and checks its SHA-256. So the long cache serves other clients and caches, and a stale copy cannot be installed.
+
+`immutable` is safe only while one version path always has the same bytes:
+
+- A release compares its packs with the last release and the last strict release, and fails if a changed pack does not have a higher version ([Alpha and strict releases](#alpha-and-strict-releases)). Versions never go down, so this also covers older releases.
+- That release check compares the SHA-256 of `pack.json`, not the audio and font files. For those, the content build and CI do it: `content/pack-version.json` records a hash of everything that ships, with the files, and a changed hash needs a higher version ([Pack version](building.md#pack-version)).
+- The limits: a release with no Caddy version tag is not compared, and an image of a pull request, a push or a local build has no release check. Do not deploy such an image to the public host. If two different images served one version path, a client that kept the old file gets a hash mismatch when it installs, until the next pack version.
+
+To check the headers of a running host:
+
+```sh
+curl -sI https://<app host>/packs/te-core/manifest.json
+curl -sI https://<app host>/packs/te-core/manifest.sig
+curl -sI https://<app host>/packs/te-core/<version>/pack.json
+```
+
+`<version>` is the field `version` of the manifest. CI checks the headers in `infra/compose-test.sh`, and installs a signed pack from the image with `npm run test:e2e:stack` ([building.md](building.md#tests-against-the-caddy-image)).
 
 Set up the front proxy:
 

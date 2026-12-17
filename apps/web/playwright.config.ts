@@ -22,8 +22,9 @@ export default defineConfig({
     {
       name: 'chromium',
       use: chromium,
-      // e2e/api/ needs the real API (playwright.api.config.ts).
-      testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
+      // e2e/api/ needs the real API (playwright.api.config.ts), e2e/stack/ the Caddy image
+      // (playwright.stack.config.ts).
+      testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**', '**/e2e/stack/**'],
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
     // the privacy note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.

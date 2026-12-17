@@ -240,6 +240,34 @@ check_headers 403 "$default_referrer" POST "$logout" "$build"
 check_headers 403 "$default_referrer" POST "$logout" "$build" 'Origin: https://evil.example.test'
 check_headers 401 "$default_referrer" POST "$logout" "$build" "Origin: $OT_PUBLIC_ORIGIN"
 
+# --- Content packs: manifests are never cached, version files always (docs/deploy.md) ---
+pack=/packs/te-core
+# The manifest is one line, and only the pack version has the exact key "version".
+version=$(sed -n 's/.*"version":\([0-9][0-9]*\).*/\1/p' apps/web/dist/packs/te-core/manifest.json)
+[ -n "$version" ] || fail 'the pack manifest has no version'
+immutable='public, max-age=31536000, immutable'
+check_pack() { # status, Cache-Control ('' for none), path
+  check_headers "$1" "$default_referrer" GET "$3"
+  if [ -n "$2" ]; then
+    header_is "$headers" Cache-Control "$2"
+  elif printf '%s\n' "$headers" | grep -i '^Cache-Control:' >/dev/null; then
+    fail "$3 has a Cache-Control header: $headers"
+  fi
+}
+check_pack 200 no-store "$pack/manifest.json"
+# The build of a pull request is not signed. `npm run test:e2e:stack` checks a signature that exists.
+signature_status=404
+[ ! -f apps/web/dist/packs/te-core/manifest.sig ] || signature_status=200
+check_pack "$signature_status" no-store "$pack/manifest.sig"
+check_pack 404 no-store /packs/xx-core/manifest.json
+check_pack 404 no-store /packs/xx-core/manifest.sig
+check_pack 200 "$immutable" "$pack/$version/pack.json"
+check_pack 404 '' "$pack/$version/missing.opus"
+check_pack 404 '' "$pack/999999/pack.json"
+# A folder, and a name with no dot: neither is a file, and neither gets the app page.
+check_pack 404 '' "$pack/$version/"
+check_pack 404 '' "$pack/missing"
+
 # --- Database: the API role owns its database, is not a superuser, and the API migrated it ---
 sql() {
   docker exec "$postgres" psql -U postgres -d othertongue -v ON_ERROR_STOP=1 -tAc "$1"
