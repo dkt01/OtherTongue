@@ -71,14 +71,15 @@ test('the PWA installs a signed pack that Caddy serves', async ({ page, request 
       seen.push([pathname, response.status(), response.headers()['cache-control']]);
   });
   await page.goto('/');
+  const last: { state?: Awaited<ReturnType<typeof installed>> } = {};
   await expect
-    .poll(() => installed(page), { timeout: 60_000 })
+    .poll(async () => (last.state = await installed(page)), { timeout: 60_000 })
     .toMatchObject({
       version: manifest.version,
       state: 'ready',
       caches: expect.arrayContaining([`ot-pack-te-core-v${manifest.version}`]),
     });
-  expect((await installed(page))!.records).toBeGreaterThanOrEqual(manifest.itemCount);
+  expect(last.state?.records).toBeGreaterThanOrEqual(manifest.itemCount);
   expect(seen).toContainEqual([`${PACK}/manifest.json`, 200, 'no-store']);
   expect(seen).toContainEqual([`${PACK}/${manifest.version}/pack.json`, 200, IMMUTABLE]);
 });

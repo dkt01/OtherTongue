@@ -24,6 +24,9 @@ try {
   cpSync(join(web, 'dist', 'packs'), packs, { recursive: true });
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   const ids = readdirSync(packs);
+  if (ids.length === 0)
+    throw new Error('apps/web/dist/packs has no pack folder: build the web app first');
+  // All packs share one mode, so the first manifest gives it.
   const { mode } = JSON.parse(readFileSync(join(packs, ids[0], 'manifest.json'), 'utf8'));
   const keys = [publicKey];
   const signatures = join(temp, 'signatures');
@@ -36,6 +39,7 @@ try {
 
   container = docker(
     'run',
+    '--rm',
     '--detach',
     '--read-only',
     '--cap-drop=ALL',
@@ -75,6 +79,10 @@ try {
   );
   process.exitCode = result.status ?? 1;
 } finally {
-  if (container) docker('rm', '--force', container);
+  try {
+    if (container) docker('rm', '--force', container);
+  } catch (error) {
+    console.error(`Could not remove the container: ${error.message}`);
+  }
   rmSync(temp, { recursive: true, force: true });
 }

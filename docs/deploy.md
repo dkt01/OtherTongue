@@ -743,7 +743,7 @@ What Caddy does:
 
 #### Content pack files
 
-Decision (bead OtherTongue-uei.58): Caddy serves the packs as static files. There is no API route for them. The packs are public, so they need no access control, and they ship inside the Caddy image with the build of the PWA that reads them. A route in the API would add code and load and protect nothing. A pack that only some users may read would need a new decision.
+Decision (bead OtherTongue-uei.58): Caddy serves the packs as static files. There is no API route for them. The packs are public, so they need no access control. They ship inside the Caddy image, with the build of the PWA that reads them. A route in the API would add code and load and protect nothing. A pack that only some users may read would need a new decision.
 
 All paths are below `https://<app host>/packs/`. The pack ID is for example `te-core`.
 
@@ -754,7 +754,7 @@ All paths are below `https://<app host>/packs/`. The pack ID is for example `te-
 | `<pack id>/<version>/...`: `pack.json`, audio clips and fonts | `public, max-age=31536000, immutable` | 404 with no `Cache-Control` |
 
 - A missing file under `/packs/` is a 404, never `index.html`.
-- The clips are inside the packs, so this one rule set covers packs and clips. There is no separate audio store ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md)).
+- The clips are inside the packs, so this one rule set covers packs and clips. Where the clips are stored is the decision of [ADR-0017](adr/0017-render-audio-on-a-local-machine.md).
 - The front proxy must not change these headers, and must not keep its own copy of a response against them.
 - The app itself asks for every pack file with the fetch option `cache: 'no-store'` and checks its SHA-256. So the long cache serves other clients and caches, and a stale copy cannot be installed.
 
@@ -762,7 +762,7 @@ All paths are below `https://<app host>/packs/`. The pack ID is for example `te-
 
 - A release compares its packs with the last release and the last strict release, and fails if a changed pack does not have a higher version ([Alpha and strict releases](#alpha-and-strict-releases)). Versions never go down, so this also covers older releases.
 - That release check compares the SHA-256 of `pack.json`, not the audio and font files. For those, the content build and CI do it: `content/pack-version.json` records a hash of everything that ships, with the files, and a changed hash needs a higher version ([Pack version](building.md#pack-version)).
-- The limits: a release with no Caddy version tag is not compared, and an image of a pull request, a push or a local build has no release check. Do not deploy such an image to the public host. If two different images served one version path, a client that kept the old file gets a hash mismatch when it installs, until the next pack version.
+- The limits: a release with no Caddy version tag is not compared, and an image of a pull request, a push or a local build has no release check. Do not deploy such an image to the public host. Suppose two different images serve one version path. Then a client that kept the old file gets a hash mismatch when it installs, until the next pack version.
 
 To check the headers of a running host:
 
@@ -772,7 +772,7 @@ curl -sI https://<app host>/packs/te-core/manifest.sig
 curl -sI https://<app host>/packs/te-core/<version>/pack.json
 ```
 
-`<version>` is the field `version` of the manifest. CI checks the headers in `infra/compose-test.sh`, and installs a signed pack from the image with `npm run test:e2e:stack` ([building.md](building.md#tests-against-the-caddy-image)).
+`<version>` is the field `version` of the manifest. CI checks the headers in `infra/compose-test.sh`, and installs a pack from the image with `npm run test:e2e:stack`. That test signs the pack with a throwaway key ([building.md](building.md#tests-against-the-caddy-image)).
 
 Set up the front proxy:
 
