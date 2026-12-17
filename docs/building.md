@@ -292,6 +292,10 @@ the installed workspace dependencies.
 
 Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
+The dictionary CI timing guard measures the test thread's CPU time. It excludes
+time spent waiting for the CPU during concurrent work. The separate reference
+phone checks measure elapsed time. See [dictionary budgets](specs/dictionary.md#9-budgets).
+
 ### Gate output
 
 `npm run format`, `format:check`, `lint`, `check`, `test`, `build` and `test:e2e` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
