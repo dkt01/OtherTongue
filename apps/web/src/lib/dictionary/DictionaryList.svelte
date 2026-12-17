@@ -1,11 +1,14 @@
 <!-- The search field, the status region and the results (spec dictionary.md sections 5 to 7). -->
 <script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { onEventAppended } from '../events/log';
   import { plainClick } from '../path/plain-click';
   import Icon from '../player/Icon.svelte';
+  import { syncStore } from '../sync/store.svelte';
   import { teluguLang } from '../telugu';
-  import { loadDictionary, type Dictionary, type Searcher } from './data';
+  import { hasLearnedWord, loadDictionary, type Dictionary, type Searcher } from './data';
   import './dictionary.css';
+  import { readLearnedIds, readOnlyLearned, writeOnlyLearned } from './learned';
   import type { SearchResult } from './search';
   import {
     entryPath,
@@ -52,8 +55,16 @@
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let typedAt = 0;
 
-  const result = $derived<SearchResult | null>(searcher ? searcher.search(query) : null);
+  /** "Only learned words" (spec section 8). On until the saved state is read. */
+  let onlyLearned = $state(true);
+  let learnedIds = $state.raw<ReadonlySet<string>>(new Set());
+
+  const result = $derived<SearchResult | null>(
+    searcher ? searcher.search(query, { onlyLearned, learnedIds }) : null,
+  );
   const hits = $derived(result?.kind === 'hits' ? result.hits : []);
+  const otherCount = $derived(onlyLearned && result?.kind === 'hits' ? result.otherCount : 0);
+  const hasLearned = $derived(dictionary ? hasLearnedWord(dictionary.words, learnedIds) : false);
   const rows = $derived(
     hits.slice(0, shown).map((hit) => row(dictionary!.words.get(hit.lexemeId)!, hit)),
   );
@@ -61,7 +72,7 @@
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
-    return result ? statusText(result, shown) : '';
+    return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
   /**
@@ -93,7 +104,16 @@
     try {
       const found = await loadDictionary(again);
       if (found) {
-        const built = await found.searcher();
+        const [built, learned, only] = await Promise.all([
+          found.searcher(),
+          readLearnedIds().catch((error: unknown) => {
+            console.warn('dictionary: cannot read the learned words', error);
+            return new Set<string>();
+          }),
+          readOnlyLearned(),
+        ]);
+        learnedIds = learned;
+        onlyLearned = only;
         dictionary = found;
         searcher = built;
         phase = 'ready';
@@ -147,6 +167,45 @@
     await tick();
     list?.querySelectorAll<HTMLElement>('a')[first]?.focus();
   }
+
+  /** A lesson or a sync changed the learned words. The screen follows (spec section 8, rule 7). */
+  async function refreshLearned() {
+    if (phase !== 'ready') return;
+    try {
+      const learned = await readLearnedIds();
+      if (learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id)))
+        return;
+      learnedIds = learned;
+      announce(SETTLE_MS);
+    } catch (error) {
+      console.warn('dictionary: cannot read the learned words', error);
+    }
+  }
+
+  function setOnlyLearned(value: boolean) {
+    onlyLearned = value;
+    shown = PAGE_SIZE;
+    store();
+    announce();
+    void writeOnlyLearned(value);
+  }
+
+  /** "Show all words" saves the toggle as off (H14). The focus goes to the first row. */
+  async function showAll() {
+    setOnlyLearned(false);
+    await tick();
+    list?.querySelector<HTMLElement>('a')?.focus();
+  }
+
+  onMount(() => onEventAppended(() => void refreshLearned()));
+
+  let seenSync = untrack(() => syncStore.version);
+  $effect(() => {
+    const version = syncStore.version;
+    if (version === seenSync) return;
+    seenSync = version;
+    untrack(() => void refreshLearned());
+  });
 
   function open(id: string) {
     opened = id;
@@ -221,9 +280,25 @@
       />
     </span>
   </div>
+  <label class="toggle">
+    <input
+      type="checkbox"
+      data-focus="only-learned"
+      checked={onlyLearned}
+      onchange={(event) => setOnlyLearned(event.currentTarget.checked)}
+    />
+    <span>Only learned words</span>
+  </label>
 {/if}
 
 <p class="status-line" role="status">{status}</p>
+{#if phase === 'ready' && otherCount > 0}
+  <p class="show-all">
+    <button type="button" class="button" data-focus="show-all" onclick={showAll}>
+      Show all words
+    </button>
+  </p>
+{/if}
 
 {#snippet telugu(text: string, size: 'mid' | 'small')}
   {@const parts = searcher && markStart(text, query, searcher.normalize, searcher.aksharas)}
@@ -283,8 +358,15 @@
                 <span lang="te-Latn">{word.form.romanization}</span>
               </span>
             {/if}
-            {#if word.unverified}
-              <span><span class="tag"><Icon name="alert" /> Unverified</span></span>
+            {#if word.unverified || (word.learned && !onlyLearned)}
+              <span>
+                {#if word.learned && !onlyLearned}
+                  <span class="tag learned"><Icon name="check" /> Learned</span>
+                {/if}
+                {#if word.unverified}
+                  <span class="tag"><Icon name="alert" /> Unverified</span>
+                {/if}
+              </span>
             {/if}
           </span>
           <Icon name="next" />

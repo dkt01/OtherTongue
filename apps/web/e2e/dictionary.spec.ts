@@ -1,7 +1,7 @@
 // Dictionary search (docs/specs/dictionary.md, design/OtherTongue-6l7.34 option A).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
+import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
@@ -49,11 +49,41 @@ const searchLink = (page: Page) => page.getByRole('link', { name: 'Search the di
 const results = (page: Page) => page.locator('.results a');
 const result = (page: Page, script: string) => results(page).filter({ hasText: script });
 
-/** Waits until the screens can render in the tap of the search link. */
-async function openCourse(page: Page, items = words(), path = '/') {
+/**
+ * Waits until the screens can render in the tap of the search link. Most tests are not about the
+ * learned-words filter, so the filter is off, as the learner can set it. `learnedOnly` keeps the
+ * default.
+ */
+async function openCourse(page: Page, items = words(), path = '/', learnedOnly = false) {
   await openHome(page, path, items);
   await page.waitForLoadState('networkidle');
+  await setFilter(page, learnedOnly);
 }
+
+/** Writes the saved state of "Only learned words", as the app does (spec section 8, rule 8). */
+async function setFilter(page: Page, value: boolean) {
+  await page.evaluate(async (on) => {
+    const db = await window.otEventLog!.database();
+    await db.kv.put({ key: 'dictionaryOnlyLearned', value: on });
+  }, value);
+}
+
+/** A scored answer for a word, long ago: the word is learned. */
+const answered = (itemRef: string, grade = 'correct') => ({
+  type: 'srs.reviewed',
+  occurredAt: '2026-01-01T10:00:00.000Z',
+  payload: {
+    itemRef,
+    quizType: 'recognition',
+    promptFacet: 'script',
+    answerFacet: 'gloss',
+    grade,
+    lessonId: 'te-lesson-1',
+  },
+});
+
+const onlyLearned = (page: Page) => page.getByRole('checkbox', { name: 'Only learned words' });
+const showAll = (page: Page) => page.getByRole('button', { name: 'Show all words' });
 
 /**
  * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
@@ -415,3 +445,131 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test.describe('only learned words', () => {
+  test('hides a word not learned, shows it with "Show all words", and keeps the choice offline', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openCourse(page, words(), '/', true);
+    // tammudu: a wrong answer counts. The form card of kannu counts for kannu.
+    await addEvents(page, [answered('te-tammudu', 'wrong'), answered('te-kallu-plural')]);
+    await page.waitForLoadState('networkidle');
+    await waitForServiceWorker(page);
+    await page.unroute('**/packs/te-core/**');
+    await context.setOffline(true);
+    await page.reload();
+    await waitForDictionaryPreload(page);
+
+    await searchLink(page).click();
+    await expect(onlyLearned(page)).toBeChecked();
+    await field(page).fill('son');
+    await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
+    await expect(result(page, 'కొడుకు')).toHaveCount(0);
+    await expect(status(page)).toHaveText('1 word. 1 more word matches that you have not learned.');
+
+    // A form that was learned shows its word.
+    await field(page).fill('eye');
+    await expect(result(page, 'కన్ను')).toHaveCount(1);
+
+    await field(page).fill('son');
+    await expect(status(page)).toContainText('1 more word matches');
+    await showAll(page).click();
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await expect(results(page)).toHaveCount(2);
+    await expect(results(page).first()).toBeFocused();
+    await expect(status(page)).toHaveText('2 words.');
+    await expect(showAll(page)).toHaveCount(0);
+    // A learned row says so in words. A word not learned does not.
+    await expect(result(page, 'తమ్ముడు')).toContainText('Learned');
+    await expect(result(page, 'కొడుకు')).not.toContainText('Learned');
+
+    // The choice stays after a reload, with no network.
+    await page.reload();
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await field(page).fill('son');
+    await expect(results(page)).toHaveCount(2);
+
+    await onlyLearned(page).check();
+    await expect(results(page)).toHaveCount(1);
+  });
+
+  test('with no learned word, the screen says so and offers all words', async ({ page }) => {
+    await openCourse(page, words(), '/', true);
+    await searchLink(page).click();
+    await field(page).fill('amma');
+    await expect(status(page)).toHaveText('You have not learned words yet. 1 word matches.');
+    await expect(results(page)).toHaveCount(0);
+    await field(page).fill('qqqq');
+    await expect(status(page)).toContainText('No words found.');
+    await expect(showAll(page)).toHaveCount(0);
+
+    await field(page).fill('amma');
+    await showAll(page).click();
+    await expect(results(page)).toHaveCount(1);
+    await expect(onlyLearned(page)).not.toBeChecked();
+    // A later search shows all words too.
+    await field(page).fill('akka');
+    await expect(results(page)).toHaveCount(1);
+  });
+
+  test('an akshara never shows, also when it is learned', async ({ page }) => {
+    await openCourse(page, words(), '/', true);
+    await addEvents(page, [answered('te-a'), answered('te-amma')]);
+    await searchLink(page).click();
+    for (const filter of [true, false]) {
+      if ((await onlyLearned(page).isChecked()) !== filter) {
+        await onlyLearned(page).setChecked(filter);
+      }
+      await field(page).fill('short a');
+      await expect(status(page)).toContainText('No words found.');
+      await field(page).fill('అ');
+      await expect(results(page)).toHaveCount(filter ? 1 : 2);
+      await expect(results(page).filter({ hasText: 'short a' })).toHaveCount(0);
+      await expect(results(page).filter({ hasText: 'అమ్మ' })).toHaveCount(1);
+    }
+  });
+
+  test('the keyboard reaches the toggle and "Show all words"', async ({ page }) => {
+    await openCourse(page, words(), '/', true);
+    await searchLink(page).press('Enter');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type('amma');
+    await page.keyboard.press('Tab');
+    await expect(onlyLearned(page)).toBeFocused();
+    await expect(onlyLearned(page)).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await expect(results(page)).toHaveCount(1);
+    await page.keyboard.press('Space');
+    await expect(onlyLearned(page)).toBeChecked();
+    await expect(status(page)).toContainText('You have not learned words yet.');
+    await page.keyboard.press('Tab');
+    await expect(showAll(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(results(page).first()).toBeFocused();
+    await expect(results(page).first().locator('[lang="te"]').first()).toHaveText('అమ్మ');
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the filter has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      for (const viewport of [PHONE, DESKTOP]) {
+        await page.setViewportSize(viewport);
+        await openCourse(page, words(), '/', true);
+        await addEvents(page, [answered('te-amma')]);
+        await searchLink(page).click();
+        await field(page).fill('brother');
+        await expect(showAll(page)).toBeVisible();
+        expect(await axe(page)).toEqual([]);
+        await showAll(page).click();
+        await expect(results(page)).toHaveCount(1);
+        await field(page).fill('amma');
+        await expect(result(page, 'అమ్మ')).toContainText('Learned');
+        expect(await axe(page)).toEqual([]);
+        await expect(result(page, 'అమ్మ').locator('[lang="te"]').first()).toBeVisible();
+      }
+    });
+  }
+});

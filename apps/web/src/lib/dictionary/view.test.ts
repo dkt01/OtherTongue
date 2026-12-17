@@ -1,6 +1,6 @@
 import { aksharas, normalizeTelugu } from '@othertongue/lang-te/text';
 import { describe, expect, it } from 'vitest';
-import { dictionary, entries, type Word } from './data';
+import { dictionary, entries, hasLearnedWord, type Word } from './data';
 import { entryId, entryPath, markStart, readSaved, row, save, statusText, PAGE_SIZE } from './view';
 import type { Hit } from './search';
 
@@ -110,6 +110,78 @@ describe('status text', () => {
     expect(statusText({ kind: 'empty' }, PAGE_SIZE)).toBe('');
     for (const kind of ['digits', 'short', 'mixed', 'other-script'] as const) {
       expect(statusText({ kind }, PAGE_SIZE)).not.toBe('');
+    }
+  });
+});
+
+describe('the learned-words filter', () => {
+  const found = (hits: number, otherCount: number) => ({
+    kind: 'hits' as const,
+    otherCount,
+    hits: Array.from({ length: hits }, () => hit({ field: 'script', text: 'x' })),
+  });
+  const on = { onlyLearned: true, hasLearned: true };
+
+  it('gives the number of words that the filter removed', () => {
+    expect(statusText(found(7, 11), PAGE_SIZE, on)).toBe(
+      '7 words. 11 more words match that you have not learned.',
+    );
+    expect(statusText(found(1, 1), PAGE_SIZE, on)).toBe(
+      '1 word. 1 more word matches that you have not learned.',
+    );
+    expect(statusText(found(0, 2), PAGE_SIZE, on)).toBe(
+      'No learned words found. 2 words match that you have not learned.',
+    );
+  });
+
+  it('says that no word is learned yet', () => {
+    expect(statusText(found(0, 3), PAGE_SIZE, { onlyLearned: true, hasLearned: false })).toBe(
+      'You have not learned words yet. 3 words match.',
+    );
+  });
+
+  it('says "no words found" when the filter removed nothing, and with the filter off', () => {
+    expect(statusText(found(0, 0), PAGE_SIZE, on)).toContain('No words found.');
+    expect(statusText(found(0, 0), PAGE_SIZE, { onlyLearned: true, hasLearned: false })).toContain(
+      'No words found.',
+    );
+    // With the filter off, the count of removed words is not shown.
+    expect(statusText(found(2, 5), PAGE_SIZE, { onlyLearned: false, hasLearned: true })).toBe(
+      '2 words.',
+    );
+  });
+
+  it('marks a learned row', () => {
+    expect(row(kannu, { ...hit({ field: 'script', text: 'కన్ను' }), learned: true }).learned).toBe(
+      true,
+    );
+    expect(row(kannu, hit({ field: 'script', text: 'కన్ను' }))).not.toHaveProperty('learned');
+  });
+
+  it('filters by the learned IDs, with a form card counting for its lexeme', async () => {
+    const { search } = await dictionary([kannu, ...entries(PACK_ROWS)]).searcher();
+    const learnedIds = new Set(['te-kallu-plural']);
+    const ids = (onlyLearned: boolean) => {
+      const result = search('kannu', { onlyLearned, learnedIds });
+      return result.kind === 'hits' && [result.hits.map((h) => h.lexemeId), result.otherCount];
+    };
+    expect(ids(true)).toEqual([['te-kannu'], 0]);
+    const none = search('amma', { onlyLearned: true, learnedIds });
+    expect(none.kind === 'hits' && [none.hits.length, none.otherCount]).toEqual([0, 1]);
+    expect(hasLearnedWord(new Map([[kannu.id, kannu]]), new Set(['te-kallu-plural']))).toBe(true);
+    expect(hasLearnedWord(new Map([[kannu.id, kannu]]), new Set(['te-unknown']))).toBe(false);
+  });
+
+  it('never lists an akshara, with the filter on or off, also with a card for it', async () => {
+    const words = entries(PACK_ROWS);
+    expect(hasLearnedWord(new Map(words.map((w) => [w.id, w])), new Set(['te-a']))).toBe(false);
+    const { search } = await dictionary(words).searcher();
+    for (const onlyLearned of [true, false]) {
+      const result = search('short a', { onlyLearned, learnedIds: new Set(['te-a']) });
+      expect(result.kind === 'hits' && result.hits).toEqual([]);
+      const vowel = search('అ', { onlyLearned, learnedIds: new Set(['te-a', 'te-amma']) });
+      expect(vowel.kind === 'hits' && vowel.hits.map((h) => h.lexemeId)).toEqual(['te-amma']);
+      expect(vowel.kind === 'hits' && vowel.otherCount).toBe(0);
     }
   });
 });
