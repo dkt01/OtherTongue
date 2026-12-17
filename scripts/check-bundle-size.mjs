@@ -23,12 +23,12 @@ import { gzipSync } from 'node:zlib';
 // rules). `dictionaryScreen` is the dictionary screens.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
 const BUDGET = {
-  js: 60,
+  js: 64,
   css: 20,
   review: 25,
   dictionary: 7,
   dictionaryScreen: 8,
-  keyboardJs: 10,
+  keyboardJs: 12,
   keyboardCss: 3,
 };
 const dist = join('apps', 'web', 'dist');

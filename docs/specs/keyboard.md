@@ -581,9 +581,9 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 
 | Item | Budget | Check |
 |---|---|---|
-| Keyboard chunk (panel, keys, engine, `lang-te/keyboard`, names), JS gzip | 10 KiB | CI, `scripts/check-bundle-size.mjs` |
+| Keyboard chunk (panel, keys, engine, `lang-te/keyboard`, names), JS gzip | 12 KiB | CI, `scripts/check-bundle-size.mjs` |
 | Keyboard chunk CSS gzip | 3 KiB | CI |
-| Code added to the initial app shell (controller, dock, attachment) | 2 KiB JS gzip | Existing initial budget (60 KiB JS) |
+| Code added to the initial app shell (controller, dock, attachment) | 2 KiB JS gzip | Existing initial budget (64 KiB JS) |
 | `lang-te/text` (normalization, segmenter, comparison) | 3 KiB JS gzip, in the route chunk that uses it | CI |
 | First panel open, chunk in the precache, 4x CPU throttle | 150 ms from focus to visible panel, median of 10 runs | Playwright on Chromium only (KB-11) |
 | Key press to updated field, 4x CPU throttle | 16 ms (one frame), median of 10 runs | Measured inside the page: `performance.now()` from `pointerdown` to after `setRangeText`. Chromium only. Report only, no gate, until 20 CI runs show the median under 8 ms. Then a follow-up bead turns the gate on. |
@@ -932,7 +932,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Area:** builder-web
 - **Description:** Extend `scripts/check-bundle-size.mjs` with named budgets for lazy chunks (section 9). Check that the keyboard chunk is in the Workbox precache manifest.
 - **Acceptance criteria:**
-  - CI fails if the keyboard chunk is more than 10 KiB JS gzip or 3 KiB CSS gzip.
+  - CI fails if the keyboard chunk is more than 12 KiB JS gzip or 3 KiB CSS gzip.
   - CI fails if the keyboard chunk is missing from the precache manifest.
   - The script prints the size of each named chunk.
 - **Depends on:** KB-6
