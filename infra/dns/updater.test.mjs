@@ -18,8 +18,8 @@ const V4_NEW = '9.9.9.9';
 const V6 = '2606:4700::1111';
 const V6_NEW = '2620:fe::fe';
 
-// Each fake server is closed when the file ends, also after a test failed before its own
-// close call. An open server keeps the test process alive, and the test part then stalls.
+// Each fake server is closed after the last test in this file ends, also when a test failed
+// before its own close call. An open server keeps the test process alive, so the run stalls.
 const fakes = new Set();
 after(() => {
   for (const f of fakes) f.close();
@@ -80,14 +80,17 @@ function startFake({ records = {}, ip4 = V4, ip6 = V6, status = {} } = {}) {
   );
 }
 
-// A run that does not end by itself is a failure, not a stall of the whole test part.
-// One normal run takes about 1 s. The limit leaves room for a slow Windows machine.
+// A run that does not end within 60 s fails its test. It does not stall the other tests.
+// A normal run takes a few seconds. The limit leaves room for a slow Windows machine.
 const RUN_LIMIT_MS = 60_000;
 
-// Stop the child and its children. On Windows, child.kill() ends only sh and leaves a
-// running curl or sleep behind, and that can hold the pipes of the test process open.
+// Stop the child and everything it started. On Windows, "sh" can resolve to
+// "Git\bin\sh.exe". That file only starts "Git\usr\bin\bash.exe". child.kill() ends the
+// starter and leaves bash running with the pipes open, so the test process never ends.
+// taskkill /T ends the whole tree. Do nothing if the child has ended: Windows can give
+// its pid to another program.
 function killTree(child) {
-  if (child.pid === undefined) return;
+  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
   } else {
@@ -122,6 +125,7 @@ function run(fake, { token = GOOD, env = {} } = {}) {
       killTree(child);
       child.stdout.destroy();
       child.stderr.destroy();
+      child.unref(); // If taskkill failed, the child must not keep this process alive.
       rmSync(dir, { recursive: true, force: true });
       reject(
         new Error(`update.sh did not end in ${RUN_LIMIT_MS / 1000} s. Output so far:\n${out}`),
