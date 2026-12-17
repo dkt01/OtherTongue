@@ -23,11 +23,15 @@ async function openSettings(page: Page) {
  * tour first (bead 6l7.76). Whether a sign-in on a device gets it depends on the first sync, so
  * this skips it when it shows.
  */
+/** The home heading is "Lessons" once the tour is done, and "Welcome" before. */
+const HOME = /^(Welcome|Lessons)$/;
+const HOME_OR_TOUR = /^(Welcome|Lessons|Before you start)$/;
+
 async function reachHome(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  await expect(h1(page)).toHaveText(/^(Welcome|Before you start)$/);
+  await expect(h1(page)).toHaveText(HOME_OR_TOUR);
   if (await skip.isVisible()) await skip.click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText(HOME);
 }
 
 const signOut = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -53,7 +57,7 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   // An account made on this device gets the tour before home.
   await expect(h1(page)).toHaveText('Before you start');
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText('Lessons');
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
   await expect(page.getByText('Your account has no verified email address.')).toBeVisible();
   await page.getByRole('button', { name: 'Not now' }).click();
