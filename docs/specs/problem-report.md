@@ -8,7 +8,7 @@ Use `POST /api/v1/problem-reports` with `Content-Type: application/json` and a b
 
 | Body field | Rule |
 |---|---|
-| `submission_id` | Required client-generated UUIDv7. Use the same ID and fields to check the outcome of one submission. The API accepts IDs up to 24 hours old and at most 5 minutes in the future, using its clock. |
+| `submission_id` | Required client-generated UUIDv7. Use the same ID and fields to check the outcome of one submission. To start a new create attempt, the ID must be at most 24 hours old and at most 5 minutes in the future, using the API clock. |
 | `category` | Required. One of `app_bug`, `content_error`, `accessibility`, or `other`. |
 | `text` | Required. From 1 to 2,000 Unicode scalar values after trimming whitespace and converting line endings to LF. The app shows this limit before sending. |
 | `screen` | Required. One of `lessons`, `script`, `lesson`, `dictionary`, `settings`, or `other`. Use the screen where the learner opened the form. Use `other` if it has no known screen name. |
@@ -18,21 +18,23 @@ The app version comes from `OT-App-Build`, which the app already sends. The API 
 
 | HTTP status and code | Result |
 |---|---|
-| `201` | GitHub confirmed creation. The body is `{"issue_number": 42}` with the positive issue number GitHub assigned. The same result is returned when the API already recorded success for this submission. |
+| `201` | GitHub confirmed creation. The body is `{"issue_number": 42}` with the positive issue number GitHub assigned. For a confirmed repeat submission, the API returns the recorded issue number. |
 | `400 update_required`, `403 bad_origin`, `401 unauthenticated` | The build, origin, or session check failed. |
 | `415 unsupported_media_type`, `413 payload_too_large`, `400 invalid_json` | The body could not be accepted. |
-| `422 invalid_body` | An invalid or missing required field, an expired or future submission ID, or a lesson ID which the API cannot verify. Ignore unknown fields. |
+| `422 invalid_body` | An invalid or missing required field, a submission ID more than 5 minutes in the future, or a lesson ID which the API cannot verify. Ignore unknown fields. |
 | `422 private_report_text` | The API detected text that it cannot safely publish. The response does not echo the match. |
 | `429 rate_limited` | A request limit in section 2 was reached. `Retry-After` gives whole seconds until the next request can pass, with a minimum of 1. |
 | `409 report_pending` | A request with this submission ID is still running. |
 | `503 report_unavailable` | The API can confirm that it did not create an issue. For example, the credential is absent or GitHub refused the request. |
-| `503 report_outcome_unknown` | GitHub could have made the issue, but the API cannot confirm it. See sections 2 and 5. |
+| `503 report_outcome_unknown` | The API cannot confirm whether GitHub created an issue. This includes an expired submission ID with no receipt. See sections 2 and 5. |
 
 ## 2. Limits and duplicate prevention
 
-After the build, origin, session, and body checks, apply a limit of 12 requests each minute per account across sessions, including repeat IDs. Before an outbound issue create, enforce rolling limits of 3 create attempts per account per hour and 20 across the service per day. In-flight attempts count. Validation failures and checks of a prior submission do not spend a create attempt. The per-account limit uses the session's user ID. Do not use an IP address as the account key.
+After the build, origin, session, media type, size, and JSON syntax checks, apply a limit of 12 requests each minute per account across sessions, including repeat IDs. Before an outbound issue create, enforce rolling limits of 3 create attempts per account per hour and 20 across the service per day. In-flight attempts count. Validation failures and checks of a prior submission do not spend a create attempt. The per-account limit uses the session's user ID. Do not use an IP address as the account key.
 
-Reserve a new submission ID and spend its create allowance atomically in PostgreSQL, before the first outbound call. Serialize the quota check and reservation so that simultaneous requests cannot exceed either limit. Store only the account ID, submission ID, reservation time, attempt state, and positive issue number if known. Scope lookups to the session account. A repeat ID returns the recorded state or result. It never makes a second issue, even if the caller changed the body. When an account is deleted, delete its receipts. Remove other receipts when both 24 hours have passed since reservation and the ID itself is too old to accept. A cleanup job removes expired receipts hourly. This is up to 25 hours and 5 minutes in the live database during normal cleanup. A copy can stay in a database backup for the period in the Alpha 1 privacy note. These receipts do not set a retention period for GitHub issues.
+Check that the submission ID is a UUIDv7. Look up its receipt for the session account before checking the ID age or validating the remaining fields. If a receipt exists, return its state or result even if the ID is too old for a new create attempt or the lesson has left the allowlist. If no receipt exists and the ID is more than 24 hours old, return `report_outcome_unknown`. Do not reserve the ID or call GitHub. For other IDs without receipts, validate the ID time and the remaining fields before a new create attempt.
+
+Reserve a new submission ID and spend its create allowance atomically in PostgreSQL, before the first outbound call. In the reservation transaction, recheck the receipt and ID age so a concurrent reservation or an ID that expired during validation cannot cause a second create. Serialize the quota check and reservation so that simultaneous requests cannot exceed either limit. Store only the account ID, submission ID, reservation time, attempt state, and positive issue number if known. When an account is deleted, delete its receipts. Remove other receipts when both 24 hours have passed since reservation and the ID itself is too old for a new create attempt. A cleanup job removes expired receipts hourly. This is up to 25 hours and 5 minutes in the live database during normal cleanup. A copy can stay in a database backup for the period in the Alpha 1 privacy note. These receipts do not set a retention period for GitHub issues.
 
 For the service-wide daily limit, record each create attempt in the same transaction as the receipt. Keep only its reservation time in a separate quota table, with no account, issue, or submission ID. Count entries from the last 24 hours. The hourly cleanup removes older entries. Account deletion removes receipts and does not restore the service-wide allowance.
 
@@ -86,7 +88,7 @@ If the device is offline, show "Connect to the internet to send this report." Ke
 
 While sending, disable **Send**. On confirmed success, show "Report sent" with a link to the public issue. Build the link from the fixed repository and the issue number. On a local input error, preserve the draft and explain what to correct. For private text, ask the learner to remove private details. If the session expired, explain that sign-in is required and clear the draft before leaving for sign-in. For a request limit, preserve the draft and let the learner retry with the same ID after the wait. For a confirmed service refusal, preserve the draft and let the learner send it again later.
 
-If the browser loses the connection after sending, say "We could not confirm that your report was sent." Offer a check with the same ID and unchanged fields after reconnect. If the first request never arrived, this check sends the report, so label the action **Check or send report**. If the API reports a pending request, keep the same ID for the next check. If the API returns an unknown outcome, do not offer a new send for that draft. Ask the learner to check the public issue list before creating a new report.
+If the browser loses the connection after sending, say "We could not confirm that your report was sent." Offer a check with the same ID and unchanged fields after reconnect. A check can send the report if there is no receipt and the fields and ID still allow a new create attempt. Label the action **Check or send report**. If the API reports a pending request, keep the same ID for the next check. If the API returns `report_outcome_unknown`, including when the ID expired and the receipt is gone, show the same message. Do not offer a new send for that draft. Ask the learner to check the public issue list before creating a new report.
 
 ## 6. Implementation checks
 
@@ -95,4 +97,6 @@ If the browser loses the connection after sending, say "We could not confirm tha
 - Test a complete example with a public build, a public lesson, and valid text. Inspect the outbound JSON and headers to confirm that the server sends only the listed data. Test markup and user mentions as input. Use a stub GitHub server for automated tests.
 - Test each class of blocked private text and verify that it never reaches GitHub or the logs.
 - Test repeated IDs, timeouts, a crash after reservation, and a successful response with missing labels. Each ID must cause at most one create attempt, including after an API restart.
+- Test that a repeat ID returns the recorded issue number after its lesson leaves the allowlist and after the ID expires while the receipt still exists. Test that an expired ID with no receipt returns `report_outcome_unknown` and makes no GitHub call.
 - Test offline editing, reconnect, explicit send, confirmation, and an unknown outcome in the form.
+- Before enabling publication, verify the workflow exclusion in section 4 for report creation, assignment, and comments.
