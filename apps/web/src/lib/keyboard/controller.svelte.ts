@@ -171,7 +171,10 @@ export class KeyboardController {
 
   #pointerChanged(): void {
     const field = this.target;
-    if (field && this.state.loaded) this.open = this.#shows(field);
+    if (!field || !this.state.loaded) return;
+    this.open = this.#shows(field);
+    const lang = this.#fields.get(field)?.options.lang;
+    if (this.open && lang) void this.#load(lang);
   }
 
   attach(field: KeyboardField, attached: AttachedField): void {
@@ -202,7 +205,8 @@ export class KeyboardController {
     if (!options || !this.#languages[options.lang]) return Promise.resolve();
     if (this.target !== field) {
       this.target = field;
-      this.override = null;
+      // A choice that the person made for this field stays through its own focus change.
+      if (this.override?.field !== field) this.override = null;
       this.collapsed = false;
       this.page = options.page ?? this.loaded?.language.layout.defaultPage ?? '';
       this.#clearMessage();
@@ -228,9 +232,9 @@ export class KeyboardController {
    * keyboard way in (Alt+Down and the toggle, section 7.6). It opens the panel in every mode.
    */
   focusPanel(field: KeyboardField): Promise<void> {
-    this.#wantsFocus = true;
     const loading = this.focus(field, 'panel');
-    if (this.target === field) this.open = true;
+    // After `focus`, which resets the flag when the target changes.
+    this.#wantsFocus = true;
     this.#focusTabStop();
     return loading;
   }
@@ -245,8 +249,8 @@ export class KeyboardController {
     if (!attached) return;
     attached.composing = false;
     const toPanel = !(this.target === field && this.open);
-    this.override = { field, value: toPanel ? 'panel' : 'system' };
-    this.collapsed = false;
+    // Decides, and loads the language if the panel opens. The focus event decides again.
+    void this.focus(field, toPanel ? 'panel' : 'system');
     field.inputMode = this.inputmodeFor(field);
     // The check on focus-leave must not close the panel during the blur.
     this.panelUpdating = true;
@@ -256,8 +260,6 @@ export class KeyboardController {
     } finally {
       this.panelUpdating = false;
     }
-    // The field was not attached to the focus events, or the focus did not move.
-    if (this.target === field) this.open = toPanel;
   }
 
   /** A tap on the field brings back a panel that a physical key collapsed (decision Q14). */
@@ -340,7 +342,8 @@ export class KeyboardController {
 
   /**
    * The hide button of the header (fine pointer): the panel collapses and the field stays the
-   * target. Focus moves only if it was in the panel. The hidden state is saved: the next focus on a fine pointer starts hidden.
+   * target. Focus moves only if it was in the panel. The hidden state is saved: the next
+   * focus on a fine pointer starts hidden.
    */
   collapse(): void {
     const field = this.target;

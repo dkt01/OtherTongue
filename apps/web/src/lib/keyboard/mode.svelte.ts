@@ -79,9 +79,6 @@ export function createKeyboardMode(
     markHintSeen(): void {
       if (!settings.get('keyboardHintSeen')) void settings.set('keyboardHintSeen', true);
     },
-    dispose(): void {
-      query?.removeEventListener('change', change);
-    },
   };
 }
 

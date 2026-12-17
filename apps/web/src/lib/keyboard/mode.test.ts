@@ -135,7 +135,8 @@ describe('the first table of section 5.1', () => {
   it('waits for the settings before the first decision', async () => {
     let finish!: () => void;
     const late: ModeSettings = {
-      get: (name) => (name === 'keyboardMode' ? 'system' : false) as never,
+      // Like the real store: the default until the settings are read.
+      get: (name) => (name === 'keyboardMode' && late.loaded ? 'system' : 'auto') as never,
       set: async () => {},
       ready: new Promise<void>((resolve) => (finish = resolve)),
       loaded: false,
@@ -148,6 +149,7 @@ describe('the first table of section 5.1', () => {
     Object.assign(late, { loaded: true });
     finish();
     await deciding;
+    // With the default `auto`, the panel would open. The stored `system` keeps it closed.
     expect(controller.open).toBe(false);
   });
 });
@@ -235,7 +237,7 @@ describe('the second table of section 5.1', () => {
       expect(document.activeElement).toBe(input);
     });
 
-    it('in system mode, a press opens the panel; the next focus uses the setting again', async () => {
+    it('in system mode, a press opens the panel for this focus only and writes no setting', async () => {
       const { controller, settings } = await setup({ mode: 'system' });
       const { input, button } = await field(controller);
       await focus(controller, input);
@@ -320,6 +322,56 @@ describe('the toggle (section 7.6)', () => {
     flushSync();
     expect(document.activeElement).toBe(key('ka'));
     expect(controller.open).toBe(true);
+  });
+
+  it('moves focus into the panel on keyboard activation, also for a field that is not the target', async () => {
+    const { controller } = await setup();
+    const { input, button } = await field(controller, { panel: false });
+    expect(controller.target).toBeNull();
+    button.focus();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    await vi.waitFor(() => expect(controller.loaded).not.toBeNull());
+    // The dock mounts the panel after the language loaded.
+    const view = mount(KeyboardPanel, { target: document.body, props: { controller } });
+    cleanups.push(() => void unmount(view));
+    flushSync();
+    expect(document.activeElement).toBe(key('ka'));
+    expect(controller.target).toBe(input);
+  });
+
+  it('moves focus into the panel when another field was the target', async () => {
+    const { controller } = await setup();
+    const { input, button } = await field(controller);
+    const other = document.createElement('input');
+    document.body.append(other);
+    cleanups.push(keyboardTarget({ lang: 'te' }, controller)(other));
+    await focus(controller, other);
+    expect(controller.target).toBe(other);
+    button.focus();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(key('ka')));
+    expect(controller.target).toBe(input);
+  });
+
+  it('opens and loads on a pointer press, on an unfocused field in system mode', async () => {
+    const { controller } = await setup({ mode: 'system' });
+    const { input, button } = await field(controller, { panel: false });
+    expect(controller.loaded).toBeNull();
+    press(button);
+    flushSync();
+    expect(controller.open).toBe(true);
+    expect(input.inputMode).toBe('none');
+    await vi.waitFor(() => expect(controller.loaded).not.toBeNull());
+  });
+
+  it('opens and loads on a pointer press, with the desktop panel hidden', async () => {
+    const { controller } = await setup({ hidden: true });
+    const { input, button } = await field(controller, { panel: false });
+    press(button);
+    flushSync();
+    expect(controller.open).toBe(true);
+    expect(input.inputMode).toBe('none');
+    await vi.waitFor(() => expect(controller.loaded).not.toBeNull());
   });
 
   it('does not collapse an open panel on keyboard activation', async () => {
@@ -512,6 +564,7 @@ describe('a change of pointer type', () => {
     expect(controller.open).toBe(false);
     query.flip(true);
     expect(controller.open).toBe(true);
+    await vi.waitFor(() => expect(controller.loaded).not.toBeNull());
   });
 });
 

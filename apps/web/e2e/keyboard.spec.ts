@@ -638,6 +638,39 @@ test('5.1: "System" in Settings shows no panel, and the choice stays after a rel
   await expect(first(page)).toHaveAttribute('inputmode', 'text');
 });
 
+test('5.1: a toggle press on an unfocused field in "System" mode loads and opens the panel', async ({
+  page,
+}) => {
+  await serveCourse(page);
+  await page.goto('/settings');
+  await page
+    .getByRole('group', { name: 'Telugu keyboard' })
+    .getByRole('radio', { name: 'System' })
+    .check();
+  await expect.poll(() => storedSetting(page, 'keyboardMode')).toBe('system');
+  await page.goto('/');
+  await addFields(page);
+  // Nothing was focused yet, so the language is not loaded.
+  await toggle(page).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(key(page, 'ka')).toBeVisible();
+  await expect(first(page)).toHaveAttribute('inputmode', 'none');
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('5.1: a toggle press on an unfocused field opens a panel that the desktop user hid', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  await page.getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await first(page).blur();
+  await toggle(page).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(key(page, 'ka')).toBeVisible();
+  await expect(first(page)).toHaveAttribute('inputmode', 'none');
+});
+
 test.describe('5.1 on a touch device', () => {
   test.use({ hasTouch: true, isMobile: true });
 

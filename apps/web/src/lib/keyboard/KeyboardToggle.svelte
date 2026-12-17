@@ -49,6 +49,7 @@
     type="button"
     data-keyboard-toggle
     aria-label={keyboardText.toggle}
+    title={keyboardText.toggle}
     aria-controls={KEYBOARD_PANEL_ID}
     aria-expanded={expanded}
     onpointerdown={press}
@@ -106,6 +107,7 @@
   }
   button[aria-expanded='true'] {
     background: var(--selected);
+    border-color: var(--accent);
   }
   button:focus-visible {
     outline: 2px solid var(--accent);
