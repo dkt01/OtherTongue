@@ -2,6 +2,7 @@ import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow 
 import { version as appVersion } from '../../../package.json';
 import { supportsApp } from './version';
 import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
+import { APP_TRUST, SIGNATURE_BYTES, signedByListedKey, type PackTrust } from './signature';
 
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
@@ -216,14 +217,15 @@ async function cacheFiles(
   }
 }
 
-/** Install a version under the shared lock. Signatures are added in Alpha 1. */
+/** Install a version under the shared lock. */
 export async function installPack(
   packId: string,
   version: number,
   base = '/packs/',
   afterChunk?: () => Promise<void>,
+  trust?: PackTrust,
 ): Promise<'installed' | 'already-installed'> {
-  return install(packId, version, base, afterChunk);
+  return install(packId, version, base, afterChunk, trust);
 }
 
 async function install(
@@ -231,6 +233,7 @@ async function install(
   requestedVersion: number | undefined,
   base: string,
   afterChunk?: () => Promise<void>,
+  trust: PackTrust = APP_TRUST,
 ): Promise<'installed' | 'already-installed'> {
   return lock(async () => {
     const db = await openContentDb();
@@ -244,11 +247,19 @@ async function install(
         throw new Error('Pack downgrade refused');
       const root = new URL(`${packId}/`, new URL(base, location.href));
       const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
+      // Verify the raw bytes before the app parses them.
+      if (trust.keys.length > 0) {
+        const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
+        if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
+          throw new Error('Pack signature refused');
+      }
       const manifest = JSON.parse(
         new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes.bytes),
       ) as Manifest;
       const version = requestedVersion ?? manifest.version;
       validateManifest(manifest, packId, version);
+      if (version < (trust.minVersions[packId] ?? 0))
+        throw new Error('Pack is older than this app accepts');
       if (active?.version === version) return 'already-installed';
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
       const folder = new URL(`${version}/`, root);
@@ -341,8 +352,9 @@ async function install(
 export async function installLatestPack(
   packId: string,
   base = '/packs/',
+  trust?: PackTrust,
 ): Promise<'installed' | 'already-installed'> {
-  return install(packId, undefined, base);
+  return install(packId, undefined, base, undefined, trust);
 }
 
 async function removeRows(

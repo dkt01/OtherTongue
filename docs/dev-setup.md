@@ -71,7 +71,7 @@ Never commit real setting values. Git ignores `.env` and `.env.*` files. The exa
 To run the end-to-end tests, also download the Chromium and Firefox builds for Playwright once. Do it again after a Playwright update.
 
 ```sh
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 ```
 
 On Linux, add `--with-deps` to install the system libraries too.
