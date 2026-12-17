@@ -361,6 +361,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
+| `install.spec.ts` | The install prompt (bead 6l7.1): the box at the end of a lesson with a pretend `beforeinstallprompt` event, "Not now" is remembered, the iPhone Share steps with the sync box, no box while offline, the words in Help and Settings, and the `persist()` call at the first installed start. |
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
 | `auth.spec.ts` | The sign-in, sign-up and Settings screens with a pretend API. It checks that a lesson address shows sign-in first, and it checks `autocomplete` values, `lang="te"`, keyboard-only use, focus moves, the error messages and no network. It checks reflow at 320 px with 200% text, forced colors, the sign-out question for unsynced events and axe in both themes. It runs in Chromium and in Firefox. Firefox skips the forced colors test and the Settings axe test. |
 | `privacy.spec.ts` | The [privacy note](#privacy-note) and its link on the sign-up page, in Chromium and Firefox. The link opens the note with a click and with the keyboard. The form keeps the typed values after the note, and another account form clears them. The note opens signed out, signed in, after the session ended and with no network. It shows "Update needed". If its file does not load, "Back" works. Both pages fit 320 px with 200% text, with no accessibility violations. |

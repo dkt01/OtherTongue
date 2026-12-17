@@ -4,6 +4,7 @@ import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
 import { packsReady, updatePack } from './lib/packs/startup';
+import { captureInstallEvent } from './lib/pwa/install-event.svelte';
 import { appUpdate } from './lib/pwa/update.svelte';
 import { getThemeChoice } from './lib/settings/theme.svelte';
 import { syncStore } from './lib/sync/store.svelte';
@@ -19,6 +20,8 @@ void auth.start(
     ? async () => (await import('./lib/auth/e2e-user')).seedE2eUser()
     : undefined,
 );
+// The install event can fire before the install box is due, so the app keeps it from the start.
+captureInstallEvent();
 // The sync of the signed-in user (ADR-0002). It loads after the first screen.
 void import('./lib/sync/start.svelte')
   .then(({ startSync }) => startSync(auth))

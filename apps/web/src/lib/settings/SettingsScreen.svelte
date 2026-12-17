@@ -189,6 +189,11 @@
         <h2 id="device-title">This device</h2>
         <ColorsChoice />
         <KeyboardChoice />
+        <!-- A lazy chunk, and the service worker precaches it, so that it works offline. After
+             the choices, so that it adds no tab stop between "Sign out" and the first choice. -->
+        {#await import('../pwa/InstallSetting.svelte') then { default: InstallSetting }}
+          <InstallSetting onsteps={onhelp} />
+        {/await}
       </section>
       <section class="group" aria-labelledby="reading-title">
         <h2 id="reading-title">Reading</h2>
