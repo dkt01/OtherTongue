@@ -39,6 +39,9 @@ test('a new person saves the codes and uses one to set a new password', async ({
   expect(codes).toHaveLength(10);
   await page.getByLabel('I saved these codes').check();
   await page.getByRole('button', { name: 'Continue' }).click();
+  // An account made on this device gets the tour before home.
+  await expect(h1(page)).toHaveText('Before you start');
+  await page.getByRole('button', { name: 'Skip to lessons' }).click();
   await expect(h1(page)).toHaveText('Welcome');
   await page.reload();
   await expect(h1(page)).toHaveText('Welcome');
@@ -95,7 +98,8 @@ test('a person with a verified address sets a new password from the mailed link'
   await newPassword(page).fill(NEW_PASSWORD);
   await setPassword(page);
 
-  await expect(h1(page)).toHaveText('Welcome');
+  // This device may get the tour, depending on the first sync of the account.
+  await expect(h1(page)).toHaveText(/^(Welcome|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
 });
 

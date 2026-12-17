@@ -13,8 +13,6 @@
   import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
-  import Help from './lib/onboarding/Help.svelte';
-  import Welcome from './lib/onboarding/Welcome.svelte';
   import Home from './lib/path/Home.svelte';
   import {
     DICTIONARY_PATH,
@@ -37,8 +35,6 @@
     type Tab,
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
-  import PrivacyScreen from './lib/privacy/PrivacyScreen.svelte';
-  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -407,7 +403,14 @@
     <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
   {/key}
 {:else if isPrivacyPath(path)}
-  <PrivacyScreen focusOnShow={returned} onnavigate={go} />
+  <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
+  {#await import('./lib/privacy/PrivacyScreen.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: PrivacyScreen }}
+    <PrivacyScreen focusOnShow={returned} onnavigate={go} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if path === EMAIL_PATH || path === NEW_CODES_PATH}
   <!-- These forms work online only. They load on demand, so that the first screen stays small. -->
   {#await path === EMAIL_PATH ? import('./lib/auth/EmailScreen.svelte') : import('./lib/auth/NewCodesScreen.svelte')}
@@ -418,25 +421,44 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <SettingsScreen
-    focusOnShow={returned}
-    onnavigate={go}
-    ontab={openTab}
-    onsignout={() => (returned = true)}
-    onsearch={openSearch}
-    onhelp={openHelp}
-  />
+  <!-- The settings are a lazy chunk. The service worker precaches it, so it opens offline. -->
+  {#await import('./lib/settings/SettingsScreen.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: SettingsScreen }}
+    <SettingsScreen
+      focusOnShow={returned}
+      onnavigate={go}
+      ontab={openTab}
+      onsignout={() => (returned = true)}
+      onsearch={openSearch}
+      onhelp={openHelp}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if path === HELP_PATH}
-  <Help
-    focusOnShow={returned}
-    refocus={helpRefocus}
-    onwelcome={openWelcome}
-    onsettings={() => go(SETTINGS_PATH)}
-    onsearch={openSearch}
-    ontab={openTab}
-  />
+  {#await import('./lib/onboarding/Help.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Help }}
+    <Help
+      focusOnShow={returned}
+      refocus={helpRefocus}
+      onwelcome={openWelcome}
+      onsettings={() => go(SETTINGS_PATH)}
+      onsearch={openSearch}
+      ontab={openTab}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if path === WELCOME_PATH}
-  <Welcome mode={{ kind: 'again', onclose: closeWelcome }} focusOnShow={returned} />
+  {#await import('./lib/onboarding/Welcome.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Welcome }}
+    <Welcome mode={{ kind: 'again', onclose: closeWelcome }} focusOnShow={returned} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
     <dictionary.Page
@@ -479,15 +501,21 @@
     {/await}
   {/key}
 {:else if tour}
-  <Welcome
-    mode={{
-      kind: 'first-run',
-      firstLesson: tour.firstLesson,
-      onstart: (id) => void startFirstLesson(id),
-      onskip: () => void endTour(),
-    }}
-    focusOnShow={returned}
-  />
+  {#await import('./lib/onboarding/Welcome.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: Welcome }}
+    <Welcome
+      mode={{
+        kind: 'first-run',
+        firstLesson: tour.firstLesson,
+        onstart: (id) => void startFirstLesson(id),
+        onskip: () => void endTour(),
+      }}
+      focusOnShow={returned}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else}
   <Home
     {route}

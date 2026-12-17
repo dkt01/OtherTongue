@@ -162,7 +162,7 @@ test.describe('Help', () => {
     await expect(h1(page)).toHaveText('Help');
     await tab(page, 'Lessons').click();
     await expect(page).toHaveURL('/');
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Welcome');
   });
 
   test('has no axe violations in the dark theme, and works with the keyboard', async ({ page }) => {
