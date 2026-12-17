@@ -30,8 +30,16 @@ const HOME_OR_TOUR = /^(Welcome|Lessons|Before you start)$/;
 async function reachHome(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
   await expect(h1(page)).toHaveText(HOME_OR_TOUR);
-  if (await skip.isVisible()) await skip.click();
-  await expect(h1(page)).toHaveText(HOME);
+  // The tour can show after the first sync ends, so skip it at each try.
+  await expect
+    .poll(
+      async () => {
+        if (await skip.isVisible()) await skip.click();
+        return h1(page).textContent();
+      },
+      { timeout: 20_000 },
+    )
+    .toMatch(HOME);
 }
 
 const signOut = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true }).click();

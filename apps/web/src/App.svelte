@@ -35,6 +35,7 @@
     type Tab,
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
+  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -421,21 +422,14 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <!-- The settings are a lazy chunk. The service worker precaches it, so it opens offline. -->
-  {#await import('./lib/settings/SettingsScreen.svelte')}
-    <main class="fallback"><p role="status">Loading…</p></main>
-  {:then { default: SettingsScreen }}
-    <SettingsScreen
-      focusOnShow={returned}
-      onnavigate={go}
-      ontab={openTab}
-      onsignout={() => (returned = true)}
-      onsearch={openSearch}
-      onhelp={openHelp}
-    />
-  {:catch}
-    {@render loadError('page', goHome)}
-  {/await}
+  <SettingsScreen
+    focusOnShow={returned}
+    onnavigate={go}
+    ontab={openTab}
+    onsignout={() => (returned = true)}
+    onsearch={openSearch}
+    onhelp={openHelp}
+  />
 {:else if path === HELP_PATH}
   {#await import('./lib/onboarding/Help.svelte')}
     <main class="fallback"><p role="status">Loading…</p></main>

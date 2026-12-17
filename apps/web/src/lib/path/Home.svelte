@@ -12,7 +12,6 @@
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
   import { getEventLog } from '../events/log';
-  import { decideTour, hasSynced } from '../onboarding/decide';
   import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
@@ -176,6 +175,8 @@
 
   /** True when the tour is due, once for this user in this page load. */
   async function tourNow(found: HomeData): Promise<boolean> {
+    // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
+    const { decideTour, hasSynced } = await import('../onboarding/decide');
     return decideTour({
       userId: auth.user?.userId,
       hasLessons: found.course.lessons.length > 0,
