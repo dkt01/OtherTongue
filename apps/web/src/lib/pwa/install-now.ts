@@ -1,5 +1,5 @@
 import { isInstalled } from '../events/persist';
-import { heldInstallEvent, spendInstallEvent } from './install-event';
+import { heldInstallEvent, installedByEvent, spendInstallEvent } from './install-event.svelte';
 import { installKind, type InstallKind } from './install';
 
 export function installNow(): InstallKind {
@@ -7,7 +7,7 @@ export function installNow(): InstallKind {
     userAgent: navigator.userAgent,
     platform: navigator.platform,
     maxTouchPoints: navigator.maxTouchPoints,
-    installed: isInstalled(),
+    installed: isInstalled() || installedByEvent(),
     hasEvent: heldInstallEvent() !== null,
   });
 }

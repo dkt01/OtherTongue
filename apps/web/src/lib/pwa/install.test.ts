@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openUserDb } from '../events/db';
 import { PERSIST_KEY, requestPersistenceIfNeeded } from '../events/persist';
 import {
@@ -51,7 +51,7 @@ describe('installKind', () => {
 });
 
 describe('promptDue', () => {
-  const base = { online: true, alreadyShown: false };
+  const base = { online: true, alreadyShown: false, blocked: false };
   it('shows on the platforms that have an install path', () => {
     expect(promptDue({ ...base, kind: 'button' })).toBe(true);
     expect(promptDue({ ...base, kind: 'ios' })).toBe(true);
@@ -62,10 +62,14 @@ describe('promptDue', () => {
     expect(promptDue({ ...base, kind: 'button', online: false })).toBe(false);
     expect(promptDue({ ...base, kind: 'ios', alreadyShown: true })).toBe(false);
   });
+  it('waits while sign-in or an update is needed', () => {
+    expect(promptDue({ ...base, kind: 'ios', blocked: true })).toBe(false);
+  });
 });
 
 describe('the shown mark', () => {
   afterEach(async () => {
+    vi.unstubAllGlobals();
     for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
   });
   it('is remembered on the device', async () => {
@@ -82,7 +86,7 @@ describe('the shown mark', () => {
       value: { result: 'denied', installed: false, at: '2026-12-01T00:00:00.000Z' },
     });
     // jsdom has no matchMedia: say that the app is installed, and that persist() agrees.
-    vi_stub({ installed: true, persisted: true });
+    stubInstalled({ installed: true, persisted: true });
     await requestPersistenceIfNeeded(db);
     const row = (await db.kv.get(PERSIST_KEY))?.value as { result: string; installed: boolean };
     expect(row).toMatchObject({ result: 'granted', installed: true });
@@ -90,15 +94,12 @@ describe('the shown mark', () => {
   });
 });
 
-function vi_stub({ installed, persisted }: { installed: boolean; persisted: boolean }) {
-  Object.defineProperty(globalThis, 'matchMedia', {
-    configurable: true,
-    value: () => ({ matches: installed }),
-  });
-  Object.defineProperty(navigator, 'storage', {
-    configurable: true,
-    value: { persist: async () => persisted },
-  });
+function stubInstalled({ installed, persisted }: { installed: boolean; persisted: boolean }) {
+  vi.stubGlobal('matchMedia', () => ({ matches: installed }));
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, { storage: { value: { persist: async () => persisted } } }),
+  );
 }
 
 describe('storageWords', () => {

@@ -19,6 +19,8 @@
   function input() {
     return {
       pending: syncStore.counts?.pending ?? null,
+      rejected: syncStore.counts?.rejected ?? 0,
+      rejectedSeen: syncStore.counts?.rejectedSeen ?? 0,
       syncing: syncStore.syncing,
       online: syncStore.online,
       blocked: auth.expired || updateNeeded.active,

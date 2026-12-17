@@ -78,7 +78,7 @@
       {#if installNow() !== 'installed'}
         <section aria-labelledby="install-title">
           <h2 id="install-title">Install the app</h2>
-          <InstallSteps where="help" headingId="install-title" />
+          <InstallSteps where="help" />
         </section>
       {/if}
     </div>

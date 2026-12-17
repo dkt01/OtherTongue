@@ -39,12 +39,7 @@
     {#if install && boxOpen}
       <section class="install-box" aria-labelledby="install-title">
         <h2 id="install-title">Install Other Tongue</h2>
-        <InstallSteps
-          where="end"
-          headingId="install-title"
-          onnotnow={closeBox}
-          onbrowserdone={closeBox}
-        />
+        <InstallSteps where="end" onnotnow={closeBox} onbrowserdone={closeBox} />
       </section>
     {/if}
     <div class="actions">

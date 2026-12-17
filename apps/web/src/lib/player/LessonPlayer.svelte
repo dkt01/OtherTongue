@@ -73,13 +73,12 @@
     () => namesOn,
   );
 
-  let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
+  let phase = $state<'loading' | 'error' | 'start' | 'step' | 'finishing' | 'end'>('loading');
   let lesson = $state.raw<{ input: LessonInput; items: Items; draft: boolean } | null>(null);
   let session = $state.raw<run.Session | null>(null);
   let leaveOpen = $state(false);
   /** The end screen has the install box. Decided before the screen renders. */
   let installBox = $state(false);
-  let finishing = false;
   let message = $state('');
   let feedbackKey = $state(0);
   let announcement = $state('');
@@ -298,18 +297,20 @@
   function advance() {
     clearMessages();
     apply(run.leaveStep(engine, session!, sound));
-    if (session!.engine.step) history.reached(session!.view);
-    else void finish();
-    void focus();
+    if (session!.engine.step) {
+      history.reached(session!.view);
+      void focus();
+    } else void finish();
   }
 
   /** The end screen: decide about the install box first, so that nothing shows later. */
   async function finish() {
-    if (finishing) return;
-    finishing = true;
-    installBox = await decideInstallBox();
-    finishing = false;
+    if (phase === 'finishing') return;
+    // The engine has no step now: no step screen can render while the app decides.
+    phase = 'finishing';
+    const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
+    installBox = box;
     phase = 'end';
     void focus();
   }
@@ -444,6 +445,8 @@
         <button type="button" class="btn" onclick={() => history.leave()}>Back to the path</button>
       </div>
     </div>
+  {:else if phase === 'finishing'}
+    <p class="visually-hidden" role="status">Loading…</p>
   {:else if phase === 'start' && lesson}
     <StartScreen
       draft={lesson.draft}

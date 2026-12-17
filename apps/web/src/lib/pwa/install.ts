@@ -4,7 +4,10 @@
  */
 import type { UserDb } from '../events/db';
 
-/** `kv` key: the prompt showed on this device. It never syncs, because installing is per device. */
+/**
+ * `kv` key: the prompt showed on this device. It never syncs, because installing is per device.
+ * The mark is in the database of the signed-in user, so it is per user on this device.
+ */
 export const INSTALL_SHOWN_KEY = 'installPromptShown';
 
 /** What the browser sends before it can show its install dialog. Not in the DOM types. */
@@ -47,6 +50,8 @@ export interface PromptFacts {
   online: boolean;
   /** The kv record of an earlier prompt exists. */
   alreadyShown: boolean;
+  /** Sign-in or an update is needed first: the box would not help now. It waits. */
+  blocked: boolean;
 }
 
 /**
@@ -54,8 +59,8 @@ export interface PromptFacts {
  * a browser that is not iOS, or after an earlier prompt, it does not. It then waits for a later
  * lesson end, or the learner finds the steps in Help or Settings.
  */
-export function promptDue({ kind, online, alreadyShown }: PromptFacts): boolean {
-  return !alreadyShown && online && (kind === 'button' || kind === 'ios');
+export function promptDue({ kind, online, alreadyShown, blocked }: PromptFacts): boolean {
+  return !alreadyShown && !blocked && online && (kind === 'button' || kind === 'ios');
 }
 
 export async function wasPromptShown(db: UserDb): Promise<boolean> {

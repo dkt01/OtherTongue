@@ -3,6 +3,8 @@ import { BOX_START, boxWords, stepBox, type BoxInput, type BoxMemory } from './i
 
 const idle: BoxInput = {
   pending: 3,
+  rejected: 0,
+  rejectedSeen: 0,
   syncing: false,
   online: true,
   blocked: false,
@@ -24,6 +26,16 @@ describe('install sync box', () => {
   it('says syncing before and during a run', () => {
     expect(run([])).toBe('syncing');
     expect(run([{ syncing: true }])).toBe('syncing');
+  });
+  it('says refused, not synced, when the server refused changes that the learner did not see', () => {
+    expect(run([{ pending: 0, rejected: 2 }])).toBe('refused');
+    expect(run([{ pending: 0, rejected: 2, rejectedSeen: 1 }])).toBe('refused');
+  });
+  it('says synced when the refused changes were seen', () => {
+    expect(run([{ pending: 0, rejected: 2, rejectedSeen: 2 }])).toBe('synced');
+  });
+  it('still waits when changes wait and some were refused', () => {
+    expect(run([{ pending: 1, rejected: 2 }])).toBe('syncing');
   });
   it('says synced when the outbox is empty', () => {
     expect(run([{ syncing: true }, { syncing: false, pending: 0 }])).toBe('synced');
@@ -61,6 +73,13 @@ describe('boxWords', () => {
       warn: false,
     });
     expect(boxWords('syncing', 2).warn).toBe(true);
+  });
+  it('says that refused changes stay on this device, and does not say add the app', () => {
+    const { text, warn } = boxWords('refused', 0);
+    expect(warn).toBe(true);
+    expect(text).toMatch(/refused/);
+    expect(text).toMatch(/only on this device/);
+    expect(text).not.toMatch(/You can add the app now/);
   });
   it('does not blame only the connection', () => {
     const { text } = boxWords('unfinished', 2);

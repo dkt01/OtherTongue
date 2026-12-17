@@ -2,11 +2,15 @@
  * The status box of the install steps (design/OtherTongue-6l7.36, option C, "The sync state on
  * iPhone and iPad"). The trigger of "did not finish" is the end of a run, not a timer.
  */
-export type BoxState = 'syncing' | 'synced' | 'unfinished' | 'offline';
+export type BoxState = 'syncing' | 'synced' | 'refused' | 'unfinished' | 'offline';
 
 export interface BoxInput {
   /** `null` until the database is read. */
   pending: number | null;
+  /** Changes that the server refused for good. They left the outbox. */
+  rejected: number;
+  /** Refused changes that the learner closed with "Got it". */
+  rejectedSeen: number;
   syncing: boolean;
   online: boolean;
   /** Sign-in is needed, or the app is too old to sync: no run can finish the job. */
@@ -36,8 +40,10 @@ export function stepBox(
     state,
     memory: { unfinished, wasSyncing: input.syncing },
   });
-  // An empty outbox is synced, also after "did not finish". Rejected events leave the outbox.
-  if (input.pending === 0) return next('synced', false);
+  // An empty outbox is synced, also after "did not finish". Rejected events leave the outbox, so
+  // refused changes that the learner did not see are not "synced".
+  if (input.pending === 0)
+    return next(input.rejected > input.rejectedSeen ? 'refused' : 'synced', false);
   if (input.blocked) return next('unfinished', true);
   if (!input.online) return next('offline', memory.unfinished);
   if (memory.unfinished || (ended && input.pending !== null)) return next('unfinished', true);
@@ -57,6 +63,11 @@ export function boxWords(state: BoxState, pending: number | null): BoxWords {
   switch (state) {
     case 'synced':
       return { text: 'Your changes synced. You can add the app now.', warn: false };
+    case 'refused':
+      return {
+        text: 'The server refused some of your changes. They stay only on this device. The other changes synced. If you add the app now, the refused changes are not in it.',
+        warn: true,
+      };
     case 'offline': {
       const n = pending ?? 0;
       const waiting = n > 0 ? ` ${n} ${n === 1 ? 'change is' : 'changes are'} waiting.` : '';

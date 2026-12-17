@@ -4,7 +4,9 @@
  */
 import type { InstallEvent } from './install';
 
-let held: InstallEvent | null = null;
+// Reactive, so that a button or a text changes when the event is spent or the app is installed.
+let held = $state.raw<InstallEvent | null>(null);
+let installed = $state(false);
 
 /** Keeps `beforeinstallprompt`: it can fire before the prompt is due. */
 export function captureInstallEvent(): void {
@@ -13,10 +15,16 @@ export function captureInstallEvent(): void {
     held = event as InstallEvent;
   });
   // After an install the event is spent.
-  addEventListener('appinstalled', () => (held = null));
+  addEventListener('appinstalled', () => {
+    held = null;
+    installed = true;
+  });
 }
 
 export const heldInstallEvent = () => held;
+
+/** The browser said `appinstalled` in this tab. */
+export const installedByEvent = () => installed;
 
 /** The browser allows one use of the event. */
 export function spendInstallEvent(): void {

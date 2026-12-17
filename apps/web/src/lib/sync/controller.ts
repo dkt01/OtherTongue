@@ -52,6 +52,7 @@ export function createSyncController({ auth, api, store, log, updateNeeded }: Co
       // The log closes this connection when the user changes, so a late write fails and never
       // makes a deleted database again.
       const db = await events.database();
+      syncHooks.shortRetry = false;
       try {
         const outcome = await syncOnce({
           db,

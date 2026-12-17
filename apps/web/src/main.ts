@@ -4,7 +4,7 @@ import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
 import { packsReady, updatePack } from './lib/packs/startup';
-import { captureInstallEvent } from './lib/pwa/install-event';
+import { captureInstallEvent } from './lib/pwa/install-event.svelte';
 import { appUpdate } from './lib/pwa/update.svelte';
 import { getThemeChoice } from './lib/settings/theme.svelte';
 import { syncStore } from './lib/sync/store.svelte';

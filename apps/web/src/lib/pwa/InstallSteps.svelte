@@ -4,24 +4,24 @@
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { getAuth } from '../auth/auth.svelte';
   import InstallSyncBox from '../sync/InstallSyncBox.svelte';
   import { askBrowserToInstall, installNow } from './install-now';
   import { INSTALL_INTRO } from './install-text';
 
   let {
     where,
-    headingId,
     onnotnow,
     onbrowserdone,
   }: {
     where: 'end' | 'help';
-    headingId: string;
     /** "Not now": the box goes away, and the page moves the focus to its heading. */
     onnotnow?: () => void;
     /** The browser dialog closed, accepted or not. */
     onbrowserdone?: () => void;
   } = $props();
 
+  const auth = getAuth();
   const kind = $derived(installNow());
   let busy = $state(false);
   let gone = false;
@@ -46,8 +46,13 @@
     {/if}
   </div>
 {:else if kind === 'ios'}
-  <InstallSyncBox />
-  <p>Have your username and password ready.</p>
+  {#if auth.status === 'signedIn'}
+    <InstallSyncBox />
+  {:else}
+    <p class="sync-note">
+      Sign in to Other Tongue first. Then this page shows if your changes synced.
+    </p>
+  {/if}
   <ol class="install-steps" role="list">
     <li>
       <strong>Open the Share menu</strong>
@@ -60,8 +65,9 @@
     <li>Press <strong class="inline">“Add”</strong>, then open Other Tongue from the new icon.</li>
   </ol>
   <p>
-    The app on the home screen keeps its own data. Sign in again there. Your synced progress comes
-    back. Safari stays signed in: if other people use this device, sign out in Safari.
+    The app on the home screen keeps its own data. Sign in again there with your username and
+    password. Your synced progress comes back. Safari stays signed in: if other people use this
+    device, sign out in Safari.
   </p>
   {#if where === 'end'}
     <div class="install-actions">
@@ -70,8 +76,8 @@
   {/if}
 {:else if kind === 'menu'}
   <p>
-    This browser does not offer an install button. Look in its menu for “Install app” or “Add to
-    Home screen”. In Safari on a Mac, choose File, then “Add to Dock”.
+    This page has no install button now. Look in the browser menu for “Install app” or “Add to Home
+    screen”. In Safari on a Mac, choose File, then “Add to Dock”.
   </p>
   <p>
     If the menu has neither item, keep using Other Tongue here. Your progress syncs to your account
@@ -83,9 +89,7 @@
   </p>
 {/if}
 {#if where === 'end'}
-  <p class="install-later" id={`${headingId}-later`}>
-    You can install later from Help or Settings.
-  </p>
+  <p class="install-later">You can install later from Help or Settings.</p>
 {/if}
 
 <style>

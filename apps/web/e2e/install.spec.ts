@@ -81,7 +81,7 @@ test.describe('with no install button', () => {
 
     await page.goto('/help');
     await expect(page.getByRole('heading', { name: 'Install the app' })).toBeVisible();
-    await expect(page.getByText('This browser does not offer an install button.')).toBeVisible();
+    await expect(page.getByText('This page has no install button now.')).toBeVisible();
 
     await page.goto('/settings');
     await button(page, 'Show install steps').click();
@@ -94,7 +94,7 @@ test.describe('with no install button', () => {
     await waitForServiceWorker(page);
     await context.setOffline(true);
     await page.goto('/help').catch(() => {});
-    await expect(page.getByText('This browser does not offer an install button.')).toBeVisible();
+    await expect(page.getByText('This page has no install button now.')).toBeVisible();
   });
 });
 
