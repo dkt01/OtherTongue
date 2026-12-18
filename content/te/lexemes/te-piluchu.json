@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-piluchu",
+  "language": "te",
+  "script": "పిలుచు",
+  "romanization_iso15919": "pilucu",
+  "romanization_casual": ["piluchu"],
+  "gloss_en": ["to call"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-piluchu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-37.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

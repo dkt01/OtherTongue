@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naduchu",
+  "language": "te",
+  "script": "నడుచు",
+  "romanization_iso15919": "naḍucu",
+  "romanization_casual": ["naduchu"],
+  "gloss_en": ["to walk"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-naduchu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "The page calls it an alternative form of నడచు."
+    },
+    {
+      "source": "te-src-wikt-nadachu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives the meaning for the form నడచు."
+    }
+  ],
+  "questions": ["pending-verb-naduchu-spoken-stem"],
+  "note": "Core entry list VRB-17. The list says the spoken stem (నడుస్తాను) is not verified.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

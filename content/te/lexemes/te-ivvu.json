@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ivvu",
+  "language": "te",
+  "script": "ఇవ్వు",
+  "romanization_iso15919": "ivvu",
+  "romanization_casual": ["ivvu"],
+  "search_spellings": ["ఇచ్చు", "icchu", "ichu"],
+  "gloss_en": ["to give"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-icchu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The conjugation table gives ఇవ్వు as the imperative of ఇచ్చు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-11. The written dictionary form is ఇచ్చు.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pettu",
+  "language": "te",
+  "script": "పెట్టు",
+  "romanization_iso15919": "peṭṭu",
+  "romanization_casual": ["pettu"],
+  "gloss_en": ["to put", "to place"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-pettu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-verb-pettu-serve-food"],
+  "note": "Core entry list VRB-13. The list also gives the sense to serve food. No source read supports it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

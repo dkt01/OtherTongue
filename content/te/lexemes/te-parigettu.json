@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-parigettu",
+  "language": "te",
+  "script": "పరిగెత్తు",
+  "romanization_iso15919": "parigettu",
+  "romanization_casual": ["parigetthu", "parigettu", "parigethu"],
+  "gloss_en": ["to run"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-parugettu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page lists పరిగెత్తు as an alternative form of పరుగెత్తు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-18.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

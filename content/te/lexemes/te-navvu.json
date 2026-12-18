@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-navvu",
+  "language": "te",
+  "script": "నవ్వు",
+  "romanization_iso15919": "navvu",
+  "romanization_casual": ["navvu"],
+  "gloss_en": ["to laugh"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-navvu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-verb-navvu-smile"],
+  "note": "Core entry list VRB-24. The list also gives the sense to smile. No source read supports it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
