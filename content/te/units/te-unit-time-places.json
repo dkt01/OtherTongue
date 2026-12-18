@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-time-places",
+  "language": "te",
+  "title_en": "Time, days and places",
+  "lessons": [
+    "te-lesson-time-day-parts",
+    "te-lesson-time-days",
+    "te-lesson-places",
+    "te-lesson-time-plan"
+  ]
+}

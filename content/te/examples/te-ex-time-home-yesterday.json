@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-home-yesterday",
+  "language": "te",
+  "script": "నిన్న ఇంట్లో ఉన్నాను.",
+  "romanization_iso15919": "ninna iṁṭlō unnānu.",
+  "romanization_casual": ["ninna intlo unnanu", "ninna intlo unnaanu"],
+  "translation_en": "I was at home yesterday.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Postpositions: in, to, with, from",
+      "supports": ["existence", "form"],
+      "note": "For \"I am at home\". The past use with \"yesterday\" is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-time-unnaru-past"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

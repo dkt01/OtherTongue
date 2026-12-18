@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-time-plan",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "What time is it? Making a plan",
+  "new_items": ["te-ippudu", "te-shubharatri"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ippudu", "te-shubharatri"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ippudu",
+        "answer": "gloss",
+        "choices": ["te-repu", "te-shubharatri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-shubharatri",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ippudu", "te-raatri"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-time-what-time",
+        "te-ex-time-five-oclock",
+        "te-ex-time-meet-tomorrow-evening"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-time-good-night"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-what-time",
+        "answer": "gloss",
+        "choices": ["te-ex-time-five-oclock", "te-ex-time-meet-tomorrow-evening"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-meet-tomorrow-evening",
+        "answer": "gloss",
+        "choices": ["te-ex-time-what-time", "te-ex-time-five-oclock"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ippudu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-repu", "te-ninna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ippudu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-shubharatri",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

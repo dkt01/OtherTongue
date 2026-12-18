@@ -4,5 +4,11 @@
   "id": "te-track-core",
   "language": "te",
   "title_en": "Core",
-  "units": ["te-unit-hello-name", "te-unit-goodbyes", "te-unit-vowels-help", "te-unit-vowel-signs"]
+  "units": [
+    "te-unit-hello-name",
+    "te-unit-goodbyes",
+    "te-unit-vowels-help",
+    "te-unit-vowel-signs",
+    "te-unit-time-places"
+  ]
 }

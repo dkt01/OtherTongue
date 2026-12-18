@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-home-tomorrow",
+  "language": "te",
+  "script": "లేదు, రేపు ఇంట్లో ఉంటాను.",
+  "romanization_iso15919": "lēdu, rēpu iṁṭlō uṁṭānu.",
+  "romanization_casual": ["ledu repu intlo untanu", "ledu repu intlo untaanu"],
+  "translation_en": "No, I'll be at home tomorrow.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days, and Question words & answers",
+      "supports": ["existence"],
+      "note": "For the words. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-les-time-untaru"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

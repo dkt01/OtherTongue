@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-meet-tomorrow-evening",
+  "language": "te",
+  "script": "రేపు సాయంత్రం కలుద్దాం.",
+  "romanization_iso15919": "rēpu sāyaṁtraṁ kaluddāṁ.",
+  "romanization_casual": [
+    "repu saayanthram kaluddam",
+    "repu sayantram kaluddam",
+    "repu saayantram kaluddaam"
+  ],
+  "translation_en": "Let's meet tomorrow evening.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days, and Greetings",
+      "supports": ["existence"],
+      "note": "For the words. The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

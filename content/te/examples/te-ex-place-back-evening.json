@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-place-back-evening",
+  "language": "te",
+  "script": "సాయంత్రం వస్తాడు.",
+  "romanization_iso15919": "sāyaṁtraṁ vastāḍu.",
+  "romanization_casual": ["saayanthram vasthaadu", "sayantram vastadu", "saayantram vastaadu"],
+  "translation_en": "He'll come in the evening.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "The past tense, and Verbs in the present",
+      "supports": ["existence", "form"],
+      "note": "For the verb come and the ending for he. The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
