@@ -108,11 +108,13 @@ The tiers of [factory.md section 6](factory.md#6-model-tiers) map to these Codex
 
 The human chose this mapping on 2026-12-07. The Sol and Terra models need a subscription that includes them. Without it, an agent of those tiers fails with `model_not_in_accessible_catalog`.
 
-To use a different model for a tier, change the `model` line in each agent file of that tier. Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
+To use a different model for a tier, change the `model` line in each agent file of that tier. Do not change the agents in `MODEL_OF_AGENT` (see below). Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
 
 Two agents do not follow their tier. `builder-rust` and `builder-web` use `gpt-6.2-sol`. A bead session also uses `gpt-6.2-sol` for its main session: start it with `-m gpt-6.2-sol`. The reason is that `gpt-6.1-terra` ends a build early and reports that the work is not complete. The test list of these agents is `MODEL_OF_AGENT` in `.claude/hooks/test/codex.test.mjs`.
 
-On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. This included a main session with no subagent, high reasoning effort and a written rule to finish. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. The quality of those changes was not checked. Test a model on a real bead before you give it this work.
+Bead yu77 proposed this exception on 2026-12-18. The human approves it by the merge of the pull request of that bead.
+
+On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. One of these runs was a main session with no subagent. It had high reasoning effort and a written rule to finish. The history that a builder got from the main session did not change the result. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. We did not check the quality of those changes. Test a model on a real bead before you give it this work.
 
 ## Run the factory
 
@@ -138,10 +140,10 @@ Commit and pull request attribution lines come from the tool that you use. Do no
 
 These rules apply to a Codex session that builds a bead.
 
-1. Use the model of [Models](#models).
+1. Use the model of [Models](#models). A session that runs on a different model tells the human one time, in its first message, and continues.
 2. Read each `SKILL.md` file in a tool call of its own. Do not join it with other files or commands. Codex cuts the middle out of a long tool result, and the steps in that part are then lost. If a result says `truncated output`, read the missing lines before you act.
-3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. After three builders that do not finish, stop and report.
-4. End the session only when the PR is ready for human review, or at a stop that the skill names. For a stop, quote the rule and add a bead note. Work that remains is not a stop.
+3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. If the report names a blocker, follow the stop rules of build-bead.
+4. End the session only when the PR is ready for human review, or at a stop. A stop is a point where `AGENTS.md`, [factory.md](factory.md), the build-bead skill or the launch prompt says to stop. For a stop, quote the rule and add a bead note. A refusal by a hook or a safety check is always a stop. Do not try the action in another form. Incomplete builder work is not a stop.
 
 ## Differences that matter
 
@@ -150,12 +152,12 @@ These rules apply to a Codex session that builds a bead.
 - **Permission rules differ.** `.claude/settings.json` does not apply to Codex. Set your own sandbox and approval mode.
 - **The Playwright browser is not set up.** The `corpus-collector` and `linguist` agents need it only when a plain fetch fails. See [dev-setup.md, section 5](dev-setup.md#5-optional-playwright-browser-for-research-agents) and add the same server with `codex mcp add`.
 - **A running shell is not checked.** Codex runs no hook on text that an agent types into a command that is already running. The git guard blocks a bare interactive shell, but another program can still read typed commands.
-- **Some safe commands are blocked.** A command that names a merge command anywhere is blocked. So is an interpreter with no script or `-c` value, even when a pipe gives it input. Put the text or the script in a file, for example with `git commit -F` or `--body-file`.
+- **Some safe commands are blocked.** A command that names a merge command anywhere is blocked. So is an interpreter with no script or `-c` value, even when a pipe gives it input. Put the text or the script in a file, for example with `git commit -F` or `--body-file`. Use this form from the first try. In a bead session, a refusal is a stop ([Bead sessions](#bead-sessions), rule 4).
 - **The guards are a first line only.** The limits in [the hooks README](../.claude/hooks/README.md#limits) apply to both tools.
 
 ## Add or change an agent or skill
 
 1. Change the file in `.claude/`.
 2. For a new agent, add `.codex/agents/<name>.toml`. For a new skill, add `.agents/skills/<name>/SKILL.md`. Copy an existing file and change the names.
-3. If you change a `name` or `description`, make the same change in the Codex file. If you change a `model`, use the Codex model from the Models table.
+3. If you change a `name` or `description`, make the same change in the Codex file. If you change a `model`, use the Codex model from the Models table. The agents in `MODEL_OF_AGENT` are an exception: keep their Codex model ([Models](#models)).
 4. Run `npm run test:hooks`. It fails when the two sides differ. CI runs it too.

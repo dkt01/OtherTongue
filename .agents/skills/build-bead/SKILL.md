@@ -5,7 +5,7 @@ description: Deliver one bead from claim to a PR that is ready for the human. Ma
 
 # build-bead
 
-Read `.claude/skills/build-bead/SKILL.md` in the repository root and follow it.
+First, in a tool call of its own, read the section "Bead sessions" of `docs/codex.md` and obey it.
+Then, in a tool call of its own, read `.claude/skills/build-bead/SKILL.md` in the repository root and follow it.
 The text after the skill name in the request is the skill argument.
 For tool names that Codex does not have, use the table in `docs/codex.md`.
-Before you start, read the section "Bead sessions" of `docs/codex.md` and obey it.

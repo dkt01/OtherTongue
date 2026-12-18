@@ -248,7 +248,7 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 | sonnet | Building, tests, most reviews, design options, content work |
 | opus | Architecture, skeptical review, security, legal/privacy, orchestration |
 
-The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model.
+The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model. The builder agents are an exception: in Codex, `builder-rust` and `builder-web` use `gpt-6.2-sol`.
 
 The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--model sonnet --effort medium`. The human decided this on 2026-12-13. A change needs a new decision of the human. The two flags replace the user default in these sessions. The variable `CLAUDE_CODE_EFFORT_LEVEL` is stronger than `--effort`. If it overrides the pinned effort, `/dispatch` launches nothing. `node scripts/doctor.mjs --dispatch` shows the pin and warns when the user default differs.
 
