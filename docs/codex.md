@@ -108,13 +108,13 @@ The tiers of [factory.md section 6](factory.md#6-model-tiers) map to these Codex
 
 The human chose this mapping on 2026-12-07. The Sol and Terra models need a subscription that includes them. Without it, an agent of those tiers fails with `model_not_in_accessible_catalog`.
 
-To use a different model for a tier, change the `model` line in each agent file of that tier. Do not change the agents in `MODEL_OF_AGENT` (see below). Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
+To use a different model for a tier, change the `model` line in each agent file of that tier. Do not change the model of the agents in `MODEL_OF_AGENT` (see below). Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
 
 Two agents do not follow their tier. `builder-rust` and `builder-web` use `gpt-6.2-sol`. A bead session also uses `gpt-6.2-sol` for its main session: start it with `-m gpt-6.2-sol`. The reason is that `gpt-6.1-terra` ends a build early and reports that the work is not complete. The test list of these agents is `MODEL_OF_AGENT` in `.claude/hooks/test/codex.test.mjs`.
 
 Bead yu77 proposed this exception on 2026-12-18. The human approves it by the merge of the pull request of that bead.
 
-On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. One of these runs was a main session with no subagent. It had high reasoning effort and a written rule to finish. The history that a builder got from the main session did not change the result. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. We did not check the quality of those changes. Test a model on a real bead before you give it this work.
+On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. One of these runs was a main session with no subagent. It had high reasoning effort and a written rule to finish. A builder with the full history of the main session stopped early. A builder with no history of that session also stopped early. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. We did not check the quality of those changes. Test a model on a real bead before you give it this work.
 
 ## Run the factory
 
@@ -140,10 +140,12 @@ Commit and pull request attribution lines come from the tool that you use. Do no
 
 These rules apply to a Codex session that builds a bead.
 
-1. Use the model of [Models](#models). A session that runs on a different model tells the human one time, in its first message, and continues.
+1. Use `gpt-6.2-sol` ([Models](#models)). A session that runs on a different model tells the human one time, in its first message, and continues.
 2. Read each `SKILL.md` file in a tool call of its own. Do not join it with other files or commands. Codex cuts the middle out of a long tool result, and the steps in that part are then lost. If a result says `truncated output`, read the missing lines before you act.
-3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. If the report names a blocker, follow the stop rules of build-bead.
-4. End the session only when the PR is ready for human review, or at a stop. A stop is a point where `AGENTS.md`, [factory.md](factory.md), the build-bead skill or the launch prompt says to stop. For a stop, quote the rule and add a bead note. A refusal by a hook or a safety check is always a stop. Do not try the action in another form. Incomplete builder work is not a stop.
+3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. If the report names a blocker, follow the stop rules of build-bead. If three builders in a row change no file, stop and report.
+4. End the session only when the PR is ready for human review, or at a stop. A stop is a point where `AGENTS.md`, [factory.md](factory.md), the build-bead skill or the launch prompt says to stop. A document that one of them tells the session to follow can also say to stop. The builder limit of rule 3 and the refusals below are stops too. For a stop, quote the rule and add a bead note. Incomplete builder work is not a stop, unless the limit of rule 3 applies.
+
+   A hook or a safety check can refuse a command. If the refusal message names a permitted form, use that form one time. A second refusal is a stop. A refusal with no permitted form is a stop. A refused removal is always a stop (`AGENTS.md`). Never try a form that neither the refusal message nor the project documents name. A sandbox setup failure is not a refusal: follow [Windows sandbox failures](#windows-sandbox-failures).
 
 ## Differences that matter
 
@@ -152,7 +154,7 @@ These rules apply to a Codex session that builds a bead.
 - **Permission rules differ.** `.claude/settings.json` does not apply to Codex. Set your own sandbox and approval mode.
 - **The Playwright browser is not set up.** The `corpus-collector` and `linguist` agents need it only when a plain fetch fails. See [dev-setup.md, section 5](dev-setup.md#5-optional-playwright-browser-for-research-agents) and add the same server with `codex mcp add`.
 - **A running shell is not checked.** Codex runs no hook on text that an agent types into a command that is already running. The git guard blocks a bare interactive shell, but another program can still read typed commands.
-- **Some safe commands are blocked.** A command that names a merge command anywhere is blocked. So is an interpreter with no script or `-c` value, even when a pipe gives it input. Put the text or the script in a file, for example with `git commit -F` or `--body-file`. Use this form from the first try. In a bead session, a refusal is a stop ([Bead sessions](#bead-sessions), rule 4).
+- **Some safe commands are blocked.** A command that names a merge command anywhere is blocked. So is an interpreter with no script or `-c` value, even when a pipe gives it input. Put the text or the script in a file, for example with `git commit -F` or `--body-file`. Use this form from the first try. In a bead session, [Bead sessions](#bead-sessions), rule 4, tells when a refusal is a stop.
 - **The guards are a first line only.** The limits in [the hooks README](../.claude/hooks/README.md#limits) apply to both tools.
 
 ## Add or change an agent or skill
