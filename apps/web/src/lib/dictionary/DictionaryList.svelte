@@ -57,6 +57,8 @@
 
   /** "Only learned words" (spec section 8). On until the saved state is read. */
   let onlyLearned = $state(true);
+  /** The learner used the toggle on this page. The saved state, when it arrives, is older. */
+  let chosen = false;
   let learnedIds = $state.raw<ReadonlySet<string>>(new Set());
 
   const result = $derived<SearchResult | null>(
@@ -113,7 +115,7 @@
           readOnlyLearned(),
         ]);
         learnedIds = learned;
-        onlyLearned = only;
+        if (!chosen) onlyLearned = only;
         dictionary = found;
         searcher = built;
         phase = 'ready';
@@ -183,6 +185,7 @@
   }
 
   function setOnlyLearned(value: boolean) {
+    chosen = true;
     onlyLearned = value;
     shown = PAGE_SIZE;
     store();
