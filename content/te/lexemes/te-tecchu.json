@@ -19,14 +19,14 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
-  "note": "Core entry list VRB-14.",
+  "questions": ["pending-verb-tecchu-teesukuraa"],
+  "note": "Core entry list VRB-14. The list says that people also say తీసుకురా for to bring. No source read supports it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

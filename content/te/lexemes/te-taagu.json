@@ -6,6 +6,7 @@
   "script": "తాగు",
   "romanization_iso15919": "tāgu",
   "romanization_casual": ["thaagu", "taagu", "thagu", "tagu"],
+  "search_spellings": ["త్రాగు", "traagu", "thraagu", "tragu", "thragu"],
   "gloss_en": ["to drink"],
   "part_of_speech": "verb",
   "register": "neutral",
@@ -29,11 +30,11 @@
   "questions": [],
   "note": "Core entry list VRB-06.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

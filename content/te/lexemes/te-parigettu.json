@@ -6,6 +6,7 @@
   "script": "పరిగెత్తు",
   "romanization_iso15919": "parigettu",
   "romanization_casual": ["parigetthu", "parigettu", "parigethu"],
+  "search_spellings": ["పరుగెత్తు", "parugettu", "parugetthu"],
   "gloss_en": ["to run"],
   "part_of_speech": "verb",
   "register": "neutral",
@@ -23,11 +24,11 @@
   "questions": [],
   "note": "Core entry list VRB-18.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
