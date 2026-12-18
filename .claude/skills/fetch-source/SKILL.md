@@ -13,7 +13,7 @@ Follows `docs/adr/0007-content-licence-and-source-use.md` section 4 item 5 (huma
 
 Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (WebFetch) also fetches the live site, so the check comes first. You may read `robots.txt` itself with any tool.
 
-1. Try curl with the plain identity of step 3.
+1. Use the curl command in step 3 with the robots.txt URL.
 2. If curl cannot read it, try WebFetch.
 3. If that fails, read the Wayback copy of `robots.txt`.
 4. If you still cannot read it, treat the site as blocking. A real HTTP 404 is the exception. A real 404 means the site has no `robots.txt`, so the site is not blocking.
@@ -35,9 +35,16 @@ Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (W
    - Do not use a service that needs the user's email address.
 3. **curl with an honest, generic identity.** Use exactly this user-agent. Never use a browser one. Never add the project name, a repository URL or a person's name.
    ```bash
+   curl_bin=curl
+   if [[ "$OSTYPE" == msys ]] &&
+      system_curl="$(cygpath -u "$SYSTEMROOT")/System32/curl.exe" &&
+      [[ -x "$system_curl" ]]; then
+     curl_bin="$system_curl"
+   fi
    out="$(mktemp -d)/page.html"
-   curl -fsSL -m 30 --max-filesize 20000000 -A 'research-fetch/1.0 (automated reader, low volume)' -o "$out" '<url>'
+   "$curl_bin" -fsSL -m 30 --max-filesize 20000000 -A 'research-fetch/1.0 (automated reader, low volume)' -o "$out" '<url>'
    ```
+   In Git Bash, use Windows System32 curl when it is available. Git Bash curl 8.8.0 can return exit code 43 on HTTPS requests.
    A non-2xx status is a failed step. Do not read the saved error page as content. Do not save files in the repo. A temp folder outside the repo is allowed. To read HTML, strip the tags with a short Python script run with `python -I`. For a PDF, read the file with the Read tool (`pages` option), or use `pdftotext` if it is installed.
    After step 3 fails for a live site (403 or no connection), try its Wayback copy. For a site that blocks AI crawlers, step 0 sends you to the Wayback copy at once. Build the snapshot URL as `https://web.archive.org/web/<timestamp>id_/<original-url>`. This worked for MSU, OPUS, AI4Bharat and DTIC. Step 0 must allow the site, or the copy must be the single archived page that step 0 permits.
 4. **A real browser.** Use the first one that your tools allow.
