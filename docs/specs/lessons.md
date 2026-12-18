@@ -141,6 +141,10 @@ These rules are for v1, which has Telugu only. v1 has no script item for ఌ, �
 
 A conjunct has no vowel sign. A syllable item and a vowel-sign item never have the same `script`. An akshara `script` has no U+200C and no U+200D. An akshara lexeme has no `forms`.
 
+### Short and long vowels
+
+No listening step, matching step with `audio`, or recognition step with `audio` holds both a short vowel and its long partner (for example అ and ఆ). A device voice that says one letter alone can make the two sound the same length. The validator does not check this rule.
+
 ### Clip text frames
 
 W is a `native-verified` word (ADR-0010 section 4). The frames above are proposals until the linguist confirms each one by native listening (bead OtherTongue-grp). Frame options for the linguist:
