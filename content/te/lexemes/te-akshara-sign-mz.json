@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-mz",
+  "language": "te",
+  "script": "అం",
+  "romanization_iso15919": "aṁ",
+  "romanization_casual": ["am"],
+  "gloss_en": ["the anusvara"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "anusvara",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Various signs, U+0C02",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Other diacritics: anusvara (sunna)",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-anusvara-name", "pending-scr-sign-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

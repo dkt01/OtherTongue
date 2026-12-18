@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-anusvara",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The round mark after a letter is the anusvara, also called sunna. It adds a nasal sound. Before a consonant, the sound matches that consonant, so people type it as n or m. In mancham it sounds like n. In andi it also sounds like n. At the end of manam it sounds like m.",
+  "items": ["te-akshara-sign-mz", "te-mancham", "te-andi", "te-manam"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Other diacritics: anusvara (sunna)",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-anusvara-note"],
+  "note": "The three example words and their sounds are agent knowledge. The source gives the general rule.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

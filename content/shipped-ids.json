@@ -140,6 +140,20 @@
     }
   },
   {
+    "id": "te-akshara-kka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-akshara-lla",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-akshara-o",
     "first_pack": {
       "packId": "te-core",
@@ -203,6 +217,13 @@
     }
   },
   {
+    "id": "te-akshara-sign-mz",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-akshara-sign-o",
     "first_pack": {
       "packId": "te-core",
@@ -249,6 +270,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-vva",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -931,6 +959,13 @@
     }
   },
   {
+    "id": "te-lesson-anusvara",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-lesson-apology",
     "first_pack": {
       "packId": "te-core",
@@ -956,6 +991,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-doubled-consonants",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -1295,10 +1337,24 @@
     }
   },
   {
+    "id": "te-note-anusvara",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-note-consonant-inherent-a",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-note-doubled-consonants",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {

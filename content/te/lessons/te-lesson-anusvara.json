@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-anusvara",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The anusvara",
+  "new_items": ["te-akshara-sign-mz"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-sign-mz"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sign-mz",
+        "answer": "script",
+        "choices": ["te-akshara-ga", "te-akshara-da"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-mz",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-da", "te-akshara-va"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-andi", "te-manam", "te-mancham", "te-aagandi", "te-konchem"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-anusvara"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-andi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-manam", "te-mancham"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-manam",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-mancham", "te-aagandi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mancham",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-aagandi", "te-konchem"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aagandi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-konchem", "te-andi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-konchem",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-andi", "te-manam"]
+      }
+    }
+  ]
+}
