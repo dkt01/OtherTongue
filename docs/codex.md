@@ -110,6 +110,10 @@ The human chose this mapping on 2026-12-07. The Sol and Terra models need a subs
 
 To use a different model for a tier, change the `model` line in each agent file of that tier. Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
 
+Two agents do not follow their tier. `builder-rust` and `builder-web` use `gpt-6.2-sol`. A bead session also uses `gpt-6.2-sol` for its main session: start it with `-m gpt-6.2-sol`. The reason is that `gpt-6.1-terra` ends a build early and reports that the work is not complete. The test list of these agents is `MODEL_OF_AGENT` in `.claude/hooks/test/codex.test.mjs`.
+
+On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. This included a main session with no subagent, high reasoning effort and a written rule to finish. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. The quality of those changes was not checked. Test a model on a real bead before you give it this work.
+
 ## Run the factory
 
 An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. To choose beads, type `$dispatch --plan <count>`. After PRs merge, type `$cleanup` to close the finished beads, remove their worktrees and branches, and find rogue processes. It stops a process or a session only after your yes. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
@@ -129,6 +133,15 @@ The agent and skill text uses Claude Code names. Use this table:
 | `CLAUDE.md` | `AGENTS.md` |
 
 Commit and pull request attribution lines come from the tool that you use. Do not copy the Claude Code lines into a Codex commit.
+
+### Bead sessions
+
+These rules apply to a Codex session that builds a bead.
+
+1. Use the model of [Models](#models).
+2. Read each `SKILL.md` file in a tool call of its own. Do not join it with other files or commands. Codex cuts the middle out of a long tool result, and the steps in that part are then lost. If a result says `truncated output`, read the missing lines before you act.
+3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. After three builders that do not finish, stop and report.
+4. End the session only when the PR is ready for human review, or at a stop that the skill names. For a stop, quote the rule and add a bead note. Work that remains is not a stop.
 
 ## Differences that matter
 
