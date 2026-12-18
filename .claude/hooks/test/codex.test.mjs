@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const config = JSON.parse(read('.codex/hooks.json')).hooks;
 const MODEL = { opus: 'gpt-6.2-sol', sonnet: 'gpt-6.1-terra', haiku: 'gpt-6-luna' };
+// Terra ends a build early (docs/codex.md, "Models").
+const MODEL_OF_AGENT = { 'builder-rust': 'gpt-6.2-sol', 'builder-web': 'gpt-6.2-sol' };
 
 const hookCommand = (event, matcher) =>
   config[event].find((entry) => entry.matcher === matcher).hooks[0].command;
@@ -159,7 +161,7 @@ for (const name of names('.claude/agents')) {
     const value = (key) => JSON.parse(toml.match(new RegExp(`^${key} = (".*")$`, 'm'))[1]);
     assert.equal(value('name'), claude.name);
     assert.equal(value('description'), unquote(claude.description));
-    assert.equal(value('model'), MODEL[claude.model]);
+    assert.equal(value('model'), MODEL_OF_AGENT[name] ?? MODEL[claude.model]);
     assert.ok(toml.includes(`.claude/agents/${name}.md`));
     assert.equal(
       toml.includes('Do not create, change or delete files'),

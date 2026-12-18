@@ -213,7 +213,7 @@ Check again that the bead is not taken. Run `mkdir -p '<factory-root>/codex-logs
 Run this command with the `run_in_background` option of the Bash tool:
 
 ```sh
-codex exec --dangerously-bypass-approvals-and-sandbox -C '<primary>' "$(cat <<'OT_PROMPT_END'
+codex exec --dangerously-bypass-approvals-and-sandbox -m gpt-6.2-sol -C '<primary>' "$(cat <<'OT_PROMPT_END'
 $build-bead OtherTongue-<short-id>
 
 The human authorized this whole bead session without the Codex sandbox. On 2026-12-09 the human said: "If unsandboxed mode is how to make codex useful, I want that enabled." Scope: building bead OtherTongue-<short-id> with the build-bead skill. The grant does not allow a merge, a gate approval or bd dolt push.
@@ -226,7 +226,7 @@ OT_PROMPT_END
 - Take the quote and the scope from the memory. The memory can narrow or revoke the grant, but never widen it. The text above is the most that it allows. If the memory adds a permission, stop and ask the human.
 - `<facts>` follows [Child prompt](#child-prompt). No line of the facts may equal `OT_PROMPT_END`.
 - `</dev/null` is necessary. Without it, Codex waits for input.
-- Use the model of the Codex config. Add `-m <model>` only if the human names a model ([tier map](../../../docs/codex.md#models)).
+- Keep `-m gpt-6.2-sol` ([Models](../../../docs/codex.md#models)). Use a different model only if the human names it.
 - The process is a background task of your session. Do not end your session while it runs.
 
 Then read the session id from the line `session id:` near the top of the error log, and add the bead note:
@@ -261,7 +261,7 @@ If a Codex process with no bead id runs, it can be this session: ask the human b
 1. Read the end of its log.
 2. Add a handoff note to the bead. Give the worktree, the branch, the gates that passed, the exact blocker and the next steps. Write "unknown" for a fact that you cannot find. Do not put a long log text or a secret in the note.
 3. Ask the human to choose one. Then stop and wait. Do not resume, take over or drop without the answer. Before a resume or a takeover, add a note with the answer. The bead is then not taken by its status or its old `dispatched` note.
-   - **Resume** (Codex only): check the grant and the guard again. Then run the launch command of step 8 with `codex exec resume --dangerously-bypass-approvals-and-sandbox <session-id> "<prompt>"` in place of `codex exec ... -C '<primary>' "<prompt>"`. Run it from the primary checkout, because `resume` has no `-C`. The prompt keeps the grant and the safety line. Use new log names, `<short-id>.resume<n>`.
+   - **Resume** (Codex only): check the grant and the guard again. Then run the launch command of step 8 with `codex exec resume --dangerously-bypass-approvals-and-sandbox -m gpt-6.2-sol <session-id> "<prompt>"` in place of `codex exec ... -C '<primary>' "<prompt>"`. Run it from the primary checkout, because `resume` has no `-C`. The prompt keeps the grant and the safety line. Use new log names, `<short-id>.resume<n>`.
    - **Claude takeover:** launch a Claude session (step 7). In its facts, say that the earlier session stopped. Give the worktree path and point to the handoff note. Quote the answer of the human.
    - **Drop:** add a note with the answer of the human, then run `bd update <id> --status open`. Keep the worktree and the branch.
 4. For a new failure of the environment or a tool, file it with `node scripts/tool-debt.mjs file ...`. Give the steps to get the same failure.
