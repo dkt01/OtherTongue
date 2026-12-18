@@ -26,7 +26,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-illu",
-        "prompt": "romanization",
+        "prompt": "script",
         "answer": "gloss",
         "choices": ["te-ikkada", "te-akkada"]
       }

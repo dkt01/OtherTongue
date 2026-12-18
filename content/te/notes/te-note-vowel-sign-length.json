@@ -4,7 +4,7 @@
   "id": "te-note-vowel-sign-length",
   "language": "te",
   "revision": 1,
-  "text_en": "Here are two long signs. The long i sign is the partner of the i sign, and the long u sign is the partner of the u sign. Hold a long vowel longer than a short one. Listen for the length in whole words. A device voice does not always make the length of one letter clear.",
+  "text_en": "Here are two long signs. The long i sign is the partner of the i sign, and the long u sign is the partner of the u sign. Hold a long vowel longer than a short one. The Latin letters often show the length too: \"aa\" is a long a, \"ee\" is a long i and \"oo\" is a long u. A long e or a long o is often written with one letter, as in \"ledu\". Listen for the length in whole words. A device voice does not always make the length of one letter clear.",
   "items": ["te-akshara-sign-ii", "te-akshara-sign-uu", "te-akshara-sign-i", "te-akshara-sign-u"],
   "sources": [
     {
@@ -14,7 +14,7 @@
     }
   ],
   "questions": ["pending-scr-vowel-sign-length-note"],
-  "note": "The sentence about the device voice comes from a device test (bead OtherTongue-6l7.199).",
+  "note": "The sentences about the Latin letters describe the casual spellings in these lessons and do not come from the source. The sentence about the device voice comes from a device test (bead OtherTongue-6l7.199).",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
