@@ -514,6 +514,30 @@ test.describe('only learned words', () => {
     await expect(results(page)).toHaveCount(1);
   });
 
+  test.describe('while the words load', () => {
+    // A service worker would answer for the code that the test holds back.
+    test.use({ serviceWorkers: 'block' });
+
+    test('a choice of the learner wins over the saved state', async ({ page }) => {
+      await openCourse(page, words(), '/', true);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      // The words are not ready before the index code arrives.
+      await page.route(/\/assets\/engine-[\w-]+\.js$/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto('/dictionary', { waitUntil: 'commit' });
+      await field(page).fill('amma');
+      await onlyLearned(page).uncheck();
+      await expect(page.locator('.skeleton').first()).toBeVisible();
+      release();
+
+      await expect(results(page)).toHaveCount(1);
+      await expect(onlyLearned(page)).not.toBeChecked();
+    });
+  });
+
   test('an akshara never shows, also when it is learned', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await addEvents(page, [answered('te-a'), answered('te-amma')]);
