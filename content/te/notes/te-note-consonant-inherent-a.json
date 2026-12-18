@@ -4,7 +4,7 @@
   "id": "te-note-consonant-inherent-a",
   "language": "te",
   "revision": 1,
-  "text_en": "These are consonant letters. A consonant letter with no vowel mark already has a short a sound after it. So each of these letters is a whole beat: da, ga and cha. The words after the letters use them. The other letters in those words have romanization to help you.",
+  "text_en": "These are consonant letters. A consonant letter with no vowel mark already has a short a sound after it. So each of these letters is a whole beat: da, ga and cha. The words after the letters use da and ga. The other letters in those words have romanization to help you.",
   "items": ["te-akshara-da", "te-akshara-ga", "te-akshara-ca"],
   "sources": [
     {
