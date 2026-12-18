@@ -155,7 +155,7 @@
     "asr": {
       "gated": false,
       "source": "flax_model.msgpack",
-      "converted_sha256": null,
+      "converted_sha256": "7de3f473c53e06064f48dbe20636cf78222f3b3b7506046131e1bb542e135e61",
       "files": {
         "added_tokens.json": {
           "size": 2108,
