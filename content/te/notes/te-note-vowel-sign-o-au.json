@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-sign-o-au",
+  "language": "te",
+  "revision": 1,
+  "text_en": "These are the last signs of this unit: o, long o and au. Long o is the long partner of o. People often type both as o, so look at the shape of the sign. The au sign makes one smooth sound that starts like a and ends like u.",
+  "items": ["te-akshara-sign-o", "te-akshara-sign-oo", "te-akshara-sign-au"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics, and vowels: short and long vowels",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-sign-o-au-note"],
+  "note": "The typing sentence comes from the project romanization spec (section 4.4). The description of the au sound is agent wording.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

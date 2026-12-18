@@ -161,6 +161,34 @@
     }
   },
   {
+    "id": "te-akshara-sign-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
+    "id": "te-akshara-sign-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
+    "id": "te-akshara-sign-e",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
+    "id": "te-akshara-sign-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
     "id": "te-akshara-sign-i",
     "first_pack": {
       "packId": "te-core",
@@ -172,6 +200,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 23
+    }
+  },
+  {
+    "id": "te-akshara-sign-o",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
+    "id": "te-akshara-sign-oo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
     }
   },
   {
@@ -1036,10 +1078,24 @@
     }
   },
   {
+    "id": "te-lesson-vowel-signs-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
     "id": "te-lesson-vowel-signs-ee-oo",
     "first_pack": {
       "packId": "te-core",
       "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
     }
   },
   {
@@ -1344,10 +1400,24 @@
     }
   },
   {
+    "id": "te-note-vowel-sign-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
+    }
+  },
+  {
     "id": "te-note-vowel-sign-length",
     "first_pack": {
       "packId": "te-core",
       "version": 23
+    }
+  },
+  {
+    "id": "te-note-vowel-sign-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 24
     }
   },
   {

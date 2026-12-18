@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-sign-e-ai",
+  "language": "te",
+  "revision": 1,
+  "text_en": "These are the signs for e, long e and ai. Long e is the long partner of e. People often type both as e, so look at the shape of the sign. The ai sign makes one smooth sound that starts like a and ends like i.",
+  "items": ["te-akshara-sign-e", "te-akshara-sign-ee", "te-akshara-sign-ai"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics, and vowels: short and long vowels",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-sign-e-ai-note"],
+  "note": "The typing sentence comes from the project romanization spec (section 4.4). The description of the ai sound is agent wording.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

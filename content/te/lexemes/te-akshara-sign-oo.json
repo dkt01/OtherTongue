@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-oo",
+  "language": "te",
+  "script": "కో",
+  "romanization_iso15919": "kō",
+  "romanization_casual": ["ko"],
+  "gloss_en": ["the vowel sign long o"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel-sign",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Dependent vowel signs, U+0C4B",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics: ka with ō",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word", "pending-scr-length-pairs"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
