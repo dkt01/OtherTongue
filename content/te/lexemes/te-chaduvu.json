@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chaduvu",
+  "language": "te",
+  "script": "చదువు",
+  "romanization_iso15919": "caduvu",
+  "romanization_casual": ["chaduvu"],
+  "gloss_en": ["to read"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-chaduvu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-27. The list also gives the sense to study. The source gives that sense only for a compound.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

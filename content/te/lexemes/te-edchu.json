@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-edchu",
+  "language": "te",
+  "script": "ఏడ్చు",
+  "romanization_iso15919": "ēḍcu",
+  "romanization_casual": ["edchu"],
+  "gloss_en": ["to cry", "to weep"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-edchu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "The page calls it an alternative form of ఏడుచు."
+    },
+    {
+      "source": "te-src-wikt-educhu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives to weep for the form ఏడుచు."
+    },
+    {
+      "source": "te-src-tewikt-educhu",
+      "locator": "Article page",
+      "supports": ["meaning"],
+      "note": "Gives to weep and to cry, and names ఏడ్చు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-25.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

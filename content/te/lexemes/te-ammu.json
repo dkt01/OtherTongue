@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ammu",
+  "language": "te",
+  "script": "అమ్ము",
+  "romanization_iso15919": "ammu",
+  "romanization_casual": ["ammu"],
+  "gloss_en": ["to sell"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-ammu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-16.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

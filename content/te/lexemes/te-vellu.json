@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vellu",
+  "language": "te",
+  "script": "వెళ్ళు",
+  "romanization_iso15919": "veḷḷu",
+  "romanization_casual": ["vellu", "velu"],
+  "gloss_en": ["to go"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-tewikt-vellu",
+      "locator": "Article page",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikt-vellu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The page spells the word వెళ్లు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-02.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

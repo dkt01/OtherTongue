@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nilabadu",
+  "language": "te",
+  "script": "నిలబడు",
+  "romanization_iso15919": "nilabaḍu",
+  "romanization_casual": ["nilabadu"],
+  "gloss_en": ["to stand"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-nilabadu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-20.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

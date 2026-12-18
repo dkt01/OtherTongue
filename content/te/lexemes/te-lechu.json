@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-lechu",
+  "language": "te",
+  "script": "లేచు",
+  "romanization_iso15919": "lēcu",
+  "romanization_casual": ["lechu"],
+  "gloss_en": ["to get up", "to rise"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-lechu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-23.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

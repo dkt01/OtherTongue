@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nerchukonu",
+  "language": "te",
+  "script": "నేర్చుకొను",
+  "romanization_iso15919": "nērcukonu",
+  "romanization_casual": ["nerchukonu"],
+  "gloss_en": ["to learn"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-nerchukonu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "The page calls it an alternative form of నేరుచుకొను."
+    },
+    {
+      "source": "te-src-wikt-neruchukonu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives to learn for the form నేరుచుకొను."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-29.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

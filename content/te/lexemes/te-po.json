@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-po",
+  "language": "te",
+  "script": "పో",
+  "romanization_iso15919": "pō",
+  "romanization_casual": ["po"],
+  "gloss_en": ["to go away", "go! (command, can be rude)"],
+  "part_of_speech": "verb",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-po",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "Gives the imperative of పోవు, often rude."
+    },
+    {
+      "source": "te-src-wikt-povu",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives to go for పోవు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-40. Stem of పోవు, as in పోతాను. Also a helper verb, as in అయిపోయింది (list claim, not checked).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

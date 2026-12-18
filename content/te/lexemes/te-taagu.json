@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-taagu",
+  "language": "te",
+  "script": "తాగు",
+  "romanization_iso15919": "tāgu",
+  "romanization_casual": ["taagu", "thaagu", "tagu", "thagu"],
+  "gloss_en": ["to drink"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-taagu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "The page calls it an alternative form of త్రాగు."
+    },
+    {
+      "source": "te-src-wikt-traagu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives the meaning for the form త్రాగు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-06.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-raayu",
+  "language": "te",
+  "script": "రాయు",
+  "romanization_iso15919": "rāyu",
+  "romanization_casual": ["raayu", "rayu"],
+  "gloss_en": ["to write"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-raayu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "The page calls it an alternative form of వ్రాయు."
+    },
+    {
+      "source": "te-src-wikt-vraayu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives to write for the form వ్రాయు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-28.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-telusu",
+  "language": "te",
+  "script": "తెలుసు",
+  "romanization_iso15919": "telusu",
+  "romanization_casual": ["telusu", "thelusu"],
+  "gloss_en": ["to know"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-tewikt-telusu",
+      "locator": "Article page",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "meaning"],
+      "note": "Gives I know for నాకు తెలుసు."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-30. Fixed form, with no full conjugation (list claim, not checked). The person who knows takes the dative: నాకు తెలుసు.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

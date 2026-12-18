@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-choodu",
+  "language": "te",
+  "script": "చూడు",
+  "romanization_iso15919": "cūḍu",
+  "romanization_casual": ["choodu", "chudu"],
+  "gloss_en": ["to see", "to look"],
+  "part_of_speech": "verb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": [],
+  "sources": [
+    {
+      "source": "te-src-wikt-choodu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-choochu",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "The page gives చూడు as a synonym, with the sense to look."
+    }
+  ],
+  "questions": [],
+  "note": "Core entry list VRB-07.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
