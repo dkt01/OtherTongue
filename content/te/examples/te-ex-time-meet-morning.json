@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-meet-morning",
+  "language": "te",
+  "script": "ఉదయం కలుద్దాం.",
+  "romanization_iso15919": "udayaṁ kaluddāṁ.",
+  "romanization_casual": ["udayam kaluddam", "udayam kaluddaam", "udhayam kaluddam"],
+  "translation_en": "Let's meet in the morning.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days, and Greetings",
+      "supports": ["existence"],
+      "note": "For the words. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-wrd-udayam-podduna"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

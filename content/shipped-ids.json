@@ -462,6 +462,34 @@
     }
   },
   {
+    "id": "te-ex-place-back-evening",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-place-gone-to-school",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-place-our-town",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-place-which-town",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
     "id": "te-ex-ravi-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -480,6 +508,76 @@
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-time-five-oclock",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-home-today",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-home-tomorrow",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-home-yesterday",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-meet-morning",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-meet-night",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-meet-tomorrow-evening",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-visit-one-day",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-what-time",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-ex-time-where-yesterday",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
     }
   },
   {
@@ -679,10 +777,38 @@
     }
   },
   {
+    "id": "te-lesson-places",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
     "id": "te-lesson-thanks-respect",
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-time-day-parts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-lesson-time-days",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-lesson-time-plan",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
     }
   },
   {
@@ -907,6 +1033,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-note-time-good-night",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
+    }
+  },
+  {
+    "id": "te-note-time-today",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
     }
   },
   {
@@ -1138,6 +1278,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-time-places",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 19
     }
   },
   {

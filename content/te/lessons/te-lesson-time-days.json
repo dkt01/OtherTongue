@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-time-days",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Yesterday, today, tomorrow",
+  "new_items": ["te-ninna", "te-ivaala", "te-repu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ninna", "te-ivaala", "te-repu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-time-today"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-repu",
+        "answer": "gloss",
+        "choices": ["te-ninna", "te-ivaala"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ninna",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ivaala", "te-repu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-time-where-yesterday",
+        "te-ex-time-home-yesterday",
+        "te-ex-time-home-today",
+        "te-ex-time-home-tomorrow"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-where-yesterday",
+        "answer": "gloss",
+        "choices": ["te-ex-time-home-today", "te-ex-time-home-tomorrow"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-home-tomorrow",
+        "answer": "gloss",
+        "choices": ["te-ex-time-home-yesterday", "te-ex-time-where-yesterday"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ivaala",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ninna", "te-repu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ninna",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ivaala",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-repu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

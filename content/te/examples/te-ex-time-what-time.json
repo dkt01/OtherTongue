@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-what-time",
+  "language": "te",
+  "script": "టైం ఎంత?",
+  "romanization_iso15919": "ṭaiṁ eṁta?",
+  "romanization_casual": ["time entha", "taim enta", "time enta"],
+  "translation_en": "What time is it?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days",
+      "supports": ["existence"],
+      "note": "The page asks the time with the same two words and \"now\" before them."
+    }
+  ],
+  "questions": ["pending-phr-time-question"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

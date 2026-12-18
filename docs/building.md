@@ -1201,7 +1201,7 @@ A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a
 
 - Node.js, Git, Docker (Linux containers) and the GitHub CLI (`gh auth status` passes). No Python.
 - A clean checkout of a commit of `main` (the tool commit). Run `npm ci` in it. The command stops if the checkout has a change or an untracked file, or if `HEAD` is not on `origin/main`.
-- A model folder outside the checkout, with about 10 GB free. The model files use about 7 GB. The converted ASR weights add about 3 GB while the Flax source (about 3 GB) is also there (step 2). The image needs about 4 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
+- A model folder outside the checkout, with about 10 GB free. The model files use about 7 GB. The Flax source of the ASR weights is about 3 GB of this. The converted ASR weights add about 3 GB (step 2). The image needs about 4 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
 
 **1. Download the model files, once.** Only this step gives the container a network. Write a fine-grained, read-only Hugging Face token of the project account to one file. Put the file outside the checkout and the model folder. Only you can read it.
 
@@ -1220,15 +1220,17 @@ Delete the token file after the step. The command refuses:
 npm run tts -- convert --models <model folder>
 ```
 
-The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. `render` and `screen-only` load only a file with the SHA-256 that the profile records. They stop before the image build if the profile has none.
+The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. The profile records the expected value in `models.asr.converted_sha256`. `render` and `screen-only` load only a file with that SHA-256. They stop before the image build if the profile has none.
 
-While `models.asr.converted_sha256` is `null` in the profile:
+`convert` keeps a converted file that has the recorded SHA-256, and deletes the Flax source. If there is no such file, it converts again, and the result must have that SHA-256. If the source is not there, the command stops: run `download` first.
 
-- Record the printed SHA-256 there in a PR.
-- The Flax source of about 3 GB stays in the model folder.
-- Each run of `convert` converts and checks again.
+A new ASR model, or a new version of `transformers` or `flax`, can change the converted file. To record a new value:
 
-After the merge, run `convert` again from a commit of `main` that holds the value. If the converted file has that SHA-256, the command keeps it and deletes the source. If not, it converts again, and the result must have that SHA-256. If the source is not there, the command stops: run `download` first.
+1. Set `models.asr.converted_sha256` to `null` in the PR that makes the change.
+2. After the merge, run `download` and then `convert` from a commit of `main`.
+3. Record the printed SHA-256 in a second PR.
+
+While the value is `null`, the Flax source stays in the model folder, and each run of `convert` converts and checks again.
 
 **3. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. The command renders the requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) that have no entry on `main` or on the branch. It skips the other keys, and stops if none is left. It also stops, with no render, if one requested key differs from its rebuilt recipe.
 

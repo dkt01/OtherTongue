@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-meet-night",
+  "language": "te",
+  "script": "సరే, రాత్రి కలుద్దాం.",
+  "romanization_iso15919": "sarē, rātri kaluddāṁ.",
+  "romanization_casual": ["sare raathri kaluddam", "sare ratri kaluddam", "sare raatri kaluddaam"],
+  "translation_en": "OK, let's meet at night.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days, and Greetings",
+      "supports": ["existence"],
+      "note": "For the words. The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
