@@ -29,8 +29,8 @@
   "questions": [],
   "note": "Core entry list VRB-02.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

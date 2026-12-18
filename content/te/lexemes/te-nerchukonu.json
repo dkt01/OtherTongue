@@ -26,14 +26,14 @@
       "note": "Gives to learn for the form నేరుచుకొను."
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-konu-citation"],
   "note": "Core entry list VRB-29.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

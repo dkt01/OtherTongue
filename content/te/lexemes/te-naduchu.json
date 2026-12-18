@@ -6,6 +6,7 @@
   "script": "నడుచు",
   "romanization_iso15919": "naḍucu",
   "romanization_casual": ["naduchu"],
+  "search_spellings": ["నడచు", "nadachu"],
   "gloss_en": ["to walk"],
   "part_of_speech": "verb",
   "register": "neutral",
@@ -29,11 +30,11 @@
   "questions": ["pending-verb-naduchu-spoken-stem"],
   "note": "Core entry list VRB-17. The list says the spoken stem (నడుస్తాను) is not verified.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

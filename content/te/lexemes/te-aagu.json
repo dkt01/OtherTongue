@@ -6,7 +6,7 @@
   "script": "ఆగు",
   "romanization_iso15919": "āgu",
   "romanization_casual": ["aagu"],
-  "gloss_en": ["to stop", "to stay"],
+  "gloss_en": ["to stop (come to a halt)", "to stay"],
   "part_of_speech": "verb",
   "register": "neutral",
   "regions": [],
@@ -20,13 +20,18 @@
     }
   ],
   "questions": ["pending-verb-aagu-wait"],
-  "note": "Core entry list VRB-38. The list also gives the sense to wait. No source read supports it.",
+  "note": "Core entry list VRB-38. The list also gives the sense to wait. No source read supports it. The source marks the verb intransitive. To stop something is ఆపు, the causal form on the same page.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

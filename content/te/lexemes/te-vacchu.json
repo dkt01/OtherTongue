@@ -6,6 +6,7 @@
   "script": "వచ్చు",
   "romanization_iso15919": "vaccu",
   "romanization_casual": ["vacchu", "vachu", "vachchu"],
+  "search_spellings": ["ఒచ్చు", "occhu"],
   "gloss_en": ["to come"],
   "part_of_speech": "verb",
   "register": "neutral",
@@ -19,14 +20,14 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
-  "note": "Core entry list VRB-03. The command form is రా.",
+  "questions": ["pending-verb-vacchu-occhu"],
+  "note": "Core entry list VRB-03. The command form is రా. The source also lists ఒచ్చు as an alternative form.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

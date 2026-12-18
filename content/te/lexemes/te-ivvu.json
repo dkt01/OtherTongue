@@ -21,14 +21,14 @@
       "note": "The conjugation table gives ఇవ్వు as the imperative of ఇచ్చు."
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-ivvu-basic-form"],
   "note": "Core entry list VRB-11. The written dictionary form is ఇచ్చు.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
