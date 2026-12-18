@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-time-good-night",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To ask the time, you can use the English word time: time entha? shubharaathri (good night) is formal. You say it when you part at night. With family, many people just say sare (OK).",
+  "items": ["te-ex-time-what-time", "te-shubharatri", "te-sare"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days, and Greetings",
+      "supports": ["existence"],
+      "note": "For the time question and the use of good night on parting. The family habit is agent knowledge."
+    }
+  ],
+  "questions": ["pending-grt-good-wishes-spoken"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-places",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Home town, school, evening",
+  "new_items": ["te-ooru", "te-badi", "te-saayantram"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ooru", "te-badi", "te-saayantram"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ooru",
+        "answer": "gloss",
+        "choices": ["te-badi", "te-saayantram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-badi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ooru", "te-illu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-place-which-town",
+        "te-ex-place-our-town",
+        "te-ex-place-gone-to-school",
+        "te-ex-place-back-evening"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-place-which-town",
+        "answer": "gloss",
+        "choices": ["te-ex-place-our-town", "te-ex-place-back-evening"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-place-gone-to-school",
+        "answer": "gloss",
+        "choices": ["te-ex-place-back-evening", "te-ex-place-which-town"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-saayantram",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-udayam", "te-raatri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ooru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-badi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-saayantram",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

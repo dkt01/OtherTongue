@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-place-our-town",
+  "language": "te",
+  "script": "మా ఊరు విజయవాడ.",
+  "romanization_iso15919": "mā ūru vijayavāḍa.",
+  "romanization_casual": ["maa ooru vijayawada", "ma uru vijayawada"],
+  "translation_en": "My home town is Vijayawada.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the word for our. The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

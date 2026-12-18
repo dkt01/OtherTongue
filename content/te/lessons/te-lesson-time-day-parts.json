@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-time-day-parts",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Morning and night",
+  "new_items": ["te-roju", "te-udayam", "te-raatri"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-roju", "te-udayam", "te-raatri"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-udayam",
+        "answer": "gloss",
+        "choices": ["te-raatri", "te-roju"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-raatri",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-udayam", "te-roju"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-time-visit-one-day", "te-ex-time-meet-morning", "te-ex-time-meet-night"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-meet-morning",
+        "answer": "gloss",
+        "choices": ["te-ex-time-meet-night", "te-ex-time-visit-one-day"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-time-visit-one-day",
+        "answer": "gloss",
+        "choices": ["te-ex-time-meet-morning", "te-ex-time-meet-night"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-roju",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-udayam", "te-raatri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-roju",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-udayam",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-raatri",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

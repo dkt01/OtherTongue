@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-home-today",
+  "language": "te",
+  "script": "ఇవాళ ఇంట్లో ఉంటారా?",
+  "romanization_iso15919": "ivāḷa iṁṭlō uṁṭārā?",
+  "romanization_casual": ["ivaala intlo untara", "ivala intlo untaaraa"],
+  "translation_en": "Will you be at home today?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": ["existence", "form"],
+      "note": "For the question ending. The sentence is agent-written. The word for today is the lesson word."
+    }
+  ],
+  "questions": ["pending-wrd-ivaala-register", "pending-les-time-untaru"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

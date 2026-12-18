@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-time-five-oclock",
+  "language": "te",
+  "script": "ఇప్పుడు ఐదు గంటలు.",
+  "romanization_iso15919": "ippuḍu aidu gaṁṭalu.",
+  "romanization_casual": ["ippudu aidu gantalu", "ippudu aidhu gantalu"],
+  "translation_en": "It's five o'clock now.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days",
+      "supports": ["existence"],
+      "note": "For the word for now."
+    },
+    {
+      "source": "te-src-mayu-time",
+      "locator": "How do you say specific times, like \"one o'clock\" or \"half past\"?",
+      "supports": ["existence", "form"],
+      "note": "For a number before the word for hours. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-les-time-gantalu-answer"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
