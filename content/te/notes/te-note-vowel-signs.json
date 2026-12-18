@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-signs",
+  "language": "te",
+  "revision": 1,
+  "text_en": "A vowel sign is a small mark on a consonant letter. It takes the place of the short a. This lesson shows each sign on the letter ka, but the same sign goes on other consonants too. Some signs sit on top of the letter and some sit at its right side. Look at where the mark is, then say the letter with its new vowel.",
+  "items": ["te-akshara-sign-aa", "te-akshara-sign-i", "te-akshara-sign-u"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-signs-note"],
+  "note": "The advice to look at the place of the mark is agent wording.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

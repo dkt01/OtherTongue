@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-uu",
+  "language": "te",
+  "script": "కూ",
+  "romanization_iso15919": "kū",
+  "romanization_casual": ["koo", "kuu"],
+  "gloss_en": ["the vowel sign oo"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel-sign",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Dependent vowel signs, U+0C42",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics: ka with ū",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word", "pending-scr-length-pairs"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual form leaves out the form that would look the same as a short vowel.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

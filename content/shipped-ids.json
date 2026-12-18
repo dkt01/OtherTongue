@@ -154,6 +154,41 @@
     }
   },
   {
+    "id": "te-akshara-sign-aa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-akshara-sign-i",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-akshara-sign-ii",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-akshara-sign-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-akshara-sign-uu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-akshara-u",
     "first_pack": {
       "packId": "te-core",
@@ -994,6 +1029,20 @@
     }
   },
   {
+    "id": "te-lesson-vowel-signs-aa-i-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-ee-oo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-maatlaadu",
     "first_pack": {
       "packId": "te-core",
@@ -1292,6 +1341,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 14
+    }
+  },
+  {
+    "id": "te-note-vowel-sign-length",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-note-vowel-signs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {

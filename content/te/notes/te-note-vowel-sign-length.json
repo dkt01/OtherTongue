@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-sign-length",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Here are two long signs. The long ee sign is the partner of the i sign, and the long oo sign is the partner of the u sign. Hold a long vowel longer than a short one. A phone voice that says one letter alone may not make the length clear. So no question asks you to choose between a short sign and its long partner by sound.",
+  "items": ["te-akshara-sign-ii", "te-akshara-sign-uu", "te-akshara-sign-i", "te-akshara-sign-u"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowels: short and long vowels",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-sign-length-note"],
+  "note": "The sentences about the phone voice come from a device test (bead OtherTongue-6l7.199).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
