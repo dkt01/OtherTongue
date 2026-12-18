@@ -140,6 +140,13 @@
     }
   },
   {
+    "id": "te-akshara-ka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-akshara-kka",
     "first_pack": {
       "packId": "te-core",
@@ -1127,7 +1134,7 @@
     }
   },
   {
-    "id": "te-lesson-vowel-signs-ee-oo",
+    "id": "te-lesson-vowel-signs-ii-uu",
     "first_pack": {
       "packId": "te-core",
       "version": 22

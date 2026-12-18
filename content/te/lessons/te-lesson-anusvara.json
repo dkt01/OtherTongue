@@ -18,7 +18,7 @@
         "type": "listening",
         "target": "te-akshara-sign-mz",
         "answer": "script",
-        "choices": ["te-akshara-ga", "te-akshara-da"]
+        "choices": ["te-akshara-a", "te-akshara-da"]
       }
     },
     {
@@ -28,7 +28,7 @@
         "target": "te-akshara-sign-mz",
         "prompt": "script",
         "answer": "audio",
-        "choices": ["te-akshara-da", "te-akshara-va"]
+        "choices": ["te-akshara-a", "te-akshara-va"]
       }
     },
     {
@@ -45,7 +45,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-andi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-manam", "te-mancham"]
       }
@@ -55,7 +55,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-manam",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-mancham", "te-aagandi"]
       }
@@ -65,7 +65,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-mancham",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-aagandi", "te-konchem"]
       }
@@ -75,7 +75,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-aagandi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-konchem", "te-andi"]
       }

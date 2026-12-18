@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word"],
-  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual list leaves out \"kay\" and \"kayi\", which the romanization spec (section 4.3) allows only at the end of a word.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

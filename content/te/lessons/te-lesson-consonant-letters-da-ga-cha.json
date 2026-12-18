@@ -13,10 +13,6 @@
       "say_aloud": true
     },
     {
-      "kind": "note",
-      "note": "te-note-consonant-inherent-a"
-    },
-    {
       "kind": "quiz",
       "quiz": {
         "type": "tracing",
@@ -109,11 +105,15 @@
       "say_aloud": true
     },
     {
+      "kind": "note",
+      "note": "te-note-consonant-inherent-a"
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
         "target": "te-idi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-adi", "te-gadi"]
       }
@@ -123,7 +123,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-adi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-gadi", "te-idi"]
       }
@@ -133,7 +133,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-gadi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-idi", "te-adi"]
       }

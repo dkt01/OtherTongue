@@ -26,7 +26,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-illu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-ikkada", "te-akkada"]
       }
@@ -36,7 +36,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-ikkada",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-akkada", "te-nuvvu"]
       }
@@ -46,7 +46,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-akkada",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-nuvvu", "te-illu"]
       }
@@ -56,7 +56,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-nuvvu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-illu", "te-ikkada"]
       }

@@ -4,12 +4,12 @@
   "id": "te-lesson-consonant-letters-ba-va",
   "language": "te",
   "strand": "script",
-  "title_en": "Consonant letters: ba and va",
-  "new_items": ["te-akshara-ba", "te-akshara-va"],
+  "title_en": "Consonant letters: ba, va and ka",
+  "new_items": ["te-akshara-ba", "te-akshara-va", "te-akshara-ka"],
   "steps": [
     {
       "kind": "present",
-      "items": ["te-akshara-ba", "te-akshara-va"],
+      "items": ["te-akshara-ba", "te-akshara-va", "te-akshara-ka"],
       "say_aloud": true
     },
     {
@@ -29,6 +29,13 @@
     {
       "kind": "quiz",
       "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ka"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
         "type": "listening",
         "target": "te-akshara-ba",
         "answer": "script",
@@ -42,6 +49,15 @@
         "target": "te-akshara-va",
         "answer": "script",
         "choices": ["te-akshara-da", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ka",
+        "answer": "script",
+        "choices": ["te-akshara-ba", "te-akshara-ga"]
       }
     },
     {
@@ -67,8 +83,18 @@
     {
       "kind": "quiz",
       "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ka",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-va", "te-akshara-ca"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
         "type": "matching",
-        "pairs": ["te-akshara-ba", "te-akshara-va", "te-akshara-da"],
+        "pairs": ["te-akshara-ba", "te-akshara-va", "te-akshara-ka"],
         "left": "audio",
         "right": "script"
       }

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "type": "lesson",
-  "id": "te-lesson-vowel-signs-ee-oo",
+  "id": "te-lesson-vowel-signs-ii-uu",
   "language": "te",
   "strand": "script",
-  "title_en": "Vowel signs: long ee and long oo",
+  "title_en": "Vowel signs: long i and long u",
   "new_items": ["te-akshara-sign-ii", "te-akshara-sign-uu"],
   "steps": [
     {
@@ -87,7 +87,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-meeru",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-choodu", "te-vaadu"]
       }
@@ -97,7 +97,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-choodu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-vaadu", "te-talupu"]
       }

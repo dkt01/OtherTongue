@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word"],
-  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual list has all the forms of the romanization spec (section 4.3); none is left out.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

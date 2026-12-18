@@ -6,7 +6,7 @@
   "script": "కూ",
   "romanization_iso15919": "kū",
   "romanization_casual": ["koo", "kuu"],
-  "gloss_en": ["the vowel sign oo"],
+  "gloss_en": ["the vowel sign long u"],
   "part_of_speech": "akshara",
   "akshara_kind": "vowel-sign",
   "register": "neutral",
@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word", "pending-scr-length-pairs"],
-  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual form leaves out the form that would look the same as a short vowel.",
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual list leaves out \"ku\", which would look the same as the form with the short vowel (romanization spec, section 4.3; collision rule, section 4.1).",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
