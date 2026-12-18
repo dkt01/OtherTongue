@@ -84,6 +84,27 @@
     }
   },
   {
+    "id": "te-akshara-ba",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-ca",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-da",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-akshara-e",
     "first_pack": {
       "packId": "te-core",
@@ -95,6 +116,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-ga",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -137,6 +165,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-va",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -833,6 +868,20 @@
     }
   },
   {
+    "id": "te-lesson-consonant-letters-ba-va",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-da-ga-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-lesson-goodbye",
     "first_pack": {
       "packId": "te-core",
@@ -1138,6 +1187,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-note-consonant-inherent-a",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
