@@ -142,10 +142,12 @@ These rules apply to a Codex session that builds a bead.
 
 1. Use `gpt-6.2-sol` ([Models](#models)). A session that runs on a different model tells the human one time, in its first message, and continues.
 2. Read each `SKILL.md` file in a tool call of its own. Do not join it with other files or commands. Codex cuts the middle out of a long tool result, and the steps in that part are then lost. If a result says `truncated output`, read the missing lines before you act.
-3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. If the report names a blocker, follow the stop rules of build-bead. If three builders in a row change no file, stop and report.
-4. End the session only when the PR is ready for human review, or at a stop. A stop is a point where `AGENTS.md`, [factory.md](factory.md), the build-bead skill or the launch prompt says to stop. A document that one of them tells the session to follow can also say to stop. The builder limit of rule 3 and the refusals below are stops too. For a stop, quote the rule and add a bead note. Incomplete builder work is not a stop, unless the limit of rule 3 applies.
+3. A builder report is not the end of the bead. Compare each acceptance criterion with the diff. If a criterion is not met and the report names no blocker, spawn a new builder and give it the remaining work. If the report names a blocker, follow the stop rules of build-bead.
+4. End the session only when the PR is ready for human review, or at a stop. A stop is a point where `AGENTS.md`, [factory.md](factory.md), the build-bead skill or the launch prompt says to stop. A document that one of them tells the session to follow can also say to stop. The refusals below can also be stops. For a stop, quote the rule and add a bead note. Incomplete builder work is not a stop.
 
-   A hook or a safety check can refuse a command. If the refusal message names a permitted form, use that form one time. A second refusal is a stop. A refusal with no permitted form is a stop. A refused removal is always a stop (`AGENTS.md`). Never try a form that neither the refusal message nor the project documents name. A sandbox setup failure is not a refusal: follow [Windows sandbox failures](#windows-sandbox-failures).
+   A hook or a safety check can refuse a command. The refusal message or a project document can name a permitted form. Examples of such documents are `AGENTS.md` and this file ([Differences that matter](#differences-that-matter)). Use that form one time. If that form is also refused, stop. If the message and the documents name no permitted form, stop. Never try a form that they do not name.
+
+   A refused removal is always a stop (`AGENTS.md`). A removal is a command that removes files. A refused heredoc call that removes no file is not a refused removal: use the file form in `AGENTS.md`. A sandbox setup failure is not a refusal: follow [Windows sandbox failures](#windows-sandbox-failures).
 
 ## Differences that matter
 
