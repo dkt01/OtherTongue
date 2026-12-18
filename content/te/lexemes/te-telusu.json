@@ -5,7 +5,7 @@
   "language": "te",
   "script": "తెలుసు",
   "romanization_iso15919": "telusu",
-  "romanization_casual": ["telusu", "thelusu"],
+  "romanization_casual": ["thelusu", "telusu"],
   "gloss_en": ["to know"],
   "part_of_speech": "verb",
   "register": "neutral",
@@ -25,7 +25,7 @@
       "note": "Gives I know for నాకు తెలుసు."
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-telusu-conjugation"],
   "note": "Core entry list VRB-30. Fixed form, with no full conjugation (list claim, not checked). The person who knows takes the dative: నాకు తెలుసు.",
   "verification": {
     "state": "draft",

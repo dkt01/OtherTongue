@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-chaduvu-study"],
   "note": "Core entry list VRB-27. The list also gives the sense to study. The source gives that sense only for a compound.",
   "verification": {
     "state": "draft",

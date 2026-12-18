@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-aagu-wait"],
   "note": "Core entry list VRB-38. The list also gives the sense to wait. No source read supports it.",
   "verification": {
     "state": "draft",

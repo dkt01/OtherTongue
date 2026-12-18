@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-navvu-smile"],
   "note": "Core entry list VRB-24. The list also gives the sense to smile. No source read supports it.",
   "verification": {
     "state": "draft",

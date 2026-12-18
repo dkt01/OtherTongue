@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "type": "lexeme",
-  "id": "te-techu",
+  "id": "te-tecchu",
   "language": "te",
   "script": "తెచ్చు",
   "romanization_iso15919": "teccu",
-  "romanization_casual": ["techu", "thechu", "tecchu", "thecchu", "techchu"],
+  "romanization_casual": ["thecchu", "thechu", "tecchu", "techu", "techchu"],
   "gloss_en": ["to bring"],
   "part_of_speech": "verb",
   "register": "neutral",

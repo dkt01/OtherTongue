@@ -6,6 +6,7 @@
   "script": "పో",
   "romanization_iso15919": "pō",
   "romanization_casual": ["po"],
+  "search_spellings": ["పోవు", "povu"],
   "gloss_en": ["to go away", "go! (command, can be rude)"],
   "part_of_speech": "verb",
   "register": "colloquial",
@@ -16,7 +17,7 @@
     {
       "source": "te-src-wikt-po",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form", "register"],
+      "supports": ["existence", "meaning", "form"],
       "note": "Gives the imperative of పోవు, often rude."
     },
     {
@@ -26,8 +27,8 @@
       "note": "Gives to go for పోవు."
     }
   ],
-  "questions": [],
-  "note": "Core entry list VRB-40. Stem of పోవు, as in పోతాను. Also a helper verb, as in అయిపోయింది (list claim, not checked).",
+  "questions": ["pending-verb-po-helper"],
+  "note": "Core entry list VRB-40. Stem of పోవు, as in పోతాను. Also a helper verb, as in అయిపోయింది (list claim, not checked). The register label comes from the core entry list, not from a cited source.",
   "verification": {
     "state": "draft",
     "reviewer": null,

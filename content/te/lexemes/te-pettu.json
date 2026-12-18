@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["pending-verb-pettu-serve-food"],
   "note": "Core entry list VRB-13. The list also gives the sense to serve food. No source read supports it.",
   "verification": {
     "state": "draft",

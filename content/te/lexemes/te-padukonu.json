@@ -19,8 +19,8 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
-  "note": "Core entry list VRB-21. The command form is పడుకో.",
+  "questions": ["pending-verb-padukonu-sleep"],
+  "note": "Core entry list VRB-21. The command form is పడుకో. The list also gives the sense to sleep. No source read supports it.",
   "verification": {
     "state": "draft",
     "reviewer": null,
