@@ -6,7 +6,7 @@
   "script": "కావాలి",
   "romanization_iso15919": "kāvāli",
   "romanization_casual": ["kaavaali", "kavali", "kaavali", "kavaali"],
-  "gloss_en": ["to want (say \"to me\", not \"I\")", "to need"],
+  "gloss_en": ["to want", "to need"],
   "part_of_speech": "verb",
   "register": "neutral",
   "regions": [],
@@ -26,12 +26,7 @@
     "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": [
-      {
-        "aspect": "meaning",
-        "revision": 2
-      }
-    ]
+    "reopened": []
   },
-  "revision": 2
+  "revision": 1
 }

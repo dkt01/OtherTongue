@@ -6,7 +6,7 @@
   "script": "తెలుసు",
   "romanization_iso15919": "telusu",
   "romanization_casual": ["thelusu", "telusu"],
-  "gloss_en": ["to know (say \"to me\", not \"I\")"],
+  "gloss_en": ["to know"],
   "part_of_speech": "verb",
   "register": "neutral",
   "regions": [],
@@ -32,12 +32,7 @@
     "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": [
-      {
-        "aspect": "meaning",
-        "revision": 2
-      }
-    ]
+    "reopened": []
   },
-  "revision": 2
+  "revision": 1
 }
