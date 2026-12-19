@@ -22,15 +22,21 @@
       "locator": "Numbers referring to people, three people",
       "supports": ["existence", "meaning", "form"],
       "note": "The guide lists the form for three people."
+    },
+    {
+      "source": "te-src-brown-telugu-grammar",
+      "locator": "Numerals, printed page 32, three",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The text gives the form for three people."
     }
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

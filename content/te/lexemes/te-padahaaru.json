@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పదహారు",
   "romanization_iso15919": "padahāru",
-  "romanization_casual": ["padahaaru"],
+  "romanization_casual": ["padahaaru", "padaharu", "padhahaaru", "padhaharu"],
   "gloss_en": ["sixteen"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -26,11 +26,17 @@
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-padahaaru"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

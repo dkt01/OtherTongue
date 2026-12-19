@@ -25,20 +25,20 @@
     },
     {
       "source": "te-src-telugu-calendar-numbers",
-      "locator": "Numbers with more than one spelling",
+      "locator": "Hundreds, thousands, lakhs and crores, 1000; Numbers with more than one spelling",
       "supports": ["existence", "meaning", "form", "register"],
       "note": "The guide lists వెయ్యి for 1000 and వేయి as an older or literary form."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-1000-veyi"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1,
+  "revision": 2,
   "note": "The spelling వేయి occurs in literary writing.",
   "search_spellings": ["వేయి"]
 }

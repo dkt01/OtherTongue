@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పదమూడు",
   "romanization_iso15919": "padamūḍu",
-  "romanization_casual": ["padamoodu"],
+  "romanization_casual": ["padamoodu", "padamudu", "padhamoodu", "padhamudu"],
   "gloss_en": ["thirteen"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -26,11 +26,17 @@
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-padamoodu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

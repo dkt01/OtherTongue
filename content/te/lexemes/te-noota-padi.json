@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నూటపది",
   "romanization_iso15919": "nūṭapadi",
-  "romanization_casual": ["noota padi"],
+  "romanization_casual": ["noota padi", "noota padhi", "nuta padi", "nuta padhi"],
   "gloss_en": ["one hundred ten"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -30,14 +30,20 @@
       "note": "The report uses the joined spelling to count the award recipients."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-110-written"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-noota-padi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
+  "revision": 2,
   "accepted_spellings": ["నూట పది"]
 }

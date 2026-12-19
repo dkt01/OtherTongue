@@ -5,7 +5,16 @@
   "language": "te",
   "script": "పందొమ్మిది",
   "romanization_iso15919": "paṁdommidi",
-  "romanization_casual": ["pandommidi", "pantommidi"],
+  "romanization_casual": [
+    "pandommidi",
+    "pantommidi",
+    "pandhommidi",
+    "pandommidhi",
+    "pandhommidhi",
+    "pantommidhi",
+    "panthommidi",
+    "panthommidhi"
+  ],
   "gloss_en": ["nineteen"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -25,19 +34,32 @@
     },
     {
       "source": "te-src-telugu-calendar-numbers",
-      "locator": "FAQ, spelling of 19",
+      "locator": "FAQ, spelling of 19; Numbers with more than one spelling",
       "supports": ["existence", "meaning", "form"],
-      "note": "The guide lists both spellings of 19."
+      "note": "The guide says that both spellings are in use. It also lists పందొమ్మిది as older or literary."
+    },
+    {
+      "source": "te-src-amssa-conversations",
+      "locator": "Printed page 22, Numerals, 19",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The table writes 19 as పంతొమ్మిది."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-19-spelling"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-pandommidi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
-  "accepted_spellings": ["పంతొమ్మిది"]
+  "revision": 2,
+  "accepted_spellings": ["పంతొమ్మిది"],
+  "note": "The sources disagree on the more usual spelling of 19. The native speaker decides the display spelling."
 }

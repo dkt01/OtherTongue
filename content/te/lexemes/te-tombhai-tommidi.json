@@ -5,7 +5,40 @@
   "language": "te",
   "script": "తొంభై తొమ్మిది",
   "romanization_iso15919": "toṁbhai tommidi",
-  "romanization_casual": ["tombhai tommidi", "tombai tommidi"],
+  "romanization_casual": [
+    "tombhai tommidi",
+    "tombai tommidi",
+    "thombai thommidhi",
+    "thombai thommidi",
+    "thombai tommidi",
+    "thombai tommidhi",
+    "tombai thommidhi",
+    "tombai thommidi",
+    "tombai tommidhi",
+    "thombayi thommidhi",
+    "thombayi thommidi",
+    "thombayi tommidi",
+    "thombayi tommidhi",
+    "tombayi thommidhi",
+    "tombayi thommidi",
+    "tombayi tommidi",
+    "tombayi tommidhi",
+    "thombay thommidhi",
+    "thombay thommidi",
+    "thombay tommidi",
+    "thombay tommidhi",
+    "tombay thommidhi",
+    "tombay thommidi",
+    "tombay tommidi",
+    "tombay tommidhi",
+    "thombhai thommidhi",
+    "thombhai thommidi",
+    "thombhai tommidi",
+    "thombhai tommidhi",
+    "tombhai thommidhi",
+    "tombhai thommidi",
+    "tombhai tommidhi"
+  ],
   "gloss_en": ["ninety-nine"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -30,14 +63,24 @@
       "note": "The row writes the first word with బ."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-90-bha-ba"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-tombhai-tommidi"],
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
-  "accepted_spellings": ["తొంబై తొమ్మిది"]
+  "revision": 2,
+  "accepted_spellings": ["తొంబై తొమ్మిది", "తొంభైతొమ్మిది"]
 }

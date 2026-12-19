@@ -5,7 +5,20 @@
   "language": "te",
   "script": "ఐదొందలు",
   "romanization_iso15919": "aidoṁdalu",
-  "romanization_casual": ["aidondalu"],
+  "romanization_casual": [
+    "aidondalu",
+    "aidondhalu",
+    "aidhondalu",
+    "aidhondhalu",
+    "ayidondalu",
+    "ayidondhalu",
+    "ayidhondalu",
+    "ayidhondhalu",
+    "eidondalu",
+    "eidondhalu",
+    "eidhondalu",
+    "eidhondhalu"
+  ],
   "gloss_en": ["five hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -24,13 +37,19 @@
       "note": "A narrator compares prices of light sets."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-hundreds-short"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-aidondalu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

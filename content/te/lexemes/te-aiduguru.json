@@ -5,7 +5,14 @@
   "language": "te",
   "script": "ఐదుగురు",
   "romanization_iso15919": "aiduguru",
-  "romanization_casual": ["aiduguru", "ayiduguru"],
+  "romanization_casual": [
+    "aiduguru",
+    "ayiduguru",
+    "aidhuguru",
+    "ayidhuguru",
+    "eiduguru",
+    "eidhuguru"
+  ],
   "gloss_en": ["five people"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,17 +29,33 @@
       "locator": "Numbers referring to people, five people",
       "supports": ["existence", "meaning", "form"],
       "note": "The guide lists the spelling without యి."
+    },
+    {
+      "source": "te-src-brown-telugu-grammar",
+      "locator": "Numerals, printed page 32, five",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The 1840 table gives అయిదుగురు for five people."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-five-people"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-aiduguru"],
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
-  "search_spellings": ["అయిదుగురు"],
-  "note": "అయిదుగురు follows the అయిదు spelling of ఐదు. No cited source shows this counted form, so it is search-only."
+  "revision": 2,
+  "note": "అయిదుగురు follows the అయిదు spelling of ఐదు.",
+  "accepted_spellings": ["అయిదుగురు"]
 }

@@ -54,13 +54,19 @@
       "locator": "Hundreds, thousands, lakhs and crores, 101",
       "supports": ["existence", "meaning", "form"],
       "note": "The guide shows నూట before another number, as in 101. It describes నూట as the changed form of వంద and gives నూరు as the older word for 100."
+    },
+    {
+      "source": "te-src-brown-telugu-grammar",
+      "locator": "Numerals, printed page 34, 100 to 102",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The 1840 table gives నూరు or వంద for 100, and forms with నూట for 101 and 102."
     }
   ],
   "questions": ["pending-other-nuta"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. The oblique form నూట occurs before another number, as in నూట ఒకటి (one hundred one).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -84,5 +90,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

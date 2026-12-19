@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పదిహేను",
   "romanization_iso15919": "padihēnu",
-  "romanization_casual": ["padihenu"],
+  "romanization_casual": ["padihenu", "padhihenu"],
   "gloss_en": ["fifteen"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -24,13 +24,19 @@
       "note": "The table lists the number 15."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-15-spoken"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-padihenu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

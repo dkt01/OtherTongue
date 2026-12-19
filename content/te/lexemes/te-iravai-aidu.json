@@ -5,7 +5,44 @@
   "language": "te",
   "script": "ఇరవై ఐదు",
   "romanization_iso15919": "iravai aidu",
-  "romanization_casual": ["iravai aidu"],
+  "romanization_casual": [
+    "iravai aidu",
+    "iravai eidu",
+    "iravai aidhu",
+    "iravai eidhu",
+    "iravai ayidu",
+    "iravai ayidhu",
+    "iravayi aidu",
+    "iravayi eidu",
+    "iravayi aidhu",
+    "iravayi eidhu",
+    "iravayi ayidu",
+    "iravayi ayidhu",
+    "iravay aidu",
+    "iravay eidu",
+    "iravay aidhu",
+    "iravay eidhu",
+    "iravay ayidu",
+    "iravay ayidhu",
+    "irawai aidu",
+    "irawai eidu",
+    "irawai aidhu",
+    "irawai eidhu",
+    "irawai ayidu",
+    "irawai ayidhu",
+    "irawayi aidu",
+    "irawayi eidu",
+    "irawayi aidhu",
+    "irawayi eidhu",
+    "irawayi ayidu",
+    "irawayi ayidhu",
+    "iraway aidu",
+    "iraway eidu",
+    "iraway aidhu",
+    "iraway eidhu",
+    "iraway ayidu",
+    "iraway ayidhu"
+  ],
   "gloss_en": ["twenty-five"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -24,13 +61,24 @@
       "note": "The table lists the two-word form of 25."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-joined-tens"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-iravai-aidu"],
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "accepted_spellings": ["ఇరవైయైదు"]
 }

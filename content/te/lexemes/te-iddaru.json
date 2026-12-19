@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఇద్దరు",
   "romanization_iso15919": "iddaru",
-  "romanization_casual": ["iddaru"],
+  "romanization_casual": ["iddaru", "iddharu"],
   "gloss_en": ["two people"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,15 +22,27 @@
       "locator": "Numbers referring to people, two people",
       "supports": ["existence", "meaning", "form"],
       "note": "The guide lists the form for two people."
+    },
+    {
+      "source": "te-src-brown-telugu-grammar",
+      "locator": "Numerals, printed page 32, two",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The text gives the form for two people."
     }
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-iddaru"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

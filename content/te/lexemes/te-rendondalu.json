@@ -5,7 +5,7 @@
   "language": "te",
   "script": "రెండొందలు",
   "romanization_iso15919": "reṁḍoṁdalu",
-  "romanization_casual": ["rendondalu", "rendu vandalu"],
+  "romanization_casual": ["rendondalu", "rendu vandalu", "rendondhalu", "rendu vandhalu"],
   "gloss_en": ["two hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -30,14 +30,20 @@
       "note": "The table lists the full form of 200."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-hundreds-short"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-rendondalu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
+  "revision": 2,
   "accepted_spellings": ["రెండు వందలు"]
 }
