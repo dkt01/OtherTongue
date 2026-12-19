@@ -335,6 +335,8 @@ The other choice is to store the 8 rules with no prefix and `rel_age_to_speaker`
 
 A source record (`type` `source`, in `content/<lang>/sources/`) describes one work. A citation inside an item points to a source and gives the place in that work.
 
+[Amendment 4](#amendment-4-parent-source-records-and-bylines-additive-bead-othertongue-vjtr4) (section 13) adds the fields `part_of` and `byline`. It also says how a page record takes `author` and `licence` from the record of its site, and which records a citation can name.
+
 **Source record fields.** These are the ADR-0007 section 3 fields. ADR-0007 calls the first field `type`. Every record already uses `type` for the record type. So the source field is `source_type`.
 
 | Field | Type | Required | Rule |
@@ -701,6 +703,100 @@ The validator checks this form for each answer cell that a PR fills in a row wit
 4. `evidence[].reviewer` gives the credit for each answer. It already must equal the `**Reviewer:**` line (evidence item table and rule P9).
 5. The validator does not check points 1 and 2 of this amendment. It checks only that the role is of kind `native-speaker` for the record's language (rule 1 of "Rules for `native-verified`"). The human checks points 1 and 2 at merge. The human uses list 5 of the verification report and the record's `evidence` list in the diff. List 5 shows only the evidence item that covers each required aspect and target, not every item.
 6. This is not a breaking change (section 13, rule 5). With one reviewer, the meaning is the same as before. On 2026-12-14 no record is `native-verified`, and each evidence item and batch file on `main` has `ns-1`. So no stored value changes.
+
+### Amendment 4: parent source records and bylines (additive, bead OtherTongue-vjtr.4)
+
+- **Status:** Proposed (2026-12-19).
+- **Human answers (chat, 2026-12-11):** "1: B" (parent records with `part_of`, bead OtherTongue-vjtr.1) and "2: A" (a `byline` field, bead OtherTongue-vjtr.2).
+- **Same PR:** [ADR-0007](0007-content-licence-and-source-use.md) section 3 gives the minimum content, the display line and the credits list. It also records the human decision that `author` is the publisher (bead OtherTongue-7la).
+
+This amendment adds two optional fields to source records (section 8). The change is additive (rule 4), so `schema_version` stays `1`.
+
+**Exception to rule 4.** Rule 4 puts the schema files, the validator and the amendment note in one PR. This PR has only doc changes: the amendment note, the ADR-0007 change, the ADR-0006 D10 change and the dictionary spec update. Bead OtherTongue-vjtr.5 adds the fields to `content/schema/v1/source.json` and adds the checks below to the validator. Reason: the epic splits the decision (this bead) from the code (bead vjtr.5). So the panel and the human review the rules before code is written. Until bead vjtr.5 merges, the schema rejects both fields (`additionalProperties: false`). So no record uses them before the validator checks them. Amendment 1 did not use such an exception: its PR changed the schema files. Amendment 2 put its checks in a later bead, but it changed batch files, not JSON records.
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `part_of` | string | no | The ID of the parent source record. Rules S1 to S4. |
+| `byline` | string | no | The credit name of the writer, exactly as the work prints it. Rule S5. |
+
+**Rule S1. One level of parents.** `part_of` holds the ID of a source record of the same language. That record is the **parent**, and the record that names it is a **child**. A parent has no `part_of`, so chains and cycles are not possible. A parent is a normal source record for a site or a whole work:
+
+- `author`: the publisher (ADR-0007 section 3).
+- `licence`: the licence of the site or the work, if one licence applies to all its pages.
+- `url`: the home URL of the site or the work.
+- `accessed`: the date that someone read the terms of the site.
+- `note`: the access rules, for example the result of the `robots.txt` check of ADR-0007 section 4, item 5.
+
+One parent is for one site or one work. English Wiktionary (`en.wiktionary.org`) and Telugu Wiktionary (`te.wiktionary.org`) are different sites, so each has its own parent. Ling and Omniglot get no parent record: ADR-0007 section 4, items 5b and 5d, forbid a new Ling source record and a new fetch of either site.
+
+**Rule S2. Inheritance of two fields.** The **resolved record** of a child is the child with two fields added from its parent: `author` and `licence`, each only when the child omits it. A value on the child wins. The child inherits no other field. It keeps its own `id`, `title`, `url`, `accessed`, `source_type`, `published`, `locator`, `byline` and `note`. A record with no `part_of` resolves to itself. Every reader of `author` and `licence` uses the resolved record. The readers are the validator, the display line and the credits list (ADR-0007 section 3), and each later tool, for example the review portal.
+
+- If a child has a `licence` that differs from the `licence` of its parent, the validator gives a warning. The child value still wins.
+- If the resolved record has no `licence`, the display line and the credits list treat it as `all-rights-reserved`. The stored record does not change.
+
+**Rule S3. Wiktionary pages.** Each Wiktionary page revision stays its own source record (section 8, the `url` row). It is now a child. The child `url` gives the exact revision (`oldid`). The parent `url` is the home URL of the wiki, with no `oldid`. A record keeps its ID when it gets `part_of` (section 2, item ID rule 5), so no citation in an item changes.
+
+**Rule S4. Citations name children, not parents.** `sources[].source` (section 8, citation fields) must not name a parent. A record that no other record names in `part_of` stays citable as before. So each citation keeps a page URL and the access date of that page. A whole work with no page records (for example a book) has no children, and items cite it as before. If a cited record gets its first child later, check V3 makes its old citations errors. So the PR that adds the child also moves each of those citations to a child.
+
+**Rule S5. `byline`.** It holds the credit name of the writer exactly as the published work prints it, pen names and initials included. `author` holds the publisher, never the writer (ADR-0007 section 3).
+
+- `byline` is not allowed when `source_type` is `native-speaker`, `social` or `forum`.
+- A child does not inherit `byline` (rule S2).
+- When the writer asks, a PR removes the byline from the record. Each place that shows the credits list or the display line then drops it at its next build. These places are the content pack credits file, the About screen and the landing site. A rewrite of git history is not part of this rule. It stays a separate human decision, as ADR-0007 Q4 was.
+
+**Rule S6. Privacy rules on the resolved record.** Validator rule 2 of section 8 (`author` is absent for `native-speaker` and `social`) runs on the resolved record. So a `native-speaker` or `social` child cannot name a parent that has an `author`. The rule "never a private individual" (section 8, the `author` row) also applies to the resolved value. The validator cannot tell a person from a publisher, so the human checks this at merge. Validator rule 4 (the deny list) checks the own `url` of each record, parent or child.
+
+**Validator checks.** Bead OtherTongue-vjtr.5 adds them to checks 4 and 8 of section 14.
+
+| # | Check | Result |
+|---|---|---|
+| V1 | `part_of` names a source record of the same language. | error |
+| V2 | The parent has no `part_of` (rule S1). | error |
+| V3 | No citation names a parent (rule S4). | error |
+| V4 | A child `licence` differs from the parent `licence` (rule S2). | warning |
+| V5 | `byline` is present and `source_type` is `native-speaker`, `social` or `forum` (rule S5). | error |
+| V6 | The resolved record has `author` and `source_type` `native-speaker` or `social` (rule S6). | error |
+
+**Example.** A parent for English Wiktionary and one child. The child omits `author` and `licence`, so its resolved record has `Wiktionary contributors` and `CC-BY-SA-4.0`. The parent ID is an example: bead OtherTongue-vjtr.10 chooses the real IDs. The values in angle brackets are placeholders.
+
+```json
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wiktionary-en",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary, English edition",
+  "url": "https://en.wiktionary.org/",
+  "accessed": "<date the terms were read>",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "<access rules>"
+}
+```
+
+```json
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-aadu",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: ఆడు, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%86%E0%B0%A1%E0%B1%81&oldid=85075653",
+  "accessed": "2026-12-18",
+  "part_of": "te-src-wiktionary-en",
+  "note": "Read from the article page on 2026-12-18. No quotation or usage example is imported."
+}
+```
+
+**Data changes and order.** Each existing record stays valid with no change.
+
+1. Bead OtherTongue-vjtr.5 (schema and validator) merges first.
+2. Bead OtherTongue-vjtr.6 moves each writer name from `author` to `byline` and puts the publisher in `author`, with a before and after test. **Interim exception:** until it merges, some records on `main` have a writer in `author` (for example the Eemaata records). This goes against the `author` row of section 8 and ADR-0007 section 3. These records stay valid, because the validator cannot tell a writer from a publisher. No new record puts a writer in `author`.
+3. Bead OtherTongue-vjtr.10 adds the parents and `part_of`. It removes a child `author` or `licence` only when the parent has the same value. Its test compares the resolved `author` and `licence` of each record before and after. A changed value fails the test. One case is not a failure: a child that had no `author` or `licence` and now takes the parent value. The test lists each such child, and the PR shows the list for review.
+4. The content pack does not ship `sources` (dictionary spec section 11.5). The credits file uses the resolved records (ADR-0007 section 3). So the pack format version does not change (rule 6).
+5. To go back, revert the PRs of beads vjtr.10 and vjtr.6. Git keeps the old files (rule 8).
 
 ## 14. The validator
 

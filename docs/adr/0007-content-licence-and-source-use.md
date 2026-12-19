@@ -1,6 +1,6 @@
 # ADR-0007: Content licence and source-use policy
 
-- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55; Q11, bead OtherTongue-8cw). Amended 2026-12-14: section 5 credit text and more reviewers (Q12, human answer of 2026-12-13 in bead OtherTongue-fx8t.46; bead OtherTongue-fx8t.53). Amended 2026-12-16: section 4 item 5d, no new Ling citation or fetch (human answer of 2026-12-13 in chat, bead OtherTongue-uh5x).
+- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55; Q11, bead OtherTongue-8cw). Amended 2026-12-14: section 5 credit text and more reviewers (Q12, human answer of 2026-12-13 in bead OtherTongue-fx8t.46; bead OtherTongue-fx8t.53). Amended 2026-12-16: section 4 item 5d, no new Ling citation or fetch (human answer of 2026-12-13 in chat, bead OtherTongue-uh5x). Amendment proposed 2026-12-19: section 3, `author` is the publisher, the fields `byline` and `part_of`, the display line and the credits list (Q13 and Q14, bead OtherTongue-vjtr.4).
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); legal-privacy
 - **Bead:** OtherTongue-i3w.9 (proposal). The human decides in OtherTongue-i3w.10.
@@ -99,34 +99,54 @@ Legal background (not legal advice):
 
 ### 3. Fields of a citation
 
-Every source record has these fields. The content schema ADR (bead OtherTongue-i3w.7) chooses the field names and types. This ADR gives the minimum content.
+Every source record has these fields. [ADR-0008](0008-content-schema.md) section 8 and its Amendment 4 give the field names and types. This ADR gives the minimum content. Amendment proposed 2026-12-19 (bead OtherTongue-vjtr.4): `author` is the publisher (Q13), the fields `byline` and `part_of`, the display line and the credits list (Q14).
 
 | Field | Required | Content |
 |---|---|---|
 | `type` | yes | One of: `film`, `series`, `song`, `news`, `social`, `forum`, `book`, `dictionary`, `website`, `dataset`, `native-speaker`, `project`. |
 | `title` | yes | Title of the work. For a post: platform and a short description, for example "Public post, X, cooking account". |
-| `url` | yes, with exceptions | A link to the official or legal source. Leave it empty for a film without a legal online copy, for a book, and for a post by a private individual (section 4). Never link to a pirate copy. For Wiktionary, link to the exact page revision (`oldid`). |
-| `accessed` | yes | Date you read the source, ISO 8601 (`2026-12-05`). |
+| `url` | yes, with exceptions | A link to the official or legal source. Leave it empty for a film without a legal online copy, for a book, and for a post by a private individual (section 4). Never link to a pirate copy. For Wiktionary, link to the exact page revision (`oldid`). A parent record links to the home page of its site (`part_of` below). |
+| `accessed` | yes | Date you read the source, ISO 8601 (`2026-12-05`). For a parent record: the date that someone read the terms of the site. |
 | `published` | if known | Year, full date for news, or year and month for a social post. |
-| `author` | if known | Studio, publisher, news outlet, writer or organization. Never a private individual. |
+| `author` | if known | The publisher: studio, publisher, news outlet or organization. For a wiki, the collective credit that the site asks for, for example "Wiktionary contributors". Never a writer and never a private individual (Q13). |
+| `byline` | if printed | The credit name of the writer, exactly as the published work prints it, pen names included. Not for `native-speaker`, `social` or `forum`. See "Bylines" below. |
+| `part_of` | no | The parent record: the record of the site or of the whole work. A page record (the child) takes `author` and `licence` from the parent when it omits them. ADR-0008 Amendment 4 gives the rules. A citation names the child, never the parent. |
 | `locator` | if known | Timestamp (`01:12:30`), page, verse or section. |
 | `quote` | no | Not used now (Q2 option 2). The validator rejects it. If quotes are allowed later, it must follow section 2. |
-| `licence` | if known | Licence of the source, for example `CC-BY-SA-4.0`, `public-domain`, `all-rights-reserved`. |
+| `licence` | if known | Licence of the source, for example `CC-BY-SA-4.0`, `public-domain`, `all-rights-reserved`. If neither the record nor its parent has a licence, the display line and the credits list treat the record as `all-rights-reserved`. |
 | `note` | no | Free text. Do not put personal data in it. |
 
-Display format (one line, in the dictionary and in credits):
+**Resolved record.** The display line and the credits list use the resolved record of each source. That is the record with the `author` and `licence` of its parent where it omits them (ADR-0008 Amendment 4, rule S2).
+
+**Bylines.** A printed byline is public, but it is still personal data. Record it only as the published work prints it. When the writer asks, remove it from the record in a PR. Each place that shows the credits list or the display line then drops it at its next build. These places are the content pack credits file, the About screen and the landing site. A rewrite of git history is a separate human decision (as for Q4). The human chose the field (Q14). The removal rule was part of the chosen option. The human did not answer it separately.
+
+Display format (one line, in credits). The dictionary entry page shows no sources in v1 ([dictionary spec](../specs/dictionary.md) section 11.5, H11).
 
 ```
-<Title> (<type>, <published>), <author>. <locator>. <url>. Accessed <YYYY-MM-DD>.
+<Title>, by <byline> (<type>, <published>). <author>. <locator>. <url>. Accessed <YYYY-MM-DD>.
 ```
+
+Leave out each empty part with its punctuation. With no byline, the line starts with `<Title> (<type>, <published>).`
 
 Examples:
 
 ```
-<Film title> (film, 2020), <studio>. 01:12:30. Accessed 2026-12-05.
-<Headline> (news, 2026-11-30), <news outlet>. https://<outlet>/<article>. Accessed 2026-12-05.
-Public post by a private individual (social, X, 2026-11). Accessed 2026-12-05.
+<Film title> (film, 2020). <studio>. 01:12:30. Accessed 2026-12-05.
+<Headline> (news, 2026-11-30). <news outlet>. https://<outlet>/<article>. Accessed 2026-12-05.
+<Story title>, by <byline> (website, 2026-12). <magazine>. https://<magazine>/<story>. Accessed 2026-12-11.
+Public post, X, cooking account (social, 2026-11). Accessed 2026-12-05.
 ```
+
+**Credits list** (Q14). Bead OtherTongue-vjtr.7 builds it. Bead OtherTongue-6l7.23 shows it.
+
+1. **What it holds.** The resolved records of the sources that the shipped items cite. Records with `type` `native-speaker` are not listed by name. The credit text of section 5 covers them.
+2. **Works.** A parent and its children are one work. A record with no `part_of` that no record names as its parent is its own work.
+3. **Two sections, in this order.** Each record goes in the section of its own resolved licence.
+   - **"Adapted licensed material".** Each record with an open licence: `CC-BY-SA-4.0`, `CC-BY-4.0`, `CC0-1.0` or `public-domain` (section 1, imported open data). Each work shows its name (the `title` of the parent, or of the record), its `author`, a link to the licence and, where item 5 applies, the modification notice. A `public-domain` work has no licence link. Then each child follows, with its `title` and its pinned `url`. A count of pages or a link to the home page alone is not enough. Section 4 (Wiktionary) allows a link to each page or a list of all authors. For `CC-BY-SA-4.0` pages, this ADR keeps a link to each page.
+   - **"Works consulted as evidence (nothing copied; owners keep all rights)".** Every other listed record, grouped by work in the same way, each with its display line.
+4. **One work in two sections.** If the children of one work have different resolved licences (the warning of ADR-0008 Amendment 4, rule S2), the work shows in each section that holds one of its records.
+5. **Modification notice.** One fixed text: "Adapted: Other Tongue took facts and entry data from these pages and wrote them in its own words and format." It applies only to a work from which Other Tongue takes facts and entry data. Other Tongue takes no quotes from that work (section 2). Wiktionary is an example (section 4). This notice does not cover an as-is import of open data (section 1). The PR that adds such an import decides its notice, if one is needed.
+6. **Places.** The same two sections appear in the content pack credits file, on the About screen of the app and on the landing site (ADR-0006 D10, rule 4). Each place has every page link of the adapted section. The About screen shows each work with a count of its records and a control that expands the list. [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 gives the other items of the credits file.
 
 ### 4. Sources that we must not use
 
@@ -271,6 +291,8 @@ All questions are answered. The human can now accept this ADR, or send it back.
 | Q10 | May agents read sites that block AI crawlers in `robots.txt`, through an archive or curl? (Bead OtherTongue-d55.) | Do not read them. | **No to the recommendation (2026-12-09, chat).** An agent may read single archived pages, one page for each fact, to check a fact. It copies no text. The human accepts the legal risk. Omniglot: keep existing citations, add none. A 403 site that does not block AI crawlers keeps the `fetch-source` fallbacks. See section 4 item 5. |
 | Q11 | May Ling blog pages be cited as fact-check evidence? The Ling terms of service forbid data mining and robots. (Bead OtherTongue-8cw.) | Choose: keep the citations and accept the risk, or remove Ling as a source. | **Backup only (2026-12-09, chat).** Ling cannot be a primary source, like Omniglot, but can back up a valid source. See section 4 item 5d. **No new use (2026-12-13, chat).** Agents add no new Ling citation and do not fetch Ling. Existing backup citations stay. |
 | Q12 | More than one native speaker reviewer (bead OtherTongue-fx8t.46): (1) lift the "`ns-1` only" rule of the review portal? (2) Which credit text? (3) Is the tick box of the reviewer notice enough as the grant of a new reviewer? (4) Keep the terms version if nobody accepted yet? | (1) Yes. (2) One text for any number of reviewers, with no names. (3) Yes for alpha; lawyer check L1 before Gate G6. (4) Yes. | **"Accept all (Recommended)" (2026-12-13, chat).** The credit text in section 5 changed to "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named." See section 5, "More reviewers". |
+| Q13 | Is the `author` of a source record the writer or the publisher? (Bead OtherTongue-7la, after PR #100.) | Choose one rule and record it in section 3. | **Publisher (2026-12-09, chat).** Bead OtherTongue-vjtr.4 records it in section 3. Q14 adds the `byline` field for the writer. |
+| Q14 | Source records (epic OtherTongue-vjtr): (1) how to group related records, (2) where the byline of a writer goes, (3) which sources the credits list, and how. | (1) Display only, (2) a `byline` field, (3) two sections in every place. | **"1: B", "2: A", "3: A" (2026-12-11, chat).** (1) Parent records with `part_of` ([ADR-0008](0008-content-schema.md) Amendment 4). (2) A `byline` field. `author` stays the publisher. The removal-on-request rule was part of option a. The human did not answer it separately. (3) Two credit sections in the pack credits file, on the About screen and on the landing site. See section 3. |
 
 ## Sources checked
 

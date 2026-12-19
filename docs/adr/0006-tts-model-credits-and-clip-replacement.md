@@ -1,6 +1,6 @@
 # ADR-0006: Text-to-speech model, credits and clip replacement
 
-- **Status:** Accepted (by the project owner in chat, 2026-12-06). Changed 2026-12-14: the D10 credit text follows ADR-0007 Q12 (bead OtherTongue-fx8t.53).
+- **Status:** Accepted (by the project owner in chat, 2026-12-06). Changed 2026-12-14: the D10 credit text follows ADR-0007 Q12 (bead OtherTongue-fx8t.53). Change proposed 2026-12-19, and proposed until its PR merges: D10 item 2 lists the credits list of sources (bead OtherTongue-vjtr.4).
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-i3w.5
@@ -251,6 +251,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
    - The content licence text ([ADR-0007](0007-content-licence-and-source-use.md)).
    - The native-speaker credit: "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named." ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
    - The recording credit (D8 rule 7), if the pack has recordings.
+   - The credits list of sources, in its two sections ([ADR-0007](0007-content-licence-and-source-use.md) section 3, bead OtherTongue-vjtr.4).
 3. **Pack manifest.** Each audio entry in the `files` list of the manifest ([ADR-0002](0002-offline-storage-and-sync.md)) also carries `synthetic` (true or false) and `generator` (model, commit and preset ID, or `human-recording`). The pipeline ADR sets the exact field format.
 4. The app shows the same credits on its About screen. The landing site shows them too. Bead OtherTongue-6l7.23 builds this.
 5. The card asks users to consider citing the Indic Parler-TTS paper. Put the citation on the credits page. It is a courtesy, not a licence duty.
