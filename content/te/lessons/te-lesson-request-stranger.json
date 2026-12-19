@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-request-stranger",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Asking a stranger for help",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-request-excuse-help",
+        "te-ex-request-ok-tell-me",
+        "te-ex-ask-bus-stop",
+        "te-ex-ask-it-is-there",
+        "te-ex-request-thanks-much"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-excuse-help",
+        "answer": "gloss",
+        "choices": ["te-ex-request-ok-tell-me", "te-ex-request-thanks-much"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-ok-tell-me",
+        "answer": "gloss",
+        "choices": ["te-ex-request-excuse-help", "te-ex-ask-it-is-there"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-bus-stop",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-it-is-there", "te-ex-request-excuse-help"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-it-is-there",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-bus-stop", "te-ex-request-thanks-much"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-thanks-much",
+        "answer": "gloss",
+        "choices": ["te-ex-request-ok-tell-me", "te-ex-request-excuse-help"]
+      }
+    }
+  ]
+}

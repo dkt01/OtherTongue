@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-we-are-fine",
+  "language": "te",
+  "script": "మేము బాగున్నాం.",
+  "romanization_iso15919": "mēmu bāgunnāṁ.",
+  "romanization_casual": ["memu bagunnam", "memu baagunnaam"],
+  "translation_en": "We're fine.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence"],
+      "note": "For the pattern. The page does not have మేము or the form బాగున్నాం. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence"],
+      "note": "For the word మేము only. Read on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-les-ask-bagunnam"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

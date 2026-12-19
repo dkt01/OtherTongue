@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-request-give-take",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Give and take",
+  "new_items": ["te-ivvu", "te-teesukonu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ivvu", "te-teesukonu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ivvu",
+        "answer": "gloss",
+        "choices": ["te-teesukonu", "te-konchem"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-teesukonu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-konchem", "te-veldaam"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-request-give-water",
+        "te-ex-request-take-this",
+        "te-ex-request-take-this-casual"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-request-imperative"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-take-this",
+        "answer": "gloss",
+        "choices": ["te-ex-request-give-water", "te-ex-request-take-this-casual"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-take-this-casual",
+        "answer": "gloss",
+        "choices": ["te-ex-request-give-water", "te-ex-request-take-this"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ivvu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-teesukonu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

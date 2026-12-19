@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-where",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Here, there and where",
+  "new_items": ["te-ikkada", "te-akkada", "te-ekkada-undi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ikkada", "te-akkada", "te-ekkada-undi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ikkada",
+        "answer": "gloss",
+        "choices": ["te-akkada", "te-ekkada-undi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akkada",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ekkada-undi", "te-ikkada"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ekkada-undi",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ikkada", "te-akkada"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-bus-stop", "te-ex-ask-it-is-there", "te-ex-ask-stop-here"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-it-is-there",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-bus-stop", "te-ex-ask-stop-here"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-stop-here",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-bus-stop", "te-ex-ask-it-is-there"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ikkada",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-akkada",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ekkada-undi",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

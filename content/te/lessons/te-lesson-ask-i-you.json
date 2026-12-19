@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-i-you",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "I and you",
+  "new_items": ["te-nenu", "te-meeru", "te-nuvvu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-nenu", "te-meeru", "te-nuvvu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nenu",
+        "answer": "gloss",
+        "choices": ["te-meeru", "te-nuvvu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-meeru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-nuvvu", "te-nenu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nuvvu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-nenu", "te-meeru"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-fine-and-you", "te-ex-ask-where-from", "te-ex-ask-where-are-you"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ask-you"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-where-from",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-fine-and-you", "te-ex-ask-where-are-you"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-where-are-you",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-fine-and-you", "te-ex-ask-where-from"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nenu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-meeru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nuvvu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

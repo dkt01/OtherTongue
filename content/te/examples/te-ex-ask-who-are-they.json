@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-who-are-they",
+  "language": "te",
+  "script": "వాళ్ళు ఎవరు?",
+  "romanization_iso15919": "vāḷḷu evaru?",
+  "romanization_casual": ["vaallu evaru", "vallu evaru"],
+  "translation_en": "Who are they?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence"],
+      "note": "For the pattern. The page does not have వాళ్ళు. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence"],
+      "note": "For the word వాళ్ళు. Read on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

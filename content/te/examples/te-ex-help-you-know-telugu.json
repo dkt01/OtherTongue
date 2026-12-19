@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-you-know-telugu",
+  "language": "te",
+  "script": "మీకు తెలుగు వచ్చా?",
+  "romanization_iso15919": "mīku telugu vaccā?",
+  "romanization_casual": ["meeku telugu vachaa", "meeku telugu vacha", "miku telugu vacha"],
+  "translation_en": "Do you know Telugu? (polite)",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Ten sentences to try writing yourself",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-what-in-telugu",
+  "language": "te",
+  "script": "తెలుగులో ఏమంటారు?",
+  "romanization_iso15919": "telugulō ēmaṁṭāru?",
+  "romanization_casual": ["telugulo emantaru", "telugulo emantaaru"],
+  "translation_en": "What do you call it in Telugu?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

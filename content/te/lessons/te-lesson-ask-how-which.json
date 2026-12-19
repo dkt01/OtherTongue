@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-how-which",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "How and which",
+  "new_items": ["te-ela", "te-edi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ela", "te-edi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ela",
+        "answer": "gloss",
+        "choices": ["te-edi", "te-eppudu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-edi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-eppudu", "te-enduku"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-how-say", "te-ex-ask-how-weather", "te-ex-ask-which-house"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-how-weather",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-how-say", "te-ex-ask-which-house"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-which-house",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-how-say", "te-ex-ask-how-weather"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ela",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-edi",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

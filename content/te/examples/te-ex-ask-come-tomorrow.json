@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-come-tomorrow",
+  "language": "te",
+  "script": "రేపు వస్తాను.",
+  "romanization_iso15919": "rēpu vastānu.",
+  "romanization_casual": ["repu vastanu", "repu vasthaanu"],
+  "translation_en": "I'll come tomorrow.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "The lesson on tenses",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

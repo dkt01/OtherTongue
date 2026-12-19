@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-request-buy-sell",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Buying, selling and good wishes",
+  "new_items": ["te-konu", "te-ammu", "te-shubhakankshalu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-konu", "te-ammu", "te-shubhakankshalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-konu",
+        "answer": "gloss",
+        "choices": ["te-ammu", "te-shubhakankshalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ammu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-shubhakankshalu", "te-konu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-shubhakankshalu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-konu", "te-ammu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-request-where-bought",
+        "te-ex-request-we-sell-milk",
+        "te-ex-request-best-wishes"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-we-sell-milk",
+        "answer": "gloss",
+        "choices": ["te-ex-request-where-bought", "te-ex-request-best-wishes"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-best-wishes",
+        "answer": "gloss",
+        "choices": ["te-ex-request-where-bought", "te-ex-request-we-sell-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-konu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ammu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-shubhakankshalu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

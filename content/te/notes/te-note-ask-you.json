@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ask-you",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Use meeru for a stranger, an older person or more than one person. Nuvvu is informal. People use it with friends, children and close family. If you are not sure, use meeru.",
+  "items": ["te-meeru", "te-nuvvu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["meaning", "register"],
+      "note": "For the explanation, in our own words. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["register"],
+      "note": "For who hears the informal form. Read on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

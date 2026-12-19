@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ask-he-she",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Vaadu is the informal word for he. For an older person, use a respectful word such as aayana. Aame maa akka has maa, \"our\". Aame naa akka, with naa, \"my\", is also correct.",
+  "items": ["te-vaadu", "te-ex-ask-she-sister"],
+  "sources": [
+    {
+      "source": "te-src-wikt-vaadu",
+      "locator": "Telugu entry",
+      "supports": ["meaning", "register"],
+      "note": "For vaadu as the informal word."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["meaning", "register"],
+      "note": "For aayana, for naa akka, and for maa. For the explanation, in our own words. Read on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-wrd-vaadu-rude", "pending-les-ask-naa-maa"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

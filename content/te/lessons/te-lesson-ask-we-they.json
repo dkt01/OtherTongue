@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-we-they",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "We and they",
+  "new_items": ["te-vaallu", "te-manam", "te-memu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-vaallu", "te-manam", "te-memu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-vaallu",
+        "answer": "gloss",
+        "choices": ["te-manam", "te-memu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-manam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-memu", "te-vaallu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-memu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-vaallu", "te-manam"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-who-are-they", "te-ex-ask-we-are-fine", "te-ex-ask-we-meet-tomorrow"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ask-we"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-we-are-fine",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-who-are-they", "te-ex-ask-we-meet-tomorrow"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-we-meet-tomorrow",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-who-are-they", "te-ex-ask-we-are-fine"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-vaallu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-manam",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-memu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

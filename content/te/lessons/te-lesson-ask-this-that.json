@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-this-that",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "What is this? What is that?",
+  "new_items": ["te-idi", "te-adi", "te-enti"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-idi", "te-adi", "te-enti"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-idi",
+        "answer": "gloss",
+        "choices": ["te-adi", "te-enti"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-adi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-enti", "te-idi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-enti",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-idi", "te-adi"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-what-is-this", "te-ex-ask-this-is-book", "te-ex-ask-what-is-that"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ask-this-that"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-this-is-book",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-what-is-this", "te-ex-ask-what-is-that"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-what-is-that",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-what-is-this", "te-ex-ask-this-is-book"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-idi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-adi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-enti",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

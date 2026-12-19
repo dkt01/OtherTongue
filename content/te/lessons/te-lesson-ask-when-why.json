@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-when-why",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "When and why",
+  "new_items": ["te-eppudu", "te-enduku"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-eppudu", "te-enduku"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-eppudu",
+        "answer": "gloss",
+        "choices": ["te-enduku", "te-evaru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-enduku",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-evaru", "te-enti"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-when-come", "te-ex-ask-come-tomorrow", "te-ex-ask-why-ask"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-come-tomorrow",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-when-come", "te-ex-ask-why-ask"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-why-ask",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-when-come", "te-ex-ask-come-tomorrow"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-eppudu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-enduku",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

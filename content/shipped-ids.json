@@ -511,6 +511,153 @@
     }
   },
   {
+    "id": "te-ex-ask-bus-stop",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-come-tomorrow",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-fine-and-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-he-brother",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-how-say",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-how-weather",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-it-is-there",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-she-sister",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-stop-here",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-this-is-book",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-we-are-fine",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-we-meet-tomorrow",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-what-is-that",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-what-is-this",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-when-come",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-where-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-where-from",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-which-house",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-who-are-they",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-who-is-he",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-ask-why-ask",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-ex-fine-casual",
     "first_pack": {
       "packId": "te-core",
@@ -550,6 +697,69 @@
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-help-a-bit-slowly",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-little-telugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-no-not-understood",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-no-telugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-sorry-say-again",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-understood-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-what-in-telugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-yes-understood",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-help-you-know-telugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {
@@ -704,6 +914,111 @@
     "first_pack": {
       "packId": "te-core",
       "version": 6
+    }
+  },
+  {
+    "id": "te-ex-request-best-wishes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-excuse-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-give-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-help-me",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-little-more",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-ok-lets-go",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-ok-tell-me",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-show-way",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-take-this",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-take-this-casual",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-thanks-much",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-very-good",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-wait-a-moment",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-we-sell-milk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-where-bought",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {
@@ -980,6 +1295,55 @@
     }
   },
   {
+    "id": "te-lesson-ask-how-which",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-i-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-this-that",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-we-they",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-when-why",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-where",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-ask-who",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-lesson-bye-for-now",
     "first_pack": {
       "packId": "te-core",
@@ -1022,6 +1386,27 @@
     }
   },
   {
+    "id": "te-lesson-help-know-telugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-help-say-again",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-help-understand",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-lesson-house-door-bed",
     "first_pack": {
       "packId": "te-core",
@@ -1061,6 +1446,41 @@
     "first_pack": {
       "packId": "te-core",
       "version": 19
+    }
+  },
+  {
+    "id": "te-lesson-request-buy-sell",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-request-give-take",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-request-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-request-more",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-request-stranger",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {
@@ -1351,6 +1771,34 @@
     }
   },
   {
+    "id": "te-note-ask-he-she",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-note-ask-this-that",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-note-ask-we",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-note-ask-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-note-consonant-inherent-a",
     "first_pack": {
       "packId": "te-core",
@@ -1369,6 +1817,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 9
+    }
+  },
+  {
+    "id": "te-note-help-know-or-not",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-note-help-slowly",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {
@@ -1404,6 +1866,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 15
+    }
+  },
+  {
+    "id": "te-note-request-imperative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {
@@ -1764,6 +2233,13 @@
     }
   },
   {
+    "id": "te-unit-asking",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-unit-goodbyes",
     "first_pack": {
       "packId": "te-core",
@@ -1775,6 +2251,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-requests",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
     }
   },
   {

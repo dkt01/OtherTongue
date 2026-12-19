@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-yes-understood",
+  "language": "te",
+  "script": "అవును, అర్థమైంది.",
+  "romanization_iso15919": "avunu, arthamaiṁdi.",
+  "romanization_casual": ["avunu arthamayindi", "avunu ardhamayindi"],
+  "translation_en": "Yes, I understood.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

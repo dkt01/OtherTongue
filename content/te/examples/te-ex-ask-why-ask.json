@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-why-ask",
+  "language": "te",
+  "script": "ఎందుకు అడుగుతున్నారు?",
+  "romanization_iso15919": "eṁduku aḍugutunnāru?",
+  "romanization_casual": ["enduku adugutunnaru", "enduku aduguthunnaaru"],
+  "translation_en": "Why are you asking?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence"],
+      "note": "For the pattern. The page does not have the form అడుగుతున్నారు. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-wikt-adugu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the verb అడుగు only. Read on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-les-ask-enduku"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
