@@ -9,7 +9,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 
 ## 1. Collect the change
 - For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files,additions,deletions` and `gh pr diff <n> --name-only`.
-- For a branch: `git diff --name-only origin/main...<branch>` and `git diff --shortstat origin/main...<branch>`.
+- For a branch, run `git fetch origin`. Then run `git diff --name-only origin/main...origin/<branch>` and `git diff --shortstat origin/main...origin/<branch>`.
 - The changed lines of the change are its additions plus its deletions.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `node scripts/bead.mjs <id>` for the acceptance criteria.
@@ -20,7 +20,12 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
   - `failed: <name and link of each failed check>`: the exit code is 1. Also list a cancelled check, and a failed check that has no run id in its link. Write its link as given. Ignore a skipped job: it is not a failure, and a normal PR has many skipped jobs. Do not write `passed` while any failed or cancelled check is in the list.
   - `no PR, no CI result`: the change is a branch with no PR.
   - Any other result (exit 0 but no `CI` workflow jobs in the list, a `headRefOid` that differs from the one in the first bullet, another exit code, or a `gh` error): write `pending: <reason>`. If the head differs, read `headRefOid` again and rebuild the brief with it.
-- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
+- Get the head commit one time, before you start the reviewers. The reviewers read the head by this SHA and do not fetch.
+  - For a PR, run `git fetch origin pull/<n>/head`.
+  - For a branch, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Its output is `<headRefOid>`.
+  - Run `git cat-file -e <headRefOid>^{commit}`. It must succeed.
+  - If it fails, read the head SHA again. Then fetch again and rebuild the brief.
+- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...origin/<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
 These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
@@ -98,7 +103,9 @@ Find each changed file with Grep (^diff --git), then Read one file at a time wit
 Read nearby code as needed. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files. A temporary file in your folder is not a change.
-Do not check out the branch. Read it with the diff file or git show. Write a large git show output to a file.
+Do not check out the branch. Read it with the diff file or by SHA: `git show <headRefOid>:<path>`, `git grep <pattern> <headRefOid>`. Write a large git show output to a file.
+The files in the checkout can be a different commit from the head.
+Do not run `git fetch`. Do not use `FETCH_HEAD`: all reviewers share it. If the head commit is missing, report that.
 ```
 
 In panel runs 2 and later, give each one this brief. Fill in `<fix-file>` from section 2. List only the open findings of that reviewer.
@@ -115,7 +122,9 @@ Look for new problems that the fix caused. Read nearby code as needed.
 Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files. A temporary file in your folder is not a change.
-Do not check out the branch. Read it with git log or git show. Write a large output to a file.
+Do not check out the branch. Read it by SHA: `git show <headRefOid>:<path>`. Write a large output to a file.
+The files in the checkout can be a different commit from the head.
+Do not run `git fetch`. Do not use `FETCH_HEAD`: all reviewers share it. If the head commit is missing, report that.
 ```
 
 ### Small PR brief
