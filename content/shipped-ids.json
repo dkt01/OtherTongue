@@ -2156,6 +2156,20 @@
     }
   },
   {
+    "id": "te-okkati",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-okkati-short",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-ooru",
     "first_pack": {
       "packId": "te-core",

@@ -44,13 +44,19 @@
       "locator": "Telugu section",
       "supports": ["existence", "form"],
       "note": "Gives ఒక్క as an alternative form of ఒక."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Numbers table, row 1",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives ఒక్కటి for 1."
     }
   ],
-  "questions": ["pending-other-before-noun"],
+  "questions": ["pending-other-before-noun", "pending-num-1-count"],
   "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation. The list has no \"okati\", which romanization spec section 6, row 26, also gives: it is the main spelling of ఒకటి (te-okati). R17b asks about double letters.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -74,5 +80,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }
