@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-request-help",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Please wait, please help",
+  "new_items": ["te-dayachesi", "te-sahaayam-cheyandi", "te-aagandi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-dayachesi", "te-sahaayam-cheyandi", "te-aagandi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-dayachesi",
+        "answer": "gloss",
+        "choices": ["te-sahaayam-cheyandi", "te-aagandi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-sahaayam-cheyandi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-aagandi", "te-dayachesi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aagandi",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-dayachesi", "te-sahaayam-cheyandi"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-request-wait-a-moment", "te-ex-request-help-me", "te-ex-request-show-way"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-help-me",
+        "answer": "gloss",
+        "choices": ["te-ex-request-wait-a-moment", "te-ex-request-show-way"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-show-way",
+        "answer": "gloss",
+        "choices": ["te-ex-request-wait-a-moment", "te-ex-request-help-me"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-dayachesi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-sahaayam-cheyandi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aagandi",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

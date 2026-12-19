@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-where-are-you",
+  "language": "te",
+  "script": "నువ్వు ఎక్కడ ఉన్నావు?",
+  "romanization_iso15919": "nuvvu ekkaḍa unnāvu?",
+  "romanization_casual": ["nuvvu ekkada unnavu", "nuvvu ekkada unnaavu"],
+  "translation_en": "Where are you? (to a friend)",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

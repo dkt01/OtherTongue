@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-sorry-say-again",
+  "language": "te",
+  "script": "సారీ, మళ్ళీ చెప్పండి.",
+  "romanization_iso15919": "sārī, maḷḷī ceppaṁḍi.",
+  "romanization_casual": ["sorry malli cheppandi", "sari mallee cheppandi"],
+  "translation_en": "Sorry, please say it again.",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

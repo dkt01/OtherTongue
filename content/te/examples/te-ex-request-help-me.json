@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-request-help-me",
+  "language": "te",
+  "script": "నాకు సహాయం చేయండి.",
+  "romanization_iso15919": "nāku sahāyaṁ cēyaṁḍi.",
+  "romanization_casual": ["naaku sahaayam cheyandi", "naku sahayam cheyandi"],
+  "translation_en": "Please help me.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

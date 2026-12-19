@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-how-weather",
+  "language": "te",
+  "script": "ఈరోజు వాతావరణం ఎలా ఉంది?",
+  "romanization_iso15919": "īrōju vātāvaraṇaṁ elā uṁdi?",
+  "romanization_casual": ["eeroju vatavaranam ela undi", "iroju vaathaavaranam elaa undi"],
+  "translation_en": "How is the weather today?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Weather",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

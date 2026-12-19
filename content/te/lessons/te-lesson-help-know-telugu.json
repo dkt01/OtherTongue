@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-help-know-telugu",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Do you know Telugu?",
+  "new_items": ["te-telugu-vachaa", "te-naaku-telusu", "te-naaku-teliyadu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-telugu-vachaa", "te-naaku-telusu", "te-naaku-teliyadu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-telugu-vachaa",
+        "answer": "gloss",
+        "choices": ["te-naaku-telusu", "te-naaku-teliyadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naaku-telusu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaku-teliyadu", "te-telugu-vachaa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naaku-teliyadu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-telugu-vachaa", "te-naaku-telusu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-help-you-know-telugu", "te-ex-help-little-telugu", "te-ex-help-no-telugu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-help-know-or-not"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-little-telugu",
+        "answer": "gloss",
+        "choices": ["te-ex-help-you-know-telugu", "te-ex-help-no-telugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-no-telugu",
+        "answer": "gloss",
+        "choices": ["te-ex-help-you-know-telugu", "te-ex-help-little-telugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-telugu-vachaa",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaku-telusu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaku-teliyadu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

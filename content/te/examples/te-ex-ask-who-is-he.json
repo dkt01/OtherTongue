@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-who-is-he",
+  "language": "te",
+  "script": "వాడు ఎవరు?",
+  "romanization_iso15919": "vāḍu evaru?",
+  "romanization_casual": ["vaadu evaru", "vadu evaru"],
+  "translation_en": "Who is he? (informal)",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-wrd-vaadu-rude"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

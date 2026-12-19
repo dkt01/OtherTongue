@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ask-he-she",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The word vaadu is informal and can sound rude, so do not use it for an older person. Telugu speakers often say maa, \"our\", for their own family.",
+  "items": ["te-vaadu", "te-ex-ask-she-sister"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and possession",
+      "supports": ["meaning"],
+      "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-wrd-vaadu-rude"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

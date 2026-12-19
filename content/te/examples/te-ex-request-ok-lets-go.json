@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-request-ok-lets-go",
+  "language": "te",
+  "script": "సరే, వెళ్దాం.",
+  "romanization_iso15919": "sarē, veḷdāṁ.",
+  "romanization_casual": ["sare veldaam", "sare veldam"],
+  "translation_en": "OK, let's go.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-phr-veldaam"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

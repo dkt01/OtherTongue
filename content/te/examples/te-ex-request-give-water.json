@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-request-give-water",
+  "language": "te",
+  "script": "నీళ్ళు ఇవ్వండి.",
+  "romanization_iso15919": "nīḷḷu ivvaṁḍi.",
+  "romanization_casual": ["neellu ivvandi", "nillu ivvandi"],
+  "translation_en": "Please give me some water.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-understood-question",
+  "language": "te",
+  "script": "అర్థమైందా?",
+  "romanization_iso15919": "arthamaiṁdā?",
+  "romanization_casual": ["arthamayinda", "ardhamayindaa", "arthamaindaa"],
+  "translation_en": "Did you understand?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-les-help-arthamayinda"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

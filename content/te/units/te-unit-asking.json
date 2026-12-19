@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-asking",
+  "language": "te",
+  "title_en": "Asking and pointing",
+  "lessons": [
+    "te-lesson-ask-i-you",
+    "te-lesson-ask-who",
+    "te-lesson-ask-we-they",
+    "te-lesson-ask-this-that",
+    "te-lesson-ask-where",
+    "te-lesson-ask-when-why",
+    "te-lesson-ask-how-which"
+  ]
+}

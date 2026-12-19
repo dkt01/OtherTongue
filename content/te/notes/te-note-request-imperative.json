@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-request-imperative",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The short form is for a friend or a child: ivvu, \"give\", and theesuko, \"take\". For other people, say ivvandi and theesukondi.",
+  "items": [
+    "te-ivvu",
+    "te-ex-request-take-this-casual",
+    "te-ex-request-give-water",
+    "te-ex-request-take-this"
+  ],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Everyday commands",
+      "supports": ["meaning"],
+      "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

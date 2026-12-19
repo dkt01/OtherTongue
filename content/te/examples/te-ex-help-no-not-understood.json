@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-help-no-not-understood",
+  "language": "te",
+  "script": "లేదు, నాకు అర్థం కాలేదు.",
+  "romanization_iso15919": "lēdu, nāku arthaṁ kālēdu.",
+  "romanization_casual": ["ledu naaku artham kaaledu", "ledu naku ardham kaledu"],
+  "translation_en": "No, I didn't understand.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

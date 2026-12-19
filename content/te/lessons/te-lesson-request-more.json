@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-request-more",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "A little more, let's go",
+  "new_items": ["te-chaala", "te-konchem", "te-veldaam"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-chaala", "te-konchem", "te-veldaam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chaala",
+        "answer": "gloss",
+        "choices": ["te-konchem", "te-veldaam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-konchem",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-veldaam", "te-chaala"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-veldaam",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-chaala", "te-konchem"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-request-very-good", "te-ex-request-little-more", "te-ex-request-ok-lets-go"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-little-more",
+        "answer": "gloss",
+        "choices": ["te-ex-request-very-good", "te-ex-request-ok-lets-go"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-request-ok-lets-go",
+        "answer": "gloss",
+        "choices": ["te-ex-request-very-good", "te-ex-request-little-more"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chaala",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-konchem",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-veldaam",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

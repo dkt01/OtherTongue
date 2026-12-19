@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-help-understand",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Did you understand?",
+  "new_items": ["te-arthamayindi", "te-naaku-artham-kaaledu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-arthamayindi", "te-naaku-artham-kaaledu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-arthamayindi",
+        "answer": "gloss",
+        "choices": ["te-naaku-artham-kaaledu", "te-naaku-telusu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naaku-artham-kaaledu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaku-telusu", "te-naaku-teliyadu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-help-understood-question",
+        "te-ex-help-yes-understood",
+        "te-ex-help-no-not-understood"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-yes-understood",
+        "answer": "gloss",
+        "choices": ["te-ex-help-understood-question", "te-ex-help-no-not-understood"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-no-not-understood",
+        "answer": "gloss",
+        "choices": ["te-ex-help-understood-question", "te-ex-help-yes-understood"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-arthamayindi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaku-artham-kaaledu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-bus-stop",
+  "language": "te",
+  "script": "బస్ స్టాప్ ఎక్కడ?",
+  "romanization_iso15919": "bas sṭāp ekkaḍa?",
+  "romanization_casual": ["bus stop ekkada", "bas stap ekkada"],
+  "translation_en": "Where is the bus stop?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Directions & travel",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

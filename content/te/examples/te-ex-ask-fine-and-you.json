@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-fine-and-you",
+  "language": "te",
+  "script": "నేను బాగున్నాను, మీరు?",
+  "romanization_iso15919": "nēnu bāgunnānu, mīru?",
+  "romanization_casual": ["nenu bagunnanu meeru", "nenu baagunnaanu meeru"],
+  "translation_en": "I'm fine, and you?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings, and the common questions",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

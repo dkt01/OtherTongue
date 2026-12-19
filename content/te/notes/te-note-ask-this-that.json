@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ask-this-that",
+  "language": "te",
+  "revision": 1,
+  "text_en": "A sentence such as idi pustakam has no word for \"is\". Put the two words side by side.",
+  "items": ["te-ex-ask-this-is-book"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "The lesson on sentences with no verb to be",
+      "supports": ["meaning"],
+      "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

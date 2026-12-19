@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ask-you",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Use meeru for a stranger, an older person or more than one person. Use nuvvu only for a close friend, a child or a younger person in your family.",
+  "items": ["te-meeru", "te-nuvvu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["meaning"],
+      "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

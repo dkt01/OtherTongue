@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-request-best-wishes",
+  "language": "te",
+  "script": "మీకు శుభాకాంక్షలు.",
+  "romanization_iso15919": "mīku śubhākāṁkṣalu.",
+  "romanization_casual": [
+    "meeku shubhakankshalu",
+    "meeku subhakankshalu",
+    "miku shubhaakaankshalu"
+  ],
+  "translation_en": "Best wishes to you.",
+  "register": "formal",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-grt-congratulations"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

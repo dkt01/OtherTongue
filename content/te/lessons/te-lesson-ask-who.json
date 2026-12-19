@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-ask-who",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Who is he? Who is she?",
+  "new_items": ["te-vaadu", "te-aame", "te-evaru"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-vaadu", "te-aame", "te-evaru"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-vaadu",
+        "answer": "gloss",
+        "choices": ["te-aame", "te-evaru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aame",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-evaru", "te-vaadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-evaru",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-vaadu", "te-aame"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ask-who-is-he", "te-ex-ask-he-brother", "te-ex-ask-she-sister"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ask-he-she"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-he-brother",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-who-is-he", "te-ex-ask-she-sister"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ask-she-sister",
+        "answer": "gloss",
+        "choices": ["te-ex-ask-who-is-he", "te-ex-ask-he-brother"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-vaadu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aame",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-evaru",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

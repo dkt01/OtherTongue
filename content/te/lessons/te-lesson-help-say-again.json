@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-help-say-again",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Say it again, slowly",
+  "new_items": ["te-malli-cheppandi", "te-nemmadigaa-maatlaadandi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-malli-cheppandi", "te-nemmadigaa-maatlaadandi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-malli-cheppandi",
+        "answer": "gloss",
+        "choices": ["te-nemmadigaa-maatlaadandi", "te-arthamayindi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nemmadigaa-maatlaadandi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-arthamayindi", "te-telugu-vachaa"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-help-sorry-say-again",
+        "te-ex-help-a-bit-slowly",
+        "te-ex-help-what-in-telugu"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-help-slowly"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-a-bit-slowly",
+        "answer": "gloss",
+        "choices": ["te-ex-help-sorry-say-again", "te-ex-help-what-in-telugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-help-what-in-telugu",
+        "answer": "gloss",
+        "choices": ["te-ex-help-sorry-say-again", "te-ex-help-a-bit-slowly"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-malli-cheppandi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nemmadigaa-maatlaadandi",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

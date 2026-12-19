@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-this-is-book",
+  "language": "te",
+  "script": "ఇది పుస్తకం.",
+  "romanization_iso15919": "idi pustakaṁ.",
+  "romanization_casual": ["idi pustakam", "idhi pusthakam"],
+  "translation_en": "This is a book.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "The lesson on sentences with no verb to be",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page gives this sentence. Read with curl on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

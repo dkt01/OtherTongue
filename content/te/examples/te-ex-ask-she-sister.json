@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ask-she-sister",
+  "language": "te",
+  "script": "ఆమె మా అక్క.",
+  "romanization_iso15919": "āme mā akka.",
+  "romanization_casual": ["aame maa akka", "ame ma akka"],
+  "translation_en": "She's my older sister.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Family & people",
+      "supports": ["existence"],
+      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-les-ask-aame-family"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
