@@ -18,11 +18,6 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Counting Groups of People",
-      "supports": ["existence", "meaning", "form"]
-    },
-    {
       "source": "te-src-wikibooks-telugu-numbers",
       "locator": "Numbers referring to people, five people",
       "supports": ["existence", "meaning", "form"],
@@ -38,5 +33,6 @@
     "reopened": []
   },
   "revision": 1,
-  "accepted_spellings": ["అయిదుగురు"]
+  "search_spellings": ["అయిదుగురు"],
+  "note": "అయిదుగురు follows the అయిదు spelling of ఐదు. No cited source shows this counted form, so it is search-only."
 }

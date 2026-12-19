@@ -9,8 +9,8 @@
   "gloss_en": ["four hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
-  "regions": ["rayalaseema"],
-  "region_notes": "The cited dialogue takes place in Rayalaseema.",
+  "regions": [],
+  "region_notes": null,
   "examples": [],
   "synonyms": [],
   "audio": [],
@@ -20,7 +20,7 @@
     {
       "source": "te-src-sanchika-travel",
       "locator": "Driver dialogue on air conditioning price",
-      "supports": ["existence", "meaning", "form", "register", "region"],
+      "supports": ["existence", "meaning", "form", "register"],
       "note": "The source uses this number for an amount of money."
     }
   ],

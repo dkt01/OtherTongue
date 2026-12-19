@@ -5,7 +5,7 @@
   "language": "te",
   "script": "వెయ్యి",
   "romanization_iso15919": "veyyi",
-  "romanization_casual": ["veyyi"],
+  "romanization_casual": ["veyyi", "veyi"],
   "gloss_en": ["one thousand"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -18,16 +18,16 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Cardinal Numbers, 1000",
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 1000",
       "supports": ["existence", "meaning", "form"],
-      "note": "The page lists the cardinal number 1000."
+      "note": "The chart lists the number 1000."
     },
     {
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Numbers with more than one spelling",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The guide lists the literary spelling."
+      "note": "The guide lists వెయ్యి for 1000 and వేయి as an older or literary form."
     }
   ],
   "questions": [],
@@ -40,5 +40,5 @@
   },
   "revision": 1,
   "note": "The spelling వేయి occurs in literary writing.",
-  "search_spellings": ["veyi"]
+  "search_spellings": ["వేయి"]
 }

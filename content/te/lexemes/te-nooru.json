@@ -50,10 +50,10 @@
       "note": "The number 100."
     },
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Section 2, A Comment on వంద and నూరు, 101",
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Hundreds, thousands, lakhs and crores, 101",
       "supports": ["existence", "meaning", "form"],
-      "note": "The guide identifies నూట as the form of నూరు before another number and illustrates it with 101."
+      "note": "The guide shows నూట before another number, as in 101. It describes నూట as the changed form of వంద and gives నూరు as the older word for 100."
     }
   ],
   "questions": ["pending-other-nuta"],

@@ -18,9 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Counting Groups of People",
-      "supports": ["existence", "meaning", "form"]
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Numbers referring to people, four people",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The guide lists the form for four people."
     }
   ],
   "questions": [],

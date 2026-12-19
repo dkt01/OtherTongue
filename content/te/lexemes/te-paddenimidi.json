@@ -18,10 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Cardinal Numbers, 18",
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart, row 18",
       "supports": ["existence", "meaning", "form"],
-      "note": "The page lists the cardinal number 18."
+      "note": "The table lists the number 18."
     }
   ],
   "questions": [],

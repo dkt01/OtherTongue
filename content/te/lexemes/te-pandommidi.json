@@ -18,10 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vemuri-counting",
-      "locator": "Cardinal Numbers, 19",
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 19",
       "supports": ["existence", "meaning", "form"],
-      "note": "The page lists the cardinal number 19."
+      "note": "The chart lists the number 19."
     },
     {
       "source": "te-src-telugu-calendar-numbers",
