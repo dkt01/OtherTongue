@@ -54,7 +54,7 @@
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Number table, 99",
       "supports": ["existence", "meaning", "form"],
-      "note": "The row writes the first word with భ."
+      "note": "The row writes the first word with భ. It also gives the joined spelling తొంభైతొమ్మిది."
     },
     {
       "source": "te-src-indiadict-numbers-91-100",

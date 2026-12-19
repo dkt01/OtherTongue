@@ -34,7 +34,7 @@
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Number table, 21",
       "supports": ["existence", "meaning", "form"],
-      "note": "The table lists the two-word form of 21."
+      "note": "The table lists the two-word form of 21 and gives ఇరవైయొకటి as a second spelling."
     }
   ],
   "questions": ["pending-num-joined-tens"],

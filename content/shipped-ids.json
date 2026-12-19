@@ -1862,20 +1862,6 @@
     }
   },
   {
-    "id": "te-nooru",
-    "first_pack": {
-      "packId": "te-core",
-      "version": 24
-    }
-  },
-  {
-    "id": "te-nooru-oblique",
-    "first_pack": {
-      "packId": "te-core",
-      "version": 24
-    }
-  },
-  {
     "id": "te-noota-padi",
     "first_pack": {
       "packId": "te-core",

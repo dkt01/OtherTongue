@@ -65,8 +65,8 @@
   "questions": ["pending-other-nuta"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. The oblique form నూట occurs before another number, as in నూట ఒకటి (one hundred one).",
   "verification": {
-    "state": "agent-checked",
-    "reviewer": "linguist",
+    "state": "draft",
+    "reviewer": null,
     "promoted_by": null,
     "evidence": [
       {
