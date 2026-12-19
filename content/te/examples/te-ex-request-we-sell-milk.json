@@ -14,7 +14,13 @@
       "source": "te-src-telugu-course",
       "locator": "The lesson on tenses",
       "supports": ["existence"],
-      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+      "note": "For the pattern. The page does not have పాలు or the form అమ్ముతాం. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-wikt-ammu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the verb అమ్ము only. Read on 2026-12-19."
     }
   ],
   "questions": ["pending-les-request-ammutam"],

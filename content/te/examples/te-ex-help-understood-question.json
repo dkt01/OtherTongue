@@ -14,7 +14,13 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Introducing yourself",
       "supports": ["existence"],
-      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+      "note": "For the pattern. The page does not have the question form అర్థమైందా. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": ["existence"],
+      "note": "For the question ending only. Read on 2026-12-19."
     }
   ],
   "questions": ["pending-les-help-arthamayinda"],

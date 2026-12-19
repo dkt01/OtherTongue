@@ -4,19 +4,26 @@
   "id": "te-note-request-imperative",
   "language": "te",
   "revision": 1,
-  "text_en": "The short form is for a friend or a child: ivvu, \"give\", and theesuko, \"take\". For other people, say ivvandi and theesukondi.",
+  "text_en": "Use the plain command for a friend or a child: ivvu, \"give\", and teesuko, \"take\". For other people, use the polite command: ivvandi and teesukondi.",
   "items": [
     "te-ivvu",
+    "te-teesukonu",
     "te-ex-request-take-this-casual",
     "te-ex-request-give-water",
     "te-ex-request-take-this"
   ],
   "sources": [
     {
+      "source": "te-src-telugu-course",
+      "locator": "Politeness and commands",
+      "supports": ["meaning", "register"],
+      "note": "For the plain and the polite command. For the explanation, in our own words. Read on 2026-12-19."
+    },
+    {
       "source": "te-src-telugu-daily-phrases",
       "locator": "Everyday commands",
-      "supports": ["meaning"],
-      "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
+      "supports": ["form", "meaning"],
+      "note": "For ivvandi and teesukondi. Read on 2026-12-19."
     }
   ],
   "verification": {

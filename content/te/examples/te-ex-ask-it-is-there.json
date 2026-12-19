@@ -14,7 +14,13 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Directions & travel",
       "supports": ["existence"],
-      "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
+      "note": "For the pattern. The page does not have అక్కడ. The sentence is agent-written. Read on 2026-12-19."
+    },
+    {
+      "source": "te-src-wikt-akkada",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "For the word అక్కడ. Read on 2026-12-19."
     }
   ],
   "verification": {

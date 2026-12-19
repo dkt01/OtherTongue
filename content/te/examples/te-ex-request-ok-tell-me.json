@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-request-ok-tell-me",
+  "language": "te",
+  "script": "సరే, చెప్పండి.",
+  "romanization_iso15919": "sarē, ceppaṁḍi.",
+  "romanization_casual": ["sare cheppandi", "saree cheppandi"],
+  "translation_en": "OK, tell me. (polite)",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies, and Everyday commands",
+      "supports": ["existence"],
+      "note": "For the words. The sentence is agent-written. Read on 2026-12-19."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

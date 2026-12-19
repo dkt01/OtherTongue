@@ -924,6 +924,13 @@
     }
   },
   {
+    "id": "te-ex-request-excuse-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-ex-request-give-water",
     "first_pack": {
       "packId": "te-core",
@@ -952,6 +959,13 @@
     }
   },
   {
+    "id": "te-ex-request-ok-tell-me",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
     "id": "te-ex-request-show-way",
     "first_pack": {
       "packId": "te-core",
@@ -967,6 +981,13 @@
   },
   {
     "id": "te-ex-request-take-this-casual",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-ex-request-thanks-much",
     "first_pack": {
       "packId": "te-core",
       "version": 23
@@ -1450,6 +1471,13 @@
   },
   {
     "id": "te-lesson-request-more",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 23
+    }
+  },
+  {
+    "id": "te-lesson-request-stranger",
     "first_pack": {
       "packId": "te-core",
       "version": 23
