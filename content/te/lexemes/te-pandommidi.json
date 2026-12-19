@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pandommidi",
+  "language": "te",
+  "script": "పందొమ్మిది",
+  "romanization_iso15919": "paṁdommidi",
+  "romanization_casual": ["pandommidi", "pantommidi"],
+  "gloss_en": ["nineteen"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-vemuri-counting",
+      "locator": "Cardinal Numbers, 19",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page lists the cardinal number 19."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "FAQ, spelling of 19",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The guide lists both spellings of 19."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "accepted_spellings": ["పంతొమ్మిది"]
+}

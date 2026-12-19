@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naluguru",
+  "language": "te",
+  "script": "నలుగురు",
+  "romanization_iso15919": "naluguru",
+  "romanization_casual": ["naluguru"],
+  "gloss_en": ["four people"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-vemuri-counting",
+      "locator": "Counting Groups of People",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

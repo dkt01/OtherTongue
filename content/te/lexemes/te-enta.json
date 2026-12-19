@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enta",
+  "language": "te",
+  "script": "ఎంత",
+  "romanization_iso15919": "eṁta",
+  "romanization_casual": ["enta", "entha"],
+  "gloss_en": ["how much"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-amssa-conversations",
+      "locator": "Printed page 18, Questions and Usage",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The question table and a sample question use this word to ask about an amount."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

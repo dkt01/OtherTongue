@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-noota-padi",
+  "language": "te",
+  "script": "నూట పది",
+  "romanization_iso15919": "nūṭa padi",
+  "romanization_casual": ["noota padi"],
+  "gloss_en": ["one hundred ten"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-brown-telugu-grammar",
+      "locator": "Numerals, printed page 34, 110",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The table gives the joined spelling for 110."
+    },
+    {
+      "source": "te-src-janam-news-festival-awards",
+      "locator": "Report, festival awards paragraph",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The report uses the joined spelling to count the award recipients."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "accepted_spellings": ["నూటపది"]
+}

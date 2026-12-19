@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-telugu-calendar-numbers",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu Numbers 1 to 100",
+  "url": "https://thetelugucalendar.com/telugu-numbers/",
+  "accessed": "2026-12-19",
+  "author": "The Telugu Calendar",
+  "note": "Fetched on 2026-12-19. Used to check numeral forms."
+}

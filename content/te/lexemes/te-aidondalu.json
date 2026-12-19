@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aidondalu",
+  "language": "te",
+  "script": "ఐదొందలు",
+  "romanization_iso15919": "aidoṁdalu",
+  "romanization_casual": ["aidondalu"],
+  "gloss_en": ["five hundred"],
+  "part_of_speech": "numeral",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-saaranga-adavanta",
+      "locator": "Opening paragraph, light set prices",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A narrator compares prices of light sets."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

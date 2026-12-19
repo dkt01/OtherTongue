@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enni",
+  "language": "te",
+  "script": "ఎన్ని",
+  "romanization_iso15919": "enni",
+  "romanization_casual": ["enni"],
+  "gloss_en": ["how many"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-amssa-conversations",
+      "locator": "Printed page 18, Questions, number row",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The question table pairs this form with a query about count."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

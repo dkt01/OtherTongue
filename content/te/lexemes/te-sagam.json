@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sagam",
+  "language": "te",
+  "script": "సగం",
+  "romanization_iso15919": "sagaṁ",
+  "romanization_casual": ["sagam"],
+  "gloss_en": ["half"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-temple-words-search",
+      "locator": "Numbers, printed page 35",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
