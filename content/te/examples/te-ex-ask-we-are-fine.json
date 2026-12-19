@@ -23,7 +23,7 @@
       "note": "For the word మేము only. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-les-ask-bagunnam"],
+  "questions": ["B88-12"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

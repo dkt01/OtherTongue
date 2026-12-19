@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-help-know-or-not",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "For a language you cannot speak, say naaku telugu raadu. For a fact that you do not know, say naaku teliyadu.",
   "items": ["te-ex-help-no-telugu", "te-naaku-teliyadu"],
   "sources": [
@@ -14,6 +14,7 @@
       "note": "For the explanation, in our own words. Read with curl on 2026-12-19."
     }
   ],
+  "questions": ["B87-31a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

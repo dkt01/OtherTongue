@@ -29,7 +29,7 @@
       "note": "The source writes అర్ధము కాలేదు, with ధ."
     }
   ],
-  "questions": ["pending-phr-ardham-spelling"],
+  "questions": ["B87-03", "B87-04", "B87-32a"],
   "note": "Core entry list PHR-05. People also type ardham (the LING page does). The iLearnTelugu page writes అర్ధ with ధ.",
   "verification": {
     "state": "agent-checked",
@@ -38,5 +38,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

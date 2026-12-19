@@ -20,6 +20,7 @@
     }
   ],
   "note": "Core entry list PHR-04. The cited page gives this exact phrase.",
+  "questions": ["B87-32b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -27,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

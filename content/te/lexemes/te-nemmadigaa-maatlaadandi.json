@@ -28,7 +28,7 @@
       "note": "The source asks for slower speech with మెల్లగా."
     }
   ],
-  "questions": ["pending-phr-nemmadi-mellagaa"],
+  "questions": ["B87-06", "B87-18"],
   "note": "Core entry list PHR-08. A second cited page (telugu.cc) gives మెల్లగా మాట్లాడండి for the same request.",
   "verification": {
     "state": "agent-checked",
@@ -37,5 +37,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

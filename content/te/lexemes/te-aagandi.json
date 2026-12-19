@@ -20,6 +20,7 @@
     }
   ],
   "note": "Core entry list PHR-26. Polite or plural imperative. The same page also gives కొంచెం ఆగండి.",
+  "questions": ["B90-27a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -27,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

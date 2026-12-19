@@ -36,7 +36,7 @@
       "note": "The page calls it neutral, and ఆవిడ respectful."
     }
   ],
-  "questions": ["pending-wrd-aame-aavida", "pending-wrd-aame-register"],
+  "questions": ["B88-04", "B88-05", "B88-06", "B88-23a"],
   "note": "Core entry list WRD-05. Seen 60 times as a separate word in five Eemaata stories of December 2026. ఆవిడ is a more respectful word (telugu.cc course). The same five stories have ఆవిడ 135 times. Register: the telugu.cc course says neutral and Wiktionary says slightly formal. This entry says neutral.",
   "verification": {
     "state": "agent-checked",
@@ -45,5 +45,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

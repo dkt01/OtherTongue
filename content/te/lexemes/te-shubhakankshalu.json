@@ -37,7 +37,7 @@
       "note": "The main word for congratulations in this report is అభినందనలు. The last sentence sends శుభాకాంక్షలు to the winners. There it can mean congratulations or good wishes."
     }
   ],
-  "questions": ["pending-grt-congratulations"],
+  "questions": ["B90-03", "B90-04"],
   "note": "Core entry list GRT-23. The core list gives neutral or formal. No source that was read labels the register. Omniglot uses అభినందనలు in its congratulations row. The core list gloss congratulations is left out until the speaker answers.",
   "verification": {
     "state": "agent-checked",
@@ -46,5 +46,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

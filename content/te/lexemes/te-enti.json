@@ -30,7 +30,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-enti-emiti"],
+  "questions": ["B4-01h", "B4-01i", "B4-01j", "B88-24b"],
   "note": "Core entry list PHR-12. Spoken short form of ఏమిటి, which is the neutral written form.",
   "verification": {
     "state": "agent-checked",
@@ -39,5 +39,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

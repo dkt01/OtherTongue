@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-help-slowly",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "A request with the ending -ndi is polite. Put konchem, \"a little\", before a request to make it softer.",
   "items": ["te-ex-help-a-bit-slowly"],
   "sources": [
@@ -14,6 +14,7 @@
       "note": "For the explanation, in our own words. Read on 2026-12-19."
     }
   ],
+  "questions": ["B87-31b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -31,7 +31,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-enti-emiti"],
+  "questions": ["B4-01h", "B4-01i", "B4-01j"],
   "note": "Core entry list PHR-02. Polite because of మీ. Spoken ఏంటి; the fuller ఏమిటి is also used.",
   "verification": {
     "state": "agent-checked",
@@ -40,5 +40,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 3
+  "revision": 4
 }

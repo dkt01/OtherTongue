@@ -23,7 +23,7 @@
       "note": "For the words నెమ్మదిగా and మాట్లాడండి. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-phr-nemmadi-mellagaa"],
+  "questions": ["B87-06", "B87-19"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

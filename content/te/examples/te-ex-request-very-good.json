@@ -17,6 +17,7 @@
       "note": "The page gives this sentence. Read with curl on 2026-12-19."
     }
   ],
+  "questions": ["B90-21"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
