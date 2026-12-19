@@ -90,7 +90,7 @@ Use the Playwright library from a Node script, with Bash. You do not need a brow
 
 **Find the library.** Use a checkout that has `node_modules/@playwright/test` and `node_modules/@axe-core/playwright`: your own, or one that `git worktree list` shows. Do not run `npm ci` or `npm install` in a checkout that you did not make.
 
-**Get the files.** To review a branch that is not checked out, copy its files. Run `mkdir -p scratchpad/<bead-id>` first. When your brief gives the head SHA, do not fetch. For mockups: `git archive <sha> design | tar -x -C scratchpad/<bead-id>/`. With no SHA in the brief, run `git fetch origin` and use `origin/<branch>` as `<sha>`.
+**Get the files.** To review a branch that is not checked out, copy its files. Run `mkdir -p scratchpad/<bead-id>` first. When your brief gives the head SHA, do not fetch. For mockups: `git archive <sha> design | tar -x -C scratchpad/<bead-id>/`. With no SHA in the brief, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Use its output as `<sha>`.
 
 **Write `scratchpad/<bead-id>/render.mjs`** and run `node scratchpad/<bead-id>/render.mjs <checkout> <html file> <name> [selector]`. Change the settings for each check, and give each screenshot its own `<name>`.
 
