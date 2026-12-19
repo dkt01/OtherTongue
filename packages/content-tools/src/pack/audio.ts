@@ -7,15 +7,14 @@ import { approvedRenditions } from '../audio/check-status.ts';
 import { takenDown } from '../audio/check-takedowns.ts';
 import { checkFormat, extensionOf } from '../audio/format/index.ts';
 import { sha256 } from '../audio/hash.ts';
-import type { Entry, Manifest } from '../audio/manifest.ts';
-import type { ClipStatus } from '../lesson-states.ts';
+import type { Manifest } from '../audio/manifest.ts';
 import { PACK_ATTRIBUTION } from './format.ts';
 
 /** The rendition profile of a pack (ADR-0006 D7). */
 export const PACK_PROFILE = 'webm-opus-32k-v1';
 export const CREDITS_PATH = 'credits.txt';
 
-/** The credit line of `spikes/tts/samples/NOTICE.md`, word for word (ADR-0006 D10 rule 1). */
+/** The credit line of `content/NOTICE.md`, word for word (ADR-0006 D10 rule 1). */
 export const PARLER_CREDIT =
   'Telugu audio generated with Indic Parler-TTS by AI4Bharat, IIT Madras (https://huggingface.co/ai4bharat/indic-parler-tts), licensed under Apache-2.0, based on Parler-TTS by Hugging Face. Training data includes GLOBE (CC0), Rasa, IndicVoices and IndicVoices-R (AI4Bharat, CC BY 4.0), SYSPIN/LIMMITS (SPIRE Lab, IISc, CC BY 4.0) and the Indic TTS database: COPYRIGHT 2016 TTS Consortium, TDIL, MeitY, represented by Hema A Murthy & S Umesh, Department of Computer Science and Engineering and Electrical Engineering, IIT Madras. Other Tongue generated the audio from its own text. No endorsement is implied. Provided without warranty.';
 
@@ -32,18 +31,6 @@ export interface PackClip {
   /** `<engine>:<model repo>@<model revision>:<preset ID>` (ADR-0009 section 10, rule 6). */
   generator: string;
 }
-
-/** The recipe fields that the key type does not name. The entry schema requires them. */
-type FullRecipe = Entry['recipe'] & {
-  engine: string;
-  model: { repo: string; revision: string };
-};
-
-/** The status of each key, for the lesson states (ADR-0010 section 6). */
-export const clipStatusOf =
-  (manifest: Manifest): ClipStatus =>
-  (key) =>
-    manifest.entries.get(key)?.entry.status;
 
 /**
  * The clip of each of these keys that ships, by key. A key with no entry, or with an entry that is
@@ -74,8 +61,9 @@ export function clipsOf(
       entry.renditions.find((r) => r.profile === PACK_PROFILE && heard.has(r.sha256)) ??
       fail(`no approve record names a ${PACK_PROFILE} rendition`);
     const name = `${rendition.sha256}.${extensionOf(PACK_PROFILE)}`;
-    const recipe = entry.recipe as FullRecipe;
-    // The only engine with an approved credit line (ADR-0006 D10).
+    const { recipe } = entry;
+    // The approved credit lines name Telugu, and one engine (ADR-0006 D10).
+    if (language !== 'te') fail(`no credit line for the language ${language}`);
     if (recipe.engine !== 'parler-tts') fail(`no credit line for the engine ${recipe.engine}`);
     clips.set(key, {
       path: `audio/${name}`,
@@ -103,14 +91,21 @@ export async function fetchClips(
   const queue = [...new Map([...clips].map((clip) => [clip.sha256, clip])).values()];
   const files = new Map<string, Uint8Array>();
   let next = 0;
+  let failed = false;
+  const fetchOne = async (clip: PackClip) => {
+    const bytes = await fetchAsset(clip.tag, clip.name, clip.byteLength);
+    if (bytes.byteLength !== clip.byteLength) throw new Error(`wrong size: ${clip.name}`);
+    if (sha256(bytes) !== clip.sha256) throw new Error(`wrong SHA-256: ${clip.name}`);
+    checkFormat(bytes, PACK_PROFILE);
+    files.set(clip.sha256, bytes);
+  };
+  // After the first failure, no worker starts another download.
   const worker = async () => {
-    while (next < queue.length) {
-      const clip = queue[next++]!;
-      const bytes = await fetchAsset(clip.tag, clip.name, clip.byteLength);
-      if (bytes.byteLength !== clip.byteLength) throw new Error(`wrong size: ${clip.name}`);
-      if (sha256(bytes) !== clip.sha256) throw new Error(`wrong SHA-256: ${clip.name}`);
-      checkFormat(bytes, PACK_PROFILE);
-      files.set(clip.sha256, bytes);
+    while (!failed && next < queue.length) {
+      await fetchOne(queue[next++]!).catch((e: unknown) => {
+        failed = true;
+        throw e;
+      });
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));

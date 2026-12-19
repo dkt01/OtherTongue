@@ -134,6 +134,9 @@ async function main({
   const lock = readLock(root);
   const problems: string[] = [];
   let bumped = false;
+  // Only a build that gets a release check can ship, so only it has the limits of a shipped pack.
+  const releaseCheck =
+    previous.length > 0 || newPacks.length > 0 || afterG3 || overrides.length > 0;
   // Build and check every pack before the first write, so that a failure changes nothing.
   const allModes: BuiltPack[] = [];
   const packs: BuiltPack[] = languages.map((language) => {
@@ -151,6 +154,7 @@ async function main({
         audio: { manifest: audio, files },
         checkAudio: mode === 'strict',
         allowAudioGap,
+        shipLimits: releaseCheck,
       });
     let strict = make(entry?.version ?? 1, 'strict');
     let alpha = make(entry?.version ?? 1, 'alpha');
@@ -166,7 +170,7 @@ async function main({
     return mode === 'strict' ? strict : alpha;
   });
 
-  if (previous.length > 0 || newPacks.length > 0 || afterG3 || overrides.length > 0) {
+  if (releaseCheck) {
     const prior: unknown[] = previous.map((path) => JSON.parse(readFileSync(path, 'utf8')));
     checkRelease(packs, corpus, prior, afterG3, overrides, newPacks);
     if (overrides.length > 0) console.log(`Lesson removal overrides: ${overrides.join(', ')}`);

@@ -42,7 +42,7 @@ import type {
   Unit,
 } from './records.ts';
 import { checkAudio } from './audio/check-audio.ts';
-import { clipStatusOf } from './pack/audio.ts';
+import { clipStatusOf } from './audio/check-status.ts';
 import type { Manifest } from './audio/manifest.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
@@ -59,7 +59,6 @@ export interface ValidateOptions {
   schemaDir?: string;
   /**
    * The status of the audio entry of a key. Default: the status in `content/audio`.
-   * by default every key is `missing`, and a lesson that has one is draft.
    */
   clipStatus?: ClipStatus;
   /** A git ref. With it, the rules that compare the content with that commit run too. */

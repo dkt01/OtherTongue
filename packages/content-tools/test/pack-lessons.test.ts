@@ -21,7 +21,7 @@ test('strict excludes unverified lessons and alpha marks them as draft', () => {
   const item = corpus.lexemeById.get(AMMA);
   assert.ok(item);
   item.rec.verification.state = 'agent-checked';
-  const strict = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const strict = buildPack({ corpus, language: 'te', version: 1 });
   const alpha = buildPack({ corpus, language: 'te', version: 1, mode: 'alpha' });
   assert.equal(strict.manifest.mode, 'strict');
   assert.equal(alpha.manifest.mode, 'alpha');
@@ -49,7 +49,7 @@ test('release check rejects omissions unless each is overridden', () => {
   const item = corpus.lexemeById.get(AMMA);
   assert.ok(item);
   item.rec.verification.state = 'agent-checked';
-  const build = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const build = buildPack({ corpus, language: 'te', version: 1 });
   const previous = [{ ...build.manifest, lessonIds: ['te-lesson-hello'] }];
   assert.throws(() => checkRelease([build], corpus, previous, false, []), /te-lesson-hello/);
   assert.doesNotThrow(() => checkRelease([build], corpus, previous, false, ['te-lesson-hello']));
@@ -59,7 +59,7 @@ test('release check rejects omissions unless each is overridden', () => {
 
 test('release check needs a previous manifest for each pack that is not new', () => {
   const corpus = make();
-  const built = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const built = buildPack({ corpus, language: 'te', version: 1 });
   const check = (previous: unknown[], newPacks: string[]) => () =>
     checkRelease([built], corpus, previous, false, [], newPacks);
   assert.throws(check([], []), /no previous manifest for: te-core/);
@@ -75,7 +75,7 @@ test('release check needs a previous manifest for each pack that is not new', ()
 
 test('release check takes one previous manifest of each mode for a pack', () => {
   const corpus = make();
-  const strict = buildPack({ corpus, language: 'te', version: 3, allowAudioGap: true });
+  const strict = buildPack({ corpus, language: 'te', version: 3 });
   const alpha = buildPack({ corpus, language: 'te', version: 3, mode: 'alpha' });
   const lost = 'te-lesson-lost';
   const earlier = (mode: 'strict' | 'alpha', version: number, lessonIds: string[] = []) => ({
@@ -116,7 +116,7 @@ test('release check takes one previous manifest of each mode for a pack', () => 
 
 test('notes referenced by kept lessons are present without review metadata', () => {
   const corpus = make();
-  const build = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const build = buildPack({ corpus, language: 'te', version: 1 });
   assert.ok(build.pack.notes.some((note) => note.id === 'te-note-sister'));
   assert.ok(!JSON.stringify(build.pack.notes).includes('verification'));
 });
@@ -141,7 +141,7 @@ test('a deleted previously released lesson still needs an override', () => {
   for (const { rec: unit } of corpus.units)
     unit.lessons = unit.lessons.filter((lesson) => lesson !== id);
   corpus.shippedIds.add(id);
-  const built = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const built = buildPack({ corpus, language: 'te', version: 1 });
   assert.throws(
     () => checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
     /te-lesson-hello/,
@@ -157,7 +157,7 @@ test('a shipped, authored lesson removed from all units is retired', () => {
   for (const { rec: unit } of corpus.units)
     unit.lessons = unit.lessons.filter((lesson) => lesson !== id);
   corpus.shippedIds.add(id);
-  const built = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const built = buildPack({ corpus, language: 'te', version: 1 });
   assert.doesNotThrow(() =>
     checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
   );
@@ -166,7 +166,7 @@ test('a shipped, authored lesson removed from all units is retired', () => {
 test('a verified lesson ships with draft false in both modes', () => {
   const corpus = make();
   for (const mode of ['strict', 'alpha'] as const) {
-    const { pack } = buildPack({ corpus, language: 'te', version: 1, mode, allowAudioGap: true });
+    const { pack } = buildPack({ corpus, language: 'te', version: 1, mode });
     assert.equal(pack.lessons.find((l) => l.id === 'te-lesson-hello')?.draft, false, mode);
   }
 });
@@ -178,7 +178,7 @@ test('a unit with no kept lesson leaves the pack and its track', () => {
     assert.ok(item);
     item.rec.verification.state = 'agent-checked';
   }
-  const { pack } = buildPack({ corpus, language: 'te', version: 1, allowAudioGap: true });
+  const { pack } = buildPack({ corpus, language: 'te', version: 1 });
   assert.deepEqual(
     pack.units.map((unit) => unit.id),
     ['te-unit-one'],
@@ -194,13 +194,7 @@ test('a screened clip leaves a lesson out of strict, and marks it draft in alpha
   assert.ok(item);
   const key = 'a'.repeat(64);
   item.rec.audio = [key];
-  const options = {
-    corpus,
-    language: 'te',
-    version: 1,
-    clipStatus: () => 'screened',
-    allowAudioGap: true,
-  };
+  const options = { corpus, language: 'te', version: 1, clipStatus: () => 'screened' };
   const strict = buildPack(options);
   const alpha = buildPack({ ...options, mode: 'alpha' });
   assert.ok(!strict.manifest.lessonIds.includes('te-lesson-hello'));

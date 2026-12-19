@@ -26,6 +26,8 @@ export interface Recipe {
   kind: string;
   text: string;
   tts_text: string | null;
+  engine: string;
+  model: { repo: string; revision: string };
   voice: { preset: string };
   seed: number;
   post: { master: string };

@@ -1,10 +1,11 @@
 import { holdersOf } from '../audio/holders.ts';
 import type { Manifest } from '../audio/manifest.ts';
 import { lessonStates } from '../lesson-states.ts';
-import { facetsByRef, stepRefs } from '../lesson-model.ts';
+import { facetsByRef, lessonRefs } from '../lesson-model.ts';
+import { clipStatusOf } from '../audio/check-status.ts';
 import type { ClipStatus } from '../lesson-states.ts';
 import { sha256 } from '../hash.ts';
-import { clipsOf, clipStatusOf, CREDITS_PATH, creditsFile, entryCounts } from './audio.ts';
+import { clipsOf, CREDITS_PATH, creditsFile, entryCounts } from './audio.ts';
 import type { AudioReport, NoAudio, PackClip } from './audio.ts';
 import type { Corpus, Verification } from '../records.ts';
 import {
@@ -138,6 +139,11 @@ export interface BuildPackOptions {
   /** Default: the status of the entry in `audio`, or no entry. */
   clipStatus?: ClipStatus;
   checkAudio?: boolean;
+  /**
+   * For a release check: also stop a strict pack on a dialogue line with no clip and above the
+   * no-audio limit. Default: false, so that a lesson can be verified before its audio exists.
+   */
+  shipLimits?: boolean;
   /** The human accepts a strict pack above the no-audio limit (ADR-0006 D6 rule 4). */
   allowAudioGap?: boolean;
 }
@@ -223,34 +229,17 @@ function countNoAudio(list: { audio?: string }[]): NoAudio {
   return { total: list.length, missing: list.filter((slot) => slot.audio === undefined).length };
 }
 
-/**
- * The no-audio counts of ADR-0018 section 6. With `check`, a strict pack stops on an audio quiz or
- * a dialogue line with no clip, and above the limit of the lesson line. A dialogue line is an
- * example that a lesson uses.
- */
-function lessonAudio(
-  corpus: Corpus,
-  items: PackItem[],
-  lessons: PackLesson[],
-  check: boolean,
-  allowGap: boolean,
-): Pick<AudioReport, 'lesson' | 'dictionary'> {
-  const slots = audioSlots(items);
-  const used = new Set(
-    lessons.flatMap((lesson) => [
-      ...lesson.new_items,
-      ...lesson.steps.flatMap((step) => stepRefs(corpus, step)),
-    ]),
-  );
-  const inLessons = [...used].sort(compare).flatMap((id) => {
+/** The items and forms of the pack that kept lessons use, in ID order. */
+function lessonSlots(corpus: Corpus, slots: ReturnType<typeof audioSlots>, lessons: PackLesson[]) {
+  const used = new Set(lessons.flatMap((lesson) => [...lessonRefs(corpus, lesson)]));
+  return [...used].sort(compare).flatMap((id) => {
     const slot = slots.get(id);
     return slot === undefined ? [] : [{ id, ...slot }];
   });
-  const report = {
-    lesson: countNoAudio(inLessons),
-    dictionary: countNoAudio([...slots.values()].filter((slot) => slot.dictionary)),
-  };
-  if (!check) return report;
+}
+
+/** A strict pack stops on an audio quiz with no clip. */
+function assertQuizAudio(slots: ReturnType<typeof audioSlots>, lessons: PackLesson[]): void {
   const steps = lessons.flatMap((lesson) =>
     lesson.steps.flatMap((step, i) => {
       const silent =
@@ -266,20 +255,34 @@ function lessonAudio(
       `strict pack cannot include an audio quiz without shipped clips: ${steps.join(', ')}`,
     );
   }
-  const lines = inLessons.filter((s) => s.type === 'example' && s.audio === undefined);
+}
+
+/**
+ * The limits of a pack that ships: no dialogue line without a clip, and at most 5 % of lesson items
+ * without one. A dialogue line is an example ref of a `present` step (ADR-0010 section 4).
+ */
+function assertShipLimits(
+  inLessons: ReturnType<typeof lessonSlots>,
+  lessons: PackLesson[],
+  allowGap: boolean,
+): void {
+  const presented = new Set(
+    lessons.flatMap((lesson) =>
+      lesson.steps.flatMap((step) => (step.kind === 'present' ? step.items : [])),
+    ),
+  );
+  const silent = inLessons.filter((slot) => slot.audio === undefined);
+  const lines = silent.filter((slot) => slot.type === 'example' && presented.has(slot.id));
   if (lines.length > 0) {
     throw new PackError(
       `strict pack has a dialogue line with no audio: ${lines.map((s) => s.id).join(', ')}`,
     );
   }
-  const { missing, total } = report.lesson;
-  if (!allowGap && missing > total * MAX_NO_AUDIO_SHARE) {
-    const ids = inLessons.filter((s) => s.audio === undefined).map((s) => s.id);
+  if (!allowGap && silent.length > inLessons.length * MAX_NO_AUDIO_SHARE) {
     throw new PackError(
-      `strict pack has ${missing} of ${total} lesson items with no audio, above 5 %: ${ids.join(', ')}`,
+      `strict pack has ${silent.length} of ${inLessons.length} lesson items with no audio, above 5 %: ${silent.map((s) => s.id).join(', ')}`,
     );
   }
-  return report;
 }
 
 /**
@@ -508,6 +511,7 @@ export function buildPack({
   clipStatus = audio && clipStatusOf(audio.manifest),
   checkAudio = true,
   allowAudioGap = false,
+  shipLimits = false,
 }: BuildPackOptions): BuiltPack {
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new PackError(`pack version must be a positive integer, not ${version}`);
@@ -518,8 +522,16 @@ export function buildPack({
   const course = buildCourse(corpus, language, items, mode, clipStatus);
   const { lessons } = course;
   assertNoDraft(mode, lessons);
-  const check = mode === 'strict' && checkAudio;
-  const counts = lessonAudio(corpus, items, lessons, check, allowAudioGap);
+  const slots = audioSlots(items);
+  const inLessons = lessonSlots(corpus, slots, lessons);
+  const counts = {
+    lesson: countNoAudio(inLessons),
+    dictionary: countNoAudio([...slots.values()].filter((slot) => slot.dictionary)),
+  };
+  if (mode === 'strict' && checkAudio) {
+    assertQuizAudio(slots, lessons);
+    if (shipLimits) assertShipLimits(inLessons, lessons, allowAudioGap);
+  }
   const pack: Pack = {
     schemaVersion: PACK_SCHEMA_VERSION,
     packId,

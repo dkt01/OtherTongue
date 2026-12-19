@@ -3,7 +3,14 @@
  * The validator prints it. The pack build uses it too. No state is a failure.
  */
 import { escapeControl } from './errors.ts';
-import { courses, isDecodableRef, noteById, resolveItem, stepRefs } from './lesson-model.ts';
+import {
+  courses,
+  isDecodableRef,
+  lessonRefs,
+  noteById,
+  resolveItem,
+  stepRefs,
+} from './lesson-model.ts';
 import type { Corpus, Lesson, Verification } from './records.ts';
 
 /** The status of the audio entry of a key, or undefined when no entry exists. */
@@ -37,7 +44,7 @@ function findBlockers(
 ): Pick<LessonState, 'refs' | 'clips'> {
   const refs = new Map<string, LessonState['refs'][number]['state']>();
   const clips: LessonState['clips'] = [];
-  const items = new Set([...lesson.new_items, ...lesson.steps.flatMap((s) => stepRefs(corpus, s))]);
+  const items = lessonRefs(corpus, lesson);
   for (const step of lesson.steps) {
     if (step.kind !== 'note') continue;
     refs.set(step.note, noteById(corpus, step.note)?.rec.verification.state ?? 'missing');

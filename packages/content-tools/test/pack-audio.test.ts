@@ -1,8 +1,10 @@
 /** The audio of a pack (ADR-0009 section 10, ADR-0017 sections 4 to 6). No test uses the network. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { sha256 } from '../src/audio/hash.ts';
 import { loadManifest } from '../src/audio/manifest.ts';
 import type { Manifest } from '../src/audio/manifest.ts';
 import {
@@ -13,13 +15,13 @@ import {
   type PackClip,
 } from '../src/pack/audio.ts';
 import { buildPack, packClips, type PackAudio } from '../src/pack/build.ts';
-import type { PackLexeme } from '../src/pack/format.ts';
+import type { PackExample, PackLexeme } from '../src/pack/format.ts';
 import { writePack } from '../src/pack/write.ts';
 import type { Corpus } from '../src/records.ts';
 import { Report } from '../src/report.ts';
 import { validateContent } from '../src/validate.ts';
 import { webm } from './audio-format-helpers.ts';
-import { addClip, makeClip, review, sha } from './audio-helpers.ts';
+import { addClip, makeClip, review, sha, storeClip } from './audio-helpers.ts';
 import { A, AKKA, AMMA, ANNA, course, MA, MMA, NA, NANNA, PATHS } from './course.ts';
 import { rec, repoRoot, schemaDir, tempFolder, writeTree, type Tree } from './helpers.ts';
 
@@ -29,14 +31,16 @@ const WORDS = [AMMA, NANNA, ANNA, AKKA, A, MA, NA, MMA];
  * The course with a clip for each of `words`, in the given status. `bytes` of each clip is the file
  * that its rendition names.
  */
-function withClips(status: string, words: string[] = WORDS) {
+function withClips(status: string, words: string[] = WORDS, loose: string[] = []) {
   const tree: Tree = course();
   const bytes = new Map<string, Buffer>();
   const keys = new Map<string, string>();
-  for (const id of words) {
-    const clip = makeClip(String(rec(tree, PATHS.word(id)).script), {
+  // A loose clip has no record in the tree. A test gives its key to a record of the corpus.
+  for (const id of [...words, ...loose]) {
+    const record = words.includes(id) ? rec(tree, PATHS.word(id)) : undefined;
+    const clip = makeClip(String(record?.script ?? id), {
       status,
-      ttsText: (rec(tree, PATHS.word(id)).tts_text as string | undefined) ?? null,
+      ttsText: (record?.tts_text as string | undefined) ?? null,
     });
     const file = Buffer.from(`rendition of ${id}`);
     bytes.set(sha(file.toString()), file);
@@ -44,7 +48,11 @@ function withClips(status: string, words: string[] = WORDS) {
       { profile: 'webm-opus-32k-v1', sha256: sha(file.toString()), bytes: file.length },
     ];
     if (status === 'approved') clip.entry.reviews = [review(clip, 'b', 'b-001')];
-    addClip(tree, clip, [PATHS.word(id)]);
+    if (record) addClip(tree, clip, [PATHS.word(id)]);
+    else {
+      addClip(tree, clip);
+      storeClip(tree, clip);
+    }
     keys.set(id, clip.id);
   }
   const root = writeTree(tree);
@@ -57,6 +65,20 @@ function withClips(status: string, words: string[] = WORDS) {
 
 const build = (corpus: Corpus, audio: PackAudio, mode: 'strict' | 'alpha' = 'strict') =>
   buildPack({ corpus, language: 'te', version: 1, mode, audio });
+
+/** A strict build with the limits of a release check. */
+const release = (corpus: Corpus, audio: PackAudio, allowAudioGap = false) =>
+  buildPack({ corpus, language: 'te', version: 1, audio, shipLimits: true, allowAudioGap });
+
+/** Put a `native-verified` example in a loaded corpus. */
+function addExample(corpus: Corpus, id: string, audio: string[]): void {
+  const example = {
+    file: `te/examples/${id}.json`,
+    rec: { ...corpus.lexemeById.get(AMMA)!.rec, type: 'example', id, audio, forms: undefined },
+  } as never;
+  corpus.examples.push(example);
+  corpus.byId.set(id, example);
+}
 
 const lexemeOf = (pack: ReturnType<typeof build>['pack'], id: string) =>
   pack.items.find((item) => item.id === id) as PackLexeme;
@@ -108,6 +130,25 @@ describe('pack audio', () => {
     });
   }
 
+  test('an approved clip of a form and of an example reaches the item and the files', () => {
+    const { corpus, audio, keys } = withClips('approved', WORDS, ['form', 'line']);
+    const amma = corpus.lexemeById.get(AMMA)!.rec;
+    amma.forms = [{ ...amma, id: 'te-amma-form', audio: [keys.get('form')!] } as never];
+    addExample(corpus, 'te-ex-line', [keys.get('line')!]);
+    const built = build(corpus, audio);
+    const pathOf = (name: string) =>
+      `audio/${audio.manifest.entries.get(keys.get(name)!)!.entry.renditions[0]!.sha256}.webm`;
+    assert.equal(lexemeOf(built.pack, AMMA).forms![0]!.audio, pathOf('form'));
+    const line = built.pack.items.find((item) => item.id === 'te-ex-line') as PackExample;
+    assert.equal(line.audio, pathOf('line'));
+    for (const path of [pathOf('form'), pathOf('line')]) {
+      assert.ok(
+        built.manifest.files.some((file) => file.path === path),
+        path,
+      );
+    }
+  });
+
   test('a screened clip leaves the lesson state draft, from the manifest, in the validator', () => {
     const { lessons } = withClips('screened', [AMMA]);
     const hello = lessons.find((lesson) => lesson.id === 'te-lesson-hello')!;
@@ -130,19 +171,13 @@ describe('pack audio', () => {
     assert.match(text, /clips by state: 1 approved; bad 0\.0 %, rejected 0\.0 %/);
   });
 
-  test('a strict pack stops above 5 % of lesson items, unless the human allows the gap', () => {
+  test('the 5 % limit stops a release check only, unless the human allows the gap', () => {
     const words = WORDS.filter((id) => id !== ANNA);
     const { corpus, audio } = withClips('approved', words);
     // ANNA has no audio key, so its lesson stays. It is in no audio quiz.
-    assert.throws(() => build(corpus, audio), /1 of 8 lesson items with no audio, above 5 %/);
-    const allowed = buildPack({
-      corpus,
-      language: 'te',
-      version: 1,
-      audio,
-      allowAudioGap: true,
-    });
-    assert.deepEqual(allowed.audio.lesson, { total: 8, missing: 1 });
+    assert.deepEqual(build(corpus, audio).audio.lesson, { total: 8, missing: 1 });
+    assert.throws(() => release(corpus, audio), /1 of 8 lesson items with no audio, above 5 %/);
+    assert.deepEqual(release(corpus, audio, true).audio.lesson, { total: 8, missing: 1 });
   });
 
   test('a strict pack needs the clip of each audio quiz', () => {
@@ -153,22 +188,54 @@ describe('pack audio', () => {
     assert.throws(() => build(corpus, audio), /audio quiz without shipped clips: te-lesson-/);
   });
 
-  test('a strict pack needs audio on each dialogue line', () => {
+  test('a dialogue line with no audio stops a release check only, also with the gap', () => {
     const { corpus, audio } = withClips('approved');
-    const line = 'te-ex-line';
-    corpus.examples.push({
-      file: 'te/examples/te-ex-line.json',
-      rec: {
-        ...corpus.lexemeById.get(AMMA)!.rec,
-        type: 'example',
-        id: line,
-        audio: [],
-      } as never,
-    });
-    corpus.byId.set(line, corpus.examples.at(-1) as never);
+    addExample(corpus, 'te-ex-line', []);
     const hello = corpus.lessons.find(({ rec: lesson }) => lesson.id === 'te-lesson-hello')!;
-    hello.rec.steps.unshift({ kind: 'present', items: [line], say_aloud: false });
-    assert.throws(() => build(corpus, audio), /dialogue line with no audio: te-ex-line/);
+    hello.rec.steps.unshift({ kind: 'present', items: ['te-ex-line'], say_aloud: false });
+    assert.equal(build(corpus, audio).audio.lesson.missing, 1);
+    assert.throws(() => release(corpus, audio, true), /dialogue line with no audio: te-ex-line/);
+  });
+
+  test('an example that no present step lists is not a dialogue line', () => {
+    const { corpus, audio } = withClips('approved');
+    addExample(corpus, 'te-ex-line', []);
+    const hello = corpus.lessons.find(({ rec: lesson }) => lesson.id === 'te-lesson-hello')!;
+    hello.rec.new_items.push('te-ex-line');
+    assert.throws(() => release(corpus, audio), /1 of 9 lesson items with no audio/);
+    assert.doesNotThrow(() => release(corpus, audio, true));
+  });
+
+  test('the command applies the limits only with a release check', () => {
+    const tree = course();
+    // A strict pack keeps only the first lesson. It has no audio quiz, and the course has no clips.
+    for (const id of [A, AKKA]) {
+      const word = rec(tree, PATHS.word(id));
+      word.verification = {
+        state: 'agent-checked',
+        reviewer: 'linguist',
+        promoted_by: null,
+        evidence: [],
+        reopened: [],
+      };
+      word.sources = [{ source: 'te-src-web' }];
+    }
+    const root = writeTree(tree);
+    const cli = join(repoRoot, 'packages/content-tools/src/pack/cli.ts');
+    const out = join(tempFolder(), 'packs');
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, [cli, '--root', root, '--out', out, ...args], {
+        encoding: 'utf8',
+      });
+    assert.equal(run('--bump', '--register').status, 0);
+    const plain = run();
+    assert.equal(plain.status, 0, plain.stderr);
+    assert.match(plain.stdout, /lesson items with no audio: [1-9]/);
+    const release = run('--new-pack', 'te-core');
+    assert.equal(release.status, 1);
+    assert.match(release.stderr, /above 5 %/);
+    const allowed = run('--new-pack', 'te-core', '--allow-audio-gap');
+    assert.equal(allowed.status, 0, allowed.stderr);
   });
 
   test('stops on a taken-down file, a missing store and a missing approve record', () => {
@@ -192,6 +259,15 @@ describe('pack audio', () => {
     );
   });
 
+  test('stops on an approved clip of a language with no credit line', () => {
+    const { manifest, keys } = withClips('approved', [AMMA]);
+    for (const { store } of manifest.stores.values()) store.language_id = 'ta';
+    assert.throws(
+      () => clipsOf(manifest, 'ta', [keys.get(AMMA)!]),
+      /no credit line for the language ta/,
+    );
+  });
+
   test('stops when a clip file is missing from the input', () => {
     const { corpus, manifest } = withClips('approved');
     assert.throws(
@@ -212,18 +288,40 @@ describe('pack audio', () => {
       generator: 'g',
     };
     const text = Buffer.alloc(good.length, 'x');
-    const hashOf = async (bytes: Buffer) => (await import('../src/audio/hash.ts')).sha256(bytes);
     const fetch = (bytes: Buffer, change: Partial<PackClip>) =>
       fetchClips([{ ...clip, ...change }], async () => bytes);
     await assert.rejects(fetch(good.subarray(1), {}), /wrong size/);
     await assert.rejects(fetch(good, {}), /wrong SHA-256/);
-    await assert.rejects(fetch(text, { sha256: await hashOf(text) }), Error);
-    const sha256 = await hashOf(good);
-    assert.deepEqual((await fetch(good, { sha256 })).get(sha256), good);
+    await assert.rejects(fetch(text, { sha256: sha256(text) }), { name: 'FormatError' });
+    const hash = sha256(good);
+    assert.deepEqual((await fetch(good, { sha256: hash })).get(hash), good);
   });
 
-  test('the credit line is the approved line of the spike notice', () => {
-    const notice = readFileSync(join(repoRoot, 'spikes/tts/samples/NOTICE.md'), 'utf8');
-    assert.ok(notice.includes(`"${PARLER_CREDIT}"`));
+  test('a download failure stops the other workers', async () => {
+    const clips: PackClip[] = Array.from({ length: 40 }, (_, i) => ({
+      path: `audio/${i}.webm`,
+      sha256: sha(String(i)),
+      byteLength: 1,
+      tag: 'audio-te-20261220-1',
+      name: `${i}.webm`,
+      synthetic: true,
+      generator: 'g',
+    }));
+    let calls = 0;
+    await assert.rejects(
+      fetchClips(clips, async () => {
+        if (++calls === 1) throw new Error('offline');
+        return Buffer.alloc(0);
+      }),
+      /offline/,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    // Only the downloads that started before the failure ran.
+    assert.equal(calls, 8);
+  });
+
+  test('the credit line is the approved line of the content notice', () => {
+    const notice = readFileSync(join(repoRoot, 'content', 'NOTICE.md'), 'utf8');
+    assert.ok(notice.includes(`> ${PARLER_CREDIT}\n`));
   });
 });
