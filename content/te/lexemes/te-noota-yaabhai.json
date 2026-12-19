@@ -5,7 +5,32 @@
   "language": "te",
   "script": "నూట యాభై",
   "romanization_iso15919": "nūṭa yābhai",
-  "romanization_casual": ["noota yaabhai", "noota yabhai"],
+  "romanization_casual": [
+    "noota yaabhai",
+    "noota yabhai",
+    "noota yaabai",
+    "noota yaabayi",
+    "noota yaabay",
+    "noota yaabhayi",
+    "noota yaabhay",
+    "noota yabai",
+    "noota yabayi",
+    "noota yabay",
+    "noota yabhayi",
+    "noota yabhay",
+    "nuta yaabai",
+    "nuta yaabayi",
+    "nuta yaabay",
+    "nuta yaabhai",
+    "nuta yaabhayi",
+    "nuta yaabhay",
+    "nuta yabai",
+    "nuta yabayi",
+    "nuta yabay",
+    "nuta yabhai",
+    "nuta yabhayi",
+    "nuta yabhay"
+  ],
   "gloss_en": ["one hundred fifty"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -24,13 +49,19 @@
       "note": "The text gives this form for 150."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-150-spoken"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-noota-yaabhai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

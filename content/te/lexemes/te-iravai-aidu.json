@@ -5,7 +5,32 @@
   "language": "te",
   "script": "ఇరవై ఐదు",
   "romanization_iso15919": "iravai aidu",
-  "romanization_casual": ["iravai aidu"],
+  "romanization_casual": [
+    "iravai aidu",
+    "iravai eidu",
+    "iravai aidhu",
+    "iravai eidhu",
+    "iravayi aidu",
+    "iravayi eidu",
+    "iravayi aidhu",
+    "iravayi eidhu",
+    "iravay aidu",
+    "iravay eidu",
+    "iravay aidhu",
+    "iravay eidhu",
+    "irawai aidu",
+    "irawai eidu",
+    "irawai aidhu",
+    "irawai eidhu",
+    "irawayi aidu",
+    "irawayi eidu",
+    "irawayi aidhu",
+    "irawayi eidhu",
+    "iraway aidu",
+    "iraway eidu",
+    "iraway aidhu",
+    "iraway eidhu"
+  ],
   "gloss_en": ["twenty-five"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -21,16 +46,27 @@
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Number table, 25",
       "supports": ["existence", "meaning", "form"],
-      "note": "The table lists the two-word form of 25."
+      "note": "The table lists the two-word form of 25 and gives ఇరవైయైదు as a second spelling."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-joined-tens"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-iravai-aidu"],
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "accepted_spellings": ["ఇరవైయైదు"]
 }
