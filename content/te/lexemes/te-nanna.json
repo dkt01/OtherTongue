@@ -17,7 +17,8 @@
       },
       "script": "నాన్నలు",
       "romanization_iso15919": "nānnalu",
-      "romanization_casual": ["nannalu", "naannalu"]
+      "romanization_casual": ["nannalu", "naannalu"],
+      "audio": ["a36650747ac0ec4d0423bda92045fea6a571f7ffe4a0c1ddb759d804659ad2e0"]
     },
     {
       "id": "te-nanna-vocative",
@@ -28,7 +29,8 @@
       },
       "script": "నాన్నా",
       "romanization_iso15919": "nānnā",
-      "romanization_casual": ["nannaa", "naannaa", "nanna", "naanna"]
+      "romanization_casual": ["nannaa", "naannaa", "nanna", "naanna"],
+      "audio": ["685d18c383adeb7a7d38a3ada430f0e9a3b21ca97a6783dfd64dd1509cf8bb1c"]
     }
   ],
   "register": "neutral",
@@ -67,5 +69,6 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 2,
+  "audio": ["927798a90cf4d61508b02b8bb1f5a7710b0abd3e290fc26b1411fe0514c5f5de"]
 }
