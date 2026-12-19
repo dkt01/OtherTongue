@@ -121,7 +121,7 @@ Plan Phase 3 names four types: recognition, recall, listening and typing. Core u
 | Recognition | Pick the right answer from choices (a letter, a word, a meaning). | All units. |
 | Recall | Give the answer from memory. The answer is a word or a letter name. | All units. Answers in casual romanization are accepted for the whole Core track (A8, H2). |
 | Listening | Hear a sound, word or sentence. Pick or give what it is. | All units. Required in units 1 to 4. |
-| Typing | Type a Telugu answer with the on-screen keyboard. | Only a preview in units 13 and 17. Full typing practice belongs to the Digital-writing track. |
+| Typing | Type a Telugu answer with the on-screen keyboard. | Only a preview in units 13 and 17. Full typing practice belongs to the Digital-writing track. Format: [ADR-0010](adr/0010-lesson-and-quiz-format.md) section 5, rule 14 (proposed). |
 | Matching | Pair letters with sounds, or words with meanings. | Script strands. Our addition (not in the plan). |
 | Order | Put words or letters in order. | Units 11 to 17. Our addition (not in the plan). |
 | Tracing | Trace a letter with a finger. | Letter units. Our addition (A13). Always has a non-gesture alternative. |
@@ -354,7 +354,7 @@ Each unit has goals, a speech strand, a script strand, corpus topics, quiz types
   - Read short requests in script.
   - Type 3 to 5 short words with the on-screen keyboard (a preview).
 - **Speech strand.** GRT-10 (దయచేసి), GRT-23 (శుభాకాంక్షలు), PHR-26 (ఆగండి), PHR-29 (వెళ్దాం), PHR-31 (సహాయం చేయండి), PHR-32 and PHR-33 (చాలా, కొంచెం). Verbs VRB-11, VRB-12, VRB-15, VRB-16 (give, take, buy, sell). Imperative forms: casual and polite. A dialogue: asking a stranger for help.
-- **Script strand.** Reading whole sentences. The typing preview is optional. keyboard.md Q2 puts typing quizzes in the Digital-writing track.
+- **Script strand.** Reading whole sentences. The typing preview is optional. keyboard.md Q2 puts typing quizzes in the Digital-writing track. Format: [ADR-0010](adr/0010-lesson-and-quiz-format.md) section 5, rule 14 (proposed).
 - **Corpus topics.** GRT, PHR, VRB.
 - **Quiz types.** Recognition, recall (casual romanization accepted, A8), order, listening, typing (preview).
 - **Principles.** P1, P5 (preview), P6, P7, P8, P10, P11, P12 (politeness and the imperative).
@@ -416,7 +416,7 @@ Each unit has goals, a speech strand, a script strand, corpus topics, quiz types
 - **Speech strand.** A long dialogue that uses phrases from units 1 to 16. A review quiz mixes all topics, with spaced items due. Culture note: how people mix English and Telugu in speech and in text.
 - **Script strand.** A short text of 3 to 5 lines, shown in at least two fonts. The text is original and made up for the lesson. It may be styled as a sign or a menu. Do not use a photo of a real sign unless its licence allows it (a human check). The text uses only letters and conjuncts taught in units 3 to 11.
 - **Corpus topics.** All Core topics (NUM, FAM, BOD, FOO, GRT, PHR, VRB, WRD).
-- **Quiz types.** Recognition, recall (casual romanization accepted, A8), listening, typing (preview), order. The skill report shows what quizzes measure: listening and reading. Speaking and writing are not measured in the Core track. The report says "practised" for them, with counts of items done. Typing preview results are shown as a count, not as a level. Our recommendation. Add a self-report item type only if the human asks.
+- **Quiz types.** Recognition, recall (casual romanization accepted, A8), listening, typing (preview), order. The skill report shows what quizzes measure: listening and reading. Speaking and writing are not measured in the Core track. The report says "practised" for them, with counts of items done. Typing preview results are shown as a count, not as a level (see [ADR-0010](adr/0010-lesson-and-quiz-format.md) section 5, rule 14, proposed). Our recommendation. Add a self-report item type only if the human asks.
 - **Principles.** P1, P5 (preview), P6, P7, P8, P14.
 - **Assumptions.** A2, A8, A9. Unit 17 is the end of the track for gate G3. It does not state a proficiency level (P14).
 
