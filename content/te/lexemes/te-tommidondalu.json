@@ -18,8 +18,8 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-navatelangana-workers",
-      "locator": "Report, agreement on incentive",
+      "source": "te-src-pustakam-book-price",
+      "locator": "Book details, price",
       "supports": ["existence", "meaning", "form"],
       "note": "The source uses this number for an amount of money."
     }

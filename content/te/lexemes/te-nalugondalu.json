@@ -9,8 +9,8 @@
   "gloss_en": ["four hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
-  "regions": [],
-  "region_notes": null,
+  "regions": ["rayalaseema"],
+  "region_notes": "The cited dialogue takes place in Rayalaseema.",
   "examples": [],
   "synonyms": [],
   "audio": [],
@@ -18,10 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-kastephale-counting",
-      "locator": "Opening paragraph, multiplication table",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The writer recalls twenty times twenty."
+      "source": "te-src-sanchika-travel",
+      "locator": "Driver dialogue on air conditioning price",
+      "supports": ["existence", "meaning", "form", "register", "region"],
+      "note": "The source uses this number for an amount of money."
     }
   ],
   "questions": [],

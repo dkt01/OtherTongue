@@ -3,8 +3,8 @@
   "type": "lexeme",
   "id": "te-noota-padi",
   "language": "te",
-  "script": "నూట పది",
-  "romanization_iso15919": "nūṭa padi",
+  "script": "నూటపది",
+  "romanization_iso15919": "nūṭapadi",
   "romanization_casual": ["noota padi"],
   "gloss_en": ["one hundred ten"],
   "part_of_speech": "numeral",
@@ -38,6 +38,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1,
-  "accepted_spellings": ["నూటపది"]
+  "revision": 1
 }

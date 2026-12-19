@@ -18,10 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-vanaja-march-2022",
-      "locator": "Story, farm wage discussion",
+      "source": "te-src-pustakam-book-price",
+      "locator": "Book details, price",
       "supports": ["existence", "meaning", "form"],
-      "note": "A character discusses daily wages."
+      "note": "The source uses this number for an amount of money."
     }
   ],
   "questions": [],

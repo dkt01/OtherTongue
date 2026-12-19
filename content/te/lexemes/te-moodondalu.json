@@ -18,10 +18,10 @@
   "tags": ["numbers"],
   "sources": [
     {
-      "source": "te-src-kathanilayam-three-hundred",
-      "locator": "Printed pages 152 and 154, advance payment",
+      "source": "te-src-eemaata-memories",
+      "locator": "Auto-rickshaw fare dialogue",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The short form occurs in the account of the payment and in dialogue."
+      "note": "The source uses this number for an amount of money."
     }
   ],
   "questions": [],

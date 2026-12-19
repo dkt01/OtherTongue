@@ -5,7 +5,7 @@
   "language": "te",
   "script": "వెయ్యి",
   "romanization_iso15919": "veyyi",
-  "romanization_casual": ["veyyi", "veyi"],
+  "romanization_casual": ["veyyi"],
   "gloss_en": ["one thousand"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -39,6 +39,6 @@
     "reopened": []
   },
   "revision": 1,
-  "accepted_spellings": ["వేయి"],
-  "note": "The spelling వేయి occurs in literary writing."
+  "note": "The spelling వేయి occurs in literary writing.",
+  "search_spellings": ["veyi"]
 }

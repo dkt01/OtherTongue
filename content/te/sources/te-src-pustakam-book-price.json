@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-pustakam-book-price",
+  "language": "te",
+  "source_type": "website",
+  "title": "India After Gandhi – Ramachandra Guha",
+  "url": "https://pustakam.net/?p=4467",
+  "accessed": "2026-12-19",
+  "published": "2010-05-11",
+  "author": "Pustakam.net",
+  "note": "Fetched on 2026-12-19. Used to check the numeral."
+}
