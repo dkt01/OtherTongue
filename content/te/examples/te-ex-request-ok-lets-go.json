@@ -23,7 +23,7 @@
       "note": "For the word వెళ్దాం. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-phr-veldaam"],
+  "questions": ["pending-phr-veldaam", "B90-08"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

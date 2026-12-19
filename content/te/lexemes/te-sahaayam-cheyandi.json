@@ -35,7 +35,7 @@
       "note": "The source uses the noun సాయం."
     }
   ],
-  "questions": ["pending-phr-help-sahaayam"],
+  "questions": ["B90-12", "B90-13", "B90-14", "B90-27b"],
   "note": "Core entry list PHR-31. The spoken సాయం is on the LING page, but not with చేయండి.",
   "verification": {
     "state": "agent-checked",
@@ -44,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

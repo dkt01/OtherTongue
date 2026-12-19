@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["B90-28d"],
   "note": "Core entry list VRB-15.",
   "verification": {
     "state": "agent-checked",
@@ -28,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

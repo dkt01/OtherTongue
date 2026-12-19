@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-request-imperative",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Use the plain command for a friend or a child: ivvu, \"give\", and teesuko, \"take\". For other people, use the polite command: ivvandi and teesukondi.",
   "items": [
     "te-ivvu",
@@ -26,6 +26,7 @@
       "note": "For ivvandi and teesukondi. Read on 2026-12-19."
     }
   ],
+  "questions": ["B90-26"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

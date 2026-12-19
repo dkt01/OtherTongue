@@ -17,6 +17,7 @@
       "note": "For words or the pattern. The sentence is agent-written. Read with curl on 2026-12-19."
     }
   ],
+  "questions": ["B87-13"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

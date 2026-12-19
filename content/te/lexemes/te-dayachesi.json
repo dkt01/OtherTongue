@@ -36,7 +36,7 @@
       "supports": ["existence", "form"]
     }
   ],
-  "questions": ["pending-grt-dayachesi-home"],
+  "questions": ["B90-15", "B90-27c"],
   "note": "Core entry list GRT-10. No source that was read labels the register; formal follows the core list. A story uses it from a daughter to her mother in a serious request.",
   "verification": {
     "state": "agent-checked",
@@ -45,5 +45,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

@@ -36,7 +36,7 @@
       "supports": ["existence", "form"]
     }
   ],
-  "questions": ["pending-wrd-vaadu-rude"],
+  "questions": ["B88-09", "B88-10", "B88-22e"],
   "note": "Core entry list WRD-04. Seen 4 times as a separate word in five Eemaata stories of December 2026. It can be rude to an elder (core entry list, no source). Its Wiktionary pronoun table ranks వాడు as the most informal word for a man and puts అతను (slightly formal) above it.",
   "verification": {
     "state": "agent-checked",
@@ -50,5 +50,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

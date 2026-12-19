@@ -24,7 +24,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-koncham"],
+  "questions": ["B90-16", "B90-17", "B90-27e"],
   "note": "Core entry list PHR-33. Also softens a request, like 'please'. The typed form koncham is agent knowledge.",
   "verification": {
     "state": "agent-checked",
@@ -33,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 3
+  "revision": 4
 }

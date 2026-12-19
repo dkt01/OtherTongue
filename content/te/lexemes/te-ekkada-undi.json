@@ -26,6 +26,7 @@
     }
   ],
   "note": "Core entry list PHR-11. A noun or ఇది can come before the phrase.",
+  "questions": ["B88-24c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 3
+  "revision": 4
 }

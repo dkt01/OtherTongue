@@ -26,7 +26,7 @@
       "note": "The page gives the spelling వెళదాం."
     }
   ],
-  "questions": ["pending-phr-veldaam"],
+  "questions": ["B90-07", "B90-28a"],
   "note": "Core entry list PHR-29. A hortative: an invitation to go together. వెళదాం is the same form with the vowel kept. A learner page also gives పదండి.",
   "verification": {
     "state": "agent-checked",
@@ -35,5 +35,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

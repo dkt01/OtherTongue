@@ -23,7 +23,7 @@
       "note": "For the word ఆమె. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-les-ask-aame-family"],
+  "questions": ["B88-03", "B88-04", "B88-07", "B88-08"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

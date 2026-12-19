@@ -23,6 +23,7 @@
       "note": "For the word అక్కడ. Read on 2026-12-19."
     }
   ],
+  "questions": ["B87-25", "B90-06"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -30,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

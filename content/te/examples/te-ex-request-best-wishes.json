@@ -27,7 +27,7 @@
       "note": "For the word శుభాకాంక్షలు. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-grt-congratulations"],
+  "questions": ["B90-05"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -35,5 +35,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

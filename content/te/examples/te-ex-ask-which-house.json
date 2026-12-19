@@ -23,6 +23,7 @@
       "note": "For the word ఇల్లు. Read on 2026-12-19."
     }
   ],
+  "questions": ["B87-30"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -30,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
