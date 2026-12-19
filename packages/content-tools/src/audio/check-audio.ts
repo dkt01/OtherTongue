@@ -50,4 +50,5 @@ export function checkAudio(options: AudioCheckOptions) {
     checkBatchChanges({ texts, parsed, manifest, corpus, base, batches, repairs }, report);
   }
   if (repoDir !== undefined) checkNoAudioFiles(repoDir, report);
+  return manifest;
 }

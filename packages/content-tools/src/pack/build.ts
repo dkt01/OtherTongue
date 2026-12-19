@@ -1,7 +1,11 @@
+import { holdersOf } from '../audio/holders.ts';
+import type { Manifest } from '../audio/manifest.ts';
 import { lessonStates } from '../lesson-states.ts';
-import { hasAudioFacet } from '../lesson-model.ts';
+import { facetsByRef, stepRefs } from '../lesson-model.ts';
 import type { ClipStatus } from '../lesson-states.ts';
 import { sha256 } from '../hash.ts';
+import { clipsOf, clipStatusOf, CREDITS_PATH, creditsFile, entryCounts } from './audio.ts';
+import type { AudioReport, NoAudio, PackClip } from './audio.ts';
 import type { Corpus, Verification } from '../records.ts';
 import {
   ITEM_ID,
@@ -36,7 +40,7 @@ import type {
 /**
  * The source fields that go into a pack, for each record type. Everything else stays out, so a new
  * source field does not ship by accident. A test checks that each schema field is in `SHIPPED` or
- * in `NOT_SHIPPED`. `audio` joins `SHIPPED` when the pack gets audio files.
+ * in `NOT_SHIPPED`. The pack has its own `audio` field: the path of the clip that ships.
  */
 export const SHIPPED = {
   lexeme: [
@@ -114,6 +118,14 @@ export const NOT_SHIPPED = [
 export interface PackAsset {
   path: string;
   bytes: Uint8Array;
+  synthetic?: boolean;
+  generator?: string;
+}
+
+/** The audio manifest, and the checked bytes of the clips by SHA-256. */
+export interface PackAudio {
+  manifest: Manifest;
+  files: ReadonlyMap<string, Uint8Array>;
 }
 
 export interface BuildPackOptions {
@@ -122,8 +134,12 @@ export interface BuildPackOptions {
   version: number;
   assets?: PackAsset[];
   mode?: PackMode;
+  audio?: PackAudio;
+  /** Default: the status of the entry in `audio`, or no entry. */
   clipStatus?: ClipStatus;
   checkAudio?: boolean;
+  /** The human accepts a strict pack above the no-audio limit (ADR-0006 D6 rule 4). */
+  allowAudioGap?: boolean;
 }
 
 export interface BuiltPack {
@@ -135,6 +151,7 @@ export interface BuiltPack {
   /** Hash of everything that ships, except the version. `content/pack-version.json` records it. */
   contentSha256: string;
   leftOut: LeftOut[];
+  audio: AudioReport;
 }
 
 /** A record that did not ship, and why. */
@@ -182,16 +199,87 @@ export function assertNoDraft(mode: PackMode, lessons: Pick<PackLesson, 'id' | '
   }
 }
 
-/** The pack has no audio manifest reader, so it cannot prove that the clip of any step ships. */
-function assertNoAudioStep(lessons: PackLesson[]): void {
+/** ADR-0006 D6 rule 4. */
+const MAX_NO_AUDIO_SHARE = 0.05;
+
+/** The items of a pack that have an audio slot, and their forms: ID to clip path. */
+function audioSlots(items: PackItem[]) {
+  const slots = new Map<string, { type: string; audio?: string; dictionary: boolean }>();
+  for (const item of items) {
+    if (item.type === 'example') {
+      slots.set(item.id, { type: 'example', audio: item.audio, dictionary: true });
+    } else if (item.type === 'lexeme') {
+      // An akshara lexeme is not a dictionary entry (dictionary spec section 2, rule 2).
+      const dictionary = item.part_of_speech !== 'akshara';
+      for (const part of [item, ...(item.forms ?? [])]) {
+        slots.set(part.id, { type: 'lexeme', audio: part.audio, dictionary });
+      }
+    }
+  }
+  return slots;
+}
+
+function countNoAudio(list: { audio?: string }[]): NoAudio {
+  return { total: list.length, missing: list.filter((slot) => slot.audio === undefined).length };
+}
+
+/**
+ * The no-audio counts of ADR-0018 section 6. With `check`, a strict pack stops on an audio quiz or
+ * a dialogue line with no clip, and above the limit of the lesson line. A dialogue line is an
+ * example that a lesson uses.
+ */
+function lessonAudio(
+  corpus: Corpus,
+  items: PackItem[],
+  lessons: PackLesson[],
+  check: boolean,
+  allowGap: boolean,
+): Pick<AudioReport, 'lesson' | 'dictionary'> {
+  const slots = audioSlots(items);
+  const used = new Set(
+    lessons.flatMap((lesson) => [
+      ...lesson.new_items,
+      ...lesson.steps.flatMap((step) => stepRefs(corpus, step)),
+    ]),
+  );
+  const inLessons = [...used].sort(compare).flatMap((id) => {
+    const slot = slots.get(id);
+    return slot === undefined ? [] : [{ id, ...slot }];
+  });
+  const report = {
+    lesson: countNoAudio(inLessons),
+    dictionary: countNoAudio([...slots.values()].filter((slot) => slot.dictionary)),
+  };
+  if (!check) return report;
   const steps = lessons.flatMap((lesson) =>
-    lesson.steps.flatMap((step, i) => (hasAudioFacet(step) ? [`${lesson.id} step ${i + 1}`] : [])),
+    lesson.steps.flatMap((step, i) => {
+      const silent =
+        step.kind === 'quiz' &&
+        facetsByRef(step.quiz).some(
+          ({ ref, facets }) => facets.includes('audio') && slots.get(ref)?.audio === undefined,
+        );
+      return silent ? [`${lesson.id} step ${i + 1}`] : [];
+    }),
   );
   if (steps.length > 0) {
     throw new PackError(
       `strict pack cannot include an audio quiz without shipped clips: ${steps.join(', ')}`,
     );
   }
+  const lines = inLessons.filter((s) => s.type === 'example' && s.audio === undefined);
+  if (lines.length > 0) {
+    throw new PackError(
+      `strict pack has a dialogue line with no audio: ${lines.map((s) => s.id).join(', ')}`,
+    );
+  }
+  const { missing, total } = report.lesson;
+  if (!allowGap && missing > total * MAX_NO_AUDIO_SHARE) {
+    const ids = inLessons.filter((s) => s.audio === undefined).map((s) => s.id);
+    throw new PackError(
+      `strict pack has ${missing} of ${total} lesson items with no audio, above 5 %: ${ids.join(', ')}`,
+    );
+  }
+  return report;
 }
 
 /**
@@ -245,7 +333,15 @@ function buildCourse(
   return { tracks, units, lessons, notes };
 }
 
-function buildItems(corpus: Corpus, language: string): { items: PackItem[]; leftOut: LeftOut[] } {
+function buildItems(
+  corpus: Corpus,
+  language: string,
+  clips: ReadonlyMap<string, PackClip> = new Map(),
+): { items: PackItem[]; leftOut: LeftOut[] } {
+  const clipPath = ({ audio }: { audio?: string[] }): { audio?: string } => {
+    const clip = clips.get(audio?.[0] ?? '');
+    return clip === undefined ? {} : { audio: clip.path };
+  };
   const records: PackRecord[] = [];
   const aliases: PackAlias[] = [];
   const leftOut: LeftOut[] = [];
@@ -283,8 +379,10 @@ function buildItems(corpus: Corpus, language: string): { items: PackItem[]; left
   for (const r of lexemes) {
     const forms = r.forms?.filter((f) => !retired(f));
     if (retired(r)) continue;
-    const fields = pick(r, SHIPPED.lexeme);
-    if (forms !== undefined) fields.forms = forms.map((f) => pick(f, SHIPPED.form));
+    const fields: Record<string, unknown> = { ...pick(r, SHIPPED.lexeme), ...clipPath(r) };
+    if (forms !== undefined) {
+      fields.forms = forms.map((f) => ({ ...pick(f, SHIPPED.form), ...clipPath(f) }));
+    }
     // A link to an item that does not ship would point at nothing in the app.
     if (r.examples !== undefined) fields.examples = r.examples.filter((e) => exampleIds.has(e));
     if (r.synonyms !== undefined) fields.synonyms = r.synonyms.filter((s) => lexemeIds.has(s));
@@ -292,7 +390,8 @@ function buildItems(corpus: Corpus, language: string): { items: PackItem[]; left
   }
 
   for (const r of examples) {
-    if (!retired(r)) add('example', r.id, r.verification, pick(r, SHIPPED.example));
+    if (retired(r)) continue;
+    add('example', r.id, r.verification, { ...pick(r, SHIPPED.example), ...clipPath(r) });
   }
 
   for (const r of kinRules) {
@@ -324,11 +423,16 @@ const ASSET_PATH = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
 
 function fileList(assets: PackAsset[]): PackFileEntry[] {
   const seen = new Set<string>(['pack.json']);
-  return assets.map(({ path, bytes }) => {
+  return assets.map(({ path, bytes, synthetic, generator }) => {
     if (!ASSET_PATH.test(path)) throw new PackError(`bad file path: "${path}"`);
     if (seen.has(path)) throw new PackError(`file path used twice: "${path}"`);
     seen.add(path);
-    return { path, byteLength: bytes.byteLength, sha256: sha256(bytes) };
+    return {
+      path,
+      byteLength: bytes.byteLength,
+      sha256: sha256(bytes),
+      ...(synthetic === undefined ? {} : { synthetic, generator }),
+    };
   });
 }
 
@@ -358,6 +462,38 @@ export function manifestBytesOf(manifest: PackManifest): Buffer {
   return bytes;
 }
 
+/** The audio keys of the items and forms that the pack of one language ships. */
+function audioKeys(corpus: Corpus, language: string): string[] {
+  const shipped = new Set(buildItems(corpus, language).items.flatMap(idsOf));
+  return holdersOf(corpus)
+    .filter((h) => h.language === language && !h.retired && shipped.has(h.id))
+    .flatMap((h) => h.audio);
+}
+
+/** The clips that the pack of this language ships, by key. The caller downloads their files. */
+export function packClips(
+  corpus: Corpus,
+  language: string,
+  manifest: Manifest,
+): Map<string, PackClip> {
+  try {
+    return clipsOf(manifest, language, audioKeys(corpus, language));
+  } catch (e) {
+    throw new PackError((e as Error).message);
+  }
+}
+
+/** One asset for each clip file, and the credits file if the pack has audio. */
+function audioAssets(clips: ReadonlyMap<string, PackClip>, audio?: PackAudio): PackAsset[] {
+  const byPath = new Map([...clips.values()].map((clip) => [clip.path, clip]));
+  const assets = [...byPath.values()].map(({ path, sha256: hash, synthetic, generator }) => {
+    const bytes = audio?.files.get(hash);
+    if (bytes === undefined) throw new PackError(`no file for the clip ${path}`);
+    return { path, bytes, synthetic, generator };
+  });
+  return assets.length > 0 ? [...assets, { path: CREDITS_PATH, bytes: creditsFile() }] : assets;
+}
+
 /**
  * Build the pack and the manifest of one language. The result depends only on the input: no clock,
  * no locale and no file order.
@@ -368,18 +504,22 @@ export function buildPack({
   version,
   assets = [],
   mode = 'strict',
-  clipStatus,
+  audio,
+  clipStatus = audio && clipStatusOf(audio.manifest),
   checkAudio = true,
+  allowAudioGap = false,
 }: BuildPackOptions): BuiltPack {
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new PackError(`pack version must be a positive integer, not ${version}`);
   }
   const packId = `${language}-core`;
-  const { items, leftOut } = buildItems(corpus, language);
+  const clips = audio ? packClips(corpus, language, audio.manifest) : new Map<string, PackClip>();
+  const { items, leftOut } = buildItems(corpus, language, clips);
   const course = buildCourse(corpus, language, items, mode, clipStatus);
   const { lessons } = course;
-  if (mode === 'strict' && checkAudio) assertNoAudioStep(lessons);
   assertNoDraft(mode, lessons);
+  const check = mode === 'strict' && checkAudio;
+  const counts = lessonAudio(corpus, items, lessons, check, allowAudioGap);
   const pack: Pack = {
     schemaVersion: PACK_SCHEMA_VERSION,
     packId,
@@ -397,7 +537,7 @@ export function buildPack({
       `pack "${packId}" is ${packBytes.byteLength} bytes; it must be below ${MAX_PACK_BYTES} (2 MiB). Split the pack (ADR-0002 "Content packs" item 16).`,
     );
   }
-  const sorted = [...assets].sort((a, b) => compare(a.path, b.path));
+  const sorted = [...assets, ...audioAssets(clips, audio)].sort((a, b) => compare(a.path, b.path));
   const files = fileList(sorted);
   assertAssetLimits(packId, files);
   const contentSha256 = sha256(
@@ -424,5 +564,14 @@ export function buildPack({
     files,
   };
   const manifestBytes = manifestBytesOf(manifest);
-  return { pack, manifest, packBytes, manifestBytes, assets: sorted, contentSha256, leftOut };
+  return {
+    pack,
+    manifest,
+    packBytes,
+    manifestBytes,
+    assets: sorted,
+    contentSha256,
+    leftOut,
+    audio: { ...counts, ...entryCounts(audio?.manifest, language) },
+  };
 }

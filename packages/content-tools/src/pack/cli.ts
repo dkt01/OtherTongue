@@ -6,7 +6,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
 import { validateContent } from '../validate.ts';
-import { buildPack, PackError, shippedIdsOf } from './build.ts';
+import { buildPack, packClips, PackError, shippedIdsOf } from './build.ts';
+import { publicAsset } from '../audio/release-net.ts';
+import { fetchClips, formatAudioReport } from './audio.ts';
 import { readShippedIds, writeShippedIds } from '../shipped-ids.ts';
 import type { BuiltPack } from './build.ts';
 import { LOCK_FILE, lockProblem, readLock, writeLock } from './lock.ts';
@@ -14,7 +16,7 @@ import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] | --dev]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--allow-audio-gap] [--bump [--register] [--advance] | --dev]';
 const BUMP =
   'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
@@ -33,6 +35,7 @@ interface Options {
   newPacks: string[];
   afterG3: boolean;
   overrides: string[];
+  allowAudioGap: boolean;
 }
 
 function parseArgs(argv: string[]): Options | null {
@@ -48,6 +51,7 @@ function parseArgs(argv: string[]): Options | null {
     newPacks: [],
     afterG3: false,
     overrides: [],
+    allowAudioGap: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i];
@@ -63,6 +67,7 @@ function parseArgs(argv: string[]): Options | null {
     else if (name === '--new-pack' && argv[i + 1] !== undefined)
       options.newPacks.push(argv[++i] as string);
     else if (name === '--after-g3') options.afterG3 = true;
+    else if (name === '--allow-audio-gap') options.allowAudioGap = true;
     else if (name === '--override-lesson' && argv[i + 1] !== undefined)
       options.overrides.push(argv[++i] as string);
     else if (name === '--bump') options.bump = true;
@@ -73,8 +78,9 @@ function parseArgs(argv: string[]): Options | null {
       options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
     } else return null;
   }
-  if (options.mode === 'alpha' && (options.afterG3 || options.overrides.length > 0)) {
-    console.error('--after-g3 and --override-lesson need strict mode');
+  const strictOnly = options.afterG3 || options.overrides.length > 0 || options.allowAudioGap;
+  if (options.mode === 'alpha' && strictOnly) {
+    console.error('--after-g3, --override-lesson and --allow-audio-gap need strict mode');
     return null;
   }
   return (options.bump && options.dev) || ((options.register || options.advance) && !options.bump)
@@ -82,7 +88,7 @@ function parseArgs(argv: string[]): Options | null {
     : options;
 }
 
-function main({
+async function main({
   root,
   out,
   bump,
@@ -94,14 +100,15 @@ function main({
   newPacks,
   afterG3,
   overrides,
-}: Options): number {
+  allowAudioGap,
+}: Options): Promise<number> {
   if (!existsSync(root)) {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
 
   // Only validated content goes into a pack. `npm run content:validate` prints the warnings.
-  const { errors, corpus, lessons } = validateContent({
+  const { errors, corpus, lessons, audio } = validateContent({
     root,
     schemaDir: join(repoRoot, 'content', 'schema', 'v1'),
   });
@@ -115,6 +122,15 @@ function main({
   const languages = corpus.languages.map((l) => l.rec.language).sort();
   if (languages.length === 0) throw new PackError('no language found in the content folder');
 
+  // A clip is the same in both modes, so each file is downloaded once.
+  const clips = languages.flatMap((language) => [...packClips(corpus, language, audio).values()]);
+  const repo = process.env.GITHUB_REPOSITORY ?? 'dkt01/OtherTongue';
+  const files = await fetchClips(clips, (tag, name, limit) =>
+    publicAsset(repo, tag, name, limit),
+  ).catch((e: Error) => {
+    throw new PackError(`cannot get the audio: ${e.message}`);
+  });
+
   const lock = readLock(root);
   const problems: string[] = [];
   let bumped = false;
@@ -127,7 +143,15 @@ function main({
     // runs only when strict mode is selected: it must not stop an alpha build. So the lock can
     // hold the hash of a strict pack that a strict build refuses.
     const make = (version: number, packMode: PackMode) =>
-      buildPack({ corpus, language, version, mode: packMode, checkAudio: mode === 'strict' });
+      buildPack({
+        corpus,
+        language,
+        version,
+        mode: packMode,
+        audio: { manifest: audio, files },
+        checkAudio: mode === 'strict',
+        allowAudioGap,
+      });
     let strict = make(entry?.version ?? 1, 'strict');
     let alpha = make(entry?.version ?? 1, 'alpha');
     const problem = lockProblem(entry, packId, strict.contentSha256, alpha.contentSha256);
@@ -189,6 +213,7 @@ function main({
     console.log(
       `Pack ${packId} version ${version}: ${itemCount} item(s), ${byteLength} bytes. Left out: ${left}.`,
     );
+    console.log(formatAudioReport(packId, built.audio));
     if (itemCount === 0) {
       console.log(
         `warning: pack ${packId} is empty. Only agent-checked and native-verified items ship.`,
@@ -205,7 +230,7 @@ if (options === null) {
   process.exitCode = 2;
 } else {
   try {
-    process.exitCode = main(options);
+    process.exitCode = await main(options);
   } catch (e) {
     console.error(
       `The pack build failed: ${escapeControl(e instanceof Error ? e.message : String(e))}`,

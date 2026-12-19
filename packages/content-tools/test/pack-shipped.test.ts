@@ -29,7 +29,7 @@ test('--register lists the track, unit, lesson and note IDs of both modes', () =
   }
   const root = writeTree(tree);
   const args = ['--root', root, '--out', join(tempFolder(), 'packs')];
-  const register = run(...args, '--bump', '--register');
+  const register = run(...args, '--bump', '--register', '--allow-audio-gap');
   assert.equal(register.status, 0, register.stderr);
 
   const path = join(root, 'shipped-ids.json');
@@ -45,7 +45,7 @@ test('--register lists the track, unit, lesson and note IDs of both modes', () =
   ];
   for (const id of expected) assert.ok(ids.has(id), id);
   assert.deepEqual(validateContent({ root, schemaDir }).errors, []);
-  assert.equal(run(...args).status, 0);
+  assert.equal(run(...args, '--allow-audio-gap').status, 0);
   assert.equal(run(...args, '--mode', 'alpha').status, 0);
 
   for (const missing of ['te-track-core', 'te-unit-two', 'te-note-sister']) {

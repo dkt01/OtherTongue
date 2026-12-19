@@ -276,7 +276,7 @@ the installed workspace dependencies.
 | `npm run review:set -- <batch file>` | Makes the review set JSON of the review portal ([portal spec](specs/review-portal.md) section 3). It reads the open rows of a committed batch file and the records that name them. For an audio batch (`**Batch:** A<n>`), for example `npm run review:set -- content/review/<date>-audio-batch-<n>.md`, it makes the audio set ([portal spec](specs/review-portal.md#134-the-audio-set-file) section 13.4) from the audio entries. Each run gives a new random order. It writes `review-email-out/<batch>-set.json` (git ignores that folder) for `review load`. It exits 2 and writes nothing in the cases of spec section 3.5, for example uncommitted changes, vulgar audio or no open row. A warning goes to standard error. Needs `git`. Not part of CI. |
 | `npm run review:apply -- <export file> [--patch] [--write]` | Reads an export of the review portal ([portal spec](specs/review-portal.md) section 4) and the batch files that it names, and prints the proposed answers. For an audio set it fills all four answer cells of every row ([portal spec](specs/review-portal.md#132-apply) section 13.2). It changes the batch files only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). It exits 2 for an export file in a git work tree. Needs `git`. Not part of CI. See [review-email.md](review-email.md#answers-from-the-portal). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--allow-audio-gap] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `npm run tts -- <download\|convert\|plan\|render\|screen-only\|add-rendition> ...` | Renders and screens audio on a local machine. See [Audio render](#audio-render). |
@@ -1008,7 +1008,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
-Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
+Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). Fonts are not in packs yet. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
 The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
 
@@ -1041,9 +1041,22 @@ The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It 
 
 The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The web build passes `--mode`, `--previous-manifest` and `--new-pack` to the pack build, and refuses other options. Give `--previous-manifest` an absolute path. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
 
-**Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
+#### Pack audio
 
-An alpha build does not run this check. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
+The build reads `content/audio` ([ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 10, [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) sections 4 to 6). The validator and the build take the clip status of a lesson from the same files.
+
+- Only the rendition of an `approved` entry that an `approve` record names ships, in both modes and in lessons and the dictionary. A `screened` clip never ships.
+- The build downloads each clip from the release of a live `stores/` file and checks its size, its SHA-256 and its format. So a pack with audio needs network access. No credentials are necessary. The repository is `GITHUB_REPOSITORY`, or `dkt01/OtherTongue` if it is not set. A failed download or check stops the build. So does a taken-down file.
+- A clip ships as `audio/<sha256>.webm`. The item, form or example has its path in `audio`. Its entry in `files` also has `synthetic` and `generator`.
+- A pack with audio also has `credits.txt`: the Parler credit line, the content license and the speaker credit ([ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D10).
+
+The build prints for each pack the items with no audio and their share, in one line for lesson items and one line for dictionary items ([ADR-0018](adr/0018-device-voice-for-dictionary-items.md) section 6). It also prints the clips by state. A strict build stops in these cases. An alpha build does not.
+
+- A kept lesson has a quiz step with an audio facet, and the clip of that item does not ship.
+- A dialogue line has no clip. A dialogue line is an example that a kept lesson uses.
+- More than 5 % of the lesson items have no clip ([ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D6 rule 4). Pass `--allow-audio-gap` only when the human decides to ship with the gap. The web build and the release workflow do not pass it.
+
+An alpha build does not run these checks. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
 
 **Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them does not run the release check.
 

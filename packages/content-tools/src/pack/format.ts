@@ -32,6 +32,8 @@ export type ShippedState = 'agent-checked' | 'native-verified';
 
 /** The app must accept an enum value that it does not know (ADR-0008 section 13, rule 7). */
 export interface PackSpelling {
+  /** The path of the clip, in `files`. Absent when no clip ships. */
+  audio?: string;
   script: string;
   romanization_iso15919: string;
   romanization_casual: string[];
@@ -139,6 +141,9 @@ export interface PackFileEntry {
   path: string;
   byteLength: number;
   sha256: string;
+  /** Only on an audio file (ADR-0006 D10 rule 3). */
+  synthetic?: boolean;
+  generator?: string;
 }
 
 export interface PackManifest {
