@@ -35,7 +35,7 @@
       "note": "The page gives this and it, for things and animals."
     }
   ],
-  "questions": ["pending-wrd-idi-person"],
+  "questions": ["B88-01", "B88-23e"],
   "note": "Core entry list WRD-09. Seen 12 times as a separate word in five Eemaata stories of December 2026. Wiktionary gives she, it and this. Its pronoun table ranks ఇది as the most informal word for a woman who is near. The telugu.cc course gives it for things and animals. That it can be rude is agent knowledge; no cited source says it. The register neutral is for the use for things.",
   "verification": {
     "state": "agent-checked",
@@ -49,5 +49,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

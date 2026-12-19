@@ -35,6 +35,12 @@
       "locator": "Telugu section",
       "supports": ["existence", "meaning", "form"],
       "note": "Adjective of ఒకటి. Alternative form ఒక్క."
+    },
+    {
+      "source": "te-src-amssa-conversations",
+      "locator": "Printed page 22, Usage, book example",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The short form ఒక modifies the noun for book in a count of one."
     }
   ],
   "note": "Not in the seed list, which has ఒక్కటి (te-okkati). Batch 1 C1: the two differ only by personal preference or pronunciation. Register is the default, not from the speaker. It is annotated with the seed numerals because batch 1 C1 pairs it with ఒక్కటి.",
@@ -65,5 +71,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

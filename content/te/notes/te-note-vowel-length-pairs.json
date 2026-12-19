@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-vowel-length-pairs",
   "language": "te",
-  "revision": 2,
+  "revision": 3,
   "text_en": "Here are three pairs of short and long vowels. The letter aa is the long partner of the letter a from the last lesson. The letter ee is the long partner of the letter i, and the letter oo is the long partner of the letter u. Vowel length matters in Telugu: hold a long vowel longer than its short partner. A phone voice that says one letter alone may not make the length clear. So no question about these new letters asks you to choose between a short vowel and its long partner by sound.",
   "items": [
     "te-akshara-a",
@@ -20,8 +20,8 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "questions": ["pending-scr-vowel-length-note"],
-  "note": "The sentences about the phone voice come from a device test, not from the source (bead OtherTongue-6l7.199). Change them when letter audio makes length audible. Batch 89 row B89-06b quotes revision 1. Its answer is not evidence for this revision.",
+  "questions": ["B87-31e"],
+  "note": "The sentences about the phone voice come from a device test, not from the source (bead OtherTongue-6l7.199). Change them when letter audio makes length audible. Batch 89 row B89-06b quotes revision 1. Its answer is not evidence for this text. Row B87-31e quotes the current text.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

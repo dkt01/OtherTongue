@@ -35,7 +35,7 @@
       "note": "The source gives తెలియదు without నాకు."
     }
   ],
-  "questions": ["pending-phr-telidu"],
+  "questions": ["B87-05", "B87-32c"],
   "note": "Core entry list PHR-03. The short spoken form తెలీదు is agent knowledge. No source was read for it.",
   "verification": {
     "state": "agent-checked",
@@ -44,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

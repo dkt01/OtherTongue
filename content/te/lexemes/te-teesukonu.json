@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-verb-konu-citation"],
+  "questions": ["B90-10", "B90-11", "B90-28c"],
   "note": "Core entry list VRB-12.",
   "verification": {
     "state": "agent-checked",
@@ -28,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

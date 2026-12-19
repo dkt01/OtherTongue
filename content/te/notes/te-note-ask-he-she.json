@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-ask-he-she",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Vaadu is the informal word for he. For an older person, use a respectful word such as aayana. Aame maa akka has maa, \"our\". Aame naa akka, with naa, \"my\", is also correct.",
   "items": ["te-vaadu", "te-ex-ask-she-sister"],
   "sources": [
@@ -20,7 +20,7 @@
       "note": "For aayana, for naa akka, and for maa. For the explanation, in our own words. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-wrd-vaadu-rude", "pending-les-ask-naa-maa"],
+  "questions": ["B88-07", "B88-08", "B88-10", "B88-21b", "B88-21c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -17,7 +17,7 @@
       "note": "For the greeting and the question. The source writes the fuller ఏమిటి."
     }
   ],
-  "questions": ["pending-phr-enti-emiti"],
+  "questions": ["B4-01h", "B4-01i", "B4-01j"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

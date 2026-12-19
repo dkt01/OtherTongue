@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎంత",
   "romanization_iso15919": "eṁta",
-  "romanization_casual": ["enta", "entha"],
+  "romanization_casual": ["enta", "entha", "yenta", "yentha"],
   "gloss_en": ["how much"],
   "part_of_speech": "adjective",
   "register": "neutral",
@@ -26,11 +26,17 @@
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-enta"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

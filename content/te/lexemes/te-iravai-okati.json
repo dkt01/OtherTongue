@@ -5,7 +5,20 @@
   "language": "te",
   "script": "ఇరవై ఒకటి",
   "romanization_iso15919": "iravai okaṭi",
-  "romanization_casual": ["iravai okati"],
+  "romanization_casual": [
+    "iravai okati",
+    "iravai okathi",
+    "iravayi okati",
+    "iravayi okathi",
+    "iravay okati",
+    "iravay okathi",
+    "irawai okati",
+    "irawai okathi",
+    "irawayi okati",
+    "irawayi okathi",
+    "iraway okati",
+    "iraway okathi"
+  ],
   "gloss_en": ["twenty-one"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -21,16 +34,27 @@
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Number table, 21",
       "supports": ["existence", "meaning", "form"],
-      "note": "The table lists the two-word form of 21."
+      "note": "The table lists the two-word form of 21 and gives ఇరవైయొకటి as a second spelling."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-joined-tens"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-iravai-okati"],
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "accepted_spellings": ["ఇరవైయొకటి"]
 }

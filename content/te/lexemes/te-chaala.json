@@ -25,6 +25,7 @@
     }
   ],
   "note": "Core entry list PHR-32. Means 'very' before a description and 'many' or 'much' before a noun. The gloss 'many' is agent knowledge. No cited page shows it.",
+  "questions": ["B90-27d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -32,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

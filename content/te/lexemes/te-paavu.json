@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పావు",
   "romanization_iso15919": "pāvu",
-  "romanization_casual": ["paavu"],
+  "romanization_casual": ["paavu", "pavu"],
   "gloss_en": ["quarter"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -23,13 +23,19 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-quarter-use"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-paavu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

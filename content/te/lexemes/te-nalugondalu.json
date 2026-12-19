@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నాలుగొందలు",
   "romanization_iso15919": "nālugoṁdalu",
-  "romanization_casual": ["nalugondalu"],
+  "romanization_casual": ["nalugondalu", "nalugondhalu", "naalugondalu", "naalugondhalu"],
   "gloss_en": ["four hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -24,13 +24,19 @@
       "note": "The source uses this number for an amount of money."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-hundreds-short"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nalugondalu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పద్నాలుగు",
   "romanization_iso15919": "padnālugu",
-  "romanization_casual": ["padnaalugu"],
+  "romanization_casual": ["padnaalugu", "padnalugu", "padhnaalugu", "padhnalugu"],
   "gloss_en": ["fourteen"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -24,13 +24,19 @@
       "note": "The table lists the number 14."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-14-18-spelling"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-padnaalugu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

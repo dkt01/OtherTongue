@@ -23,7 +23,7 @@
       "note": "For the verb అమ్ము only. Read on 2026-12-19."
     }
   ],
-  "questions": ["pending-les-request-ammutam"],
+  "questions": ["B90-02"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

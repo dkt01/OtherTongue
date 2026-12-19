@@ -36,6 +36,7 @@
     }
   ],
   "note": "Core entry list WRD-07. Seen 12 times as a separate word in five Eemaata stories of December 2026.",
+  "questions": ["B88-23b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -43,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

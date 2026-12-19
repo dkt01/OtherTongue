@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎన్ని",
   "romanization_iso15919": "enni",
-  "romanization_casual": ["enni"],
+  "romanization_casual": ["enni", "yenni"],
   "gloss_en": ["how many"],
   "part_of_speech": "adjective",
   "register": "neutral",
@@ -26,11 +26,17 @@
   ],
   "questions": [],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-enni"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

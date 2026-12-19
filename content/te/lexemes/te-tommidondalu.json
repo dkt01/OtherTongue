@@ -5,7 +5,16 @@
   "language": "te",
   "script": "తొమ్మిదొందలు",
   "romanization_iso15919": "tommidoṁdalu",
-  "romanization_casual": ["tommidondalu"],
+  "romanization_casual": [
+    "tommidondalu",
+    "tommidondhalu",
+    "tommidhondalu",
+    "tommidhondhalu",
+    "thommidondalu",
+    "thommidondhalu",
+    "thommidhondalu",
+    "thommidhondhalu"
+  ],
   "gloss_en": ["nine hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -24,13 +33,19 @@
       "note": "The source uses this number for an amount of money."
     }
   ],
-  "questions": [],
+  "questions": ["pending-num-hundreds-short"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-tommidondalu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

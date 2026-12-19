@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-ask-you",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Use meeru for a stranger, an older person or more than one person. Nuvvu is informal. People use it with friends, children and close family. If you are not sure, use meeru.",
   "items": ["te-meeru", "te-nuvvu"],
   "sources": [
@@ -20,6 +20,7 @@
       "note": "For who hears the informal form. Read on 2026-12-19."
     }
   ],
+  "questions": ["B88-21a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
