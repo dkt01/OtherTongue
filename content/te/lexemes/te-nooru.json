@@ -41,17 +41,23 @@
       "source": "te-src-wikt-nooru",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "The numeral 100. No cited page gives నూట."
+      "note": "The independent form of the numeral 100."
     },
     {
       "source": "te-src-tewikt-nooru",
       "locator": "Meaning section",
       "supports": ["existence", "meaning"],
       "note": "The number 100."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Hundreds, thousands, lakhs and crores, 101",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The guide shows నూట before another number, as in 101. It describes నూట as the changed form of వంద and gives నూరు as the older word for 100."
     }
   ],
   "questions": ["pending-other-nuta"],
-  "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. నూట is also used for వంద before another number (content/plans/core-entry-list.md, NUM-11). No cited source yet.",
+  "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. The oblique form నూట occurs before another number, as in నూట ఒకటి (one hundred one).",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -78,5 +84,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

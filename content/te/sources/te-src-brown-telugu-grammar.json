@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-brown-telugu-grammar",
+  "language": "te",
+  "source_type": "book",
+  "title": "A Grammar of the Telugu Language",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/A_Grammar_of_the_Telugu_language_%28IA_dli.CiXIV43%29.pdf",
+  "accessed": "2026-12-19",
+  "author": "Vepery Mission Press",
+  "published": "1840",
+  "licence": "public-domain",
+  "note": "Fetched on 2026-12-19. Used to check numeral forms."
+}

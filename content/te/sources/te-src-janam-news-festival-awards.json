@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-janam-news-festival-awards",
+  "language": "te",
+  "source_type": "news",
+  "title": "ఆకొండికి గణేష్ ఉత్సవ పురస్కారం",
+  "url": "https://janamnews.in/auto-draft-340/",
+  "accessed": "2026-12-19",
+  "published": "2026-10-06",
+  "author": "Janam News",
+  "note": "Fetched on 2026-12-19. Used as evidence for the numeral."
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-sanchika-travel",
+  "language": "te",
+  "source_type": "website",
+  "title": "సంగమేశ్వర క్షేత్ర యాత్ర",
+  "url": "https://sanchika.com/sangameswara-kshetra-yaatra-pds/",
+  "accessed": "2026-12-19",
+  "published": "2023-07-30",
+  "author": "Sanchika",
+  "licence": "all-rights-reserved",
+  "note": "Fetched on 2026-12-19. Used to check the numeral."
+}

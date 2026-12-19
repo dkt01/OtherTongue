@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-amssa-conversations",
+  "language": "te",
+  "source_type": "book",
+  "title": "Telugu Sambaashanalu",
+  "url": "https://www.amssa.org.za/wp-content/uploads/2016/02/Telugu-eBook.pdf",
+  "accessed": "2026-12-19",
+  "author": "Andhra Maha Sabha of South Africa",
+  "note": "Fetched on 2026-12-19. Used as evidence for the cited words."
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-temple-words-search",
+  "language": "te",
+  "source_type": "book",
+  "title": "Telugu Words Search",
+  "url": "https://www.venkateswaratemple.org/CLASSES/pdfs/TeluguWordsSearch.pdf",
+  "accessed": "2026-12-19",
+  "author": "Hindu Temple and Cultural Society of USA",
+  "licence": "all-rights-reserved",
+  "note": "Fetched on 2026-12-19. Facts only, no text imported."
+}

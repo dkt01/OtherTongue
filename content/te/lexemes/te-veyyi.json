@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-veyyi",
+  "language": "te",
+  "script": "వెయ్యి",
+  "romanization_iso15919": "veyyi",
+  "romanization_casual": ["veyyi", "veyi"],
+  "gloss_en": ["one thousand"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 1000",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The chart lists the number 1000."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Numbers with more than one spelling",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The guide lists వెయ్యి for 1000 and వేయి as an older or literary form."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "note": "The spelling వేయి occurs in literary writing.",
+  "search_spellings": ["వేయి"]
+}

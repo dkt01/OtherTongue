@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tfanj-ugadi-2022",
+  "language": "te",
+  "source_type": "book",
+  "title": "Telugu Jyothi Ugadi 2022",
+  "url": "https://www.tfasnj.org/telugujyothi/year22/TFAS_TJ_Ugadi%202022.pdf",
+  "accessed": "2026-12-19",
+  "author": "Telugu Fine Arts Society",
+  "licence": "all-rights-reserved",
+  "note": "Fetched on 2026-12-19. Facts only."
+}
