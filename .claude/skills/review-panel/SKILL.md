@@ -9,7 +9,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 
 ## 1. Collect the change
 - For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files,additions,deletions` and `gh pr diff <n> --name-only`.
-- For a branch: `git diff --name-only origin/main...<branch>` and `git diff --shortstat origin/main...<branch>`.
+- For a branch, run `git fetch origin`. Then run `git diff --name-only origin/main...origin/<branch>` and `git diff --shortstat origin/main...origin/<branch>`.
 - The changed lines of the change are its additions plus its deletions.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `node scripts/bead.mjs <id>` for the acceptance criteria.
@@ -25,7 +25,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
   - For a branch, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Its output is `<headRefOid>`.
   - Run `git cat-file -e <headRefOid>^{commit}`. It must succeed.
   - If it fails, read the head SHA again. Then fetch again and rebuild the brief.
-- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
+- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...origin/<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
 These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
