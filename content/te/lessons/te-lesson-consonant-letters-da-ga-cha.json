@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-consonant-letters-da-ga-cha",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Consonant letters: da, ga and cha",
+  "new_items": ["te-akshara-da", "te-akshara-ga", "te-akshara-ca"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-da", "te-akshara-ga", "te-akshara-ca"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-da"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ga"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ca"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-da",
+        "answer": "script",
+        "choices": ["te-akshara-ga", "te-akshara-ca"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ga",
+        "answer": "script",
+        "choices": ["te-akshara-ca", "te-akshara-da"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ca",
+        "answer": "script",
+        "choices": ["te-akshara-da", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-da",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ca", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ga",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-da", "te-akshara-ca"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ca",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ga", "te-akshara-da"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-da", "te-akshara-ga", "te-akshara-ca"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-idi", "te-adi", "te-gadi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-consonant-inherent-a"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-idi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-adi", "te-gadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-adi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-gadi", "te-idi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-gadi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-idi", "te-adi"]
+      }
+    }
+  ]
+}

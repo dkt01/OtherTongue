@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-doubled-consonants",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Doubled consonants",
+  "new_items": ["te-akshara-kka", "te-akshara-lla", "te-akshara-vva"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-kka", "te-akshara-lla", "te-akshara-vva"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-doubled-consonants"
+    },
+    {
+      "kind": "present",
+      "items": ["te-illu", "te-ikkada", "te-akkada", "te-nuvvu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-illu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-ikkada", "te-akkada"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ikkada",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-akkada", "te-nuvvu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akkada",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-nuvvu", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nuvvu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-illu", "te-ikkada"]
+      }
+    }
+  ]
+}

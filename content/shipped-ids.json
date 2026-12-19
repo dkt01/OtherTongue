@@ -84,6 +84,27 @@
     }
   },
   {
+    "id": "te-akshara-ba",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-ca",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-da",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-akshara-e",
     "first_pack": {
       "packId": "te-core",
@@ -95,6 +116,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-ga",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -112,6 +140,27 @@
     }
   },
   {
+    "id": "te-akshara-ka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-kka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-lla",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-akshara-o",
     "first_pack": {
       "packId": "te-core",
@@ -126,6 +175,90 @@
     }
   },
   {
+    "id": "te-akshara-sign-aa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-e",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-i",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-ii",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-mz",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-o",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-oo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sign-uu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-akshara-u",
     "first_pack": {
       "packId": "te-core",
@@ -137,6 +270,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-va",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-vva",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -819,6 +966,13 @@
     }
   },
   {
+    "id": "te-lesson-anusvara",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-lesson-apology",
     "first_pack": {
       "packId": "te-core",
@@ -830,6 +984,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 9
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-ba-va",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-da-ga-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-doubled-consonants",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -942,6 +1117,34 @@
     "first_pack": {
       "packId": "te-core",
       "version": 14
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-aa-i-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-ii-uu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-vowel-signs-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {
@@ -1141,6 +1344,27 @@
     }
   },
   {
+    "id": "te-note-anusvara",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-note-consonant-inherent-a",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-note-doubled-consonants",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
     "id": "te-note-goodbye",
     "first_pack": {
       "packId": "te-core",
@@ -1236,6 +1460,34 @@
     "first_pack": {
       "packId": "te-core",
       "version": 14
+    }
+  },
+  {
+    "id": "te-note-vowel-sign-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-note-vowel-sign-length",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-note-vowel-sign-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
+    }
+  },
+  {
+    "id": "te-note-vowel-signs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 22
     }
   },
   {

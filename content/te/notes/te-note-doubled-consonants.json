@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-doubled-consonants",
+  "language": "te",
+  "revision": 1,
+  "text_en": "A doubled consonant is the same consonant two times with no vowel between. The first letter is written in full. The second one goes below it in a small shape. Hold the sound longer than a single consonant. Each new shape here shows up in a word on the next screens.",
+  "items": ["te-akshara-kka", "te-akshara-lla", "te-akshara-vva"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonant conjuncts: doubled consonants",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-doubled-note"],
+  "note": "The advice to hold the sound is agent wording. Some second shapes sit beside and below the first letter.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

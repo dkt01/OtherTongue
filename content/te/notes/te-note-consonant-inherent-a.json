@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-consonant-inherent-a",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The letters da, ga and cha are consonant letters. A consonant letter with no vowel mark already has a short a sound after it, so you say da, ga and cha. The words here use da and ga. In these words, a mark on da changes da to di. You learn that mark later. Until then, the Latin letters show you how to say each word.",
+  "items": ["te-akshara-da", "te-akshara-ga", "te-akshara-ca"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants: the inherent vowel",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-inherent-a-note"],
+  "note": "The last two sentences describe the lesson and do not come from the source.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-ai",
+  "language": "te",
+  "script": "కై",
+  "romanization_iso15919": "kai",
+  "romanization_casual": ["kai", "kei"],
+  "gloss_en": ["the vowel sign ai"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel-sign",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Dependent vowel signs, U+0C48",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics: ka with ai",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The casual list leaves out \"kay\" and \"kayi\", which the romanization spec (section 4.3) allows only at the end of a word.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

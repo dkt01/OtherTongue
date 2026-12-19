@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-e",
+  "language": "te",
+  "script": "కె",
+  "romanization_iso15919": "ke",
+  "romanization_casual": ["ke"],
+  "gloss_en": ["the vowel sign e"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel-sign",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Dependent vowel signs, U+0C46",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics: ka with e",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-sign-name", "pending-scr-sign-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

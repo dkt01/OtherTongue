@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-vowel-signs-aa-i-u",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Vowel signs: aa, i and u",
+  "new_items": ["te-akshara-sign-aa", "te-akshara-sign-i", "te-akshara-sign-u"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-sign-aa", "te-akshara-sign-i", "te-akshara-sign-u"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-vowel-signs"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sign-aa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sign-i"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sign-u"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sign-aa",
+        "answer": "script",
+        "choices": ["te-akshara-sign-i", "te-akshara-sign-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sign-i",
+        "answer": "script",
+        "choices": ["te-akshara-sign-u", "te-akshara-sign-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sign-u",
+        "answer": "script",
+        "choices": ["te-akshara-sign-aa", "te-akshara-sign-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-aa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sign-u", "te-akshara-sign-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-i",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sign-aa", "te-akshara-sign-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-u",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sign-i", "te-akshara-sign-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-sign-aa", "te-akshara-sign-i", "te-akshara-sign-u"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-vaadu", "te-kaadu", "te-garu", "te-avunu", "te-talupu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-vaadu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-kaadu", "te-garu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kaadu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-garu", "te-avunu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-garu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-avunu", "te-talupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-avunu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-talupu", "te-vaadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-talupu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-vaadu", "te-kaadu"]
+      }
+    }
+  ]
+}
