@@ -50,7 +50,7 @@
       "note": "Plural ముళ్లు."
     }
   ],
-  "questions": ["pending-mullu-typing", "B3-19"],
+  "questions": ["B3-19", "B6-03"],
   "note": "The cited dictionaries give more senses than the seed gloss \"Thorn\": a fishbone, a balance pointer and a clock hand. \"mullu\" is a casual spelling of the singular and of the plural (pending-mullu-typing).",
   "verification": {
     "state": "draft",
@@ -70,5 +70,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

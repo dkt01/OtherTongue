@@ -62,7 +62,7 @@
       "note": "The 1840 table gives నూరు or వంద for 100, and forms with నూట for 101 and 102."
     }
   ],
-  "questions": ["pending-other-nuta"],
+  "questions": ["B6-32", "B8-01"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. The oblique form నూట occurs before another number, as in నూట ఒకటి (one hundred one).",
   "verification": {
     "state": "draft",
@@ -90,5 +90,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

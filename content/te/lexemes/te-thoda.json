@@ -45,6 +45,7 @@
       "note": "Thigh. Plural తొడలు."
     }
   ],
+  "questions": ["B8-26e"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -63,5 +64,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

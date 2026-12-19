@@ -14,7 +14,7 @@
   ],
   "basis": "agent-inferred",
   "sources": [],
-  "questions": ["B2-01", "B2-02"],
+  "questions": ["B2-01", "B2-02", "B7-16"],
   "note": "D11: for a man, the wife's younger brother; the word is still used. Whether a woman or the younger sister's husband can use it is B2-02. The age prefix after W or H is provisional: it compares with the spouse (B2-01). The evidence covers kin-term only. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
   "verification": {
     "state": "draft",
@@ -32,5 +32,5 @@
     ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

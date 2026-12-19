@@ -32,7 +32,7 @@
       "note": "The numeral 70. Alternative form డెబ్భై."
     }
   ],
-  "questions": [],
+  "questions": ["B6-20"],
   "note": "Batch 1 A12: the speaker confirmed డెబ్బై. The seed script డెభై was a typo. It is search only. The casual list follows romanization spec section 6, row 40. Batch 3 confirms the main casual spelling.",
   "verification": {
     "state": "draft",
@@ -68,5 +68,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

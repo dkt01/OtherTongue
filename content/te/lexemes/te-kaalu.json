@@ -52,7 +52,7 @@
       "note": "Leg; foot. Plural కాళ్లు. Derived words start with కాలి."
     }
   ],
-  "questions": ["pending-other-gloss-wide", "pending-kaalu-kallu"],
+  "questions": ["B6-02", "B8-11"],
   "note": "The plural has no spelling \"kallu\", because that is a spelling of కళ్ళు (eyes). The speaker is asked if people type \"kallu\" for \"legs\" (pending-kaalu-kallu).",
   "verification": {
     "state": "draft",
@@ -76,5 +76,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

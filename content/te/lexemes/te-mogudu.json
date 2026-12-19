@@ -51,7 +51,14 @@
       "note": "Entry for the spelling మొగుడు, as a form of మగడు. The record does not use its plural మొగులు. B3-17 asks which plural people say."
     }
   ],
-  "questions": ["B2-11", "pending-kin-call-no-form", "pending-kin-retroflex-dh", "B3-02", "B3-17"],
+  "questions": [
+    "B2-11",
+    "pending-kin-call-no-form",
+    "pending-kin-retroflex-dh",
+    "B3-02",
+    "B3-17",
+    "B8-22"
+  ],
   "note": "Seed script మెుగుడు uses ె+ు in place of ొ. The usual spelling is మొగుడు (content/fixtures/kinship-terms.json). Text copied as received; the ISO form follows the letters as received. Register colloquial is a reading of batch 1 C2 (భర్త is more formal). The speaker did not say if the word is rude; batch 2 B2-11 asks. Batch 3 asks the script (B3-02) and the plural (B3-17).",
   "verification": {
     "state": "draft",
@@ -75,5 +82,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

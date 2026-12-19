@@ -14,7 +14,7 @@
   ],
   "basis": "agent-inferred",
   "sources": [],
-  "questions": ["B2-01", "B2-12"],
+  "questions": ["B2-01", "B2-12", "B7-15"],
   "note": "D16: for a woman, the husband's younger sister is ఆడపడుచు. Whether it covers any husband's sister is B2-12. The age prefix after W or H is provisional: it compares with the spouse (B2-01). The evidence covers kin-term only. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
   "verification": {
     "state": "draft",
@@ -32,5 +32,5 @@
     ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
