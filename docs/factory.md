@@ -39,7 +39,7 @@ Work moves through these stations in this sequence:
    - Then use the workaround and continue. Fix it in your PR only if the fix is about 20 lines or less. In addition, your bead must already change that file, or must need the fix to meet its acceptance criteria. Never bypass a guard hook.
    - If it blocks a required gate or your bead, look for a workaround or a fix within that limit. If you have neither, file it with `--blocks`, stop and report. Add the label `human` to the tool-debt bead only in 2 cases. The first case: the fix needs a human decision (permissions, harness settings, secrets, spending, a safety rule). The second case: the bead is P1, blocks 2 or more beads and no agent can fix it.
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
-5. Reviewer agents do not change files. They report findings only.
+5. Reviewer agents do not change files. They report findings only. They read a branch by its full commit SHA, not by `FETCH_HEAD` ([review-rules.md](review-rules.md)).
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
