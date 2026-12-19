@@ -25,7 +25,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-malli-spelling", "B87-32d"],
+  "questions": ["B4-04f", "B5-20", "B87-32d"],
   "note": "Core entry list PHR-07. Both cited pages write మళ్ళీ. The spelling మళ్లీ is also common and is accepted.",
   "verification": {
     "state": "agent-checked",
