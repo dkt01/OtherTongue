@@ -231,9 +231,10 @@ describe('pack audio', () => {
     const plain = run();
     assert.equal(plain.status, 0, plain.stderr);
     assert.match(plain.stdout, /lesson items with no audio: [1-9]/);
-    const release = run('--new-pack', 'te-core');
-    assert.equal(release.status, 1);
-    assert.match(release.stderr, /above 5 %/);
+    assert.match(run().stdout, /warning: a release check would stop: .*above 5 %/);
+    const checked = run('--new-pack', 'te-core');
+    assert.equal(checked.status, 1);
+    assert.match(checked.stderr, /above 5 %/);
     const allowed = run('--new-pack', 'te-core', '--allow-audio-gap');
     assert.equal(allowed.status, 0, allowed.stderr);
   });
@@ -307,11 +308,15 @@ describe('pack audio', () => {
       synthetic: true,
       generator: 'g',
     }));
+    // One other download succeeds, so its worker would take a ninth clip.
+    const good = webm('tone');
+    clips[1] = { ...clips[1]!, sha256: sha256(good), byteLength: good.length };
     let calls = 0;
     await assert.rejects(
       fetchClips(clips, async () => {
-        if (++calls === 1) throw new Error('offline');
-        return Buffer.alloc(0);
+        const call = ++calls;
+        if (call === 1) throw new Error('offline');
+        return call === 2 ? good : Buffer.alloc(0);
       }),
       /offline/,
     );

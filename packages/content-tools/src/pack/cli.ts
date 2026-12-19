@@ -218,6 +218,9 @@ async function main({
       `Pack ${packId} version ${version}: ${itemCount} item(s), ${byteLength} bytes. Left out: ${left}.`,
     );
     console.log(formatAudioReport(packId, built.audio));
+    if (built.releaseStop !== undefined) {
+      console.log(`warning: a release check would stop: ${escapeControl(built.releaseStop)}`);
+    }
     if (itemCount === 0) {
       console.log(
         `warning: pack ${packId} is empty. Only agent-checked and native-verified items ship.`,

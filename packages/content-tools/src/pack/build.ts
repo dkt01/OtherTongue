@@ -158,6 +158,8 @@ export interface BuiltPack {
   contentSha256: string;
   leftOut: LeftOut[];
   audio: AudioReport;
+  /** Why a release check would stop this strict pack, when this build does not apply the limits. */
+  releaseStop?: string;
 }
 
 /** A record that did not ship, and why. */
@@ -528,9 +530,15 @@ export function buildPack({
     lesson: countNoAudio(inLessons),
     dictionary: countNoAudio([...slots.values()].filter((slot) => slot.dictionary)),
   };
+  let releaseStop: string | undefined;
   if (mode === 'strict' && checkAudio) {
     assertQuizAudio(slots, lessons);
-    if (shipLimits) assertShipLimits(inLessons, lessons, allowAudioGap);
+    try {
+      assertShipLimits(inLessons, lessons, allowAudioGap);
+    } catch (e) {
+      if (shipLimits || !(e instanceof PackError)) throw e;
+      releaseStop = e.message;
+    }
   }
   const pack: Pack = {
     schemaVersion: PACK_SCHEMA_VERSION,
@@ -585,5 +593,6 @@ export function buildPack({
     contentSha256,
     leftOut,
     audio: { ...counts, ...entryCounts(audio?.manifest, language) },
+    releaseStop,
   };
 }

@@ -1048,7 +1048,7 @@ The web build uses strict mode too. For an alpha web build, run `npm run build -
 - In strict mode, a strict previous manifest protects its lessons. The lessons of an alpha manifest are not protected. A retired lesson that no unit lists is not protected.
 - Pass `--after-g3` to protect the lessons in the first nine units of each track.
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
-- `--after-g3` and `--override-lesson` need strict mode.
+- `--after-g3`, `--override-lesson` and `--allow-audio-gap` need strict mode.
 
 A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs packs` builds the packs of a release with no web app, in the folder `PACKS_DIR`, with the same options. `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
@@ -1057,7 +1057,7 @@ A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-gi
 The build reads `content/audio` ([ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 10, [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) sections 4 to 6). The validator and the build take the clip status of a lesson from the same files.
 
 - Only the rendition of an `approved` entry that an `approve` record names ships, in both modes and in lessons and the dictionary. A `screened` clip never ships.
-- The build downloads each clip from the release of a live `stores/` file. It checks the size, the SHA-256 and the format of the clip. So a pack with audio needs network access. No credentials are necessary.
+- The build downloads each clip from the release of a live `stores/` file. It checks the size, the SHA-256 and the format of the clip. A pack with audio needs network access. No credentials are necessary.
 - The repository of the download is `GITHUB_REPOSITORY`. If it is not set, the repository is `dkt01/OtherTongue`.
 - The build stops if a download or a check fails, or if a file of an approved clip is taken down.
 - A clip ships as `audio/<sha256>.webm`. The item, form or example has its path in `audio`. Its entry in `files` also has `synthetic` and `generator`.
@@ -1072,7 +1072,7 @@ A strict build with a [release check](#pack-mode-and-release-check) also stops i
 - A dialogue line has no audio. A dialogue line is an example that a `present` step of a kept lesson lists.
 - More than 5 % of the lesson items have no audio ([ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D6 rule 4). The option `--allow-audio-gap` removes only this stop. Use it only when the human decides to ship with the gap. The web build and the release workflow do not pass it.
 
-A build with no release check reports the gap and passes these two cases. An alpha build does not stop for missing audio. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
+A build with no release check does not stop for these two cases. It prints the counts, and a warning that a release would stop. An alpha build does not stop for missing audio. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
 
 #### Pack version
 
