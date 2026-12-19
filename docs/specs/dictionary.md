@@ -269,7 +269,7 @@ The reference tools are the family tree, the numbers guide and the script combin
 
 1. **Not shown in v1** (H11). The pack does not ship `sources`. The pack credits cover the corpus licence.
 2. **Licence check.** `legal-privacy` checks if a source licence (for example CC BY-SA from Wiktionary) needs a line on each entry. If yes, a new bead ships `sources` and shows the line.
-3. **ADR-0007 is not amended yet.** ADR-0007 section 3 still gives a one-line source format "in the dictionary and in credits". Rule 1 goes against it. The human decided rule 1, but until an amendment changes ADR-0007 section 3, the two disagree and the ADR wins over this spec. Section 13, item 5 asks for the amendment.
+3. **ADR-0007 section 3.** Bead OtherTongue-vjtr.4 amends it. Its display line is now for credits only, and it says that the entry page shows no sources in v1. So it agrees with rule 1.
 
 ## 12. Offline, state and service worker
 
@@ -293,7 +293,7 @@ State owners:
 2. **Pack tag list.** The pack ships the tag list (`id` and `label_en`, in `content/tags.json` order) as an additive pack field. Bead OtherTongue-6l7.74 needs it. The `pm` agent decides if bead 6l7.74 adds it or if a new bead does.
 3. **Bead OtherTongue-6l7.147.** The `pm` agent adds the two reference-phone rows of section 9 to its scope.
 4. **Bead OtherTongue-6l7.71.** Its description still says to build the index at pack install or at build time. The `pm` agent changes it to match section 3.
-5. **Source display.** The `pm` agent files the `legal-privacy` check of section 11.5, rule 2. It also files a bead for the amendment of ADR-0007 section 3 (section 11.5, rule 3).
+5. **Source display.** The `pm` agent files the `legal-privacy` check of section 11.5, rule 2. Bead OtherTongue-vjtr.4 makes the amendment of ADR-0007 section 3 (section 11.5, rule 3).
 6. **Bead OtherTongue-6l7.72.** The `pm` agent adds the build check of section 9, definition 2 to its scope.
 7. **Screen reader tests.** The `pm` agent files a `qa` bead with the label `accessibility`. It runs the rows of section 14 that name a screen reader on NVDA and TalkBack.
 8. **Words with no tag.** The `pm` agent files a bead for a validator warning for a lexeme with no tag (H10).
