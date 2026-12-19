@@ -52,6 +52,9 @@ A **facet** is `script`, `audio`, `gloss` or `romanization`.
 | `listening` | `target` ref, `answer` facet, `choices` 2 or 3 refs | `false` |
 | `matching` | `pairs` 2 to 5 refs, `left` facet, `right` facet | `false` |
 | `tracing` | `target` ref | `false` |
+| `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
+
+`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). Bead OtherTongue-6l7.226 adds it to the schema. Until then, the schema rejects it. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
 One full example for each step kind and quiz type:
 
@@ -113,6 +116,12 @@ A tracing step is in a script lesson, because its target is an akshara:
 
 ```json
 { "kind": "quiz", "quiz": { "type": "tracing", "target": "te-akshara-a" } }
+```
+
+A typing step is also in a script lesson. Here `te-amma` is met earlier in the script strand, so the prompt can be `gloss`. A decodable word that is not met needs the prompt `audio`:
+
+```json
+{ "kind": "quiz", "quiz": { "type": "typing", "target": "te-amma", "prompt": "gloss", "accepts": [] } }
 ```
 
 The `matching` pairs of the example give the due-review warning of section 6, unless other steps of the track ask `te-amma` and `te-nanna` from `audio` to `script`.
@@ -214,7 +223,7 @@ A script lesson can quiz a word that no `present` step showed, if all its akshar
 | ం, ః | the `anusvara` item, the `visarga` item |
 | Any other character | the word is not decodable |
 
-Only `recognition`, `listening` and `matching` steps can quiz such a word. For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
+Only `recognition`, `listening` and `matching` steps can quiz such a word. A `typing` step with an `audio` prompt can also have it as its target (ADR-0010 section 5, rule 14, proposed). For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
 
 ## 4. Real-world fonts
 
@@ -253,7 +262,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 
 | Area | Error |
 |---|---|
-| Schema | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`typing`, `order`), a `recall` step with a `script` prompt, an unknown font ID and a `draft` field. |
+| Schema | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`order`), a `recall` or `typing` step with a `script` or `romanization` prompt, an unknown font ID and a `draft` field. `typing` is an unknown type until bead OtherTongue-6l7.226 adds it. |
 | Schema | An `akshara` lexeme has no `akshara_kind`, or another lexeme has one. |
 | IDs | A course record has the wrong ID prefix, or a lexeme ID starts with one. |
 | Membership | A unit or lesson is listed twice, or a listed ID is missing, of another type or of another language. A unit is in no track. A lesson is in no unit and not in `shipped-ids.json`. |
@@ -261,9 +270,10 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Refs | A ref is missing, is not a lexeme, form or example, is of another language or is superseded. A note step names no note, a superseded note or a note of another language. |
 | Notes | `text_en` has Telugu characters or a `{` or `}`. A `native-verified` note has no evidence for the aspect `note`. |
 | Script items | The script does not fit the kind. The ID is not the computed ID. Two items are the same unit. The ISO form needs a colon or has a mark with no fold. The script has a joiner. A syllable and a vowel sign share a script. The item has `forms`. `tts_text` breaks the boundary rule (section 3, "Clip text frames"). |
-| Quiz fields | `prompt` equals `answer`. A listening answer is `audio`. `left` equals `right`. A recall target is an example. A tracing target is not an akshara. A choice is the target. Two values on the screen are equal. |
-| Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` target or `accepts` entry that is an akshara. |
+| Quiz fields | `prompt` equals `answer`. A listening answer is `audio`. `left` equals `right`. A recall or typing target is an example. A typing `accepts` entry is an example. A tracing target is not an akshara. A choice is the target. Two values on the screen are equal. |
+| Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` or `typing` target or `accepts` entry that is an akshara. |
 | Order | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons. |
+| Typing | A `typing` step is in a lesson whose `strand` is `speech`. A typing target is not met and has a `gloss` prompt (a word that is not met passes only as a decodable word with an `audio` prompt). A typing `accepts` entry is not met; a decodable word does not pass (ADR-0010 section 5, rule 14). |
 | Files | `shipped-ids.json` is not JSON. |
 
 ### Warnings
@@ -273,7 +283,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Script items | A script item that is not a `visarga` has no `tts_text`. |
 | Titles | A `title_en` of a track, unit or lesson has a Latin-letter Telugu word (found as in the note check below). |
 | Budget | More than 3 items in `new_items`, or more than 5 in the first lesson of the track. |
-| Practice | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. |
+| Practice | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. `tracing` and `typing` steps do not count. |
 | Practice | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. |
 | Display | `fade` or `hide` in a speech lesson. |
 | Due reviews | A matching pair has no `recognition`, `listening` or `recall` step in the track with the same target, prompt and answer facets. |
