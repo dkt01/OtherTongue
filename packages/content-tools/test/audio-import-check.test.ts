@@ -6,6 +6,9 @@ import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import { checkFlac } from '../src/audio/format/flac.ts';
 import { checkImport, readPlan } from '../src/audio/import-check.ts';
+import { loadManifest } from '../src/audio/manifest.ts';
+import { clipsOf, fetchClips } from '../src/pack/audio.ts';
+import { Report } from '../src/report.ts';
 import type { ImportMode, Trusted } from '../src/audio/import-check.ts';
 import {
   applyImport,
@@ -293,6 +296,40 @@ describe('apply', () => {
     assert.throws(() => applyImport(into, check(o), o.trusted, undefined), /need a release/);
     const other = { ...releaseOf(o), assets: [] };
     assert.throws(() => applyImport(into, check(o), o.trusted, other), /does not hold the assets/);
+  });
+
+  test('the pack build finds every new file of an import by its SHA-256', async () => {
+    const o = output();
+    const into = tempFolder();
+    applyImport(into, check(o), o.trusted, releaseOf(o));
+    const report = new Report();
+    const manifest = loadManifest(join(into, 'content'), report);
+    assert.deepEqual(report.errors, []);
+    // Each new file is in a live stores file under its SHA-256.
+    const stored = [...manifest.stores.values()]
+      .filter(({ store }) => store.replaced_by === null)
+      .flatMap(({ store }) => store.assets.map((a) => a.name));
+    for (const { name } of o.assets) assert.ok(stored.includes(name), name);
+
+    const entry = manifest.entries.get(o.clip.id)!.entry;
+    entry.status = 'approved';
+    entry.reviews = [
+      {
+        verdict: 'approve',
+        reviewer: 'ns-1',
+        batch: 'b',
+        item: 'b-001',
+        date: '2026-12-27',
+        master_sha256: MASTER,
+        rendition_sha256: RENDITION,
+      },
+    ];
+    const clips = clipsOf(manifest, 'te', [o.clip.id]);
+    const files = await fetchClips(clips.values(), async (tag, name) => {
+      assert.equal(tag, releaseOf(o).tag);
+      return o.files.get(`files/${name}`)!;
+    });
+    assert.deepEqual([...files.keys()], [RENDITION]);
   });
 
   test('screen-only changes only the entry that it checked', () => {

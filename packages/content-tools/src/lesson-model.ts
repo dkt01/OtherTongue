@@ -150,6 +150,11 @@ export function stepRefs(corpus: Corpus, step: Step): string[] {
   return noteById(corpus, step.note)?.rec.items ?? [];
 }
 
+/** Every item ref that a lesson uses: its new items and the refs of its steps. */
+export function lessonRefs(corpus: Corpus, lesson: Pick<Lesson, 'new_items' | 'steps'>) {
+  return new Set([...lesson.new_items, ...lesson.steps.flatMap((s) => stepRefs(corpus, s))]);
+}
+
 export interface Course {
   track: Loaded<Track>;
   /** The lessons in track order, each once. */

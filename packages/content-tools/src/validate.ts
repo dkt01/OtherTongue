@@ -42,6 +42,8 @@ import type {
   Unit,
 } from './records.ts';
 import { checkAudio } from './audio/check-audio.ts';
+import { clipStatusOf } from './audio/check-status.ts';
+import type { Manifest } from './audio/manifest.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
 import { checkLessons } from './check-lessons.ts';
@@ -56,8 +58,7 @@ export interface ValidateOptions {
   /** Folder with the JSON Schema files. Default: `<root>/schema/v1`. */
   schemaDir?: string;
   /**
-   * The status of the audio entry of a key. No audio manifest reader exists yet (ADR-0009), so
-   * by default every key is `missing`, and a lesson that has one is draft.
+   * The status of the audio entry of a key. Default: the status in `content/audio`.
    */
   clipStatus?: ClipStatus;
   /** A git ref. With it, the rules that compare the content with that commit run too. */
@@ -85,6 +86,8 @@ export interface ValidateResult {
   corpus: Corpus;
   /** The state of each lesson in both pack modes (ADR-0012 section 1, rule 5). */
   lessons: LessonState[];
+  /** The files of `content/audio` that passed their checks. */
+  audio: Manifest;
   /** The commit of `base`, if the base rules ran. */
   baseCommit?: string;
   /** The repairs of duplicates in the change, for the verification report. Only with `base`. */
@@ -373,7 +376,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   if (base) {
     checkBatchFiles(opts.root, set, base, report, repairs?.files);
   }
-  checkAudio({
+  const audio = checkAudio({
     root: opts.root,
     corpus,
     batches: set,
@@ -409,7 +412,8 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     filesChecked: files.length,
     summary: summarize(corpus),
     corpus,
-    lessons: lessonStates(corpus, opts.clipStatus),
+    lessons: lessonStates(corpus, opts.clipStatus ?? clipStatusOf(audio)),
+    audio,
     baseCommit: base?.commit,
     repairs: repairs?.report,
     verification,

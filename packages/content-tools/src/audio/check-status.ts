@@ -2,6 +2,7 @@
  * Rules 4.8.5 and 4.8.13 of ADR-0009 section 4, and section 6, rules 4 to 6 and 13: the status of
  * an entry follows its screening result and its review records. These checks need no base.
  */
+import type { ClipStatus } from '../lesson-states.ts';
 import type { Report } from '../report.ts';
 import type { ParsedBatch } from './check-batches.ts';
 import type { Entry, Manifest } from './manifest.ts';
@@ -14,10 +15,16 @@ export const SCREENING_STATUS = {
   pass: 'screened',
 } as const;
 
+/** The status of each key, for the lesson states (ADR-0010 section 6). */
+export const clipStatusOf =
+  (manifest: Manifest): ClipStatus =>
+  (key) =>
+    manifest.entries.get(key)?.entry.status;
+
 /**
  * Section 6, rule 13: the renditions that a pack can ship for an `approved` entry. Only a rendition
- * that an `approve` record names ships. The pack build will read this, so that it ships what the
- * speaker heard. It does not call this function yet (bead OtherTongue-6l7.50).
+ * that an `approve` record names ships. The pack build reads this, so that it ships what the
+ * speaker heard.
  */
 export function approvedRenditions(entry: Entry): string[] {
   if (entry.status !== 'approved') return [];
