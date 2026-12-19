@@ -77,12 +77,46 @@ async function seedHistory(page: Page) {
   );
 }
 
-const open = (page: Page, lessonData = data) =>
-  openLesson(page, { data: lessonData, earlier: [earlier] });
+/**
+ * The pages whose document started the lesson with no due reviews, because the database did not
+ * open in time. This occurs on a loaded machine (bead OtherTongue-dqi9).
+ */
+const slowOpen = new WeakSet<Page>();
 
-/** The start screen counts the due reviews and the 7 steps of the fixture lesson. */
-const stepCount = (page: Page, steps: number) =>
-  expect(page.getByRole('listitem').filter({ hasText: `${steps} steps` })).toBeVisible();
+function watchSlowOpen(page: Page) {
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      slowOpen.delete(page);
+    }
+  });
+  page.on('console', (message) => {
+    const text = message.text();
+    // Only the time limit of the open. A read that fails for a different cause stays a failure.
+    if (
+      text.startsWith('lesson player: no due reviews') &&
+      text.includes('storage: no answer in')
+    ) {
+      slowOpen.add(page);
+    }
+  });
+}
+
+function open(page: Page, lessonData = data) {
+  watchSlowOpen(page);
+  return openLesson(page, { data: lessonData, earlier: [earlier] });
+}
+
+/**
+ * The start screen counts the due reviews and the 7 steps of the fixture lesson. After a slow open
+ * of the database, the app keeps the 7 steps (spec spaced-repetition.md section 6), so only then
+ * the page loads one more time. The app logs the warning before it shows the start screen.
+ */
+async function stepCount(page: Page, steps: number) {
+  const items = page.getByRole('listitem');
+  await expect(items.filter({ hasText: /\d+ steps/ })).toBeVisible();
+  if (slowOpen.has(page)) await page.reload();
+  await expect(items.filter({ hasText: `${steps} steps` })).toBeVisible();
+}
 
 /** The reviews that this lesson saved. */
 const saved = async (page: Page) =>
@@ -209,6 +243,7 @@ test('a lesson with no new words can be done again', async ({ page }) => {
   await seedHistory(page);
   // The end screen lists the words that the run asked, also those of the due reviews.
   await open(page, { ...data, lesson: { ...data.lesson, new_items: [] } });
+  await stepCount(page, 17);
   await press(page, 'Start lesson');
   await finish(page);
 
