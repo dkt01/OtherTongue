@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-1-3",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 1 to 3",
+  "new_items": ["te-okati", "te-rendu", "te-moodu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-okati", "te-rendu", "te-moodu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-rendu",
+        "answer": "gloss",
+        "choices": ["te-okati", "te-moodu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-okati",
+        "answer": "gloss",
+        "choices": ["te-rendu", "te-moodu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-moodu",
+        "answer": "gloss",
+        "choices": ["te-okati", "te-rendu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-moodu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-okati", "te-rendu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-okati",
+        "prompt": "audio"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-rendu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-moodu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-okati", "te-rendu", "te-moodu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

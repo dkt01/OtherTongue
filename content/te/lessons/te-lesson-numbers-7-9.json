@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-7-9",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 7 to 9",
+  "new_items": ["te-eedhu", "te-yenimidhi", "te-thommidhi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-eedhu", "te-yenimidhi", "te-thommidhi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-yenimidhi",
+        "answer": "gloss",
+        "choices": ["te-eedhu", "te-thommidhi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-eedhu",
+        "answer": "gloss",
+        "choices": ["te-yenimidhi", "te-thommidhi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thommidhi",
+        "answer": "gloss",
+        "choices": ["te-eedhu", "te-yenimidhi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-thommidhi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-eedhu", "te-yenimidhi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-eedhu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-yenimidhi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-thommidhi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-eedhu", "te-yenimidhi", "te-thommidhi"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

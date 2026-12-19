@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-10-12",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 10 to 12",
+  "new_items": ["te-padhi", "te-padakondu", "te-pannendu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-padhi", "te-padakondu", "te-pannendu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-padakondu",
+        "answer": "gloss",
+        "choices": ["te-padhi", "te-pannendu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-padhi",
+        "answer": "gloss",
+        "choices": ["te-padakondu", "te-pannendu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pannendu",
+        "answer": "gloss",
+        "choices": ["te-padhi", "te-padakondu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pannendu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-padhi", "te-padakondu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-padhi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-padakondu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pannendu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-padhi", "te-padakondu", "te-pannendu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}
