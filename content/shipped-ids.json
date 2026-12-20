@@ -1260,6 +1260,13 @@
     }
   },
   {
+    "id": "te-iravai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
     "id": "te-iravai-aidu",
     "first_pack": {
       "packId": "te-core",
@@ -1544,6 +1551,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-13-15",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
+    "id": "te-lesson-numbers-16-18",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
+    "id": "te-lesson-numbers-19-20",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
     }
   },
   {
