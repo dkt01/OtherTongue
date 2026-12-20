@@ -102,6 +102,38 @@ test.describe('the first run', () => {
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
   });
 
+  test('shows no tour over data that was read before the first sync ended', async ({ page }) => {
+    await openHome(page);
+    // Help, so that the next read of the events is the one of a new home screen.
+    await link(page, 'Help').click();
+    await expect(h1(page)).toHaveText('Help');
+    // The first sync ends just after home reads the events. Its events can have the tour as done.
+    await page.evaluate(() => {
+      const getAll = IDBObjectStore.prototype.getAll;
+      let done = false;
+      IDBObjectStore.prototype.getAll = function (...args) {
+        const request = getAll.apply(this, args);
+        if (this.name === 'events' && !done) {
+          done = true;
+          const { db } = this.transaction;
+          request.addEventListener('success', () => {
+            const row = { key: 'lastSuccessAt', value: new Date().toISOString() };
+            db.transaction('kv', 'readwrite').objectStore('kv').put(row);
+          });
+        }
+        return request;
+      };
+    });
+    await tab(page, 'Lessons').click();
+    await expect(h1(page)).toHaveText('Welcome');
+    await expect(button(page, 'Skip to lessons')).toHaveCount(0);
+    // The patch ran: the first sync has ended now.
+    const lastSuccess = await page.evaluate(async () =>
+      (await window.otEventLog!.database()).kv.get('lastSuccessAt'),
+    );
+    expect(lastSuccess).toBeDefined();
+  });
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the welcome page has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });

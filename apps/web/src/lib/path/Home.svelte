@@ -173,15 +173,36 @@
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 
+  /** True when a sync of this account ran to its end on this device. */
+  async function syncedNow(): Promise<boolean> {
+    try {
+      // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
+      const { hasSynced } = await import('../onboarding/decide');
+      return await hasSynced(await getEventLog().database());
+    } catch (error) {
+      console.warn('tour: cannot read the sync state', error);
+      return false;
+    }
+  }
+
+  /**
+   * The home data, and whether a sync ran to its end before the read. The order is important: a
+   * first sync that ends during the read has events that the data does not have. A "try again" load
+   * decides no tour, and a sign-up here needs no sync, so those do not read the sync state.
+   */
+  async function readAfterSync(again: boolean) {
+    const synced = !again && !auth.signedUpHere && (await syncedNow());
+    return { synced, found: await read() };
+  }
+
   /** True when the tour is due, once for this user in this page load. */
-  async function tourNow(found: HomeData): Promise<boolean> {
-    // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
-    const { decideTour, hasSynced } = await import('../onboarding/decide');
+  async function tourNow(found: HomeData, synced: boolean): Promise<boolean> {
+    const { decideTour } = await import('../onboarding/decide');
     return decideTour({
       userId: auth.user?.userId,
       hasLessons: found.course.lessons.length > 0,
       signedUpHere: auth.signedUpHere,
-      synced: async () => hasSynced(await getEventLog().database()),
+      synced: async () => synced,
       onboardingDone: found.onboardingDone,
       hasProgress: Object.keys(found.progress).length > 0,
       busyPage: () => updateNeeded.active || appUpdate.visible || syncStore.failed,
@@ -200,11 +221,11 @@
     announcement = 'Loading your lessons…';
     try {
       await settings.ready;
-      let found = await read();
+      let { found, synced } = await readAfterSync(again);
       if (again || !found?.course.lessons.length) {
         // The first visit, or a try again: wait for the pack.
         await updatePack({ again });
-        found = await read();
+        ({ found, synced } = await readAfterSync(again));
       } else {
         // Show the installed pack now. If a newer one arrives, show it.
         void updatePack()
@@ -216,7 +237,7 @@
       }
       if (!found) throw new Error('No content pack is installed');
       // Decided once, before the page shows, so that no tour opens over a page that is in use.
-      if (!again && (await tourNow(found))) {
+      if (!again && (await tourNow(found, synced))) {
         ontour(mainNext(found.course.lessons, found.completed)?.id ?? null);
         return;
       }

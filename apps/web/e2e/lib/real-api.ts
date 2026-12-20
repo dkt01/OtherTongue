@@ -128,6 +128,19 @@ export function apiFetch(page: Page, path: string, body?: unknown) {
   );
 }
 
+/**
+ * Waits until the server has each change of the signed-in user: the outbox of the device is empty.
+ * A sign-out before that asks about unsynced changes. Do not use the sync state of the masthead
+ * here: it can say "Synced" for a moment after a new event. First wait for a page that shows that
+ * the app stored the event, for example the home screen after "Skip to lessons".
+ */
+export async function waitForEmptyOutbox(page: Page) {
+  const count = () =>
+    page.evaluate(async () => (await window.otEventLog!.database()).outbox.count());
+  // A new event goes out 5 s after it, so this takes more than one retry.
+  await expect.poll(count, { message: 'changes in the outbox', timeout: 20_000 }).toBe(0);
+}
+
 export interface Mail {
   subject: string;
   text: string;

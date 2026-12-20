@@ -101,6 +101,8 @@ test('says which changes could not sync, until "Got it"', async ({ page }) => {
   await serveSync(page, 'invalid_payload');
   await openHome(page);
   await addEvents(page, started);
+  // The rejected change leaves no progress, so the reload can bring the tour.
+  await settleHome(page);
   await expect(settings(page)).toHaveAccessibleName('Settings, Synced, 1 new notice');
   await openSettings(page);
   await expect(panel(page)).toContainText('1 change could not sync');
