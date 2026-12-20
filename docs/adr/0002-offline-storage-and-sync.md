@@ -97,7 +97,7 @@ Rules:
 16. **Size.** Keep each pack file below 2 MiB. Split a large language into more than one pack (for example, one pack for each unit).
 17. **Telugu text.** Pack text is stored and returned byte-exact. The spike tested conjuncts and virama sequences.
 
-Amendment 2026-12-19 (bead OtherTongue-0y1c), **proposed: the human has not approved it yet**. It makes these changes:
+Amended 2026-12-20 (bead OtherTongue-0y1c). The human approved this on 2026-12-20: "Approve resume". The amendment makes these changes:
 
 - Rule 11: an interrupted or failed install keeps its verified files.
 - Rules 11 and 12: they name the app-start work as it is now.
