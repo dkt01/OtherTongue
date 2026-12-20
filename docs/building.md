@@ -1010,7 +1010,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). Fonts are not in packs yet. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. The app checks each kept file again. It removes all that the install wrote if a file has a wrong size or hash, if the device has no room, or if no file was stored. At startup, the app removes retired versions, the items of incomplete versions, and each incomplete version that a later try cannot use; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. This is also true after a file with a wrong size or hash. The app removes the incomplete version if it has no stored file. If the device has no room, the app removes all incomplete versions and their files. At startup, the app removes retired versions and the items of incomplete versions. It also removes each incomplete version that a later try cannot use. No production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
 
 The pack build fails if a pack passes a size limit, because the app refuses such a pack. The limits are in `packages/content-tools/src/pack/format.ts` and `apps/web/src/lib/packs/limits.ts`. A content tool test keeps the two equal.
 
@@ -1021,7 +1021,17 @@ The pack build fails if a pack passes a size limit, because the app refuses such
 | Entries in `files` | At most 4,096 |
 | Total size of the files in `files` | At most 64 MiB |
 
-The app downloads at most 4 files at a time. Each request holds one file in memory, checks it, and puts it in the cache of the new version. The app does not download a file that has the same SHA-256 as a file of the active version or of an incomplete version: it copies that file from the cache. A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. For a pack file, the app multiplies the part for the size by the number of parallel downloads, because they share the connection. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
+The app downloads at most 4 files at a time. Each request holds one file in memory, checks it, and puts it in the cache of the new version.
+
+Before the downloads, the app looks for each file on the device:
+
+- It keeps a file that an earlier try of the same version stored.
+- It does not download a font that is in the font cache.
+- For another file, it copies a file with the same SHA-256 from the active version or an incomplete version.
+
+The app checks the size and the hash of each such file again. It downloads a file that fails this check.
+
+A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. For a pack file, the app multiplies the part for the size by the number of parallel downloads, because they share the connection. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
 
 #### What goes into a pack
 

@@ -44,9 +44,6 @@ function safePath(path: string): boolean {
   );
 }
 
-/** The served bytes are not the file that the manifest lists. */
-class PackMismatchError extends Error {}
-
 function validAsset(a: Asset): boolean {
   return (
     typeof a.path === 'string' &&
@@ -134,7 +131,7 @@ async function readBounded(
             if (length > limit) {
               controller.abort();
               void reader.cancel().catch(() => {});
-              throw new PackMismatchError('Pack size mismatch');
+              throw new Error('Pack size mismatch');
             }
             chunks.push(result.value);
           }
@@ -166,8 +163,8 @@ async function verified(
   shares?: number,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
   const { bytes, headers } = await readBounded(url, size, shares);
-  if (bytes.byteLength !== size) throw new PackMismatchError('Pack size mismatch');
-  if ((await sha256Hex(bytes)) !== hash) throw new PackMismatchError('Pack hash mismatch');
+  if (bytes.byteLength !== size) throw new Error('Pack size mismatch');
+  if ((await sha256Hex(bytes)) !== hash) throw new Error('Pack hash mismatch');
   return { bytes, headers };
 }
 
@@ -214,6 +211,8 @@ interface Source {
  * try of this version put there stays. A file with the same SHA-256 as one of a source (the active
  * version, or another interrupted install) is copied, and so is a font that is cached already
  * (ADR-0002, "Service worker caching"). Each file passes the hash check again, one at a time.
+ * A file that an earlier try stored, but that the manifest does not list, goes. The shared font
+ * cache has its own rule (`cleanCaches`).
  * Returns the files that the network must give.
  */
 async function copyFiles(
@@ -230,7 +229,10 @@ async function copyFiles(
       local.set(file.sha256, [...(local.get(file.sha256) ?? []), slot]);
     }
   // Every version gets its own cache, also when it has no files of its own.
-  await caches.open(packCache);
+  const cache = await caches.open(packCache);
+  const listed = new Set(files.map((file) => assetSlot(file, packCache, folder).key));
+  for (const request of await cache.keys())
+    if (!listed.has(request.url)) await cache.delete(request);
   // Two fonts with the same bytes have one slot, so they need one request.
   const missing = new Map<string, { file: Asset; slot: Slot }>();
   for (const file of files) {
@@ -245,15 +247,10 @@ async function copyFiles(
   return [...missing.values()];
 }
 
-/** A failure after which the files of this try must not stay. */
-function discardsFiles(error: unknown): boolean {
+/** The device has no room. Dexie puts the browser error in `inner`. */
+function isQuotaError(error: unknown): boolean {
   const { name, inner } = (error ?? {}) as { name?: string; inner?: { name?: string } };
-  // With no room left, the files would take space that the user data needs.
-  return (
-    error instanceof PackMismatchError ||
-    name === 'QuotaExceededError' ||
-    inner?.name === 'QuotaExceededError'
-  );
+  return name === 'QuotaExceededError' || inner?.name === 'QuotaExceededError';
 }
 
 /**
@@ -276,7 +273,8 @@ async function downloadFiles(queue: { file: Asset; slot: Slot }[], folder: URL):
             await caches.open(slot.cache)
           ).put(slot.key, cacheable(asset.bytes, asset.headers));
         } catch (error) {
-          if (!failure || discardsFiles(error)) failure = { error };
+          // A quota error wins: it decides what stays on the device.
+          if (!failure || isQuotaError(error)) failure = { error };
         }
       }
     }),
@@ -412,13 +410,8 @@ async function install(
           });
         });
       } catch (error) {
-        // Keep the verified files for the next try, or remove all that this try wrote. If this
-        // fails too, the next start does it (`recoverPacks`).
-        await (async () => {
-          if (discardsFiles(error)) await removeRows(db, [{ packId, version }]);
-          else await tidyStaging(db, await stagingRows(db, packId));
-          await cleanCaches(db);
-        })().catch(() => {});
+        // If this fails too, the next start tidies what stays.
+        await afterFailure(db, packId, error).catch(() => {});
         throw error;
       }
       return 'installed';
@@ -435,6 +428,16 @@ export async function installLatestPack(
   trust?: PackTrust,
 ): Promise<'installed' | 'already-installed'> {
   return install(packId, undefined, base, undefined, trust);
+}
+
+/**
+ * Keep the verified files of a failed install for the next try. With no room left, remove every
+ * incomplete version: its files would take space that the user data needs.
+ */
+async function afterFailure(db: ContentDb, packId: string, error: unknown): Promise<void> {
+  if (isQuotaError(error)) await removeRows(db, await stagingRows(db));
+  else await tidyStaging(db, await stagingRows(db, packId));
+  await cleanCaches(db);
 }
 
 async function removeRows(
@@ -521,11 +524,15 @@ async function withDb(task: (db: ContentDb) => Promise<void>): Promise<void> {
   }
 }
 
+/** Only tests call this. The app runs the same work in `initializePacks`. */
 export async function recoverPacks(): Promise<void> {
   await lock(() => withDb(recover));
 }
 
-/** Call only when no screen holds a retired version. */
+/**
+ * Only tests call this. The app runs the same work in `initializePacks`. Call only when no screen
+ * holds a retired version.
+ */
 export async function cleanupPacks(): Promise<void> {
   await lock(() => withDb(cleanup));
 }

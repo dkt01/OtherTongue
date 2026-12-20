@@ -174,7 +174,7 @@ describe('content packs', () => {
     expect(await installPack('te-core', 2)).toBe('already-installed');
   });
 
-  it('rejects an invalid later asset without writing rows or cached files', async () => {
+  it('rejects an invalid later asset and keeps only the verified files', async () => {
     await serve(1);
     await installPack('te-core', 1);
     for (const field of ['size', 'hash']) {
@@ -191,10 +191,12 @@ describe('content packs', () => {
       await expect(installPack('te-core', 2)).rejects.toThrow(`${field} mismatch`);
       expect((await readActivePack('te-core'))?.[0]?.text).toBe('v1');
       const db = await openContentDb();
-      expect(await db.packs.count()).toBe(1);
+      expect((await db.packs.toArray()).map((row) => row.state)).toEqual(['ready', 'staging']);
       expect(await db.packItems.count()).toBe(2);
       db.close();
-      expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
+      expect([...store.get('ot-pack-te-core-v2')!.keys()]).toEqual([
+        new URL('/packs/te-core/2/audio/first.opus', location.origin).href,
+      ]);
     }
   });
 
@@ -516,6 +518,19 @@ describe('content packs', () => {
     expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
   });
 
+  it('removes an incomplete version at start that is not newer than the installed one', async () => {
+    await serve(2);
+    await installPack('te-core', 2);
+    const db = await openContentDb();
+    await db.packs.put({ packId: 'te-core', version: 1, state: 'staging', files: [] });
+    const cache = await cacheApi.open('ot-pack-te-core-v1');
+    await cache.put(`${location.origin}/packs/te-core/1/audio/a.opus`, new Response('clip'));
+    await initializePacks();
+    expect((await db.packs.toArray()).map((row) => row.version)).toEqual([2]);
+    db.close();
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v2']);
+  });
+
   it('does not wait at start for another context that holds the packs lock', async () => {
     await serve(1);
     await installPack('te-core', 1);
@@ -616,18 +631,24 @@ describe('the download deadline', () => {
   afterEach(() => vi.useRealTimers());
 
   /**
-   * Install a pack with one file of `size` bytes whose body the test sends piece by piece.
+   * Install a pack with `count` files of `size` bytes whose bodies the test sends piece by piece.
    * Time is fake, so a wait of many minutes takes no real time.
    */
-  async function startSlowInstall(size: number) {
+  async function startSlowInstall(size: number, count = 1) {
     const body = 'a'.repeat(size);
-    await serve(1, 2, undefined, { files: { 'audio/long.opus': body } });
+    const paths = Array.from({ length: count }, (_, i) => `audio/long${i}.opus`);
+    await serve(1, 2, undefined, { files: Object.fromEntries(paths.map((path) => [path, body])) });
     const served = vi.mocked(fetch).getMockImplementation()!;
-    const asked = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+    const asked = Promise.withResolvers<void>();
+    const controllers: ReadableStreamDefaultController<Uint8Array>[] = [];
     vi.mocked(fetch).mockImplementation(async (url, init) => {
-      if (!String(url).endsWith('long.opus')) return served(url, init);
+      if (!String(url).endsWith('.opus')) return served(url, init);
       return new Response(
-        new ReadableStream<Uint8Array>({ start: (controller) => asked.resolve(controller) }),
+        new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            if (controllers.push(controller) === count) asked.resolve();
+          },
+        }),
       );
     });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -636,14 +657,30 @@ describe('the download deadline', () => {
       (result) => (outcome = result),
       (error: Error) => (outcome = error.message),
     );
-    const controller = await asked.promise;
+    await asked.promise;
     return {
       done,
       outcome: () => outcome,
-      send: (bytes: number) => controller.enqueue(new TextEncoder().encode('a'.repeat(bytes))),
-      end: () => controller.close(),
+      send: (bytes: number) => {
+        for (const c of controllers) c.enqueue(new TextEncoder().encode('a'.repeat(bytes)));
+      },
+      end: () => controllers.forEach((c) => c.close()),
     };
   }
+
+  it('gives each of 4 parallel downloads 4 times the time for its size', async () => {
+    // 10 KiB each, on a shared link: 60 s plus 4 times 10 s.
+    const install = await startSlowInstall(10 * 1024, 4);
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      install.send(1);
+    }
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(install.outcome()).toBe('running');
+    await vi.advanceTimersByTimeAsync(1);
+    await install.done;
+    expect(install.outcome()).toBe('Pack fetch timed out');
+  });
 
   it('installs a large file that arrives slowly, over many minutes', async () => {
     // 20 pieces of 100 KiB, one each 29 s: more than 9 minutes at about 3.5 KiB/s.
@@ -805,42 +842,56 @@ describe('file downloads', () => {
     });
   }
 
-  it('runs 4 requests at a time', async () => {
+  it('runs 4 requests at a time, and each one stores its file before the next', async () => {
     await serve(1, 2, undefined, { files: clips(10) });
-    const served = vi.mocked(fetch).getMockImplementation()!;
-    let running = 0;
-    let most = 0;
-    vi.mocked(fetch).mockImplementation(async (url, init) => {
-      if (!String(url).endsWith('.opus')) return served(url, init);
-      most = Math.max(most, ++running);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      running -= 1;
-      return served(url, init);
+    const full = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let puts = 0;
+    vi.stubGlobal('caches', {
+      ...cacheApi,
+      open: async (name: string) => {
+        const cache = await cacheApi.open(name);
+        return {
+          ...cache,
+          put: async (url: string, response: Response) => {
+            if (++puts === 4) full.resolve();
+            await release.promise;
+            await cache.put(url, response);
+          },
+        };
+      },
     });
-    await installPack('te-core', 1);
-    expect(most).toBe(4);
+    const done = installPack('te-core', 1);
+    await full.promise;
+    // No request holds a second file while its first one waits for the cache.
+    expect(fileRequests()).toHaveLength(4);
+    release.resolve();
+    await done;
     expect(fileRequests()).toHaveLength(10);
     expect(store.get('ot-pack-te-core-v1')!.size).toBe(10);
   });
 
-  it('writes no file after the install failed', async () => {
+  it('starts no request after a failure, and ends after the running ones', async () => {
     await serve(1, 2, undefined, { files: clips(10) });
     const served = vi.mocked(fetch).getMockImplementation()!;
+    const failed = Promise.withResolvers<void>();
     vi.mocked(fetch).mockImplementation(async (url, init) => {
-      if (String(url).endsWith('/0.opus')) return new Response('wrong');
-      if (String(url).endsWith('.opus')) await new Promise((resolve) => setTimeout(resolve, 5));
+      if (String(url).endsWith('/0.opus')) {
+        // A timer task runs after the install has seen the failure.
+        setTimeout(failed.resolve);
+        throw new TypeError('connection lost');
+      }
+      if (String(url).endsWith('.opus')) await failed.promise;
       return served(url, init);
     });
-    await expect(installPack('te-core', 1)).rejects.toThrow('mismatch');
-    // The 3 requests that ran finished, and no new one started.
+    await expect(installPack('te-core', 1)).rejects.toThrow('connection lost');
     expect(fileRequests()).toHaveLength(4);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await expectNothingWritten();
+    expect(store.get('ot-pack-te-core-v1')!.size).toBe(3);
   });
 
   it.each<[string, boolean]>([
     ['failed', false],
-    ['stopped with the tab', true],
+    ['left its item rows, as a closed tab does', true],
   ])('downloads only the missing files after an install that %s', async (_name, tabClosed) => {
     await serve(1, 2, undefined, { files: clips(10) });
     breakRequests((url) => url.endsWith('/5.opus'));
@@ -878,6 +929,53 @@ describe('file downloads', () => {
     await installPack('te-core', 1);
     expect(fileRequests()).toEqual(['0.opus', '1.opus']);
     expect(await entries.get(key!)!.clone().text()).toBe('clip 0');
+  });
+
+  it('keeps the files of earlier tries when a later one gets other bytes', async () => {
+    await serve(1, 2, undefined, { files: clips(3) });
+    breakRequests((url) => url.endsWith('/2.opus'));
+    await expect(installPack('te-core', 1)).rejects.toThrow('connection lost');
+    // A proxy or a sign-in page answers in place of the server.
+    await serve(1, 2, undefined, { files: clips(3) });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      String(url).endsWith('.opus') ? new Response('<html>') : served(url, init),
+    );
+    await expect(installPack('te-core', 1)).rejects.toThrow('mismatch');
+    expect(store.get('ot-pack-te-core-v1')!.size).toBe(2);
+    expect(await rows()).toEqual({ found: [[1, 'staging']], items: 0 });
+  });
+
+  it('removes a kept file that the manifest does not list', async () => {
+    await serve(1, 2, undefined, { files: clips(2) });
+    breakRequests((url) => url.endsWith('/1.opus'));
+    await expect(installPack('te-core', 1)).rejects.toThrow('connection lost');
+    await serve(1, 2, undefined, { files: { 'audio/other.opus': 'other clip' } });
+    await installPack('te-core', 1);
+    expect([...store.get('ot-pack-te-core-v1')!.keys()]).toEqual([
+      new URL('/packs/te-core/1/audio/other.opus', location.origin).href,
+    ]);
+  });
+
+  it('removes each incomplete version when the device has no room', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    await serve(2, 2, undefined, { files: clips(2) });
+    breakRequests((url) => url.endsWith('/1.opus'));
+    await expect(installPack('te-core', 2)).rejects.toThrow('connection lost');
+    await serve(3, 2, undefined, { files: clips(3) });
+    vi.stubGlobal('caches', {
+      ...cacheApi,
+      open: async (name: string) => ({
+        ...(await cacheApi.open(name)),
+        put: async () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        },
+      }),
+    });
+    await expect(installPack('te-core', 3)).rejects.toThrow('full');
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
+    expect(await rows()).toEqual({ found: [[1, 'ready']], items: 2 });
   });
 
   it('uses the kept files for a newer release, then removes them', async () => {

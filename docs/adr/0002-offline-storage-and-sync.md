@@ -89,15 +89,21 @@ Rules:
 8. **Switch.** First, the app checks that every file in `files` is in the cache. Then, in one transaction, the app counts the staged items, marks the new version `ready`, marks the old version `retired`, and moves the `activePacks` pointer. IndexedDB transactions are atomic, so the switch is all or nothing.
 9. **Read.** Screens read content only through the pointer, in one read transaction. A screen sees the old version or the new version, never a mix.
 10. **Cache names.** Every pack cache name starts with the reserved prefix `ot-pack-`. Pack code never opens, changes or deletes a cache without this prefix. The Workbox precache uses other names, so pack clean-up cannot delete it.
-11. **Recover.** At app start, `recoverPacks` first deletes the `staging` items of an interrupted install. It deletes the `staging` version too, unless that version is newer than each installed version and its cache has a file. A kept version lets the next try download only the missing files. The next try checks the size and the SHA-256 of each kept file again. An install deletes what it wrote if a file fails a check or if the device has no room. An install also deletes each other kept version of the pack after it copies the files that it needs. When the server offers the installed version again, it deletes each kept version. Then `recoverPacks` deletes each `ot-pack-` cache that has no `ready` or `staging` pack version (an orphan cache). If the human accepts the shared font cache in [ADR-0003](0003-telugu-fonts.md) Q3, that cache follows its own clean-up rule.
-12. **Clean up.** The app deletes a `retired` version when no screen reads it. It deletes the rows first, in one transaction. Then it deletes the cache of that version. Cache Storage is not part of an IndexedDB transaction. If the app stops between the two steps, `recoverPacks` deletes the orphan cache at the next start.
+11. **Recover.** At app start, `initializePacks` first deletes the `staging` items of an interrupted install. It deletes the `staging` version too, unless that version is newer than each installed version and the device has stored one of its files. A file in the pack cache or in the shared font cache counts. A failed install applies the same test, so a kept version lets the next try download only the missing files. The next try checks the size and the SHA-256 of each kept file again. It also deletes each kept file that the manifest does not list. If the device has no room, the install deletes each `staging` version with its files. After an install copies the files that it needs, it deletes each other kept version of the pack. When the server offers the installed version again, the app also deletes each kept version. Then `initializePacks` deletes each `ot-pack-` cache that has no `ready` or `staging` pack version (an orphan cache). If the human accepts the shared font cache in [ADR-0003](0003-telugu-fonts.md) Q3, that cache follows its own clean-up rule.
+12. **Clean up.** The app deletes a `retired` version when no screen reads it. It deletes the rows first, in one transaction. Then it deletes the cache of that version. Cache Storage is not part of an IndexedDB transaction. If the app stops between the two steps, the app deletes the orphan cache at the next start.
 13. **One pack task at a time.** Install, recover and clean-up run inside one Web Lock: `navigator.locks.request('packs', ...)`. Two tabs cannot then change packs at the same time. At app start, recovery and clean-up do not wait for the lock (`ifAvailable`). If another tab holds it, they do nothing, so that this tab reads the installed pack at once. A later start does the work.
 14. **Versions.** If the version is the same as the active version, the app does not change the active version. If the version is lower than the highest version that this device installed, the app refuses it.
 15. **Stable item IDs.** An item ID must not change between pack versions. Events refer to content by item ID. An item ID matches `^[a-z0-9-]{1,64}$`.
 16. **Size.** Keep each pack file below 2 MiB. Split a large language into more than one pack (for example, one pack for each unit).
 17. **Telugu text.** Pack text is stored and returned byte-exact. The spike tested conjuncts and virama sequences.
 
-Amendment 2026-12-19 (bead OtherTongue-0y1c), **proposed: the human has not approved it yet**. It changes rule 11, so that an interrupted install keeps its verified files, adds the `ifAvailable` sentences to rule 13, and narrows the first sentence of rule 14 to the active version.
+Amendment 2026-12-19 (bead OtherTongue-0y1c), **proposed: the human has not approved it yet**. It makes these changes:
+
+- Rule 11: an interrupted or failed install keeps its verified files.
+- Rules 11 and 12: they name the app-start work as it is now.
+- Rule 13: at app start, the app does not wait for the lock.
+- Rule 14: the first sentence now applies only to the active version.
+- "Service worker caching", audio row: it includes the kept version.
 
 ### Signature
 
@@ -230,7 +236,7 @@ Rules:
 | All `/api/` routes | No cache | `NetworkOnly`. Exclude `/api/` from the `navigateFallback`. The server sends `Cache-Control: no-store`. User data goes only through the outbox. |
 | Pack manifests | No service worker cache | App code fetches with `cache: 'no-store'`. |
 | Pack files (JSON) | IndexedDB, written by app code | See "Content packs". Do not keep a second copy in Cache Storage. |
-| Audio | Cache Storage, one cache for each pack version (for example `ot-pack-audio-te-core-v2`) | App code fills it during pack install, with the hash check above. If the old version has a file with the same SHA-256, copy it from the old cache. Do not download it again. The service worker answers with `CacheFirst` and the Workbox `RangeRequestsPlugin`. Delete the cache with its retired version. **Do not use** the Workbox `ExpirationPlugin` here, because it deletes audio that the learner needs offline. |
+| Audio | Cache Storage, one cache for each pack version (for example `ot-pack-audio-te-core-v2`) | App code fills it during pack install, with the hash check above. If the old version or a kept `staging` version has a file with the same SHA-256, copy it from that cache. Do not download it again. The service worker answers with `CacheFirst` and the Workbox `RangeRequestsPlugin`. Delete the cache when its version is deleted (rules 11 and 12). **Do not use** the Workbox `ExpirationPlugin` here, because it deletes audio that the learner needs offline. |
 | Landing site (Astro) | None | Normal HTTP cache. It is not in the PWA scope. |
 
 ### Sync state in the UI
