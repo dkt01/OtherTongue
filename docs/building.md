@@ -1008,7 +1008,9 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
-Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). Fonts are not in packs yet. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
+Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). For each font ID that a kept lesson uses, the list holds `fonts/<id>/<id>.woff2` and `fonts/<id>/ofl.txt`. Each entry includes the byte length and SHA-256 of the file. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
+
+The pack build reads the lesson font subsets and their licenses from `packages/content-tools/assets/lesson-fonts/`. In that folder, `sources.json` records the pinned Google Fonts inputs. The pack build needs no font tools or downloads.
 
 The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
 
@@ -1426,6 +1428,22 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 5. Open the app and look at the conjuncts. Make sure that each one has the correct shape. CI does not yet compare the shaping of the subset with the full font.
 
 `requirements.txt` pins `fonttools`, `brotli` and `uharfbuzz`, with hashes. All three are necessary to get the same bytes. When you change a version, replace its hashes with the SHA-256 values of the files of that release on PyPI.
+
+### Rebuild a lesson font subset
+
+Use the same virtual environment. Download the TTF and OFL files from the commit and paths in `packages/content-tools/assets/lesson-fonts/sources.json`. Compare their SHA-256 values with the record before you build. Set `ttf` to the path of the downloaded TTF. Set `id` to the font ID from the record.
+
+```bash
+~/ot-fonts-venv/bin/pyftsubset "$ttf" \
+  --output-file="packages/content-tools/assets/lesson-fonts/$id/$id.woff2" \
+  --flavor=woff2 \
+  --unicodes='U+0020-007E,U+00A0-00A1,U+00A7,U+00AB,U+00B6-00B7,U+00BB,U+00BF,U+0964-0965,U+0C00-0C7F,U+2000-206F,U+20B9,U+25CC' \
+  --layout-features='*' --name-IDs=0,1,2,3,4,5,6,7,13,14 \
+  --name-languages='*' --name-legacy --notdef-outline --no-recalc-timestamp \
+  --harfbuzz-repacker
+```
+
+Copy the downloaded license as `OFL.txt` next to the subset. Keep the bytes of the original license. If a lesson already uses the font, [update the pack version](#pack-version).
 
 ## What runs where
 
