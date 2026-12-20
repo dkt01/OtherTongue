@@ -44,7 +44,7 @@ describe('speak', () => {
 
   it('speaks the script of an item with the Telugu voice, and ends as played', async () => {
     const synth = device('en-US', 'te-IN');
-    const playback = playItem({ ref: 'te-amma', script: 'అమ్మ' }, 0.75);
+    const playback = playItem({ script: 'అమ్మ' }, 0.75);
     const [said] = synth.said;
     expect(said).toMatchObject({ text: 'అమ్మ', lang: 'te-IN', rate: 0.75 });
     expect(said!.voice?.lang).toBe('te-IN');

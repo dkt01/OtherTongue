@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DRAFT_AUDIO,
   DRAFT_AUDIO_ID,
+  RECORDED_VOICE,
   RECORDED_VOICE_ID,
   SYNTHETIC_VOICE,
   SYNTHETIC_VOICE_ID,
@@ -114,12 +115,21 @@ describe('the labels of a step', () => {
     const target = render(VoiceNote, { items });
     return [...target.querySelectorAll('p')].map((p) => [
       p.id,
-      p.querySelector('.tag')?.textContent,
+      // Only "Draft audio" has the warning tag. A clip label is neutral text.
+      p.querySelector('.tag')?.textContent ?? p.textContent,
     ]);
   };
 
   it('says "Synthetic voice" for clips, and not "Draft audio"', () => {
     expect(labels([item(clip), item(clip)])).toEqual([[SYNTHETIC_VOICE_ID, SYNTHETIC_VOICE]]);
+  });
+
+  it('says who speaks for a recording, with no warning tag', () => {
+    const target = render(VoiceNote, { items: [item({ ...clip, synthetic: false })] });
+    const label = target.querySelector(`#${RECORDED_VOICE_ID}`)!;
+    expect(label.textContent).toBe(RECORDED_VOICE);
+    expect(target.querySelector('.tag')).toBeNull();
+    expect(target.querySelector(`#${SYNTHETIC_VOICE_ID}`)).toBeNull();
   });
 
   it('has both labels on a step with a clip and a device voice item', () => {

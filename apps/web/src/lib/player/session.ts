@@ -59,7 +59,7 @@ function isHinted(step: StepState | null): boolean {
   return !!step && 'hinted' in step && step.hinted === true;
 }
 
-/** True if a play on this step would use the device voice: an item of the step has no clip. */
+/** True if the step can sound an item with no clip, so that a play would use the device voice. */
 export function usesVoice(step: StepState, sound: Sound): boolean {
   let refs: readonly string[] = [];
   if (step.kind === 'present') refs = step.items;

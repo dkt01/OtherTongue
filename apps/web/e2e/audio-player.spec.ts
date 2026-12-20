@@ -9,8 +9,8 @@ const WORD = 'Play అమ్మ (amma)';
 const CLIPS = ['te-amma', 'te-akka'];
 
 /**
- * Silence as 8 kHz mono 8-bit WAV. Every engine plays it. A clip must be long enough that a loaded
- * machine still sees it play.
+ * Silence as 8 kHz mono 8-bit WAV. A clip must be long enough that a loaded machine still sees it
+ * play.
  */
 function wav(seconds: number): Buffer {
   const samples = 8000 * seconds;
@@ -79,7 +79,7 @@ test('with no network, the service worker plays the clips of the pack', async ({
   await expect(page.locator('.panes').getByText('Draft audio')).toHaveCount(0);
   await playToEnd(page, WORD);
 
-  const failure = page.getByText('Audio is not available on this device');
+  const failure = page.getByText(/Audio is not available|The audio did not load/);
   await expect(failure).toHaveCount(0);
   expect(responses.length).toBeGreaterThan(0);
   for (const response of responses) {
@@ -127,7 +127,11 @@ test('a second press stops the clip, and a clip that cannot load shows the failu
   await page.reload();
   await goToStep(page, 4);
   await press(page, 'Play audio, item 4');
-  await expect(page.getByText('Audio is not available on this device')).toBeVisible();
+  // The prompt keeps its play button, so the text asks for another press.
+  await expect(
+    page.getByText('The audio did not load. Connect to the internet, then press Play again.'),
+  ).toBeVisible();
+  await expect(play).toBeVisible();
   // A clip wins over the device voice, also when it fails.
   expect(await spoken(page)).toEqual([]);
 });

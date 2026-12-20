@@ -73,7 +73,7 @@ export async function loadHome(): Promise<HomeData | null> {
     await settings.ready;
     const soundSteps = settings.get('soundSteps');
     const hasVoice = await canPlaySound(soundSteps, settings.get('voiceCheck'), findVoiceURI);
-    return dueCount(events, now, rows, { soundSteps, canPlay: () => hasVoice });
+    return dueCount(events, now, rows, { soundSteps, voiceCanSay: () => hasVoice });
   };
   return { ...home, due: countDue() };
 }

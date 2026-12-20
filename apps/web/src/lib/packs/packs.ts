@@ -5,6 +5,8 @@ import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
 import { APP_TRUST, SIGNATURE_BYTES, signedByListedKey, type PackTrust } from './signature';
 import type { Clip } from './clip';
 
+/** The folder of the packs on the server. */
+const PACKS_BASE = '/packs/';
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
 /** A request fails when it gets no data for this long. */
@@ -287,7 +289,7 @@ async function downloadFiles(queue: { file: Asset; slot: Slot }[], folder: URL):
 export async function installPack(
   packId: string,
   version: number,
-  base = '/packs/',
+  base = PACKS_BASE,
   afterChunk?: () => Promise<void>,
   trust?: PackTrust,
 ): Promise<'installed' | 'already-installed'> {
@@ -425,7 +427,7 @@ async function install(
 /** Look up the current release, then install it with the normal version checks. */
 export async function installLatestPack(
   packId: string,
-  base = '/packs/',
+  base = PACKS_BASE,
   trust?: PackTrust,
 ): Promise<'installed' | 'already-installed'> {
   return install(packId, undefined, base, undefined, trust);
@@ -572,7 +574,7 @@ function addClip(record: Record<string, unknown>, folder: string, files: Map<str
   if (file)
     record.clip = {
       url: folder + file.path,
-      synthetic: (file as Asset & { synthetic?: boolean }).synthetic !== false,
+      synthetic: file.synthetic !== false,
     } satisfies Clip;
   if (Array.isArray(record.forms))
     for (const form of record.forms as Record<string, unknown>[]) addClip(form, folder, files);
@@ -592,7 +594,7 @@ export async function readActivePack(
       if (!active) return undefined;
       const key: [string, number] = [packId, active.version];
       const files = new Map((await db.packs.get(key))?.files.map((file) => [file.path, file]));
-      const folder = `/packs/${packId}/${active.version}/`;
+      const folder = `${PACKS_BASE}${packId}/${active.version}/`;
       const rows = await db.packItems.where('[packId+version]').equals(key).toArray();
       return rows.map(({ data }) => {
         addClip(data, folder, files);

@@ -12,10 +12,7 @@ let current: Playback | undefined;
  *
  * Call it directly from a press: iOS plays and speaks only after a user gesture.
  */
-export function playItem(
-  item: Pick<ItemView, 'script' | 'clip'> & { ref?: string },
-  rate = 1,
-): Playback {
+export function playItem(item: Pick<ItemView, 'script' | 'clip'>, rate = 1): Playback {
   // A `stop` after the end does nothing.
   current?.stop();
   current = item.clip ? playClip(item.clip.url, rate) : speak(item.script, rate);

@@ -29,7 +29,7 @@ export async function prepareLesson(
       lessonDueReviews(
         history,
         rows,
-        { soundSteps: sound.on, canPlay: () => sound.voice },
+        { soundSteps: sound.on, voiceCanSay: () => sound.voice },
         current,
       ),
     );

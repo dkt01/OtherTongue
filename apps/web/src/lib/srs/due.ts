@@ -14,7 +14,7 @@ export interface DueSound {
   /** The "Sound steps" setting. */
   soundSteps: boolean;
   /** The device voice can say this item. An item with a pack clip plays with no voice. */
-  canPlay: (ref: string) => boolean;
+  voiceCanSay: (ref: string) => boolean;
 }
 
 /** The lesson that starts. */
@@ -76,7 +76,7 @@ export function soundedRefs(quiz: Quiz): string[] {
 function playable(quiz: SourceQuiz, sound: DueSound, hasClip: (ref: string) => boolean): boolean {
   if (!hasAudioFacet(quiz)) return true;
   if (!sound.soundSteps) return false;
-  return soundedRefs(quiz).every((ref) => hasClip(ref) || sound.canPlay(ref));
+  return soundedRefs(quiz).every((ref) => hasClip(ref) || sound.voiceCanSay(ref));
 }
 
 /** What the event log says at one time. */

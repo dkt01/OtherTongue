@@ -1,4 +1,4 @@
-/** Plays one pack clip. It needs no network: the service worker answers from the pack cache. */
+/** Plays one pack clip. If the pack cache holds it, the service worker answers with no network. */
 import type { Playback, PlayResult } from './speech';
 import { END_TIMEOUT_MS, START_TIMEOUT_MS } from './voice';
 
@@ -12,7 +12,7 @@ export function playClip(url: string, rate = 1): Playback {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
-    // Before `resolve`, and after `finished`, so that the `pause` event changes nothing.
+    // `finished` is already true, so the `pause` event of this call changes nothing.
     if (result !== 'played') audio?.pause();
     resolve(result);
   };

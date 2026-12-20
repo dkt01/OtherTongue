@@ -69,6 +69,10 @@ export const LETTER_NAMES_FAILED =
   'The letter names did not load. Connect to the internet. Then try again.';
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
+/** A pack clip did not play. It says nothing about the device. */
+export const CLIP_FAILED = 'The audio did not load.';
+/** For a clip whose play button stays on screen. */
+export const CLIP_RETRY = `${CLIP_FAILED} Connect to the internet, then press Play again.`;
 /** ADR-0012 section 5, rule 5: the exact text. */
 export const DRAFT_AUDIO = 'Draft audio';
 export const VOICE_KIND = 'device voice (synthetic)';
@@ -81,7 +85,7 @@ export const SYNTHETIC_VOICE_ID = 'synthetic-clip';
 export const RECORDED_VOICE_ID = 'recorded-clip';
 /** After the voice check answer "No" (ADR-0006 D9, rule 3: "say why"). */
 export const VOICE_REJECTED =
-  'The device voice did not speak Telugu, so the play buttons are hidden. To check again, turn Sound off. Then turn Sound on.';
+  'The device voice did not speak Telugu, so the play buttons for the device voice are hidden. To check again, turn Sound off. Then turn Sound on.';
 export const NO_AUDIO = 'No audio for this word';
 /** "Check" on an audio choice that the learner has not listened to. */
 export const LISTEN_FIRST = 'Play the answer you chose before you check it.';

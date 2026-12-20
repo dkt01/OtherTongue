@@ -25,7 +25,7 @@
     items: Items;
     number: number;
     onplayed: () => void;
-    onfail: () => void;
+    onfail: (clip?: boolean) => void;
   } = $props();
 
   const naming = getLetterNaming();

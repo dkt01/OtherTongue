@@ -56,7 +56,8 @@
     describedBy?: string;
     /** The audio played to its end. */
     onplayed?: () => void;
-    onfail: () => void;
+    /** The audio did not play. `clip` says if it was a pack clip. */
+    onfail: (clip: boolean) => void;
   } = $props();
 
   const voice = getDeviceVoice();
@@ -88,7 +89,7 @@
   let playing = $state(false);
   const player = createPlayPress(() => playItem(target!, voice.slow ? SLOW_RATE : 1), {
     played: () => onplayed?.(),
-    failed: () => onfail(),
+    failed: () => onfail(!!target?.clip),
     playing: (value) => (playing = value),
   });
   onDestroy(() => player.destroy());

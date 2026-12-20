@@ -1,8 +1,8 @@
 <!--
-  The "Slow" switch and the audio labels, once for each step that has play buttons (ADR-0012
-  section 5, rules 5 and 6; ADR-0006 D10 rule 6; design option C). "Draft audio" is for the device
-  voice only. A pack clip is approved, and its label says who speaks. A label describes each play
-  button of its kind.
+  The "Slow" switch and the audio labels for one group of play buttons (ADR-0012 section 5, rules 5
+  and 6; ADR-0006 D10 rule 6; design option C). "Draft audio" is for the device voice only. Only
+  approved lesson clips ship, so a clip label says only who speaks. The `aria-describedby` of a play
+  button can name the label of its kind.
 -->
 <script lang="ts">
   import { getDeviceVoice } from './device-voice.svelte';
@@ -36,10 +36,10 @@
       Slow, 0.75×
     </button>
     {#if shown.some((item) => item.clip?.synthetic === true)}
-      <p id={SYNTHETIC_VOICE_ID}><span class="tag">{SYNTHETIC_VOICE}</span></p>
+      <p id={SYNTHETIC_VOICE_ID} class="muted">{SYNTHETIC_VOICE}</p>
     {/if}
     {#if shown.some((item) => item.clip?.synthetic === false)}
-      <p id={RECORDED_VOICE_ID}><span class="tag">{RECORDED_VOICE}</span></p>
+      <p id={RECORDED_VOICE_ID} class="muted">{RECORDED_VOICE}</p>
     {/if}
     {#if shown.some((item) => !item.clip)}
       <p id={DRAFT_AUDIO_ID}><span class="tag">{DRAFT_AUDIO}</span> {VOICE_KIND}</p>
