@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నలుగురు వచ్చారు.",
   "romanization_iso15919": "naluguru vaccāru.",
-  "romanization_casual": ["naluguru vachaaru", "naluguru vachharu", "naluguru vaccharu"],
+  "romanization_casual": ["naluguru vachaaru", "naluguru vaccharu"],
   "translation_en": "Four people came.",
   "register": "neutral",
   "tags": ["numbers"],
@@ -14,7 +14,7 @@
       "source": "te-src-wikibooks-telugu-numbers",
       "locator": "Numbers referring to people",
       "supports": ["existence"],
-      "note": "For the number words only. The sentence is agent-written. Read on 2026-12-20."
+      "note": "For the number words only. The sentence is agent-written. Source read on 2026-12-19."
     }
   ],
   "questions": ["pending-num-people-examples"],

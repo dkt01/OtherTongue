@@ -4,7 +4,7 @@
   "id": "te-lesson-numbers-people-5-how-many",
   "language": "te",
   "strand": "speech",
-  "title_en": "Five people and how many",
+  "title_en": "Five people, how many and how much",
   "new_items": ["te-aiduguru", "te-enni", "te-enta"],
   "steps": [
     {
@@ -51,12 +51,7 @@
     },
     {
       "kind": "present",
-      "items": [
-        "te-ex-num-five-came",
-        "te-ex-num-how-many-people",
-        "te-ex-num-how-many-flowers",
-        "te-idi-entha"
-      ],
+      "items": ["te-ex-num-five-came", "te-ex-num-how-many-people", "te-ex-num-how-many-flowers"],
       "say_aloud": true
     },
     {
