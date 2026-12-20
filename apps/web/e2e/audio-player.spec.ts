@@ -8,9 +8,12 @@ import { spoken } from './lib/speech';
 const WORD = 'Play అమ్మ (amma)';
 const CLIPS = ['te-amma', 'te-akka'];
 
-/** One second of silence as 8 kHz mono 8-bit WAV. Every engine plays it. */
-function wav(): Buffer {
-  const samples = 8000;
+/**
+ * Silence as 8 kHz mono 8-bit WAV. Every engine plays it. A clip must be long enough that a loaded
+ * machine still sees it play.
+ */
+function wav(seconds: number): Buffer {
+  const samples = 8000 * seconds;
   const data = Buffer.alloc(44 + samples, 128);
   data.write('RIFF', 0);
   data.writeUInt32LE(36 + samples, 4);
@@ -34,7 +37,9 @@ const data = {
     CLIPS.includes(record.id) ? { ...record, audio: `audio/${record.id}.wav` } : record,
   ),
 };
-const files = Object.fromEntries(CLIPS.map((id) => [`audio/${id}.wav`, wav()]));
+const clips = (seconds: number) =>
+  Object.fromEntries(CLIPS.map((id) => [`audio/${id}.wav`, wav(seconds)]));
+const files = clips(3);
 
 /** A device with no Telugu voice, so that only a clip can make a sound. */
 const open = (page: Page) => openLesson(page, { data, files, voice: false, checked: false });
@@ -105,7 +110,8 @@ test('with no network, the service worker plays the clips of the pack', async ({
 test('a second press stops the clip, and a clip that cannot load shows the failure', async ({
   page,
 }) => {
-  await openLesson(page, { data, files });
+  // Long, so that the second press comes while it plays.
+  await openLesson(page, { data, files: clips(60) });
   await goToStep(page, 4);
   const play = button(page, 'Play audio, item 4');
   await press(page, 'Play audio, item 4');
