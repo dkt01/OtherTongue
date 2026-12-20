@@ -59,6 +59,7 @@
     }
   ],
   "note": "Batch 1 D1 confirmed the three meanings; the kin rules hold the exact paths. C6: the speaker does not add గారు to this word, but some people do for in-laws.",
+  "questions": ["B9-02e", "B9-04d", "B9-09d"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -85,5 +86,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

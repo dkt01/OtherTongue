@@ -53,7 +53,7 @@
       "note": "Gives younger sister. The record does not use its plural చెల్లులు. B3-20 asks which plural people say."
     }
   ],
-  "questions": ["pending-kin-call-long", "B3-20"],
+  "questions": ["B3-20", "B7-10", "B9-08c"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -84,5 +84,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

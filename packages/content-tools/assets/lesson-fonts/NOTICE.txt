@@ -1,0 +1,5 @@
+The lesson fonts in this folder use the SIL Open Font License 1.1. The project's
+BSD 3-Clause License does not apply to the fonts.
+
+Each font folder contains the copyright notice and license in OFL.txt. See
+sources.json for the Google Fonts commit, source paths and SHA-256 digests.

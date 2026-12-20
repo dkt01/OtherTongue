@@ -52,7 +52,7 @@
       "note": "Gives elder sister and the plural అక్కలు."
     }
   ],
-  "questions": ["pending-kin-address-nonrelative"],
+  "questions": ["B8-18", "B9-01b", "B9-08a"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -83,5 +83,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { hasAudioFacet, stepRefs } from '../src/lesson-model.ts';
 import { assertNoDraft, buildPack } from '../src/pack/build.ts';
 import { checkRelease } from '../src/pack/release.ts';
+import { writePack } from '../src/pack/write.ts';
 import { A, AKKA, AMMA, course, MMA } from './course.ts';
-import { runTree } from './helpers.ts';
+import { runTree, tempFolder } from './helpers.ts';
 
 const make = () => {
   const tree = course();
@@ -15,6 +19,60 @@ const make = () => {
   }
   return result.corpus;
 };
+
+test('a pack with no font references contains no font assets', () => {
+  const built = buildPack({ corpus: make(), language: 'te', version: 1 });
+  assert.ok(built.pack.lessons.length > 0);
+  assert.deepEqual(built.manifest.files, []);
+  assert.deepEqual(built.assets, []);
+});
+
+test('each kept lesson font and its license ship once with their size and hash', () => {
+  const corpus = make();
+  const options = { corpus, language: 'te', version: 1 };
+  const fonts = ['chathura', 'lakki-reddy', 'ntr', 'suravaram', 'timmana'];
+  const hello = corpus.lessons.find(({ rec }) => rec.id === 'te-lesson-hello');
+  const letters = corpus.lessons.find(({ rec }) => rec.id === 'te-lesson-letters');
+  const amma = corpus.lexemeById.get(AMMA);
+  assert.ok(hello && letters && amma);
+  const helloPresent = hello.rec.steps.find((step) => step.kind === 'present');
+  const lettersPresent = letters.rec.steps.find((step) => step.kind === 'present');
+  assert.ok(helloPresent && lettersPresent);
+  helloPresent.fonts = [...fonts].reverse();
+  lettersPresent.fonts = ['ntr'];
+  amma.rec.verification.state = 'agent-checked';
+
+  const strict = buildPack(options);
+  assert.ok(!strict.manifest.lessonIds.includes(hello.rec.id));
+  assert.deepEqual(
+    strict.manifest.files.map(({ path }) => path),
+    ['fonts/ntr/ntr.woff2', 'fonts/ntr/ofl.txt'],
+  );
+
+  const alpha = buildPack({ ...options, mode: 'alpha' });
+  assert.ok(alpha.manifest.lessonIds.includes(hello.rec.id));
+  assert.deepEqual(
+    alpha.manifest.files.map(({ path }) => path),
+    fonts.flatMap((id) => [`fonts/${id}/${id}.woff2`, `fonts/${id}/ofl.txt`].sort()),
+  );
+  const out = tempFolder();
+  writePack(out, alpha);
+  for (const file of alpha.manifest.files) {
+    const bytes = readFileSync(join(out, 'te-core', '1', file.path));
+    assert.equal(file.byteLength, bytes.byteLength);
+    assert.equal(file.sha256, createHash('sha256').update(bytes).digest('hex'));
+    if (file.path.endsWith('.woff2')) assert.equal(bytes.toString('ascii', 0, 4), 'wOF2');
+    else assert.match(bytes.toString('utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
+  }
+});
+
+test('the pack builder refuses a font ID that is not on the lesson font list', () => {
+  const corpus = make();
+  const step = corpus.lessons[0]?.rec.steps.find((step) => step.kind === 'present');
+  assert.ok(step);
+  step.fonts = ['../unknown'];
+  assert.throws(() => buildPack({ corpus, language: 'te', version: 1 }), /unknown lesson font/);
+});
 
 test('strict excludes unverified lessons and alpha marks them as draft', () => {
   const corpus = make();

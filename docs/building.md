@@ -399,7 +399,7 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
-Both Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
+All three Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. A test of the `firefox` project has 3 minutes, set by `FIREFOX_TEST_TIMEOUT_MS` in `timeouts.ts`. Firefox needs much more CPU time to make each browser context. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
 
 #### Run in two worktrees at the same time
 
@@ -1008,9 +1008,11 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
-Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). Fonts are not in packs yet. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
+Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). For each font ID that a kept lesson uses, the list holds `fonts/<id>/<id>.woff2` and `fonts/<id>/ofl.txt`. Each entry includes the byte length and SHA-256 of the file. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
+The pack build reads the lesson font subsets and their licenses from `packages/content-tools/assets/lesson-fonts/`. In that folder, `sources.json` records the pinned Google Fonts inputs. The pack build needs no font tools or downloads.
+
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. This is also true after a file with a wrong size or hash. The app removes the incomplete version if it has no stored file or if a later try cannot use it. If the device has no room, the app removes all incomplete versions and their files. At startup, the app removes retired versions and the items of incomplete versions. It also removes each incomplete version that a later try cannot use. No production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
 
 The pack build fails if a pack passes a size limit, because the app refuses such a pack. The limits are in `packages/content-tools/src/pack/format.ts` and `apps/web/src/lib/packs/limits.ts`. A content tool test keeps the two equal.
 
@@ -1021,7 +1023,17 @@ The pack build fails if a pack passes a size limit, because the app refuses such
 | Entries in `files` | At most 4,096 |
 | Total size of the files in `files` | At most 64 MiB |
 
-The app downloads and checks one file at a time, and puts it in the cache of the new version. It does not download a file that has the same SHA-256 as a file of the active version: it copies that file from the cache. A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
+The app downloads at most 4 files at a time. Each request holds one file in memory, checks it, and puts it in the cache of the new version.
+
+Before the downloads, the app looks for each file on the device:
+
+- It keeps a file that an earlier try of the same version stored.
+- It does not download a font that is in the font cache.
+- For another file, it copies a file with the same SHA-256 from the active version or an incomplete version.
+
+The app checks the size and the hash of each such file again. It downloads a file that fails this check.
+
+A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. For a pack file, the app multiplies the part for the size by the number of parallel downloads, because they share the connection. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
 
 #### What goes into a pack
 
@@ -1426,6 +1438,22 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 5. Open the app and look at the conjuncts. Make sure that each one has the correct shape. CI does not yet compare the shaping of the subset with the full font.
 
 `requirements.txt` pins `fonttools`, `brotli` and `uharfbuzz`, with hashes. All three are necessary to get the same bytes. When you change a version, replace its hashes with the SHA-256 values of the files of that release on PyPI.
+
+### Rebuild a lesson font subset
+
+Use the same virtual environment. Download the TTF and OFL files from the commit and paths in `packages/content-tools/assets/lesson-fonts/sources.json`. Compare their SHA-256 values with the record before you build. Set `ttf` to the path of the downloaded TTF. Set `id` to the font ID from the record.
+
+```bash
+~/ot-fonts-venv/bin/pyftsubset "$ttf" \
+  --output-file="packages/content-tools/assets/lesson-fonts/$id/$id.woff2" \
+  --flavor=woff2 \
+  --unicodes='U+0020-007E,U+00A0-00A1,U+00A7,U+00AB,U+00B6-00B7,U+00BB,U+00BF,U+0964-0965,U+0C00-0C7F,U+2000-206F,U+20B9,U+25CC' \
+  --layout-features='*' --name-IDs=0,1,2,3,4,5,6,7,13,14 \
+  --name-languages='*' --name-legacy --notdef-outline --no-recalc-timestamp \
+  --harfbuzz-repacker
+```
+
+Copy the downloaded license as `OFL.txt` next to the subset. Keep the bytes of the original license. If a lesson already uses the font, [update the pack version](#pack-version).
 
 ## What runs where
 

@@ -89,8 +89,15 @@ function checkQuiz(corpus: Corpus, r: Report, at: Where, field: string, quiz: Qu
   if (quiz.type === 'matching' && quiz.left === quiz.right) {
     fail('right', 'left and right must be different facets');
   }
-  if (quiz.type === 'recall' && resolveItem(corpus, quiz.target)?.type === 'example') {
-    fail('target', 'a recall target is a lexeme or a form, never an example');
+  if (quiz.type === 'recall' || quiz.type === 'typing') {
+    if (resolveItem(corpus, quiz.target)?.type === 'example') {
+      fail('target', `a ${quiz.type} target is a lexeme or a form, never an example`);
+    }
+  }
+  if (quiz.type === 'typing') {
+    if (quiz.accepts?.some((id) => resolveItem(corpus, id)?.type === 'example')) {
+      fail('accepts', 'a typing accepts entry is a lexeme or a form, never an example');
+    }
   }
   if (quiz.type === 'tracing' && !resolveItem(corpus, quiz.target)?.aksharaKind) {
     fail('target', 'a tracing target is a script item (part_of_speech "akshara")');
@@ -182,6 +189,9 @@ function checkLesson(corpus: Corpus, r: Report, { file, rec }: Loaded<Lesson>): 
       }
     } else {
       const quiz = step.quiz;
+      if (quiz.type === 'typing' && rec.strand === 'speech') {
+        r.error(file, rec.id, `${field}.quiz.type`, 'a typing step is in a script lesson only');
+      }
       const good = quizRefs(quiz).map((item) => ref(`${field}.quiz`, item));
       if (good.every(Boolean)) {
         checkQuiz(corpus, r, at, `${field}.quiz`, quiz);
@@ -191,8 +201,12 @@ function checkLesson(corpus: Corpus, r: Report, { file, rec }: Loaded<Lesson>): 
   });
 
   // A doubled or conjunct item is tested through a word that contains it (section 4, rule 10).
+  // A typing step is practice: not a scored step, but its target is a quiz target.
   const targets = rec.steps.flatMap((s) => (s.kind === 'quiz' ? scoredTargets(s.quiz) : []));
-  const scripts = targets.map((t) => resolveItem(corpus, t)?.script ?? '');
+  const typed = rec.steps.flatMap((s) =>
+    s.kind === 'quiz' && s.quiz.type === 'typing' ? [s.quiz.target] : [],
+  );
+  const scripts = [...targets, ...typed].map((t) => resolveItem(corpus, t)?.script ?? '');
   rec.new_items.forEach((id, i) => {
     const item = resolveItem(corpus, id);
     const kind = item?.aksharaKind;
@@ -272,6 +286,16 @@ function checkOrder(corpus: Corpus, r: Report, course: Course): void {
             `${field}.quiz`,
             `"${ref}" is not met earlier in the ${rec.strand} strand`,
           );
+        } else if (quiz.type === 'typing') {
+          // Only the target of an audio prompt can be a decodable word (section 5, rule 14).
+          if (ref !== quiz.target || quiz.prompt !== 'audio') {
+            r.error(
+              file,
+              rec.id,
+              `${field}.quiz`,
+              `"${ref}" is only decodable: a typing step takes it only as the target of an "audio" prompt`,
+            );
+          }
         } else if (!ALL_SCORED.includes(quiz.type) || facets.includes('gloss')) {
           r.error(
             file,

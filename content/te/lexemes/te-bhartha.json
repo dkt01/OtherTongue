@@ -39,7 +39,7 @@
       "note": "Gives husband and the plural భర్తలు."
     }
   ],
-  "questions": ["B2-11", "pending-kin-call-no-form", "pending-kin-bh-b"],
+  "questions": ["B2-11", "pending-kin-call-no-form", "B6-17"],
   "note": "Two lexemes for the seed row (భర్త and మెుగుడు), linked by synonyms. Batch 1 C2: భర్త is more formal. Batch 2 B2-11 asks if people say it in speech.",
   "verification": {
     "state": "draft",
@@ -71,5 +71,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

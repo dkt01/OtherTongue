@@ -135,11 +135,22 @@
         "target": { "$ref": "common.json#/$defs/id" }
       }
     },
+    "typing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "prompt"],
+      "properties": {
+        "type": { "const": "typing" },
+        "target": { "$ref": "common.json#/$defs/id" },
+        "prompt": { "enum": ["audio", "gloss"] },
+        "accepts": { "$ref": "#/$defs/refs" }
+      }
+    },
     "quiz": {
       "type": "object",
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["recognition", "recall", "listening", "matching", "tracing"] }
+        "type": { "enum": ["recognition", "recall", "listening", "matching", "tracing", "typing"] }
       },
       "allOf": [
         {
@@ -161,6 +172,10 @@
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "tracing" } } },
           "then": { "$ref": "#/$defs/tracing" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "typing" } } },
+          "then": { "$ref": "#/$defs/typing" }
         }
       ]
     },
