@@ -1,6 +1,7 @@
 /** The UI message catalog of the lesson player (ADR-0010 section 3, rule 2). */
 import { hasAudioFacet, scoreOf } from '../lesson/engine';
 import type { Facet, Outcome, StepState } from '../lesson/types';
+import type { Items, ItemView } from './items';
 import type { ReadingReason, Session } from './session';
 
 export const READING_HEADING: Record<ReadingReason, string> = {
@@ -30,18 +31,25 @@ export const NOUN: Record<Facet, string> = {
   audio: 'sound',
 };
 
+/** The noun of a facet. A script facet is a "letter" when all of these items are akshara. */
+export function nounFor(facet: Facet, items: readonly ItemView[]): string {
+  return facet === 'script' && items.every((item) => item.akshara) ? 'letter' : NOUN[facet];
+}
+
 /** The task line, which is the `h1` of the step. */
-export function heading(step: StepState, reading?: ReadingReason): string {
+export function heading(step: StepState, items: Items, reading?: ReadingReason): string {
   if (reading) return READING_HEADING[reading];
   switch (step.kind) {
     case 'present':
       return 'New words';
     case 'note':
       return 'Note';
-    case 'choice':
+    case 'choice': {
+      const noun = nounFor(step.quiz.answer, step.options.map(items.item));
       return step.quiz.type === 'listening'
-        ? `Listen, then choose the ${NOUN[step.quiz.answer]}`
-        : `Choose the ${NOUN[step.quiz.answer]}`;
+        ? `Listen, then choose the ${noun}`
+        : `Choose the ${noun}`;
+    }
     case 'recall':
       return 'Type the word';
     case 'matching':

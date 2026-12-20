@@ -141,6 +141,13 @@
   min-height: 56px;
 }
 
+/* The play button of a question (design option C, screen 8). */
+.lesson .play.big {
+  min-height: 64px;
+  width: 100%;
+  justify-content: center;
+}
+
 .lesson .chip {
   border-radius: 22px;
   font-size: 0.875rem;

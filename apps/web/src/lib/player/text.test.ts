@@ -49,7 +49,7 @@ describe('messages', () => {
     const seen: string[] = [];
     while (current.engine.step) {
       const { step, position } = current.engine;
-      seen.push(heading(step, current.reading[position]));
+      seen.push(heading(step, createItems(records), current.reading[position]));
       if (step.kind === 'choice' || step.kind === 'recall' || step.kind === 'matching') {
         if (!current.reading[position]) {
           current = {

@@ -3,6 +3,7 @@
  * It is test data, not course content.
  */
 import { createHash } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { Lesson } from '../../src/lib/lesson/types';
@@ -202,13 +203,31 @@ export async function press(page: Page, name: string) {
 
 export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
+export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+/** The result list of a pick step, and one line of it. */
+export const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });
+export const choice = (page: Page, text: string) =>
+  choices(page).getByRole('listitem').filter({ hasText: text });
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/** Fails on an axe violation. `screen` names the screen in the message. */
+export async function scan(page: Page, screen: string) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const violations = results.violations.flatMap((v) =>
+    v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
+  );
+  expect(violations).toEqual([]);
+}
+
 export async function expectStep(page: Page, number: number, title: string | RegExp) {
   await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
   await expect(heading(page)).toHaveText(title);
 }
 
 /**
- * From the start screen to the end screen, with no answer controls (they are later beads).
+ * From the start screen to the end screen, with no answer given.
  * `onScreen` runs on each step and on the end screen.
  */
 export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {

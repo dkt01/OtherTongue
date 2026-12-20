@@ -6,7 +6,7 @@
 import type { MatchingAttempt, MatchingQuiz, StepState } from '../lesson/types';
 import { facetText } from './choices';
 import type { ItemView } from './items';
-import { NOUN } from './messages';
+import { nounFor } from './messages';
 import type { AnswerValue } from './session';
 
 export type MatchingState = Extract<StepState, { kind: 'matching' }>;
@@ -62,10 +62,7 @@ export function usesUnheardTile(
 
 /** The words for the two sides, for example "meaning" and "word", or "sound" and "letter". */
 export function sideNouns(quiz: MatchingQuiz, items: readonly ItemView[]) {
-  const letters = items.every((item) => item.akshara);
-  const noun = (facet: MatchingQuiz['left']) =>
-    facet === 'script' && letters ? 'letter' : NOUN[facet];
-  return { left: noun(quiz.left), right: noun(quiz.right) };
+  return { left: nounFor(quiz.left, items), right: nounFor(quiz.right, items) };
 }
 
 /** The task text under the heading, for example "Choose the meaning for each word." */

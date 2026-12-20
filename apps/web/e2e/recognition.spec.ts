@@ -1,16 +1,19 @@
 // The recognition quiz item: pick the meaning, the word, the romanization or the sound.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Facet } from '../src/lib/lesson/types';
 import {
   button,
+  choice,
+  choices,
   fixture,
   goToStep,
   heading,
   openLesson,
   PAUSE_MS,
   press,
+  radio,
   reviews,
+  scan,
 } from './lib/lesson';
 import { setSpeechMode, spoken, type SpeechMode } from './lib/speech';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -33,11 +36,6 @@ async function openQuiz(page: Page, prompt: Facet, answer: Facet, speech?: Speec
   await press(page, 'Start lesson');
   await press(page, 'Continue');
 }
-
-const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
-const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });
-const choice = (page: Page, text: string) =>
-  choices(page).getByRole('listitem').filter({ hasText: text });
 
 test('a wrong answer is scored, named and marked, also in the earlier view', async ({ page }) => {
   await openLesson(page);
@@ -212,16 +210,6 @@ test('a failure in the result list keeps the buttons and the focus', async ({ pa
   await expect(choices(page).getByRole('button')).toHaveCount(3);
   await expect(button(page, 'Play audio, choice 3')).toBeFocused();
 });
-
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const violations = results.violations.flatMap((v) =>
-    v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
-  );
-  expect(violations).toEqual([]);
-}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the choices have no axe violations in the ${colorScheme} theme`, async ({ page }) => {
