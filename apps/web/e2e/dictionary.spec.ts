@@ -495,6 +495,28 @@ test.describe('only learned words', () => {
     await expect(results(page)).toHaveCount(1);
   });
 
+  test('a tap on "Show all words" counts when the message arrives during it', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.clock.install();
+    await openCourse(page, words(), '/', true);
+    await searchLink(page).click();
+    // The words are ready.
+    await expect(field(page)).toBeVisible();
+    await expect(page.locator('.skeleton')).toHaveCount(0);
+    await expect(status(page)).toHaveText('');
+    // The message waits for the test: its timer does not run.
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await field(page).fill('brother');
+    await showAll(page).hover();
+    await page.mouse.down();
+    await expect(status(page)).toHaveText('');
+    await page.clock.runFor(1000);
+    await expect(status(page)).toContainText('1 word matches');
+    await page.mouse.up();
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await expect(results(page)).toHaveCount(1);
+  });
+
   test('with no learned word, the screen says so and offers all words', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await searchLink(page).click();

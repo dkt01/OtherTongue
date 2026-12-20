@@ -294,7 +294,7 @@
   </label>
 {/if}
 
-<p class="status-line" role="status">{status}</p>
+<!-- Above the status region: a message that arrives later must not move the button under a tap. -->
 {#if phase === 'ready' && otherCount > 0}
   <p class="show-all">
     <button type="button" class="button" data-focus="show-all" onclick={showAll}>
@@ -302,6 +302,7 @@
     </button>
   </p>
 {/if}
+<p class="status-line" role="status">{status}</p>
 
 {#snippet telugu(text: string, size: 'mid' | 'small')}
   {@const parts = searcher && markStart(text, query, searcher.normalize, searcher.aksharas)}
