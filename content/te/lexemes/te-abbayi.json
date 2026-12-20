@@ -40,7 +40,7 @@
       "source": "te-src-wikt-abbayi",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "A boy. The page gives the plural అబ్బాయులు, which is not used here (pending-other-plural-boy-girl)."
+      "note": "A boy. The page gives the plural అబ్బాయులు, which is not used here (B6-24)."
     },
     {
       "source": "te-src-tewikt-abbayi",
@@ -49,11 +49,7 @@
       "note": "Plural అబ్బాయిలు."
     }
   ],
-  "questions": [
-    "pending-te-ammayi-abbayi-meaning",
-    "pending-other-plural-boy-girl",
-    "pending-other-call-boy-girl"
-  ],
+  "questions": ["B6-24", "B7-14", "B8-21"],
   "note": "Question: is the word also used for \"young man\", \"son\" and as a call word for a boy? The gloss may be too narrow.",
   "verification": {
     "state": "draft",
@@ -73,5 +69,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

@@ -57,7 +57,7 @@
     }
   ],
   "note": "Batch 1 B5: one lip is పెదవి and పెదాలు is the plural. The seed row has the plural only.",
-  "questions": ["pending-other-plural-lips"],
+  "questions": ["B6-27"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -108,5 +108,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

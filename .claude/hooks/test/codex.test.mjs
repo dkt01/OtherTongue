@@ -256,6 +256,16 @@ test('no agent is told to read all of factory.md', () => {
   }
 });
 
+test('each review brief tells the reviewer to read the head by SHA, not FETCH_HEAD', () => {
+  const skill = read('.claude/skills/review-panel/SKILL.md');
+  const briefs = [...skill.matchAll(/```\n(Review (?:PR|the fix)[\s\S]*?)```/g)].map((m) => m[1]);
+  assert.equal(briefs.length, 2);
+  for (const brief of briefs) {
+    assert.ok(brief.includes('git show <headRefOid>:<path>'));
+    assert.ok(brief.includes('Do not run `git fetch`. Do not use `FETCH_HEAD`'));
+  }
+});
+
 test('each reviewer agent names review-rules.md', () => {
   const reviewers = [
     'skeptic',

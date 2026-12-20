@@ -20,8 +20,8 @@
       "supports": ["existence"]
     }
   ],
-  "questions": ["B2-04"],
-  "note": "P6a: proposal. D12 is ambiguous: its first sentence (\"Son-in-law\") was marked correct, and the item's second sentence may also cover the sister's son. The answer did not say which. Not confirmed as a path (B2-04). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "questions": ["B2-04", "B7-18"],
+  "note": "P6a: proposal. D12 is ambiguous: its first sentence (\"Son-in-law\") was marked correct, and the item's second sentence may also cover the sister's son. The answer did not say which. Not confirmed as a path (B2-04). The use value of each term is a working value: B7-18 asks about it. It has no answer yet, so no evidence covers kin-use.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -29,5 +29,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

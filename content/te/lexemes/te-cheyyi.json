@@ -65,8 +65,8 @@
       "note": "Plural చేతులు."
     }
   ],
-  "questions": ["spec-rom-R13", "pending-other-gloss-wide", "B3-18"],
-  "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec-rom-R13). చేయి is in accepted_spellings while spec-rom-R13 is open.",
+  "questions": ["B3-18", "B6-07", "B6-28", "B8-10", "B6-35"],
+  "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec R13; B6-28). చేయి is in accepted_spellings while that row is open.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -105,5 +105,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

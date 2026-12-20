@@ -202,13 +202,13 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - Do the steps that do not need the result and do not change files that the command reads.
    - A background subagent with no such steps writes one line that names what it waits for, and calls no tool. The completion notification starts it again. Do not use `sleep`, and do not read the output file in a loop.
    - The command passed only if the notification shows that it passed. A background subagent writes its final report only after it has the result of each moved command.
-5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The `test:infra` part can take more than 180 s. If it moves, obey rule 4.
+5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The `test:hooks`, `test:infra` and `content-tools` parts can take more than 180 s, mostly when other sessions load the computer. Use a tool timeout of 290000 ms for each call. If a part moves, obey rule 4. Run the `content-tools` tests as 8 shards: one call for each value of `<i>` from 1 to 8. The shards divide the list of test files, so each new test file is in one shard.
    ```sh
    gate='npm exec --offline -- node scripts/gate.mjs npm'
    $gate run test:hooks
    $gate test -w apps/web
    $gate test -w packages/lang-te
-   $gate test -w packages/content-tools
+   $gate exec --offline -w packages/content-tools -- node --test --test-shard=<i>/8 'test/*.test.ts'
    $gate run test:infra
    $gate run test:config
    $gate run test:release

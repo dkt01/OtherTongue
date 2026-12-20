@@ -70,7 +70,7 @@
       "note": "Seed English: \"Father's brother (older)/ Mother's brother-in-law (older)\". Seed Telugu: పెద్దనాన్న. Seed romanization: Pedhanana."
     }
   ],
-  "questions": ["B3-32"],
+  "questions": ["B3-32", "B8-28b", "B9-03b", "B9-04e", "B9-07c"],
   "note": "Batch 1 D3 confirmed the meanings. Seed romanization \"Pedhanana\" has one n and the script has న్న.",
   "verification": {
     "state": "draft",
@@ -98,5 +98,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }
