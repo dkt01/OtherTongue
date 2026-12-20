@@ -54,7 +54,7 @@ A **facet** is `script`, `audio`, `gloss` or `romanization`.
 | `tracing` | `target` ref | `false` |
 | `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
 
-`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. Authors must not use a typing step in `content/` before bead OtherTongue-6l7.59 merges. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
+`typing` comes from an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. Authors must not use a typing step in `content/` before bead OtherTongue-6l7.59 merges. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
 One full example for each step kind and quiz type:
 
@@ -223,7 +223,7 @@ A script lesson can quiz a word that no `present` step showed, if all its akshar
 | ం, ః | the `anusvara` item, the `visarga` item |
 | Any other character | the word is not decodable |
 
-Only `recognition`, `listening` and `matching` steps can quiz such a word. A `typing` step with an `audio` prompt can also have it as its target (ADR-0010 section 5, rule 14, proposed). For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
+Only `recognition`, `listening` and `matching` steps can quiz such a word. A `typing` step with an `audio` prompt can also have it as its target (ADR-0010 section 5, rule 14). For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
 
 ## 4. Real-world fonts
 
