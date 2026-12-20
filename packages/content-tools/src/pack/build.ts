@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { holdersOf } from '../audio/holders.ts';
 import type { Manifest } from '../audio/manifest.ts';
 import { lessonStates } from '../lesson-states.ts';
@@ -499,9 +500,35 @@ function audioAssets(clips: ReadonlyMap<string, PackClip>, audio?: PackAudio): P
   return assets.length > 0 ? [...assets, { path: CREDITS_PATH, bytes: creditsFile() }] : assets;
 }
 
+const LESSON_FONT_IDS = new Set(['ntr', 'timmana', 'suravaram', 'lakki-reddy', 'chathura']);
+const LESSON_FONT_DIR = new URL('../../assets/lesson-fonts/', import.meta.url);
+
+/** Include a font and its license once, based on the lessons that ship in this mode. */
+function fontAssets(lessons: PackLesson[]): PackAsset[] {
+  const ids = new Set<string>();
+  for (const lesson of lessons) {
+    for (const step of lesson.steps) {
+      if (step.kind !== 'present') continue;
+      for (const id of step.fonts ?? []) {
+        if (!LESSON_FONT_IDS.has(id)) throw new PackError(`unknown lesson font: "${id}"`);
+        ids.add(id);
+      }
+    }
+  }
+
+  return [...ids].flatMap((id) => {
+    const font = `${id}.woff2`;
+    const license = 'OFL.txt';
+    return [font, license].map((file) => ({
+      path: `fonts/${id}/${file.toLowerCase()}`,
+      bytes: readFileSync(new URL(`${id}/${file}`, LESSON_FONT_DIR)),
+    }));
+  });
+}
+
 /**
- * Build the pack and the manifest of one language. The result depends only on the input: no clock,
- * no locale and no file order.
+ * Build the pack and the manifest of one language. The result depends only on the input and the
+ * vendored font files: no clock, no locale and no file order.
  */
 export function buildPack({
   corpus,
@@ -557,7 +584,9 @@ export function buildPack({
       `pack "${packId}" is ${packBytes.byteLength} bytes; it must be below ${MAX_PACK_BYTES} (2 MiB). Split the pack (ADR-0002 "Content packs" item 16).`,
     );
   }
-  const sorted = [...assets, ...audioAssets(clips, audio)].sort((a, b) => compare(a.path, b.path));
+  const sorted = [...assets, ...audioAssets(clips, audio), ...fontAssets(lessons)].sort((a, b) =>
+    compare(a.path, b.path),
+  );
   const files = fileList(sorted);
   assertAssetLimits(packId, files);
   const contentSha256 = sha256(
