@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-people-2-4",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Counting two to four people",
+  "new_items": ["te-iddaru", "te-mugguru", "te-naluguru"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-iddaru", "te-mugguru", "te-naluguru"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mugguru",
+        "answer": "gloss",
+        "choices": ["te-iddaru", "te-naluguru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-iddaru",
+        "answer": "gloss",
+        "choices": ["te-mugguru", "te-naluguru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-naluguru",
+        "answer": "gloss",
+        "choices": ["te-iddaru", "te-mugguru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naluguru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-iddaru", "te-mugguru"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-num-two-came", "te-ex-num-three-came", "te-ex-num-four-came"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-num-three-came",
+        "answer": "gloss",
+        "choices": ["te-ex-num-two-came", "te-ex-num-four-came"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-num-four-came",
+        "answer": "gloss",
+        "choices": ["te-ex-num-two-came", "te-ex-num-three-came"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-iddaru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-mugguru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naluguru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-iddaru", "te-mugguru", "te-naluguru"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

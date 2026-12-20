@@ -728,6 +728,41 @@
     }
   },
   {
+    "id": "te-ex-buy-give-three",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-how-many-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-one-flower-price",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-ten-rupees",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-want-two",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
     "id": "te-ex-fine-casual",
     "first_pack": {
       "packId": "te-core",
@@ -928,6 +963,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 13
+    }
+  },
+  {
+    "id": "te-ex-num-five-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-four-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-how-many-flowers",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-how-many-people",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-three-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-two-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
     }
   },
   {
@@ -1586,6 +1663,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-buy-things",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-numbers-people-2-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-numbers-people-5-how-many",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
     }
   },
   {

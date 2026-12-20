@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-buy-ten-rupees",
+  "language": "te",
+  "script": "ఒక పువ్వు పది రూపాయలు.",
+  "romanization_iso15919": "oka puvvu padi rūpāyalu.",
+  "romanization_casual": ["oka puvvu padi rupayalu", "oka puvvu padhi rupayalu"],
+  "translation_en": "One flower is ten rupees.",
+  "register": "neutral",
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart",
+      "supports": ["existence"],
+      "note": "For the number words only. The sentence is agent-written. Read on 2026-12-20."
+    }
+  ],
+  "questions": ["pending-num-buy-dialogue", "pending-num-rupayalu"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

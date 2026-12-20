@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-people-5-how-many",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Five people and how many",
+  "new_items": ["te-aiduguru", "te-enni", "te-enta"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-aiduguru", "te-enni", "te-enta"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-enni",
+        "answer": "gloss",
+        "choices": ["te-aiduguru", "te-enta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aiduguru",
+        "answer": "gloss",
+        "choices": ["te-enni", "te-enta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-enta",
+        "answer": "gloss",
+        "choices": ["te-aiduguru", "te-enni"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-enta",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-aiduguru", "te-enni"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-num-five-came",
+        "te-ex-num-how-many-people",
+        "te-ex-num-how-many-flowers",
+        "te-idi-entha"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-num-how-many-people",
+        "answer": "gloss",
+        "choices": ["te-ex-num-five-came", "te-ex-num-how-many-flowers"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-num-how-many-flowers",
+        "answer": "gloss",
+        "choices": ["te-ex-num-five-came", "te-ex-num-how-many-people"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aiduguru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-enni",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-enta",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-aiduguru", "te-enni", "te-enta"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

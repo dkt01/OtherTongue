@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-num-four-came",
+  "language": "te",
+  "script": "నలుగురు వచ్చారు.",
+  "romanization_iso15919": "naluguru vaccāru.",
+  "romanization_casual": ["naluguru vachaaru", "naluguru vachharu", "naluguru vaccharu"],
+  "translation_en": "Four people came.",
+  "register": "neutral",
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Numbers referring to people",
+      "supports": ["existence"],
+      "note": "For the number words only. The sentence is agent-written. Read on 2026-12-20."
+    }
+  ],
+  "questions": ["pending-num-people-examples"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
