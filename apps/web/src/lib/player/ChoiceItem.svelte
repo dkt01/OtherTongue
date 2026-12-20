@@ -9,7 +9,7 @@
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
   import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
-  import { NOUN } from './messages';
+  import { NOUN, nounFor } from './messages';
   import PlayControl from './PlayControl.svelte';
   import type { QuizItemProps } from './quiz-items';
   import VoiceNote from './VoiceNote.svelte';
@@ -37,6 +37,8 @@
 
 {#if step.kind === 'choice'}
   {@const { quiz, options, chosen } = step}
+  <!-- "word", or "letter" when all the choices are akshara. -->
+  {@const word = nounFor('script', options.map(items.item))}
   {#if quiz.answer === 'audio'}
     <VoiceNote items={options.map(items.item)} />
   {/if}
@@ -75,19 +77,24 @@
       {/each}
     </ul>
   {:else}
-    {@const prompt = quiz.type === 'recognition' ? quiz.prompt : 'audio'}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <fieldset class="opts" bind:this={group} onkeydown={pickByKey}>
       <legend class="visually-hidden">
         {#if quiz.type === 'listening'}
-          The {NOUN[quiz.answer]} that you hear, item {number}
+          {#if quiz.answer === 'script'}
+            The {word} that you hear, item {number}
+          {:else if quiz.answer === 'audio'}
+            The {NOUN.audio} that you hear, item {number}
+          {:else}
+            The {NOUN[quiz.answer]} of the {word} that you hear, item {number}
+          {/if}
         {:else}
-          {GROUP_NAME[quiz.answer]}
-          {#if prompt === 'audio'}
+          {quiz.answer === 'script' && word === 'letter' ? 'Letter for' : GROUP_NAME[quiz.answer]}
+          {#if quiz.prompt === 'audio'}
             item {number}
           {:else}
-            {@const question = facetText(items.item(quiz.target), prompt)}
-            {@const names = prompt === 'script' ? namesOf(question.text) : null}
+            {@const question = facetText(items.item(quiz.target), quiz.prompt)}
+            {@const names = quiz.prompt === 'script' ? namesOf(question.text) : null}
             {#if names}
               <span lang="en">{names}</span>
             {:else}

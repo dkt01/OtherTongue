@@ -1,9 +1,10 @@
 // The listening quiz item: hear the word, then pick the word or the meaning.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Facet } from '../src/lib/lesson/types';
 import {
   button,
+  choice,
+  choices,
   expectStep,
   fixture,
   goToStep,
@@ -11,7 +12,9 @@ import {
   openLesson,
   PAUSE_MS,
   press,
+  radio,
   reviews,
+  scan,
 } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 import { setSpeechMode, spoken, type SpeechMode } from './lib/speech';
@@ -25,7 +28,7 @@ async function openStep(page: Page, speech?: SpeechMode) {
   await expect(heading(page)).toHaveText('Listen, then choose the word');
 }
 
-/** A lesson of a note, then one listening step with this answer facet. */
+/** A lesson with one note, then one listening step that has this answer facet. */
 function listening(answer: Facet) {
   const quiz = {
     type: 'listening' as const,
@@ -37,10 +40,6 @@ function listening(answer: Facet) {
   return { ...fixture, lesson: { ...fixture.lesson, steps } };
 }
 
-const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
-const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });
-const choice = (page: Page, text: string) =>
-  choices(page).getByRole('listitem').filter({ hasText: text });
 const texts = async (page: Page) => (await spoken(page)).map((s) => s.text);
 
 test('a wrong answer is scored and marked, and the word can play again', async ({ page }) => {
@@ -116,9 +115,13 @@ test('the keyboard plays the word, picks a choice and checks it', async ({ page 
   await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();
   await page.waitForTimeout(PAUSE_MS);
+  // The order of the choices differs from run to run.
+  const picked = await radios.nth(1).inputValue();
   await page.keyboard.press('Enter');
   await expect(button(page, 'Continue')).toBeFocused();
   await expect(choices(page)).toContainText('Correct answer');
+  const grade = picked === 'te-akka' ? 'correct' : 'wrong';
+  await expect.poll(() => reviews(page)).toContain(`listening te-akka ${grade}`);
 });
 
 test('a meaning can be the answer', async ({ page }) => {
@@ -127,7 +130,7 @@ test('a meaning can be the answer', async ({ page }) => {
   await press(page, 'Continue');
   await expect(heading(page)).toHaveText('Listen, then choose the meaning');
   await expect(
-    page.getByRole('group', { name: 'The meaning that you hear, item 2' }),
+    page.getByRole('group', { name: 'The meaning of the word that you hear, item 2' }),
   ).toBeVisible();
   // The script is not an answer here, so it does not show before the answer.
   await expect(page.locator('.panes [lang="te"]')).toHaveCount(0);
@@ -147,16 +150,6 @@ test('when the word does not play, the step can be skipped with no record', asyn
   await expectStep(page, 5, 'Match the pairs');
   expect((await reviews(page)).filter((r) => r.startsWith('listening'))).toEqual([]);
 });
-
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const violations = results.violations.flatMap((v) =>
-    v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
-  );
-  expect(violations).toEqual([]);
-}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`a listening step has no axe violations in the ${colorScheme} theme`, async ({ page }) => {

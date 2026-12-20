@@ -378,7 +378,7 @@
     const reason = session.reading[position];
     announcement =
       step && reason && session !== before && session.view === position
-        ? heading(step, reason)
+        ? heading(step, lesson!.items, reason)
         : '';
   }
 

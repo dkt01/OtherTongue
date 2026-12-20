@@ -213,7 +213,7 @@
     {#key view}
       <h1 tabindex="-1">
         {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
-        {messages.heading(step, reading)}
+        {messages.heading(step, items, reading)}
       </h1>
     {/key}
     <p class="hint" role="status">

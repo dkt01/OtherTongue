@@ -1,4 +1,4 @@
-<!-- A tracing step until it has its own component in quiz-items.ts. The other types have one. -->
+<!-- Shown on a tracing step until bead OtherTongue-6l7.163 adds its component to quiz-items.ts. -->
 <script lang="ts">
   import type { QuizItemProps } from './quiz-items';
 

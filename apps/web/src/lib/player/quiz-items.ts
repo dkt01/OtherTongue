@@ -43,13 +43,15 @@ export interface QuizItemProps {
   onfail: () => void;
 }
 
-export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
+/** Each quiz type has a line, so that `svelte-check` fails for a new type with none. */
+export const quizItems: Record<QuizType, Component<QuizItemProps>> = {
   recognition: ChoiceItem,
   recall: RecallItem,
   listening: ChoiceItem,
   matching: MatchingItem,
+  tracing: QuizItemPlaceholder,
 };
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {
-  return quizItems[type] ?? QuizItemPlaceholder;
+  return quizItems[type];
 }
