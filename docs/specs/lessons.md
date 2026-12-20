@@ -54,7 +54,7 @@ A **facet** is `script`, `audio`, `gloss` or `romanization`.
 | `tracing` | `target` ref | `false` |
 | `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
 
-`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). Bead OtherTongue-6l7.226 adds it to the schema. Until then, the schema rejects it. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
+`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
 One full example for each step kind and quiz type:
 
@@ -262,7 +262,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 
 | Area | Error |
 |---|---|
-| Schema | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`order`), a `recall` or `typing` step with a `script` or `romanization` prompt, an unknown font ID and a `draft` field. `typing` is an unknown type until bead OtherTongue-6l7.226 adds it. |
+| Schema | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`order`), a `recall` or `typing` step with a `script` or `romanization` prompt, an unknown font ID and a `draft` field. |
 | Schema | An `akshara` lexeme has no `akshara_kind`, or another lexeme has one. |
 | IDs | A course record has the wrong ID prefix, or a lexeme ID starts with one. |
 | Membership | A unit or lesson is listed twice, or a listed ID is missing, of another type or of another language. A unit is in no track. A lesson is in no unit and not in `shipped-ids.json`. |
