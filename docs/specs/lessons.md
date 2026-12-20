@@ -54,7 +54,7 @@ A **facet** is `script`, `audio`, `gloss` or `romanization`.
 | `tracing` | `target` ref | `false` |
 | `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
 
-`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
+`typing` is proposed in an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. Authors must not use a typing step in `content/` before bead OtherTongue-6l7.59 merges. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
 One full example for each step kind and quiz type:
 
@@ -284,7 +284,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Titles | A `title_en` of a track, unit or lesson has a Latin-letter Telugu word (found as in the note check below). |
 | Budget | More than 3 items in `new_items`, or more than 5 in the first lesson of the track. |
 | Practice | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. `tracing` and `typing` steps do not count. |
-| Practice | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. |
+| Practice | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. A `typing` target counts. |
 | Display | `fade` or `hide` in a speech lesson. |
 | Due reviews | A matching pair has no `recognition`, `listening` or `recall` step in the track with the same target, prompt and answer facets. |
 | Gloss | Two lexemes of the track have the same main gloss (the first `gloss_en` value, any case). |
