@@ -50,7 +50,7 @@
       "note": "Gives granddaughter and the plural మనమరాళ్ళు."
     }
   ],
-  "questions": ["B2-10b", "B7-05"],
+  "questions": ["B2-10b", "B7-05", "B10-01"],
   "note": "Batch 1 D17: the speaker says both మనమరాలు and మనవరాలు (te-manavaralu) are used. Batch 2 B2-10b asks which is more common.",
   "verification": {
     "state": "draft",
@@ -78,6 +78,6 @@
       }
     ]
   },
-  "revision": 5,
+  "revision": 6,
   "synonyms": ["te-manavaralu"]
 }

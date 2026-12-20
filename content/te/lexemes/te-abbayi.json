@@ -49,7 +49,7 @@
       "note": "Plural అబ్బాయిలు."
     }
   ],
-  "questions": ["B6-24", "B7-14", "B8-21"],
+  "questions": ["B6-24", "B7-14", "B8-21", "B10-03"],
   "note": "Question: is the word also used for \"young man\", \"son\" and as a call word for a boy? The gloss may be too narrow.",
   "verification": {
     "state": "draft",
@@ -69,5 +69,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }
