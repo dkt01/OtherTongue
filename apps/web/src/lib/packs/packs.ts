@@ -12,6 +12,11 @@ const STALL_TIMEOUT_MS = 30_000;
 // few bytes now and then cannot hold the pack lock without end.
 const BASE_DEADLINE_MS = 60_000;
 const MIN_BYTES_PER_SECOND = 1024;
+/**
+ * Requests for pack files that run at the same time. Each one holds one file in memory. A browser
+ * opens at most 6 HTTP/1.1 connections to an origin, so this leaves room for the app.
+ */
+const DOWNLOAD_LIMIT = 4;
 const cacheName = (id: string, version: number) => `${PREFIX}${id}-v${version}`;
 const fontKey = (hash: string) => new URL(`/__ot-font/${hash}`, location.origin).href;
 const isFont = (path: string) => /\.(woff2?|ttf|otf)$/i.test(path);
@@ -38,6 +43,9 @@ function safePath(path: string): boolean {
     !segments.at(-1)!.startsWith('.')
   );
 }
+
+/** The served bytes are not the file that the manifest lists. */
+class PackMismatchError extends Error {}
 
 function validAsset(a: Asset): boolean {
   return (
@@ -75,6 +83,8 @@ function validateManifest(m: Manifest, packId: string, version: number): void {
 async function readBounded(
   url: URL,
   limit: number,
+  /** Requests that share the link. Each one gets that many times longer. */
+  shares = 1,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
   if (url.origin !== location.origin) throw new Error('Pack URL must be same-origin');
   const controller = new AbortController();
@@ -87,7 +97,10 @@ async function readBounded(
       reject(new Error('Pack fetch timed out'));
     };
   });
-  const total = setTimeout(expire, BASE_DEADLINE_MS + (limit / MIN_BYTES_PER_SECOND) * 1000);
+  const total = setTimeout(
+    expire,
+    BASE_DEADLINE_MS + ((limit * shares) / MIN_BYTES_PER_SECOND) * 1000,
+  );
   let stall = setTimeout(expire, STALL_TIMEOUT_MS);
   const progress = () => {
     clearTimeout(stall);
@@ -121,7 +134,7 @@ async function readBounded(
             if (length > limit) {
               controller.abort();
               void reader.cancel().catch(() => {});
-              throw new Error('Pack size mismatch');
+              throw new PackMismatchError('Pack size mismatch');
             }
             chunks.push(result.value);
           }
@@ -150,10 +163,11 @@ async function verified(
   url: URL,
   size: number,
   hash: string,
+  shares?: number,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
-  const { bytes, headers } = await readBounded(url, size);
-  if (bytes.byteLength !== size) throw new Error('Pack size mismatch');
-  if ((await sha256Hex(bytes)) !== hash) throw new Error('Pack hash mismatch');
+  const { bytes, headers } = await readBounded(url, size, shares);
+  if (bytes.byteLength !== size) throw new PackMismatchError('Pack size mismatch');
+  if ((await sha256Hex(bytes)) !== hash) throw new PackMismatchError('Pack hash mismatch');
   return { bytes, headers };
 }
 
@@ -188,33 +202,86 @@ async function cachedCopy(
   }
 }
 
+type Slot = ReturnType<typeof assetSlot>;
+/** A version whose cache can hold files that the new version also has. */
+interface Source {
+  row: PackRow;
+  folder: URL;
+}
+
 /**
- * Put every file of a version into its cache, one at a time, so that only one file is in memory.
- * A file with the same SHA-256 as one of the active version (or a font that is cached already)
- * comes from the cache, not from the network (ADR-0002, "Service worker caching").
+ * Put into the cache of a version every file that this device has already. A file that an earlier
+ * try of this version put there stays. A file with the same SHA-256 as one of a source (the active
+ * version, or another interrupted install) is copied, and so is a font that is cached already
+ * (ADR-0002, "Service worker caching"). Each file passes the hash check again, one at a time.
+ * Returns the files that the network must give.
  */
-async function cacheFiles(
+async function copyFiles(
   files: Asset[],
   packCache: string,
   folder: URL,
-  old: { row: PackRow; folder: URL } | undefined,
-): Promise<void> {
-  const oldByHash = new Map(old?.row.files.map((file) => [file.sha256, file]));
+  sources: Source[],
+): Promise<{ file: Asset; slot: Slot }[]> {
+  const local = new Map<string, Slot[]>();
+  for (const { row, folder: from } of sources)
+    for (const file of row.files) {
+      if (isFont(file.path)) continue;
+      const slot = assetSlot(file, cacheName(row.packId, row.version), from);
+      local.set(file.sha256, [...(local.get(file.sha256) ?? []), slot]);
+    }
   // Every version gets its own cache, also when it has no files of its own.
   await caches.open(packCache);
+  // Two fonts with the same bytes have one slot, so they need one request.
+  const missing = new Map<string, { file: Asset; slot: Slot }>();
   for (const file of files) {
     const slot = assetSlot(file, packCache, folder);
-    const same = oldByHash.get(file.sha256);
-    const source = isFont(file.path)
-      ? slot
-      : old && same && assetSlot(same, cacheName(old.row.packId, old.row.version), old.folder);
-    let response = source && (await cachedCopy(source, file));
-    if (!response) {
-      const asset = await verified(new URL(file.path, folder), file.byteLength, file.sha256);
-      response = cacheable(asset.bytes, asset.headers);
-    }
-    await (await caches.open(slot.cache)).put(slot.key, response);
+    if (await cachedCopy(slot, file)) continue;
+    let response: Response | undefined;
+    for (const source of local.get(file.sha256) ?? [])
+      if ((response = await cachedCopy(source, file))) break;
+    if (response) await (await caches.open(slot.cache)).put(slot.key, response);
+    else missing.set(`${slot.cache} ${slot.key}`, { file, slot });
   }
+  return [...missing.values()];
+}
+
+/** A failure after which the files of this try must not stay. */
+function discardsFiles(error: unknown): boolean {
+  const { name, inner } = (error ?? {}) as { name?: string; inner?: { name?: string } };
+  // With no room left, the files would take space that the user data needs.
+  return (
+    error instanceof PackMismatchError ||
+    name === 'QuotaExceededError' ||
+    inner?.name === 'QuotaExceededError'
+  );
+}
+
+/**
+ * Download files with at most `DOWNLOAD_LIMIT` requests at a time. A request puts its file into
+ * the cache before its worker takes the next one. After a failure, no new request starts. The
+ * others finish first, so that nothing writes to a cache after this function ends.
+ */
+async function downloadFiles(queue: { file: Asset; slot: Slot }[], folder: URL): Promise<void> {
+  const workers = Math.min(DOWNLOAD_LIMIT, queue.length);
+  let next = 0;
+  let failure: { error: unknown } | undefined;
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (!failure && next < queue.length) {
+        const { file, slot } = queue[next++]!;
+        try {
+          const url = new URL(file.path, folder);
+          const asset = await verified(url, file.byteLength, file.sha256, workers);
+          await (
+            await caches.open(slot.cache)
+          ).put(slot.key, cacheable(asset.bytes, asset.headers));
+        } catch (error) {
+          if (!failure || discardsFiles(error)) failure = { error };
+        }
+      }
+    }),
+  );
+  if (failure) throw failure.error;
 }
 
 /** Install a version under the shared lock. */
@@ -260,7 +327,11 @@ async function install(
       validateManifest(manifest, packId, version);
       if (version < (trust.minVersions[packId] ?? 0))
         throw new Error('Pack is older than this app accepts');
-      if (active?.version === version) return 'already-installed';
+      if (active?.version === version) {
+        // The server offers the installed version, so an interrupted newer one was withdrawn.
+        await dropStaging(db, packId);
+        return 'already-installed';
+      }
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
       const folder = new URL(`${version}/`, root);
       const { bytes } = await verified(
@@ -297,7 +368,11 @@ async function install(
         throw new Error('Pack content disagrees with manifest');
       const key: [string, number] = [packId, version];
       const oldRow = active && (await db.packs.get([packId, active.version]));
-      const old = oldRow && { row: oldRow, folder: new URL(`${oldRow.version}/`, root) };
+      const others = (await stagingRows(db, packId)).filter((row) => row.version !== version);
+      const sources = [...(oldRow ? [oldRow] : []), ...others].map((row) => ({
+        row,
+        folder: new URL(`${row.version}/`, root),
+      }));
       try {
         await db.transaction('rw', db.packs, db.packItems, async () => {
           await db.packItems.where('[packId+version]').equals(key).delete();
@@ -312,7 +387,10 @@ async function install(
           await afterChunk?.();
         }
         const packCache = cacheName(packId, version);
-        await cacheFiles(manifest.files, packCache, folder, old);
+        const missing = await copyFiles(manifest.files, packCache, folder, sources);
+        // What another interrupted install had is copied now, so only this one stays.
+        if (others.length > 0) await removeRows(db, others).then(() => cleanCaches(db));
+        await downloadFiles(missing, folder);
         for (const file of manifest.files) {
           const slot = assetSlot(file, packCache, folder);
           if (!(await (await caches.open(slot.cache)).match(slot.key)))
@@ -334,11 +412,13 @@ async function install(
           });
         });
       } catch (error) {
-        // Remove what this try wrote, so that it takes no space. If this fails too, the next
-        // start does it (`recoverPacks`).
-        await removeRows(db, [{ packId, version }])
-          .then(() => cleanCaches(db))
-          .catch(() => {});
+        // Keep the verified files for the next try, or remove all that this try wrote. If this
+        // fails too, the next start does it (`recoverPacks`).
+        await (async () => {
+          if (discardsFiles(error)) await removeRows(db, [{ packId, version }]);
+          else await tidyStaging(db, await stagingRows(db, packId));
+          await cleanCaches(db);
+        })().catch(() => {});
         throw error;
       }
       return 'installed';
@@ -385,35 +465,84 @@ async function cleanCaches(db: ContentDb): Promise<void> {
   }
 }
 
+const stagingRows = async (db: ContentDb, packId?: string) =>
+  (await db.packs.where('state').equals('staging').toArray()).filter(
+    (row) => packId === undefined || row.packId === packId,
+  );
+
+async function dropStaging(db: ContentDb, packId: string): Promise<void> {
+  const rows = await stagingRows(db, packId);
+  if (rows.length === 0) return;
+  await removeRows(db, rows);
+  await cleanCaches(db);
+}
+
+/** True if the cache holds at least one file of an interrupted install. */
+async function hasFiles(row: PackRow): Promise<boolean> {
+  if ((await (await caches.open(cacheName(row.packId, row.version))).keys()).length > 0)
+    return true;
+  const fonts = row.files.filter((file) => isFont(file.path));
+  if (fonts.length === 0) return false;
+  const cache = await caches.open(FONT_CACHE);
+  for (const font of fonts) if (await cache.match(fontKey(font.sha256))) return true;
+  return false;
+}
+
+/**
+ * Keep an interrupted install only if the next try can use its files: its version is newer than
+ * each installed one, and it cached a file. Its items go, because the next try writes them again.
+ * The caller removes the orphan caches after this.
+ */
+async function tidyStaging(db: ContentDb, rows: PackRow[]): Promise<void> {
+  for (const row of rows) {
+    const highest = (await db.activePacks.get(row.packId))?.highestVersion ?? 0;
+    if (row.version > highest && (await hasFiles(row)))
+      await db.packItems.where('[packId+version]').equals([row.packId, row.version]).delete();
+    else await removeRows(db, [row]);
+  }
+}
+
+async function recover(db: ContentDb): Promise<void> {
+  await tidyStaging(db, await stagingRows(db));
+  await cleanCaches(db);
+}
+
+async function cleanup(db: ContentDb): Promise<void> {
+  await removeRows(db, await db.packs.where('state').equals('retired').toArray());
+  await cleanCaches(db);
+}
+
+async function withDb(task: (db: ContentDb) => Promise<void>): Promise<void> {
+  const db = await openContentDb();
+  try {
+    await task(db);
+  } finally {
+    db.close();
+  }
+}
+
 export async function recoverPacks(): Promise<void> {
-  await lock(async () => {
-    const db = await openContentDb();
-    try {
-      await removeRows(db, await db.packs.where('state').equals('staging').toArray());
-      await cleanCaches(db);
-    } finally {
-      db.close();
-    }
-  });
+  await lock(() => withDb(recover));
 }
 
 /** Call only when no screen holds a retired version. */
 export async function cleanupPacks(): Promise<void> {
-  await lock(async () => {
-    const db = await openContentDb();
-    try {
-      await removeRows(db, await db.packs.where('state').equals('retired').toArray());
-      await cleanCaches(db);
-    } finally {
-      db.close();
-    }
-  });
+  await lock(() => withDb(cleanup));
 }
 
-/** Run at startup while no production screen retains a pack version. */
+/**
+ * Run at startup while no production screen retains a pack version. It does not wait for the lock:
+ * another tab can hold it for a whole download, and this tab must read the installed pack now.
+ * Then it does nothing, and a later start does the work.
+ */
 export async function initializePacks(): Promise<void> {
-  await recoverPacks();
-  await cleanupPacks();
+  await navigator.locks.request('packs', { ifAvailable: true }, async (held) => {
+    if (!held) return;
+    await withDb(async (db) => {
+      await recover(db);
+      await cleanup(db);
+    });
+  });
 }
 
 /** The version of the installed pack, or undefined if none is installed. */

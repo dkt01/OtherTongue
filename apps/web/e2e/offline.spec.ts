@@ -182,3 +182,30 @@ test('no request to /api is answered from a cache', async ({ page, context }) =>
   const tab = await context.newPage();
   await expect(tab.goto(path)).rejects.toThrow(/net::ERR_(FAILED|INTERNET_DISCONNECTED)/);
 });
+
+test('a second tab reads the installed pack while another tab installs', async ({
+  page,
+  context,
+}) => {
+  await serveTestPack(page);
+  await loadOnce(page);
+  const rows = [{ id: 'te-lex-amma', text: WORD }];
+  await expect
+    .poll(() => page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')))
+    .toEqual(rows);
+  // The first tab holds the lock, as a long download does, and never releases it.
+  await page.evaluate(
+    () =>
+      new Promise<void>((held) => {
+        void navigator.locks.request('packs', () => {
+          held();
+          return new Promise(() => {});
+        });
+      }),
+  );
+  const tab = await context.newPage();
+  await tab.goto('/');
+  expect(
+    await tab.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')),
+  ).toEqual(rows);
+});

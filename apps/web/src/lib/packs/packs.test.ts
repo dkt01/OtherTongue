@@ -32,6 +32,23 @@ const cacheApi = {
   },
 };
 
+/** One exclusive lock: a request waits its turn, or gets `null` with `ifAvailable`. */
+function fakeLocks() {
+  let held = 0;
+  let tail: Promise<unknown> = Promise.resolve();
+  type Task = (lock: object | null) => Promise<unknown>;
+  return {
+    request(name: string, options: LockOptions | Task, task?: Task) {
+      const run = task ?? (options as Task);
+      if (task && (options as LockOptions).ifAvailable && held > 0) return run(null);
+      held += 1;
+      const result = tail.then(() => run({ name })).finally(() => (held -= 1));
+      tail = result.catch(() => {});
+      return result;
+    },
+  };
+}
+
 async function sha(text: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -107,10 +124,7 @@ async function expectNothingWritten() {
 beforeEach(async () => {
   store.clear();
   vi.stubGlobal('caches', cacheApi);
-  Object.defineProperty(navigator, 'locks', {
-    configurable: true,
-    value: { request: async (_name: string, fn: () => Promise<unknown>) => fn() },
-  });
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: fakeLocks() });
   const db = await openContentDb();
   await db.delete();
 });
@@ -502,6 +516,25 @@ describe('content packs', () => {
     expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
   });
 
+  it('does not wait at start for another context that holds the packs lock', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    await serve(2);
+    await installPack('te-core', 2);
+    const released = Promise.withResolvers<void>();
+    const other = navigator.locks.request('packs', () => released.promise);
+    await initializePacks();
+    expect((await readActivePack('te-core'))?.[0]?.text).toBe('v2');
+    // It did no recovery and no clean-up, which belong to the holder of the lock.
+    const db = await openContentDb();
+    expect(await db.packs.count()).toBe(2);
+    released.resolve();
+    await other;
+    await initializePacks();
+    expect(await db.packs.count()).toBe(1);
+    db.close();
+  });
+
   it('keeps the old version when the device has no room for a file', async () => {
     await serve(1, 2, undefined, { files: { 'audio/a.opus': 'clip' } });
     await installPack('te-core', 1);
@@ -743,3 +776,137 @@ function flip<T extends Uint8Array>(bytes: T, index: number): T {
   bytes[index]! ^= 1;
   return bytes;
 }
+
+describe('file downloads', () => {
+  const clips = (count: number, label = 'clip') =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`audio/${i}.opus`, `${label} ${i}`]),
+    );
+  const fileRequests = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) => String(url))
+      .filter((url) => url.endsWith('.opus'))
+      .map((url) => url.slice(url.lastIndexOf('/') + 1))
+      .sort();
+  const rows = async () => {
+    const db = await openContentDb();
+    const found = (await db.packs.toArray()).map((row) => [row.version, row.state]);
+    const items = await db.packItems.count();
+    db.close();
+    return { found, items };
+  };
+  /** Fail the requests for the files that `bad` names, as a lost connection does. */
+  function breakRequests(bad: (url: string) => boolean) {
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (bad(String(url))) throw new TypeError('connection lost');
+      return served(url, init);
+    });
+  }
+
+  it('runs 4 requests at a time', async () => {
+    await serve(1, 2, undefined, { files: clips(10) });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    let running = 0;
+    let most = 0;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (!String(url).endsWith('.opus')) return served(url, init);
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running -= 1;
+      return served(url, init);
+    });
+    await installPack('te-core', 1);
+    expect(most).toBe(4);
+    expect(fileRequests()).toHaveLength(10);
+    expect(store.get('ot-pack-te-core-v1')!.size).toBe(10);
+  });
+
+  it('writes no file after the install failed', async () => {
+    await serve(1, 2, undefined, { files: clips(10) });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/0.opus')) return new Response('wrong');
+      if (String(url).endsWith('.opus')) await new Promise((resolve) => setTimeout(resolve, 5));
+      return served(url, init);
+    });
+    await expect(installPack('te-core', 1)).rejects.toThrow('mismatch');
+    // The 3 requests that ran finished, and no new one started.
+    expect(fileRequests()).toHaveLength(4);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expectNothingWritten();
+  });
+
+  it.each<[string, boolean]>([
+    ['failed', false],
+    ['stopped with the tab', true],
+  ])('downloads only the missing files after an install that %s', async (_name, tabClosed) => {
+    await serve(1, 2, undefined, { files: clips(10) });
+    breakRequests((url) => url.endsWith('/5.opus'));
+    await expect(installPack('te-core', 1)).rejects.toThrow('connection lost');
+    const kept = [...store.get('ot-pack-te-core-v1')!.keys()].map((key) => key.split('/').pop());
+    expect(kept.length).toBeGreaterThanOrEqual(5);
+    expect(await readActivePack('te-core')).toBeUndefined();
+    expect(await rows()).toEqual({ found: [[1, 'staging']], items: 0 });
+    if (tabClosed) {
+      // A closed tab leaves its item rows too.
+      const db = await openContentDb();
+      await db.packItems.put({ packId: 'te-core', version: 1, itemId: 'item-0', data: {} });
+      db.close();
+    }
+    await initializePacks();
+    expect(await rows()).toEqual({ found: [[1, 'staging']], items: 0 });
+
+    await serve(1, 2, undefined, { files: clips(10) });
+    await expect(installPack('te-core', 1)).resolves.toBe('installed');
+    const missing = Object.keys(clips(10))
+      .map((path) => path.split('/').pop()!)
+      .filter((name) => !kept.includes(name));
+    expect(fileRequests()).toEqual(missing.sort());
+    expect(await rows()).toEqual({ found: [[1, 'ready']], items: 2 });
+  });
+
+  it('downloads a kept file again when its bytes changed', async () => {
+    await serve(1, 2, undefined, { files: clips(2) });
+    breakRequests((url) => url.endsWith('/1.opus'));
+    await expect(installPack('te-core', 1)).rejects.toThrow('connection lost');
+    const entries = store.get('ot-pack-te-core-v1')!;
+    const [key] = [...entries.keys()];
+    entries.set(key!, new Response('bad bytes'));
+    await serve(1, 2, undefined, { files: clips(2) });
+    await installPack('te-core', 1);
+    expect(fileRequests()).toEqual(['0.opus', '1.opus']);
+    expect(await entries.get(key!)!.clone().text()).toBe('clip 0');
+  });
+
+  it('uses the kept files for a newer release, then removes them', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    await serve(2, 2, undefined, { files: clips(2) });
+    breakRequests((url) => url.endsWith('/1.opus'));
+    await expect(installPack('te-core', 2)).rejects.toThrow('connection lost');
+    await serve(3, 2, undefined, { files: clips(3) });
+    await installPack('te-core', 3);
+    expect(fileRequests()).toEqual(['1.opus', '2.opus']);
+    expect([...store.keys()].sort()).toEqual(['ot-pack-te-core-v1', 'ot-pack-te-core-v3']);
+    expect(await rows()).toMatchObject({
+      found: [
+        [1, 'retired'],
+        [3, 'ready'],
+      ],
+    });
+  });
+
+  it('removes a kept install when the server offers the installed version again', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    await serve(2, 2, undefined, { files: clips(2) });
+    breakRequests((url) => url.endsWith('/1.opus'));
+    await expect(installPack('te-core', 2)).rejects.toThrow('connection lost');
+    await serve(1);
+    expect(await installLatestPack('te-core')).toBe('already-installed');
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
+    expect(await rows()).toEqual({ found: [[1, 'ready']], items: 2 });
+  });
+});
