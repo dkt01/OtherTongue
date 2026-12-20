@@ -1,4 +1,5 @@
 import type { ContentRecord, DueReviewStep, Lesson } from '../lesson/types';
+import type { Clip } from '../packs/clip';
 import type { KinRule } from './disambiguator';
 
 /** The English fields that the player shows. The engine does not read them. */
@@ -13,7 +14,12 @@ export interface EnglishFields {
   register?: string;
 }
 
-export type PlayerRecord = ContentRecord & EnglishFields;
+/** What the installed pack adds to an item or a form (`readActivePack`). */
+export interface PackFields {
+  clip?: Clip;
+}
+
+export type PlayerRecord = ContentRecord & EnglishFields & PackFields;
 
 /** One lesson with every record that it needs, read from the installed pack. */
 export interface LoadedLesson {

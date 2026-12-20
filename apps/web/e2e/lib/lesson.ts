@@ -56,6 +56,7 @@ async function installLesson(
   page: Page,
   { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
   earlier: Lesson[],
+  files: Record<string, Buffer>,
 ) {
   // `pack.json` has no `type` on tracks, units, lessons and notes.
   const items = records.filter((record) => record.type !== 'note');
@@ -80,12 +81,19 @@ async function installLesson(
     byteLength: Buffer.byteLength(pack),
     sha256: createHash('sha256').update(pack).digest('hex'),
     itemCount: items.length,
-    files: [],
+    files: Object.entries(files).map(([path, body]) => ({
+      path,
+      byteLength: body.length,
+      sha256: createHash('sha256').update(body).digest('hex'),
+    })),
   });
   const tab = await page.context().newPage();
-  await tab.route('**/packs/te-core/**', (route) =>
-    route.fulfill({ body: route.request().url().endsWith('manifest.json') ? manifest : pack }),
-  );
+  await tab.route('**/packs/te-core/**', (route) => {
+    const url = route.request().url();
+    const path = Object.keys(files).find((name) => url.endsWith(`/${version}/${name}`));
+    if (path) return route.fulfill({ body: files[path]!, contentType: 'audio/wav' });
+    return route.fulfill({ body: url.endsWith('manifest.json') ? manifest : pack });
+  });
   await tab.goto('/');
   await expect.poll(() => activeVersion(tab)).toBe(version);
   await tab.close();
@@ -150,7 +158,7 @@ export async function writeSettings(page: Page, settings: Record<string, unknown
 }
 
 /**
- * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
+ * Installs the fixture lesson and opens it. `files` are the pack files by path. `voice` says if the pretend device has a Telugu voice,
  * and `speech` how it speaks. `checked: false` leaves the voice check to do. `notice: true`
  * leaves the letter-names notice to answer. `data` replaces the fixture, under the same ID.
  * `earlier` adds more lessons to the pack.
@@ -164,6 +172,7 @@ export async function openLesson(
     checked = true,
     earlier = [],
     notice = false,
+    files = {},
   }: {
     voice?: boolean;
     data?: LoadedLesson;
@@ -171,9 +180,10 @@ export async function openLesson(
     checked?: boolean;
     earlier?: Lesson[];
     notice?: boolean;
+    files?: Record<string, Buffer>;
   } = {},
 ) {
-  await installLesson(page, data, earlier);
+  await installLesson(page, data, earlier, files);
   const settings = {
     ...(checked && { voiceCheck: { voiceURI: 'test', answer: 'yes' } }),
     ...(!notice && { letterNamesNoticeSeen: true }),

@@ -9,7 +9,7 @@ import { isIosDevice } from './voice';
 import VoiceNote from './VoiceNote.svelte';
 
 vi.mock('./device-voice.svelte', () => ({
-  getDeviceVoice: () => ({ available: true, slow: false, toggleSlow: () => {} }),
+  getDeviceVoice: () => ({ canPlay: () => true, slow: false, toggleSlow: () => {} }),
 }));
 
 const IPHONE =
@@ -48,14 +48,15 @@ function render(component: any, userAgent: string, props: Record<string, unknown
 }
 
 describe('the voice note', () => {
+  const items = [{ script: 'నీరు' }];
   it('shows the Silent Mode advice on an iPhone, as plain text a screen reader reaches', () => {
-    const advice = render(VoiceNote, IPHONE).querySelector(`#${SILENT_MODE_ID}`)!;
+    const advice = render(VoiceNote, IPHONE, { items }).querySelector(`#${SILENT_MODE_ID}`)!;
     expect(advice.textContent).toBe(SILENT_MODE_ADVICE);
     expect(advice.closest('[hidden], [aria-hidden="true"]')).toBeNull();
   });
 
   it('shows no advice on another device', () => {
-    expect(render(VoiceNote, ANDROID).querySelector(`#${SILENT_MODE_ID}`)).toBeNull();
+    expect(render(VoiceNote, ANDROID, { items }).querySelector(`#${SILENT_MODE_ID}`)).toBeNull();
   });
 });
 

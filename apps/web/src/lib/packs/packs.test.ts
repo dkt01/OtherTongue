@@ -1008,3 +1008,43 @@ describe('file downloads', () => {
     expect(await rows()).toEqual({ found: [[1, 'ready']], items: 2 });
   });
 });
+
+describe('pack clips', () => {
+  it('gives an item and a form with a listed file a clip in the version folder', async () => {
+    await serve(3, 2, undefined, {
+      files: { 'audio/a.webm': 'clip', 'audio/b.webm': 'form clip' },
+      pack: ({ items }) => {
+        Object.assign(items[0] as object, {
+          audio: 'audio/a.webm',
+          forms: [{ id: 'form-0', audio: 'audio/b.webm' }],
+        });
+        // A path that the manifest does not list is no clip.
+        Object.assign(items[1] as object, { audio: 'audio/missing.webm' });
+      },
+    });
+    await installLatestPack('te-core');
+    const rows = await readActivePack('te-core');
+    const found = new Map(rows!.map((row) => [row.id, row]));
+    expect(found.get('item-0')).toMatchObject({
+      clip: { url: '/packs/te-core/3/audio/a.webm', synthetic: true },
+      forms: [{ clip: { url: '/packs/te-core/3/audio/b.webm', synthetic: true } }],
+    });
+    expect(found.get('item-1')).not.toHaveProperty('clip');
+  });
+
+  it('reads "synthetic" from the manifest entry of the file', async () => {
+    await serve(
+      1,
+      1,
+      (manifest) => {
+        Object.assign((manifest.files as object[])[0]!, { synthetic: false });
+      },
+      {
+        files: { 'audio/a.webm': 'clip' },
+        pack: ({ items }) => Object.assign(items[0] as object, { audio: 'audio/a.webm' }),
+      },
+    );
+    await installLatestPack('te-core');
+    expect((await readActivePack('te-core'))![0]).toMatchObject({ clip: { synthetic: false } });
+  });
+});

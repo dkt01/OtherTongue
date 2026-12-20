@@ -68,9 +68,9 @@
   {/if}
   {#if showMeaning}<p>{item.meaning}</p>{/if}
   {#if sound.on}
-    {#if sound.voice}
+    {#if sound.voice || item.clip}
       <PlayControl {item} {hint} onplayed={() => (failures = 0)} onfail={() => (failures += 1)} />
-      <VoiceNote />
+      <VoiceNote items={[item]} />
     {:else}
       <p class="muted">{NO_AUDIO}</p>
     {/if}

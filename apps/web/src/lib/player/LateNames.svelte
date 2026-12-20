@@ -8,7 +8,14 @@
   import type { ItemView } from './items';
   import { getLetterNaming } from './letter-names';
   import { getDeviceVoice } from './device-voice.svelte';
-  import { AUDIO_FAILED, DRAFT_AUDIO, SILENT_MODE_ADVICE, VOICE_KIND } from './messages';
+  import {
+    AUDIO_FAILED,
+    DRAFT_AUDIO,
+    RECORDED_VOICE,
+    SILENT_MODE_ADVICE,
+    SYNTHETIC_VOICE,
+    VOICE_KIND,
+  } from './messages';
   import PlayControl from './PlayControl.svelte';
   import { isIosDevice } from './voice';
 
@@ -18,8 +25,12 @@
   const id = $props.id();
   const voice = getDeviceVoice();
   const ios = isIosDevice(navigator);
-  /** The label, and on iOS the advice, describe each play button (as `VoiceNote` does). */
-  const described = $derived(`${id}-draft${ios ? ` ${id}-silent` : ''}`);
+  const shown = $derived(items.filter((item) => voice.canPlay(item)));
+  /** The label of its kind describes each play button (as `VoiceNote` does). */
+  function described(item: ItemView): string {
+    if (!item.clip) return `${id}-draft${ios ? ` ${id}-silent` : ''}`;
+    return `${id}-${item.clip.synthetic ? 'synthetic' : 'recorded'}`;
+  }
   let open = $state(false);
   let failures = $state(0);
   let list = $state<HTMLElement>();
@@ -39,7 +50,13 @@
   {:else}
     <div role="group" aria-labelledby="{id}-title" tabindex="-1" bind:this={list}>
       <p id="{id}-title"><strong>Names and sounds from this lesson</strong></p>
-      {#if voice.available}
+      {#if shown.some((item) => item.clip?.synthetic === true)}
+        <p class="muted" id="{id}-synthetic">{SYNTHETIC_VOICE}</p>
+      {/if}
+      {#if shown.some((item) => item.clip?.synthetic === false)}
+        <p class="muted" id="{id}-recorded">{RECORDED_VOICE}</p>
+      {/if}
+      {#if shown.some((item) => !item.clip)}
         <p class="muted" id="{id}-draft">{DRAFT_AUDIO}, {VOICE_KIND}</p>
         {#if ios}<p id="{id}-silent" class="silent-mode">{SILENT_MODE_ADVICE}</p>{/if}
       {/if}
@@ -51,7 +68,7 @@
             <span lang="en">{names}</span>
             <PlayControl
               named={{ item, names }}
-              describedBy={voice.available ? described : undefined}
+              describedBy={described(item)}
               onfail={() => (failures += 1)}
             />
           </li>

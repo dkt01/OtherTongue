@@ -5,6 +5,7 @@
  */
 import { canContinue, hasAudioFacet, isOpen, type LessonEngine } from '../lesson/engine';
 import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
+import { soundedRefs } from '../srs/due';
 import { allPicked, inSendOrder, usesUnheardTile } from './matching';
 
 export type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
@@ -17,6 +18,8 @@ export interface Sound {
   on: boolean;
   /** The device has a Telugu voice, and the voice check did not say "No". */
   voice: boolean;
+  /** The pack ships a clip of this item. No value: no item has one. */
+  clip?: (ref: string) => boolean;
 }
 
 export interface Session {
@@ -56,10 +59,19 @@ function isHinted(step: StepState | null): boolean {
   return !!step && 'hinted' in step && step.hinted === true;
 }
 
+/** True if the step can sound an item with no clip, so that a play would use the device voice. */
+export function usesVoice(step: StepState, sound: Sound): boolean {
+  let refs: readonly string[] = [];
+  if (step.kind === 'present') refs = step.items;
+  else if ('quiz' in step && needsSound(step)) refs = soundedRefs(step.quiz);
+  return refs.some((ref) => !sound.clip?.(ref));
+}
+
 export function readingReason(step: StepState | null, sound: Sound): ReadingReason | undefined {
-  if (!needsSound(step)) return undefined;
+  if (!step || !needsSound(step)) return undefined;
   if (!sound.on) return 'sound-off';
-  return sound.voice ? undefined : 'no-voice';
+  // ADR-0012 section 6, rule 7, case 2: an item with no clip, and no voice for it.
+  return sound.voice || !usesVoice(step, sound) ? undefined : 'no-voice';
 }
 
 /** Decides how the current step shows. It happens once, when the learner arrives. */
