@@ -9,6 +9,7 @@
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
   import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
+  import { NOUN } from './messages';
   import PlayControl from './PlayControl.svelte';
   import type { QuizItemProps } from './quiz-items';
   import VoiceNote from './VoiceNote.svelte';
@@ -78,16 +79,20 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <fieldset class="opts" bind:this={group} onkeydown={pickByKey}>
       <legend class="visually-hidden">
-        {GROUP_NAME[quiz.answer]}
-        {#if prompt === 'audio'}
-          item {number}
+        {#if quiz.type === 'listening'}
+          The {NOUN[quiz.answer]} that you hear, item {number}
         {:else}
-          {@const question = facetText(items.item(quiz.target), prompt)}
-          {@const names = prompt === 'script' ? namesOf(question.text) : null}
-          {#if names}
-            <span lang="en">{names}</span>
+          {GROUP_NAME[quiz.answer]}
+          {#if prompt === 'audio'}
+            item {number}
           {:else}
-            <span lang={question.lang}>{question.text}</span>
+            {@const question = facetText(items.item(quiz.target), prompt)}
+            {@const names = prompt === 'script' ? namesOf(question.text) : null}
+            {#if names}
+              <span lang="en">{names}</span>
+            {:else}
+              <span lang={question.lang}>{question.text}</span>
+            {/if}
           {/if}
         {/if}
       </legend>

@@ -46,6 +46,7 @@ export interface QuizItemProps {
 export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
   recognition: ChoiceItem,
   recall: RecallItem,
+  listening: ChoiceItem,
   matching: MatchingItem,
 };
 

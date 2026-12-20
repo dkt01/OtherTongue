@@ -104,6 +104,7 @@
   <button
     type="button"
     class="btn play"
+    class:big={!!quiz}
     aria-describedby={describedBy ?? (describe ? `${descriptionId} ${labels}` : labels)}
     data-playing={playing || undefined}
     onkeydown={ignoreKeyRepeat}
