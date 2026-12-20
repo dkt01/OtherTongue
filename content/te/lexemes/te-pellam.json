@@ -13,7 +13,7 @@
   "regions": [],
   "region_notes": null,
   "examples": [],
-  "synonyms": [],
+  "synonyms": ["te-bharya"],
   "audio": [],
   "tts_text": null,
   "tags": ["family"],
@@ -40,7 +40,7 @@
       "source": "te-src-wikt-pellam",
       "locator": "Telugu section",
       "supports": ["existence", "form"],
-      "note": "Marks పెళ్ళాం as an alternative form of పెళ్లాం, in the Family and Female people categories."
+      "note": "Marks పెళ్ళాం as an alternative form of పెండ్లాము (not of the ల్ల spelling), in the Family and Female people categories."
     }
   ],
   "note": "Casual word. The pages show it in angry or rough speech, so the tone may be rude. A learner can say భార్య (seed) in polite speech. A native speaker should confirm the tone and when to use it.",

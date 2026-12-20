@@ -32,6 +32,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-tandri"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -67,5 +68,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "డాక్టర్",
   "romanization_iso15919": "ḍākṭar",
-  "romanization_casual": ["doctor", "dactar"],
+  "romanization_casual": ["doctor", "daktar"],
   "gloss_en": ["doctor"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -28,12 +28,6 @@
       "locator": "Story text",
       "supports": ["existence", "meaning", "form"],
       "note": "Used for a doctor, also as a title before a name."
-    },
-    {
-      "source": "te-src-prabha-panchayat-2026",
-      "locator": "Headlines",
-      "supports": ["existence", "form"],
-      "note": "Used as a title before a name in a headline."
     }
   ],
   "note": "English loan word. It is also a title before a name. No dictionary page was found.",

@@ -52,6 +52,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-atta"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -97,5 +98,5 @@
       }
     ]
   },
-  "revision": 5
+  "revision": 6
 }
