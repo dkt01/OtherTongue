@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
 import { previewServer } from './e2e/lib/preview';
 import { signedIn } from './e2e/lib/signed-in';
-import { BUILD_TIMEOUT_MS, testTimeouts } from './e2e/lib/timeouts';
+import { BUILD_TIMEOUT_MS, FIREFOX_TEST_TIMEOUT_MS, testTimeouts } from './e2e/lib/timeouts';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
@@ -30,6 +30,7 @@ export default defineConfig({
     // the privacy note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
     {
       name: 'firefox',
+      timeout: FIREFOX_TEST_TIMEOUT_MS,
       use: { ...devices['Desktop Firefox'] },
       testMatch: [
         '**/path-focus.spec.ts',
