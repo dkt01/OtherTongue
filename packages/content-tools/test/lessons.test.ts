@@ -71,6 +71,47 @@ const visarga = akshara('te-akshara-sign-hx', 'అః', 'visarga', 'aḥ');
 const rare = akshara('te-akshara-gha', 'ఘ', 'consonant', 'gha');
 const virama = akshara('te-akshara-sign-virama', 'క్', 'virama', 'k');
 
+const typing = (fields: Json): Json => quiz({ type: 'typing', prompt: 'audio', ...fields });
+
+/** Add a typing step on the decodable word అమ్మ. An `undefined` field removes it. */
+const typingStep =
+  (fields: Json = {}): Edit =>
+  (t) => {
+    const step = typing({ target: AMMA, ...fields });
+    steps(t, PATHS.doubled).push(JSON.parse(JSON.stringify(step)) as Json);
+  };
+
+/** A new word of the doubled lesson, with one step that asks for it. */
+const newWord =
+  (step: Json): Edit =>
+  (t) => {
+    add(t, lexeme('te-aavu', 'ఆవు', 'āvu', 'aavu', 'cow'));
+    (rec(t, PATHS.doubled).new_items as string[]).push('te-aavu');
+    steps(t, PATHS.doubled).push(present('te-aavu'), step);
+  };
+
+const exampleRecord = (t: Tree): void => {
+  t.set('te/examples/te-ex-one.json', {
+    schema_version: 1,
+    type: 'example',
+    id: 'te-ex-one',
+    language: 'te',
+    script: 'అమ్మ.',
+    romanization_iso15919: 'amma.',
+    romanization_casual: ['amma'],
+    translation_en: 'Mother.',
+    register: 'neutral',
+    verification: {
+      state: 'draft',
+      reviewer: null,
+      promoted_by: null,
+      evidence: [],
+      reopened: [],
+    },
+    revision: 1,
+  });
+};
+
 const choiceStep = (target: string, type = 'recognition'): Json =>
   type === 'listening'
     ? quiz({ type, target, answer: 'script', choices: [A, MA] })
@@ -99,7 +140,7 @@ const CASES: Case[] = [
   {
     name: 'a quiz type outside v1 is rejected',
     level: 'error',
-    fail: (t) => (quizAt(t, PATHS.hello, 1).type = 'typing'),
+    fail: (t) => (quizAt(t, PATHS.hello, 1).type = 'order'),
     match: /steps\[1\]\.quiz\.type: value is not allowed/,
   },
   {
@@ -544,25 +585,7 @@ const CASES: Case[] = [
     name: 'a recall target is not an example',
     level: 'error',
     fail: (t) => {
-      t.set('te/examples/te-ex-one.json', {
-        schema_version: 1,
-        type: 'example',
-        id: 'te-ex-one',
-        language: 'te',
-        script: 'అమ్మ.',
-        romanization_iso15919: 'amma.',
-        romanization_casual: ['amma'],
-        translation_en: 'Mother.',
-        register: 'neutral',
-        verification: {
-          state: 'draft',
-          reviewer: null,
-          promoted_by: null,
-          evidence: [],
-          reopened: [],
-        },
-        revision: 1,
-      });
+      exampleRecord(t);
       steps(t, PATHS.hello).push(
         present('te-ex-one'),
         quiz({ type: 'recall', target: 'te-ex-one', prompt: 'gloss' }),
@@ -740,7 +763,130 @@ const CASES: Case[] = [
     fail: (t) => (rec(t, PATHS.more).new_items = [AKKA, AMMA]),
     match: /"te-amma" is already new in "te-lesson-hello"/,
   },
+  // Typing steps (ADR-0010 section 5, rule 14).
+  {
+    name: 'a typing step has a target, a prompt and optional accepts only',
+    level: 'error',
+    pass: typingStep({ prompt: 'audio' }),
+    fail: typingStep({ keys: [] }),
+    match: /quiz\.keys: unknown field/,
+  },
+  {
+    name: 'a typing step needs a prompt',
+    level: 'error',
+    pass: typingStep(),
+    fail: typingStep({ prompt: undefined }),
+    match: /quiz\.prompt: missing required field/,
+  },
+  ...['script', 'romanization'].map((prompt): Case => ({
+    name: `a typing step has no ${prompt} prompt`,
+    level: 'error',
+    pass: typingStep(),
+    fail: typingStep({ prompt }),
+    match: /quiz\.prompt: value is not allowed/,
+  })),
+  {
+    name: 'a typing step is in a script lesson',
+    level: 'error',
+    pass: typingStep(),
+    fail: (t) => steps(t, PATHS.hello).push(typing({ target: AMMA })),
+    match: /te-lesson-hello: steps\[4\]\.quiz\.type: a typing step is in a script lesson only/,
+  },
+  {
+    name: 'a typing target is not an example',
+    level: 'error',
+    pass: typingStep(),
+    fail: (t) => {
+      exampleRecord(t);
+      steps(t, PATHS.doubled).push(present('te-ex-one'), typing({ target: 'te-ex-one' }));
+    },
+    match: /a typing target is a lexeme or a form, never an example/,
+  },
+  {
+    name: 'a typing accepts entry is not an example',
+    level: 'error',
+    pass: typingStep(),
+    fail: (t) => {
+      exampleRecord(t);
+      typingStep({ accepts: ['te-ex-one'] })(t);
+      steps(t, PATHS.doubled).splice(1, 0, present('te-ex-one'));
+    },
+    match: /a typing accepts entry is a lexeme or a form, never an example/,
+  },
+  {
+    name: 'a typing target is not an akshara',
+    level: 'error',
+    pass: typingStep(),
+    fail: typingStep({ target: A }),
+    match: /"te-akshara-a" is akshara_kind "vowel".*not typing/,
+  },
+  {
+    name: 'a typing accepts entry is not an akshara',
+    level: 'error',
+    pass: typingStep(),
+    fail: typingStep({ accepts: [A] }),
+    match: /"te-akshara-a" is akshara_kind "vowel".*not typing/,
+  },
+  {
+    name: 'a typing target that is not met is decodable',
+    level: 'error',
+    pass: typingStep({ prompt: 'audio' }),
+    fail: typingStep({ target: ANNA, prompt: 'audio' }),
+    match: /"te-anna" is not met earlier in the script strand/,
+  },
+  {
+    name: 'a decodable typing target has no gloss prompt',
+    level: 'error',
+    // A present step makes the word met, so the gloss prompt is allowed.
+    pass: (t) => {
+      steps(t, PATHS.doubled).push(present(AMMA), typing({ target: AMMA, prompt: 'gloss' }));
+    },
+    fail: typingStep({ prompt: 'gloss' }),
+    match: /"te-amma" is only decodable/,
+  },
+  {
+    name: 'a typing accepts entry is met; a decodable word is not enough',
+    level: 'error',
+    // మన is decodable (మ and న) and no step of the fail case shows it.
+    pass: (t) => {
+      add(t, lexeme('te-mana', 'మన', 'mana', 'mana', 'our'));
+      steps(t, PATHS.doubled).push(
+        present('te-mana'),
+        typing({ target: AMMA, accepts: ['te-mana'] }),
+      );
+    },
+    fail: (t) => {
+      add(t, lexeme('te-mana', 'మన', 'mana', 'mana', 'our'));
+      typingStep({ accepts: ['te-mana'] })(t);
+    },
+    match: /"te-mana" is only decodable/,
+  },
+  {
+    name: 'a typing accepts entry that is not decodable is met',
+    level: 'error',
+    pass: (t) => {
+      steps(t, PATHS.doubled).push(present(ANNA), typing({ target: AMMA, accepts: [ANNA] }));
+    },
+    fail: typingStep({ accepts: [ANNA] }),
+    match: /"te-anna" is not met earlier in the script strand/,
+  },
   // Warnings of the lessons.
+  {
+    name: 'a typing step is not a scored quiz step',
+    level: 'warning',
+    pass: newWord(quiz({ type: 'recall', target: 'te-aavu', prompt: 'gloss' })),
+    fail: newWord(typing({ target: 'te-aavu' })),
+    match: /no scored quiz step of this lesson asks for "te-aavu"/,
+  },
+  {
+    name: 'a typing target is a quiz target for a doubled item',
+    level: 'warning',
+    pass: (t) => {
+      steps(t, PATHS.doubled).splice(1, 1, typing({ target: AMMA, prompt: 'audio' }));
+    },
+    fail: (t) => steps(t, PATHS.doubled).splice(1, 1),
+    match: /no quiz target of this lesson contains "te-akshara-mma"/,
+  },
   {
     name: 'a later lesson has at most 3 new items',
     level: 'warning',

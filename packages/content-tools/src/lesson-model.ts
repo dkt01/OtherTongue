@@ -99,6 +99,7 @@ export function quizRefs(quiz: Quiz): string[] {
     case 'listening':
       return [quiz.target, ...quiz.choices];
     case 'recall':
+    case 'typing':
       return [quiz.target, ...(quiz.accepts ?? [])];
     case 'matching':
       return quiz.pairs;
@@ -107,9 +108,9 @@ export function quizRefs(quiz: Quiz): string[] {
   }
 }
 
-/** The items that a scored step asks for. Tracing is not scored. */
+/** The items that a scored step asks for. Tracing and typing are practice, not scored. */
 export function scoredTargets(quiz: Quiz): string[] {
-  if (quiz.type === 'tracing') return [];
+  if (quiz.type === 'tracing' || quiz.type === 'typing') return [];
   return quiz.type === 'matching' ? quiz.pairs : [quiz.target];
 }
 
@@ -128,6 +129,7 @@ export function facetsByRef(quiz: Quiz): { ref: string; facets: Facet[] }[] {
         ...quiz.choices.map((c) => at(c, quiz.answer)),
       ];
     case 'recall':
+    case 'typing':
       // The typed answer is the script facet (ADR-0010 section 10, rule 7).
       return [at(quiz.target, quiz.prompt), ...(quiz.accepts ?? []).map((a) => at(a))];
     case 'matching':
