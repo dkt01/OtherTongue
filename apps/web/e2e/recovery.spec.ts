@@ -457,7 +457,7 @@ test.describe('the screens', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`have no axe violations in the ${colorScheme} theme`, async ({ page }) => {
       // Ten axe scans can take longer when other sessions load the CPU.
-      test.setTimeout(120_000);
+      test.setTimeout(Math.max(test.info().timeout, 120_000));
       await page.emulateMedia({ colorScheme });
       for (const [path, title] of forms) {
         await page.goto(path);
