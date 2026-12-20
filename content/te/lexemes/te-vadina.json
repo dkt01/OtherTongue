@@ -63,7 +63,7 @@
       "note": "Gives the elder sister-in-law and older cross-cousin senses, and the plural వదినలు."
     }
   ],
-  "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i", "B9-03c"],
+  "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i", "B9-03c", "B10-08"],
   "note": "Batch 1 D7 confirmed the meanings. The seed gloss names only the maternal uncle's daughter for the cousin; D7 gives the daughter of మామయ్య or అత్తయ్య.",
   "verification": {
     "state": "draft",
@@ -95,5 +95,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

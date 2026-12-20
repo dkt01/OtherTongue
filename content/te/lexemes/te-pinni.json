@@ -60,7 +60,7 @@
     }
   ],
   "note": "Batch 1 D6 confirmed the meanings.",
-  "questions": ["B6-21", "B7-11"],
+  "questions": ["B6-21", "B7-11", "B10-06"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -87,5 +87,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }
