@@ -39,7 +39,7 @@
       "note": "Throat; voice. Plural గొంతులు."
     }
   ],
-  "questions": ["pending-other-gloss-wide"],
+  "questions": ["B8-12"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -62,5 +62,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

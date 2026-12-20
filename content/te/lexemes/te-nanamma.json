@@ -43,6 +43,7 @@
       "note": "Seed English: \"Grandmother (Paternal)\". Seed Telugu: నానమ్మ. Seed romanization: Nanamma."
     }
   ],
+  "questions": ["B8-27a", "B8-28a", "B9-02b", "B9-04c", "B9-07b"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -61,5 +62,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

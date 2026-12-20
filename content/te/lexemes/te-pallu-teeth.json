@@ -109,6 +109,6 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-pallu-fruits"]
+  "revision": 4,
+  "questions": ["B8-08", "B8-09"]
 }

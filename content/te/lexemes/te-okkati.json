@@ -46,7 +46,7 @@
       "note": "Gives ఒక్క as an alternative form of ఒక."
     }
   ],
-  "questions": ["pending-other-before-noun"],
+  "questions": ["B6-34"],
   "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation. The list has no \"okati\", which romanization spec section 6, row 26, also gives: it is the main spelling of ఒకటి (te-okati). R17b asks about double letters.",
   "verification": {
     "state": "draft",
@@ -74,5 +74,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

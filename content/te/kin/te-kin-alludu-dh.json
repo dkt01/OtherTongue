@@ -20,8 +20,8 @@
       "supports": ["existence"]
     }
   ],
-  "questions": ["B3-27"],
-  "note": "D12: \"first sentance is correct\" confirms అల్లుడు as son-in-law. The item names the term, not the path D.H, so the evidence covers kin-term only. The use value of each term is a working value: B3-27 asks about it for a woman speaker. It has no answer yet, so no evidence covers kin-use.",
+  "questions": ["B3-27", "B7-24"],
+  "note": "D12: \"first sentance is correct\" confirms అల్లుడు as son-in-law. The item names the term, not the path D.H, so the evidence covers kin-term only. The use value of each term is a working value: B3-27 asks about it for a woman speaker and B7-24 for a man. They have no answer yet, so no evidence covers kin-use.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -38,5 +38,5 @@
     ],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

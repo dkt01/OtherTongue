@@ -40,7 +40,7 @@
     }
   ],
   "note": "Batch 1 A1: the speaker confirmed కొడుకు. The seed script కోడుకు was a typo. It is search only. Batch 1 D14: a man calls his brother's son కొడుకు.",
-  "questions": ["pending-kin-call-no-form", "pending-kin-retroflex-dh"],
+  "questions": ["B6-15", "B7-06"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -82,5 +82,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }
