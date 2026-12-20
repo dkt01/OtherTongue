@@ -7,7 +7,10 @@ import { PACK_ID } from './id';
 let ready: Promise<typeof import('./packs')> | undefined;
 let update: Promise<boolean> | undefined;
 
-/** The pack code, after the recovery of an interrupted install. A failed try is tried again. */
+/**
+ * The pack code, after the recovery and clean-up of app start. They are skipped if another tab
+ * holds the pack lock. A failed try is tried again.
+ */
 export function packsReady() {
   ready ??= import('./packs')
     .then(async (packs) => {

@@ -69,7 +69,7 @@ const ids = (list: { id: string }[]) => list.map((record) => record.id).sort();
 beforeEach(async () => {
   vi.stubGlobal('caches', {
     keys: async () => [],
-    open: async () => ({ put: async () => {}, match: async () => undefined }),
+    open: async () => ({ keys: async () => [], put: async () => {}, match: async () => undefined }),
   });
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
