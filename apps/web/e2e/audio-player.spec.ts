@@ -79,7 +79,7 @@ test('with no network, the service worker plays the clips of the pack', async ({
   await expect(page.locator('.panes').getByText('Draft audio')).toHaveCount(0);
   await playToEnd(page, WORD);
 
-  const failure = page.getByText(/Audio is not available|The audio did not load/);
+  const failure = page.getByText('Audio is not available on this device');
   await expect(failure).toHaveCount(0);
   expect(responses.length).toBeGreaterThan(0);
   for (const response of responses) {
@@ -127,11 +127,7 @@ test('a second press stops the clip, and a clip that cannot load shows the failu
   await page.reload();
   await goToStep(page, 4);
   await press(page, 'Play audio, item 4');
-  // The prompt keeps its play button, so the text asks for another press.
-  await expect(
-    page.getByText('The audio did not load. Connect to the internet, then press Play again.'),
-  ).toBeVisible();
-  await expect(play).toBeVisible();
+  await expect(page.getByText('Audio is not available on this device')).toBeVisible();
   // A clip wins over the device voice, also when it fails.
   expect(await spoken(page)).toEqual([]);
 });

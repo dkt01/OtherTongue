@@ -505,10 +505,10 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 | Navigation to another app path | Answers with `index.html`, also with no network. |
 | `/api` and below | Network only. A navigation there never gets `index.html`. |
 | JS and CSS of `/review` | Not in the precache (`globIgnores`). The browser loads them from the network when the page opens. |
-| Audio of a content pack (`packs/<id>/<version>/audio/`) | Only for a request of an audio element. It answers from the cache `ot-pack-<id>-v<version>`. For a `Range` request, it answers with only the asked bytes (status 206). A clip that the cache does not hold comes from the network. The worker does not write it. |
+| Audio of a content pack (`packs/<id>/<version>/audio/`) | Only for a request of an audio element. It answers from the cache `ot-pack-<id>-v<version>`. A byte `Range` request gets those bytes (status 206). A range that the worker cannot meet gets status 416. A clip that the cache does not hold comes from the network. The worker does not write it. |
 | Other content pack files (`packs/`) | No rule. App code fetches them. It keeps the items in IndexedDB and the files (audio and fonts) in `ot-pack-` caches. They are not in the precache. |
 
-The precache is the only cache that the service worker writes. The names of pack caches start with `ot-pack-`, and app code owns them. The audio rule does not use the Workbox `RangeRequestsPlugin`. That plugin needs one fixed cache name, but each pack version has its own cache. So the rule has its own handler. No rule for lesson fonts exists yet. Bead OtherTongue-6l7.52 adds it.
+The precache is the only cache that the service worker writes. The names of pack caches start with `ot-pack-`, and app code owns them. The audio rule does not use the Workbox `RangeRequestsPlugin`. That plugin needs one fixed cache name, but each pack version has its own cache. So the rule has its own handler. No rule for lesson fonts exists yet. Bead OtherTongue-6l7.52 will add it.
 
 #### Privacy note
 

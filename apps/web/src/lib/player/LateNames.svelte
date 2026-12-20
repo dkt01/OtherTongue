@@ -10,7 +10,6 @@
   import { getDeviceVoice } from './device-voice.svelte';
   import {
     AUDIO_FAILED,
-    CLIP_RETRY,
     DRAFT_AUDIO,
     RECORDED_VOICE,
     SILENT_MODE_ADVICE,
@@ -34,8 +33,6 @@
   }
   let open = $state(false);
   let failures = $state(0);
-  /** The last failed press was a pack clip. */
-  let clipFailed = $state(false);
   let list = $state<HTMLElement>();
 
   async function show() {
@@ -72,17 +69,14 @@
             <PlayControl
               named={{ item, names }}
               describedBy={described(item)}
-              onfail={(clip) => {
-                failures += 1;
-                clipFailed = clip;
-              }}
+              onfail={() => (failures += 1)}
             />
           </li>
         {/each}
       </ul>
       <p role="status">
         {#if failures > 0}
-          {#key failures}<span>{clipFailed ? CLIP_RETRY : AUDIO_FAILED}</span>{/key}
+          {#key failures}<span>{AUDIO_FAILED}</span>{/key}
         {/if}
       </p>
     </div>

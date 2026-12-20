@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { isOpen, quizFacets } from '../lesson/engine';
+  import { isOpen } from '../lesson/engine';
   import { getDeviceVoice } from './device-voice.svelte';
   import DraftBanner from './DraftBanner.svelte';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
@@ -112,19 +112,6 @@
   let earlierFailure = $state(-1);
   const failed = $derived(earlier ? earlierFailure === view : !!session.failed[view]);
   const cannotAnswer = $derived(open && failed && needsSound(step));
-  /** The steps on which the last failed press was a pack clip. */
-  let clipFailed = $state<Record<number, boolean>>({});
-  const failureText = $derived.by(() => {
-    if (!clipFailed[view]) return messages.AUDIO_FAILED;
-    // With no answer possible, only the play button of an audio prompt stays.
-    const stays =
-      !cannotAnswer ||
-      ('quiz' in step &&
-        step.quiz.type !== 'matching' &&
-        step.quiz.type !== 'tracing' &&
-        quizFacets(step.quiz).prompt === 'audio');
-    return stays ? messages.CLIP_RETRY : messages.CLIP_FAILED;
-  });
 
   const hintLine = $derived.by(() => {
     if (!showsHint(session)) return '';
@@ -172,9 +159,8 @@
   let failures = $state(0);
   let mainElement = $state<HTMLButtonElement>();
 
-  function fail(clip = false) {
+  function fail() {
     failures += 1;
-    clipFailed[view] = clip;
     if (earlier) earlierFailure = view;
     else onfail();
   }
@@ -183,8 +169,8 @@
    * On an open step, the play button of an audio choice goes away with the choices, so the focus
    * moves on. In a result list the buttons stay.
    */
-  async function failChoice(clip?: boolean) {
-    fail(clip);
+  async function failChoice() {
+    fail();
     await tick();
     if (cannotAnswer) mainElement?.focus();
   }
@@ -274,7 +260,7 @@
     <p class="muted" role="status">{rejectedShown()}</p>
     <p class="failure" role="status">
       {#if failed && !reading}
-        {#key failures}<span>{failureText}</span>{/key}
+        {#key failures}<span>{messages.AUDIO_FAILED}</span>{/key}
       {/if}
     </p>
   </div>
@@ -318,7 +304,7 @@
           number={view + 1}
           played={session.played[view] ?? []}
           onplayed={playedChoice}
-          onfail={(clip) => void failChoice(clip)}
+          onfail={() => void failChoice()}
         />
       {/if}
     {/key}

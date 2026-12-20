@@ -69,10 +69,6 @@ export const LETTER_NAMES_FAILED =
   'The letter names did not load. Connect to the internet. Then try again.';
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
-/** A pack clip did not play. It says nothing about the device. */
-export const CLIP_FAILED = 'The audio did not load.';
-/** For a clip whose play button stays on screen. */
-export const CLIP_RETRY = `${CLIP_FAILED} Connect to the internet, then press Play again.`;
 /** ADR-0012 section 5, rule 5: the exact text. */
 export const DRAFT_AUDIO = 'Draft audio';
 export const VOICE_KIND = 'device voice (synthetic)';

@@ -40,7 +40,7 @@ export interface QuizItemProps {
   /** The learner listened to this choice or tile. "Check" needs it for an audio one. */
   onplayed: (ref: string) => void;
   /** The audio of a choice did not play. */
-  onfail: (clip?: boolean) => void;
+  onfail: () => void;
 }
 
 export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {

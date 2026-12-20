@@ -1,5 +1,5 @@
 // The labels and messages of pack clips outside `VoiceNote`: the letter names list, and the step
-// screen after the voice check answer "No" or after a clip that did not play.
+// screen after the voice check answer "No".
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +7,7 @@ import { createLessonEngine } from '../lesson/engine';
 import { fixtureInput, records, stubCompare } from '../../test/lesson-fixtures';
 import { createItems, type ItemView } from './items';
 import LateNames from './LateNames.svelte';
-import { CLIP_RETRY, SYNTHETIC_VOICE, VOICE_REJECTED } from './messages';
+import { SYNTHETIC_VOICE, VOICE_REJECTED } from './messages';
 import { startSession, type Sound } from './session';
 import StepScreen from './StepScreen.svelte';
 
@@ -107,25 +107,5 @@ describe('the step screen', () => {
     vi.advanceTimersByTime(200);
     flushSync();
     expect(target.textContent!.includes(VOICE_REJECTED)).toBe(shown);
-  });
-
-  it('asks for another press after a clip of a "New words" step did not play', async () => {
-    vi.stubGlobal(
-      'Audio',
-      class {
-        play = () => Promise.reject(new Error('no file'));
-        pause = () => {};
-      },
-    );
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const items = {
-      ...plain,
-      item: (ref: string) => ({ ...plain.item(ref), clip }),
-    };
-    const target = step({ on: true, voice: false, clip: () => true }, items);
-    (target.querySelector('button.play') as HTMLElement).click();
-    await vi.advanceTimersByTimeAsync(0);
-    flushSync();
-    expect(target.textContent).toContain(CLIP_RETRY);
   });
 });

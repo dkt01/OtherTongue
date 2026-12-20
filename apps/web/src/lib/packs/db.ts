@@ -6,7 +6,7 @@ export interface Asset {
   path: string;
   byteLength: number;
   sha256: string;
-  /** On an audio file. False only for a human recording (ADR-0006 D10 rule 6). */
+  /** On an audio file. False only for a human recording (ADR-0006 D10 rule 3). */
   synthetic?: boolean;
 }
 export interface Manifest {

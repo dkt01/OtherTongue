@@ -5,7 +5,7 @@
   import { fitWord } from './fit-word';
   import type { ItemView } from './items';
   import { getLetterNaming } from './letter-names';
-  import { AUDIO_FAILED, CLIP_RETRY, NO_AUDIO } from './messages';
+  import { AUDIO_FAILED, NO_AUDIO } from './messages';
   import PlayControl from './PlayControl.svelte';
   import type { Sound } from './session';
   import VoiceNote from './VoiceNote.svelte';
@@ -76,7 +76,7 @@
     {/if}
     <p role="status">
       {#if failures > 0}
-        {#key failures}<span>{item.clip ? CLIP_RETRY : AUDIO_FAILED}</span>{/key}
+        {#key failures}<span>{AUDIO_FAILED}</span>{/key}
       {/if}
     </p>
   {/if}
