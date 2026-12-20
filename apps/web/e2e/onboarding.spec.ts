@@ -127,6 +127,11 @@ test.describe('the first run', () => {
     await tab(page, 'Lessons').click();
     await expect(h1(page)).toHaveText('Welcome');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
+    // The patch ran: the first sync has ended now.
+    const lastSuccess = await page.evaluate(async () =>
+      (await window.otEventLog!.database()).kv.get('lastSuccessAt'),
+    );
+    expect(lastSuccess).toBeDefined();
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {

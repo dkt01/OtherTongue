@@ -187,10 +187,11 @@
 
   /**
    * The home data, and whether a sync ran to its end before the read. The order is important: a
-   * first sync that ends during the read has events that the data does not have.
+   * first sync that ends during the read has events that the data does not have. A "try again" load
+   * decides no tour, and a sign-up here needs no sync, so those do not read the sync state.
    */
-  async function readAfterSync() {
-    const synced = await syncedNow();
+  async function readAfterSync(again: boolean) {
+    const synced = !again && !auth.signedUpHere && (await syncedNow());
     return { synced, found: await read() };
   }
 
@@ -220,11 +221,11 @@
     announcement = 'Loading your lessons…';
     try {
       await settings.ready;
-      let { found, synced } = await readAfterSync();
+      let { found, synced } = await readAfterSync(again);
       if (again || !found?.course.lessons.length) {
         // The first visit, or a try again: wait for the pack.
         await updatePack({ again });
-        ({ found, synced } = await readAfterSync());
+        ({ found, synced } = await readAfterSync(again));
       } else {
         // Show the installed pack now. If a newer one arrives, show it.
         void updatePack()
