@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tandri",
+  "language": "te",
+  "script": "తండ్రి",
+  "romanization_iso15919": "taṁḍri",
+  "romanization_casual": ["tandri", "thandri"],
+  "gloss_en": ["father"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a father in a story about a village family."
+    },
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a father in a story."
+    },
+    {
+      "source": "te-src-wikt-tandri",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives father."
+    }
+  ],
+  "note": "The core list marks this as the written or formal word, with నాన్న as the spoken word. A native speaker has not checked the register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

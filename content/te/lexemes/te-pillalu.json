@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pillalu",
+  "language": "te",
+  "script": "పిల్లలు",
+  "romanization_iso15919": "pillalu",
+  "romanization_casual": ["pillalu"],
+  "gloss_en": ["children", "kids"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-cold-2026",
+      "locator": "News text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in a news item about people who suffer in cold weather."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for the children of a couple in a story."
+    },
+    {
+      "source": "te-src-wikt-pillalu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marks the word as a plural noun form (of పిల్ల)."
+    }
+  ],
+  "note": "Plural of పిల్ల. The singular is not collected here. The word also fits older children; a native speaker has not checked the age range.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

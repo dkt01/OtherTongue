@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-adadi",
+  "language": "te",
+  "script": "ఆడది",
+  "romanization_iso15919": "āḍadi",
+  "romanization_casual": ["adadi", "aadadi"],
+  "gloss_en": ["woman"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A character speaks about how a woman from a good family should act."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form ఆడదాని."
+    },
+    {
+      "source": "te-src-wikt-adadi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives woman."
+    }
+  ],
+  "note": "This word can sound rude or old-fashioned in some uses. The stories use it in the speech of a character who holds strict views. A native speaker should say when a learner can use it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

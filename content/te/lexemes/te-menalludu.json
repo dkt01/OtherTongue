@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-menalludu",
+  "language": "te",
+  "script": "మేనల్లుడు",
+  "romanization_iso15919": "mēnalluḍu",
+  "romanization_casual": ["menalludu"],
+  "gloss_en": ["nephew (a man's sister's son or a woman's brother's son)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-wikt-menalludu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives a man's sister's son or a woman's brother's son."
+    }
+  ],
+  "note": "No real-world page with this word was found. The evidence is one dictionary page. A man's brother's son is not a మేనల్లుడు, as the kin spec (rule P6) says.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-babu",
+  "language": "te",
+  "script": "బాబు",
+  "romanization_iso15919": "bābu",
+  "romanization_casual": ["babu", "baabu"],
+  "gloss_en": ["boy (a call word for a son or a boy)"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning"],
+      "note": "A parent talks to a son and calls him by this word; the same story also uses it about a boy."
+    },
+    {
+      "source": "te-src-wikt-babu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "Gives father and a male given name. Those meanings are not the ones seen in the story."
+    }
+  ],
+  "note": "The meaning here is the call word for a boy or a son. Wiktionary lists other meanings (father, a given name). A native speaker should confirm which meanings a learner needs.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

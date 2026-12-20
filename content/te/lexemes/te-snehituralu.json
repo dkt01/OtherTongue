@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-snehituralu",
+  "language": "te",
+  "script": "స్నేహితురాలు",
+  "romanization_iso15919": "snēhiturālu",
+  "romanization_casual": ["snehituralu", "snehithuralu"],
+  "gloss_en": ["friend (female)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a woman's female friend."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a female friend."
+    },
+    {
+      "source": "te-src-wikt-snehituralu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives female friend, girlfriend."
+    }
+  ],
+  "note": "Wiktionary also lists the meaning girlfriend. The pages use the plain meaning friend.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

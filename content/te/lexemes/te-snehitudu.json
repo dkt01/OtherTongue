@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-snehitudu",
+  "language": "te",
+  "script": "స్నేహితుడు",
+  "romanization_iso15919": "snēhituḍu",
+  "romanization_casual": ["snehitudu", "snehithudu"],
+  "gloss_en": ["friend (male)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A narrator calls a boyhood companion by this word."
+    },
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a friend in a first-person story."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A reply in dialogue."
+    },
+    {
+      "source": "te-src-wikt-snehitudu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives male friend, boyfriend."
+    }
+  ],
+  "note": "Wiktionary also lists the meaning boyfriend. The pages use the plain meaning friend.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

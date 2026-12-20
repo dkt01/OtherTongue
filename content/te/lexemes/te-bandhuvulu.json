@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bandhuvulu",
+  "language": "te",
+  "script": "బంధువులు",
+  "romanization_iso15919": "baṁdhuvulu",
+  "romanization_casual": ["bandhuvulu"],
+  "gloss_en": ["relatives", "kin"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for relatives at a family event."
+    },
+    {
+      "source": "te-src-eemaata-bhaddarrao",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used with a word for friends."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in dialogue."
+    },
+    {
+      "source": "te-src-wikt-bandhuvulu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marks the word as a plural noun form (of బంధువు)."
+    }
+  ],
+  "note": "Plural of బంధువు. The singular is not collected here.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

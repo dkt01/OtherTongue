@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-dostu",
+  "language": "te",
+  "script": "దోస్తు",
+  "romanization_iso15919": "dōstu",
+  "romanization_casual": ["dostu", "dost"],
+  "accepted_spellings": ["దోస్త్"],
+  "gloss_en": ["friend", "buddy"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": ["telangana"],
+  "region_notes": "Wiktionary labels the word as mainly Telangana. A native speaker has not checked this.",
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-dostu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "region"],
+      "note": "Gives friend and labels the word as mainly Telangana. Also lists దోస్త్ as an alternative form."
+    }
+  ],
+  "note": "No real-world page with this word was found; the evidence is one dictionary page. A native speaker should confirm the register and the region.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

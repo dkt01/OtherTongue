@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-doctor",
+  "language": "te",
+  "script": "డాక్టర్",
+  "romanization_iso15919": "ḍākṭar",
+  "romanization_casual": ["doctor", "dactar"],
+  "gloss_en": ["doctor"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for the local doctor in a village story."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a doctor, also as a title before a name."
+    },
+    {
+      "source": "te-src-prabha-panchayat-2026",
+      "locator": "Headlines",
+      "supports": ["existence", "form"],
+      "note": "Used as a title before a name in a headline."
+    }
+  ],
+  "note": "English loan word. It is also a title before a name. No dictionary page was found.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-menakodalu",
+  "language": "te",
+  "script": "మేనకోడలు",
+  "romanization_iso15919": "mēnakōḍalu",
+  "romanization_casual": ["menakodalu", "menakoodalu"],
+  "gloss_en": ["niece (a man's sister's daughter or a woman's brother's daughter)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-wikt-menakodalu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives the daughter of a man's sister or of a woman's brother."
+    }
+  ],
+  "note": "No real-world page with this word was found. The evidence is one dictionary page.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
