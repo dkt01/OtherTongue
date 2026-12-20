@@ -101,7 +101,11 @@
   const offered = $derived(
     session && offeredAt === session.view ? presentedItems(session.engine) : [],
   );
-  const sound = $derived<run.Sound>({ on: settings.get('soundSteps'), voice: voice.hasVoice });
+  const sound = $derived<run.Sound>({
+    on: settings.get('soundSteps'),
+    voice: voice.hasVoice,
+    clip: (ref) => !!lesson?.items.item(ref).clip,
+  });
   const helpers = $derived<Helpers>({
     romanization: settings.get('showRomanization'),
     english: settings.get('showEnglish'),

@@ -6,14 +6,14 @@ import { completedLessons, rebuildProgress } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { hasAudioFacet, quizFacets } from '../lesson/engine';
 import { askedRefs, indexRecords } from '../lesson/refs';
-import type { ContentRecord, DueReviewStep, Lesson, Step } from '../lesson/types';
+import type { ContentRecord, DueReviewStep, Lesson, Quiz, Step } from '../lesson/types';
 import { dueCards, MAX_DUE_IN_LESSON, schedule, type Card } from './scheduler';
 
 /** What the device can sound now. */
 export interface DueSound {
   /** The "Sound steps" setting. */
   soundSteps: boolean;
-  /** The device can play this item: the pack ships a clip, or the device voice is usable. */
+  /** The device voice can say this item. An item with a pack clip plays with no voice. */
   canPlay: (ref: string) => boolean;
 }
 
@@ -61,17 +61,22 @@ function reviewedBy({ new_items, steps }: CurrentLesson['lesson']): Set<string> 
   return new Set([...new_items, ...quizzed]);
 }
 
-/** Step 4: the device can sound every item that the step can sound. */
-function playable(quiz: SourceQuiz, sound: DueSound): boolean {
-  if (!hasAudioFacet(quiz)) return true;
-  if (!sound.soundSteps) return false;
+/** The items that a quiz step with audio can sound. */
+export function soundedRefs(quiz: Quiz): string[] {
+  if (quiz.type === 'matching') return quiz.pairs;
+  if (quiz.type === 'tracing') return [];
   // With an `audio` answer, the learner can listen to every option. Otherwise only the prompt
   // sounds. A `recall` step never has an `audio` answer.
-  const refs =
-    quiz.type !== 'recall' && quizFacets(quiz).answer === 'audio'
-      ? [quiz.target, ...quiz.choices]
-      : [quiz.target];
-  return refs.every(sound.canPlay);
+  return quiz.type !== 'recall' && quizFacets(quiz).answer === 'audio'
+    ? [quiz.target, ...quiz.choices]
+    : [quiz.target];
+}
+
+/** Step 4: the device can sound every item that the step can sound. */
+function playable(quiz: SourceQuiz, sound: DueSound, hasClip: (ref: string) => boolean): boolean {
+  if (!hasAudioFacet(quiz)) return true;
+  if (!sound.soundSteps) return false;
+  return soundedRefs(quiz).every((ref) => hasClip(ref) || sound.canPlay(ref));
 }
 
 /** What the event log says at one time. */
@@ -108,6 +113,9 @@ function offerableReviews(
   // has a draft lesson, so a pack with none counts as strict.
   const strict = !lessons.some(isDraft);
   const anyway = current ? reviewedBy(current.lesson) : new Set<string>();
+  // `readActivePack` adds `clip` to an item or a form with a file in the pack.
+  const hasClip = (ref: string) =>
+    !!(items.get(ref)?.spellings as { clip?: unknown } | undefined)?.clip;
 
   const usable = (ref: string) => {
     const item = items.get(ref);
@@ -128,7 +136,8 @@ function offerableReviews(
     for (const step of lesson.steps ?? []) {
       if (step.kind !== 'quiz') continue;
       const { quiz } = step;
-      if (quiz.type === 'matching' || quiz.type === 'tracing' || !playable(quiz, sound)) continue;
+      if (quiz.type === 'matching' || quiz.type === 'tracing' || !playable(quiz, sound, hasClip))
+        continue;
       const found = sources.get(quiz.target);
       if (found) found.push(quiz);
       else sources.set(quiz.target, [quiz]);

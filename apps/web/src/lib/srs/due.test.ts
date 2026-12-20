@@ -238,7 +238,22 @@ describe('audio due reviews', () => {
     expect(dueCount(events, NOW, rows, sound)).toBe(1);
   });
 
-  it('are offered when the item has a clip', () => {
+  it('are offered with no device voice when the pack has a clip of the item', () => {
+    const clipped = pack(
+      [
+        lesson(
+          'te-old',
+          audio.map((target) => listening(target)),
+        ),
+      ],
+      REFS.map((r) => word(r, r === A ? { clip: { url: 'a', synthetic: true } } : {})),
+    );
+    const silent: DueSound = { soundSteps: true, canPlay: () => false };
+    expect(targets(choose(events, clipped, { sound: silent }))).toContain(A);
+    expect(dueCount(events, NOW, clipped, silent)).toBe(1);
+  });
+
+  it('are offered when the voice can say the item', () => {
     const clip: DueSound = { soundSteps: true, canPlay: (ref) => ref === A || ref === 'te-w58' };
     expect(targets(choose(events, rows, { sound: clip }))).toEqual([A, 'te-w20']);
   });

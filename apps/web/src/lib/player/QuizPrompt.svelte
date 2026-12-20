@@ -43,7 +43,7 @@
   {@const target = items.item(quiz.target)}
   {#if prompt === 'audio'}
     <PlayControl quiz={{ number, item: target }} {onplayed} {onfail} />
-    <VoiceNote />
+    <VoiceNote items={[target]} />
   {:else if prompt === 'script'}
     {@const names = isScriptQuiz(quiz) ? naming(target.script) : null}
     <p

@@ -12,7 +12,7 @@ import StepScreen from './StepScreen.svelte';
 
 // The step screen reads the device voice from the lesson player context.
 vi.mock('./device-voice.svelte', () => ({
-  getDeviceVoice: () => ({ hasVoice: true, recheck: false }),
+  getDeviceVoice: () => ({ hasVoice: true, canPlay: () => true, recheck: false }),
 }));
 
 const TEXT = 'Draft lesson, not yet checked by a native speaker';

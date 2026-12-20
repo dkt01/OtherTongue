@@ -73,7 +73,6 @@ export async function loadHome(): Promise<HomeData | null> {
     await settings.ready;
     const soundSteps = settings.get('soundSteps');
     const hasVoice = await canPlaySound(soundSteps, settings.get('voiceCheck'), findVoiceURI);
-    // No pack ships a clip yet (bead OtherTongue-6l7.53), so only the device voice plays.
     return dueCount(events, now, rows, { soundSteps, canPlay: () => hasVoice });
   };
   return { ...home, due: countDue() };

@@ -26,7 +26,12 @@ import QuizPrompt from './QuizPrompt.svelte';
 
 const voice = vi.hoisted(() => ({ available: false }));
 vi.mock('./device-voice.svelte', () => ({
-  getDeviceVoice: () => ({ ...voice, hasVoice: voice.available, slow: false }),
+  getDeviceVoice: () => ({
+    ...voice,
+    hasVoice: voice.available,
+    canPlay: () => voice.available,
+    slow: false,
+  }),
 }));
 
 const speller = (script: string) => spell(script, letterName);

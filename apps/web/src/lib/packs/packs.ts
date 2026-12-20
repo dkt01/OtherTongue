@@ -3,6 +3,7 @@ import { version as appVersion } from '../../../package.json';
 import { supportsApp } from './version';
 import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
 import { APP_TRUST, SIGNATURE_BYTES, signedByListedKey, type PackTrust } from './signature';
+import type { Clip } from './clip';
 
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
@@ -562,19 +563,41 @@ export async function readActiveVersion(packId: string): Promise<number | undefi
   }
 }
 
-/** A single transaction pins the pointer and all items to one snapshot. */
+/**
+ * Gives an item, or a form, a `clip` if the version lists the file that its `audio` field names.
+ * The URL holds the version, so it names one file for all time.
+ */
+function addClip(record: Record<string, unknown>, folder: string, files: Map<string, Asset>): void {
+  const file = typeof record.audio === 'string' ? files.get(record.audio) : undefined;
+  if (file)
+    record.clip = {
+      url: folder + file.path,
+      synthetic: (file as Asset & { synthetic?: boolean }).synthetic !== false,
+    } satisfies Clip;
+  if (Array.isArray(record.forms))
+    for (const form of record.forms as Record<string, unknown>[]) addClip(form, folder, files);
+}
+
+/**
+ * A single transaction pins the pointer and all items to one snapshot. An item or a form with a
+ * clip in the pack has a `clip` field (`Clip`).
+ */
 export async function readActivePack(
   packId: string,
 ): Promise<Record<string, unknown>[] | undefined> {
   const db = await openContentDb();
   try {
-    return await db.transaction('r', db.activePacks, db.packItems, async () => {
+    return await db.transaction('r', db.activePacks, db.packs, db.packItems, async () => {
       const active = await db.activePacks.get(packId);
-      return active
-        ? (
-            await db.packItems.where('[packId+version]').equals([packId, active.version]).toArray()
-          ).map((row) => row.data)
-        : undefined;
+      if (!active) return undefined;
+      const key: [string, number] = [packId, active.version];
+      const files = new Map((await db.packs.get(key))?.files.map((file) => [file.path, file]));
+      const folder = `/packs/${packId}/${active.version}/`;
+      const rows = await db.packItems.where('[packId+version]').equals(key).toArray();
+      return rows.map(({ data }) => {
+        addClip(data, folder, files);
+        return data;
+      });
     });
   } finally {
     db.close();

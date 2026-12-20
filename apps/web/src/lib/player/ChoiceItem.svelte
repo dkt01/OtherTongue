@@ -37,7 +37,7 @@
 {#if step.kind === 'choice'}
   {@const { quiz, options, chosen } = step}
   {#if quiz.answer === 'audio'}
-    <VoiceNote />
+    <VoiceNote items={options.map(items.item)} />
   {/if}
   {#if readOnly}
     <ul class="opts" aria-label="Choices">

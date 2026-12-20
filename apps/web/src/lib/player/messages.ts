@@ -74,6 +74,11 @@ export const DRAFT_AUDIO = 'Draft audio';
 export const VOICE_KIND = 'device voice (synthetic)';
 /** One step is on screen at a time, so one ID is enough. */
 export const DRAFT_AUDIO_ID = 'draft-audio';
+/** The labels of pack clips (ADR-0006 D10 rule 6). */
+export const SYNTHETIC_VOICE = 'Synthetic voice';
+export const RECORDED_VOICE = 'Recorded by a native speaker';
+export const SYNTHETIC_VOICE_ID = 'synthetic-clip';
+export const RECORDED_VOICE_ID = 'recorded-clip';
 /** After the voice check answer "No" (ADR-0006 D9, rule 3: "say why"). */
 export const VOICE_REJECTED =
   'The device voice did not speak Telugu, so the play buttons are hidden. To check again, turn Sound off. Then turn Sound on.';

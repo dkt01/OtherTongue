@@ -25,6 +25,7 @@
     needsSound,
     showsHint,
     stepOnScreen,
+    usesVoice,
     type AnswerValue,
     type Session,
     type Sound,
@@ -151,9 +152,7 @@
 
   const voice = getDeviceVoice();
   const rejectedShown = afterFocus(() =>
-    voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))
-      ? messages.VOICE_REJECTED
-      : '',
+    voice.rejected && sound.on && usesVoice(step, sound) ? messages.VOICE_REJECTED : '',
   );
 
   /** Counts the failed presses, so that each one is announced. */
