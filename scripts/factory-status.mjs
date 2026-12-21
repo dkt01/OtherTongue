@@ -37,7 +37,7 @@ const POWERSHELL_PROCESSES = [
   '-NonInteractive',
   '-Command',
   "Get-CimInstance Win32_Process -Filter 'Name LIKE ''codex%''' -ErrorAction Stop | " +
-    'Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress',
+    'Select-Object Name,ProcessId,CommandLine | ConvertTo-Json -Compress',
 ];
 const PS_PROCESSES = ['-eo', 'pid=,args='];
 
@@ -704,10 +704,9 @@ async function codexSessions({ exec, read, warn, platform, known }) {
     platform === 'win32'
       ? await read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) => {
           const parsed = out.trim() ? JSON.parse(out) : [];
-          return (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
-            pid: p.ProcessId,
-            commandLine: p.CommandLine,
-          }));
+          return (Array.isArray(parsed) ? parsed : [parsed])
+            .filter((p) => /^codex\.exe$/i.test(p.Name))
+            .map((p) => ({ pid: p.ProcessId, commandLine: p.CommandLine }));
         })
       : await read('codex processes', 'ps', PS_PROCESSES, (out) =>
           out
@@ -715,7 +714,9 @@ async function codexSessions({ exec, read, warn, platform, known }) {
             .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
             // The program is codex, or node runs a codex script.
             .filter(
-              (m) => m && /^(?:\S*\/)?(?:codex|node\s+\S*\/codex)(?:[-.]\S*)?(?:\s|$)/.test(m[2]),
+              (m) =>
+                m &&
+                /^(?:(?:\S*\/)?codex|(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?)(?:\s|$)/.test(m[2]),
             )
             .map((m) => ({ pid: Number(m[1]), commandLine: m[2] })),
         );

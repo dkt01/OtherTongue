@@ -306,6 +306,7 @@ function fakeExec(repo, outputs = {}) {
       { id: 's2', name: 'another project', state: 'working', cwd: join(temp, 'elsewhere') },
     ]),
     processes: JSON.stringify({
+      Name: 'codex.exe',
       ProcessId: 42,
       CommandLine: 'codex exec --token=hunter2 "/build-bead ab1.2"',
     }),
@@ -464,12 +465,28 @@ describe('collect', () => {
     );
   });
 
+  test('reports Windows Codex sessions and excludes helper processes', async () => {
+    const processes = JSON.stringify([
+      { Name: 'codex-windows-sandbox-service.exe', ProcessId: 10, CommandLine: null },
+      { Name: 'codex-code-mode-host.exe', ProcessId: 11, CommandLine: 'codex-code-mode-host.exe' },
+      { Name: 'codex.exe', ProcessId: 12, CommandLine: 'codex exec "/build-bead ab1.2"' },
+      { Name: 'Codex.exe', ProcessId: 13, CommandLine: 'codex' },
+    ]);
+    const { exec } = fakeExec(fakeRepo('codex-windows'), { processes, claude: '[]' });
+    const status = await collect({ now, exec, platform: 'win32' });
+    assert.deepEqual(status.sessions, [
+      { tool: 'codex', pid: 12, beadId: 'OtherTongue-ab1.2' },
+      { tool: 'codex', pid: 13, beadId: null },
+    ]);
+  });
+
   test('reads codex processes from ps on other systems', async () => {
     const repo = fakeRepo('ps');
     const processes = [
       '  11 /usr/bin/codex exec -C /x/OtherTongue-wt/ab1.2',
       '  12 node /usr/lib/node_modules/@openai/codex/bin/codex.js',
       '  13 vim codex-notes.md',
+      '  14 /usr/bin/codex-code-mode-host',
     ].join('\n');
     const { exec } = fakeExec(repo, { processes, claude: '[]' });
     const status = await collect({ now, exec, platform: 'linux' });

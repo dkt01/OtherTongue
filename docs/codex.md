@@ -118,6 +118,11 @@ On 2026-12-18, one feature bead was built in throwaway copies of the repository,
 
 ## Run the factory
 
+The [factory status report](building.md#factory-status) lists Codex sessions
+for dispatch and cleanup. On Windows, it uses the process name `codex.exe`
+to exclude the sandbox service and other helper executables. An interactive
+session can appear without a bead ID.
+
 An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. To choose beads, type `$dispatch --plan <count>`. After PRs merge, type `$cleanup` to close the finished beads, remove their worktrees and branches, and find rogue processes. It stops a process or a session only after your yes. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
 
 The agent and skill text uses Claude Code names. Use this table:
