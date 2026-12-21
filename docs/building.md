@@ -923,10 +923,6 @@ Notes:
 - `release-cli.ts` checks the releases and the audio files of the `stores/` files (CI only, [Audio release checks](#audio-release-checks)).
 - The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
 
-#### Not done yet
-
-- The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
-
 #### Audio release checks
 
 `node packages/content-tools/src/audio/release-cli.ts changed <base commit>` runs rule 4.8.8 ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 4). For each new or changed live `stores/` file, the release with that tag is published and immutable, and its assets have the names, sizes and `sha256:` digests of the file. For each new one, it also downloads each asset and runs the [format check](#audio-format-check). CI runs it in `Content (schema, validate)`, with the `GITHUB_TOKEN` of the job.
