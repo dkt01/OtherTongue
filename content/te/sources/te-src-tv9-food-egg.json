@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tv9-food-egg",
+  "language": "te",
+  "source_type": "website",
+  "title": "Egg and vegetarian food",
+  "url": "https://tv9telugu.com/photo-gallery/according-to-science-egg-is-non-veg-or-veg-959116.html",
+  "accessed": "2026-12-21",
+  "published": "2023-05-18",
+  "author": "TV9 Telugu",
+  "locator": "Article text",
+  "note": "Fetched by standard web reader on 2026-12-21. Used as evidence."
+}

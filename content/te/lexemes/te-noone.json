@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-noone",
+  "language": "te",
+  "script": "నూనె",
+  "romanization_iso15919": "nūne",
+  "romanization_casual": ["noone"],
+  "gloss_en": ["oil"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-pappu-charu"
+    }
+  ],
+  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "verification": {
+    "reopened": [],
+    "evidence": [],
+    "promoted_by": null,
+    "reviewer": null,
+    "state": "draft"
+  },
+  "revision": 1
+}

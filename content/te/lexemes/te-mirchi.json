@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mirchi",
+  "language": "te",
+  "script": "మిర్చి",
+  "romanization_iso15919": "mirci",
+  "romanization_casual": ["mirchi"],
+  "gloss_en": ["chili"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-food-chilli",
+      "locator": "Article text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

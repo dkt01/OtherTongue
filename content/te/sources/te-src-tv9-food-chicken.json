@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tv9-food-chicken",
+  "language": "te",
+  "source_type": "website",
+  "title": "Chicken curry recipe",
+  "url": "https://tv9telugu.com/lifestyle/tasty-simple-chicken-curry-recipe-make-delicious-odour-free-chicken-with-large-pieces-traditional-kodi-kura-1942616.html",
+  "accessed": "2026-12-21",
+  "published": "2026-10-25",
+  "author": "TV9 Telugu",
+  "locator": "Article text",
+  "note": "Fetched by standard web reader on 2026-12-21. Used as evidence."
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tee",
+  "language": "te",
+  "script": "టీ",
+  "romanization_iso15919": "ṭī",
+  "romanization_casual": ["tea"],
+  "gloss_en": ["tea"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-breakfast"
+    }
+  ],
+  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "verification": {
+    "reopened": [],
+    "evidence": [],
+    "promoted_by": null,
+    "reviewer": null,
+    "state": "draft"
+  },
+  "revision": 1
+}
