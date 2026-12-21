@@ -61,7 +61,7 @@ Add each new document to `docs/README.md`.
 11. Keep timestamps in UTC. This covers `bd`, git, logs and JSON fields, and full ISO times with `Z`. Do not convert them. When you write a date for a person to read, use the local date of the human. This covers docs, file names such as `content/review/<date>-...`, review sheets, PR text and bead notes. Run `date +%F` to get it. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. `bd show` prints dates in UTC. Convert them before you copy one into a document. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
 12. Review rounds have a limit. The standard limit is 2 fix rounds (panel run 3 is the last). At the limit, if a BLOCKER or MAJOR remains, the orchestrator calls `round-extender`. The human delegated this decision to that agent on 2026-12-06. The agent judges if the rounds make progress. It can authorize more fix rounds, up to 5 in total (a hard cap; panel runs then reach 6). It grants 1 round for each call and returns one verdict, `EXTEND` or `ESCALATE`:
     - `EXTEND`: do 1 more fix round. The orchestrator calls the agent again after it.
-    - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note.
+    - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note and applies the escalation state in section 5.
 
     The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. After an ESCALATE, the human's answer in chat is a chat override, so the orchestrator does not call the agent again for that PR. Log each override with the human's exact words and the local date. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead and go to the hand-off. The agent counts a trend as a fall only when the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
 
@@ -99,24 +99,27 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
 
-**Ready for human review.** Every agent PR is in one of two states. The human reviews only PRs in the second state.
+**PR states.** Every agent PR has one state label. The human reviews ready PRs and decides what to do about findings on escalated PRs.
 
 | State | GitHub | Label | Packet Status row |
 |---|---|---|---|
 | Agents still working | Draft | `agent: working` | `In progress — <what is left>` |
 | Ready for human review | Ready for review | `ready for human` | `Ready for human review` |
+| Escalated | Draft | `escalated: not for merge` | `Escalated — open BLOCKER or MAJOR findings remain` |
 
 A PR moves to "Ready for human review" only when all of these are true:
 
 1. All CI checks pass on the latest commit.
-2. The review panel is done: the panel verdict is PASS. Or `round-extender` returned ESCALATE. Or the human accepted the remaining findings in a logged override. Or the rounds that the human granted are done. Log the verdict. List the remaining findings in the packet.
+2. The latest panel verdict is PASS or the human accepted the remaining findings in a logged override. Log the verdict or override and list any accepted findings in the packet.
 3. The Review Packet is final for the latest commit.
 
-To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.
+Finalize the packet, run `gh pr ready <n>`, then swap the current state label for `ready for human` with one `gh pr edit` call.
+
+**Escalation.** If `round-extender` returns ESCALATE or the human-granted rounds end with a BLOCKER or MAJOR, keep the PR in draft, swap its state label for `escalated: not for merge`, and update the packet. List the open findings under "Review panel". Apply this state even while CI is pending or failing. Keep the escalation label during further fixes. Remove it only when a later panel passes or the human accepts the remaining findings in a logged override, and all ready conditions above hold. Run `node scripts/check-pr-labels.mjs` to list open escalated PRs and detect conflicts with `ready for human`.
 
 **Native speaker input.** Add the label `needs native speaker` only when the PR must not merge until the native speaker answers. Do not add it for questions that the native speaker can answer after the merge.
 
-- The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
+- Keep the PR's state label alongside `needs native speaker`.
 - A PR that adds or changes Telugu lesson content must not merge until a native speaker verifies it, so it needs the label (hard rule 7). Exceptions:
   - `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
   - Draft lesson content does not need it ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 9). Draft lesson content is a `track`, `unit`, `lesson` or `note` record, or an `agent-checked` record that a lesson refers to. An alpha pack shows it with the banner "Draft lesson, not yet checked by a native speaker". A strict pack leaves it out.
@@ -140,7 +143,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 | | |
 |---|---|
-| **Status** | In progress — <what is left> / Ready for human review |
+| **Status** | In progress — <what is left> / Ready for human review / Escalated — open BLOCKER or MAJOR findings remain |
 | **Risk** | low / medium / high — <reason, one line> |
 | **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens, <cost> estimated cost |
 | **Bead** | <id> — <title> |

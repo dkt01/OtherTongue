@@ -32,7 +32,9 @@ Do this when an earlier session started the bead. Do not make a second branch or
 
 1. Run `node scripts/bead.mjs <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
-3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
+3. If the PR was closed without a merge, stop and report. Look in this chat and the bead notes for a human decision about any recorded escalation.
+   - If the PR is open, the latest escalation record names that PR and its current head, and no human answer after that record accepts the findings or authorizes more fixes, finish section 8, step 1. Check this even if the bead lacks the `human` label, because the prior session may have stopped before adding it. Keep the label if already present. Use a temporary file outside the shared checkout for the packet until the bead worktree is verified. Then stop and report the open findings.
+   - If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
 4. Find worktrees with `git worktree list --porcelain`. The shared primary checkout must not be used for this bead. If the bead branch is in that checkout, preserve the work, report the conflict, and stop.
    - `<branch>` is the branch of this bead: the head branch of the PR, or the branch from section 1, step 0.
    - Not stacked: find the checkout holding `<branch>`. Verify that it is dedicated to this bead and is not the shared primary checkout.
@@ -45,6 +47,7 @@ Do this when an earlier session started the bead. Do not make a second branch or
 6. If there is no PR, continue at section 3.
 7. Read the PR comments and reviews (`gh pr view <n> --comments`). Count the panel runs from the comments with the header `## Review panel run <n>`. Do not start the count again.
 8. If the PR is ready for human review and you must push, first move it back to draft. Also swap the label `ready for human` for `agent: working` (`docs/factory.md` section 5).
+   - If the PR has `escalated: not for merge`, keep it in draft with that label during fixes.
 9. Act on what the human says in this chat. Log the exact words and the local date in a bead note, unless step 3 did that.
    - A change request: send it to a new agent (section 7, step 2). Then run a panel.
    - Acceptance of the remaining findings: go to section 8. List the findings in the packet.
@@ -135,7 +138,7 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
    - Run `gh pr edit <pr-number> --add-label "agent: working"`.
    - The PR stays a draft until section 8.
 5. Each layer gets its own panel run and Review Packet. The bottom PR of the stack merges first. Never run `gh stack merge` or `gh pr merge`.
-6. Before `gh stack sync`, `push` or `submit`, follow `docs/stacked-prs.md` rule 8. Write down the number of each PR that is ready. Move every open PR that the command can push to draft. Set the label `agent: working`. Check `gh pr view <n> --json isDraft`. Stop if a PR is not a draft.
+6. Before `gh stack sync`, `push` or `submit`, follow `docs/stacked-prs.md` rule 8. Write down the number of each PR that is ready. Move every open PR that the command can push to draft. Set the label `agent: working` for PRs that move back from ready. Keep `escalated: not for merge` on escalated PRs. Check `gh pr view <n> --json isDraft`. Stop if a PR is not a draft.
 7. `gh stack rebase --upstack` rebases locally and pushes nothing. `gh stack push`, `gh stack sync` and `gh stack submit` push.
 8. After the push, wait for CI (section 10). Refresh the packet and record the head SHA.
    - Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution. In the output of `gh stack rebase --upstack`, `sync` or `submit`, look for `Resolved '<file>' using previous resolution`.
@@ -152,13 +155,13 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
    - Give that panel the next run number. It is not a fix round.
 5. After 2 fix rounds and their panel run, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
-   - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
-   - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
-   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5). Put the totals in the row: panel runs, reviewer-runs, tokens and estimated cost. For tokens and cost, obey the rules in section 5, "Cost data for each panel run". Put the UTC start and end times in a bead note (`bd update <id> --append-notes`). Take them from the `/review-panel` report.
+   - `ESCALATE`: record the PR number, reviewed head SHA, and open findings with the verdict in the bead note and PR comment. Go to the escalation hand-off in section 8.
+   - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, record the exhausted grant, PR number, reviewed head SHA, and open findings in the bead note and PR comment. Go to the escalation hand-off in section 8.
+   - For either hand-off in section 8, write the `Rounds` row of the Review Packet (`docs/factory.md` section 5). Put the totals in the row: panel runs, reviewer-runs, tokens and estimated cost. For tokens and cost, obey the rules in section 5, "Cost data for each panel run". Put the UTC start and end times in a bead note (`bd update <id> --append-notes`). Take them from the `/review-panel` report.
 
 ## 8. Hand off
-1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
-2. Check that CI passes on the latest commit (section 10, rules 2 and 3). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
+1. **Escalation hand-off.** Apply this step after recording either escalation path in section 7. Check the head, draft state and labels with `gh pr view <pr-number> --json headRefOid,isDraft,labels`. If the head differs from the recorded head, stop and report. If needed, return the PR to draft with `gh pr ready <pr-number> --undo`. If the state labels differ from the escalated state, use one `gh pr edit` call to add `escalated: not for merge` if absent and remove `agent: working` and `ready for human` if present. If the repository lacks the label, create it first with `gh label create "escalated: not for merge" --color B60205 --description "Open BLOCKER or MAJOR findings need a human decision"`. Run `/review-packet <pr-number>` with Status `Escalated — open BLOCKER or MAJOR findings remain`. Add the label `human` to the bead if absent. The escalation note records why the label is needed. Its removal condition is a logged human decision about the open findings. Check CI as in section 10 and report its result with the open findings. Leave the PR in draft and stop for the human's decision.
+2. **Ready hand-off.** Require a PASS on the latest reviewed changes or logged human acceptance of the remaining findings. Check that CI passes on the latest commit (section 10, rules 2 and 3). Run `/review-packet <pr-number>` to finalize the packet with Status `Ready for human review`. Run `gh pr ready <pr-number>` and swap the current state label for `ready for human` in one `gh pr edit` call (`docs/factory.md` section 5). For an escalated PR, remove `escalated: not for merge` in that swap.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
 5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path, that it is clean and that no other session uses it. Remove a factory-created stack worktree only after the top PR merges. To remove a verified worktree, use [Remove a worktree folder](../cleanup/SKILL.md#remove-a-worktree-folder). Do not run `git worktree remove` without it: on Windows it can delete files outside the worktree. Run `bd close <id>` when the acceptance criteria are met. `/cleanup` does these steps for all merged PRs.
@@ -190,6 +193,7 @@ Each status check reads the whole context again. A subagent loses its cache afte
      gh pr checks <pr-number> --watch --interval 30 > $null; gh pr checks <pr-number>
      ```
 3. Read the result:
+   - For an escalated PR, record the result and keep the draft, escalation label and packet status. Green CI does not clear the findings. Follow section 8, step 2 only after a later panel passes or the human accepts the findings in a logged override.
    - Exit 0: CI passed only if the head of the PR is your commit (`gh pr view <pr-number> --json headRefOid`) and the list has the jobs of the `CI` workflow, for example `Rust tests` and `Web tests`.
    - Exit 8: checks are pending. Run the command again.
    - `no checks reported`: CI did not register yet. Do the next step of your task, then run the command again. If you have no other step, run it again and count it. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.

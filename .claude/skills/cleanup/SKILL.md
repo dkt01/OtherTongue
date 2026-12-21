@@ -248,11 +248,12 @@ Check each entry of `containers`. If its name starts with `ot-<short-id>-` and t
 
 Do not fix anything in this step.
 
-- Labels: a draft PR has `agent: working`. A PR that is ready has `ready for human`. Each PR has exactly one of the two (`docs/factory.md` section 5). Report each PR that differs.
+- Run `node scripts/check-pr-labels.mjs`. Report every open escalated PR and every conflict it prints. A conflict with `ready for human` makes the command fail.
+- Check each agent PR against the state table in `docs/factory.md` section 5. A draft has `agent: working` or `escalated: not for merge`. A ready PR has `ready for human`. Report each PR that differs. Build-bead removes the escalation label only when a later panel passes or the human accepts the findings in a logged override, and all ready conditions hold.
 - Report each PR with `mergeable: CONFLICTING`.
 - Run `gh pr checks <n>` for each open PR. Report each PR with a failed check.
 
-For each reported PR with a bead, offer `/build-bead <id>`.
+For each reported PR with a bead, offer `/build-bead <id>`. For an escalated PR, report the open findings and the decision the human needs to make.
 
 ## 9. Report
 
