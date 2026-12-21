@@ -6,7 +6,7 @@
   "script": "కూర",
   "romanization_iso15919": "kūra",
   "romanization_casual": ["koora"],
-  "gloss_en": ["curry"],
+  "gloss_en": ["curry", "vegetable"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -15,16 +15,28 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-fish-curry"
+      "source": "te-src-tv9-fish-curry",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-koora",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives herb, vegetables in general, and curry."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "The recipe page uses the word for a fish curry. Wiktionary gives three meanings: herb, vegetables in general, and curry.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

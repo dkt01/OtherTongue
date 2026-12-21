@@ -5,26 +5,51 @@
   "language": "te",
   "script": "బంగాళదుంప",
   "romanization_iso15919": "baṁgāḷaduṁpa",
-  "romanization_casual": ["bangaladumpa"],
+  "romanization_casual": ["bangaladumpa", "bangaaladumpa"],
+  "accepted_spellings": ["బంగాళాదుంప"],
   "gloss_en": ["potato"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
-  "region_notes": null,
+  "region_notes": "Wiktionary labels బంగాళాదుంప as mainly North Andhra. It labels ఆలుగడ్డ as mainly Telangana, and ఉర్లగడ్డ as mainly Coastal Andhra and Rayalaseema. A native speaker has not checked this. The seed speaker's own word is not known.",
   "sources": [
     {
       "source": "te-src-tv9-food-potato",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-bangaladumpa",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form", "region"],
+      "note": "Gives potato, labels the word as mainly North Andhra, and lists the two other regional words."
+    },
+    {
+      "source": "te-src-tewikt-bangaladumpa",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the spelling of the entry, the plural బంగాళదుంపలు and two synonyms."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "questions": ["B3-11"],
+  "note": "The headword is the spelling of the TV9 page and of Telugu Wiktionary. English Wiktionary has the long spelling బంగాళాదుంప. The words ఆలుగడ్డ and ఉర్లగడ్డ are other regional words for the potato.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-bangaladumpa"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

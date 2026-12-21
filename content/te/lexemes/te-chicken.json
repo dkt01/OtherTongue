@@ -5,7 +5,7 @@
   "language": "te",
   "script": "చికెన్",
   "romanization_iso15919": "ciken",
-  "romanization_casual": ["chicken"],
+  "romanization_casual": ["chicken", "chiken"],
   "gloss_en": ["chicken"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -15,16 +15,30 @@
     {
       "source": "te-src-tv9-food-chicken",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-tewikt-chicken",
+      "locator": "Article page",
+      "supports": ["existence", "form"],
+      "note": "Has a page for the word. It gives the English translation chicken and no definition."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "questions": ["pending-food-chicken-word"],
+  "note": "English loan word. The word means chicken as food. The URL of the TV9 page uses the phrase kodi kura (కోడి కూర), and the page text uses చికెన్ in a curry recipe. The question pending-food-chicken-word asks which word people use. Telugu Wiktionary has a page for the word with only an English translation.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-chicken"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -15,16 +15,23 @@
     {
       "source": "te-src-tv9-paneer-biryani",
       "locator": "Ingredients and preparation",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-neyyi",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives ghee."
     }
   ],
-  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "note": "Wiktionary gives ghee and lists నేయి as an alternative form. The recipe page uses the word in a list of ingredients.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

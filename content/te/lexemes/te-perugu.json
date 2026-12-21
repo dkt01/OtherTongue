@@ -6,7 +6,7 @@
   "script": "పెరుగు",
   "romanization_iso15919": "perugu",
   "romanization_casual": ["perugu"],
-  "gloss_en": ["curd"],
+  "gloss_en": ["curd", "yogurt"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -15,16 +15,28 @@
     {
       "source": "te-src-tv9-paneer-biryani",
       "locator": "Ingredients and preparation",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-perugu",
+      "locator": "Telugu section, first noun",
+      "supports": ["meaning", "form"],
+      "note": "Gives curd and yogurt."
     }
   ],
-  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "note": "Wiktionary gives curd and yogurt. The same spelling is also the verb perugu (to grow), which this entry does not cover. The recipe page uses the word for the yogurt of a marinade.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -15,16 +15,23 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-pappu-charu"
+      "source": "te-src-tv9-pappu-charu",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-noone",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives oil and sesame oil."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "Wiktionary gives oil and sesame oil. The recipe page uses the word in a list of ingredients.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

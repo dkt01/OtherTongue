@@ -5,7 +5,8 @@
   "language": "te",
   "script": "టమాటా",
   "romanization_iso15919": "ṭamāṭā",
-  "romanization_casual": ["tamata"],
+  "romanization_casual": ["tamata", "tomato", "tamota"],
+  "accepted_spellings": ["టమోటా"],
   "gloss_en": ["tomato"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -15,16 +16,34 @@
     {
       "source": "te-src-tv9-paneer-biryani",
       "locator": "Ingredients and preparation",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-tamata",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives tomato, the English source word and the synonym తక్కాళీ."
     }
   ],
-  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "questions": ["pending-food-tamata-spelling"],
+  "note": "The TV9 recipe page writes టమాటా. English Wiktionary has the page టమోటా, with ో, and lists తక్కాళీ as a synonym. Both spellings are accepted. The word is an English loan from tomato.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-tamata"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

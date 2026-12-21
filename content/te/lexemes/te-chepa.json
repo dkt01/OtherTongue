@@ -13,18 +13,25 @@
   "region_notes": null,
   "sources": [
     {
-      "locator": "Article text",
+      "locator": "Article text: inflected form చేపల",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-fish-curry"
+      "source": "te-src-tv9-fish-curry",
+      "note": "The page has the plural form చేపల, not the plain form."
+    },
+    {
+      "source": "te-src-wikt-chepa",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives fish."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "Wiktionary gives fish and lists the plural చేపలు on a separate page. The recipe page uses the plural చేపల in a fish curry.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

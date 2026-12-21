@@ -5,7 +5,8 @@
   "language": "te",
   "script": "దోశ",
   "romanization_iso15919": "dōśa",
-  "romanization_casual": ["dosa"],
+  "romanization_casual": ["dosa", "dosha"],
+  "accepted_spellings": ["దోసె"],
   "gloss_en": ["dosa"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -15,16 +16,40 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-onion-pickle"
+      "source": "te-src-tv9-onion-pickle",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-tewikt-dosha",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the dish as one of the south Indian breakfast items and points to దోసె."
+    },
+    {
+      "source": "te-src-tewikt-dose",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives దోసె as another spelling of దోశ."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "questions": ["pending-food-dosha-spelling"],
+  "note": "The TV9 page writes దోశ. Telugu Wiktionary has a page for దోశ that gives the meaning దోసె, and a page for దోసె that gives the meaning దోశ. The two spellings name one dish, made from a batter with black gram.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-dosha"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
