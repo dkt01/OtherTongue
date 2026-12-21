@@ -13,7 +13,7 @@
   "region_notes": null,
   "sources": [
     {
-      "locator": "Article text",
+      "locator": "Article text: inflected form కూరగాయలతో",
       "supports": ["existence", "form"],
       "source": "te-src-tv9-pappu-charu"
     }
