@@ -173,7 +173,7 @@ export interface LeftOut {
 export class PackError extends Error {}
 
 /** Code unit order. `localeCompare` depends on the machine, so it would break equal builds. */
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function pick(source: object, fields: readonly string[]): Record<string, unknown> {
   const from = source as Record<string, unknown>;
@@ -208,11 +208,15 @@ export function assertNoDraft(mode: PackMode, lessons: Pick<PackLesson, 'id' | '
   }
 }
 
-/** ADR-0006 D6 rule 4. */
-const MAX_NO_AUDIO_SHARE = 0.05;
+/** ADR-0006 D6 rule 4: at most 1 in this many lesson items has no audio (5 %). */
+export const NO_AUDIO_ONE_IN = 20;
+
+/** True when the count is above the limit. Integer math, so exactly 5 % is not above it. */
+export const aboveNoAudioLimit = ({ missing, total }: NoAudio): boolean =>
+  missing * NO_AUDIO_ONE_IN > total;
 
 /** The items of a pack that have an audio slot, and their forms: ID to clip path. */
-function audioSlots(items: PackItem[]) {
+export function audioSlots(items: PackItem[]) {
   const slots = new Map<string, { type: string; audio?: string; dictionary: boolean }>();
   for (const item of items) {
     if (item.type === 'example') {
@@ -233,7 +237,11 @@ function countNoAudio(list: { audio?: string }[]): NoAudio {
 }
 
 /** The items and forms of the pack that kept lessons use, in ID order. */
-function lessonSlots(corpus: Corpus, slots: ReturnType<typeof audioSlots>, lessons: PackLesson[]) {
+export function lessonSlots(
+  corpus: Corpus,
+  slots: ReturnType<typeof audioSlots>,
+  lessons: PackLesson[],
+) {
   const used = new Set(lessons.flatMap((lesson) => [...lessonRefs(corpus, lesson)]));
   return [...used].sort(compare).flatMap((id) => {
     const slot = slots.get(id);
@@ -281,7 +289,7 @@ function assertShipLimits(
       `strict pack has a dialogue line with no audio: ${lines.map((s) => s.id).join(', ')}`,
     );
   }
-  if (!allowGap && silent.length > inLessons.length * MAX_NO_AUDIO_SHARE) {
+  if (!allowGap && aboveNoAudioLimit({ missing: silent.length, total: inLessons.length })) {
     throw new PackError(
       `strict pack has ${silent.length} of ${inLessons.length} lesson items with no audio, above 5 %: ${silent.map((s) => s.id).join(', ')}`,
     );
