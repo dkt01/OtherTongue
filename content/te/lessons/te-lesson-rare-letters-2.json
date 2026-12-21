@@ -4,7 +4,7 @@
   "id": "te-lesson-rare-letters-2",
   "language": "te",
   "strand": "script",
-  "title_en": "Rare letters: jha, tha and dha with a dot",
+  "title_en": "Rare letters: jha, retroflex tha and retroflex dha",
   "new_items": ["te-akshara-jha", "te-akshara-txha", "te-akshara-dxha"],
   "steps": [
     {

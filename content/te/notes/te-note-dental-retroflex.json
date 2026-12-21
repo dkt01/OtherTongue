@@ -4,8 +4,8 @@
   "id": "te-note-dental-retroflex",
   "language": "te",
   "revision": 1,
-  "text_en": "Telugu has a dental t and a retroflex t. For the retroflex t, the tongue tip touches the roof of the mouth. The d letters work the same way. Many people type both t letters as t, and both d letters as d, so the Latin letters cannot tell them apart. The lines under the letters show the exact form.",
-  "items": ["te-akshara-ta", "te-akshara-txa", "te-akshara-dxa"],
+  "text_en": "Telugu has a dental t and a retroflex t. For the dental t, the tongue tip touches the back of the upper teeth. For the retroflex t, the tongue tip curls back toward the roof of the mouth. The d letters work the same way. Many people type both t letters as t, and both d letters as d, so the Latin letters cannot tell them apart. In the course romanization (ISO 15919), a dot below the Latin letter marks the retroflex sound.",
+  "items": ["te-akshara-ta", "te-akshara-txa", "te-akshara-da", "te-akshara-dxa"],
   "sources": [
     {
       "source": "te-src-wikipedia-telugu-script",

@@ -4,7 +4,7 @@
   "id": "te-lesson-letters-kha-cha",
   "language": "te",
   "strand": "script",
-  "title_en": "The letters kha and cha",
+  "title_en": "The letters kha and chha",
   "new_items": ["te-akshara-kha", "te-akshara-cha"],
   "steps": [
     {
@@ -81,6 +81,11 @@
     {
       "kind": "present",
       "items": ["te-mukham", "te-chaati"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-manishi"],
       "say_aloud": true
     },
     {

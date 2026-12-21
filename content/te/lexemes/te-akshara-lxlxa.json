@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["pending-scr-doubled-name", "pending-scr-sign-clip-word"],
-  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The core list writes ళ్ళ; ళ్ల is a variant (curriculum unit 9).",
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The core list writes ళ్ళ; ళ్ల is a variant. No lesson teaches the variant yet; a later lesson is planned.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -4,7 +4,7 @@
   "id": "te-lesson-letters-retroflex-ta-pha",
   "language": "te",
   "strand": "script",
-  "title_en": "The letters ta and pha in two drinks",
+  "title_en": "The letters retroflex ta and pha in two drinks",
   "new_items": ["te-akshara-txa", "te-akshara-pha"],
   "steps": [
     {
@@ -85,6 +85,11 @@
     {
       "kind": "present",
       "items": ["te-tee", "te-coffee"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-neellu", "te-majjiga", "te-neyyi"],
       "say_aloud": true
     },
     {

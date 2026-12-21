@@ -4,7 +4,7 @@
   "id": "te-lesson-letters-sha-bha-sa-food",
   "language": "te",
   "strand": "script",
-  "title_en": "The letters sha, bha and sa",
+  "title_en": "The letters palatal sha, bha and sa",
   "new_items": ["te-akshara-sqa", "te-akshara-bha", "te-akshara-sa"],
   "steps": [
     {
@@ -102,6 +102,11 @@
     {
       "kind": "present",
       "items": ["te-dosha", "te-bhojanam", "te-maamsam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-tee", "te-neyyi", "te-coffee", "te-majjiga", "te-neellu"],
       "say_aloud": true
     },
     {

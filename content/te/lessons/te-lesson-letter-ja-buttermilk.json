@@ -53,6 +53,11 @@
       "say_aloud": true
     },
     {
+      "kind": "present",
+      "items": ["te-neellu"],
+      "say_aloud": true
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
