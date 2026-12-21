@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-head-face",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Head, face and forehead",
+  "new_items": ["te-tala", "te-mukham", "te-nuduru"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-tala", "te-mukham", "te-nuduru"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-mukham-colloquial"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-body-face"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-head-hurts"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-body-hurts"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tala",
+        "answer": "gloss",
+        "choices": ["te-mukham", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mukham",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nuduru",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-mukham"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tala",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-mukham", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mukham",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-nuduru", "te-tala"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nuduru",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tala",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-tala", "te-mukham", "te-nuduru"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

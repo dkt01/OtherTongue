@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-open-mouth",
+  "language": "te",
+  "script": "నోరు తెరవండి.",
+  "romanization_iso15919": "nōru teravaṁḍi.",
+  "romanization_casual": ["noru teravandi"],
+  "translation_en": "Open your mouth. (polite)",
+  "register": "neutral",
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Politeness and commands",
+      "supports": [],
+      "note": "The page states the rule \"add -ండి\" for a polite request, as in చెప్పు to చెప్పండి. It does not show the verb తెరవండి or a body part. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-body-open-mouth-phrasing"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

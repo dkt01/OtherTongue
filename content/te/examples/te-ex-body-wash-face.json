@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-wash-face",
+  "language": "te",
+  "script": "ముఖం కడుక్కో.",
+  "romanization_iso15919": "mukhaṁ kaḍukkō.",
+  "romanization_casual": ["mukham kadukko", "mukam kadukko"],
+  "translation_en": "Wash your face. (casual)",
+  "register": "colloquial",
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Politeness and commands",
+      "supports": [],
+      "note": "The page shows that a plain verb form is the casual command and that -ండి makes it polite (చెప్పు, చెప్పండి). It does not show కడుక్కో or the word ముఖం. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-body-wash-face-register"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

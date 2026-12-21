@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-game",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Body words game",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-tala", "te-chevi", "te-noru", "te-gunde", "te-kadupu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-tala", "te-chevi", "te-noru", "te-gunde", "te-kadupu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-veepu", "te-chaati", "te-aracheyi", "te-emuka", "te-mukham"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noru",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-chevi", "te-tala"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kadupu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-veepu", "te-gunde"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chaati",
+        "answer": "gloss",
+        "choices": ["te-emuka", "te-gaddam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-meesam",
+        "answer": "gloss",
+        "choices": ["te-kanubomma", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-gunde",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-veepu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-gaddam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

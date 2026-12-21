@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-ear-hurts",
+  "language": "te",
+  "script": "నాకు చెవి నొప్పిగా ఉంది.",
+  "romanization_iso15919": "nāku cevi noppigā uṁdi.",
+  "romanization_casual": ["naaku chevi noppiga undi"],
+  "translation_en": "My ear hurts.",
+  "register": "neutral",
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"",
+      "supports": [],
+      "note": "The page shows the pattern of a feeling or state with -gā undi, in నాకు ఆకలిగా ఉంది (nāku ākaligā undi, \"I am hungry\"), and నాకు as the word for \"to me\". It shows no body part and no word for pain. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-body-noppi-phrasing"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

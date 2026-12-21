@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-cheeks",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Two words for cheek",
+  "new_items": ["te-bugga", "te-chempa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-bugga", "te-chempa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-body-cheeks"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-wash-face"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-bugga",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-gaddam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chempa",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-meesam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bugga",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-gaddam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chempa",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-chevi", "te-noru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-bugga",
+        "prompt": "gloss",
+        "accepts": ["te-chempa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chempa",
+        "prompt": "gloss",
+        "accepts": ["te-bugga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-wash-face",
+        "answer": "gloss",
+        "choices": ["te-ex-body-head-hurts", "te-ex-body-ear-hurts"]
+      }
+    }
+  ]
+}

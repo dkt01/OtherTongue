@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-what-happened",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "What happened?",
+  "new_items": ["te-emayindi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-emayindi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-nothing-happened", "te-ex-body-stomach-hurts"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-emayindi",
+        "answer": "gloss",
+        "choices": ["te-ex-body-nothing-happened", "te-ex-body-stomach-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-nothing-happened",
+        "answer": "gloss",
+        "choices": ["te-emayindi", "te-ex-body-stomach-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-stomach-hurts",
+        "answer": "gloss",
+        "choices": ["te-emayindi", "te-ex-body-nothing-happened"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-emayindi",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-body-nothing-happened", "te-ex-body-stomach-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-emayindi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-emayindi", "te-ex-body-nothing-happened", "te-ex-body-stomach-hurts"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}
