@@ -61,13 +61,14 @@
       "note": "Used in a figurative phrase for steeling oneself (గుండె దిటవు చేసుకొని)."
     }
   ],
+  "questions": ["pending-body-gunde-figurative"],
   "note": "Core entry list BOD-14. The word also stands for courage or feeling, as the stories show. A native speaker should confirm the figurative uses.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

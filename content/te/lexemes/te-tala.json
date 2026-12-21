@@ -5,7 +5,7 @@
   "language": "te",
   "script": "తల",
   "romanization_iso15919": "tala",
-  "romanization_casual": ["tala"],
+  "romanization_casual": ["tala", "thala"],
   "gloss_en": ["head"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,7 +17,7 @@
       },
       "script": "తలలు",
       "romanization_iso15919": "talalu",
-      "romanization_casual": ["talalu"],
+      "romanization_casual": ["talalu", "thalalu"],
       "gloss_en": ["heads"]
     }
   ],
@@ -57,11 +57,17 @@
   ],
   "note": "Core entry list BOD-01. The word also appears in compounds such as తలనొప్పి (headache). The Wiktionary page gives the Sanskrit-origin word శిరస్సు as a synonym; no entry for it yet.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-tala", "te-tala-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

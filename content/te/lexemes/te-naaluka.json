@@ -38,13 +38,14 @@
       "note": "Tongue; also a tongue of flame. Alternative form నాల్క. The page gives the plural నాలుకలు."
     }
   ],
+  "questions": ["pending-body-naaluka-nalka"],
   "note": "Core entry list BOD-05. No article in the cited stories uses this word, so the only source is a dictionary page. A source with real use is still needed.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

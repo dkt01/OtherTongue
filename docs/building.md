@@ -259,7 +259,7 @@ the installed workspace dependencies.
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The pack signature test runs in Chromium, Firefox and WebKit. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
@@ -1761,6 +1761,16 @@ of closed linked beads and the dispatch lines that a later one replaced. It runs
 script tries once more. After two timeouts it exits with code 1. It also exits
 with code 1 if it does not find an id, and with code 2 for a flag.
 [factory.md](factory.md#beads) has the rules for agents.
+
+## Dispatch candidates
+
+`node scripts/dispatch-candidates.mjs` reads `bd ready --limit 0 --json` and
+prints JSON with two lists. `candidates` holds the beads that `/dispatch` can
+rank. `removed` holds each bead that it must not launch, with its reason: empty
+or blank acceptance criteria, the label `human`, or the type `epic` or
+`milestone`. It runs `bd` read-only and changes nothing. It exits with code 1 if
+`bd` fails or prints no JSON, and with code 2 for an argument. The tests use a
+fake `bd` (`npm run test:scripts`).
 
 ## Factory usage
 
