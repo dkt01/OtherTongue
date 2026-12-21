@@ -44,7 +44,7 @@ const CONFIG_READ_FLAGS = new Set([
   '-l',
   '--list',
 ]);
-// A write flag is listed here so that it stays out of the allow lists below.
+// Write flags. isReadOnlyConfig returns false for these before it checks any allow list.
 const CONFIG_WRITE_FLAGS = new Set([
   '--add',
   '--replace-all',
@@ -89,7 +89,9 @@ const CONFIG_VALUE_FLAGS = new Set([
   '--default',
   '--comment',
 ]);
-function isReadOnlyConfig(args) {
+// The args are raw tokens, so a quoted redirect-like value such as '>x' counts as a value.
+// `brk` is true if a backtick, bracket or brace ended the segment. The value may follow it.
+function isReadOnlyConfig(args, brk = false) {
   let read = false;
   const positional = [];
   for (let k = 0; k < args.length; k++) {
@@ -110,7 +112,7 @@ function isReadOnlyConfig(args) {
   if (first === 'get' || first === 'list') return true;
   if (/^(set|unset|edit|rename-section|remove-section)$/.test(first ?? '')) return false;
   // Old form: "git config <key>" reads. "git config <key> <value>" writes.
-  return read || positional.length <= 1;
+  return read || (positional.length <= 1 && !brk);
 }
 
 function isLocalBranch(dir, name) {
@@ -501,7 +503,7 @@ function check(tokens, depth) {
   if (
     sub === 'config' &&
     t.slice(i + 1).some((a) => /^core\.hookspath$/i.test(a)) &&
-    !isReadOnlyConfig(t.slice(i + 1))
+    !isReadOnlyConfig(t.slice(i + 1), Boolean(tokens.brk))
   ) {
     block('do not change core.hooksPath. It skips git hooks. A read-only query is allowed.');
   }

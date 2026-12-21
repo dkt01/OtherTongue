@@ -132,6 +132,9 @@ test('allows a read-only query of core.hooksPath', () => {
     'git -C /tmp/x config --get core.hooksPath',
     'git -C /tmp/x config core.hooksPath',
     'git config --file .git/config --get core.hooksPath',
+    'git config --get core.hooksPath 2>/dev/null',
+    'git config --get core.hooksPath >out',
+    'echo $(git config --get core.hooksPath)',
   ]) {
     assert.equal(git('bead/x', c), 0, c);
   }
@@ -157,6 +160,8 @@ test('blocks each change of core.hooksPath', () => {
     'git config --get --unset core.hooksPath',
     'git config --get core.hooksPath --replace-all',
     'git config --edit core.hooksPath',
+    'git config core.hooksPath `echo /tmp/none`',
+    'git config core.hooksPath {x}',
     "git config core.hooksPath '>x'",
     'git config core.hooksPath ">x"',
     "git config core.hooksPath '2>&1'",
@@ -173,6 +178,11 @@ test('blocks each change of core.hooksPath', () => {
   ]) {
     assert.equal(git('bead/x', c), 2, c);
   }
+});
+
+test('blocks a PowerShell group value after core.hooksPath', () => {
+  assert.equal(run('guard-git.mjs', pwsh('git config core.hooksPath (Get-Location)'), 'bead/x'), 2);
+  assert.equal(run('guard-git.mjs', pwsh('git config --get core.hooksPath'), 'bead/x'), 0);
 });
 
 test('follows checkout/switch inside one command', () => {
