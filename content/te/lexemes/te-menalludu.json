@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["B2-14c"],
-  "note": "No real-world page with this word was found. The evidence is one dictionary page. Kin spec rule P6 confirms no path for this word. The gloss rests on the dictionary page. See B2-14c.",
+  "note": "No real-world page with this word was found. The evidence is one dictionary page. Kin spec rule P6 does not cover this word. The gloss rests on the dictionary page. See B2-14c.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
