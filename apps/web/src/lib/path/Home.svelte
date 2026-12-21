@@ -79,8 +79,8 @@
   /** The result of the last reset, in a status region that is already in the page. */
   let resetNote = $state('');
   let data = $state.raw<HomeData | null>(null);
-  /** The due reviews. The count comes after the course. */
-  let due = $state(0);
+  /** The due reviews. Null until the count has loaded, and when it cannot load. */
+  let due = $state<number | null>(null);
   /** The units that the learner opened or closed. */
   let toggled = $state<Record<string, boolean>>({});
   let root: HTMLElement;
@@ -402,7 +402,7 @@
     <h2 class="lesson-title" tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
     <p>{none.text}</p>
   {/if}
-  {#if !script && due > 0}
+  {#if !script && due !== null && due > 0}
     {@const box = dueText(due, next !== null, notDone)}
     <p class="due">
       <Icon name="review" />
