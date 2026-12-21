@@ -16,7 +16,7 @@
       "locator": "Article text: inflected form కూరగాయలతో",
       "supports": ["existence", "form"],
       "source": "te-src-tv9-pappu-charu",
-      "note": "The recipe or article uses the word in the form of the entry."
+      "note": "The page has the form with a case ending (కూరగాయలతో), not the plain plural."
     },
     {
       "source": "te-src-tv9-food-chilli",

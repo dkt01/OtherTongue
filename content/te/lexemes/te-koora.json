@@ -6,7 +6,7 @@
   "script": "కూర",
   "romanization_iso15919": "kūra",
   "romanization_casual": ["koora"],
-  "gloss_en": ["curry", "side dish", "vegetable"],
+  "gloss_en": ["curry", "vegetable"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -25,7 +25,7 @@
       "note": "Gives herb, vegetables in general, and curry."
     }
   ],
-  "note": "The recipe page uses the word for a fish curry. Wiktionary gives three meanings: herb, vegetables in general, and a curry of vegetables or meat. The plural కూరలు also means vegetables.",
+  "note": "The recipe page uses the word for a fish curry. Wiktionary gives three meanings: herb, vegetables in general, and curry.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

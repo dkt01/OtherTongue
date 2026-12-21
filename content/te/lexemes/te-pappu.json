@@ -26,7 +26,7 @@
     }
   ],
   "questions": ["pending-food-pappu-meaning"],
-  "note": "The TV9 page uses పప్పు for the pulse (కందిపప్పు, toor dal) and for the dal dish. Wiktionary gives a split pulse of any kind, and the kernel of a nut or seed.",
+  "note": "The TV9 page uses పప్పు for the pulse (కందిపప్పు, toor dal) and for the dal dish. Wiktionary gives a split pulse of any kind.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

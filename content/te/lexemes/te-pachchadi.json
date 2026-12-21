@@ -26,7 +26,7 @@
     }
   ],
   "questions": ["pending-food-pachchadi-pickle"],
-  "note": "Wiktionary gives chutney, pickle, hotchpotch and bit. The TV9 page uses the word for a stored onion pickle and gives ఊరగాయ as another name for it. The core list says relish.",
+  "note": "Wiktionary gives chutney and pickle. The TV9 page uses the word for a stored onion pickle and gives ఊరగాయ as another name for it. The core list says relish.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

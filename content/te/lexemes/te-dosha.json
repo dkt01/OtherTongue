@@ -33,7 +33,7 @@
     }
   ],
   "questions": ["pending-food-dosha-spelling"],
-  "note": "The TV9 page writes దోశ. Telugu Wiktionary has a page for దోశ that gives the meaning దోసె, and a page for దోసె that gives the meaning దోశ. The two spellings name one dish, a South Indian dish made from a batter with black gram.",
+  "note": "The TV9 page writes దోశ. Telugu Wiktionary has a page for దోశ that gives the meaning దోసె, and a page for దోసె that gives the meaning దోశ. The two spellings name one dish, made from a batter with black gram.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

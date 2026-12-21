@@ -27,7 +27,7 @@
     }
   ],
   "questions": ["pending-food-tamata-spelling"],
-  "note": "The TV9 recipe page writes టమాటా. English Wiktionary has the page టమోటా, with ో, and lists తక్కాళీ as a synonym. Both spellings are accepted. English loan from tomato.",
+  "note": "The TV9 recipe page writes టమాటా. English Wiktionary has the page టమోటా, with ో, and lists తక్కాళీ as a synonym. Both spellings are accepted. The word is an English loan from tomato.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

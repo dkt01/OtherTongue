@@ -13,10 +13,10 @@
   "region_notes": null,
   "sources": [
     {
-      "locator": "Article text",
+      "locator": "Article text: inflected form చేపల",
       "supports": ["existence", "form"],
       "source": "te-src-tv9-fish-curry",
-      "note": "The recipe or article uses the word in the form of the entry."
+      "note": "The page has the plural form చేపల, not the plain form."
     },
     {
       "source": "te-src-wikt-chepa",

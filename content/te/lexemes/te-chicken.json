@@ -26,7 +26,7 @@
     }
   ],
   "questions": ["pending-food-chicken-word"],
-  "note": "English loan word. The word means chicken as food. The live bird is కోడి (Wiktionary: fowl, chicken), and the traditional curry is called కోడి కూర. The TV9 page uses చికెన్ in a curry recipe. Telugu Wiktionary has a page for the word with only an English translation.",
+  "note": "English loan word. The word means chicken as food. The URL of the TV9 page uses the phrase kodi kura (కోడి కూర), and the page text uses చికెన్ in a curry recipe. The question pending-food-chicken-word asks which word people use. Telugu Wiktionary has a page for the word with only an English translation.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

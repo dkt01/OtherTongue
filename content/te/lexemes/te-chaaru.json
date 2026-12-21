@@ -10,7 +10,7 @@
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
-  "region_notes": "Both TV9 pages call the dish Andhra style. The core list says రసం may be the word in other areas. A native speaker has not checked this.",
+  "region_notes": "The TV9 page on మజ్జిగ చారు calls the dish Andhra style, and the TV9 page on పప్పుచారు is titled Andhra Pappu Charu. The core list says రసం may be the word in other areas. A native speaker has not checked this.",
   "sources": [
     {
       "source": "te-src-tv9-majjiga-charu",
@@ -21,8 +21,8 @@
     {
       "source": "te-src-tv9-pappu-charu",
       "locator": "Article text",
-      "supports": ["existence", "form", "meaning"],
-      "note": "The page names the dish పప్పుచారు, a dal dish with tamarind."
+      "supports": ["existence", "form", "meaning", "region"],
+      "note": "The page names the dish పప్పుచారు, a dal dish with tamarind. The page is titled Andhra Pappu Charu."
     },
     {
       "source": "te-src-wikt-chaaru",
