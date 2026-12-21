@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letters-kha-cha",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letters kha and chha",
+  "new_items": ["te-akshara-kha", "te-akshara-cha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-kha", "te-akshara-ka"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-akshara-cha", "te-akshara-ca"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-kha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-cha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-kha",
+        "answer": "script",
+        "choices": ["te-akshara-ka", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-cha",
+        "answer": "script",
+        "choices": ["te-akshara-ca", "te-akshara-ja"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-kha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ka", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-cha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ca", "te-akshara-ja"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-kha", "te-akshara-cha"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-mukham", "te-chaati"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-manishi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mukham",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-manishi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chaati",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-mukham"]
+      }
+    }
+  ]
+}

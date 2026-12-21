@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-gha",
+  "language": "te",
+  "script": "ఘ",
+  "romanization_iso15919": "gha",
+  "romanization_casual": ["gha", "ga"],
+  "gloss_en": ["the letter gha"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "consonant",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Consonants, U+0C18",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants: the letter gha",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-consonant-name",
+    "pending-scr-consonant-clip-word",
+    "pending-scr-rare-letter-note"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Rare letter: recognition only (curriculum A5).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

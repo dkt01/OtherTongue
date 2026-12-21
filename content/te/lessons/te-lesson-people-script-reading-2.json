@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-script-reading-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading people words, part 2",
+  "new_items": ["te-pillalu", "te-papa", "te-babu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pillalu", "te-papa", "te-babu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillalu",
+        "answer": "script",
+        "choices": ["te-papa", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-papa",
+        "answer": "script",
+        "choices": ["te-babu", "te-pillalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-babu",
+        "answer": "script",
+        "choices": ["te-pillalu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pillalu",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-babu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pillalu", "te-papa", "te-babu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

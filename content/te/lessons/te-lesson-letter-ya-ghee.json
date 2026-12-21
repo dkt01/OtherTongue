@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letter-ya-ghee",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letter ya and the word for ghee",
+  "new_items": ["te-akshara-ya", "te-akshara-yya"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-ya"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ya"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ya",
+        "answer": "script",
+        "choices": ["te-akshara-ja", "te-akshara-ga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ya",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ja", "te-akshara-ba"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-ya", "te-akshara-ja"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-akshara-yya", "te-neyyi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-majjiga"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neyyi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-majjiga", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neyyi",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-majjiga", "te-nuvvu"]
+      }
+    }
+  ]
+}

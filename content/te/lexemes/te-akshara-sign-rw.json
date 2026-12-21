@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sign-rw",
+  "language": "te",
+  "script": "కృ",
+  "romanization_iso15919": "kr̥",
+  "romanization_casual": ["kru", "kri"],
+  "gloss_en": ["the vowel sign ru"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel-sign",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Dependent vowel signs, U+0C43",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants with vowel diacritics: ka with r̥",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-sign-name",
+    "pending-scr-sign-clip-word",
+    "pending-scr-rare-letter-note"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Rare sign: recognition only (curriculum A5). The speaker has not answered for this sign.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

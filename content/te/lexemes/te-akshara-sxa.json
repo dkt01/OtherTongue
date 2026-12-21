@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-sxa",
+  "language": "te",
+  "script": "ష",
+  "romanization_iso15919": "ṣa",
+  "romanization_casual": ["sha", "sa"],
+  "gloss_en": ["the letter sha (retroflex)"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "consonant",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Consonants, U+0C37",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants: the letter ṣa",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-consonant-name", "pending-scr-consonant-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Casual sha stands for both శ and ష; the lesson shows the ISO form.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

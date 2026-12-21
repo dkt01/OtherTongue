@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-rare-letters-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Rare letters: jha, retroflex tha and retroflex dha",
+  "new_items": ["te-akshara-jha", "te-akshara-txha", "te-akshara-dxha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-jha", "te-akshara-txha", "te-akshara-dxha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-jha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ja", "te-akshara-cha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-txha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-txa", "te-akshara-ta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-dxha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-dxa", "te-akshara-dha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-jha",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-ja", "te-akshara-cha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-txha",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-txa", "te-akshara-ta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-dxha",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-dxa", "te-akshara-dha"]
+      }
+    }
+  ]
+}

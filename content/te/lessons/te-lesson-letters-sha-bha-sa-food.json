@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letters-sha-bha-sa-food",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letters palatal sha, bha and sa",
+  "new_items": ["te-akshara-sqa", "te-akshara-bha", "te-akshara-sa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-sqa", "te-akshara-bha", "te-akshara-sa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sqa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-bha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sqa",
+        "answer": "script",
+        "choices": ["te-akshara-sa", "te-akshara-ca"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-bha",
+        "answer": "script",
+        "choices": ["te-akshara-ba", "te-akshara-pha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sa",
+        "answer": "script",
+        "choices": ["te-akshara-sqa", "te-akshara-ra"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sqa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sa", "te-akshara-ca"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-bha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ba", "te-akshara-pha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sqa", "te-akshara-ra"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-sqa", "te-akshara-bha", "te-akshara-sa"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-dosha", "te-bhojanam", "te-maamsam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-tee", "te-neyyi", "te-coffee", "te-majjiga", "te-neellu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-dosha",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tee", "te-neyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bhojanam",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-coffee", "te-majjiga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-maamsam",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-dosha", "te-neellu"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letter-retroflex-la-water",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The second la and the word for water",
+  "new_items": ["te-akshara-lxa", "te-akshara-lxlxa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-lxa", "te-akshara-la"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-la-retroflex-la"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-lxa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-lxa",
+        "answer": "script",
+        "choices": ["te-akshara-la", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-la",
+        "answer": "script",
+        "choices": ["te-akshara-lxa", "te-akshara-na"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-lxa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-la", "te-akshara-ra"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-la",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-lxa", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-lxa", "te-akshara-la"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-akshara-lxlxa", "te-neellu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neellu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-illu", "te-nuvvu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neellu",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-illu", "te-ikkada"]
+      }
+    }
+  ]
+}

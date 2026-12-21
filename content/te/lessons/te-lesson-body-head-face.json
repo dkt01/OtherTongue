@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "speech",
   "title_en": "Head, face and forehead",
-  "new_items": ["te-tala", "te-mukham", "te-nuduru"],
+  "new_items": ["te-mukham", "te-nuduru"],
   "steps": [
     {
       "kind": "present",
