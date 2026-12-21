@@ -211,6 +211,7 @@ describe('leaveStep', () => {
     const result = leaveStep(engine, session, on);
     expect(result.session.engine.step).toBeNull();
     expect(grades(result.events)).toEqual([]);
+    expect(result.session.engine.results).toEqual([]);
   });
 });
 

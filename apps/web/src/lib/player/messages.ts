@@ -55,7 +55,7 @@ export function heading(step: StepState, items: Items, reading?: ReadingReason):
     case 'matching':
       return 'Match the pairs';
     case 'tracing':
-      return 'Trace the letter';
+      return `Trace the letter ${items.item(step.quiz.target).romanization}`;
   }
 }
 

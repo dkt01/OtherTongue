@@ -494,10 +494,40 @@
   font-size: 0.875rem;
 }
 
-.lesson .placeholder {
+/* --- Tracing: the guide letter as text, with a transparent canvas over it ------------------- */
+
+.lesson .trace {
+  position: relative;
+  flex: none;
+  width: min(15rem, 100%);
+  aspect-ratio: 1;
+  margin: 0.625rem auto;
   border: 2px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 0.75rem;
+  border-radius: 14px;
+}
+
+.lesson .trace .guide {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9rem;
+  line-height: 1.6;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--line);
+  user-select: none;
+}
+
+/* `color` is the pen color (tracing.ts). A drag draws, so it does not scroll the page. */
+.lesson .trace canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  touch-action: none;
+  cursor: crosshair;
 }
 
 .lesson .tip {
@@ -692,6 +722,13 @@
   }
   .lesson .tag {
     border-color: CanvasText;
+  }
+  /* The guide and the pen stay two different colors. */
+  .lesson .trace .guide {
+    color: GrayText;
+  }
+  .lesson .trace canvas {
+    color: CanvasText;
   }
   .lesson .chip[aria-pressed='true'],
   .lesson .choice[aria-pressed='true'],

@@ -251,7 +251,7 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
   await step(6, 'Type the word');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await step(7, 'Trace the letter');
+  await step(7, 'Trace the letter a');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
   await onScreen();

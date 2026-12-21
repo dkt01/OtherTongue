@@ -67,7 +67,7 @@ describe('messages', () => {
       'Reading version: sound is off',
       'Match the pairs',
       'Type the word',
-      'Trace the letter',
+      'Trace the letter a',
     ]);
     expect(summary(current)).toBe('0 right, 5 to review, 1 step read, not scored (sound off).');
   });
