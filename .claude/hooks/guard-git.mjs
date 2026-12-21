@@ -350,7 +350,11 @@ function startedCommand(args) {
   const listFlag = args.findIndex((a) => /^-(ArgumentList|Args)$/i.test(a));
   const rest = args.slice((listFlag === -1 ? args.indexOf(file) : listFlag) + 1);
   // `'pr', 'merge'` and "pr merge" are the same arguments.
-  return [file, ...lex(rest.join(' ').replaceAll(',', ' '), 'powershell').flat()];
+  const segments = lex(rest.join(' ').replaceAll(',', ' '), 'powershell');
+  const command = [file, ...segments.flat()];
+  // flat() drops the brk mark of each segment, so copy it.
+  command.brk = segments.some((s) => s.brk);
+  return command;
 }
 
 /** Check every command in a script. */
@@ -391,6 +395,8 @@ function check(tokens, depth) {
     if (flag === -1) return;
     const inner = t.slice(flag + 1);
     // The PowerShell lexer keeps the backslashes of Windows paths.
+    // slice() makes a new array, so copy the brk mark to it.
+    inner.brk = tokens.brk;
     inChildShell(() =>
       inner.length === 1 ? checkScript(inner[0], 'powershell', depth + 1) : check(inner, depth + 1),
     );
@@ -402,7 +408,9 @@ function check(tokens, depth) {
     return checkScript(script.join(' '), 'powershell', depth + 1);
   }
   if (/^(Start-Process|saps|start)$/i.test(head)) {
-    return check(startedCommand(t.slice(1)), depth + 1);
+    const started = startedCommand(t.slice(1));
+    started.brk ||= Boolean(tokens.brk);
+    return check(started, depth + 1);
   }
 
   if (/(^|[\\/])curl(\.exe)?$/i.test(head)) {
@@ -493,9 +501,10 @@ function check(tokens, depth) {
   // Drop redirect tokens (2>&1, >out.txt) so they are not read as arguments.
   const args = t.slice(i + 1).filter((a) => !REDIRECT.test(a));
 
+  const wrappers = tokens.slice(0, tokens.length - t.length);
+  const xargsWrapped = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
   if (sub === 'worktree' && args[0] === 'remove') {
-    const wrappers = tokens.slice(0, tokens.length - t.length);
-    const xargs = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
+    const xargs = xargsWrapped;
     // The raw tokens: the check needs each redirect to find the file after it.
     checkWorktreeRemove(dir, t.slice(t.indexOf('remove', i + 1) + 1), { lost, xargs });
   }
@@ -503,7 +512,7 @@ function check(tokens, depth) {
   if (
     sub === 'config' &&
     t.slice(i + 1).some((a) => /^core\.hookspath$/i.test(a)) &&
-    !isReadOnlyConfig(t.slice(i + 1), Boolean(tokens.brk))
+    !isReadOnlyConfig(t.slice(i + 1), Boolean(tokens.brk) || xargsWrapped)
   ) {
     block('do not change core.hooksPath. It skips git hooks. A read-only query is allowed.');
   }
