@@ -9,9 +9,16 @@ import { keyboardLanguages } from './languages';
 
 let controller: KeyboardController;
 let cleanups: (() => void)[] = [];
+const made: KeyboardController[] = [];
+
+/** A controller that the test removes at its end, with its document listeners. */
+function track(created: KeyboardController): KeyboardController {
+  made.push(created);
+  return created;
+}
 
 beforeEach(() => {
-  controller = new KeyboardController({ te: async () => fakeLanguage });
+  controller = track(new KeyboardController({ te: async () => fakeLanguage }));
   // Run an animation frame at once, unless a test holds it back.
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => run());
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
@@ -20,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanups.forEach((cleanup) => cleanup());
   cleanups = [];
+  made.splice(0).forEach((created) => created.destroy());
   document.body.replaceChildren();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -210,7 +218,7 @@ describe('announcements (section 7.3)', () => {
       },
       keyName: (nameId) => (nameId === 'i' ? 'i' : fakeLanguage.keyName(nameId)),
     };
-    controller = new KeyboardController({ te: async () => real });
+    controller = track(new KeyboardController({ te: async () => real }));
     await target({}, 'కి');
     controller.press(KEYS.backspace);
     expect(announced()).toBe('deleted vowel sign i');
@@ -314,7 +322,7 @@ describe('target and panel', () => {
   });
 
   it('stays closed for a language with no module', async () => {
-    controller = new KeyboardController({});
+    controller = track(new KeyboardController({}));
     await target();
     expect(controller.open).toBe(false);
     expect(controller.target).toBeNull();
@@ -322,14 +330,14 @@ describe('target and panel', () => {
 
   it('loads the language once for calls that overlap', async () => {
     const loader = vi.fn(async () => fakeLanguage);
-    controller = new KeyboardController({ te: loader });
+    controller = track(new KeyboardController({ te: loader }));
     const field = attach();
     await Promise.all([controller.focus(field), controller.focusPanel(field)]);
     expect(loader).toHaveBeenCalledOnce();
   });
 
   it('says that the keyboard did not load', async () => {
-    controller = new KeyboardController({ te: () => Promise.reject(new Error('offline')) });
+    controller = track(new KeyboardController({ te: () => Promise.reject(new Error('offline')) }));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await target();
     expect(controller.loadError).toBe(
@@ -340,7 +348,7 @@ describe('target and panel', () => {
 
   it('loads at the next call after a failure, and does not move focus unasked', async () => {
     const loader = vi.fn(async () => fakeLanguage).mockRejectedValueOnce(new Error('offline'));
-    controller = new KeyboardController({ te: loader });
+    controller = track(new KeyboardController({ te: loader }));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const field = attach();
     field.focus();
@@ -400,6 +408,106 @@ describe('target and panel', () => {
     controller.panelUpdating = false;
     controller.focusLeft(null);
     expect(controller.target).toBeNull();
+  });
+
+  describe('a pointer press that moves focus out of the field', () => {
+    const fire = (type: string, init: PointerEventInit = {}) =>
+      document.dispatchEvent(
+        type.startsWith('pointer')
+          ? new PointerEvent(type, { isPrimary: true, button: 0, bubbles: true, ...init })
+          : new MouseEvent(type, { bubbles: true }),
+      );
+    /** A press on a button outside the field: focus leaves while the press is down. */
+    async function pressOutside() {
+      const field = await target();
+      fire('pointerdown');
+      field.blur();
+      controller.focusLeft(document.body);
+      expect(controller.target).toBe(field);
+      expect(controller.open).toBe(true);
+      return field;
+    }
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('keeps the panel until the click, then closes it', async () => {
+      const field = await pressOutside();
+      fire('pointerup');
+      expect(controller.target).toBe(field);
+      fire('click');
+      expect(controller.target).toBeNull();
+      expect(controller.open).toBe(false);
+    });
+
+    it('closes when the press is cancelled', async () => {
+      await pressOutside();
+      fire('pointercancel');
+      expect(controller.target).toBeNull();
+    });
+
+    it('closes 300 ms after pointerup when no click comes', async () => {
+      const field = await pressOutside();
+      fire('pointerup');
+      vi.advanceTimersByTime(299);
+      expect(controller.target).toBe(field);
+      vi.advanceTimersByTime(1);
+      expect(controller.target).toBeNull();
+    });
+
+    it('closes when the context menu opens or the window loses focus', async () => {
+      await pressOutside();
+      fire('contextmenu');
+      expect(controller.target).toBeNull();
+
+      await pressOutside();
+      window.dispatchEvent(new Event('blur'));
+      expect(controller.target).toBeNull();
+    });
+
+    it('does not start a press for a secondary button or pointer', async () => {
+      for (const init of [{ button: 2 }, { isPrimary: false }]) {
+        const field = await target();
+        fire('pointerdown', init);
+        field.blur();
+        controller.focusLeft(document.body);
+        expect(controller.target).toBeNull();
+      }
+    });
+
+    it('stays open when focus moved to the panel or the toggle', async () => {
+      const field = await pressOutside();
+      const toggle = toggleAfter(field);
+      toggle.focus();
+      fire('click');
+      expect(controller.target).toBe(field);
+    });
+
+    it('removes its listeners and timer on destroy', async () => {
+      await pressOutside();
+      fire('pointerup');
+      controller.destroy();
+      vi.advanceTimersByTime(1000);
+      expect(controller.target).not.toBeNull();
+      fire('click');
+      expect(controller.target).not.toBeNull();
+    });
+
+    it('stays open when focus came back to the field', async () => {
+      const field = await target();
+      fire('pointerdown');
+      controller.focusLeft(document.body);
+      field.focus();
+      fire('pointerup');
+      vi.advanceTimersByTime(1000);
+      expect(controller.target).toBe(field);
+    });
+
+    it('closes at once with no press', async () => {
+      await target();
+      controller.focusLeft(document.body);
+      expect(controller.target).toBeNull();
+    });
   });
 
   it('hands over to another field', async () => {

@@ -52,10 +52,7 @@ const feedback = (page: Page) => page.locator('.feedback');
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
 
-/**
- * Checks the answer with Enter. A pointer press on "Check" while the panel is open can lose the
- * first tap: the panel closes on the focus change, and the page moves under the pointer.
- */
+/** Checks the answer with Enter, as a keyboard user does. The pointer press has its own tests. */
 async function enter(page: Page) {
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Enter');
@@ -66,6 +63,35 @@ async function typeText(page: Page, text: string) {
   await field(page).focus();
   await expect(panel(page)).toBeVisible();
   await field(page).fill(text);
+}
+
+for (const hasTouch of [false, true]) {
+  const action = hasTouch ? 'tap' : 'click';
+  test.describe(`Check with a ${action}`, () => {
+    test.use({ hasTouch, viewport: { width: 800, height: 500 } });
+
+    test(`one ${action} checks the answer while the panel is open`, async ({ page }) => {
+      await openTyping(page, 'te-kana');
+      const padding = () => page.locator('html').evaluate((root) => root.style.paddingBottom);
+      const before = await padding();
+      await typeText(page, 'కన');
+      await expect.poll(padding).not.toBe(before);
+      // Put Check in view using the extra scroll space from the panel.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(field(page)).toBeFocused();
+      const check = button(page, 'Check');
+      if (hasTouch) await check.tap();
+      else await check.click();
+
+      await expect(feedback(page)).toHaveCount(1);
+      await expect(feedback(page)).toContainText('Right');
+      await expect(panel(page)).toHaveCount(0);
+      await expect.poll(padding).toBe(before);
+      await press(page, 'Continue');
+      await expect(heading(page)).toHaveText('Lesson complete');
+      await expect(page.getByText('1 step typed, not scored.', { exact: true })).toBeVisible();
+    });
+  });
 }
 
 test('the on-screen keyboard types the word, and the step is scored with no review record', async ({
