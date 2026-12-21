@@ -686,3 +686,42 @@
 .path .dialog-text p.error .icon {
   margin-top: 0.2em;
 }
+
+/* --- Progress tab --------------------------------------------------------------------------- */
+
+.path .progress-grid {
+  display: grid;
+  gap: 0 2rem;
+}
+
+.path.wide .progress-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.path .stat {
+  margin: 0.25rem 0;
+}
+
+.path .stat strong {
+  font-size: 1.5rem;
+}
+
+.path ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.path ul.plain li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.path ul.plain .grow {
+  flex: 1 1 12rem;
+}

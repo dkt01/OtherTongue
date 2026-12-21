@@ -29,20 +29,13 @@
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
+  import ProgressPanel from './ProgressPanel.svelte';
   import { canRedo, resetDoneText, resetLesson } from './redo';
   import RedoOptions from './RedoOptions.svelte';
   import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
-  import {
-    cardText,
-    dueNote,
-    lessonsInTab,
-    lessonState,
-    noNextText,
-    plural,
-    unitsInTab,
-  } from './view';
+  import { cardText, dueText, lessonsInTab, lessonState, noNextText, unitsInTab } from './view';
 
   let {
     route,
@@ -86,18 +79,21 @@
   /** The result of the last reset, in a status region that is already in the page. */
   let resetNote = $state('');
   let data = $state.raw<HomeData | null>(null);
-  /** The due reviews. The count comes after the course. */
-  let due = $state(0);
+  /** The due reviews. Null until the count has loaded, and when it cannot load. */
+  let due = $state<number | null>(null);
   /** The units that the learner opened or closed. */
   let toggled = $state<Record<string, boolean>>({});
   let root: HTMLElement;
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
+  const progressTab = $derived(tab === 'progress');
   const lessons = $derived(data?.course.lessons ?? []);
   const tabLessons = $derived(lessonsInTab(lessons, tab));
   const units = $derived(unitsInTab(data?.course.units ?? [], tab));
   const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
+  /** The Progress tab says what the main "Next" offers, also when the tab is not Lessons. */
+  const mainNextLesson = $derived(data ? mainNext(lessons, data.completed) : null);
   const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
   const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
@@ -111,7 +107,13 @@
       !tabLessons.some((l) => data?.progress[l.id]),
   );
   const heading = $derived(
-    script ? 'Script' : phase === 'ready' && firstRun ? 'Welcome' : 'Lessons',
+    progressTab
+      ? 'Progress'
+      : script
+        ? 'Script'
+        : phase === 'ready' && firstRun
+          ? 'Welcome'
+          : 'Lessons',
   );
   const visible = $derived({
     romanization: settings.get('showRomanization'),
@@ -400,12 +402,13 @@
     <h2 class="lesson-title" tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
     <p>{none.text}</p>
   {/if}
-  {#if !script && due > 0}
+  {#if !script && due !== null && due > 0}
+    {@const box = dueText(due, next !== null, notDone)}
     <p class="due">
       <Icon name="review" />
       <span>
-        <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
-        {dueNote(next !== null, notDone)}
+        <strong>{box.lead}</strong>
+        {box.note}
       </span>
     </p>
   {/if}
@@ -477,6 +480,12 @@
             Try again
           </button>
         {/if}
+      </div>
+    {:else if progressTab}
+      <div class="page progress">
+        <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+        {@render notice()}
+        <ProgressPanel data={data!} {due} hasNext={mainNextLesson !== null} />
       </div>
     {:else if tabLessons.length === 0}
       <div class="page">

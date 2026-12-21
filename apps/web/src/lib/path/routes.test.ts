@@ -8,6 +8,9 @@ describe('home addresses', () => {
     ['/script/', 'script', null],
     ['/lessons/te-lesson-1', 'lessons', 'te-lesson-1'],
     ['/script/te-lesson-2', 'script', 'te-lesson-2'],
+    ['/progress', 'progress', null],
+    ['/progress/', 'progress', null],
+    ['/progress/te-lesson-1', 'progress', null],
   ] as const)('reads %s', (path, tab, selected) => {
     expect(parseHomePath(path)).toEqual({ tab, selected });
   });
@@ -17,7 +20,13 @@ describe('home addresses', () => {
   });
 
   it('writes the address that it reads', () => {
-    for (const path of ['/', '/script', '/lessons/te-lesson-1', '/script/te-lesson-2']) {
+    for (const path of [
+      '/',
+      '/script',
+      '/progress',
+      '/lessons/te-lesson-1',
+      '/script/te-lesson-2',
+    ]) {
       expect(homePath(parseHomePath(path))).toBe(path);
     }
   });

@@ -62,6 +62,14 @@ describe('summarize', () => {
     expect(home.inReview).toEqual(new Set(['te-amma']));
   });
 
+  it('has the answers by skill of rebuildProgress', () => {
+    expect(summarize(quizRows, events).skills.readingScript).toEqual({
+      correct: 1,
+      hint: 0,
+      wrong: 0,
+    });
+  });
+
   it('says whether the tour was done', () => {
     expect(summarize(quizRows, events).onboardingDone).toBe(false);
     const done = event(9, 'onboarding.done', {});
