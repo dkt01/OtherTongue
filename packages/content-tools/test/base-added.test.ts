@@ -322,10 +322,12 @@ describe('a row that does not name the record gives a warning (batch file rule 6
   });
 
   test('a conjunct is one akshara', () => {
-    const conjunct = (base: Tree) => void (kannu(base).script = 'క్ష');
+    const conjunct = (base: Tree) =>
+      void Object.assign(kannu(base), { script: 'క్ష', romanization_iso15919: 'kṣa' });
     // పక్ష is the aksharas ప and క్ష. So it holds the script క్ష, but not the script ష.
     assert.deepEqual(warnings('Is పక్ష right?', FILES.kannu, conjunct), []);
-    const tail = (base: Tree) => void (kannu(base).script = 'ష');
+    const tail = (base: Tree) =>
+      void Object.assign(kannu(base), { script: 'ష', romanization_iso15919: 'ṣa' });
     assert.equal(warnings('Is పక్ష right?', FILES.kannu, tail).length, 1);
   });
 

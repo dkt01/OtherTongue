@@ -259,13 +259,17 @@ describe('check 5: Telugu and romanization text', () => {
     expectError(r.errors, kannu, 'script', /does not allow: U\+0078/);
     r = runWith((t) => (rec(t, kannu).script = 'కన్ను.'));
     expectError(r.errors, kannu, 'script', /does not allow: U\+002E/);
-    r = runWith((t) => (rec(t, example).script = 'నేను అన్నం తిన్నాను!?,.'));
+    r = runWith((t) => {
+      rec(t, example).script = 'నేను అన్నం తిన్నాను!?,.';
+      rec(t, example).romanization_iso15919 = 'nēnu annaṁ tinnānu!?,.';
+    });
     assert.deepEqual(lines(r.errors), []);
     r = runWith((t) => (rec(t, example).script = 'నేను అన్నం తిన్నాను; 5'));
     expectError(r.errors, example, 'script', /U\+003B, U\+0035/);
     r = runWith((t) => {
       rec(t, kannu).part_of_speech = 'phrase';
       rec(t, kannu).script = 'కన్ను?';
+      rec(t, kannu).romanization_iso15919 = 'kannu?';
     });
     assert.deepEqual(lines(r.errors), [], 'a phrase lexeme can have punctuation');
   });
@@ -313,6 +317,7 @@ describe('check 5: Telugu and romanization text', () => {
     const r = runWith((t) => {
       const f = form(t, kannu);
       f.script = rec(t, kannu).script;
+      f.romanization_iso15919 = 'kannu';
       f.romanization_casual = ['kannu'];
     });
     assert.deepEqual(lines(r.errors), []);
