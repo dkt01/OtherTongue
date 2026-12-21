@@ -12,8 +12,8 @@ import type { QuizType, StepState } from '../lesson/types';
 import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
 import MatchingItem from './MatchingItem.svelte';
-import QuizItemPlaceholder from './QuizItemPlaceholder.svelte';
 import RecallItem from './RecallItem.svelte';
+import TracingItem from './TracingItem.svelte';
 import TypingItem from './TypingItem.svelte';
 import type { AnswerValue } from './session';
 
@@ -51,7 +51,7 @@ export const quizItems: Record<QuizType, Component<QuizItemProps>> = {
   typing: TypingItem,
   listening: ChoiceItem,
   matching: MatchingItem,
-  tracing: QuizItemPlaceholder,
+  tracing: TracingItem,
 };
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {

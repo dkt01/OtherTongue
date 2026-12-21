@@ -36,6 +36,16 @@ export function nounFor(facet: Facet, items: readonly ItemView[]): string {
   return facet === 'script' && items.every((item) => item.akshara) ? 'letter' : NOUN[facet];
 }
 
+/**
+ * What the task line of a tracing step calls its target. The meaning of the record tells apart
+ * letters that have one romanization ("the letter o" and "the letter long o"). The romanization
+ * follows when the meaning does not have it.
+ */
+function tracingName({ akshara, meaning, romanization }: ItemView): string {
+  if (!akshara || !meaning) return `the letter ${romanization}`;
+  return meaning.split(/\W+/).includes(romanization) ? meaning : `${meaning}, ${romanization}`;
+}
+
 /** The task line, which is the `h1` of the step. */
 export function heading(step: StepState, items: Items, reading?: ReadingReason): string {
   if (reading) return READING_HEADING[reading];
@@ -55,7 +65,7 @@ export function heading(step: StepState, items: Items, reading?: ReadingReason):
     case 'matching':
       return 'Match the pairs';
     case 'tracing':
-      return 'Trace the letter';
+      return `Trace ${tracingName(items.item(step.quiz.target))}`;
   }
 }
 
