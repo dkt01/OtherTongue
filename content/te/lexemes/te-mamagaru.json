@@ -24,13 +24,14 @@
       "note": "Used for a father-in-law in dialogue and in narration."
     }
   ],
+  "questions": ["pending-fam-mamagaru-use"],
   "note": "The core list treats it as the respectful form of మామయ్య. No dictionary page was found. A native speaker should confirm the register and the meaning.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

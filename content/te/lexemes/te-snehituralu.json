@@ -36,13 +36,14 @@
       "note": "Gives female friend, girlfriend."
     }
   ],
+  "questions": ["pending-fam-friend-gender"],
   "note": "Wiktionary also lists the meaning girlfriend. The pages use the plain meaning friend.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -30,13 +30,14 @@
       "note": "Gives father and a male given name. Those meanings are not the ones seen in the story."
     }
   ],
+  "questions": ["pending-fam-babu-meanings"],
   "note": "The meaning here is the call word for a boy or a son. Wiktionary lists other meanings (father, a given name). A native speaker should confirm which meanings a learner needs.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

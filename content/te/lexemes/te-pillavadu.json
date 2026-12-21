@@ -31,13 +31,14 @@
       "note": "The story uses the short form పిల్లాడు for a small boy, not this exact spelling."
     }
   ],
+  "questions": ["pending-fam-pillavadu-form"],
   "note": "The collector found only a dictionary page for this exact form. The short form పిల్లాడు is in a story and is stored as an accepted spelling. Question for a native speaker: which form do people use, and does the short form differ in register?",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

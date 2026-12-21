@@ -32,8 +32,8 @@
   ],
   "note": "English loan word. It is also a title before a name. No dictionary page was found.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

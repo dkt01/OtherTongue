@@ -45,8 +45,8 @@
   ],
   "note": "Both spellings are in use. The stored form follows the core list.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

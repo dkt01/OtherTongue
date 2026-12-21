@@ -44,8 +44,8 @@
   ],
   "note": "Plural of బంధువు. The singular is not collected here.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
