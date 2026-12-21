@@ -5,7 +5,7 @@
   "language": "te",
   "script": "౧",
   "romanization_iso15919": "okaṭi",
-  "romanization_casual": ["okati", "okathi"],
+  "romanization_casual": ["okati", "okathi", "okkati", "okkathi"],
   "gloss_en": ["the digit 1 (one)"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -36,7 +36,7 @@
     }
   ],
   "questions": [],
-  "note": "The digit is read as the number word. The romanization is the romanization of the number word te-okati. No tts_text and no clip: the clip is the word's clip.",
+  "note": "Say the digit as its number word. The romanization is the romanization of the number word te-okati. No tts_text and no clip; the number word carries the sound.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -4,7 +4,7 @@
   "id": "te-note-digits-1-3",
   "language": "te",
   "revision": 1,
-  "text_en": "Each Telugu digit is read as its number word. The digit for one is read okati, the digit for two is read rendu and the digit for three is read moodu. On a sign, a price tag or a phone, you may see Telugu digits or the digits 1, 2 and 3.",
+  "text_en": "Read each Telugu digit as its number word. Say the digit for one as okati, the digit for two as rendu and the digit for three as moodu. Telugu digits have their own shapes. This lesson teaches only how to recognize them.",
   "items": ["te-digit-1", "te-digit-2", "te-digit-3", "te-okati", "te-rendu", "te-moodu"],
   "sources": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "questions": ["pending-scr-digits-common"],
-  "note": "The reading of a digit as its number word is shown by both sources. How common the Telugu digits are in daily writing is open (curriculum A6, S3).",
+  "note": "Both sources show that each digit reads as its number word. How common the Telugu digits are in daily writing is open (curriculum A6, S3).",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

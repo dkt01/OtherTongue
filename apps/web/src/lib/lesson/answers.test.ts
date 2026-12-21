@@ -48,6 +48,38 @@ describe('answer pool', () => {
     expect(ids([quiz({ type: 'tracing', target: 'te-akshara-a' })])).toEqual([]);
   });
 
+  it('never holds a digit lexeme, so its number word is not ambiguous', () => {
+    const word: LexemeRecord = {
+      type: 'lexeme',
+      id: 'te-rendu',
+      part_of_speech: 'numeral',
+      script: 'రెండు',
+      romanization_iso15919: 'reṁḍu',
+      romanization_casual: ['rendu'],
+    };
+    const digit: LexemeRecord = {
+      ...word,
+      id: 'te-digit-2',
+      script: '౨',
+      romanization_casual: ['rendu', 'remdu'],
+    };
+    const local = indexRecords([...records, word, digit]);
+    const steps = [
+      quiz(recall('te-rendu')),
+      quiz({
+        type: 'recognition',
+        target: 'te-digit-2',
+        prompt: 'script',
+        answer: 'gloss',
+        choices: ['te-amma'],
+      }),
+    ];
+
+    expect(answerPool(steps, local).map((entry) => entry.id)).toEqual(['te-rendu']);
+    const calls = recallCompareCalls(recall('te-rendu'), steps, local);
+    expect(compareRecall(stubCompare, 'rendu', calls).kind).not.toBe('ambiguous');
+  });
+
   it('holds a word but not an akshara with the same script', () => {
     // A placeholder word that is written like the letter.
     const word: ContentRecord = {
