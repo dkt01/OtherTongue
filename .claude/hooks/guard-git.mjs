@@ -34,6 +34,75 @@ import {
   PROTECTED_BRANCHES,
 } from './lib.mjs';
 
+// git config: true only if the arguments are a read-only query. Fail closed: an
+// unknown option, a write option or a value to set makes the answer false.
+const CONFIG_READ_FLAGS = new Set([
+  '--get',
+  '--get-all',
+  '--get-regexp',
+  '--get-urlmatch',
+  '-l',
+  '--list',
+]);
+const CONFIG_WRITE_FLAGS = new Set([
+  '--add',
+  '--replace-all',
+  '--unset',
+  '--unset-all',
+  '-e',
+  '--edit',
+  '--rename-section',
+  '--remove-section',
+]);
+const CONFIG_PLAIN_FLAGS = new Set([
+  '--local',
+  '--global',
+  '--system',
+  '--worktree',
+  '--show-origin',
+  '--show-scope',
+  '-z',
+  '--null',
+  '--includes',
+  '--no-includes',
+  '--name-only',
+  '--fixed-value',
+  '--bool',
+  '--int',
+  '--bool-or-int',
+  '--path',
+  '--expiry-date',
+  '--no-type',
+  '--all',
+  '--regexp',
+  '--show-names',
+  '--no-show-names',
+]);
+const CONFIG_VALUE_FLAGS = new Set(['-f', '--file', '--blob', '--type', '-t', '--default']);
+function isReadOnlyConfig(args) {
+  let read = false;
+  const positional = [];
+  for (let k = 0; k < args.length; k++) {
+    const a = args[k];
+    if (!a.startsWith('-') || a === '-') {
+      positional.push(a);
+      continue;
+    }
+    const name = a.split('=')[0];
+    if (CONFIG_WRITE_FLAGS.has(name)) return false;
+    if (CONFIG_READ_FLAGS.has(name)) read = true;
+    else if (CONFIG_VALUE_FLAGS.has(name)) {
+      if (!a.includes('=')) k++;
+    } else if (!CONFIG_PLAIN_FLAGS.has(name) && !/^--(file|blob|type|default|value)=/.test(a))
+      return false;
+  }
+  const first = positional[0];
+  if (first === 'get' || first === 'list') return true;
+  if (/^(set|unset|edit|rename-section|remove-section)$/.test(first ?? '')) return false;
+  // Old form: "git config <key>" reads. "git config <key> <value>" writes.
+  return read || positional.length <= 1;
+}
+
 function isLocalBranch(dir, name) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${name}`], {
@@ -419,8 +488,12 @@ function check(tokens, depth) {
     checkWorktreeRemove(dir, t.slice(t.indexOf('remove', i + 1) + 1), { lost, xargs });
   }
 
-  if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
-    block('do not change core.hooksPath. It skips git hooks.');
+  if (
+    sub === 'config' &&
+    args.some((a) => /^core\.hookspath$/i.test(a)) &&
+    !isReadOnlyConfig(args)
+  ) {
+    block('do not change core.hooksPath. It skips git hooks. A read-only query is allowed.');
   }
 
   if ((sub === 'commit' || sub === 'push') && args.includes('--no-verify')) {

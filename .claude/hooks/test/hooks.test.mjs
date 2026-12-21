@@ -114,6 +114,58 @@ test('blocks hook skipping and merging', () => {
   }
 });
 
+test('allows a read-only query of core.hooksPath', () => {
+  for (const c of [
+    'git config core.hooksPath',
+    'git config --get core.hooksPath',
+    'git config --get-all core.hooksPath',
+    'git config --local core.hooksPath',
+    'git config --global --get core.hooksPath',
+    'git config --local --get-all core.hooksPath',
+    'git config --show-origin --get core.hooksPath',
+    'git config get core.hooksPath',
+    'git config get --all --local core.hooksPath',
+    'git config --list --show-origin | grep core.hooksPath',
+    'git config -l --show-origin',
+    'git -C /tmp/x config --get core.hooksPath',
+    'git -C /tmp/x config core.hooksPath',
+    'git config --file .git/config --get core.hooksPath',
+  ]) {
+    assert.equal(git('bead/x', c), 0, c);
+  }
+});
+
+test('blocks each change of core.hooksPath', () => {
+  for (const c of [
+    'git config core.hooksPath /tmp/none',
+    'git config core.hooksPath ""',
+    "git config core.hooksPath ''",
+    'git config --local core.hooksPath /tmp/none',
+    'git config --global core.hooksPath /tmp/none',
+    'git config --add core.hooksPath /tmp/none',
+    'git config --replace-all core.hooksPath /tmp/none',
+    'git config --unset core.hooksPath',
+    'git config --unset-all core.hooksPath',
+    'git config --local --unset core.hooksPath',
+    'git config --global --unset-all core.hooksPath',
+    'git config set core.hooksPath /tmp/none',
+    'git config set --local core.hooksPath /tmp/none',
+    'git config unset core.hooksPath',
+    'git config unset --global core.hooksPath',
+    'git config --get --unset core.hooksPath',
+    'git config --get core.hooksPath --replace-all',
+    'git config --edit core.hooksPath',
+    'git config --file x --unknown-option core.hooksPath',
+    'git config --type bool core.hooksPath true',
+    'git -C /tmp/x config core.hooksPath /tmp/none',
+    'git -c core.hooksPath=/dev/null config --get core.hooksPath',
+    'git -c core.hooksPath=/dev/null status',
+    'git config CORE.HOOKSPATH /tmp/none',
+  ]) {
+    assert.equal(git('bead/x', c), 2, c);
+  }
+});
+
 test('follows checkout/switch inside one command', () => {
   assert.equal(git('bead/x', 'git checkout main && git commit -m x'), 2);
   assert.equal(git('bead/x', 'git switch main; git push'), 2);
