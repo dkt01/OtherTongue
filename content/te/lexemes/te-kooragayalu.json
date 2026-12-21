@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kooragayalu",
+  "language": "te",
+  "script": "కూరగాయలు",
+  "romanization_iso15919": "kūragāyalu",
+  "romanization_casual": ["kooragayalu"],
+  "gloss_en": ["vegetables"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text: inflected form కూరగాయలతో",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-pappu-charu"
+    }
+  ],
+  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "verification": {
+    "reopened": [],
+    "evidence": [],
+    "promoted_by": null,
+    "reviewer": null,
+    "state": "draft"
+  },
+  "revision": 1
+}

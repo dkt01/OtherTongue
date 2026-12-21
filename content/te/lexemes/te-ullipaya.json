@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ullipaya",
+  "language": "te",
+  "script": "ఉల్లిపాయ",
+  "romanization_iso15919": "ullipāya",
+  "romanization_casual": ["ullipaya"],
+  "gloss_en": ["onion"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-paneer-biryani",
+      "locator": "Ingredients and preparation",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

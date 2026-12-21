@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tv9-breakfast",
+  "language": "te",
+  "source_type": "website",
+  "title": "Breakfast tips",
+  "url": "https://tv9telugu.com/lifestyle/food/rujuta-diwekar-suggests-consume-banana-raisins-and-almonds-instead-of-tea-or-coffee-in-the-morning-au76-867894.html/amp",
+  "accessed": "2026-12-21",
+  "published": "2023-01-13",
+  "author": "TV9 Telugu",
+  "locator": "Article text",
+  "note": "Fetched by standard web reader on 2026-12-21. Used as evidence."
+}

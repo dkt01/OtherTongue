@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-paalu",
+  "language": "te",
+  "script": "పాలు",
+  "romanization_iso15919": "pālu",
+  "romanization_casual": ["paalu"],
+  "gloss_en": ["milk"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-tea-sugar"
+    }
+  ],
+  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "verification": {
+    "reopened": [],
+    "evidence": [],
+    "promoted_by": null,
+    "reviewer": null,
+    "state": "draft"
+  },
+  "revision": 1
+}
