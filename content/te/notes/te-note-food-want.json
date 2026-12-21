@@ -4,7 +4,7 @@
   "id": "te-note-food-want",
   "language": "te",
   "revision": 1,
-  "text_en": "To say that you want something, say naaku (to me), then the thing, then kaavaali. To say that you do not want it, end with vaddu in place of kaavaali. Learn both as set phrases. You can say the phrase alone, or add the food between naaku and the last word.",
+  "text_en": "To say that you want something, say naaku (to me), then the thing, then kaavaali. To say that you do not want it, end with vaddu in place of kaavaali. Learn both as set phrases. You can say naaku kaavaali alone, or put the food word between naaku and kaavaali. To ask a yes/no question, change the ending: kaavaali becomes kaavaalaa? and naaku (to me) becomes meeku (to you), so meeku kaavaalaa? means \"Do you want it?\"",
   "items": ["te-naaku-kaavaali", "te-naaku-vaddu"],
   "sources": [
     {

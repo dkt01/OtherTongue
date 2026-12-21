@@ -4,7 +4,7 @@
   "id": "te-lesson-food-salt-chili-dosa",
   "language": "te",
   "strand": "speech",
-  "title_en": "Salt, spice and a snack",
+  "title_en": "Salt, chili powder and a snack",
   "new_items": ["te-uppu", "te-kaaram", "te-dosha"],
   "steps": [
     {
@@ -103,6 +103,15 @@
         "target": "te-dosha",
         "prompt": "gloss",
         "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-uppu", "te-kaaram", "te-dosha", "te-paalu"],
+        "left": "audio",
+        "right": "gloss"
       }
     }
   ]

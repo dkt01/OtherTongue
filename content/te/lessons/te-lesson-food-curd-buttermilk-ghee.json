@@ -104,6 +104,15 @@
         "prompt": "gloss",
         "accepts": []
       }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-perugu", "te-majjiga", "te-neyyi", "te-neellu"],
+        "left": "audio",
+        "right": "gloss"
+      }
     }
   ]
 }

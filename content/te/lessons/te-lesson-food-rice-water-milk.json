@@ -99,6 +99,15 @@
         "prompt": "gloss",
         "accepts": []
       }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-annam", "te-neellu", "te-paalu"],
+        "left": "audio",
+        "right": "gloss"
+      }
     }
   ]
 }

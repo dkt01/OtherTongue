@@ -104,6 +104,15 @@
         "prompt": "gloss",
         "accepts": []
       }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-maamsam", "te-tee", "te-coffee", "te-majjiga"],
+        "left": "audio",
+        "right": "gloss"
+      }
     }
   ]
 }
