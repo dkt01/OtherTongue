@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నెత్తురు",
   "romanization_iso15919": "netturu",
-  "romanization_casual": ["netturu"],
+  "romanization_casual": ["netturu", "netthuru"],
   "accepted_spellings": ["నెత్రు"],
   "gloss_en": ["blood"],
   "part_of_speech": "noun",
@@ -28,11 +28,17 @@
   "questions": ["pending-body-netturu-register"],
   "note": "Core entry list BOD-18. The list says this word is still used in speech. No article in the cited stories uses it, so the only source is a dictionary page. A native speaker should say which register it has. A source with real use is still needed.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-netturu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

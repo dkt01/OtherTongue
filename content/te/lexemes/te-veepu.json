@@ -24,13 +24,14 @@
       "note": "The back. The page marks ఈపు as a slang synonym."
     }
   ],
+  "questions": ["pending-body-veepu-ipu"],
   "note": "Core entry list BOD-15. No article in the cited stories uses this word, so the only source is a dictionary page. A source with real use is still needed. The seed has only the lower back (నడుము).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

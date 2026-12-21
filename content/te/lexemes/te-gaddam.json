@@ -5,7 +5,7 @@
   "language": "te",
   "script": "గడ్డం",
   "romanization_iso15919": "gaḍḍaṁ",
-  "romanization_casual": ["gaddam", "gaddamu"],
+  "romanization_casual": ["gaddam"],
   "gloss_en": ["chin", "beard"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -36,13 +36,20 @@
       "note": "Used for a character's thick beard (గుబురు గడ్డం). The chin sense is not shown in the story."
     }
   ],
+  "questions": ["pending-body-gaddam-chin"],
   "note": "Core entry list BOD-06. Two senses: chin and beard. The cited story shows the beard sense only.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-gaddam"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
