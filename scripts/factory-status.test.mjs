@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { reportEscalatedPrs } from './check-pr-labels.mjs';
 import {
   assertReadOnly,
   beadIdForPr,
@@ -30,6 +31,44 @@ const known = new Map(
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-factory-status-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
+
+describe('PR escalation label audit', () => {
+  const pr = (number, ...names) => ({
+    number,
+    url: `https://example.test/pull/${number}`,
+    labels: names.map((name) => ({ name })),
+  });
+
+  test('lists escalated PRs and ignores ordinary draft and ready PRs', () => {
+    const lines = [];
+    const exit = reportEscalatedPrs(
+      [
+        pr(1, 'ready for human'),
+        pr(2, 'escalated: not for merge', 'needs native speaker'),
+        pr(3, 'agent: working'),
+      ],
+      (line) => lines.push(line),
+    );
+    assert.equal(exit, 0);
+    assert.deepEqual(lines, ['#2 https://example.test/pull/2 — escalated: not for merge']);
+  });
+
+  test('reports all escalation conflicts and returns a failure', () => {
+    const lines = [];
+    const exit = reportEscalatedPrs(
+      [
+        pr(1, 'ready for human', 'escalated: not for merge'),
+        pr(2, 'escalated: not for merge', 'ready for human'),
+      ],
+      (line) => lines.push(line),
+    );
+    assert.equal(exit, 1);
+    assert.deepEqual(lines, [
+      '#1 https://example.test/pull/1 — CONFLICT: also has "ready for human"',
+      '#2 https://example.test/pull/2 — CONFLICT: also has "ready for human"',
+    ]);
+  });
+});
 
 describe('bead id', () => {
   test('from a bead/<id>-<slug> branch', () => {
