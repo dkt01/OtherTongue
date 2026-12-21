@@ -2793,6 +2793,13 @@
     }
   },
   {
+    "id": "te-note-body-cheeks",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-note-body-face",
     "first_pack": {
       "packId": "te-core",

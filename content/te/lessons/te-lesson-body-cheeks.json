@@ -13,6 +13,15 @@
       "say_aloud": true
     },
     {
+      "kind": "note",
+      "note": "te-note-body-cheeks"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-wash-face"],
+      "say_aloud": true
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "listening",
@@ -66,6 +75,15 @@
         "target": "te-chempa",
         "prompt": "gloss",
         "accepts": ["te-bugga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-wash-face",
+        "answer": "gloss",
+        "choices": ["te-ex-body-head-hurts", "te-ex-body-ear-hurts"]
       }
     }
   ]

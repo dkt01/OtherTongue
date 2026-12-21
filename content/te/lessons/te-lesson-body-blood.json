@@ -36,7 +36,7 @@
         "type": "listening",
         "target": "te-netturu",
         "answer": "gloss",
-        "choices": ["te-gunde", "te-emuka"]
+        "choices": ["te-kadupu", "te-chaati"]
       }
     },
     {

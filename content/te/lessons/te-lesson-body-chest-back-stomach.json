@@ -85,6 +85,15 @@
     {
       "kind": "quiz",
       "quiz": {
+        "type": "recall",
+        "target": "te-veepu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
         "type": "listening",
         "target": "te-ex-body-back-hurts",
         "answer": "gloss",

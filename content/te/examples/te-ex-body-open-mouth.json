@@ -12,11 +12,12 @@
   "sources": [
     {
       "source": "te-src-telugu-course",
-      "locator": "Body and health phrases",
-      "supports": ["existence", "form"],
-      "note": "Agent-written sentence. The pattern of a body part and a word for pain, and the polite -ndi request, follow the course."
+      "locator": "Politeness and commands",
+      "supports": [],
+      "note": "The page states the rule \"add -ండి\" for a polite request, as in చెప్పు to చెప్పండి. It does not show the verb తెరవండి or a body part. The sentence is agent-written."
     }
   ],
+  "questions": ["pending-body-open-mouth-phrasing"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

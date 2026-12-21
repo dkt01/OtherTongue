@@ -12,11 +12,12 @@
   "sources": [
     {
       "source": "te-src-telugu-course",
-      "locator": "Body and health phrases",
-      "supports": ["existence", "form"],
-      "note": "Agent-written sentence. The pattern of a body part and a word for pain, and the polite -ndi request, follow the course."
+      "locator": "Possession and \"I have\"",
+      "supports": [],
+      "note": "The page shows the pattern of a feeling or state with -gā undi, in నాకు ఆకలిగా ఉంది (nāku ākaligā undi, \"I am hungry\"), and నాకు as the word for \"to me\". It shows no body part and no word for pain. The sentence is agent-written."
     }
   ],
+  "questions": ["pending-body-noppi-phrasing"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

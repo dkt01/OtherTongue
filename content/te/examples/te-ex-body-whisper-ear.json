@@ -6,18 +6,18 @@
   "script": "చెవిలో చెప్పు.",
   "romanization_iso15919": "cevilō ceppu.",
   "romanization_casual": ["chevilo cheppu"],
-  "translation_en": "Say it in my ear.",
-  "register": "neutral",
+  "translation_en": "Whisper it in my ear. (casual)",
+  "register": "colloquial",
   "tags": ["body"],
   "sources": [
     {
       "source": "te-src-telugu-course",
-      "locator": "Body and health phrases",
-      "supports": ["existence", "form"],
-      "note": "Agent-written sentence. The pattern of a body part and a word for pain, and the polite -ndi request, follow the course."
+      "locator": "Politeness and commands",
+      "supports": [],
+      "note": "The page shows చెప్పు (\"tell me\") and its polite form చెప్పండి. It does not show చెవిలో or this sentence. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-whisper-ear-gloss"],
+  "questions": ["pending-body-whisper-ear-gloss", "pending-body-whisper-ear-register"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

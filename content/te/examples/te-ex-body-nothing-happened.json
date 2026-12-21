@@ -12,9 +12,9 @@
   "sources": [
     {
       "source": "te-src-telugu-course",
-      "locator": "Body and health phrases",
-      "supports": ["existence", "form"],
-      "note": "Agent-written sentence. The pattern of a body part and a word for pain, and the polite -ndi request, follow the course."
+      "locator": "Possession and \"I have\"",
+      "supports": [],
+      "note": "The page shows the negative కాలేదు in నాకు అర్థం కాలేదు (\"I didn't understand\"). It does not show ఏమీ or this sentence. The sentence is agent-written."
     }
   ],
   "questions": ["pending-body-nothing-happened"],

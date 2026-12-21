@@ -23,7 +23,7 @@
     },
     {
       "kind": "present",
-      "items": ["te-ex-body-head-hurts", "te-ex-body-wash-face"],
+      "items": ["te-ex-body-head-hurts"],
       "say_aloud": true
     },
     {
@@ -93,24 +93,6 @@
         "target": "te-tala",
         "prompt": "gloss",
         "accepts": []
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-body-head-hurts",
-        "answer": "gloss",
-        "choices": ["te-ex-body-wash-face", "te-mukham"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-body-wash-face",
-        "answer": "gloss",
-        "choices": ["te-ex-body-head-hurts", "te-nuduru"]
       }
     },
     {

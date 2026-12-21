@@ -4,14 +4,14 @@
   "id": "te-note-body-hurts",
   "language": "te",
   "revision": 1,
-  "text_en": "To say that a part of the body hurts, say the part and then noppiga undi, which means it is painful. Add naaku (to me) in front when you speak of yourself. People often leave it out.",
-  "items": ["te-ex-body-head-hurts"],
+  "text_en": "To say that a part of the body hurts, say the part and then noppiga undi, which means it is painful. Add naaku (to me) in front when you speak of yourself. You can also leave it out, as in velu noppiga undi.",
+  "items": ["te-ex-body-head-hurts", "te-ex-body-finger-hurts"],
   "sources": [
     {
       "source": "te-src-telugu-course",
-      "locator": "Body and health phrases",
-      "supports": ["existence", "form"],
-      "note": "The pattern of a body part and a word for pain."
+      "locator": "Possession and \"I have\"",
+      "supports": [],
+      "note": "The page shows the pattern of a state with -gā undi (నాకు ఆకలిగా ఉంది) and నాకు for \"to me\". It shows no body part and no word for pain. The wording of this note is agent-written."
     }
   ],
   "verification": {
@@ -20,5 +20,6 @@
     "promoted_by": null,
     "evidence": [],
     "reopened": []
-  }
+  },
+  "questions": ["pending-body-noppi-phrasing"]
 }
