@@ -36,13 +36,14 @@
       "note": "Gives woman."
     }
   ],
+  "questions": ["B2-17"],
   "note": "This word can sound rude or old-fashioned in some uses. The stories use it in the speech of a character who holds strict views. A native speaker should say when a learner can use it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

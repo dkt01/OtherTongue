@@ -36,13 +36,14 @@
       "note": "Gives maternal uncle."
     }
   ],
+  "questions": ["pending-fam-menamama-use"],
   "note": "The spoken form is మామయ్య (seed). This is the exact term for the mother's brother.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

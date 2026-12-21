@@ -36,13 +36,14 @@
       "note": "Gives woman."
     }
   ],
+  "questions": ["pending-fam-mahila-register"],
   "note": "In news the word often shows as the stem మహిళా before another noun. The core list marks the register as news and formal; a native speaker has not checked it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

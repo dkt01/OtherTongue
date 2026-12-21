@@ -36,13 +36,14 @@
       "note": "Gives mother-in-law, paternal aunt (father's sister) and maternal uncle's wife."
     }
   ],
+  "questions": ["B2-19"],
   "note": "Separate lexeme from అత్తయ్య, linked as a synonym. ADR-0008 (two words, or one word with two forms) makes two full words two lexemes. The call word అత్తయ్య has its own entry. The exact kin paths are in docs/specs/kinship.md, not here.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

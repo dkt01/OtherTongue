@@ -36,13 +36,14 @@
       "note": "Gives woman, and a ligature note."
     }
   ],
+  "questions": ["pending-fam-stri-register"],
   "note": "The core list marks this as formal (news and forms). The pages show it in writing about literature and law. A native speaker has not checked the register.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

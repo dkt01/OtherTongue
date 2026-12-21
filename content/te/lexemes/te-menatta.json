@@ -30,13 +30,14 @@
       "note": "Gives father's sister and also the wife of a maternal uncle."
     }
   ],
+  "questions": ["pending-fam-menatta-meanings"],
   "note": "Wiktionary also lists the maternal uncle's wife. A native speaker should say whether learners need that meaning. The spoken form is అత్తయ్య (seed).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

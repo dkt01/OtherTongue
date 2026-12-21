@@ -36,13 +36,14 @@
       "note": "Gives mother."
     }
   ],
+  "questions": ["pending-fam-talli-tandri-register"],
   "note": "The core list marks this as the written or formal word, with అమ్మ as the spoken word. The pages show it in narration. A native speaker has not checked the register.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

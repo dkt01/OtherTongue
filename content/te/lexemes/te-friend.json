@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఫ్రెండ్",
   "romanization_iso15919": "phreṁḍ",
-  "romanization_casual": ["frend", "phrend"],
+  "romanization_casual": ["friend", "frend", "phrend"],
   "gloss_en": ["friend (English loan)"],
   "part_of_speech": "noun",
   "register": "colloquial",
@@ -38,11 +38,17 @@
   ],
   "note": "English loan word. No dictionary page was found for this form. The plural ఫ్రెండ్స్ is common in the pages.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-friend"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

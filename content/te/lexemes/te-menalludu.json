@@ -24,13 +24,14 @@
       "note": "Gives a man's sister's son or a woman's brother's son."
     }
   ],
-  "note": "No real-world page with this word was found. The evidence is one dictionary page. Kin spec rule P6 confirms that a man calls his brother's son కొడుకు. Nothing more is taken from it.",
+  "questions": ["B2-14c"],
+  "note": "No real-world page with this word was found. The evidence is one dictionary page. Kin spec rule P6 does not cover this word. The gloss rests on the dictionary page. See B2-14c.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

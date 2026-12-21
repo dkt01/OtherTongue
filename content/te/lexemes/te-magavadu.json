@@ -38,8 +38,8 @@
   ],
   "note": "The pages show the form మగవాడి, which is the stem form before a case ending. This record keeps the base form only.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

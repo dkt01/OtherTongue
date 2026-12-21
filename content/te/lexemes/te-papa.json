@@ -24,13 +24,14 @@
       "note": "Gives child, baby (first etymology section)."
     }
   ],
+  "questions": ["pending-fam-papa-girl"],
   "note": "No real-world page with this exact word in this sense was found. The page forms పాపం (poor thing) are a different word. The core list says it is also used to call a little girl; no source supports that yet, so the gloss leaves it out. Question for a native speaker: is పాప used to address or name a girl?",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

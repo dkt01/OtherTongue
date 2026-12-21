@@ -6,6 +6,7 @@
   "script": "కుటుంబం",
   "romanization_iso15919": "kuṭuṁbaṁ",
   "romanization_casual": ["kutumbam"],
+  "accepted_spellings": ["కుటుంబము"],
   "gloss_en": ["family"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -44,11 +45,16 @@
   ],
   "note": "The spoken English loan ఫ్యామిలీ is not collected here.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -36,13 +36,14 @@
       "note": "Marks the word as a plural noun form (of పిల్ల)."
     }
   ],
+  "questions": ["pending-fam-pillalu-age"],
   "note": "Plural of పిల్ల. The singular is not collected here. The word also fits older children; a native speaker has not checked the age range.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
