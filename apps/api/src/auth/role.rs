@@ -50,7 +50,7 @@ impl Role {
             .iter()
             .map(|name| {
                 Self::from_name(name)
-                    .ok_or_else(|| ApiError::Internal(format!("unknown role {name:?}").into()))
+                    .ok_or_else(|| ApiError::Internal("unknown role in database".into()))
             })
             .collect()
     }

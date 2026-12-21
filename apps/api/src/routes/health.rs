@@ -24,6 +24,7 @@ pub(crate) struct Health {
 pub(crate) async fn health(State(state): State<AppState>) -> Json<Health> {
     Json(Health {
         status: "ok",
+        // AppState supplies the version for this response.
         version: state.version,
     })
 }

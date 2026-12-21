@@ -1,8 +1,9 @@
-//! API errors and their HTTP form. This is the only place that maps an error
-//! to a status code and a body.
+//! HTTP status codes and response bodies for `ApiError`.
 //!
 //! The body is JSON with a stable `snake_case` code, for example
 //! `{"error": "not_found"}` (ADR-0004 section 10).
+
+use std::error::Error;
 
 use axum::{
     Json,
@@ -141,8 +142,9 @@ pub enum ApiError {
     /// statement timeout. The client can try again later.
     #[error("database unavailable")]
     DatabaseUnavailable,
-    /// A server fault. The cause goes to the log, never to the client.
-    /// The cause must not contain secrets or personal data.
+    /// A server fault. The cause chain goes to the log.
+    /// Use causes whose messages are safe to log at every level, or handle
+    /// their error types in the log formatter.
     #[error("internal error")]
     Internal(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
@@ -206,7 +208,7 @@ impl ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         if let Self::Internal(cause) = &self {
-            tracing::error!(%cause, "internal error");
+            log_internal_cause(cause.as_ref(), "internal error");
         }
         let (status, error) = self.status_and_code();
         let mut response = (status, Json(ErrorBody { error })).into_response();
@@ -229,6 +231,60 @@ impl IntoResponse for ApiError {
             );
         }
         response
+    }
+}
+
+pub(crate) fn log_internal_cause(cause: &(dyn Error + 'static), message: &'static str) {
+    tracing::error!(cause = %format_cause_chain(cause), "{message}");
+}
+
+fn format_cause_chain(cause: &(dyn Error + 'static)) -> String {
+    let mut entries = Vec::new();
+    let mut source = Some(cause);
+    let mut database_source = false;
+    while let Some(error) = source {
+        let entry = if database_source {
+            // SQLx may expose values, connection settings, or arbitrary
+            // decoder errors anywhere in its chain.
+            "[database source details omitted]".into()
+        } else if let Some(error) = error.downcast_ref::<sqlx::Error>() {
+            database_source = true;
+            database_error_label(error).into()
+        } else if let Some(error) = error.downcast_ref::<tokio::task::JoinError>() {
+            // Display includes the panic text, which can contain input.
+            if error.is_panic() {
+                "background task panicked".into()
+            } else {
+                "background task canceled".into()
+            }
+        } else if let Some(error) = error.downcast_ref::<serde_json::Error>() {
+            // A decoder can quote the value that did not match its type.
+            format!("JSON error ({:?})", error.classify())
+        } else if matches!(
+            error.downcast_ref::<lettre::error::Error>(),
+            Some(lettre::error::Error::Io(_))
+        ) {
+            "mail message I/O error".into()
+        } else {
+            error.to_string()
+        };
+        entries.push(entry);
+        source = error.source();
+    }
+    entries.join(": ")
+}
+
+fn database_error_label(error: &sqlx::Error) -> &'static str {
+    match error {
+        sqlx::Error::Database(_) => "database rejected a statement",
+        sqlx::Error::Io(_) => "database I/O error",
+        sqlx::Error::Protocol(_) => "database protocol error",
+        sqlx::Error::ColumnDecode { .. } | sqlx::Error::Decode(_) => "database decode error",
+        sqlx::Error::Encode(_) => "database encode error",
+        sqlx::Error::RowNotFound => "database row not found",
+        sqlx::Error::PoolClosed => "database pool closed",
+        sqlx::Error::WorkerCrashed => "database worker crashed",
+        _ => "database error",
     }
 }
 
@@ -296,13 +352,12 @@ impl From<sqlx::Error> for ApiError {
             // A cancelled statement is a slow query, which needs a fix. A
             // pool timeout is load, which a wait can clear.
             if matches!(error, sqlx::Error::PoolTimedOut) {
-                tracing::warn!(%error, "no database connection came free in time");
+                tracing::warn!("no database connection came free in time");
             } else {
-                tracing::error!(%error, "the database cancelled a slow statement");
+                tracing::error!("the database cancelled a slow statement");
             }
             return Self::DatabaseUnavailable;
         }
-        // The text of a database error does not quote the values of the row.
         Self::Internal(Box::new(error))
     }
 }
@@ -426,9 +481,73 @@ mod tests {
         assert_eq!(body, serde_json::json!({ "error": "internal" }));
     }
 
+    fn capture_internal_error(error: ApiError) -> (Response, String) {
+        use std::io::{self, Write};
+        use std::sync::{Arc, Mutex};
+
+        #[derive(Clone, Default)]
+        struct LogWriter(Arc<Mutex<Vec<u8>>>);
+
+        impl Write for LogWriter {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                self.0.lock().unwrap().write(bytes)
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let output = LogWriter::default();
+        let writer = output.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .with_writer(move || writer.clone())
+            .finish();
+        let response = tracing::subscriber::with_default(subscriber, || error.into_response());
+        let log = String::from_utf8(output.0.lock().unwrap().clone()).unwrap();
+        (response, log)
+    }
+
     #[tokio::test]
-    async fn internal_error_does_not_show_its_cause() {
-        let (_, body) = render(ApiError::Internal("password=hunter2".into())).await;
-        assert!(!body.to_string().contains("hunter2"));
+    async fn internal_error_logs_each_cause_in_order() {
+        #[derive(Debug, thiserror::Error)]
+        #[error("{message}")]
+        struct Context {
+            message: &'static str,
+            source: Box<dyn std::error::Error + Send + Sync>,
+        }
+
+        let cause = Context {
+            message: "outer stage failed",
+            source: Box::new(Context {
+                message: "middle stage failed",
+                source: "root stage failed".into(),
+            }),
+        };
+        let (response, log) = capture_internal_error(ApiError::Internal(Box::new(cause)));
+        let event: serde_json::Value = serde_json::from_str(&log).unwrap();
+        assert_eq!(event["level"], "ERROR");
+        assert_eq!(event["fields"]["message"], "internal error");
+        assert_eq!(
+            event["fields"]["cause"],
+            "outer stage failed: middle stage failed: root stage failed"
+        );
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body, serde_json::json!({ "error": "internal" }));
+    }
+
+    #[test]
+    fn database_sources_can_reach_the_log_without_their_text() {
+        let error = sqlx::Error::Decode("private fixture value".into());
+        let (response, log) = capture_internal_error(ApiError::from(error));
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let event: serde_json::Value = serde_json::from_str(&log).unwrap();
+        assert_eq!(
+            event["fields"]["cause"],
+            "database decode error: [database source details omitted]"
+        );
     }
 }
