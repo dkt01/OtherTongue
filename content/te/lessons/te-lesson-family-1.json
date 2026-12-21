@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-family-1",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Mother, father, older brother",
+  "new_items": ["te-amma", "te-nanna", "te-anna"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-amma", "te-nanna", "te-anna"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-amma",
+        "answer": "script",
+        "choices": ["te-nanna", "te-anna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nanna",
+        "answer": "script",
+        "choices": ["te-amma", "te-anna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-anna",
+        "answer": "script",
+        "choices": ["te-amma", "te-nanna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-amma",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-nanna", "te-anna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nanna",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-amma", "te-anna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-amma", "te-nanna", "te-anna"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-amma",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nanna",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

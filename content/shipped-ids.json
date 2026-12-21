@@ -91,6 +91,27 @@
     }
   },
   {
+    "id": "te-akka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-akka-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-akka-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-akkada",
     "first_pack": {
       "packId": "te-core",
@@ -329,6 +350,27 @@
     }
   },
   {
+    "id": "te-ammamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-ammamma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-ammamma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-ammu",
     "first_pack": {
       "packId": "te-core",
@@ -340,6 +382,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-anna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-anna-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-anna-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
     }
   },
   {
@@ -445,6 +508,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-chelli",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-chelli-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-chelli-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
     }
   },
   {
@@ -1617,6 +1701,20 @@
     }
   },
   {
+    "id": "te-lesson-family-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-lesson-family-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-lesson-goodbye",
     "first_pack": {
       "packId": "te-core",
@@ -2125,6 +2223,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-nanamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-nanamma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-nanamma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
     }
   },
   {
@@ -2821,10 +2940,59 @@
     }
   },
   {
+    "id": "te-thammudu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-thanks",
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-thathayya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thathayya-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thathayya-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
     }
   },
   {

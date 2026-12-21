@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-family-3",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Grandparents",
+  "new_items": ["te-thathayya", "te-ammamma", "te-nanamma"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-thathayya", "te-ammamma", "te-nanamma"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thathayya",
+        "answer": "script",
+        "choices": ["te-ammamma", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ammamma",
+        "answer": "script",
+        "choices": ["te-thathayya", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nanamma",
+        "answer": "script",
+        "choices": ["te-thathayya", "te-ammamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-thathayya",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ammamma", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ammamma",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-thathayya", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-thathayya", "te-ammamma", "te-nanamma"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-thathayya",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ammamma",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

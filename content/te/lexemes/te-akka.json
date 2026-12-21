@@ -54,8 +54,8 @@
   ],
   "questions": ["B8-18", "B9-01b", "B9-08a"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
