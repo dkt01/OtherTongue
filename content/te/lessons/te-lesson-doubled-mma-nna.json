@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-doubled-mma-nna",
+  "language": "te",
+  "strand": "script",
+  "title_en": "More doubled consonants: ma and na",
+  "new_items": ["te-akshara-mma", "te-akshara-nna"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-mma", "te-akshara-nna"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-doubled-consonants"
+    },
+    {
+      "kind": "present",
+      "items": ["te-amma", "te-nanna"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-amma",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-nanna", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nanna",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-amma", "te-akkada"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-amma",
+        "answer": "script",
+        "choices": ["te-nanna", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nanna",
+        "answer": "script",
+        "choices": ["te-amma", "te-akkada"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-amma", "te-nanna", "te-illu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

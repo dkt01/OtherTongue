@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-family-script-reading-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading family words, part 2: younger brother and grandmothers",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-thammudu", "te-ammamma"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-nanamma"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-thammudu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-ammamma", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ammamma",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-nanamma", "te-thammudu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nanamma",
+        "answer": "script",
+        "choices": ["te-ammamma", "te-thammudu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ammamma",
+        "answer": "script",
+        "choices": ["te-nanamma", "te-amma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thammudu",
+        "answer": "script",
+        "choices": ["te-anna", "te-nanamma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nanamma",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-ammamma", "te-thammudu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-thammudu", "te-ammamma", "te-nanamma"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-da",
+        "answer": "script",
+        "choices": ["te-akshara-dxa", "te-akshara-ba"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-dxa",
+        "answer": "script",
+        "choices": ["te-akshara-da", "te-akshara-ga"]
+      }
+    }
+  ]
+}
