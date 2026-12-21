@@ -16,7 +16,7 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
 
 ## 1. Check the bead
 0. Look for earlier work. Run `git fetch origin`, then `git branch -a --list "*bead/<id>-*"`. Find the PR with `gh pr list --state all --limit 1000 --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`. Without `--limit`, the command reads only 30 PRs. If a branch or a PR exists, go to section 1b.
-1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
+1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. If it has no description, stop and report. If it has no acceptance criteria, do not write them yourself and do not end the session. Start `pm` as a subagent (description `<bead> intake r1 pm`) to write them. Add its note to the bead. Continue when the bead has criteria that `pm` wrote. Stop only if `pm` makes a `human` bead.
 2. If the bead has label `human`, stop and report the blocker.
    - If the bead has an open blocking dependency, stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
    - If the notes say `stacked on <parent-id>`, the parent PR must have the label `ready for human`. If it has no open PR, or is not ready, stop.

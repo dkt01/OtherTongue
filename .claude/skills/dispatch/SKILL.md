@@ -67,12 +67,12 @@ If `warnings` in the factory status names `bd`, `gh open PRs`, `claude` or `code
 
 ## 3. Rank the candidates
 
-Start with `bd ready --limit 0`. Add each bead that the request names. Remove these beads, and keep the reason for the report:
+Run `node scripts/dispatch-candidates.mjs` ([Dispatch candidates](../../../docs/building.md#dispatch-candidates)). Its `candidates` list is the start. Its `removed` list gives the reason for each bead with no acceptance criteria, with the label `human`, or of type epic or milestone. Add each bead that the request names, and run the same check on it: the script does not read a bead that is not in `bd ready`, so read its acceptance criteria with `node scripts/bead.mjs <id>`. Remove these beads, and keep the reason for the report:
 
 - a taken bead
 - an epic or a milestone
 - a bead with the label `human`
-- a bead with no acceptance criteria
+- a bead with no acceptance criteria (the script finds it). Never launch it. In the report, list it under "Skipped on purpose", and ask `pm` as a subagent to write its criteria in this session. Rank the bead in a later batch.
 - an ADR or design bead that waits for an answer from the human, unless its notes already hold the answer
 - a bead that changes the UI and has no selected design (`/build-bead` section 1)
 - a stacked child whose parent PR is not `ready for human` ([stacked-prs.md](../../../docs/stacked-prs.md))
