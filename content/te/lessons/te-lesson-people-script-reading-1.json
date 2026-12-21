@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "script",
   "title_en": "Reading people words, part 1",
-  "new_items": ["te-akshara-txtxa"],
+  "new_items": ["te-akshara-txtxa", "te-tobuttuvu", "te-bandhuvulu"],
   "steps": [
     {
       "kind": "present",
@@ -14,12 +14,7 @@
     },
     {
       "kind": "present",
-      "items": ["te-manishi", "te-bandhuvulu", "te-pillalu"],
-      "say_aloud": true
-    },
-    {
-      "kind": "present",
-      "items": ["te-papa", "te-babu", "te-pillavadu"],
+      "items": ["te-bandhuvulu"],
       "say_aloud": true
     },
     {
@@ -36,53 +31,35 @@
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-pillalu",
+        "target": "te-bandhuvulu",
         "answer": "script",
-        "choices": ["te-papa", "te-babu"]
+        "choices": ["te-tobuttuvu", "te-manishi"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-pillavadu",
+        "target": "te-tobuttuvu",
         "answer": "script",
-        "choices": ["te-babu", "te-pillalu"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-papa",
-        "answer": "script",
-        "choices": ["te-pillavadu", "te-babu"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-babu",
-        "answer": "script",
-        "choices": ["te-pillalu", "te-papa"]
+        "choices": ["te-bandhuvulu", "te-manishi"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
-        "target": "te-pillalu",
+        "target": "te-manishi",
         "prompt": "audio",
         "answer": "script",
-        "choices": ["te-pillavadu", "te-papa"]
+        "choices": ["te-tobuttuvu", "te-bandhuvulu"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "matching",
-        "pairs": ["te-pillalu", "te-pillavadu", "te-papa", "te-babu"],
+        "pairs": ["te-manishi", "te-tobuttuvu", "te-bandhuvulu"],
         "left": "audio",
         "right": "script"
       }

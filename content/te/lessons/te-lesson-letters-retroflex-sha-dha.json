@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "script",
   "title_en": "The letters retroflex sha and dental dha",
-  "new_items": ["te-akshara-sxa", "te-akshara-dha"],
+  "new_items": ["te-akshara-sxa", "te-akshara-dha", "te-manishi"],
   "steps": [
     {
       "kind": "present",
@@ -80,7 +80,7 @@
     },
     {
       "kind": "present",
-      "items": ["te-manishi", "te-bandhuvulu"],
+      "items": ["te-manishi"],
       "say_aloud": true
     },
     {
@@ -102,10 +102,10 @@
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
-        "target": "te-bandhuvulu",
+        "target": "te-uppu",
         "prompt": "script",
         "answer": "gloss",
-        "choices": ["te-uppu", "te-dosha"]
+        "choices": ["te-dosha", "te-neellu"]
       }
     }
   ]

@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "script",
   "title_en": "Reading food words",
-  "new_items": ["te-akshara-ppa"],
+  "new_items": ["te-akshara-ppa", "te-kaavaali"],
   "steps": [
     {
       "kind": "present",

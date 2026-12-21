@@ -2814,6 +2814,20 @@
     }
   },
   {
+    "id": "te-lesson-people-script-reading-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-lesson-places",
     "first_pack": {
       "packId": "te-core",

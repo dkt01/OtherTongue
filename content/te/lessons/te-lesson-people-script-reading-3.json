@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-script-reading-3",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading people words, part 3",
+  "new_items": ["te-pillavadu", "te-magavadu", "te-mahila"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pillavadu", "te-magavadu", "te-mahila"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-magavadu",
+        "answer": "script",
+        "choices": ["te-mahila", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mahila",
+        "answer": "script",
+        "choices": ["te-magavadu", "te-pillalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillavadu",
+        "answer": "script",
+        "choices": ["te-magavadu", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mahila",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-pillavadu", "te-magavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pillavadu", "te-magavadu", "te-mahila"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

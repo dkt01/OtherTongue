@@ -5,73 +5,55 @@
   "language": "te",
   "strand": "script",
   "title_en": "Reading people words, part 2",
-  "new_items": [],
+  "new_items": ["te-pillalu", "te-papa", "te-babu"],
   "steps": [
     {
       "kind": "present",
-      "items": ["te-magavadu", "te-mahila", "te-pelli", "te-kutumbam", "te-pellam"],
+      "items": ["te-pillalu", "te-papa", "te-babu"],
       "say_aloud": true
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-magavadu",
+        "target": "te-pillalu",
         "answer": "script",
-        "choices": ["te-mahila", "te-pelli"]
+        "choices": ["te-papa", "te-babu"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-mahila",
+        "target": "te-papa",
         "answer": "script",
-        "choices": ["te-magavadu", "te-kutumbam"]
+        "choices": ["te-babu", "te-pillalu"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-pellam",
+        "target": "te-babu",
         "answer": "script",
-        "choices": ["te-pelli", "te-kutumbam"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-pelli",
-        "answer": "script",
-        "choices": ["te-pellam", "te-mahila"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-kutumbam",
-        "answer": "script",
-        "choices": ["te-pellam", "te-magavadu"]
+        "choices": ["te-pillalu", "te-papa"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
-        "target": "te-mahila",
+        "target": "te-pillalu",
         "prompt": "audio",
         "answer": "script",
-        "choices": ["te-pelli", "te-kutumbam"]
+        "choices": ["te-babu", "te-papa"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "matching",
-        "pairs": ["te-magavadu", "te-mahila", "te-pellam", "te-pelli", "te-kutumbam"],
+        "pairs": ["te-pillalu", "te-papa", "te-babu"],
         "left": "audio",
         "right": "script"
       }
