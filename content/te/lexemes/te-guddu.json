@@ -15,16 +15,23 @@
     {
       "source": "te-src-tv9-food-egg",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-guddu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives egg, eyeball and the North Andhra meaning coconut."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "Wiktionary gives three meanings: egg, eyeball, and (in North Andhra) coconut. The TV9 page uses the egg meaning. The plural is గుడ్లు. The core list names కోడిగుడ్డు (hen's egg) as a variant.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

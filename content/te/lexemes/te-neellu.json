@@ -3,10 +3,10 @@
   "type": "lexeme",
   "id": "te-neellu",
   "language": "te",
-  "script": "నీళ్లు",
-  "accepted_spellings": ["నీళ్ళు"],
-  "romanization_iso15919": "nīḷlu",
-  "romanization_casual": ["neellu"],
+  "script": "నీళ్ళు",
+  "accepted_spellings": ["నీళ్లు"],
+  "romanization_iso15919": "nīḷḷu",
+  "romanization_casual": ["neellu", "nillu"],
   "gloss_en": ["water"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -16,21 +16,40 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-pappu-charu"
+      "source": "te-src-tv9-pappu-charu",
+      "note": "The page uses the spelling నీళ్లు in the ingredient list and in the steps."
     },
     {
       "locator": "Alternative forms",
       "supports": ["form"],
-      "source": "te-src-enwikt-neellu"
+      "source": "te-src-enwikt-neellu",
+      "note": "Gives నీళ్లు as the plural of నీరు, used for particular amounts of water, and నీళ్ళు as an alternative form."
+    },
+    {
+      "source": "te-src-wikt-neeru",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives water, fluid and urine, and lists the plurals నీళ్లు and నీళ్ళు."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "questions": ["pending-food-neellu-spelling", "pending-food-neellu-neeru"],
+  "note": "The main spelling is నీళ్ళు, as in the core list and in the other entries with ళ్ళ (for example కళ్ళు). The spelling నీళ్లు is the spelling of the TV9 page and the lemma of English Wiktionary, so it is accepted. Wiktionary says నీళ్లు is the plural of నీరు, used for particular amounts of water such as cups or rivers. The core list says the plural is the everyday word for water. A native speaker has not checked whether the singular నీరు is more formal or only written.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-neellu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

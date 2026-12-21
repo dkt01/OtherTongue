@@ -15,16 +15,23 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-tea-sugar"
+      "source": "te-src-tv9-tea-sugar",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-paalu",
+      "locator": "Telugu section, first word",
+      "supports": ["meaning", "form"],
+      "note": "Gives milk."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "The word is a plural form. Wiktionary gives milk and sap, and a second word పాలు with the meaning share. The TV9 page uses the milk meaning for the milk in tea.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

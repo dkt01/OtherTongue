@@ -15,16 +15,23 @@
     {
       "source": "te-src-tv9-fruit",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-pandu",
+      "locator": "Telugu section, first noun",
+      "supports": ["meaning", "form"],
+      "note": "Gives fruit and the plural పండ్లు."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "Wiktionary gives fruit, and the plural పండ్లు. The adjective పండు means ripe. The TV9 page uses the singular for a fruit and the plural పండ్లు for fruit in general. The word ends the compounds అరటిపండు and మామిడిపండు.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

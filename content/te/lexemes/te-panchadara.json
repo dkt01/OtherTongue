@@ -15,16 +15,23 @@
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
-      "source": "te-src-tv9-tea-sugar"
+      "source": "te-src-tv9-tea-sugar",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-panchadara",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives sugar and the synonyms శర్కర and చక్కెర."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "note": "Wiktionary gives sugar and lists శర్కర and చక్కెర as other words. It labels some of the synonyms as colloquial or dialect words. The TV9 page uses పంచదార for the sugar in tea.",
   "verification": {
-    "reopened": [],
-    "evidence": [],
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
-    "reviewer": null,
-    "state": "draft"
+    "evidence": [],
+    "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

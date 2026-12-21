@@ -15,16 +15,23 @@
     {
       "source": "te-src-tv9-paneer-biryani",
       "locator": "Ingredients and preparation",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-uppu",
+      "locator": "Telugu section, noun",
+      "supports": ["meaning", "form"],
+      "note": "Gives salt."
     }
   ],
-  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "note": "Wiktionary gives salt. The same spelling is also a verb uppu (to cook, boil), which this entry does not cover. The recipe page uses the word in the list of spices.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,26 +5,50 @@
   "language": "te",
   "script": "చారు",
   "romanization_iso15919": "cāru",
-  "romanization_casual": ["charu"],
-  "gloss_en": ["rasam"],
+  "romanization_casual": ["charu", "chaaru"],
+  "gloss_en": ["rasam", "thin spiced soup"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
-  "region_notes": null,
+  "region_notes": "Both TV9 pages call the dish Andhra style. The core list says రసం may be the word in other areas. A native speaker has not checked this.",
   "sources": [
     {
       "source": "te-src-tv9-majjiga-charu",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "region"],
+      "note": "The page names the dish Andhra style (ఆంధ్రా స్పెషల్ మజ్జిగ చారు) and uses the word in the name of a soup made with buttermilk."
+    },
+    {
+      "source": "te-src-tv9-pappu-charu",
+      "locator": "Article text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page names the dish పప్పుచారు, a dal dish with tamarind."
+    },
+    {
+      "source": "te-src-wikt-chaaru",
+      "locator": "Telugu section, first word",
+      "supports": ["meaning", "form"],
+      "note": "Gives soup, and a thin peppery soup (rasam)."
     }
   ],
-  "note": "The source uses the word in the name of an Andhra-style buttermilk dish. The broader meaning, regional use, and romanization need review.",
+  "questions": ["B3-12", "pending-food-chaaru-meaning"],
+  "note": "Wiktionary gives a thin peppery soup made with tamarind and spices (rasam). TV9 uses the word in మజ్జిగ చారు (a soup made with buttermilk) and in పప్పుచారు (a dal dish with tamarind that is thicker than rasam). Wiktionary has a second word చారు (beautiful), a Sanskrit loan. This entry is not that word.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-chaaru"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -6,7 +6,7 @@
   "script": "మిర్చి",
   "romanization_iso15919": "mirci",
   "romanization_casual": ["mirchi"],
-  "gloss_en": ["chili"],
+  "gloss_en": ["chili", "chili pepper"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -15,16 +15,23 @@
     {
       "source": "te-src-tv9-food-chilli",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
     }
   ],
-  "note": "Food and drink core list. The source shows the form in context. Meaning and romanization need review.",
+  "questions": ["pending-food-mirchi-words"],
+  "note": "The TV9 price article uses మిర్చి in the name పచ్చి మిర్చి (green chili) and uses మిరపకాయలు (chili pods) in the body text. No dictionary page for మిర్చి was found. A native speaker should say which word people use.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

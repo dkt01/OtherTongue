@@ -6,7 +6,8 @@
   "script": "అన్నం",
   "romanization_iso15919": "annaṁ",
   "romanization_casual": ["annam"],
-  "gloss_en": ["cooked rice"],
+  "accepted_spellings": ["అన్నము"],
+  "gloss_en": ["cooked rice", "food"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -15,16 +16,33 @@
     {
       "source": "te-src-tv9-paneer-biryani",
       "locator": "Ingredients and preparation",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-annam",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives food and boiled rice. The page for అన్నం marks it as an alternative form of అన్నము."
     }
   ],
-  "note": "Food and drink core list. The recipe supplies context for the form. Meaning and romanization need review.",
+  "questions": ["pending-food-annam-meal"],
+  "note": "The recipe page uses the word for the cooked rice of a biryani. Wiktionary gives two meanings for the long spelling అన్నము: food, and boiled rice. It lists బువ్వ as a synonym of the rice sense. Uncooked rice is బియ్యం, and this entry does not cover it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
