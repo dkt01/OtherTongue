@@ -599,7 +599,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017). Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017).
 
 Checks on each file (JSON Schema and layout):
 
@@ -616,7 +616,7 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 
 - IDs: pattern, language and type prefix, form ID prefix, and unique across records and forms.
 - References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A superseded record is frozen, so its own links are not checked.
-- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. A language with no text module is an error.
+- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. `romanization_iso15919` must equal the ISO 15919 form that `toIso15919` makes from `script` (romanization spec section 2). A digit-only script is exempt, because its form is the number word. A language with no text module is an error.
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Portal tables: the `Category` and `Choices` columns of a text batch file. See [Portal tables](#portal-tables).
@@ -924,10 +924,6 @@ Notes:
 - Without `--base`, the rules that need a base are skipped. The notice says so.
 - `release-cli.ts` checks the releases and the audio files of the `stores/` files (CI only, [Audio release checks](#audio-release-checks)).
 - The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
-
-#### Not done yet
-
-- The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 
 #### Audio release checks
 
