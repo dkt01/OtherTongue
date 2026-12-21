@@ -49,6 +49,7 @@ These constants are at the top of the module (ADR-0011 section 2, rule 5). A cha
 
 - An item that no scored quiz step asks for.
 - A tracing target.
+- A typing target that no scored quiz step asks for (ADR-0010 section 5, rule 14).
 - A `virama`, `doubled` or `conjunct` akshara.
 - An item that the learner skipped each time, or saw only as a reading version.
 
@@ -175,7 +176,7 @@ When a lesson starts:
 
 1. Read `now` once. Call `dueCards(schedule(events), now)`.
 2. Remove each card whose ref is missing from the installed pack or has `superseded_by`. In a strict pack, also remove each card whose ref is not `native-verified`. A form counts by the state of its lexeme (ADR-0010 section 6, item 1, and ADR-0008 section 4). The installer does not store the manifest `mode` yet (bead OtherTongue-wuo0). Until it does, the app takes a pack with no draft lesson as strict.
-3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item.
+3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item. A `typing` target is not a quiz target here, because a typing step reviews nothing (ADR-0010 section 5, rule 14, "Due cards"). So a due card of that item stays.
 4. Collect the **source steps**: each authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
    - A lesson is completed if its `everCompleted` value is true ([progress.md](progress.md) section 4, rule 3). `rebuildProgress` gives it. A `lesson.completed` event before a `lesson.reset` also counts. A rejected event and an unknown `v` do not count. Do not use `status` or `completions`, because a reset clears them.
    - A step with an `audio` facet (`hasAudioFacet` in the lesson engine) is a source step only if "Sound steps" is on and the device can play each item that the step can sound:

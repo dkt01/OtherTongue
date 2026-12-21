@@ -54,7 +54,7 @@ A **facet** is `script`, `audio`, `gloss` or `romanization`.
 | `tracing` | `target` ref | `false` |
 | `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
 
-`typing` comes from an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine does not run it until bead OtherTongue-6l7.59. Authors must not use a typing step in `content/` before bead OtherTongue-6l7.59 merges. A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
+`typing` comes from an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine and the player run it (bead OtherTongue-6l7.59). A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
 One full example for each step kind and quiz type:
 
@@ -422,7 +422,7 @@ createLessonEngine(compareAnswer: CompareAnswer): {
 
 | Type | Fields |
 |---|---|
-| `LessonInput` | `lesson`, `records` (lexemes with their forms, examples and notes), `dueReviews` (copies of `recognition`, `listening` or `recall` steps), `seed` |
+| `LessonInput` | `lesson`, `records` (lexemes with their forms, examples and notes), `dueReviews` (copies of `recognition`, `listening` or `recall` steps, never `typing`), `seed` |
 | `EngineState` | `lessonId`, `records`, `steps` (due reviews, then lesson steps), `seed`, `position`, `step` (null when complete), `results` (`step`, `item`, `outcome`) |
 | `Action` | `continue`; `answer` with `value` (a choice ref, a typed answer, or `{ left, right }`); `skip`; `reveal`; `look-back`; `done` (tracing) |
 | `EngineEvent` | `lesson.started` (`lessonId`); `review`; `lesson.completed` (`lessonId`) |
@@ -438,15 +438,20 @@ Outcomes:
 | recall | `exact` or `variant`; `near` or `wrong` | `correct`; `wrong` |
 | recall | first `ambiguous`, or `wrong-script` | none: ask again |
 | recall | second `ambiguous` | `hint` |
+| typing | `exact` or `variant`; `near` or `wrong` | `correct`; `wrong` |
+| typing | `wrong-script` (a romanized answer) | none: ask again. `allowRomanized` is `false`, and the answer is never `ambiguous`. |
 | matching | each pair: the first try from its left side matches; does not match | `correct`; `wrong` (one outcome and one review record for each pair) |
 | any scored step | `reveal` | `hint` (a matching pair with an outcome keeps it) |
 | any open scored step | `look-back` | `hint`. The engine makes the review record at once. The step stays open (`hinted` in the step state). A later answer, `reveal` or `skip` makes no second record, and the outcome stays `hint`. A matching pair that already has an outcome keeps it. |
+| typing | `reveal`, `look-back` | `hint`, as for recall |
 | a step with an audio facet | `skip` | `skipped`, no review record |
 | tracing | `done` | none |
 
+A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state, but the engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` and the end summary do not count it. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`.
+
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
 
-The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
+The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`. The typing item (`TypingItem.svelte`) is the recall layout with the on-screen keyboard ([keyboard.md](keyboard.md)) attached to its field. The keyboard code is in the lesson route chunk, not in the app shell. With the letter names setting on, the result of a typing step gives the names of the target, with `lang="en"`, beside the glyph (ADR-0010 section 5, rules 13 and 14). The design of the lesson player has no typing screen, so the player uses the recall layout (design bead OtherTongue-6l7.30, option C).
 
 The matching item has one select for each left side, and the learner checks all rows at once:
 

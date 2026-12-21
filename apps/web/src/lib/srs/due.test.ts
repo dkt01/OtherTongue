@@ -210,6 +210,23 @@ describe('the due reviews of a lesson', () => {
     expect(dueCount(events, NOW, rows, SOUND)).toBe(2);
   });
 
+  it('does not use a typing step as a source step', () => {
+    const typed: Step = { kind: 'quiz', quiz: { type: 'typing', target: A, prompt: 'gloss' } };
+    const rows = pack([lesson('te-old', [typed, recognition(B)])]);
+    const events = [done('te-old'), reviewed(A), reviewed(B)];
+
+    expect(targets(choose(events, rows))).toEqual([B]);
+    expect(dueCount(events, NOW, rows, SOUND)).toBe(1);
+  });
+
+  it('keeps a due card whose item is only the target of a typing step of the current lesson', () => {
+    const rows = pack([lesson('te-old', [recognition(A), recognition(B)])]);
+    const events = [done('te-old'), reviewed(A), reviewed(B)];
+    const typed: Step = { kind: 'quiz', quiz: { type: 'typing', target: A, prompt: 'audio' } };
+
+    expect(targets(choose(events, rows, { now: current({ steps: [typed] }) }))).toEqual([A, B]);
+  });
+
   it('does not leave out an item that the current lesson only offers as a choice', () => {
     const rows = pack([lesson('te-old', [recognition('te-w58')])]);
     const events = [done('te-old'), reviewed('te-w58')];

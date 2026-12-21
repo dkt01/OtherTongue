@@ -180,7 +180,7 @@ The caller chooses the due reviews. The lesson engine stays pure. It gets the du
 
 1. Read `now` from the clock once. Call `dueCards(schedule(events), now)`.
 2. Remove each card whose ref is missing from the installed pack. Remove each card whose ref has `superseded_by` (ADR-0008 section 2). In a strict pack, remove each card whose ref is not `native-verified` (ADR-0010 section 7, rule 2).
-3. Remove each card whose ref is in the lesson's `new_items`, or is a quiz target or a `pairs` item of the lesson. The lesson reviews it anyway.
+3. Remove each card whose ref is in the lesson's `new_items`, or is a quiz target or a `pairs` item of the lesson. The lesson reviews it anyway. A `typing` target is not a quiz target here: a typing step reviews nothing, so its card stays ([ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 14, "Due cards").
 4. **Source steps** (ADR-0010 section 7, rule 2, as amended here). A source step is an authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
    - A lesson is completed if the log has a `lesson.completed` event for it. An event before a `lesson.reset` also counts, because a reset does not change the schedule (Q4).
    - Due reviews come first in the lesson. So no step of the current lesson can be a source step.

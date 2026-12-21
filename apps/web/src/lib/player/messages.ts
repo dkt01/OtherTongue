@@ -51,7 +51,7 @@ export function heading(step: StepState, items: Items, reading?: ReadingReason):
         : `Choose the ${noun}`;
     }
     case 'recall':
-      return 'Type the word';
+      return step.quiz.type === 'typing' ? 'Type the word in Telugu' : 'Type the word';
     case 'matching':
       return 'Match the pairs';
     case 'tracing':

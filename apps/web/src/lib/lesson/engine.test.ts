@@ -6,6 +6,7 @@ import {
   canContinue,
   createLessonEngine,
   hasAudioFacet,
+  quizFacets,
   resolvableDueReviews,
   scoreOf,
 } from './engine';
@@ -540,5 +541,83 @@ describe('properties', () => {
     }
     // The random runs must reach the end often enough to test it.
     expect(completed).toBeGreaterThan(100);
+  });
+});
+
+describe('typing outcomes', () => {
+  const typing: Quiz = { type: 'typing', target: 'te-anna', prompt: 'gloss' };
+  const lookBack: Action = { type: 'look-back' };
+  const withResults = (...results: AnswerResult[]) => {
+    const compare = vi.fn<CompareAnswer>();
+    for (const result of results) compare.mockReturnValueOnce(result);
+    return {
+      compare,
+      ...run(
+        quizzes(typing),
+        results.map(() => say('typed')),
+        createLessonEngine(compare),
+      ),
+    };
+  };
+
+  it('has the state of a recall step, and compares script only', () => {
+    const { compare, state } = withResults({ kind: 'exact' });
+
+    expect(state.step).toMatchObject({ kind: 'recall', quiz: typing, outcome: 'correct' });
+    expect(compare.mock.calls[0]![3]).toMatchObject({ allowRomanized: false });
+  });
+
+  it.each<[AnswerResult, string]>([
+    [{ kind: 'exact' }, 'correct'],
+    [{ kind: 'variant', matched: 'అన్న' }, 'correct'],
+    [{ kind: 'near', expected: 'అన్న', diff: [] }, 'wrong'],
+    [{ kind: 'wrong', expected: 'అన్న', diff: [] }, 'wrong'],
+  ])('maps $kind to an outcome and makes no review record and no result', (result, outcome) => {
+    const { state, events } = withResults(result);
+
+    expect(state.step).toMatchObject({ outcome });
+    expect(state.results).toEqual([]);
+    expect(events.map((e) => e.type)).toEqual(['lesson.started']);
+    expect(scoreOf(state)).toEqual({ correct: 0, wrong: 0, hint: 0, skipped: 0 });
+  });
+
+  it('asks again for a wrong-script answer, each time', () => {
+    const { state } = withResults({ kind: 'wrong-script' }, { kind: 'wrong-script' });
+
+    expect(state.step).toMatchObject({ outcome: null, attempts: 2 });
+  });
+
+  it('counts a reveal as a hint, still with no record', () => {
+    const { state, events } = run(quizzes(typing), [reveal]);
+
+    expect(state.step).toMatchObject({ outcome: 'hint' });
+    expect(state.results).toEqual([]);
+    expect(events).toHaveLength(1);
+  });
+
+  it('keeps hint after a look-back, and makes no record', () => {
+    const { state, events } = run(quizzes(typing), [lookBack, say('అన్న')]);
+
+    expect(state.step).toMatchObject({ outcome: 'hint', hinted: true });
+    expect(events).toHaveLength(1);
+  });
+
+  it('skips a step with an audio prompt, and has no skip for a gloss prompt', () => {
+    const heard: Quiz = { ...typing, prompt: 'audio' };
+
+    expect(hasAudioFacet(heard)).toBe(true);
+    expect(run(quizzes(heard), [skip]).state.step).toMatchObject({ outcome: 'skipped' });
+    expect(run(quizzes(typing), [skip]).state.step).toMatchObject({ outcome: null });
+  });
+
+  it('takes the typed form as the answer facet', () => {
+    expect(quizFacets(typing)).toEqual({ prompt: 'gloss', answer: 'script' });
+  });
+
+  it('is in the answer pool, so a recall of a sibling spelling is still ambiguous', () => {
+    const steps = quizzes({ type: 'recall', target: 'te-amma', prompt: 'gloss' }, typing);
+    const { state } = run(steps, [say('anna')]);
+
+    expect(state.step).toMatchObject({ lastResult: { kind: 'ambiguous' } });
   });
 });

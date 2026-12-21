@@ -218,7 +218,7 @@ Count each `srs.reviewed` event (v1 or v2) once, by its `grade`. Order does not 
 | `readingScript` | `promptFacet` or `answerFacet` is `script`, `quizType` is not `recall`, and `v` is 1 (not a letter-name answer) | P6, measured |
 | `typedRecall` | `quizType` is `recall` | Shown as a count only. Not "writing", because romanized answers count. |
 
-Speaking (`say_aloud`) and tracing give no event. The progress view says that they are practice and that the app does not count them (design README, decision 6; curriculum P14).
+Speaking (`say_aloud`), tracing and typing (ADR-0010 section 5, rule 14) give no event. The progress view says that they are practice and that the app does not count them (design README, decision 6; curriculum P14).
 
 **Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown".
 

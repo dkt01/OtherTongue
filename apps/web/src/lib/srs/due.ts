@@ -55,9 +55,14 @@ function lessonsInTrackOrder(rows: readonly CourseRow[]): CourseRow[] {
   return [...listed].flatMap((id) => lessons.get(id) ?? []);
 }
 
-/** The refs that the lesson reviews anyway (step 3). */
+/**
+ * The refs that the lesson reviews anyway (step 3). A typing target is not one: a typing step
+ * reviews nothing, so a due card of that item keeps its review (ADR-0010 section 5, rule 14).
+ */
 function reviewedBy({ new_items, steps }: CurrentLesson['lesson']): Set<string> {
-  const quizzed = steps.flatMap((step) => (step.kind === 'quiz' ? askedRefs(step.quiz) : []));
+  const quizzed = steps.flatMap((step) =>
+    step.kind === 'quiz' && step.quiz.type !== 'typing' ? askedRefs(step.quiz) : [],
+  );
   return new Set([...new_items, ...quizzed]);
 }
 
@@ -66,8 +71,8 @@ export function soundedRefs(quiz: Quiz): string[] {
   if (quiz.type === 'matching') return quiz.pairs;
   if (quiz.type === 'tracing') return [];
   // With an `audio` answer, the learner can listen to every option. Otherwise only the prompt
-  // sounds. A `recall` step never has an `audio` answer.
-  return quiz.type !== 'recall' && quizFacets(quiz).answer === 'audio'
+  // sounds. A `recall` or `typing` step never has an `audio` answer.
+  return quiz.type !== 'recall' && quiz.type !== 'typing' && quizFacets(quiz).answer === 'audio'
     ? [quiz.target, ...quiz.choices]
     : [quiz.target];
 }
@@ -136,8 +141,9 @@ function offerableReviews(
     for (const step of lesson.steps ?? []) {
       if (step.kind !== 'quiz') continue;
       const { quiz } = step;
-      if (quiz.type === 'matching' || quiz.type === 'tracing' || !playable(quiz, sound, hasClip))
-        continue;
+      // A typing step is practice with no review record, so it is never a source step.
+      if (quiz.type === 'matching' || quiz.type === 'tracing' || quiz.type === 'typing') continue;
+      if (!playable(quiz, sound, hasClip)) continue;
       const found = sources.get(quiz.target);
       if (found) found.push(quiz);
       else sources.set(quiz.target, [quiz]);

@@ -101,6 +101,18 @@ describe('recall compare arguments', () => {
     expect(args.opts.otherAcceptSets?.map((s) => s.id)).toEqual(['te-akka', 'te-amma']);
   });
 
+  it('does not allow a romanized answer for a typing step, and keeps the rest', () => {
+    const typing = { type: 'typing' as const, target: 'te-anna', prompt: 'gloss' as const };
+    const [args, ...more] = recallCompareCalls(typing, [quiz(typing), ...session], index);
+
+    expect(more).toEqual([]);
+    expect(ALLOW_ROMANIZED.typing).toBe(false);
+    expect(args.expected).toBe('అన్న');
+    expect(args.opts).toMatchObject({ allowRomanized: false, iso: 'anna' });
+    // The typing target is in the pool, so it is also a pool entry for the others.
+    expect(ids([quiz(typing)])).toEqual(['te-anna']);
+  });
+
   it('adds the accepts refs to the answer and removes them from the other sets', () => {
     const [main, extra] = recallCompareCalls(recall('te-anna', ['te-akka']), session, index);
 

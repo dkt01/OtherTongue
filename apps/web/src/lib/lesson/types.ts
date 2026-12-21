@@ -33,6 +33,17 @@ export interface ListeningQuiz {
   choices: string[];
 }
 
+/**
+ * Typing: the learner types the word in Telugu script (ADR-0010 section 5, rule 14). It has the
+ * fields of recall, but it is script only and it makes no review record.
+ */
+export interface TypingQuiz {
+  type: 'typing';
+  target: string;
+  prompt: 'gloss' | 'audio';
+  accepts?: string[];
+}
+
 export interface MatchingQuiz {
   type: 'matching';
   pairs: string[];
@@ -45,7 +56,8 @@ export interface TracingQuiz {
   target: string;
 }
 
-export type Quiz = RecognitionQuiz | RecallQuiz | ListeningQuiz | MatchingQuiz | TracingQuiz;
+export type Quiz =
+  RecognitionQuiz | RecallQuiz | TypingQuiz | ListeningQuiz | MatchingQuiz | TracingQuiz;
 export type QuizType = Quiz['type'];
 
 export type RomanizationDisplay = 'show' | 'fade' | 'hide';
@@ -70,7 +82,7 @@ export interface QuizStep {
 
 export type Step = PresentStep | NoteStep | QuizStep;
 
-/** A due review is never a matching or tracing step (section 7, rule 2). */
+/** A due review is never a matching, tracing or typing step (section 7, rule 2). */
 export interface DueReviewStep {
   kind: 'quiz';
   quiz: RecognitionQuiz | RecallQuiz | ListeningQuiz;
@@ -209,8 +221,9 @@ export type StepState =
       hinted?: true;
     }
   | {
+      // A `typing` step has the same state as a `recall` step (ADR-0010 section 5, rule 14).
       kind: 'recall';
-      quiz: RecallQuiz;
+      quiz: RecallQuiz | TypingQuiz;
       /** Counts every compared answer, so the player can announce a repeated result again. */
       attempts: number;
       ambiguousCount: number;
@@ -257,7 +270,7 @@ export interface ReviewEvent {
   type: 'review';
   lessonId: string;
   item: string;
-  quizType: Exclude<QuizType, 'tracing'>;
+  quizType: Exclude<QuizType, 'tracing' | 'typing'>;
   prompt: Facet;
   answer: Facet;
   outcome: Exclude<Outcome, 'skipped'>;
