@@ -5,7 +5,7 @@
   "language": "te",
   "revision": 1,
   "text_en": "To say that a part of the body hurts, say the part and then noppiga undi, which means it is painful. Add naaku (to me) in front when you speak of yourself. You can also leave it out, as in velu noppiga undi.",
-  "items": ["te-ex-body-head-hurts", "te-ex-body-finger-hurts"],
+  "items": ["te-ex-body-head-hurts"],
   "sources": [
     {
       "source": "te-src-telugu-course",

@@ -104,6 +104,20 @@ The rows are in order of doubt. The ID is in the `questions` field of each entry
 | `pending-body-meesam-singular` | 7 | మీసం | Do you say the singular మీసం, or only the plural మీసాలు? | |
 | `pending-body-noru-stem` | 4 | నోరు | Is the stem నోట్ల (as in నోట్లో) normal speech? Is నోటి normal for the oblique? | |
 
+## Questions for the example sentences
+
+Added by bead OtherTongue-6l7.112 (unit 9 body lessons). These 7 rows come from the example sentences of the lessons. The table above has 12 rows and stays unchanged. The sentences are agent-written and marked `agent-checked`.
+
+| Question ID | Example | Current value | Question | Your answer |
+|---|---|---|---|---|
+| `pending-body-noppi-phrasing` | `te-ex-body-head-hurts` and 6 more | నాకు తల నొప్పిగా ఉంది. | Do you say నాకు తల నొప్పిగా ఉంది for "my head hurts"? Do you leave out నాకు (for example వేలు నొప్పిగా ఉంది)? Is there a more common way to say it? | |
+| `pending-body-blood-coming-phrasing` | `te-ex-body-blood-coming` | రక్తం వస్తోంది. | Do you say రక్తం వస్తోంది for "it is bleeding"? Is there a more common way to say it? | |
+| `pending-body-open-mouth-phrasing` | `te-ex-body-open-mouth` | నోరు తెరవండి. | Do you say నోరు తెరవండి for "open your mouth" (polite)? Is there a more common verb or phrase? | |
+| `pending-body-whisper-ear-register` | `te-ex-body-whisper-ear` | చెవిలో చెప్పు. | Is చెవిలో చెప్పు casual, neutral or rude? Would you say it to a friend? | |
+| `pending-body-whisper-ear-gloss` | `te-ex-body-whisper-ear` | చెవిలో చెప్పు. | Does చెవిలో చెప్పు mean "whisper it in my ear"? Do you use the word "whisper" for it, or is it "tell it in the ear"? | |
+| `pending-body-wash-face-register` | `te-ex-body-wash-face` | ముఖం కడుక్కో. | Is ముఖం కడుక్కో casual, neutral or formal? Do you say ముఖం or మొహం in this sentence? | |
+| `pending-body-nothing-happened` | `te-ex-body-nothing-happened` | ఏమీ కాలేదు. | Do you say ఏమీ కాలేదు for "nothing happened, I am fine"? Is there a more common way to say it? | |
+
 ## Already asked in a batch
 
 These entries have an open batch row, and the entry keeps it.
