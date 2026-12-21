@@ -148,7 +148,7 @@ export function entryCounts(
   return { states, bad, rejected: states.rejected ?? 0 };
 }
 
-const percent = (part: number, total: number): string =>
+export const percent = (part: number, total: number): string =>
   total === 0 ? '0.0 %' : `${((100 * part) / total).toFixed(1)} %`;
 
 export function formatAudioReport(packId: string, report: AudioReport): string {
