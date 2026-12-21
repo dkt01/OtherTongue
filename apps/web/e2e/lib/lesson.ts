@@ -212,9 +212,12 @@ export const choice = (page: Page, text: string) =>
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Fails on an axe violation. `screen` names the screen in the message. */
-export async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+/**
+ * Fails on an axe violation. `screen` names the screen in the message. `disabled` are rules that
+ * this run does not check: the caller says why.
+ */
+export async function scan(page: Page, screen: string, disabled: string[] = []) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).disableRules(disabled).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );
@@ -258,7 +261,7 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
 }
 
 /** Goes from the start screen to step `number`, by the shortest way. */
-export async function goToStep(page: Page, number: number) {
+export async function goToStep(page: Page, number: number, total = 7) {
   await press(page, 'Start lesson');
   const ways = [
     ['Continue'],
@@ -271,7 +274,7 @@ export async function goToStep(page: Page, number: number) {
   for (const names of ways.slice(0, number - 1)) {
     for (const name of names) await press(page, name);
   }
-  await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
+  await expect(page.locator('header')).toContainText(`Step ${number} of ${total}`);
 }
 
 /** The stored events, read with plain IndexedDB. */

@@ -502,6 +502,7 @@
   width: min(15rem, 100%);
   aspect-ratio: 1;
   margin: 0.625rem auto;
+  container-type: inline-size;
   border: 2px dashed var(--line);
   border-radius: 14px;
 }
@@ -511,7 +512,8 @@
   inset-inline: 0;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 9rem;
+  /* The second size keeps the letter in the square with large text. */
+  font-size: min(9rem, 61cqi);
   line-height: 1.6;
   text-align: center;
   white-space: nowrap;
@@ -519,14 +521,16 @@
   user-select: none;
 }
 
-/* `color` is the pen color (tracing.ts). A drag draws, so it does not scroll the page. */
+/* `color` is the pen color and `caret-color` is the color of its halo (tracing.ts). A drag with
+   one finger draws and does not scroll the page. Two fingers can still zoom. */
 .lesson .trace canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   color: var(--accent);
-  touch-action: none;
+  caret-color: var(--bg);
+  touch-action: pinch-zoom;
   cursor: crosshair;
 }
 
@@ -729,6 +733,7 @@
   }
   .lesson .trace canvas {
     color: CanvasText;
+    caret-color: Canvas;
   }
   .lesson .chip[aria-pressed='true'],
   .lesson .choice[aria-pressed='true'],

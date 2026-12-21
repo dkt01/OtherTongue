@@ -209,7 +209,11 @@
     {#if earlier}
       <p class="notice">
         <Icon name="info" />
-        <span><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span>
+        <span>
+          <strong>Earlier step. Read only.</strong>
+          <!-- A tracing step has no answer and no score. -->
+          {#if step.kind !== 'tracing'}Your answer stays as scored.{/if}
+        </span>
       </p>
     {/if}
     {#if step.kind === 'tracing'}<p class="muted">Practice · not scored</p>{/if}
@@ -296,6 +300,7 @@
         </p>
       {:else if !cannotAnswer && !isSkipped(step)}
         {@const QuizItem = quizItemFor(step.quiz.type)}
+        <!-- "Clear" changes the key: the new canvas is empty. -->
         {#key clears}
           <QuizItem
             {step}

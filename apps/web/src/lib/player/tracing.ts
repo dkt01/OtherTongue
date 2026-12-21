@@ -19,29 +19,50 @@ export function pointIn(
   return [(x - box.left) / box.width, (y - box.top) / box.height];
 }
 
+/**
+ * The width of the halo compared with the pen. The halo has the color of the page, so that the pen
+ * also shows where it is on the guide letter.
+ */
+const HALO = 1.75;
+
 /** Draws all strokes. `width`, `height` and `pen` are in canvas pixels. */
 export function drawStrokes(
   context: CanvasRenderingContext2D,
   strokes: readonly Stroke[],
-  { width, height, pen, color }: { width: number; height: number; pen: number; color: string },
+  {
+    width,
+    height,
+    pen,
+    color,
+    halo,
+  }: { width: number; height: number; pen: number; color: string; halo: string },
 ) {
   context.clearRect(0, 0, width, height);
-  context.strokeStyle = color;
-  context.lineWidth = pen;
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  for (const stroke of strokes) {
-    context.beginPath();
-    context.moveTo(stroke[0]![0] * width, stroke[0]![1] * height);
-    // The first point again, so that a tap makes a dot.
-    for (const [x, y] of stroke) context.lineTo(x * width, y * height);
-    context.stroke();
+  // All halos first, so that no halo cuts a stroke where two strokes cross.
+  for (const [style, size] of [
+    [halo, pen * HALO],
+    [color, pen],
+  ] as const) {
+    context.strokeStyle = style;
+    context.lineWidth = size;
+    for (const stroke of strokes) {
+      context.beginPath();
+      context.moveTo(stroke[0]![0] * width, stroke[0]![1] * height);
+      for (const [x, y] of stroke) context.lineTo(x * width, y * height);
+      // A line with no length draws nothing in some browsers. This short end makes a tap a dot.
+      const [x, y] = stroke.at(-1)!;
+      context.lineTo(x * width + 0.01, y * height);
+      context.stroke();
+    }
   }
 }
 
 /**
- * A Svelte action for the canvas. The pen color is the CSS `color` of the canvas. A canvas keeps
- * its pixels when the colors of the device change, so this draws again then.
+ * A Svelte action for the canvas. The pen color is the CSS `color` of the canvas, and the halo
+ * color is its `caret-color` (lesson.css). A canvas keeps its pixels when the colors of the device
+ * change, so this draws again then.
  */
 export function tracePad(canvas: HTMLCanvasElement) {
   const strokes: Stroke[] = [];
@@ -50,11 +71,14 @@ export function tracePad(canvas: HTMLCanvasElement) {
   function draw() {
     const context = canvas.getContext('2d');
     if (!context) return;
+    const { color, caretColor } = getComputedStyle(canvas);
     drawStrokes(context, strokes, {
       width: canvas.width,
       height: canvas.height,
-      pen: PEN_PX * (window.devicePixelRatio || 1),
-      color: getComputedStyle(canvas).color,
+      // From the size of the bitmap: a zoom changes the device pixel ratio, but not the bitmap.
+      pen: PEN_PX * (canvas.clientWidth ? canvas.width / canvas.clientWidth : 1),
+      color,
+      halo: caretColor,
     });
   }
 
@@ -95,7 +119,7 @@ export function tracePad(canvas: HTMLCanvasElement) {
     window.matchMedia(query),
   );
   for (const query of colors) query.addEventListener('change', draw);
-  // It also runs once at the start.
+  // The observer also calls `resize` once at the start, which sets the size of the bitmap.
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 

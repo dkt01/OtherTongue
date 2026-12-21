@@ -13,7 +13,8 @@
 {#if step.kind === 'tracing'}
   <div class="trace">
     <span class="guide" lang="te" use:fitWord>{items.item(step.quiz.target).script}</span>
-    <!-- Not `readOnly`: that is true for each step with no outcome to give, as this one. -->
+    <!-- The test is `earlier`, not `readOnly`: `readOnly` is also true on the current tracing step,
+      because the step takes no answer. -->
     {#if !earlier}<canvas aria-hidden="true" use:tracePad></canvas>{/if}
   </div>
 {/if}
