@@ -487,6 +487,7 @@ describe('report', () => {
       bead('hand', { title: 'Flaky: a test', labels: ['web'], notes: note }),
       bead('good', { title: 'A test fails at random', metadata: { seen: 2 }, priority: 1 }),
       bead('plain'),
+      bead('unset', { notes: note, priority: 2 }),
       bead('product', { labels: ['web'], notes: note }),
       bead('old', closed({ title: 'Flaky: fixed', labels: [] })),
     ];
@@ -494,13 +495,19 @@ describe('report', () => {
       { id: 'OtherTongue-count', problems: ['seen 1, notes show 2'] },
       {
         id: 'OtherTongue-hand',
-        problems: ['no tool-debt label', 'no seen count', 'P3, should be P2'],
+        problems: [
+          'no tool-debt label',
+          'no seen count',
+          'seen 1, notes show 2',
+          'P3, should be P2',
+        ],
       },
       { id: 'OtherTongue-low', problems: ['P2, should be P1'] },
+      { id: 'OtherTongue-unset', problems: ['seen 1, notes show 2'] },
     ]);
     assert.match(
       formatReport(buildReport(beads, since)),
-      /^Items with a wrong count, label or priority: 3 \(OtherTongue-count: seen 1, /m,
+      /^Items with a wrong count, label or priority: 4 \(OtherTongue-count: seen 1, /m,
     );
   });
 

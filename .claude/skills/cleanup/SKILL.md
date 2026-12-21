@@ -262,7 +262,12 @@ Gather:
 - Newly unblocked beads: run `bd ready --limit 0` again and compare with the list from step 1.
 - Beads to resume: run `bd list --status in_progress --limit 0 --notes-contains BLOCKED`. For each one, run `node scripts/bead.mjs <id>`. Report it if all its blocking dependencies are closed and no later note says that something else blocks it.
 - Human beads that block progress: run `bd list --label human --status open,in_progress,blocked --limit 0`. Report those that block another bead.
-- Tool debt: run `node scripts/tool-debt.mjs report`. Report the count of open `tool-debt` beads (`bd list --label tool-debt --status open,in_progress,blocked --limit 0`) and the 3 most-seen items. For each item under "wrong count, label or priority", read the bead. Then correct it with `bd label add` or `bd update --set-metadata seen=<n> --priority P<n>`.
+- Tool debt: run `node scripts/tool-debt.mjs report`. Report the count of open `tool-debt` beads (`bd list --label tool-debt --status open,in_progress,blocked --limit 0`) and the 3 most-seen items. Then do these steps for each item in the line "Items with a wrong count, label or priority":
+  1. Read the bead with `node scripts/bead.mjs <id>`.
+  2. If the bead is a product bug or a feature, change nothing.
+  3. If the `tool-debt` label is missing, run `bd label add <id> tool-debt`.
+  4. If the count is wrong or missing, run `bd update <id> --set-metadata seen=<count>`. `<count>` is 1 plus the number of `seen again` notes.
+  5. If the priority is wrong, run `bd update <id> --priority <priority>`. Use the priority that the report gives. Do not change a priority that the human set.
 
 Then report these lists. Write "none" for an empty list.
 

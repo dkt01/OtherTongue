@@ -20,7 +20,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
   - `failed: <name and link of each failed check>`: the exit code is 1. Also list a cancelled check, and a failed check that has no run id in its link. Write its link as given. Ignore a skipped job: it is not a failure, and a normal PR has many skipped jobs. Do not write `passed` while any failed or cancelled check is in the list.
   - `no PR, no CI result`: the change is a branch with no PR.
   - Any other result (exit 0 but no `CI` workflow jobs in the list, a `headRefOid` that differs from the one in the first bullet, another exit code, or a `gh` error): write `pending: <reason>`. If the head differs, read `headRefOid` again and rebuild the brief with it.
-  - If a CI job failed and then passed with no code change, or failed on files that the change does not touch, record it (`docs/factory.md` hard rule 3, "Intermittent CI failures"). The orchestrator does this, not a reviewer.
+  - A CI job can fail and then pass with no code change. A job can also fail on files that the change does not touch. In both cases, follow `docs/factory.md` hard rule 3, "Intermittent CI failures". The orchestrator does this, not a reviewer.
 - Get the head commit one time, before you start the reviewers. The reviewers read the head by this SHA and do not fetch.
   - For a PR, run `git fetch origin pull/<n>/head`.
   - For a branch, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Its output is `<headRefOid>`.
@@ -147,7 +147,7 @@ In the panel comment, write this reviewer as `skeptic (with code quality checks)
 5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
 ## 5. Post and report
-First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. An intermittent CI failure in a new CI run is the exception (`docs/factory.md` hard rule 3). Keep the bead ids for the comment.
+First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. An intermittent CI failure in a new CI run is not a repeat (`docs/factory.md` hard rule 3). Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. Keep the bead ids for the comment.
 
 Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 

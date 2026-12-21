@@ -481,9 +481,7 @@ function dataProblems(bead) {
   return [
     !isDebt(bead) && `no ${LABEL} label`,
     flaky && !bead.metadata?.seen && 'no seen count',
-    bead.metadata?.seen &&
-      seenCount(bead) < noted &&
-      `seen ${seenCount(bead)}, notes show ${noted}`,
+    seenCount(bead) < noted && `seen ${seenCount(bead)}, notes show ${noted}`,
     bead.priority > expected && `P${bead.priority}, should be P${expected}`,
   ].filter(Boolean);
 }

@@ -1695,10 +1695,10 @@ node scripts/tool-debt.mjs file --target <path or tool> --dry-run --all    # als
 node scripts/tool-debt.mjs report --since 14d [--json]
 ```
 
-`report` also lists each open item with a wrong count, label or priority. It
-checks the `tool-debt` beads, and the beads with a title that says `flaky`,
-`intermittent` or `at random`. It compares the `seen` count with the
-`seen again` notes. It does not write.
+`report` also lists each open item with a wrong count, label or priority. With
+`--json`, the key is `wrongData`. The command checks the `tool-debt` beads, and
+the beads with a title that says `flaky`, `intermittent` or `at random`. It
+compares the `seen` count with the `seen again` notes. It does not write.
 
 To create a bead, `file` needs `--target`, `--title`, `--what`, `--expected`,
 `--workaround` and `--from`. With `--seen-again`, it needs only `--what`,
