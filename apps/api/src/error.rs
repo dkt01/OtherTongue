@@ -137,6 +137,10 @@ pub enum ApiError {
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
+    /// No database connection came free in time, or a query ran past the
+    /// statement timeout. The client can try again later.
+    #[error("database unavailable")]
+    DatabaseUnavailable,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -193,6 +197,7 @@ impl ApiError {
             Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
             Self::InvalidToken => (StatusCode::BAD_REQUEST, "invalid_token"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
+            Self::DatabaseUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "database_unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -288,6 +293,10 @@ impl From<HashError> for ApiError {
 
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
+        if crate::db::is_overload(&error) {
+            tracing::warn!(%error, "database overloaded");
+            return Self::DatabaseUnavailable;
+        }
         // The text of a database error does not quote the values of the row.
         Self::Internal(Box::new(error))
     }
@@ -355,6 +364,7 @@ mod tests {
             (ApiError::InvalidRecovery, 400, "invalid_recovery"),
             (ApiError::InvalidToken, 400, "invalid_token"),
             (ApiError::Busy, 503, "busy"),
+            (ApiError::DatabaseUnavailable, 503, "database_unavailable"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {
