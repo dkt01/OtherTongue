@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-meal",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Annam is cooked rice, and the sources also give it the meaning food. Bhojanam is a meal. We have not yet asked a native speaker which of the two words people say in daily talk, or how formal bhojanam sounds. Listen for both.",
+  "items": ["te-annam", "te-bhojanam"],
+  "sources": [
+    {
+      "source": "te-src-tv9-paneer-biryani",
+      "locator": "Ingredients and preparation",
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-annam",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives food and boiled rice. It lists అన్నం as an alternative form."
+    },
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-breakfast",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-bhojanam",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives food, meal and eating. It lists భోజనం as an alternative form."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-food-annam-meal", "pending-food-bhojanam-register"]
+}

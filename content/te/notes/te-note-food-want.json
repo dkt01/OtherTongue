@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-want",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To say that you want something, say naaku (to me), then the thing, then kaavaali. To say that you do not want it, end with vaddu in place of kaavaali. Learn both as set phrases. You can say naaku kaavaali alone, or put the food word between naaku and kaavaali. To ask a yes/no question, say meeku (to you) in place of naaku. Change kaavaali to kaavaalaa?. So meeku kaavaalaa? means \"Do you want it?\"",
+  "items": ["te-naaku-kaavaali", "te-naaku-vaddu"],
+  "sources": [
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Shopping & money",
+      "supports": ["existence", "meaning"],
+      "note": "The source has an object: నాకు ఇది కావాలి."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The question pattern here is an agent-written pattern."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": [
+    "pending-food-ex-want-phrasing",
+    "pending-food-ex-no-phrasing",
+    "pending-food-ex-want-tea-question",
+    "pending-food-ex-want-milk-question"
+  ]
+}

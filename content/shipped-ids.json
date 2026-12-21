@@ -1225,6 +1225,76 @@
     }
   },
   {
+    "id": "te-ex-food-milk-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-coffee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-milk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-spice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-tea-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-dosa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-rice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-yes-tea",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-ex-greet-ask-name",
     "first_pack": {
       "packId": "te-core",
@@ -2198,6 +2268,55 @@
     }
   },
   {
+    "id": "te-lesson-food-curd-buttermilk-ghee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-dialogue-water-tea",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-meat-tea-coffee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-rice-water-milk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-salt-chili-dosa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-lesson-goodbye",
     "first_pack": {
       "packId": "te-core",
@@ -3000,6 +3119,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-note-food-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-note-food-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-note-food-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -3826,6 +3966,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 32
+    }
+  },
+  {
+    "id": "te-unit-food",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-want",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "I want it, I do not want it",
+  "new_items": ["te-naaku-kaavaali", "te-naaku-vaddu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-naaku-kaavaali", "te-naaku-vaddu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-want"
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-food-want-water",
+        "te-ex-food-want-rice",
+        "te-ex-food-no-milk",
+        "te-ex-food-no-coffee"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-naaku-kaavaali",
+        "answer": "gloss",
+        "choices": ["te-naaku-vaddu", "te-annam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-naaku-vaddu",
+        "answer": "gloss",
+        "choices": ["te-naaku-kaavaali", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-want-water",
+        "answer": "gloss",
+        "choices": ["te-ex-food-no-milk", "te-ex-food-want-rice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-no-milk",
+        "answer": "gloss",
+        "choices": ["te-ex-food-want-water", "te-ex-food-no-coffee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-no-coffee",
+        "answer": "gloss",
+        "choices": ["te-ex-food-want-rice", "te-ex-food-no-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naaku-kaavaali",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaku-vaddu", "te-neellu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naaku-vaddu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaku-kaavaali", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-want-rice",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-no-coffee", "te-ex-food-no-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaku-kaavaali",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaku-vaddu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}
