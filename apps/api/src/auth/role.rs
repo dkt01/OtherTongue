@@ -44,13 +44,14 @@ impl Role {
     }
 
     /// The roles of the names in a row. An unknown name cannot be in the table
-    /// (`user_roles.role` references `roles`), so it is a server fault.
+    /// (`user_roles.role` references `roles`), so it is a server fault. The log gets the name: a role name is not personal
+    /// data.
     pub fn parse_all(names: &[String]) -> Result<Vec<Self>, ApiError> {
         names
             .iter()
             .map(|name| {
                 Self::from_name(name)
-                    .ok_or_else(|| ApiError::Internal("unknown role in database".into()))
+                    .ok_or_else(|| ApiError::Internal(format!("unknown role {name:?}").into()))
             })
             .collect()
     }

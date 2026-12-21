@@ -1,4 +1,5 @@
-//! HTTP status codes and response bodies for `ApiError`.
+//! HTTP status codes and response bodies for `ApiError`. This is the only
+//! place that maps an error to a status code and a body.
 //!
 //! The body is JSON with a stable `snake_case` code, for example
 //! `{"error": "not_found"}` (ADR-0004 section 10).
@@ -143,8 +144,11 @@ pub enum ApiError {
     #[error("database unavailable")]
     DatabaseUnavailable,
     /// A server fault. The cause chain goes to the log.
-    /// Use causes whose messages are safe to log at every level, or handle
-    /// their error types in the log formatter.
+    /// Each error in the chain must have a message free of secrets and
+    /// personal data, or its type must be handled in the log formatter. A
+    /// wrapper must not put its source in its own message: the formatter
+    /// walks `source()` and would log that text unredacted. Use `#[source]`
+    /// only.
     #[error("internal error")]
     Internal(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
@@ -234,6 +238,7 @@ impl IntoResponse for ApiError {
     }
 }
 
+/// Logs a server fault with its redacted cause chain at `error` level.
 pub(crate) fn log_internal_cause(cause: &(dyn Error + 'static), message: &'static str) {
     tracing::error!(cause = %format_cause_chain(cause), "{message}");
 }
@@ -243,48 +248,74 @@ fn format_cause_chain(cause: &(dyn Error + 'static)) -> String {
     let mut source = Some(cause);
     let mut database_source = false;
     while let Some(error) = source {
-        let entry = if database_source {
+        if database_source {
             // SQLx may expose values, connection settings, or arbitrary
             // decoder errors anywhere in its chain.
-            "[database source details omitted]".into()
-        } else if let Some(error) = error.downcast_ref::<sqlx::Error>() {
-            database_source = true;
-            database_error_label(error).into()
-        } else if let Some(error) = error.downcast_ref::<tokio::task::JoinError>() {
-            // Display includes the panic text, which can contain input.
-            if error.is_panic() {
-                "background task panicked".into()
-            } else {
-                "background task canceled".into()
-            }
-        } else if let Some(error) = error.downcast_ref::<serde_json::Error>() {
-            // A decoder can quote the value that did not match its type.
-            format!("JSON error ({:?})", error.classify())
-        } else if matches!(
-            error.downcast_ref::<lettre::error::Error>(),
-            Some(lettre::error::Error::Io(_))
-        ) {
-            "mail message I/O error".into()
+            entries.push("[database source details omitted]".to_owned());
         } else {
-            error.to_string()
-        };
-        entries.push(entry);
+            database_source = error.is::<sqlx::Error>();
+            entries.push(cause_entry(error));
+        }
         source = error.source();
     }
     entries.join(": ")
 }
 
-fn database_error_label(error: &sqlx::Error) -> &'static str {
+/// The log text of one error in a chain. A type whose message can quote input
+/// or secrets gets a fixed text.
+fn cause_entry(error: &(dyn Error + 'static)) -> String {
+    if let Some(error) = error.downcast_ref::<sqlx::Error>() {
+        database_error_text(error)
+    } else if let Some(error) = error.downcast_ref::<tokio::task::JoinError>() {
+        // Display includes the panic text, which can contain input.
+        if error.is_panic() {
+            "background task panicked".into()
+        } else {
+            "background task canceled".into()
+        }
+    } else if let Some(error) = error.downcast_ref::<serde_json::Error>() {
+        // A decoder can quote the value that did not match its type.
+        format!("JSON error ({:?})", error.classify())
+    } else if matches!(
+        error.downcast_ref::<lettre::error::Error>(),
+        Some(lettre::error::Error::Io(_))
+    ) {
+        "mail message I/O error".into()
+    } else {
+        error.to_string()
+    }
+}
+
+/// A label for a SQLx error, with the SQLSTATE, the constraint and the table
+/// of a rejected statement, and the kind of an I/O error. Those are schema
+/// identifiers and codes. The message is not logged: it can quote row values.
+fn database_error_text(error: &sqlx::Error) -> String {
     match error {
-        sqlx::Error::Database(_) => "database rejected a statement",
-        sqlx::Error::Io(_) => "database I/O error",
-        sqlx::Error::Protocol(_) => "database protocol error",
-        sqlx::Error::ColumnDecode { .. } | sqlx::Error::Decode(_) => "database decode error",
-        sqlx::Error::Encode(_) => "database encode error",
-        sqlx::Error::RowNotFound => "database row not found",
-        sqlx::Error::PoolClosed => "database pool closed",
-        sqlx::Error::WorkerCrashed => "database worker crashed",
-        _ => "database error",
+        sqlx::Error::Database(error) => {
+            let mut text = String::from("database rejected a statement");
+            let mut details = Vec::new();
+            if let Some(code) = error.code() {
+                details.push(format!("sqlstate {code}"));
+            }
+            if let Some(constraint) = error.constraint() {
+                details.push(format!("constraint {constraint}"));
+            }
+            if let Some(table) = error.table() {
+                details.push(format!("table {table}"));
+            }
+            if !details.is_empty() {
+                text.push_str(&format!(" ({})", details.join(", ")));
+            }
+            text
+        }
+        sqlx::Error::Io(error) => format!("database I/O error ({:?})", error.kind()),
+        sqlx::Error::Protocol(_) => "database protocol error".into(),
+        sqlx::Error::ColumnDecode { .. } | sqlx::Error::Decode(_) => "database decode error".into(),
+        sqlx::Error::Encode(_) => "database encode error".into(),
+        sqlx::Error::RowNotFound => "database row not found".into(),
+        sqlx::Error::PoolClosed => "database pool closed".into(),
+        sqlx::Error::WorkerCrashed => "database worker crashed".into(),
+        _ => "database error".into(),
     }
 }
 
@@ -549,5 +580,96 @@ mod tests {
             event["fields"]["cause"],
             "database decode error: [database source details omitted]"
         );
+    }
+
+    fn cause_log(error: impl std::error::Error + Send + Sync + 'static) -> String {
+        let (_, log) = capture_internal_error(ApiError::Internal(Box::new(error)));
+        let event: serde_json::Value = serde_json::from_str(&log).unwrap();
+        event["fields"]["cause"].as_str().unwrap().to_owned()
+    }
+
+    #[derive(Debug)]
+    struct FakeDatabaseError;
+
+    impl std::fmt::Display for FakeDatabaseError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("secret-row-value")
+        }
+    }
+
+    impl std::error::Error for FakeDatabaseError {}
+
+    impl sqlx::error::DatabaseError for FakeDatabaseError {
+        fn message(&self) -> &str {
+            "secret-row-value"
+        }
+        fn code(&self) -> Option<std::borrow::Cow<'_, str>> {
+            Some("23505".into())
+        }
+        fn constraint(&self) -> Option<&str> {
+            Some("users_username_key")
+        }
+        fn table(&self) -> Option<&str> {
+            Some("users")
+        }
+        fn as_error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn as_error_mut(&mut self) -> &mut (dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn into_error(self: Box<Self>) -> Box<dyn std::error::Error + Send + Sync + 'static> {
+            self
+        }
+        fn kind(&self) -> sqlx::error::ErrorKind {
+            sqlx::error::ErrorKind::UniqueViolation
+        }
+    }
+
+    #[test]
+    fn a_database_rejection_logs_sqlstate_constraint_and_table_only() {
+        let cause = cause_log(sqlx::Error::Database(Box::new(FakeDatabaseError)));
+        assert_eq!(
+            cause,
+            "database rejected a statement (sqlstate 23505, constraint users_username_key, table users): [database source details omitted]"
+        );
+        assert!(!cause.contains("secret-row-value"));
+    }
+
+    #[test]
+    fn a_database_io_error_logs_its_kind_only() {
+        let io = std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "secret-host:5432");
+        let cause = cause_log(sqlx::Error::Io(io));
+        assert_eq!(
+            cause,
+            "database I/O error (ConnectionRefused): [database source details omitted]"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_panicked_task_logs_a_label_without_the_panic_text() {
+        let error = tokio::spawn(async { panic!("secret-panic-marker") })
+            .await
+            .unwrap_err();
+        let cause = cause_log(error);
+        assert_eq!(cause, "background task panicked");
+        assert!(!cause.contains("secret-panic-marker"));
+    }
+
+    #[test]
+    fn a_json_error_logs_its_class_without_the_value() {
+        let error =
+            serde_json::from_value::<u32>(serde_json::json!("secret-json-marker")).unwrap_err();
+        assert!(error.to_string().contains("secret-json-marker"));
+        let cause = cause_log(error);
+        assert_eq!(cause, "JSON error (Data)");
+    }
+
+    #[test]
+    fn a_mail_io_error_logs_a_label_without_its_text() {
+        let io = std::io::Error::other("secret-mail-marker");
+        let cause = cause_log(lettre::error::Error::Io(io));
+        assert_eq!(cause, "mail message I/O error");
+        assert!(!cause.contains("secret-mail-marker"));
     }
 }
