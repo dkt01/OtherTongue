@@ -626,3 +626,63 @@
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* The redo actions of a done lesson (design/OtherTongue-6l7.32, option B, screen 6). */
+.path .redo {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+}
+
+.path .redo .button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.path .redo .button.primary {
+  margin: 0.5rem 0 0;
+}
+
+.path .redo .sm {
+  font-size: 0.9rem;
+}
+
+.path .opts {
+  font-weight: 600;
+}
+
+/* The result of a reset (screen 8). */
+.path p.reset-note {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.5rem 0.75rem;
+}
+
+.path p.reset-note .icon {
+  margin-top: 0.2em;
+}
+
+/* Empty, the status region stays in the page for screen readers, with no size. */
+.path p.reset-note.empty {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.path .dialog-text p.error {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+  font-weight: 600;
+  color: var(--bad-text);
+}
+
+.path .dialog-text p.error .icon {
+  margin-top: 0.2em;
+}
