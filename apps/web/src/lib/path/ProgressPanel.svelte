@@ -5,39 +5,43 @@
 <script lang="ts">
   import Icon from '../player/Icon.svelte';
   import type { HomeData } from './load';
-  import { doneLine, dueText, progressView, reviewLine } from './progress-view';
+  import { doneLine, progressView, reviewLine } from './progress-view';
+  import { dueText } from './view';
 
-  let { data, due, hasNext }: { data: HomeData; due: number; hasNext: boolean } = $props();
+  /** `due` is null until the count has loaded, and when it cannot load. */
+  let { data, due, hasNext }: { data: HomeData; due: number | null; hasNext: boolean } = $props();
 
   const view = $derived(progressView(data.course, data.progress, data.skills, data.inReview.size));
-  const dueBox = $derived(dueText(due, hasNext, view.total - view.done));
+  const dueBox = $derived(due === null ? null : dueText(due, hasNext, view.total - view.done));
 </script>
 
 <div class="progress-grid">
   <div class="progress-main">
     <p class="stat"><strong>{view.done}</strong> {doneLine(view.done, view.total)}</p>
     <p class="stat"><strong>{view.inReview}</strong> {reviewLine(view.inReview)}</p>
-    <p class="due">
-      <Icon name="review" />
-      <span>
-        <strong>{dueBox.lead}</strong>
-        {dueBox.note}
-      </span>
-    </p>
+    {#if dueBox}
+      <p class="due">
+        <Icon name="review" />
+        <span>
+          <strong>{dueBox.lead}</strong>
+          {dueBox.note}
+        </span>
+      </p>
+    {/if}
     <h2>Answers by skill</h2>
-    <ul class="plain">
+    <ul class="plain" role="list">
       {#each view.skills as skill (skill.name)}
         <li><strong class="skill">{skill.name}</strong><span>{skill.text}</span></li>
       {/each}
     </ul>
     <p class="muted small">
-      One answer can count in two rows. Typed recall also accepts English letters.
+      One answer can count in two rows. Typed recall accepts answers in English letters.
     </p>
     <p class="muted small">Speaking and tracing are practice. The app does not count them.</p>
   </div>
   <div class="progress-units">
     <h2>Lessons by unit</h2>
-    <ul class="plain">
+    <ul class="plain" role="list">
       {#each view.units as unit (unit.id)}
         <li>
           <span class="grow">Unit {unit.number}. {unit.title}</span>

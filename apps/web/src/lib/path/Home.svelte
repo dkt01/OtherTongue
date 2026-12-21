@@ -35,15 +35,7 @@
   import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
-  import {
-    cardText,
-    dueNote,
-    lessonsInTab,
-    lessonState,
-    noNextText,
-    plural,
-    unitsInTab,
-  } from './view';
+  import { cardText, dueText, lessonsInTab, lessonState, noNextText, unitsInTab } from './view';
 
   let {
     route,
@@ -411,11 +403,12 @@
     <p>{none.text}</p>
   {/if}
   {#if !script && due > 0}
+    {@const box = dueText(due, next !== null, notDone)}
     <p class="due">
       <Icon name="review" />
       <span>
-        <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
-        {dueNote(next !== null, notDone)}
+        <strong>{box.lead}</strong>
+        {box.note}
       </span>
     </p>
   {/if}

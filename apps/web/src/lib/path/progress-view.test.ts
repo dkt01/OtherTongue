@@ -6,7 +6,8 @@ import type { UserEvent } from '../events/types';
 import type { HomeData } from './load';
 import { summarize } from './load';
 import ProgressPanel from './ProgressPanel.svelte';
-import { answerText, doneLine, dueText, progressView, reviewLine } from './progress-view';
+import { answerText, doneLine, progressView, reviewLine } from './progress-view';
+import { dueText } from './view';
 import Tabs from './Tabs.svelte';
 
 let n = 0;
@@ -55,7 +56,6 @@ describe('progressView', () => {
       [1, 1, 3],
       [2, 1, 1],
     ]);
-    expect(view.hasNotDone).toBe(true);
   });
 
   it('matches rebuildProgress for the answers by skill', () => {
@@ -107,6 +107,13 @@ function render(component: never, props: Record<string, unknown>) {
 describe('ProgressPanel', () => {
   const data = { ...home, due: Promise.resolve(0) } as unknown as HomeData;
 
+  it('leaves the due box out while the count is not known', () => {
+    const target = render(ProgressPanel as never, { data, due: null, hasNext: true });
+    expect(target.querySelector('.due')).toBeNull();
+    expect(target.textContent).not.toContain('due for review');
+    expect(target.textContent).toContain('lessons done of 4');
+  });
+
   it('shows counts, the two notes and the units, and no level or duration', () => {
     const target = render(ProgressPanel as never, { data, due: 2, hasNext: true });
     const text = target.textContent!.replace(/\s+/g, ' ');
@@ -114,11 +121,12 @@ describe('ProgressPanel', () => {
     expect(text).toContain('2 items are due for review.');
     expect(text).toContain('Reading script');
     expect(text).toContain(
-      'One answer can count in two rows. Typed recall also accepts English letters.',
+      'One answer can count in two rows. Typed recall accepts answers in English letters.',
     );
     expect(text).toContain('Speaking and tracing are practice. The app does not count them.');
     expect(text).toContain('Unit 1. Family 1 of 3 done');
     expect(text).not.toMatch(/level|streak|score|%|minutes|hours/i);
+    expect(target.querySelector('.due')).not.toBeNull();
     expect([...target.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
       'Answers by skill',
       'Lessons by unit',

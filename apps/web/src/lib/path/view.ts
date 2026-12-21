@@ -109,3 +109,12 @@ export function dueNote(hasNext: boolean, notDone: number): string {
   const how = notDone === 0 ? 'Practice a lesson again' : 'Open or practice a lesson';
   return `Reviews come inside lessons. ${how}, and it starts with up to 10 of them.`;
 }
+
+/** The due box of the home screen and the Progress tab. With no due item, there is no note. */
+export function dueText(due: number, hasNext: boolean, notDone: number) {
+  if (due === 0) return { lead: 'No items are due for review.', note: '' };
+  return {
+    lead: `${plural(due, 'item is', 'items are')} due for review.`,
+    note: dueNote(hasNext, notDone),
+  };
+}

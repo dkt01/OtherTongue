@@ -72,9 +72,15 @@ export async function capture(
           ? page.getByRole('searchbox', { name: 'Search words' })
           : route.startsWith('/dictionary/')
             ? page.locator('h1.headword')
-            : page.getByRole('button', {
-                name: route === '/settings' ? 'Sign out' : 'Romanization',
-              });
+            : route === '/progress'
+              ? page.getByRole('heading', { level: 2, name: 'Lessons by unit' })
+              : page.getByRole('button', {
+                  name: route === '/settings' ? 'Sign out' : 'Romanization',
+                });
+      // After the first sync, the next load of any page of the app shows the first-run tour. End it.
+      const skip = page.getByRole('button', { name: 'Skip to lessons' });
+      await expect(ready.or(skip)).toBeVisible();
+      if (await skip.isVisible()) await skip.click();
       await expect(ready).toBeVisible();
     }
     await page.waitForLoadState('networkidle');

@@ -4,7 +4,7 @@
  */
 import type { AnswerCounts, Progress } from '../events/progress';
 import type { Course } from './course';
-import { dueNote, lessonState, plural } from './view';
+import { lessonState } from './view';
 
 export interface UnitCount {
   id: string;
@@ -21,8 +21,6 @@ export interface ProgressView {
   inReview: number;
   units: UnitCount[];
   skills: { name: string; text: string }[];
-  /** True if a lesson of the installed pack is not done. */
-  hasNotDone: boolean;
 }
 
 /** For example "38 right, 3 with a hint, 5 wrong". */
@@ -42,14 +40,13 @@ export function progressView(
     done: unit.lessons.filter((l) => lessonState(progress[l.id]) === 'done').length,
     total: unit.lessons.length,
   }));
-  const done = units.reduce((sum, u) => sum + u.done, 0);
   const total = course.lessons.length;
+  const done = course.lessons.filter((l) => lessonState(progress[l.id]) === 'done').length;
   return {
     done,
     total,
     inReview,
     units,
-    hasNotDone: done < total,
     skills: [
       { name: 'Listening', text: answerText(skills.listening) },
       { name: 'Reading script', text: answerText(skills.readingScript) },
@@ -64,12 +61,3 @@ export const doneLine = (done: number, total: number) =>
 
 /** The words after the number in bold: "items in review". */
 export const reviewLine = (count: number) => `${count === 1 ? 'item' : 'items'} in review`;
-
-/** The due box: the count and, when there is a count, the note of the home screen. */
-export function dueText(due: number, hasNext: boolean, notDone: number) {
-  if (due === 0) return { lead: 'No items are due for review.', note: '' };
-  return {
-    lead: `${plural(due, 'item is', 'items are')} due for review.`,
-    note: dueNote(hasNext, notDone),
-  };
-}
