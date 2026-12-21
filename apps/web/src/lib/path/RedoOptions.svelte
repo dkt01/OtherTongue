@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import '../auth/auth.css';
+  import Icon from '../player/Icon.svelte';
   import type { CourseLesson } from './course';
   import { plainClick } from './plain-click';
   import { lessonPath } from './routes';
@@ -32,12 +33,14 @@
 
   function ask() {
     failed = false;
+    saved = false;
     dialog!.showModal();
     // Not the text above it, which can take the focus because it scrolls.
     cancel!.focus();
   }
 
   async function confirm() {
+    if (busy) return;
     busy = true;
     failed = false;
     try {
@@ -85,12 +88,15 @@
   bind:this={dialog}
   aria-labelledby="reset-title-{lesson.id}"
   aria-describedby="reset-text-{lesson.id}"
+  oncancel={(event) => {
+    if (busy) event.preventDefault();
+  }}
   onclose={() => {
     if (!saved) again?.focus();
   }}
 >
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (the keyboard must be able to scroll it) -->
-  <div class="dialog-text" role="group" aria-labelledby="reset-title-{lesson.id}" tabindex="0">
+  <div class="dialog-text" role="group" tabindex="0">
     <h2 id="reset-title-{lesson.id}">Start this lesson again from scratch?</h2>
     <div id="reset-text-{lesson.id}">
       <p>
@@ -103,14 +109,21 @@
       </p>
     </div>
     {#if failed}
-      <p class="error" role="alert">Could not save this on your device. Try again.</p>
+      <p class="error" role="alert">
+        <Icon name="alert" />Could not save this on your device. Try again.
+      </p>
     {/if}
   </div>
   <div class="actions">
-    <button type="button" class="button primary" bind:this={cancel} onclick={() => dialog!.close()}>
+    <button
+      type="button"
+      class="button primary"
+      bind:this={cancel}
+      onclick={() => !busy && dialog!.close()}
+    >
       Cancel
     </button>
-    <button type="button" class="button danger" disabled={busy} onclick={() => void confirm()}>
+    <button type="button" class="button danger" aria-disabled={busy} onclick={() => void confirm()}>
       Start again from scratch
     </button>
   </div>

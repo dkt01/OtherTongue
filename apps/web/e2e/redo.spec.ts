@@ -78,6 +78,10 @@ for (const [layout, viewport] of [
     await expect(
       dialog(page).getByRole('button', { name: 'Start again from scratch' }),
     ).toBeFocused();
+    // The result region is in the page before the reset, empty.
+    const note = page.locator('p.reset-note');
+    await expect(note).toBeAttached();
+    await expect(note).toHaveText('');
     await page.keyboard.press('Enter');
 
     await expect(dialog(page)).toBeHidden();
@@ -129,4 +133,28 @@ test('a completion after a reset makes the lesson done again', async ({ page }) 
   await expect(row(page, 'Mother')).toContainText('Not started');
   await addEvents(page, completed('te-lesson-1'));
   await expect(row(page, 'Mother')).toContainText('Done');
+});
+
+test('a failed save shows an alert, keeps the dialog open and writes nothing', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openHome(page);
+  await addEvents(page, completed('te-lesson-1'));
+  await row(page, 'Mother').click();
+  await reset(page).click();
+  await page.evaluate(() => {
+    window.otEventLog!.appendEvent = () => Promise.reject(new Error('full'));
+  });
+  const confirm = dialog(page).getByRole('button', { name: 'Start again from scratch' });
+  await confirm.click();
+  await expect(dialog(page).getByRole('alert')).toContainText('Could not save this');
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: NOTE })).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
+  await confirm.focus();
+  await expect(confirm).toBeFocused();
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(reset(page)).toBeFocused();
+  const events = await page.evaluate(async () => window.otEventLog!.events());
+  expect(events.filter((e) => e.type === 'lesson.reset')).toEqual([]);
 });

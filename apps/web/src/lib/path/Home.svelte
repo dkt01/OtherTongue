@@ -25,12 +25,12 @@
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
   import type { HomeData } from './load';
-  import RedoOptions from './RedoOptions.svelte';
-  import { canRedo, resetDoneText, resetLesson } from './redo';
   import Masthead from './Masthead.svelte';
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
+  import { canRedo, resetDoneText, resetLesson } from './redo';
+  import RedoOptions from './RedoOptions.svelte';
   import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
@@ -368,7 +368,9 @@
 {/snippet}
 
 {#snippet resultNote()}
-  <p class="reset-note" role="status">{resetNote}</p>
+  <p class="reset-note" class:empty={!resetNote} role="status">
+    {#if resetNote}<Icon name="info" />{resetNote}{/if}
+  </p>
 {/snippet}
 
 {#snippet card(lesson: CourseLesson, level: 1 | 2)}
@@ -487,10 +489,10 @@
       </div>
     {:else if lessonPage}
       <div class="page">
+        {@render resultNote()}
         <button type="button" class="button link" data-focus="back" onclick={onback}>
           Back to list
         </button>
-        {@render resultNote()}
         {@render card(selected!, 1)}
         {@render notice()}
       </div>
