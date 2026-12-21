@@ -41,17 +41,16 @@ Each row below is a decision. The "Source" column gives where it was decided. "S
 | D3 | Content pack manifests are signed | [plan](../plan.md) section 1; mechanism in [spike 0004](../spikes/0004-offline-sync.md) section 8, item 2 |
 | D4 | User data is an append-only event log with client-generated IDs. The server ignores duplicates. | [ADR-0001](0001-technology-stack.md) |
 | D5 | No CRDT library | [plan](../plan.md) section 1; [spike 0004](../spikes/0004-offline-sync.md) section 9, item 10 |
-| D6 | TLS from the first build that users touch. Start with self-signed certificates from a local CA, so DNS is not needed yet. | Human, bead OtherTongue-sup (comment of 2026-12-05); project memory `tls-passkeys-decided-2026-12-05-tls-from`. Q7 (bead OtherTongue-uei.13) asks if the human wants to change this. |
+| D6 | TLS from the first build that users touch. Use real Let's Encrypt certificates on `othertongue.net`, with no local CA. | Human, bead OtherTongue-sup (2026-12-05); bead OtherTongue-uei.13; [ADR-0005](0005-hosting-deployment-and-tls.md) D2 |
 | D7 | Prompt learners to install the PWA so that their data persists | Human, bead OtherTongue-sup; bead OtherTongue-6l7.1 |
 | D8 | Pack install, event schema, sync protocol, conflict rules, storage handling and service worker caching (sections below) | [Spike 0004](../spikes/0004-offline-sync.md) sections 2 to 8 |
 | D9 | Integrity checks for audio and font files, server limits on push, one database for each user, signature format, key custody | Review (security, skeptic, legal-privacy) |
 
 ### TLS and the origin (D6)
 
-1. The human decision (bead OtherTongue-sup) is TLS from the first build that users touch, with self-signed certificates from a local CA first.
-2. [ADR-0005](0005-hosting-deployment-and-tls.md) (PR #22, not merged) proposes `othertongue.net` before Gate G2. [docs/plan.md](../plan.md) Phase 6 still puts `othertongue.net` DNS and TLS at launch.
-3. The scope of the local CA is open: test devices only, or alpha users too. See Q7 and bead OtherTongue-uei.13.
-4. IndexedDB data does not move between origins. If users ever move from one origin to another (for example from a LAN host name to `othertongue.net`), keep the old origin running. It must sync until its outbox is empty.
+1. The human decision (bead OtherTongue-sup) is TLS from the first build that users touch.
+2. [ADR-0005](0005-hosting-deployment-and-tls.md) D2 gives the method: real Let's Encrypt certificates on `othertongue.net`, with no local CA. No user has an earlier origin.
+3. IndexedDB data does not move between origins. If the origin ever changes, keep the old origin running. It must sync until its outbox is empty.
 
 ### Local databases
 
@@ -71,8 +70,8 @@ Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The am
 
 Rules:
 
-1. The `device` table in `ot-content` holds `currentUserId`: the user who last signed in on this device. The app sets it at sign-in.
-2. The app opens only the user database of `currentUserId`. With no network, the app continues as that user.
+1. The `device` table in `ot-content` holds `currentUserId`: the user who last signed in on this device. The app sets it at sign-in. Sign-out and account deletion clear it.
+2. The app opens only the user database of `currentUserId`. With no network, the app continues as that user only until the `expires_at` of the session that the last online check found valid ([auth spec](../specs/auth.md) section 4.2). The server also ends a session after 30 days idle ([auth spec](../specs/auth.md) section 7.2). Offline use does not reset that limit. So the app also stops offline use 30 days after the last online check. The earlier of the two limits applies. After the limit, the app shows the sign-in screen. When the network returns, the user signs in. The database and the outbox stay. No code does this yet. A later bead builds it.
 3. The app pushes events only in a session of the user who owns them.
 4. The app never shows, folds or pushes the events of another user.
 5. The `deviceId` is a random UUID for each install. Use it only for sync and idempotency. Do not use it for analytics or tracking.
@@ -88,8 +87,8 @@ Rules:
 7. **Stage files.** The app fetches each file in `files`. It checks the size and the SHA-256 of each file before `cache.put`. If one check fails, the install stops and the old version stays active. The app fills the cache of the new version **before** the switch.
 8. **Switch.** First, the app checks that every file in `files` is in the cache. Then, in one transaction, the app counts the staged items, marks the new version `ready`, marks the old version `retired`, and moves the `activePacks` pointer. IndexedDB transactions are atomic, so the switch is all or nothing.
 9. **Read.** Screens read content only through the pointer, in one read transaction. A screen sees the old version or the new version, never a mix.
-10. **Cache names.** Every pack cache name starts with the reserved prefix `ot-pack-`. Pack code never opens, changes or deletes a cache without this prefix. The Workbox precache uses other names, so pack clean-up cannot delete it.
-11. **Recover.** At app start, `initializePacks` first deletes the `staging` items of an interrupted install. It deletes the `staging` version too, unless that version is newer than each installed version and the device has stored one of its files. A file in the pack cache or in the shared font cache counts. A failed install applies the same test, so a kept version lets the next try download only the missing files. The next try checks the size and the SHA-256 of each kept file again. It also deletes each kept file that the manifest does not list. If the device has no room, the install deletes each `staging` version with its files. After an install copies the files that it needs, it deletes each other kept version of the pack. When the server offers the installed version again, the app also deletes each kept version. Then `initializePacks` deletes each `ot-pack-` cache that has no `ready` or `staging` pack version (an orphan cache). If the human accepts the shared font cache in [ADR-0003](0003-telugu-fonts.md) Q3, that cache follows its own clean-up rule.
+10. **Cache names.** Every pack cache name starts with the reserved prefix `ot-pack-`. Pack code never opens, changes or deletes a cache without this prefix. The Workbox precache uses other names, so pack clean-up cannot delete it. A version cache is named `ot-pack-<packId>-v<version>`. The app builds this name from `packId` and `version`. It never parses a name, because a `packId` can contain `-v2`. The font cache has the fixed name `ot-pack-fonts`. The orphan clean-up in rule 11 skips it. A `packId` matches `^[a-z0-9-]{1,64}$`, as an item ID does.
+11. **Recover.** At app start, `initializePacks` first deletes the `staging` items of an interrupted install. It deletes the `staging` version too, unless that version is newer than each installed version and the device has stored one of its files. A file in the pack cache or in the shared font cache counts. A failed install applies the same test, so a kept version lets the next try download only the missing files. The next try checks the size and the SHA-256 of each kept file again. It also deletes each kept file that the manifest does not list. If the device has no room, the install deletes each `staging` version with its files. After an install copies the files that it needs, it deletes each other kept version of the pack. When the server offers the installed version again, the app also deletes each kept version. Then `initializePacks` deletes each `ot-pack-` cache that has no `ready` or `staging` pack version (an orphan cache). The shared font cache `ot-pack-fonts` ([ADR-0003](0003-telugu-fonts.md) Q3) follows its own clean-up rule.
 12. **Clean up.** The app deletes a `retired` version when no screen reads it. It deletes the rows first, in one transaction. Then it deletes the cache of that version. Cache Storage is not part of an IndexedDB transaction. If the app stops between the two steps, the app deletes the orphan cache at the next start.
 13. **One pack task at a time.** Install, recover and clean-up run inside one Web Lock: `navigator.locks.request('packs', ...)`. Two tabs cannot then change packs at the same time. At app start, recovery and clean-up do not wait for the lock (`ifAvailable`). If another tab holds it, they do nothing, so that this tab reads the installed pack at once. A later start does the work.
 14. **Versions.** If the version is the same as the active version, the app does not change the active version. If the version is lower than the highest version that this device installed, the app refuses it.
@@ -159,9 +158,9 @@ Rules:
 | Server sequence | Each user has a counter column (`users.event_seq`). The push transaction increments it with `UPDATE ... RETURNING`. The row lock serializes pushes for one user. **Do not use a global `bigserial` as the cursor.** If you do, a pull can skip an event from a transaction that commits later. |
 | Atomicity | The server applies one push in one database transaction. |
 | Idempotency | Same user, same ID, same content: `duplicate` (acknowledged). Same ID with other content: `id_conflict` (rejected). IDs are unique for each user, not globally. The server compares the `occurredAt` that the client sent, not a changed value (see Q1). |
-| Rejected events | There are two kinds of rejection reason. **Permanent** (`id_conflict`, invalid payload): the event leaves the outbox and stays in the local log with a `rejected` mark. The fold does not use it. The UI shows the count. **Retryable** (`unknown_type_or_version`, for example after a server rollback): the event stays in the outbox. The client sends it again at the next sync. |
+| Rejected events | There are two kinds of rejection reason. **Permanent** (`id_conflict`, invalid payload): the event leaves the outbox and stays in the local log with a `rejected` mark. The fold does not use it. The UI shows the count. **Retryable** (`unknown_type_or_version`, for example after a server rollback): the event stays in the outbox. The client sends it again at the next sync. The event becomes permanent 30 days after the first `unknown_type_or_version` answer for that event. |
 | Retry | On a network error or HTTP 5xx, keep the outbox. Then back off: 2 s, 4 s and up to 5 min, with jitter. |
-| Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md) (PR #22). |
+| Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md). |
 | Sign-in expired (HTTP 401) | Stop sync. Keep the outbox. Ask the user to sign in. |
 | Deleted account (HTTP 410 `account_deleted`) | Stop sync. Delete the database of that user on the device. See "Account deletion". |
 | App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism: [ADR-0015](0015-api-versioning.md) section 4 (`400 update_required`). |
@@ -220,11 +219,20 @@ Rules:
 
 1. Append-only describes the sync model. It does not stop deletion.
 2. Account deletion removes all `user_events` rows of the user.
-3. The server keeps a tombstone for each deleted account: the user ID and the deletion date only. The tombstone makes the API return HTTP 410 `account_deleted` to each device of that user. The device then deletes that user's database.
-4. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. The hosting ADR gives the rotation.
-5. After that rotation, the server deletes the tombstone.
-6. After a restore from a backup, apply all tombstones again before the server accepts requests.
-7. The retention period for inactive accounts is 18 months, with warning emails (Q6).
+3. Deletion leaves a record that is not in the database. The record holds the user ID and the deletion date. The server uses the user ID only to apply the deletion again after a restore (rule 7). It never uses the user ID to answer a request. The record also holds the hashes of the session tokens that were live at deletion. The server uses these hashes only to answer HTTP 410.
+4. Before the server deletes the session rows, it writes each live `id_hash` into the record ([auth spec](../specs/auth.md) section 4.2). A request with such a token gets HTTP 410 `account_deleted`. The device then deletes the database of that user. The answer depends on the token hash, never on a user ID that the client sends. The API contract for 401 and 410 is bead OtherTongue-uei.26.
+5. A device whose session expired before it got a 410 keeps the waiting database. It keeps it until the maximum age of "Shared devices and sign-out", rule 2 (18 months). A 401 never deletes a database. A 401 is also the answer for an expired session. The server never reuses a user ID. The human must accept this gap. Bead OtherTongue-uei.26 gives the 401 or 410 contract.
+6. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. [ADR-0005](0005-hosting-deployment-and-tls.md) gives the rotation. After that rotation, the server deletes the record.
+7. The server keeps the record outside the database that a backup restores: in a store copied off the database host. Only rule 6 removes entries from it. The target of that copy is not chosen yet (ADR-0005 Q5). The restore steps will be in the runbook of bead OtherTongue-tqm.1 (open). After a restore from a backup, apply the deletion of every user in the record again before the server accepts requests. This also deletes accounts that had no live session.
+8. The retention period for inactive accounts is 18 months, with warning emails (Q6).
+
+Amended 2026-12-21 (bead OtherTongue-uei.18). This closes the open minor findings of review panel run 3 (PR #21). The human has not approved this amendment yet (bead OtherTongue-uei.18 has label `human` until the human answers). The rules that change a decision are: the contents of the deletion record, the offline continuation limit in "Local databases" rule 2, the 30-day limit for `unknown_type_or_version`, a 401 never deletes a database ("Account deletion" rule 5) and the waiting-database gap (rule 5). The agent `legal-privacy` must review the deletion record before Gate G2. The record holds the user ID of a deleted person for up to the backup retention. The amendment makes these changes:
+
+- D6, "TLS and the origin" and Q7: they follow ADR-0005 D2 (Let's Encrypt, no local CA).
+- "Local databases": rule 2 limits offline continuation. Rule 1 says that sign-out and account deletion clear `currentUserId`.
+- "Content packs", rule 10: it names the cache names and the `packId` pattern. Rule 11 names `ot-pack-fonts`.
+- "Sync protocol": a retryable `unknown_type_or_version` becomes permanent 30 days after the first `unknown_type_or_version` answer for that event.
+- "Account deletion": the deletion record holds the user ID, the deletion date and the hashes of the session tokens that were live at deletion. It is kept outside the restored database. A 401 never deletes a database (rule 5).
 
 ### Service worker caching
 
@@ -284,9 +292,7 @@ Rules:
   - Bead OtherTongue-6l7.1 (install prompt) implements D7.
   - Bead OtherTongue-0qc: data export of the event log.
   - Bead OtherTongue-i3w.3 (label `human`): retention period (Q6, decided: 18 months).
-  - The hosting ADR ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22) records the TLS stages.
-  - [docs/plan.md](../plan.md) Phase 2 says "HTTP first, TLS switch documented". It is out of date after D6. A later PR must update it. PR #22 also proposes this change.
-  - Bead OtherTongue-uei.13 (label `human`): the local CA scope and `othertongue.net` before Gate G2 (Q7).
+  - The hosting ADR ([ADR-0005](0005-hosting-deployment-and-tls.md)) records the TLS decision (D2).
   - When this ADR is accepted, create these beads:
     - Port the spike code to `apps/web` with Vitest, with one database for each user.
     - Add the sync API in `apps/api` with the per-user counter, the schema check and the server limits.
@@ -308,7 +314,7 @@ Each question has a recommendation. The human answered all of them on 2026-12-05
 | Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. | Agreed. |
 | Q5 | Pack file size limit. Is 2 MiB for each pack file correct for the reference phone? | Keep 2 MiB now. Change it after the memory measurement on the reference phone. | Agreed. |
 | Q6 | Retention. How long does the server keep the event log of an inactive account? Bead OtherTongue-i3w.3 (label `human`). | As in bead OtherTongue-i3w.3: delete the account data after N months with no sign-in, with an email warning first. The human picks N. | **18 months with no sign-in** (an active session that syncs counts as sign-in). Then the server deletes the account data. The server sends a warning email 30 days before, 7 days before and on the day of deletion. Backups keep the data for up to 6 more months (ADR-0005). This replaces the earlier "no automatic deletion for now" decision. |
-| Q7 | The scope of the local CA in D6 (test devices only, or alpha users too) and the move to `othertongue.net` before Gate G2. This ADR does not ask the question again. See bead OtherTongue-uei.13 and ADR-0005 Q8 ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22). | Follow the decision in bead OtherTongue-uei.13. If alpha users ever change origin, apply the rule in "TLS and the origin": the old origin stays and syncs until its outbox is empty. | Agreed. Superseded by bead OtherTongue-uei.13: real Let's Encrypt certificates on `othertongue.net` from the first build, no local CA. |
+| Q7 | The scope of the local CA in D6 (test devices only, or alpha users too) and the move to `othertongue.net` before Gate G2. | Follow the decision in bead OtherTongue-uei.13. | Agreed. Superseded by bead OtherTongue-uei.13: real Let's Encrypt certificates on `othertongue.net` from the first build, no local CA. See [ADR-0005](0005-hosting-deployment-and-tls.md) D2. |
 | Q8 | Server rate limits and event quota for sync. | Start with 60 push requests each minute for each user. Start with 60 pull requests each minute for each user. Allow 10 000 events each day for each user. Apply a limit for each IP address only to routes that need no sign-in, because many users can share one IP address behind a NAT. Tune the values after the alpha. The sync bead sets the final values. | Agreed. |
 
 ## Revisit when
@@ -330,5 +336,5 @@ Each question has a recommendation. The human answered all of them on 2026-12-05
 - Bead OtherTongue-0qc (data export)
 - [ADR-0001: Technology stack](0001-technology-stack.md)
 - [Spec: learner progress events, the progress fold and redo](../specs/progress.md)
-- [ADR-0005: Hosting, deployment and TLS](0005-hosting-deployment-and-tls.md) (PR #22)
+- [ADR-0005: Hosting, deployment and TLS](0005-hosting-deployment-and-tls.md)
 - [docs/plan.md](../plan.md) section 1
