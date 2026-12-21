@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letters-retroflex-sha-dha",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letters sha and dha",
+  "new_items": ["te-akshara-sxa", "te-akshara-dha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-sxa", "te-akshara-sqa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-akshara-dha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-sxa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-dha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-sxa",
+        "answer": "script",
+        "choices": ["te-akshara-sqa", "te-akshara-sa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-dha",
+        "answer": "script",
+        "choices": ["te-akshara-da", "te-akshara-dxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sxa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sqa", "te-akshara-sa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-dha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-da", "te-akshara-dxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-sxa", "te-akshara-dha"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-manishi", "te-bandhuvulu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-manishi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-neellu", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bandhuvulu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-dosha"]
+      }
+    }
+  ]
+}

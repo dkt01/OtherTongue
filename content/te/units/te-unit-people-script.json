@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-people-script",
+  "language": "te",
+  "title_en": "People words: reading the new letters",
+  "lessons": [
+    "te-lesson-letters-retroflex-sha-dha",
+    "te-lesson-people-script-reading-1",
+    "te-lesson-people-script-reading-2"
+  ]
+}

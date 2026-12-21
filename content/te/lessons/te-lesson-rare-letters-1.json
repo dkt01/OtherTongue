@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-rare-letters-1",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Rare letters: ru, the ru sign and gha",
+  "new_items": ["te-akshara-rw", "te-akshara-sign-rw", "te-akshara-gha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-rw", "te-akshara-sign-rw", "te-akshara-gha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-rare-letters"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-rw",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-u", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-rw",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-sign-u", "te-akshara-sign-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-gha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ga", "te-akshara-kha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-gha",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-ga", "te-akshara-kha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-rw",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-i", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-sign-rw",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-sign-i", "te-akshara-sign-u"]
+      }
+    }
+  ]
+}
