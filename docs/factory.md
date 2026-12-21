@@ -41,7 +41,9 @@ Work moves through these stations in this sequence:
      2. If the job did not run again yet, run `gh run rerun <run-id> --failed` one time.
      3. Run `node scripts/tool-debt.mjs file ...` with the test file as `--target`. Put the test name and the CI run id in `--what`. If a candidate is about the same test, add `--seen-again <id>`. This raises the count and the priority: P3, then P2, then P1 from the third sighting.
      - Count each CI run one time. Before you add a sighting, look for the run id in the bead. Record a new run also when your bead recorded an earlier one.
+     - If all candidates are about other tests, add `--new`.
      - If the cause is a product defect, make a bug bead instead.
+     - A fault of an outside service (the network, a package registry, a runner) is not an intermittent CI failure. A test timeout on a slow runner is one.
    - Then use the workaround and continue. Fix it in your PR only if the fix is about 20 lines or less. In addition, your bead must already change that file, or must need the fix to meet its acceptance criteria. Never bypass a guard hook.
    - If it blocks a required gate or your bead, look for a workaround or a fix within that limit. If you have neither, file it with `--blocks`, stop and report. Add the label `human` to the tool-debt bead only in 2 cases. The first case: the fix needs a human decision (permissions, harness settings, secrets, spending, a safety rule). The second case: the bead is P1, blocks 2 or more beads and no agent can fix it.
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
