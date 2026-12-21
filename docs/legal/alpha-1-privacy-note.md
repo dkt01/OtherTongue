@@ -102,7 +102,7 @@ Progress from before you had an account does not move to your account. Your prog
 
 ### Where it goes
 
-- Account emails (address confirmation, password reset, security notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre). The provider sees your email address and the text of the message. It does not see your progress.
+- Account emails (address confirmation, password reset, security notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data center). The provider sees your email address and the text of the message. It does not see your progress.
 - Problem reports go to GitHub, a website where the project keeps its code and its list of problems. The list is public, so anyone can read your report. Other people can copy it, and we cannot delete their copies. Do not write personal data in a report. For example, do not write your name, your address, a phone number or another person's name.
 - Our encrypted backups are kept at a cloud storage service in the United States.
 - The data can be stored and processed outside India.
@@ -162,7 +162,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
 | Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |
 | Alpha 0 progress does not move; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The app deletes `ot-user-local` (`apps/web/src/lib/auth/user-data.ts`, `removeAlpha0`) |
-| Zoho ZeptoMail, US data centre | [ADR-0004](../adr/0004-authentication-and-sessions.md) D5 | Yes |
+| Zoho ZeptoMail, US data center | [ADR-0004](../adr/0004-authentication-and-sessions.md) D5; check of the provider terms: [zeptomail-us-check.md](zeptomail-us-check.md) | Yes |
 | 18 months; each sign-in restarts it; warnings 30 days, 7 days, on the day | [ADR-0004](../adr/0004-authentication-and-sessions.md) D8 and section 9 (sign-in is the only activity); `apps/web/src/lib/path/Home.svelte` shows the same rule | No. See "Not built yet", item 3 |
 | 18+ invites only | Human, 2026-12-13, bead OtherTongue-6l7.162.1. The operator rule goes in [deploy.md](../deploy.md) with bead OtherTongue-uei.59 | Process, not code |
 | In India, tell the admin first | Digital Personal Data Protection Act 2023, section 13(3); [commentary on section 13](https://www.dpdpa.com/dpdpa2023/chapter-3/section13.html) (read as a search result, 2026-12-13, not the Gazette text). The lawyer check covers it (point L3) | Law, not code |

@@ -170,7 +170,7 @@ export const PRIVACY_REST: readonly Block[] = [
   list(
     'While the answers are in the portal, only the admin sees them.',
     'When the admin publishes answers on GitHub, they carry your code (for example "ns-1"). They never carry your user name or email. GitHub shows the code and the credit line only.',
-    'Account emails (sign-in, reset, notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre). The provider sees your email address and the text of the message. It does not see your answers.',
+    'Account emails (sign-in, reset, notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data center). The provider sees your email address and the text of the message. It does not see your answers.',
     'The service that runs the portal keeps its encrypted backups at a cloud storage service in the United States.',
     'The data can be stored and processed outside India.',
   ),

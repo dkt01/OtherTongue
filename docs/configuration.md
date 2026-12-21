@@ -66,6 +66,8 @@ Sign-in and sessions have no other settings. The lifetimes of sessions and cooki
 
 Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the mail variables in this table. With it, `OT_MAIL_FROM` is required. `OT_PUBLIC_ORIGIN` is always required ([API](#api)). A blank value counts as not set. In the Compose stack, set these variables in the stack environment, except `OT_SMTP_PASSWORD_FILE` ([Compose stack](#compose-stack)). The API never logs these values, and it logs no address and no token from a mail.
 
+The provider is Zoho ZeptoMail. Data center: US ([deploy.md, Email DNS](deploy.md#email-dns); legal check in [legal/zeptomail-us-check.md](legal/zeptomail-us-check.md)).
+
 The mail limits are not settings. See [Mail limits and operations](building.md#mail-limits-and-operations). The DNS records for mail are in [deploy.md](deploy.md).
 
 | Variable | Meaning | Default | Example | Secret |
