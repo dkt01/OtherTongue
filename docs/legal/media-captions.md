@@ -15,13 +15,13 @@ No agent fetched caption data for this review. The agent read only public terms,
 
 | # | Question | Risk | Smallest fix |
 |---|---|---|---|
-| L1 | Transient local copy of caption text, for counts only | **Medium** (India: Medium to High). **Low** with a grant or an open licence. | Process only text that we have a right to (section 1). Delete it after the count. Commit nothing. |
-| L2 | OPUS OpenSubtitles frequency data | **Medium** for the existing use. **High** for new use. | No new fetch and no new use. Keep the existing counts as weak backup (the human chose this). |
-| L3 | Published frequency table | **Low** | Single forms, a band, a minimum of works and owners, no proper names, no run of 3 or more tokens. |
+| L1 | Transient local copy of caption text, for counts only | **Medium** (India: Medium to High). **Low** with a grant or an open license. | Process only text that we have a right to (section 1). Delete it after the count. Commit nothing. |
+| L2 | OPUS OpenSubtitles frequency data | **Medium** for the existing use. **High** for new use. | No new fetch and no new use. Keep the existing counts as weak backup (the human chose to follow the legal review, bead 48ek.3). |
+| L3 | Published frequency table | **Low** | Single forms, a band, a minimum of works and owners, a person-name check, no run of 3 or more tokens. |
 | L4 | YouTube terms and API policy | **High** for the API and for scraping. **Low** for a file that the owner gives. | Owner gives a file with a written grant (later, not v1). No API route. No Creative Commons route. |
 | L5 | Link-out versus embedded player (Phase C) | Link: **Low**. Embedded player: **Medium**. | Plain link to the owner's official channel. No embed. |
 | L6 | Creator permission and private contacts (not used in v1) | **Low** with the grant text in section 6 | Use the grant text. Keep contacts outside git and beads. |
-| L7 | Personal data in captions and channels | **Medium** for private individuals without a grant. **Low** otherwise. | Delete input after the count. Publish only forms that pass the work threshold. Drop proper names. |
+| L7 | Personal data in captions and channels | **Medium** for private individuals without a grant. **Low** otherwise. | Delete input after the count. Publish only forms that pass the work threshold. Check person names. |
 | L8 | `robots.txt` and AI-crawler rules | **High** for YouTube and opensubtitles.org. | Do not fetch from a source that blocks or reserves rights. |
 
 ## 1. L1: a transient local copy for counts
@@ -37,15 +37,15 @@ No agent fetched caption data for this review. The agent read only public terms,
 | EU | DSM Directive 2019/790, article 3 (research organizations and cultural heritage institutions) and article 4 (any user with lawful access). Article 4 does not apply when the rights holder reserves the right "in an appropriate manner, such as machine-readable means" (article 4(3)). The agent could not read the EUR-Lex text (section 9). This reading is from the agent's background knowledge. | A project that is not a research organization relies on article 4. A machine-readable reservation stops it. opensubtitles.org has such a reservation (L8). The copy must be kept only as long as the analysis needs (article 4(2)). | Medium. **Lawyer.** |
 | India | [Copyright Act 1957 section 52(1)(a)](../adr/0007-content-licence-and-source-use.md#2-quotations-default-and-limits): fair dealing for private or personal use, including research. ADR-0007 section 2 already describes it from the official text. There is no text and data mining exception. News summaries report that a 2026 Delhi High Court order in *ANI v OpenAI* (interim) touched fair dealing for research. The agent did not read the order. This is unverified. The court limited the order to that case. | A public app is not clearly "private or personal use". The industry enforces its rights. | Medium to High. **Lawyer.** |
 
-**Conclusion.** The law is not settled for this use in the UK, the EU and India. The risk falls to Low when the project has a right to the text from the owner or from an open licence. Then the count does not rely on an exception.
+**Conclusion.** The law is not settled for this use in the UK, the EU and India. The risk falls to Low when the project has a right to the text from the owner or from an open license. Then the count does not rely on an exception.
 
 **Smallest fix.**
 
 1. Count only text from an allowed route (section 7).
-2. Keep input in a gitignored local folder. Never commit it. Never put it in a bead, a PR, a log or a chat.
+2. Keep input in a gitignored folder that the spike names. Never commit it. Never put it in a bead, a PR, a log or a chat.
 3. Delete the input when the count ends. Keep no copy in a backup, a cache or a temp folder.
 4. A source that blocks AI crawlers or reserves rights (L8) is not an allowed route, even for a transient copy.
-5. **Lawyer:** before the tool counts text from any source that is not a creator's grant or an open licence.
+5. **Lawyer:** before the tool counts text from any source that is not a creator's grant or an open license.
 
 ## 2. L2: OPUS OpenSubtitles frequency data
 
@@ -55,7 +55,7 @@ No agent fetched caption data for this review. The agent read only public terms,
 
 - The OPUS OpenSubtitles corpus is built from subtitle files that users upload to opensubtitles.org. ADR-0007 item 4 lists "unofficial subtitle sites" among the sources not to use. The `OS` file is one step away from such a site.
 - The OPUS corpus page was HTTP 404 at the address tried in this review. The agent could not read its license and use terms, or the OpenSubtitles terms (section 9). The license facts in this review are therefore **unknown**.
-- [content/plans/core-entry-list.md](../../content/plans/core-entry-list.md) line 40 says the text is from copyright subtitles and is not under an open licence. This review did not check that statement.
+- [content/plans/core-entry-list.md](../../content/plans/core-entry-list.md) line 40 says the text is from copyright subtitles and is not under an open license. This review did not check that statement.
 - [opensubtitles.org/robots.txt](https://www.opensubtitles.org/robots.txt) (read 2026-12-20) carries `Content-Signal: search=yes,ai-train=no,use=reference`. It says that content signals are "EXPRESS RESERVATIONS OF RIGHTS UNDER ARTICLE 4" of the DSM Directive. It disallows GPTBot, ClaudeBot, CCBot, anthropic-ai and Google-Extended. The OPUS 2018 file is older than this text, but the site's position is clear today.
 - [opus.nlpl.eu/robots.txt](https://opus.nlpl.eu/robots.txt) (read 2026-12-20) disallows its archive downloads (`/opus/*.tar`, `*.gz`, `*.zip`) and its tool paths for `*`. The `OS` file lives on another host (`object.pouta.csc.fi`). The agent did not read the robots file of that host.
 - The core entry list says the file is small (about 113 000 tokens), is translated text, and was **not** committed. The `OS` numbers are counts of single written forms.
@@ -64,8 +64,8 @@ No agent fetched caption data for this review. The agent read only public terms,
 
 | Use | Risk | Reason |
 |---|---|---|
-| Existing use: the counts in core-entry-list.md, as backup evidence | **Medium** | A count of single forms is a fact (L3). The source is a user-upload subtitle site. The licence is unknown. The use was one fetch and nothing was committed. |
-| New fetch of the file, or a different OPUS or OpenSubtitles file | **High** | An express rights reservation exists. The licence is unknown. The epic wants better evidence than this file gives. |
+| Existing use: the counts in core-entry-list.md, as backup evidence | **Medium** | A count of single forms is a fact (L3). The source is a user-upload subtitle site. The license is unknown. The use was one fetch and nothing was committed. |
+| New fetch of the file, or a different OPUS or OpenSubtitles file | **High** | An express rights reservation exists. The license is unknown. The epic wants better evidence than this file gives. |
 | Use of the `OS` count to set a published band | **High** | The band would be published in the content pack. The data is translated text. It is weak evidence (core-entry-list.md). |
 
 **Smallest fix.** Treat the `OS` file like Ling in ADR-0007 item 5d: existing citations stay as backup only, and nobody adds a new fetch or a new use. Do not use `OS` to set a band. The human chose "follow the legal review" on 2026-12-20 (bead OtherTongue-48ek.3). Option 1 applies:
@@ -87,16 +87,20 @@ This page does not change ADR-0007. A separate bead can edit the ADR or the plan
 **Smallest fix: the rules of the table.**
 
 1. **Unit.** One word form, or one fixed two-token phrase that is also a project entry. No run of 3 or more input tokens (the test in the epic design, section 8). The test must run on the committed table.
-2. **Value.** A band (for example 1 to 5), not the raw count. Keep a raw count only if the source licence allows it.
-3. **Work threshold.** A form enters the table only when it occurs in at least 3 independent works and at least 2 owners. For dataset input, a work is one recording or one article. The owner is the dataset publisher or the source outlet. If one dataset has a single owner, the owner rule is waived. The 3-work rule and the name filter still apply. This reduces the chance of a name (L7).
-4. **No proper names.** The linguist or the tool drops proper names of persons from the table.
+2. **Value.** A band (for example 1 to 5), not the raw count. Keep a raw count only if the source license allows it.
+3. **Work threshold.** A form enters the table only when it occurs in at least 3 independent works and at least 2 owners. There is no waiver for a dataset with one owner. For dataset input:
+   - A work is one distinct text: a prompt sentence, one article, or one speaker's transcript.
+   - Works are independent when they come from different speakers or different source outlets.
+   - The owner is the contributing speaker or the source outlet. It is not the dataset publisher.
+   - A dataset with fewer than 2 owners cannot feed the table. If this makes some datasets unusable, the spike reports it.
+4. **Person names.** A human or a linguist checks the candidate list for names of persons. This is a check, not an automatic filter. Keep forms that are also common nouns.
 5. **No identifiers.** No title, channel, timestamp, line number or order of words from a work. The citation names the aggregate record (type `dataset`, made by the project), not each work.
-6. **Source record.** The aggregate record lists the route class (grant, open licence) and a count of works. It names no creator. A named credit needs an ADR-0007 amendment (section 3, Q13).
+6. **Source record.** The aggregate record lists the route class (grant, open license) and a count of works. It names no creator. A named credit needs an ADR-0007 amendment (ADR-0007 section 3 and Q13).
 7. **Not evidence of truth.** The table never sets `verification` (epic design section 7).
 
 **Data that may stay after a count.**
 
-1. Per-work form counts may stay on the local machine. They are gitignored.
+1. Per-work form counts may stay on the local machine. Keep them in a gitignored folder that the spike names.
 2. Each work has an opaque ID. The ID is not a title or a URL.
 3. The counts hold no sentences.
 4. Delete them when the project stops the analysis, or when a creator asks.
@@ -146,7 +150,7 @@ The agent read these pages on 2026-12-20: the [API Services Terms](https://devel
 
 - **Plain link, with a timestamp, to the official channel of the owner, or to a creator who gave permission: Low risk.** A link is not a copy. The ToS lets users view and share. The project gives the learner the link and no data.
 - **A link to an unofficial upload: Medium to High.** A claim of contributory or facilitating infringement is possible. The agent did not check which countries allow it. **Lawyer**, not checked. Rule: link only to the owner's own channel, or to a work that the owner or an official channel posts.
-- **Embedded player: Medium (privacy).** The ToS allow the embeddable player. The Developer Policies III.E.4.i say that the embed "collects and shares some basic user data with YouTube". The page also sets cookies. It needs a cookie disclosure (III.A.2.g). It loads third-party code. It needs a CSP `frame-src` entry. For videos made for kids, the policy asks for tracking to be off (III.E.4.j). The alpha privacy note says adults only. The privacy policy would still need an entry.
+- **Embedded player: Medium (privacy).** The ToS allow the embeddable player. The Developer Policies III.E.4.i say that the embed "collects and shares some basic user data with YouTube". The page also sets cookies, so it needs a cookie disclosure (III.A.2.g). The embed loads third-party code and needs a CSP `frame-src` entry. For videos made for kids, the policy asks for tracking to be off (III.E.4.j). The alpha privacy note says adults only. The privacy policy would still need an entry.
 
 **Smallest fix.** Plain link only, with a visible "opens YouTube" label, `rel="noopener noreferrer"`, and no embed in v1. An embed needs a separate ADR with a privacy review and a consent step (the `youtube-nocookie.com` host reduces cookies but does not remove the data share). The epic already requires 3 design options, an accessibility review and the answer to H11 before Phase C.
 
@@ -156,11 +160,23 @@ Not used in v1 (the human chose no outreach). Kept for later.
 
 **Smallest grant text.** Send this text by email. The creator answers "I agree", or signs it. Keep the reply.
 
-> I am the owner of the channel or videos that I name in my reply, or I have the owner's permission to give this file. I give the project owner and the people who run Other Tongue (an open-source Telugu learning project) permission to read the caption file that I send, only to count words and word forms. Other Tongue will not publish the caption text, video titles or my channel name. It will delete the file after counting. Other Tongue keeps my email and this reply privately, only as a record of this permission. It keeps them until a retention period that the project sets. I can ask to delete them. Other Tongue may publish a band that shows only how common a word form is, mixed with bands from other sources. Published bands are reusable under CC BY-SA 4.0. I can withdraw this permission by email. A band that is already mixed into the published table stays. I get no payment. This does not say that I support Other Tongue. I am an adult.
+> I am the owner of the channel or videos that I name in my reply, or I have the owner's permission to give this file. I give the project owner and the people who run Other Tongue (an open-source Telugu learning project) permission to read the caption file that I send. They may read it only to count words and word forms. Other Tongue will not publish the caption text, video titles or my channel name. It will delete the file after counting. Other Tongue may keep private word counts of my file, with no text, until the analysis stops or I ask to delete them. Other Tongue keeps my email and this reply privately, only as a record of this permission. It keeps them for [retention period, set by the project]. I can ask to delete them. Other Tongue may publish a band that shows only how common a word form is, mixed with bands from other sources. Published bands are reusable under CC BY-SA 4.0. I can withdraw this permission by email. A band that is already mixed into the published table stays. I get no payment. This does not say that I support Other Tongue. I am an adult.
 
-Points that the text covers: ownership or authority, a narrow purpose (counting), no publication or storage of the text, deletion, private keeping of the reply, publication of bands only, reuse of bands under CC BY-SA 4.0, withdrawal, no payment and no endorsement, and age.
+Do not send this text until D3 sets the retention period.
 
-Default is no name. A credit by name needs an ADR-0007 amendment first (section 3, Q13: `author` is the publisher, never a private individual).
+The text covers these points:
+
+- Ownership or authority.
+- A narrow purpose (counting).
+- No publication or storage of the text.
+- Deletion of the file, and private word counts that hold no text.
+- Private keeping of the reply, for the retention period.
+- Publication of bands only, reusable under CC BY-SA 4.0.
+- Withdrawal.
+- No payment and no endorsement.
+- Age.
+
+Default is no name. A credit by name needs an ADR-0007 amendment first (ADR-0007 section 3 and Q13: `author` is the publisher, never a private individual).
 
 **Private storage of contacts.** A contact (name, email, channel) is personal data. The repository is public. Beads data stays on this machine, but the project rule for the speaker map is the same: keep contacts outside git and beads.
 
@@ -170,7 +186,7 @@ Default is no name. A credit by name needs an ADR-0007 amendment first (section 
 4. Delete the email and the reply when the retention period ends or when the creator asks. The human sets the period (D3).
 5. A PR or a bead may state only the count of grants.
 
-**Risk: Low.** **Lawyer:** Indian Copyright Act section 30 covers a license from the owner. The 2012 amendment removed the word "signed" from section 30. Section 30A applies section 19, which needs a signature. Whether an email reply is enough is open (Lawyer, not checked). Until a lawyer answers, ask the first creators to reply by email and to sign a PDF.
+**Risk: Low.** **Lawyer:** Indian Copyright Act section 30 covers a license from the owner (background knowledge, not read). The 2012 amendment removed the word "signed" from section 30. Section 30A applies section 19, which needs a signature. Whether an email reply is enough is open (Lawyer, not checked). Until a lawyer answers, ask the first creators to reply by email and to sign a PDF.
 
 ## 7. Allowed and forbidden routes
 
@@ -178,9 +194,9 @@ Default is no name. A credit by name needs an ADR-0007 amendment first (section 
 
 | # | Route | Condition | Risk |
 |---|---|---|---|
-| A1 | **Creator permission with an owner export** (section 6). Not used in v1 (bead D2, no outreach). Kept for later. | Written grant kept privately. Count only. Delete the input. | Low |
-| A2 | **Open datasets of Telugu text or transcripts** under CC0, CC BY 4.0 or CC BY-SA 4.0, for example transcripts of spontaneous speech or Common Voice Telugu | The spike (bead OtherTongue-48ek.2) reads each license page first and records it. Only from the dataset's own official site. No NC, ND or "research only" terms (ADR-0007 item 7). No download that needs a login, an account or a click-through agreement, unless the human approves that specific agreement (ADR-0007 item 1). The agent did not read these licences in this review. | Low once checked |
-| A3 | **Public-domain or openly licensed Telugu media** with a clear license on the owner's page | Same as A2, including the login and click-through rule. | Low once checked |
+| A1 | **Creator permission with an owner export** (section 6). Not used in v1 (bead decision 2, no outreach). Kept for later. | Written grant kept privately. Count only. Delete the input. | Low |
+| A2 | **Open datasets of Telugu text or transcripts** under CC0, CC BY 4.0 or CC BY-SA 4.0, for example transcripts of spontaneous speech or Common Voice Telugu | The spike (bead OtherTongue-48ek.2) reads each license page first and records it. Only from the dataset's own official site. No NC, ND or "research only" terms (ADR-0007 item 7). No download that needs a login, an account or a click-through agreement. ADR-0007 section 4 item 1 does not allow it (see D4). The agent did not read these licenses in this review. | Low once checked |
+| A3 | **Public-domain or openly licensed Telugu media** with a clear license on the owner's page | Same as A2, including the login and click-through rule (D4). | Low once checked |
 | A4 | **Lists from the native speaker** (S16 and S17 of the curriculum) | Existing process. | Low |
 
 ### Routes that agents must not use
@@ -198,21 +214,21 @@ Default is no name. A credit by name needs an ADR-0007 amendment first (section 
 | X9 | Data with NC, ND or "research only" terms | ADR-0007 item 7. |
 | X10 | Content by or about children | ADR-0007 item 3. |
 | X11 | Quotes of any length, in the repository, a bead, a PR or a content file | ADR-0007 section 2 (Q2 option 2). |
-| X12 | A source that reserves text and data mining rights (for example an article 4(3) machine-readable reservation, or terms that ban automated analysis), for caption-count input in this epic | L8. The agent did not try Wayback copies of robots files. |
+| X12 | A source that reserves text and data mining rights (for example an article 4(3) machine-readable reservation, or terms that ban automated analysis), or that blocks AI crawlers in robots.txt (ADR-0007 item 5a), for caption-count input in this epic | L8. |
 
 ### Human decisions already made
 
-The human answered five questions on 2026-12-20 (chat; recorded in bead OtherTongue-48ek.3). The bead numbers them D1 to D5.
+The human answered five questions on 2026-12-20 (chat; recorded in bead OtherTongue-48ek.3). This page calls them bead decision 1 to bead decision 5. Section 10 has its own items, D1 to D10.
 
-1. Bead D1: yes, Low-risk routes only.
-2. Bead D2: no outreach. No creator permission grants in v1.
-3. Bead D3: original text only.
-4. Bead D4: films, web series, YouTube vlogs, TV shows and News.
-5. Bead D5: follow the legal review.
+1. Bead decision 1: yes, Low-risk routes only.
+2. Bead decision 2: no outreach. No creator permission grants in v1.
+3. Bead decision 3: original text only.
+4. Bead decision 4: films, web series, YouTube vlogs, TV shows and News.
+5. Bead decision 5: follow the legal review.
 
 ### News domain note
 
-News captions and transcripts are copyrighted by the outlets. The same routes apply. Do not scrape news sites. The spike checks the terms and the robots file of each news site. News text is written register. Learners need the spoken register too.
+News captions and transcripts are copyrighted by the outlets. The same routes apply. Do not scrape news sites. News counts only from an openly licensed source (A2 or A3). If the spike finds none, it reports to the human. News text is written register. Learners need the spoken register too.
 
 ## 8. L7 and L8
 
@@ -225,7 +241,7 @@ News captions and transcripts are copyrighted by the outlets. The same routes ap
 **Smallest fix.**
 
 1. A creator's grant covers the creator's own words and voice. It does not cover third parties named in the file. Delete the file after counting, so the third-party data is not kept.
-2. Output only forms that pass the work threshold (L3, rule 3). A name that appears in fewer than 3 works, or fewer than 2 owners, does not enter the table. Owners apply as L3 rule 3 defines them. The linguist or the tool also drops proper names of persons (L3, rule 4).
+2. Output only forms that pass the work threshold (L3, rule 3). A name in fewer than 3 independent works, or fewer than 2 owners, does not enter the table. L3 rule 3 defines works, independence and owners. A human or linguist check also looks for person names (L3, rule 4).
 3. Skip files that a creator marks as about children, and skip channels of people who appear to be under 18 (ADR-0007 item 3).
 4. Write no sample line, no name and no handle to a log, a bead, a PR or a chat. The tool prints counts only.
 5. The privacy policy needs no new entry if the tool keeps no personal data and the creators are told what happens to their file. **Lawyer** if a future route processes more than the creator's own file.
@@ -236,7 +252,7 @@ The agent read the robots files on 2026-12-20. It followed ADR-0007 item 5a for 
 
 | Source | What the file or terms say | Result |
 |---|---|---|
-| youtube.com | `User-agent: *` disallows `/api/`, `/timedtext_video`, `/youtubei/`, `/t/terms` and other paths. The terms ban automated access except for search engines. | Do not fetch, including `/t/terms`. Creator grants only. |
+| youtube.com | `User-agent: *` disallows `/api/`, `/timedtext_video`, `/youtubei/`, `/t/terms` and other paths. The terms ban automated access except for search engines. | No v1 route. Later: creator grants only (A1). Do not fetch, including `/t/terms`. |
 | opensubtitles.org | `Content-Signal: search=yes,ai-train=no,use=reference`. Express Article 4 reservation. GPTBot, ClaudeBot, CCBot, anthropic-ai and Google-Extended are disallowed. `/*/download/` is disallowed for `*`. | Blocks AI crawlers. Item 5a applies. No new fetch. |
 | opensubtitles.com | The terms and robots pages returned HTTP 403. | Unknown. Treat as blocking (ADR-0007 item 5a). |
 | opus.nlpl.eu | `*` disallows archive downloads (`/opus/*.tar`, `*.gz`, `*.zip`) and tool paths. No AI-agent rule. The corpus pages returned 404. | No new fetch (L2). |
@@ -256,7 +272,7 @@ The agent read the robots files on 2026-12-20. It followed ADR-0007 item 5a for 
 | [youtube.com/robots.txt](https://www.youtube.com/robots.txt) | Read. |
 | [opensubtitles.org/robots.txt](https://www.opensubtitles.org/robots.txt) | Read. |
 | [opus.nlpl.eu/robots.txt](https://opus.nlpl.eu/robots.txt) | Read. |
-| OPUS OpenSubtitles corpus page and its terms | **Not read.** The pages returned HTTP 404 at the address tried here. The license facts are unknown. [core-entry-list.md](../../content/plans/core-entry-list.md) line 40 says the text is from copyright subtitles and is not under an open licence. This review did not check that. |
+| OPUS OpenSubtitles corpus page and its terms | **Not read.** The pages returned HTTP 404 at the address tried here. The license facts are unknown. [core-entry-list.md](../../content/plans/core-entry-list.md) line 40 says the text is from copyright subtitles and is not under an open license. This review did not check that. |
 | OpenSubtitles terms and disclaimer, opensubtitles.com robots | **Not read.** HTTP 403. The agent used no fallback (ADR-0007 item 5a). |
 | [17 U.S.C. 107](https://www.law.cornell.edu/uscode/text/17/107) | Read. |
 | [UK CDPA 1988 section 29A](https://www.legislation.gov.uk/ukpga/1988/48/section/29A) | Read. |
@@ -265,8 +281,10 @@ The agent read the robots files on 2026-12-20. It followed ADR-0007 item 5a for 
 | India DPDP Act 2023 | **Not read.** |
 | *ANI v OpenAI* (Delhi High Court, interim order of 2026) | News summaries only. The order was not read. Unverified. The court limited the order to that case. |
 | Wayback copies of robots files | **Not tried.** |
-| Epic design section 5 | Lists a CC-licensed caption route. This page overrides it for now (X3). The human should update the design (D6). |
-| Licences of A2 datasets (for example Common Voice, IndicVoices) | **Not read.** The spike does this. |
+| India Copyright Act 1957 sections 19, 30 and 30A | **Not read.** Background knowledge. **Lawyer.** |
+| Licenses of A2 datasets (for example Common Voice, IndicVoices) | **Not read.** The spike does this. |
+
+Note: epic design section 5 lists a CC-licensed caption route. This page overrides it for now (X3). The human should update the design (D6).
 
 ## 10. Decisions and lawyer items
 
@@ -277,8 +295,8 @@ The human has already answered the route scope, the OPUS question and the news q
 | D1 | YouTube ToS: the agent read the clauses live, which item 5a does not allow. Accept them, or re-check them from one archived copy. | **Human** |
 | D2 | Ask YouTube for written approval of the API route (X2)? Recommended: no. | **Human** |
 | D3 | The grant text in section 6, the retention period for creator emails and replies, and whether a named credit needs an ADR-0007 amendment. Needed only when A1 starts. | **Human** |
-| D4 | Approve each specific login or click-through agreement of an A2 or A3 dataset, if a download needs one. | **Human** |
-| D5 | Read the A2 dataset licences, robots files and news site terms before any download. | Spike (bead OtherTongue-48ek.2) |
+| D4 | Amend ADR-0007 item 1 (separate bead) if a dataset behind a login, an account or a click-through agreement is wanted. As the ADR stands, such a dataset is not allowed. | **Human** |
+| D5 | Read the A2 dataset licenses, robots files and news site terms before any download. | Spike (bead OtherTongue-48ek.2) |
 | D6 | Update the epic design section 5, which lists a CC-licensed caption route. This page overrides it for now. | **Human** |
 | D7 | Does a PDF or an email reply meet Copyright Act sections 30 and 30A for a creator's grant? | **Lawyer** |
 | D8 | L1: whether a transient copy for counts is lawful in the UK (section 29A, non-commercial, and whether the project has a "research purpose"), the EU (article 4) and India (section 52) for sources outside A1 and A2. | **Lawyer** |
