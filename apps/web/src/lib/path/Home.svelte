@@ -25,6 +25,8 @@
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
   import type { HomeData } from './load';
+  import RedoOptions from './RedoOptions.svelte';
+  import { canRedo, resetDoneText, resetLesson } from './redo';
   import Masthead from './Masthead.svelte';
   import { mainNext, scriptNext } from './next';
   import './path.css';
@@ -81,6 +83,8 @@
   let wide = $state(media.matches);
   let phase = $state<'loading' | 'error' | 'ready'>('loading');
   let announcement = $state('');
+  /** The result of the last reset, in a status region that is already in the page. */
+  let resetNote = $state('');
   let data = $state.raw<HomeData | null>(null);
   /** The due reviews. The count comes after the course. */
   let due = $state(0);
@@ -277,8 +281,10 @@
         toggled = {};
         void focus('heading');
       } else if (now.selected && now.selected !== before.selected) {
+        resetNote = '';
         void focus('lesson-heading');
       } else if (!now.selected && before.selected) {
+        resetNote = '';
         focusRow(before.selected);
       }
     });
@@ -296,6 +302,22 @@
     if (unit) toggled[unit.id] = true;
     if (route.selected === lesson.id) void focus('lesson-heading');
     else onnavigate({ tab, selected: lesson.id });
+  }
+
+  async function saveReset(lesson: CourseLesson) {
+    await resetLesson(getEventLog(), lesson.id);
+  }
+
+  /** The dialog is closed. Show the new state, say what happened and focus the lesson title. */
+  async function afterReset(lesson: CourseLesson) {
+    try {
+      const found = await read();
+      if (found) show(found);
+    } catch (error) {
+      console.warn('home: cannot show the reset', error);
+    }
+    resetNote = resetDoneText(lesson.title);
+    void focus('lesson-heading');
   }
 
   function pickTab(to: Tab) {
@@ -345,11 +367,19 @@
   {/if}
 {/snippet}
 
+{#snippet resultNote()}
+  <p class="reset-note" role="status">{resetNote}</p>
+{/snippet}
+
 {#snippet card(lesson: CourseLesson, level: 1 | 2)}
+  {#snippet redo()}
+    <RedoOptions {lesson} {onopen} onreset={saveReset} ondone={(l) => void afterReset(l)} />
+  {/snippet}
   {@const isNext = lesson.id === next?.id}
   {@const text = cardText(lesson, { tab, isNext, firstRun, progress: data!.progress[lesson.id] })}
   <LessonCard
     {lesson}
+    redo={canRedo(data!.progress[lesson.id]) ? redo : undefined}
     {isNext}
     {level}
     {visible}
@@ -460,6 +490,7 @@
         <button type="button" class="button link" data-focus="back" onclick={onback}>
           Back to list
         </button>
+        {@render resultNote()}
         {@render card(selected!, 1)}
         {@render notice()}
       </div>
@@ -479,6 +510,7 @@
           {@render list()}
         </div>
         <div class="lesson-pane" id="lesson-pane">
+          {@render resultNote()}
           {#if selected && selected.id !== next?.id}
             {@render card(selected, 2)}
           {:else}

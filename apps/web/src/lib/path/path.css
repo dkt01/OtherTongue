@@ -626,3 +626,39 @@
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* The redo actions of a done lesson (design/OtherTongue-6l7.32, option B, screen 6). */
+.path .redo {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+}
+
+.path .redo .button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.path .redo .button.primary {
+  margin: 0.5rem 0 0;
+}
+
+.path .sm {
+  font-size: 0.9rem;
+}
+
+.path .opts {
+  font-weight: 600;
+}
+
+/* The result of a reset (screen 8). */
+.path p.reset-note {
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.5rem 0.75rem;
+}
+
+.path p.reset-note:empty {
+  display: none;
+}
