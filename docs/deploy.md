@@ -182,7 +182,7 @@ To go back to an older release, follow [Roll back to an earlier version](#roll-b
 
 These steps take a running stack to the state where you can invite users. The stack of [Deploy the stack](#deploy-the-stack-alpha-0) already runs the API and PostgreSQL. These steps add the settings, the backups and the first accounts. In this list, "deploy step" means a numbered step of that section.
 
-Do the steps in order. Do not send an invite code to another person before step 12.
+Do the steps in order. Do not send an invite code to another person before step 13.
 
 ### Release and settings
 
