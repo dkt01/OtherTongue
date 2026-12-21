@@ -6,7 +6,7 @@
   "script": "అరచేయి",
   "romanization_iso15919": "aracēyi",
   "romanization_casual": ["aracheyi", "arachey", "arachei"],
-  "search_spellings": ["అరచెయ్యి"],
+  "accepted_spellings": ["అరచెయ్యి"],
   "gloss_en": ["palm (of the hand)"],
   "part_of_speech": "noun",
   "forms": [
@@ -19,8 +19,19 @@
       },
       "script": "అరచేతి",
       "romanization_iso15919": "aracēti",
-      "romanization_casual": ["arachethi", "arachetii"],
+      "romanization_casual": ["arachethi", "aracheti"],
       "gloss_en": ["palm (before another noun or an ending)"]
+    },
+    {
+      "id": "te-aracheyi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అరచేతులు",
+      "romanization_iso15919": "aracētulu",
+      "romanization_casual": ["arachethulu", "arachetulu"],
+      "gloss_en": ["palms"]
     }
   ],
   "register": "neutral",
@@ -39,7 +50,7 @@
       "note": "Gives the meaning కరతలము (palm of the hand)."
     },
     {
-      "source": "te-src-tewikt-arachenyyi",
+      "source": "te-src-tewikt-aracheyyi",
       "locator": "Page text",
       "supports": ["existence", "meaning", "form"],
       "note": "Spelled అరచెయ్యి. Gives palm in English. Its usage line shows the form అరచేతి."
@@ -57,7 +68,8 @@
       "note": "Appears in the form అరచేతిలోకి (into the palm), in a figurative use."
     }
   ],
-  "note": "Core entry list BOD-12. The two Telugu Wiktionary pages spell the word అరచేయి and అరచెయ్యి. Before an ending the stem becomes అరచేతి.",
+  "questions": ["pending-body-aracheyi-spelling"],
+  "note": "Core entry list BOD-12. The two Telugu Wiktionary pages spell the word అరచేయి and అరచెయ్యి; both are accepted. Before an ending the stem becomes అరచేతి. The plural అరచేతులు is seen in a story.",
   "verification": {
     "state": "draft",
     "reviewer": null,

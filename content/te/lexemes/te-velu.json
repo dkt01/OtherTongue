@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-velu",
+  "language": "te",
+  "script": "వేలు",
+  "romanization_iso15919": "vēlu",
+  "romanization_casual": ["velu", "veelu", "welu"],
+  "gloss_en": ["finger", "toe"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-velu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "వేళ్ళు",
+      "romanization_iso15919": "vēḷḷu",
+      "romanization_casual": ["vellu", "veellu", "wellu"],
+      "gloss_en": ["fingers", "toes"],
+      "accepted_spellings": ["వేళ్లు"]
+    },
+    {
+      "id": "te-velu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "వేలి",
+      "romanization_iso15919": "vēli",
+      "romanization_casual": ["veli", "weli"],
+      "gloss_en": ["finger (before another noun or an ending)"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, rows Fingers and Toes",
+      "supports": ["existence", "meaning"],
+      "note": "Batch 1 B6 gave one finger as వేలు. The seed rows hold the compounds చేతి వేళ్ళు and కాలి వేళ్ళు."
+    },
+    {
+      "source": "te-src-wikt-velu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "One sense has the plural వేళ్ళు. The page gives no meaning for that sense."
+    }
+  ],
+  "questions": ["pending-body-velu-thousands"],
+  "note": "Core entry list BOD-11. The single word for one finger. The compounds చేతి వేలు (finger, of the hand) and కాలి వేలు (toe, of the foot) hold the same word; this entry holds it alone. The plural వేళ్ళు is also used for fingers in the stories. The same spelling వేలు is the plural \"thousands\" of వెయ్యి (see te-veyyi); this entry is about the body word only. A native speaker should confirm that వేలు alone is the usual word for a finger and for a toe, and say how people tell the two meanings apart.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

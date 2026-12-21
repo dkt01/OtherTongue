@@ -8,6 +8,20 @@
   "romanization_casual": ["noru"],
   "gloss_en": ["mouth"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-noru-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "నోటి",
+      "romanization_iso15919": "nōṭi",
+      "romanization_casual": ["noti", "nothi"],
+      "gloss_en": ["mouth (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,

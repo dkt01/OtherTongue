@@ -84,7 +84,8 @@
       "note": "The plural వేళ్లు is used for fingers pushed into gaps between rocks."
     }
   ],
-  "note": "Batch 1 B6: one finger is వేలు. The singular చేతి వేలు joins the seed word చేతి with that answer; the speaker did not see the full phrase. చేతి వేళ్ళు is the plural. Core entry list BOD-11: the single word వేలు is added as a search spelling. The stories use the plural వేళ్ళు (also spelled వేళ్లు) for fingers. A native speaker should confirm that వేలు alone is the usual word for one finger. The same spelling వేలు also means thousand (see the numbers).",
+  "questions": ["B6-29", "pending-body-velu-thousands"],
+  "note": "Batch 1 B6: one finger is వేలు. The singular చేతి వేలు joins the seed word చేతి with that answer; the speaker did not see the full phrase. చేతి వేళ్ళు is the plural. Core entry list BOD-11: the single word వేలు has its own entry (te-velu). The stories use the plural వేళ్ళు (also spelled వేళ్లు) for fingers. A native speaker should confirm that వేలు alone is the usual word for one finger.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -135,7 +136,5 @@
       }
     ]
   },
-  "revision": 5,
-  "questions": ["B6-29"],
-  "search_spellings": ["వేలు"]
+  "revision": 5
 }

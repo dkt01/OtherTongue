@@ -25,6 +25,7 @@
   "register": "neutral",
   "regions": [],
   "region_notes": null,
+  "synonyms": ["te-chempa"],
   "tags": ["body"],
   "sources": [
     {
@@ -77,6 +78,5 @@
       }
     ]
   },
-  "revision": 4,
-  "synonyms": ["te-chempa"]
+  "revision": 4
 }
