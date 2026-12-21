@@ -178,6 +178,8 @@ test('blocks each change of core.hooksPath', () => {
     'echo /x | xargs git config core.hooksPath',
     'echo /x | xargs -n1 git config --local core.hooksPath',
     'cmd //c git config core.hooksPath (x)',
+    'echo /x | xargs cmd //c git config core.hooksPath',
+    'echo /x | xargs cmd //c "git config core.hooksPath"',
   ]) {
     assert.equal(git('bead/x', c), 2, c);
   }
@@ -195,6 +197,10 @@ test('blocks a PowerShell group value after core.hooksPath', () => {
     2,
   );
   assert.equal(run('guard-git.mjs', pwsh('cmd /c git config core.hooksPath (x)'), 'bead/x'), 2);
+  assert.equal(
+    run('guard-git.mjs', pwsh('cmd /c "git config core.hooksPath" (Get-Location)'), 'bead/x'),
+    2,
+  );
 });
 
 test('follows checkout/switch inside one command', () => {

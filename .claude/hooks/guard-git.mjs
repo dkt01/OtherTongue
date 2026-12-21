@@ -358,10 +358,14 @@ function startedCommand(args) {
 }
 
 /** Check every command in a script. */
-function checkScript(script, dialect, depth = 0) {
+function checkScript(script, dialect, depth = 0, brk = false) {
   // `gh api` fills in {owner} and {repo}. The lexer would split a URL at a brace.
   const text = script.replace(/\{(owner|repo|branch)\}/g, '$1');
-  for (const tokens of lex(text, dialect)) check(tokens, depth);
+  for (const tokens of lex(text, dialect)) {
+    // A value can follow the script (cmd /c "..." (x), xargs). Mark each segment.
+    if (brk) tokens.brk = true;
+    check(tokens, depth);
+  }
 }
 
 /** A child shell: a `cd` inside it does not change the directory of the outer command. */
@@ -377,6 +381,8 @@ function check(tokens, depth) {
   const t = unwrap(tokens);
   if (!t.length) return;
   const head = t[0];
+  const wrappers = tokens.slice(0, tokens.length - t.length);
+  const xargsWrapped = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
 
   if (codex && INTERPRETER.test(head) && isInteractive(t.slice(1)))
     block(
@@ -396,9 +402,12 @@ function check(tokens, depth) {
     const inner = t.slice(flag + 1);
     // The PowerShell lexer keeps the backslashes of Windows paths.
     // slice() makes a new array, so copy the brk mark to it.
-    inner.brk = tokens.brk;
+    // xargs adds arguments after the inner command too.
+    inner.brk = Boolean(tokens.brk) || xargsWrapped;
     inChildShell(() =>
-      inner.length === 1 ? checkScript(inner[0], 'powershell', depth + 1) : check(inner, depth + 1),
+      inner.length === 1
+        ? checkScript(inner[0], 'powershell', depth + 1, inner.brk)
+        : check(inner, depth + 1),
     );
     return;
   }
@@ -501,8 +510,6 @@ function check(tokens, depth) {
   // Drop redirect tokens (2>&1, >out.txt) so they are not read as arguments.
   const args = t.slice(i + 1).filter((a) => !REDIRECT.test(a));
 
-  const wrappers = tokens.slice(0, tokens.length - t.length);
-  const xargsWrapped = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
   if (sub === 'worktree' && args[0] === 'remove') {
     const xargs = xargsWrapped;
     // The raw tokens: the check needs each redirect to find the file after it.
