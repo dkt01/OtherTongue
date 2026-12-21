@@ -115,7 +115,8 @@ impl utoipa::Modify for DatabaseUnavailable {
     }
 }
 
-/// All routes of the API, with their full paths. The state is not set yet.
+/// All routes of the API, with their full paths. `app()` sets the state with
+/// `with_state`.
 ///
 /// Register each handler with `routes!`. It adds the route and its OpenAPI
 /// entry together, from one `#[utoipa::path]` annotation.

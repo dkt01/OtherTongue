@@ -55,8 +55,9 @@ impl ResetTasks {
             let _turn = running.acquire_owned().await;
             match work.await {
                 Ok(()) => {}
-                // The cause names no secret and no personal data.
-                Err(ApiError::Internal(cause)) => tracing::error!(%cause, "reset request failed"),
+                Err(ApiError::Internal(cause)) => {
+                    crate::error::log_internal_cause(cause.as_ref(), "reset request failed");
+                }
                 Err(err) => tracing::error!(%err, "reset request failed"),
             }
         });
