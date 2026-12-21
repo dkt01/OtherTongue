@@ -336,6 +336,13 @@
     }
   },
   {
+    "id": "te-akshara-mma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
     "id": "te-akshara-na",
     "first_pack": {
       "packId": "te-core",
@@ -347,6 +354,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-nna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
     }
   },
   {
@@ -592,6 +606,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 35
+    }
+  },
+  {
+    "id": "te-amma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-amma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-amma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
     }
   },
   {
@@ -2527,6 +2562,20 @@
     }
   },
   {
+    "id": "te-lesson-doubled-mma-nna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-family-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
     "id": "te-lesson-family-2",
     "first_pack": {
       "packId": "te-core",
@@ -2538,6 +2587,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 29
+    }
+  },
+  {
+    "id": "te-lesson-family-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-family-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
     }
   },
   {
@@ -3301,6 +3364,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 29
+    }
+  },
+  {
+    "id": "te-nanna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-nanna-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-nanna-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
     }
   },
   {

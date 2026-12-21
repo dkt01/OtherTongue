@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-family-script-reading-1",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading family words, part 1: sisters and brothers",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akka", "te-anna"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-chelli"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akka",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-anna", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chelli",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-akka", "te-amma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-anna",
+        "answer": "script",
+        "choices": ["te-akka", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chelli",
+        "answer": "script",
+        "choices": ["te-anna", "te-amma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akka",
+        "answer": "script",
+        "choices": ["te-chelli", "te-nanna"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-anna",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akka", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akka", "te-anna", "te-chelli"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}
