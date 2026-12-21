@@ -480,7 +480,7 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | `weak_password` | 422 | Section 3.2 | uei.36 |
 | `invalid_email` | 422 | Section 3.3 | uei.36 |
 | `busy` | 503 | Hash queue full (section 6.3) | uei.36 |
-| `database_unavailable` | 503 | No database connection came free in 10 s, or a query ran longer than 5 s (`statement_timeout`) | uei.60 |
+| `database_unavailable` | 503 | The API cannot get a database connection within 10 seconds, or a query runs longer than 5 seconds (`statement_timeout`) | uei.60 |
 | `rate_limited` | 429 | Section 6.2 | uei.39 |
 | `step_up_failed` | 403 | Wrong `current_password` | uei.40 |
 | `invalid_recovery` | 400 | Section 5.6 | uei.40 |

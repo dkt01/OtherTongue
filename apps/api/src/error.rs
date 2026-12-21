@@ -269,8 +269,7 @@ impl From<CreateUserError> for ApiError {
     fn from(error: CreateUserError) -> Self {
         match error {
             CreateUserError::UsernameTaken => Self::UsernameTaken,
-            // The text of a database error does not quote the values of the row.
-            CreateUserError::Database(cause) => Self::Internal(Box::new(cause)),
+            CreateUserError::Database(cause) => Self::from(cause),
         }
     }
 }
@@ -294,7 +293,13 @@ impl From<HashError> for ApiError {
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
         if crate::db::is_overload(&error) {
-            tracing::warn!(%error, "database overloaded");
+            // A cancelled statement is a slow query, which needs a fix. A
+            // pool timeout is load, which a wait can clear.
+            if matches!(error, sqlx::Error::PoolTimedOut) {
+                tracing::warn!(%error, "no database connection came free in time");
+            } else {
+                tracing::error!(%error, "the database cancelled a slow statement");
+            }
             return Self::DatabaseUnavailable;
         }
         // The text of a database error does not quote the values of the row.
@@ -398,6 +403,27 @@ mod tests {
         assert_eq!(response.headers()[header::RETRY_AFTER], "5");
         let response = ApiError::WeakPassword.into_response();
         assert!(!response.headers().contains_key(header::RETRY_AFTER));
+    }
+
+    #[tokio::test]
+    async fn a_database_overload_answers_503_and_another_failure_500() {
+        use crate::auth::users::CreateUserError;
+        let (status, body) = render(ApiError::from(sqlx::Error::PoolTimedOut)).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body, serde_json::json!({ "error": "database_unavailable" }));
+        // The sign-up conversion takes the same way.
+        let (status, body) = render(ApiError::from(CreateUserError::Database(
+            sqlx::Error::PoolTimedOut,
+        )))
+        .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body, serde_json::json!({ "error": "database_unavailable" }));
+        let (status, body) = render(ApiError::from(CreateUserError::Database(
+            sqlx::Error::RowNotFound,
+        )))
+        .await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body, serde_json::json!({ "error": "internal" }));
     }
 
     #[tokio::test]

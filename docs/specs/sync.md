@@ -87,6 +87,7 @@ These errors store nothing. The app keeps its outbox.
 | `415 unsupported_media_type` | The `Content-Type` is not `application/json`. |
 | `422 invalid_body` | There is no `events` array, or the body has another field. Or an event is not an object with a text `id`. |
 | `429 rate_limited` | Section 5. `Retry-After` gives the seconds to wait. |
+| `503 database_unavailable` | The API cannot get a database connection within 10 seconds, or a query runs longer than 5 seconds ([auth.md](auth.md) section 8). |
 | `500 internal` | The server has a fault. |
 
 ## 5. Limits

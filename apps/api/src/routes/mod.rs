@@ -59,10 +59,11 @@ impl utoipa::Modify for SessionCookie {
     }
 }
 
-/// Adds the `503 database_unavailable` response to each `/api/v1/` operation:
-/// any of them can wait for a database connection or run into the statement
-/// timeout (`db::is_overload`). An operation with its own `503` keeps it, and
-/// its description gets the extra code.
+/// Adds the `503 database_unavailable` response to each `/api/v1/` operation
+/// that lists a `500`: those touch the database, so they can wait for a
+/// connection or run into the statement timeout (`db::is_overload`). An
+/// operation with its own `503` keeps it, and its description gets the extra
+/// code.
 struct DatabaseUnavailable;
 
 const DATABASE_UNAVAILABLE_DESCRIPTION: &str = "`database_unavailable`: no database connection came free in time, or a query took too long. Try again later";
@@ -82,11 +83,14 @@ impl utoipa::Modify for DatabaseUnavailable {
                 &mut item.patch,
             ];
             for operation in operations.into_iter().flatten() {
+                if !operation.responses.responses.contains_key("500") {
+                    continue;
+                }
                 match operation.responses.responses.get_mut("503") {
                     Some(RefOr::T(response)) => {
                         response.description = format!(
-                            "{} Or {DATABASE_UNAVAILABLE_DESCRIPTION}",
-                            response.description
+                            "{}. Or {DATABASE_UNAVAILABLE_DESCRIPTION}",
+                            response.description.trim_end_matches('.')
                         );
                     }
                     Some(RefOr::Ref(_)) => {}
@@ -203,13 +207,18 @@ mod tests {
         );
     }
 
-    /// Every `/api/v1/` operation has a `503` with an `ErrorBody` that names
-    /// `database_unavailable`.
+    /// Every `/api/v1/` operation that lists a `500` has a `503` with an
+    /// `ErrorBody` that names `database_unavailable`. The contact route does
+    /// not touch the database, and has neither.
     #[test]
     fn every_versioned_operation_lists_database_unavailable() {
         let document = json(&router().split_for_parts().1);
         for (name, operation) in operations(&document) {
             if !name.contains(" /api/v1/") {
+                continue;
+            }
+            if operation["responses"].get("500").is_none() {
+                assert!(operation["responses"].get("503").is_none(), "{name}");
                 continue;
             }
             let response = &operation["responses"]["503"];
@@ -225,6 +234,13 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn the_contact_route_has_no_503() {
+        let document = json(&router().split_for_parts().1);
+        let operation = &document["paths"]["/api/v1/contact"]["get"];
+        assert!(operation["responses"].get("503").is_none());
     }
 
     #[test]

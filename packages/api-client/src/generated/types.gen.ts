@@ -861,7 +861,7 @@ export type SetEmailErrors = {
      */
     500: ErrorBody;
     /**
-     * `email_unavailable`: the server has no mail. Or `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `email_unavailable`: the server has no mail. Or `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -969,7 +969,7 @@ export type LoginErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1075,7 +1075,7 @@ export type RecoverErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1132,7 +1132,7 @@ export type RenewRecoveryCodesErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1185,7 +1185,7 @@ export type ConfirmResetErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1238,7 +1238,7 @@ export type RequestResetErrors = {
      */
     500: ErrorBody;
     /**
-     * `email_unavailable`: the server has no mail Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `email_unavailable`: the server has no mail. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1330,7 +1330,7 @@ export type SignupErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1358,10 +1358,6 @@ export type ContactErrors = {
      * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old
      */
     400: ErrorBody;
-    /**
-     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
-     */
-    503: ErrorBody;
 };
 
 export type ContactError = ContactErrors[keyof ContactErrors];
