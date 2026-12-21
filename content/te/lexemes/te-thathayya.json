@@ -103,8 +103,8 @@
   ],
   "note": "Batch 1 C5: తాతయ్య and తాత (te-tata) are both common; the speaker prefers తాతయ్య. The answer does not say if the mother's father and the father's father have the same word (B2-09).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
