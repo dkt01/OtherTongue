@@ -79,8 +79,8 @@
   ],
   "questions": ["pending-kin-retroflex-dh", "B3-34", "B6-25", "B7-09", "B9-08d"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
