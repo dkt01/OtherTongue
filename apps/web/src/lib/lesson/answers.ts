@@ -58,10 +58,15 @@ function answeringSpellings(item: Item): Spellings[] {
   return [item.spellings, ...forms];
 }
 
+/** An akshara and a digit lexeme share their romanization with a word, so neither is a pool entry. */
+function isNotPoolEntry(lexeme: LexemeRecord): boolean {
+  return lexeme.part_of_speech === 'akshara' || /^\p{Nd}+$/u.test(lexeme.script);
+}
+
 /**
  * One accept set for each item that the quiz steps of the session ask for: each target and each
  * item of `pairs`. The set of a word holds its own spellings, its short and colloquial forms, and
- * each other form that the session asks for. Choices are not in the pool. An akshara is never a pool entry.
+ * each other form that the session asks for. Choices are not in the pool. An akshara or a digit lexeme is never a pool entry.
  */
 export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSet[] {
   const pool = new Map<string, Set<string>>();
@@ -69,7 +74,7 @@ export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSe
     if (step.kind !== 'quiz') continue;
     for (const ref of askedRefs(step.quiz)) {
       const item = itemFor(index, ref);
-      if (item.kind !== 'example' && item.lexeme.part_of_speech === 'akshara') continue;
+      if (item.kind !== 'example' && isNotPoolEntry(item.lexeme)) continue;
       const id = entryId(item);
       const set = pool.get(id) ?? new Set<string>();
       // Every spelling that answers for the word (so that H8 forms collide too), plus the asked form.

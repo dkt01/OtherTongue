@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-digits-4-6",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Read each Telugu digit as its number word. Say the digit for four as nalugu, the digit for five as aidu and the digit for six as aaru.",
+  "items": ["te-digit-4", "te-digit-5", "te-digit-6", "te-nalugu", "te-aidu", "te-aaru"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-digits-common"],
+  "note": "Both sources show that each digit reads as its number word. How common the Telugu digits are in daily writing is open (curriculum A6, S3).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

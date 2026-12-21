@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letter-ha",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letter ha and the numbers 15 to 17",
+  "new_items": ["te-akshara-ha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-ha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ha",
+        "answer": "script",
+        "choices": ["te-akshara-ka", "te-akshara-ba"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ga", "te-akshara-va"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-padihenu", "te-padahaaru", "te-padihedu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-padihenu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-padahaaru", "te-padihedu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-padahaaru",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-padihedu", "te-padihenu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-padihedu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-padihenu", "te-padahaaru"]
+      }
+    }
+  ]
+}
