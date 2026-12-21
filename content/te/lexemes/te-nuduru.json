@@ -18,7 +18,7 @@
       },
       "script": "నుదుటి",
       "romanization_iso15919": "nuduṭi",
-      "romanization_casual": ["nuduti"],
+      "romanization_casual": ["nuduti", "nuduthi"],
       "gloss_en": ["forehead (before another noun or an ending)"]
     }
   ],
@@ -58,11 +58,17 @@
   ],
   "note": "Core entry list BOD-08. Before an ending the stem becomes నుదుటి. The Wiktionary page names నొసలు as a related form; no entry for it yet.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nuduru-oblique"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

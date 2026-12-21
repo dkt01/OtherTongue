@@ -63,7 +63,7 @@
       "source": "te-src-wikt-velu",
       "locator": "Telugu section",
       "supports": ["existence", "form"],
-      "note": "One sense has the plural వేళ్ళు. The page gives no meaning for that sense."
+      "note": "The page says వేలు is a plural of వేయి (thousand) and an alternative form of వ్రేలు. The text gives no English meaning and no plural for the finger sense."
     },
     {
       "source": "te-src-eemaata-cheekati-chandamama",
@@ -136,5 +136,5 @@
       }
     ]
   },
-  "revision": 5
+  "revision": 6
 }

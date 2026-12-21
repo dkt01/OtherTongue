@@ -5,7 +5,7 @@
   "language": "te",
   "script": "చెంప",
   "romanization_iso15919": "ceṁpa",
-  "romanization_casual": ["chempa", "cheempa"],
+  "romanization_casual": ["chempa"],
   "gloss_en": ["cheek"],
   "part_of_speech": "noun",
   "forms": [
@@ -49,13 +49,20 @@
       "note": "Appears in the plural చెంపలు, about a character's cheeks."
     }
   ],
+  "questions": ["pending-body-chempa-bugga"],
   "note": "Core entry list BOD-10. The seed word బుగ్గ also means cheek. A native speaker should say which one is more common and whether they differ (for example చెంప for a slap).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-chempa"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

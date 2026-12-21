@@ -47,10 +47,11 @@
       "note": "Plural బుగ్గలు."
     }
   ],
+  "questions": ["pending-body-chempa-bugga"],
   "note": "Batch 1 A6: the speaker confirmed బుగ్గ. The seed script బుగ్గా was a typo. It is search only.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -78,5 +79,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

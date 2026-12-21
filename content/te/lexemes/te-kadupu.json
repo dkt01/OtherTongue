@@ -51,8 +51,8 @@
   "questions": ["pending-body-kadupu-pregnancy"],
   "note": "Core entry list BOD-16. The word also means pregnancy. The seed word పొట్ట is linked as a synonym. A native speaker should say when people use each one, whether కడుపు also means womb, and what కడుపులో కాయ కాసింది means in the cow sentence.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

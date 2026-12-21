@@ -5,7 +5,7 @@
   "language": "te",
   "script": "అరచేయి",
   "romanization_iso15919": "aracēyi",
-  "romanization_casual": ["aracheyi", "arachey", "arachei"],
+  "romanization_casual": ["aracheyi", "aracheyyi"],
   "accepted_spellings": ["అరచెయ్యి"],
   "gloss_en": ["palm (of the hand)"],
   "part_of_speech": "noun",
@@ -71,11 +71,17 @@
   "questions": ["pending-body-aracheyi-spelling"],
   "note": "Core entry list BOD-12. The two Telugu Wiktionary pages spell the word అరచేయి and అరచెయ్యి; both are accepted. Before an ending the stem becomes అరచేతి. The plural అరచేతులు is seen in a story.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-aracheyi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

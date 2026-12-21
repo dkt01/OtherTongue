@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ముఖం",
   "romanization_iso15919": "mukhaṁ",
-  "romanization_casual": ["mukham", "mukhamu"],
+  "romanization_casual": ["mukham", "mukhamu", "mukam"],
   "gloss_en": ["face"],
   "part_of_speech": "noun",
   "forms": [
@@ -79,11 +79,17 @@
   "questions": ["pending-body-mukham-headword"],
   "note": "Core entry list BOD-02. The colloquial variant మొహం is a form of this entry. The stories use మొహం more often than ముఖం in narration and speech. A native speaker should confirm which is more common. A native speaker should also say if మొహం should be the headword instead.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-mukham"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
