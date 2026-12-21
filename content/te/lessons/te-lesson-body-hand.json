@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-hand",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Finger and palm",
+  "new_items": ["te-velu", "te-aracheyi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-velu", "te-aracheyi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-finger-hurts"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-velu",
+        "answer": "gloss",
+        "choices": ["te-aracheyi", "te-chevi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aracheyi",
+        "answer": "gloss",
+        "choices": ["te-velu", "te-noru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-finger-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-ear-hurts", "te-ex-body-head-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-velu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-aracheyi", "te-tala"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aracheyi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-velu", "te-chevi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-velu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aracheyi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-velu", "te-aracheyi", "te-chevi", "te-noru"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

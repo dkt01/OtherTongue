@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-hurts",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To say that a part of the body hurts, say the part and then noppiga undi, which means it is painful. Add naaku (to me) in front when you speak of yourself. People often leave it out.",
+  "items": ["te-ex-body-head-hurts"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Body and health phrases",
+      "supports": ["existence", "form"],
+      "note": "The pattern of a body part and a word for pain."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

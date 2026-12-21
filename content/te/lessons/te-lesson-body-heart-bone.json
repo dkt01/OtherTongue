@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-heart-bone",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Heart and bone",
+  "new_items": ["te-gunde", "te-emuka"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-gunde", "te-emuka"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-gunde",
+        "answer": "gloss",
+        "choices": ["te-emuka", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-emuka",
+        "answer": "gloss",
+        "choices": ["te-gunde", "te-veepu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-gunde",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-emuka", "te-chaati"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-emuka",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-gunde", "te-chaati"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-gunde",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-emuka",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-gunde", "te-emuka", "te-chaati", "te-kadupu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

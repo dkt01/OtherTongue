@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-face",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Mukham is the neutral word for face. In everyday talk people often say moham instead. Both mean the same. Learn both and use the one you hear around you.",
+  "items": ["te-mukham", "te-mukham-colloquial"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Body words",
+      "supports": ["existence", "form"],
+      "note": "The two spellings of face are in the stories of the dictionary and the course; the register note is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

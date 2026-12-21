@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-chest-back-stomach",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Chest, back and stomach",
+  "new_items": ["te-chaati", "te-veepu", "te-kadupu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-chaati", "te-veepu", "te-kadupu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-back-hurts", "te-ex-body-stomach-hurts"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chaati",
+        "answer": "gloss",
+        "choices": ["te-veepu", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-veepu",
+        "answer": "gloss",
+        "choices": ["te-chaati", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kadupu",
+        "answer": "gloss",
+        "choices": ["te-chaati", "te-veepu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chaati",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-veepu", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-veepu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-kadupu", "te-chaati"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-kadupu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chaati",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-back-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-stomach-hurts", "te-ex-body-ear-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-stomach-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-back-hurts", "te-ex-body-head-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chaati", "te-veepu", "te-kadupu", "te-tala"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

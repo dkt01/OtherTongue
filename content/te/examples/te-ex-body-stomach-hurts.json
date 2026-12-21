@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-stomach-hurts",
+  "language": "te",
+  "script": "నాకు కడుపు నొప్పిగా ఉంది.",
+  "romanization_iso15919": "nāku kaḍupu noppigā uṁdi.",
+  "romanization_casual": ["naaku kadupu noppiga undi"],
+  "translation_en": "My stomach hurts.",
+  "register": "neutral",
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Body and health phrases",
+      "supports": ["existence", "form"],
+      "note": "Agent-written sentence. The pattern of a body part and a word for pain, and the polite -ndi request, follow the course."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

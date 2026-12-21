@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-blood",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Raktam is the usual neutral word for blood. You will also hear netturu. Learn raktam first, then listen for netturu.",
+  "items": ["te-raktam", "te-netturu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Body words",
+      "supports": ["existence", "form"],
+      "note": "Two words for blood. The register of netturu is an open question for the speaker."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
