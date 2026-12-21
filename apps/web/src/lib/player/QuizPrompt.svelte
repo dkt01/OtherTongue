@@ -32,7 +32,8 @@
   const quiz = $derived(step.quiz);
   const prompt = $derived.by((): Facet | null => {
     if (quiz.type === 'listening') return 'audio';
-    if (quiz.type === 'recognition' || quiz.type === 'recall') return quiz.prompt;
+    if (quiz.type === 'recognition' || quiz.type === 'recall' || quiz.type === 'typing')
+      return quiz.prompt;
     return quiz.type === 'tracing' ? 'script' : null;
   });
 </script>

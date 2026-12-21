@@ -13,12 +13,15 @@ import type {
   RecallQuiz,
   Spellings,
   Step,
+  TypingQuiz,
 } from './types';
 
 /** One constant for each quiz type. It is not a field in a lesson (section 5, rule 1). */
 export const ALLOW_ROMANIZED: Readonly<Record<QuizType, boolean>> = {
   recognition: false,
   recall: true,
+  // Script only (ADR-0010 section 5, rule 14): a romanized answer gives `wrong-script`.
+  typing: false,
   listening: false,
   matching: false,
   tracing: false,
@@ -88,13 +91,13 @@ export interface CompareArgs {
 }
 
 /**
- * The calls of `compareAnswer` for one recall step. The first call is for the target. Its
+ * The calls of `compareAnswer` for one recall or typing step. The first call is for the target. Its
  * `romanizations` are only the casual list of the target, so the feedback shows no other word
  * (keyboard.md 6.4, rules 4 and 7). Each further call is for one more spelling that also counts: a
  * short or colloquial form, or a ref in `accepts`.
  */
 export function recallCompareCalls(
-  quiz: RecallQuiz,
+  quiz: RecallQuiz | TypingQuiz,
   steps: readonly Step[],
   index: RecordIndex,
 ): [CompareArgs, ...CompareArgs[]] {
@@ -113,7 +116,7 @@ export function recallCompareCalls(
     expected: spellings.script,
     accepted,
     opts: {
-      allowRomanized: ALLOW_ROMANIZED.recall,
+      allowRomanized: ALLOW_ROMANIZED[quiz.type],
       romanizations: spellings.romanization_casual,
       iso: spellings.romanization_iso15919,
       otherAcceptSets,

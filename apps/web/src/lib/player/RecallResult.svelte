@@ -16,6 +16,11 @@
     typed,
   }: { step: Extract<StepState, { kind: 'recall' }>; items: Items; typed: string } = $props();
 
+  /**
+   * A typing step takes no romanized answer, so it lists none. With the letter names setting on,
+   * the result also gives the names of the target (ADR-0010 section 5, rules 13 and 14).
+   */
+  const named = $derived(step.quiz.type === 'typing');
   const result = $derived(step.lastResult);
   const hint = $derived(step.outcome === 'hint');
   const right = $derived(result?.kind === 'exact' || result?.kind === 'variant');
@@ -37,7 +42,7 @@
 {/snippet}
 
 {#if right}
-  <ItemList items={[target]} />
+  <ItemList items={[target]} {named} />
   {#if note || hint}
     <p>
       {@render quoted(typed)}
@@ -94,8 +99,8 @@
       {/each}
     </ul>
   {/if}
-  <ItemList items={[target]} />
-  {#if target.otherRomanizations.length > 0}
+  <ItemList items={[target]} {named} />
+  {#if !named && target.otherRomanizations.length > 0}
     <p>Also accepted: <span lang="te-Latn">{target.otherRomanizations.join(', ')}</span></p>
   {/if}
 {/if}
