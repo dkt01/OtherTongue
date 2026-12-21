@@ -267,7 +267,7 @@ Gather:
   2. If the bead is a product bug or a feature, skip the item.
   3. If the `tool-debt` label is missing, run `bd label add <id> tool-debt`.
   4. If the count is wrong or missing, run `bd update <id> --set-metadata seen=<count>`. `<count>` is 1 plus the number of `seen again` notes.
-  5. If a bead note says that the priority is intended, skip the item and report it. Do not change a priority that the human set. If the priority is wrong and the human did not set it, run `bd update <id> --priority <priority>`. Use the priority that the report gives.
+  5. Do not run `bd update --priority`, also when the priority looks wrong. Do not change a priority, whoever set it. Only a new sighting changes a priority. If this step finds a new occurrence that no bead records (a CI run id that the bead does not have), record it with `node scripts/tool-debt.mjs file ... --seen-again <id>`. That command raises the count and the priority. In all other cases, report the priority mismatch for the human or for the next agent that sees the problem.
 
 Then report these lists. Write "none" for an empty list.
 
