@@ -264,10 +264,10 @@ Gather:
 - Human beads that block progress: run `bd list --label human --status open,in_progress,blocked --limit 0`. Report those that block another bead.
 - Tool debt: run `node scripts/tool-debt.mjs report`. Report the count of open `tool-debt` beads (`bd list --label tool-debt --status open,in_progress,blocked --limit 0`) and the 3 most-seen items. Then do these steps for each item in the line "Items with a wrong count, label or priority":
   1. Read the bead with `node scripts/bead.mjs <id>`.
-  2. If the bead is a product bug or a feature, change nothing.
+  2. If the bead is a product bug or a feature, skip the item.
   3. If the `tool-debt` label is missing, run `bd label add <id> tool-debt`.
   4. If the count is wrong or missing, run `bd update <id> --set-metadata seen=<count>`. `<count>` is 1 plus the number of `seen again` notes.
-  5. If the priority is wrong, run `bd update <id> --priority <priority>`. Use the priority that the report gives. Do not change a priority that the human set.
+  5. If a bead note says that the priority is intended, skip the item and report it. If not, and the priority is wrong, run `bd update <id> --priority <priority>`. Use the priority that the report gives.
 
 Then report these lists. Write "none" for an empty list.
 
