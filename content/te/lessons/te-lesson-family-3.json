@@ -72,7 +72,7 @@
       "kind": "quiz",
       "quiz": {
         "type": "recall",
-        "target": "te-thathayya",
+        "target": "te-nanamma",
         "prompt": "gloss"
       }
     },
