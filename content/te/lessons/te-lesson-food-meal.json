@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-meal",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "A meal",
+  "new_items": ["te-bhojanam"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-bhojanam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-meal"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-food-no-meal", "te-ex-food-want-dosa", "te-ex-food-no-spice"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-bhojanam",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bhojanam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-no-meal",
+        "answer": "gloss",
+        "choices": ["te-ex-food-want-dosa", "te-ex-food-no-spice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-want-dosa",
+        "answer": "gloss",
+        "choices": ["te-ex-food-no-meal", "te-ex-food-no-spice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-no-spice",
+        "answer": "gloss",
+        "choices": ["te-ex-food-want-dosa", "te-ex-food-no-meal"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-no-spice",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-want-dosa", "te-ex-food-no-meal"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-bhojanam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

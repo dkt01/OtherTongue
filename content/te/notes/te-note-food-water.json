@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-water",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Water is neellu, or nillu in casual typing. The word has two written forms, and both are one word: the course writes it with a doubled letter for the l sound. The sound is made with the tongue curled back, so it is not the same as the l of lu. The script lessons teach the difference.",
+  "items": ["te-neellu"],
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-pappu-charu",
+      "note": "The page uses the spelling నీళ్లు in the ingredient list and in the steps."
+    },
+    {
+      "locator": "Alternative forms",
+      "supports": ["form"],
+      "source": "te-src-enwikt-neellu",
+      "note": "Gives నీళ్లు as the plural of నీరు, used for particular amounts of water, and నీళ్ళు as an alternative form."
+    },
+    {
+      "source": "te-src-wikt-neeru",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives water, fluid and urine, and lists the plurals నీళ్లు and నీళ్ళు."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-food-neellu-spelling", "pending-food-neellu-neeru"]
+}

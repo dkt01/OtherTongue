@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-curd-buttermilk-ghee",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Curd, buttermilk and ghee",
+  "new_items": ["te-perugu", "te-majjiga", "te-neyyi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-perugu", "te-majjiga", "te-neyyi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-perugu",
+        "answer": "gloss",
+        "choices": ["te-majjiga", "te-neyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-majjiga",
+        "answer": "gloss",
+        "choices": ["te-neyyi", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-neyyi",
+        "answer": "gloss",
+        "choices": ["te-perugu", "te-majjiga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-perugu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-majjiga", "te-neyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-majjiga",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-neyyi", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neyyi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-perugu", "te-majjiga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-neellu",
+        "answer": "gloss",
+        "choices": ["te-perugu", "te-neyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-perugu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-majjiga",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-neyyi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-food",
+  "language": "te",
+  "title_en": "Food and drink",
+  "lessons": [
+    "te-lesson-food-rice-water-milk",
+    "te-lesson-food-curd-buttermilk-ghee",
+    "te-lesson-food-salt-chili-dosa",
+    "te-lesson-food-meat-tea-coffee",
+    "te-lesson-food-want",
+    "te-lesson-food-meal",
+    "te-lesson-food-dialogue-water-tea"
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-meat-tea-coffee",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Meat and hot drinks",
+  "new_items": ["te-maamsam", "te-tee", "te-coffee"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-maamsam", "te-tee", "te-coffee"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-maamsam",
+        "answer": "gloss",
+        "choices": ["te-tee", "te-coffee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tee",
+        "answer": "gloss",
+        "choices": ["te-coffee", "te-maamsam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-coffee",
+        "answer": "gloss",
+        "choices": ["te-maamsam", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-maamsam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-tee", "te-coffee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tee",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-coffee", "te-maamsam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-coffee",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-maamsam", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-majjiga",
+        "answer": "gloss",
+        "choices": ["te-tee", "te-coffee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-maamsam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tee",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-coffee",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

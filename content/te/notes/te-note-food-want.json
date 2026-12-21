@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-want",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To say that you want something, say naaku (to me), then the thing, then kaavaali. To say that you do not want it, end with vaddu in place of kaavaali. Learn both as set phrases. You can say the phrase alone, or add the food between naaku and the last word.",
+  "items": ["te-naaku-kaavaali", "te-naaku-vaddu"],
+  "sources": [
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Shopping & money",
+      "supports": ["existence", "meaning"],
+      "note": "The source has an object: నాకు ఇది కావాలి."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-food-ex-want-phrasing", "pending-food-ex-no-phrasing"]
+}

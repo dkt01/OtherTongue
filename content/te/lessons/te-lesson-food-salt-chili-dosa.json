@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-salt-chili-dosa",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Salt, spice and a snack",
+  "new_items": ["te-uppu", "te-kaaram", "te-dosha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-uppu", "te-kaaram", "te-dosha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-uppu",
+        "answer": "gloss",
+        "choices": ["te-kaaram", "te-dosha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kaaram",
+        "answer": "gloss",
+        "choices": ["te-dosha", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-dosha",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-kaaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-uppu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-kaaram", "te-dosha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kaaram",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-dosha", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-dosha",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-kaaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-paalu",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-dosha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-uppu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-kaaram",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-dosha",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

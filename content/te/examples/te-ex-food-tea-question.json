@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-tea-question",
+  "language": "te",
+  "script": "మీకు టీ కావాలా?",
+  "romanization_iso15919": "mīku ṭī kāvālā?",
+  "romanization_casual": ["meeku tea kaavaala", "miku tee kavala"],
+  "translation_en": "Do you want tea?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The pattern మీకు ... కావాలి is in the example te-ex-buy-how-many-want. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-food-ex-want-question"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
