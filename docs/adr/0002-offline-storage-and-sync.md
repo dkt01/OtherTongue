@@ -49,7 +49,7 @@ Each row below is a decision. The "Source" column gives where it was decided. "S
 ### TLS and the origin (D6)
 
 1. The human decision (bead OtherTongue-sup) is TLS from the first build that users touch.
-2. [ADR-0005](0005-hosting-deployment-and-tls.md) D2 gives the method: real Let's Encrypt certificates on `othertongue.net`, with no local CA. There is no earlier origin to move away from.
+2. [ADR-0005](0005-hosting-deployment-and-tls.md) D2 gives the method: real Let's Encrypt certificates on `othertongue.net`, with no local CA. No user has an earlier origin.
 3. IndexedDB data does not move between origins. If the origin ever changes, keep the old origin running. It must sync until its outbox is empty.
 
 ### Local databases
@@ -71,7 +71,7 @@ Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The am
 Rules:
 
 1. The `device` table in `ot-content` holds `currentUserId`: the user who last signed in on this device. The app sets it at sign-in. Sign-out and account deletion clear it.
-2. The app opens only the user database of `currentUserId`. With no network, the app continues as that user only if the last online check found a valid session. That check must be newer than the session lifetime ([auth spec](../specs/auth.md)). If there is no such check, the app asks for a sign-in.
+2. The app opens only the user database of `currentUserId`. With no network, the app continues as that user only if the last online check found a valid session less than 90 days ago. 90 days is the absolute session limit (`sessions.expires_at`, [auth spec](../specs/auth.md) section 4.2). When the last check is older, the app asks for a sign-in when the network returns. The database and the outbox stay. No code does this yet. A later bead builds it.
 3. The app pushes events only in a session of the user who owns them.
 4. The app never shows, folds or pushes the events of another user.
 5. The `deviceId` is a random UUID for each install. Use it only for sync and idempotency. Do not use it for analytics or tracking.
@@ -158,12 +158,11 @@ Rules:
 | Server sequence | Each user has a counter column (`users.event_seq`). The push transaction increments it with `UPDATE ... RETURNING`. The row lock serializes pushes for one user. **Do not use a global `bigserial` as the cursor.** If you do, a pull can skip an event from a transaction that commits later. |
 | Atomicity | The server applies one push in one database transaction. |
 | Idempotency | Same user, same ID, same content: `duplicate` (acknowledged). Same ID with other content: `id_conflict` (rejected). IDs are unique for each user, not globally. The server compares the `occurredAt` that the client sent, not a changed value (see Q1). |
-| Rejected events | There are two kinds of rejection reason. **Permanent** (`id_conflict`, invalid payload): the event leaves the outbox and stays in the local log with a `rejected` mark. The fold does not use it. The UI shows the count. **Retryable** (`unknown_type_or_version`, for example after a server rollback): the event stays in the outbox. The client sends it again at the next sync. The event becomes permanent after 30 days in the outbox, or when the server version is newer than the version at the first try. |
+| Rejected events | There are two kinds of rejection reason. **Permanent** (`id_conflict`, invalid payload): the event leaves the outbox and stays in the local log with a `rejected` mark. The fold does not use it. The UI shows the count. **Retryable** (`unknown_type_or_version`, for example after a server rollback): the event stays in the outbox. The client sends it again at the next sync. The event becomes permanent 30 days after the first `unknown_type_or_version` answer for that event. |
 | Retry | On a network error or HTTP 5xx, keep the outbox. Then back off: 2 s, 4 s and up to 5 min, with jitter. |
 | Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md). |
 | Sign-in expired (HTTP 401) | Stop sync. Keep the outbox. Ask the user to sign in. |
 | Deleted account (HTTP 410 `account_deleted`) | Stop sync. Delete the database of that user on the device. See "Account deletion". |
-| Unknown user (HTTP 401) | The session is not valid, and the server has no record of its user. The device deletes the database that waits for that user. See "Account deletion", rule 4. |
 | App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism: [ADR-0015](0015-api-versioning.md) section 4 (`400 update_required`). |
 | Triggers | App start; the `online` event; 5 s after a new event (debounced); every 5 min while the page is visible. |
 | One sync at a time | Wrap `sync` in `navigator.locks.request('sync', ...)`. The protocol is correct without the lock. The lock only saves work. |
@@ -220,20 +219,20 @@ Rules:
 
 1. Append-only describes the sync model. It does not stop deletion.
 2. Account deletion removes all `user_events` rows of the user.
-3. At deletion, the server marks each revoked session token of the user as deleted. It keeps only the hash of the token, with the deletion date. This is the tombstone. It holds no user ID. A request with such a token gets HTTP 410 `account_deleted`. The device then deletes the database of that user. The answer never depends on a user ID that the client sends. The API contract for 401 and 410 is bead OtherTongue-uei.26.
-4. A request with a session token that the server does not know gets HTTP 401. A device that gets this answer for its user deletes the database that waits for that user. The server never reuses a user ID.
-5. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. The hosting ADR gives the rotation.
-6. After that rotation, the server deletes the tombstone.
-7. The server keeps tombstones outside the database that a backup restores: in an append-only store that is copied off the database host. The restore steps read it ([ADR-0005](0005-hosting-deployment-and-tls.md); runbook in bead OtherTongue-tqm.1). After a restore from a backup, apply all tombstones again before the server accepts requests.
+3. Deletion leaves a record that is not in the database. The record holds the user ID and the deletion date. The server uses the user ID only to apply the deletion again after a restore (rule 7). It never uses the user ID to answer a request. The record also holds the hashes of the session tokens that were live at deletion. The server uses these hashes only to answer HTTP 410.
+4. Before the server deletes the session rows, it writes the `id_hash` of each session of the user ([auth spec](../specs/auth.md) section 4.2) into the record. A request with such a token gets HTTP 410 `account_deleted`. The device then deletes the database of that user. The answer depends on the token hash, never on a user ID that the client sends. The API contract for 401 and 410 is bead OtherTongue-uei.26.
+5. A device whose session expired before it got a 410 keeps the waiting database until the maximum age of "Shared devices and sign-out", rule 2 (18 months). This gap is accepted for now. A 401 never deletes a database, because a 401 is also the answer for an expired session. The server never reuses a user ID. Bead OtherTongue-uei.26 gives the 401 or 410 contract.
+6. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. [ADR-0005](0005-hosting-deployment-and-tls.md) gives the rotation. After that rotation, the server deletes the record.
+7. The server keeps the record outside the database that a backup restores: in an append-only store copied off the database host. Where that copy goes is open in ADR-0005 Q5. The restore steps are in the runbook of bead OtherTongue-tqm.1. After a restore from a backup, apply the deletion of every user in the record again before the server accepts requests. This also deletes accounts that had no live session.
 8. The retention period for inactive accounts is 18 months, with warning emails (Q6).
 
-Amended 2026-12-21 (bead OtherTongue-uei.18). This closes the open minor findings of review panel run 3 (PR #21). The amendment makes these changes:
+Amended 2026-12-21 (bead OtherTongue-uei.18). This closes the open minor findings of review panel run 3 (PR #21). The human has not approved this amendment yet (bead OtherTongue-uei.18 has label `human` until the human answers). The rules that change a decision are: the tombstone contents, the offline continuation limit in 'Local databases' rule 2, and the 30-day limit for `unknown_type_or_version`. The amendment makes these changes:
 
 - D6, "TLS and the origin" and Q7: they follow ADR-0005 D2 (Let's Encrypt, no local CA).
 - "Local databases": rule 2 limits offline continuation. Rule 1 says that sign-out and account deletion clear `currentUserId`.
 - "Content packs", rule 10: it names the cache names and the `packId` pattern. Rule 11 names `ot-pack-fonts`.
-- "Sync protocol": a retryable `unknown_type_or_version` becomes permanent after 30 days.
-- "Account deletion": the tombstone is the hash of a revoked session token, kept outside the restored database.
+- "Sync protocol": a retryable `unknown_type_or_version` becomes permanent 30 days after the first `unknown_type_or_version` answer for that event.
+- "Account deletion": the deletion record holds the user ID, the deletion date and the hashes of the session tokens that were live at deletion. It is kept outside the restored database. A 401 never deletes a database (rule 5).
 
 ### Service worker caching
 

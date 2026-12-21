@@ -118,7 +118,7 @@ Licence rules for the project:
 5. Keep all OpenType layout features (`--layout-features='*'`). If a feature is dropped, conjuncts break. Never drop `pres`, `blws`, `abvs`, `psts`, `half`, `vatu`, `akhn`, `rphf` or `locl`.
    - Note of 2026-12-07 (bead OtherTongue-uei.12): the Noto Sans Telugu subset has no `locl`, `ccmp` or `mkmk` feature. The build requests all features. In the source font, each lookup of these three needs a glyph that is not in the subset: U+015E or U+015F, or a combining mark in U+0300-0328. So the shaping of the kept characters does not change. This is not permission to drop a feature that acts on a kept character.
 6. Keep the name records 0 (copyright), 7 (trademark), 13 (licence description) and 14 (licence URL). Also keep the family and style names (records 1 to 6). With `pyftsubset`, use `--name-IDs=0,1,2,3,4,5,6,7,13,14`.
-7. For the variable font, also keep the name records that the `fvar` and `STAT` tables use (256 and higher). The subsetter keeps these names without a listed ID, because the `fvar` and `STAT` tables use them (the script of bead OtherTongue-uei.12). `scripts/fonts/requirements.txt` pins the `fonttools` version with hashes, so the subset bytes do not change.
+7. For the variable font, also keep the name records that the `fvar` and `STAT` tables use (256 and higher). The subsetter keeps these names even though they are not in the `--name-IDs` list (`scripts/fonts/subset-noto-sans-telugu.py`). `scripts/fonts/requirements.txt` pins `fonttools`, so the output bytes stay the same.
 8. Output WOFF2.
 9. Do the same steps for each real-world font.
 
