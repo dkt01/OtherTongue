@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manishi",
+  "language": "te",
+  "script": "మనిషి",
+  "romanization_iso15919": "maniṣi",
+  "romanization_casual": ["manishi", "manisi"],
+  "gloss_en": ["person", "human being"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a human being in a general sentence."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a person in dialogue."
+    },
+    {
+      "source": "te-src-wikt-manishi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives human, human being, person."
+    }
+  ],
+  "note": "The word is also part of the compound పెద్దమనిషి in another story; that compound is not collected here.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

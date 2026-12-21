@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tobuttuvu",
+  "language": "te",
+  "script": "తోబుట్టువు",
+  "romanization_iso15919": "tōbuṭṭuvu",
+  "romanization_casual": ["tobuttuvu", "thobuttuvu"],
+  "gloss_en": ["sibling"],
+  "part_of_speech": "noun",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The plural తోబుట్టువులు appears in a passage about in-laws."
+    },
+    {
+      "source": "te-src-wikt-tobuttuvu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives sibling."
+    }
+  ],
+  "note": "The story shows the plural తోబుట్టువులు; the singular comes from Wiktionary. The core list marks this as a written term; no source states the register. The seed has no word for sibling.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -32,6 +32,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-talli"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -69,5 +70,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

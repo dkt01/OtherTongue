@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kutumbam",
+  "language": "te",
+  "script": "కుటుంబం",
+  "romanization_iso15919": "kuṭuṁbaṁ",
+  "romanization_casual": ["kutumbam"],
+  "gloss_en": ["family"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a family in a village story."
+    },
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a family in a first-person story."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in dialogue."
+    },
+    {
+      "source": "te-src-wikt-kutumbam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marks కుటుంబం as an alternative form of the longer spelling కుటుంబము."
+    }
+  ],
+  "note": "The spoken English loan ఫ్యామిలీ is not collected here.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

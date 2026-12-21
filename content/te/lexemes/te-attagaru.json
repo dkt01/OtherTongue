@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-attagaru",
+  "language": "te",
+  "script": "అత్తగారు",
+  "romanization_iso15919": "attagāru",
+  "romanization_casual": ["attagaru", "atthagaru"],
+  "gloss_en": ["mother-in-law (respectful)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a mother-in-law in dialogue."
+    }
+  ],
+  "note": "The core list treats it as the respectful form of అత్త. No dictionary page was found. A native speaker should confirm the register and the meaning.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

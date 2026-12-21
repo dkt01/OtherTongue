@@ -21,6 +21,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-pellam"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -57,5 +58,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

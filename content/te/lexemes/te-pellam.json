@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pellam",
+  "language": "te",
+  "script": "పెళ్ళాం",
+  "romanization_iso15919": "peḷḷāṁ",
+  "romanization_casual": ["pellam", "pellaam"],
+  "accepted_spellings": ["పెళ్లాం"],
+  "gloss_en": ["wife (casual)"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-bharya"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A character uses it for a son's wife in an angry remark."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Uses the spelling పెళ్లాం in narration."
+    },
+    {
+      "source": "te-src-eemaata-memories",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in a remark with rough speech."
+    },
+    {
+      "source": "te-src-wikt-pellam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marks పెళ్ళాం as an alternative form of పెండ్లాము (not of the ల్ల spelling), in the Family and Female people categories."
+    }
+  ],
+  "note": "Casual word. The pages show it in angry or rough speech, so the tone may be rude. A learner can say భార్య (seed) in polite speech. A native speaker should confirm the tone and when to use it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

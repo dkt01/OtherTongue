@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-stri",
+  "language": "te",
+  "script": "స్త్రీ",
+  "romanization_iso15919": "strī",
+  "romanization_casual": ["stri", "sthri", "stree"],
+  "gloss_en": ["woman"],
+  "part_of_speech": "noun",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ekanta-kokila",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in a book review for women characters."
+    },
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the compound స్త్రీ ధనం (a bride's own property)."
+    },
+    {
+      "source": "te-src-wikt-stri",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives woman, and a ligature note."
+    }
+  ],
+  "note": "The core list marks this as formal (news and forms). The pages show it in writing about literature and law. A native speaker has not checked the register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

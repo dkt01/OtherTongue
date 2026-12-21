@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pelli",
+  "language": "te",
+  "script": "పెళ్ళి",
+  "romanization_iso15919": "peḷḷi",
+  "romanization_casual": ["pelli"],
+  "accepted_spellings": ["పెళ్లి"],
+  "gloss_en": ["wedding", "marriage"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used with a verb meaning to arrange a marriage."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in a phrase about marrying someone."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Uses the spelling పెళ్లి."
+    },
+    {
+      "source": "te-src-wikt-pelli",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marks పెళ్ళి as an alternative form of పెండ్లి (not of the ల్ల spelling). The page gives no meaning of its own."
+    }
+  ],
+  "note": "Both spellings are in use. The stored form follows the core list.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
