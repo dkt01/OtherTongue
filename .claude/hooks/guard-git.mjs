@@ -44,6 +44,7 @@ const CONFIG_READ_FLAGS = new Set([
   '-l',
   '--list',
 ]);
+// A write flag is listed here so that it stays out of the allow lists below.
 const CONFIG_WRITE_FLAGS = new Set([
   '--add',
   '--replace-all',
@@ -70,6 +71,7 @@ const CONFIG_PLAIN_FLAGS = new Set([
   '--bool',
   '--int',
   '--bool-or-int',
+  '--bool-or-str',
   '--path',
   '--expiry-date',
   '--no-type',
@@ -78,7 +80,15 @@ const CONFIG_PLAIN_FLAGS = new Set([
   '--show-names',
   '--no-show-names',
 ]);
-const CONFIG_VALUE_FLAGS = new Set(['-f', '--file', '--blob', '--type', '-t', '--default']);
+const CONFIG_VALUE_FLAGS = new Set([
+  '-f',
+  '--file',
+  '--blob',
+  '--type',
+  '-t',
+  '--default',
+  '--comment',
+]);
 function isReadOnlyConfig(args) {
   let read = false;
   const positional = [];
@@ -93,7 +103,7 @@ function isReadOnlyConfig(args) {
     if (CONFIG_READ_FLAGS.has(name)) read = true;
     else if (CONFIG_VALUE_FLAGS.has(name)) {
       if (!a.includes('=')) k++;
-    } else if (!CONFIG_PLAIN_FLAGS.has(name) && !/^--(file|blob|type|default|value)=/.test(a))
+    } else if (!CONFIG_PLAIN_FLAGS.has(name) && !/^--(file|blob|type|default)=/.test(a))
       return false;
   }
   const first = positional[0];
@@ -490,8 +500,8 @@ function check(tokens, depth) {
 
   if (
     sub === 'config' &&
-    args.some((a) => /^core\.hookspath$/i.test(a)) &&
-    !isReadOnlyConfig(args)
+    t.slice(i + 1).some((a) => /^core\.hookspath$/i.test(a)) &&
+    !isReadOnlyConfig(t.slice(i + 1))
   ) {
     block('do not change core.hooksPath. It skips git hooks. A read-only query is allowed.');
   }
