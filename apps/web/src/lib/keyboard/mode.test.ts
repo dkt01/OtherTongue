@@ -71,6 +71,7 @@ async function setup({ coarse = false, mode, hidden, hintSeen, settings }: Optio
     settings: () => use,
     pointer: query,
   });
+  cleanups.push(() => controller.destroy());
   return { controller, query, settings: use };
 }
 

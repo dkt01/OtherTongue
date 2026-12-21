@@ -93,7 +93,11 @@ function apply(field: KeyboardField, edit: Edit): void {
   field.dispatchEvent(new InputEvent('input', init));
 }
 
-/** How long a touch press stays down after `pointerup`, to wait for the focus change and click. */
+/**
+ * How long a touch press stays down after `pointerup`. A touch tap moves focus and sends the
+ * click a short time after `pointerup` (the browser's tap delay is up to about 300 ms). Closing
+ * earlier would move the page under the finger before the click.
+ */
 const PRESS_TAIL_MS = 300;
 
 export class KeyboardController {
@@ -145,15 +149,28 @@ export class KeyboardController {
   #pressed = false;
   #closeAfterPress = false;
   #pressTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly #listeners = new AbortController();
 
   constructor(languages: KeyboardLanguages, env: KeyboardEnv = {}) {
     this.#languages = languages;
     if (typeof document !== 'undefined') {
       // Capture, so that a handler that stops the event cannot hide the start or end of a press.
-      document.addEventListener('pointerdown', () => this.#pressStarted(), true);
-      document.addEventListener('pointerup', () => this.#pressEnded(PRESS_TAIL_MS), true);
-      document.addEventListener('pointercancel', () => this.#pressEnded(null), true);
-      document.addEventListener('click', () => this.#pressEnded(0), true);
+      const on = { capture: true, signal: this.#listeners.signal };
+      document.addEventListener(
+        'pointerdown',
+        (event) => {
+          // Only the primary button of the primary pointer starts a click.
+          if (event.isPrimary && event.button === 0) this.#pressStarted();
+        },
+        on,
+      );
+      document.addEventListener('pointerup', () => this.#pressReleased(), on);
+      document.addEventListener('pointercancel', () => this.#pressEnded(), on);
+      document.addEventListener('click', () => this.#pressEnded(), on);
+      // No click follows these: a context menu, or a switch to another window.
+      document.addEventListener('contextmenu', () => this.#pressEnded(), on);
+      // Not in the capture phase: the blur of an element would pass there too.
+      window.addEventListener('blur', () => this.#pressEnded(), { signal: this.#listeners.signal });
     }
     this.state = createKeyboardMode((env.settings ?? memorySettings)(), env.pointer, () =>
       this.#pointerChanged(),
@@ -251,6 +268,12 @@ export class KeyboardController {
     this.#wantsFocus = true;
     this.#focusTabStop();
     return loading;
+  }
+
+  /** Removes the document listeners and the timer. */
+  destroy(): void {
+    this.#listeners.abort();
+    clearTimeout(this.#pressTimer);
   }
 
   /**
@@ -391,12 +414,7 @@ export class KeyboardController {
     if (next === null) {
       // The person went to another app or window. The browser gives the focus back.
       if (!document.hasFocus()) return;
-    } else if (
-      next === field ||
-      this.#fields.has(next) ||
-      toggleOf(field)?.contains(next as Node) ||
-      this.#panel?.contains(next as Node)
-    ) {
+    } else if (this.#keepsFocus(field, next)) {
       return;
     }
     if (this.#pressed) {
@@ -409,33 +427,35 @@ export class KeyboardController {
     this.close();
   }
 
+  /** Focus on `next` keeps the target and the panel: the field, an attached field, the toggle, the panel. */
+  #keepsFocus(field: KeyboardField, next: EventTarget): boolean {
+    return (
+      next === field ||
+      this.#fields.has(next) ||
+      !!toggleOf(field)?.contains(next as Node) ||
+      !!this.#panel?.contains(next as Node)
+    );
+  }
+
   #pressStarted(): void {
     clearTimeout(this.#pressTimer);
     this.#pressed = true;
   }
 
-  /**
-   * The press ended. The click comes after `pointerup` in the same task for a mouse. For a touch
-   * tap, the browser moves focus and sends the click a little after `pointerup`, so the press
-   * stays "down" for `delay` ms or until the click. Then the close that it held back runs.
-   */
-  #pressEnded(delay: number | null): void {
+  /** `pointerup`: for a touch tap, the click and the focus change can still come. */
+  #pressReleased(): void {
     clearTimeout(this.#pressTimer);
-    const finish = (): void => {
-      this.#pressed = false;
-      if (!this.#closeAfterPress) return;
-      this.#closeAfterPress = false;
-      const field = this.target;
-      if (
-        field &&
-        document.activeElement !== field &&
-        !this.#panel?.contains(document.activeElement)
-      ) {
-        this.close();
-      }
-    };
-    if (delay === null) finish();
-    else this.#pressTimer = setTimeout(finish, delay);
+    this.#pressTimer = setTimeout(() => this.#pressEnded(), PRESS_TAIL_MS);
+  }
+
+  /** The press is over (click, cancel, menu, blur or the tail). Run the close that it held back. */
+  #pressEnded(): void {
+    clearTimeout(this.#pressTimer);
+    this.#pressed = false;
+    if (!this.#closeAfterPress) return;
+    this.#closeAfterPress = false;
+    const field = this.target;
+    if (field && !this.#keepsFocus(field, document.activeElement ?? document.body)) this.close();
   }
 
   /** Attachment of the panel root. */

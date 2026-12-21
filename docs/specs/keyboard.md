@@ -193,7 +193,7 @@ The attachment does these things:
 
 #### 4.1.1 Focus-leave check
 
-The field and the panel root both run the same check on `focusout`. Do not use a timer.
+The field and the panel root both run the same check on `focusout`. The check itself uses no timer. The only timer is the tail of a touch press (last row of the table).
 
 | `relatedTarget` (new focus) | Result |
 |---|---|
@@ -202,6 +202,7 @@ The field and the panel root both run the same check on `focusout`. Do not use a
 | Another attached field | Handover. The new field's `focusin` sets the target. The panel stays open. |
 | Anything else, or `null` while `document.hasFocus()` is true | Clear the target. Close the panel. |
 | Any value while the controller flag `panelUpdating` is set | Keep the target. Keep the panel. The panel's own re-render (the sign row hides, section 7.2, item 11) caused the blur. |
+| Any value that the rows above would close on, while a pointer press is down (a primary-button `pointerdown` with no end yet) | Keep the target. Keep the panel. Check again when the press ends: on `click`, `pointercancel`, `contextmenu`, window `blur`, or 300 ms after `pointerup`. Close if focus is then outside the field, the other attached fields, the toggle and the panel. Reason: a press on a button outside the field moves focus before the click. If the panel closed then, the page would lose its bottom padding and move under the pointer, the `mouseup` would land on another element and the button would get no click. A mouse sends the click in the same task as `pointerup`. A touch tap sends it later, so the 300 ms tail waits for it. |
 | `null` while `document.hasFocus()` is false (the user switched app or window) | Keep the target. When the window gets focus again, the browser restores focus and the check runs again on the next `focusout`. |
 
 Tests (KB-5a):
@@ -214,6 +215,8 @@ Tests (KB-5a):
 6. Focus the field. Tap a gap between two keys. Tap the panel padding. After each tap, the field has focus and the panel is open.
 7. Focus the field. Tab to the toggle. Press Enter. Focus is on the first key of the panel. Press Enter. The field value changes.
 8. Focus the ి sign key after క. Press Enter. The sign row hides. The target stays set and the panel stays open.
+9. (Unit) A primary-button `pointerdown`, then focus leaves the field: the target and the panel stay. They close on `click`, on `pointercancel`, on `contextmenu`, on window `blur`, and 300 ms after `pointerup` with no click. They stay if focus is then in the field, the toggle or the panel. A secondary button or a non-primary pointer starts no press. After `destroy()`, the listeners and the timer are gone.
+10. (E2E) The panel is open and the field has focus. One press on a button below the field, with the mouse and with touch, activates the button once. Then the panel is closed and the page padding is released.
 
 ### 4.2 How a key reaches the field
 
@@ -853,7 +856,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Acceptance criteria:**
   - A test field with `bind:value` updates when the controller applies an edit.
   - The caret is at `edit.caret` after each edit. `inputType` follows section 4.2, step 6.
-  - Tests 1 to 6 in section 4.1.1 pass. Test 7 (toggle) belongs to KB-8. Test 8 (sign row hides) belongs to KB-6. The panel root runs the same focus-leave check as the field.
+  - Tests 1 to 6, 9 and 10 in section 4.1.1 pass. Test 7 (toggle) belongs to KB-8. Test 8 (sign row hides) belongs to KB-6. The panel root runs the same focus-leave check as the field.
   - The click rules in section 4.2, step 1 have unit tests. One click, one touch tap, one Enter, and Enter after a mouse drag off each insert exactly one character.
   - The panel root calls `preventDefault` on `pointerdown` and `mousedown`.
   - The live regions are in the DOM from app start. Two equal announcements in a row are both announced. Backspace announcements follow section 7.3, items 3 and 4. The `announceInField` flag exists and defaults to `true`.
