@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-veepu",
+  "language": "te",
+  "script": "వీపు",
+  "romanization_iso15919": "vīpu",
+  "romanization_casual": ["veepu", "vipu"],
+  "gloss_en": ["back (of the body)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-veepu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The back. The page marks ఈపు as a slang synonym."
+    }
+  ],
+  "note": "Core entry list BOD-15. No article in the cited stories uses this word, so the only source is a dictionary page. A source with real use is still needed. The seed has only the lower back (నడుము).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

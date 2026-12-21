@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chevi",
+  "language": "te",
+  "script": "చెవి",
+  "romanization_iso15919": "cevi",
+  "romanization_casual": ["chevi", "cevi"],
+  "gloss_en": ["ear"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-chevi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చెవులు",
+      "romanization_iso15919": "cevulu",
+      "romanization_casual": ["chevulu"],
+      "gloss_en": ["ears"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-chevi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Ear. The page gives the plural చెవులు. A second, unrelated sense of the same spelling means key."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about speaking into someone's ear (చెవిలో)."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a description of stretched ear lobes (చెవి తమ్మెలు)."
+    }
+  ],
+  "note": "Core entry list BOD-03.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

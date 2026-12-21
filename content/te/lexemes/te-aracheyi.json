@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aracheyi",
+  "language": "te",
+  "script": "అరచేయి",
+  "romanization_iso15919": "aracēyi",
+  "romanization_casual": ["aracheyi", "arachey", "arachei"],
+  "search_spellings": ["అరచెయ్యి"],
+  "gloss_en": ["palm (of the hand)"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-aracheyi-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "అరచేతి",
+      "romanization_iso15919": "aracēti",
+      "romanization_casual": ["arachethi", "arachetii"],
+      "gloss_en": ["palm (before another noun or an ending)"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-tewikt-aracheyi",
+      "locator": "Page text",
+      "supports": ["existence", "meaning"],
+      "note": "Gives the meaning కరతలము (palm of the hand)."
+    },
+    {
+      "source": "te-src-tewikt-arachenyyi",
+      "locator": "Page text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Spelled అరచెయ్యి. Gives palm in English. Its usage line shows the form అరచేతి."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the forms అరచేతి and అరచేతులు, about hands."
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form అరచేతిలోకి (into the palm), in a figurative use."
+    }
+  ],
+  "note": "Core entry list BOD-12. The two Telugu Wiktionary pages spell the word అరచేయి and అరచెయ్యి. Before an ending the stem becomes అరచేతి.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

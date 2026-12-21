@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-gunde",
+  "language": "te",
+  "script": "గుండె",
+  "romanization_iso15919": "guṁḍe",
+  "romanization_casual": ["gunde"],
+  "gloss_en": ["heart"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gunde-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గుండెలు",
+      "romanization_iso15919": "guṁḍelu",
+      "romanization_casual": ["gundelu"],
+      "gloss_en": ["hearts"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-gunde",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Heart. The page gives the plural గుండెలు and the synonyms గుండెకాయ and హృదయము."
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about the sound of the heartbeat (గుండె చప్పుడు)."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about hands placed on the heart (గుండె మీద)."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Used for a feeling below the heart."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Used in a figurative phrase for steeling oneself (గుండె దిటవు చేసుకొని)."
+    }
+  ],
+  "note": "Core entry list BOD-14. The word also stands for courage or feeling, as the stories show. A native speaker should confirm the figurative uses.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
