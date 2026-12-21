@@ -134,6 +134,9 @@ export interface Visit {
 /** Marks a history entry of a word that has the results before it. */
 export const FROM_RESULTS = 'otFromResults';
 
+/** Marks a history entry of a word that a synonym link opened from another word. */
+export const FROM_ENTRY = 'otFromEntry';
+
 export const entryPath = (lexemeId: string) => `${DICTIONARY_PATH}/${lexemeId}`;
 
 /** The word ID of an entry path, or null for the search page. */

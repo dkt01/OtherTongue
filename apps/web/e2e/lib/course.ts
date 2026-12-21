@@ -25,7 +25,11 @@ const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes'
  * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
  * examples in `items`, and the course records in their own lists, with no `type`.
  */
-export async function serveCourse(page: Page, records: Row[] = rows()) {
+export async function serveCourse(
+  page: Page,
+  records: Row[] = rows(),
+  files: Record<string, Buffer> = {},
+) {
   const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
   const lists = Object.entries(LISTS).map(([type, list]) => [
     list,
@@ -39,14 +43,18 @@ export async function serveCourse(page: Page, records: Row[] = rows()) {
     byteLength: Buffer.byteLength(pack),
     sha256: createHash('sha256').update(pack).digest('hex'),
     itemCount: items.length,
-    files: [],
+    files: Object.entries(files).map(([path, body]) => ({
+      path,
+      byteLength: body.length,
+      sha256: createHash('sha256').update(body).digest('hex'),
+    })),
   });
-  await page.route(`**/packs/${PACK_ID}/**`, (route) =>
-    route.fulfill({
-      status: 200,
-      body: route.request().url().endsWith('manifest.json') ? manifest : pack,
-    }),
-  );
+  await page.route(`**/packs/${PACK_ID}/**`, (route) => {
+    const url = route.request().url();
+    const path = Object.keys(files).find((name) => url.endsWith(`/1/${name}`));
+    if (path) return route.fulfill({ body: files[path]!, contentType: 'audio/wav' });
+    return route.fulfill({ status: 200, body: url.endsWith('manifest.json') ? manifest : pack });
+  });
 }
 
 export const PHONE = { width: 360, height: 740 };
@@ -72,8 +80,13 @@ export async function settleHome(page: Page) {
 }
 
 /** Opens the home screen with the test course and waits for the list. */
-export async function openHome(page: Page, path = '/', items?: Row[]) {
-  await serveCourse(page, items);
+export async function openHome(
+  page: Page,
+  path = '/',
+  items?: Row[],
+  files?: Record<string, Buffer>,
+) {
+  await serveCourse(page, items, files);
   await page.goto(path);
   await settleHome(page);
 }

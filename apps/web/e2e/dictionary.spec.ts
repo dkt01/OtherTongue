@@ -285,6 +285,12 @@ for (const [layout, viewport] of [
     const again = page.getByRole('main').getByRole('button', { name: 'Try again' });
     // On a wide screen, the list beside the entry has its own button.
     await expect(again).toHaveCount(viewport === DESKTOP ? 2 : 1);
+    // On a phone, the list is hidden: the entry page has the status region.
+    if (viewport === PHONE) {
+      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+        'The dictionary needs a first download. Connect to the internet, then try again.',
+      );
+    }
 
     await page.unroute('**/packs/te-core/**');
     await serveCourse(page);
@@ -337,6 +343,8 @@ test('the status region keeps its text while the learner types, and empties befo
     Object.assign(window, { texts });
   });
   await field(page).fill('akka');
+  // Right after the key, the old text is still there: the results do not move at each key.
+  expect(await status(page).textContent()).toBe('1 word.');
   await expect(status(page)).toHaveText('1 word.');
   // The same message again: the region was empty between the two.
   await expect

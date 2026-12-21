@@ -1,12 +1,35 @@
 /** The words of the installed pack, through the pack read layer. It needs no network. */
+import type { Clip } from '../packs/clip';
 import { PACK_ID } from '../packs/id';
 import { packsReady, readCourseRows, updatePack } from '../packs/startup';
 import type { Lexeme, SearchOptions, SearchResult } from './search';
 
-export type Word = Omit<Lexeme, 'forms'> & {
+/** What a form and a lexeme share on the entry page. `clip` comes from the pack read layer. */
+interface Shown {
+  register?: string;
+  regions?: string[];
+  region_notes?: string | null;
+  clip?: Clip;
+}
+
+export type Word = Omit<Lexeme, 'forms'> &
+  Shown & {
+    verification?: string;
+    examples?: string[];
+    synonyms?: string[];
+    forms?: (NonNullable<Lexeme['forms']>[number] & Shown & { kind?: string })[];
+  };
+
+/** An example sentence of the pack. */
+export interface Example extends Shown {
+  id: string;
+  script: string;
+  romanization_casual: string[];
+  romanization_iso15919: string;
+  translation_en: string;
+  literal_en?: string;
   verification?: string;
-  forms?: (NonNullable<Lexeme['forms']>[number] & { kind?: string })[];
-};
+}
 
 export interface Searcher {
   search(query: string, options?: SearchOptions): SearchResult;
@@ -17,8 +40,30 @@ export interface Searcher {
 export interface Dictionary {
   /** By ID. No akshara (spec section 2, rule 2). */
   words: Map<string, Word>;
+  /** By ID. */
+  examples: Map<string, Example>;
+  /** The ID of a retired item, and the ID of the lexeme that replaced it (ADR-0008 section 2). */
+  aliases: Map<string, string>;
+  /** The ID of a form, and the ID of its lexeme. */
+  formOwners: Map<string, string>;
   /** Builds the index on the first call. */
   searcher(): Promise<Searcher>;
+}
+
+export type Verdict =
+  { kind: 'word'; word: Word } | { kind: 'redirect'; id: string } | { kind: 'missing' };
+
+/**
+ * What a path ID opens (spec section 11.3, rules 3 and 4). The ID of a retired item or of a form
+ * opens the lexeme. Any other ID is missing: also the ID of an akshara, which is not in `words`.
+ */
+export function resolve(dictionary: Dictionary, id: string): Verdict {
+  const word = dictionary.words.get(id);
+  if (word) return { kind: 'word', word };
+  const target = dictionary.aliases.get(id) ?? dictionary.formOwners.get(id);
+  return target && dictionary.words.has(target)
+    ? { kind: 'redirect', id: target }
+    : { kind: 'missing' };
 }
 
 /** The entries among the rows of a pack. */
@@ -28,10 +73,32 @@ export function entries(rows: readonly object[]): Word[] {
   );
 }
 
-export function dictionary(words: Word[]): Dictionary {
+/** The example sentences among the rows of a pack. */
+export function examplesIn(rows: readonly object[]): Example[] {
+  return (rows as (Example & { type?: string })[]).filter((row) => row.type === 'example');
+}
+
+/** The alias stubs among the rows of a pack: retired ID to the ID that replaced it. */
+export function aliasesIn(rows: readonly object[]): [string, string][] {
+  return (rows as { type?: string; id: string; superseded_by?: string }[]).flatMap((row) =>
+    row.type === 'alias' && row.superseded_by
+      ? [[row.id, row.superseded_by] as [string, string]]
+      : [],
+  );
+}
+
+export function dictionary(
+  words: Word[],
+  more: { examples?: Example[]; aliases?: [string, string][] } = {},
+): Dictionary {
   let built: Promise<Searcher> | undefined;
   return {
     words: new Map(words.map((word) => [word.id, word])),
+    examples: new Map((more.examples ?? []).map((example) => [example.id, example])),
+    aliases: new Map(more.aliases ?? []),
+    formOwners: new Map(
+      words.flatMap((word) => (word.forms ?? []).map((form) => [form.id, word.id] as const)),
+    ),
     searcher() {
       built ??= import('./engine').then(({ buildIndex, search, lang }) => {
         const index = buildIndex(words, lang);
@@ -51,7 +118,13 @@ const readPackVersion = async () => (await packsReady()).readActiveVersion(PACK_
 
 /** The words and the index of one pack version. They are in memory only (spec section 3). */
 let kept: { version: number; value: Dictionary } | undefined;
-export const clear = () => void (kept = undefined);
+/** Counts the calls of `clear`. A read that started before a call does not keep its result. */
+let generation = 0;
+export function clear() {
+  generation++;
+  kept = undefined;
+  running = undefined;
+}
 /** The read that runs now. The list and the entry page ask at the same time. */
 let running: { again: boolean; result: Promise<Dictionary | null> } | undefined;
 
@@ -70,6 +143,7 @@ export function loadDictionary(again = false): Promise<Dictionary | null> {
 }
 
 async function read(again: boolean): Promise<Dictionary | null> {
+  const started = generation;
   let version = await readPackVersion();
   if (version === undefined) {
     await updatePack({ again });
@@ -79,8 +153,11 @@ async function read(again: boolean): Promise<Dictionary | null> {
   if (kept?.version === version) return kept.value;
   const rows = await readCourseRows();
   if (!rows) return null;
-  const value = dictionary(entries(rows));
-  kept = { version, value };
+  const value = dictionary(entries(rows), {
+    examples: examplesIn(rows),
+    aliases: aliasesIn(rows),
+  });
+  if (started === generation) kept = { version, value };
   return value;
 }
 
