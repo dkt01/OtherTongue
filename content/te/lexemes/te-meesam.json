@@ -5,7 +5,7 @@
   "language": "te",
   "script": "మీసం",
   "romanization_iso15919": "mīsaṁ",
-  "romanization_casual": ["meesam", "meesamu", "misam"],
+  "romanization_casual": ["meesam", "misam"],
   "gloss_en": ["mustache", "moustache"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -36,13 +36,21 @@
       "note": "Appears in the plural మీసాలు, for a character's bushy mustache."
     }
   ],
+  "questions": ["pending-body-meesam-singular"],
   "note": "Core entry list BOD-07. The usual spoken use is the plural మీసాలు (mustache). A native speaker should confirm whether the singular is also natural.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": [{ "aspect": "meaning", "revision": 2 }]
+    "reopened": [
+      { "aspect": "meaning", "revision": 2 },
+      {
+        "aspect": "romanization",
+        "targets": ["te-meesam"],
+        "revision": 2
+      }
+    ]
   },
   "revision": 2
 }

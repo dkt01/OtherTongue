@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ముఖం",
   "romanization_iso15919": "mukhaṁ",
-  "romanization_casual": ["mukham", "mukhamu", "mukam"],
+  "romanization_casual": ["mukham", "mukam"],
   "gloss_en": ["face"],
   "part_of_speech": "noun",
   "forms": [
@@ -14,7 +14,7 @@
       "kind": "colloquial",
       "script": "మొహం",
       "romanization_iso15919": "mohaṁ",
-      "romanization_casual": ["moham", "mohamu"],
+      "romanization_casual": ["moham"],
       "register": "colloquial"
     }
   ],
@@ -86,7 +86,7 @@
     "reopened": [
       {
         "aspect": "romanization",
-        "targets": ["te-mukham"],
+        "targets": ["te-mukham", "te-mukham-colloquial"],
         "revision": 2
       }
     ]
