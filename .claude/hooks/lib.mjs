@@ -194,6 +194,9 @@ export function lex(command, dialect = 'bash') {
     if (c === '(' || c === ')' || c === '{' || c === '}' || (dialect === 'bash' && c === '`')) {
       // $( ... ) and subshells: treat as separators so inner commands are checked.
       if (c === '(' && cur === '$') cur = '';
+      pushTok();
+      // A value may follow the break, as in `core.hooksPath (Get-Location)`. Mark the segment.
+      if (tokens.length) tokens.brk = true;
       endSeg();
       i++;
       continue;

@@ -34,6 +34,87 @@ import {
   PROTECTED_BRANCHES,
 } from './lib.mjs';
 
+// git config: true only if the arguments are a read-only query. Fail closed: an
+// unknown option, a write option or a value to set makes the answer false.
+const CONFIG_READ_FLAGS = new Set([
+  '--get',
+  '--get-all',
+  '--get-regexp',
+  '--get-urlmatch',
+  '-l',
+  '--list',
+]);
+// Write flags. isReadOnlyConfig returns false for these before it checks any allow list.
+const CONFIG_WRITE_FLAGS = new Set([
+  '--add',
+  '--replace-all',
+  '--unset',
+  '--unset-all',
+  '-e',
+  '--edit',
+  '--rename-section',
+  '--remove-section',
+]);
+const CONFIG_PLAIN_FLAGS = new Set([
+  '--local',
+  '--global',
+  '--system',
+  '--worktree',
+  '--show-origin',
+  '--show-scope',
+  '-z',
+  '--null',
+  '--includes',
+  '--no-includes',
+  '--name-only',
+  '--fixed-value',
+  '--bool',
+  '--int',
+  '--bool-or-int',
+  '--bool-or-str',
+  '--path',
+  '--expiry-date',
+  '--no-type',
+  '--all',
+  '--regexp',
+  '--show-names',
+  '--no-show-names',
+]);
+const CONFIG_VALUE_FLAGS = new Set([
+  '-f',
+  '--file',
+  '--blob',
+  '--type',
+  '-t',
+  '--default',
+  '--comment',
+]);
+// The args are raw tokens, so a quoted redirect-like value such as '>x' counts as a value.
+// `brk` is true if a backtick, bracket or brace ended the segment. The value may follow it.
+function isReadOnlyConfig(args, brk = false) {
+  let read = false;
+  const positional = [];
+  for (let k = 0; k < args.length; k++) {
+    const a = args[k];
+    if (!a.startsWith('-') || a === '-') {
+      positional.push(a);
+      continue;
+    }
+    const name = a.split('=')[0];
+    if (CONFIG_WRITE_FLAGS.has(name)) return false;
+    if (CONFIG_READ_FLAGS.has(name)) read = true;
+    else if (CONFIG_VALUE_FLAGS.has(name)) {
+      if (!a.includes('=')) k++;
+    } else if (!CONFIG_PLAIN_FLAGS.has(name) && !/^--(file|blob|type|default)=/.test(a))
+      return false;
+  }
+  const first = positional[0];
+  if (first === 'get' || first === 'list') return true;
+  if (/^(set|unset|edit|rename-section|remove-section)$/.test(first ?? '')) return false;
+  // Old form: "git config <key>" reads. "git config <key> <value>" writes.
+  return read || (positional.length <= 1 && !brk);
+}
+
 function isLocalBranch(dir, name) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${name}`], {
@@ -269,14 +350,22 @@ function startedCommand(args) {
   const listFlag = args.findIndex((a) => /^-(ArgumentList|Args)$/i.test(a));
   const rest = args.slice((listFlag === -1 ? args.indexOf(file) : listFlag) + 1);
   // `'pr', 'merge'` and "pr merge" are the same arguments.
-  return [file, ...lex(rest.join(' ').replaceAll(',', ' '), 'powershell').flat()];
+  const segments = lex(rest.join(' ').replaceAll(',', ' '), 'powershell');
+  const command = [file, ...segments.flat()];
+  // flat() drops the brk mark of each segment, so copy it.
+  command.brk = segments.some((s) => s.brk);
+  return command;
 }
 
 /** Check every command in a script. */
-function checkScript(script, dialect, depth = 0) {
+function checkScript(script, dialect, depth = 0, brk = false) {
   // `gh api` fills in {owner} and {repo}. The lexer would split a URL at a brace.
   const text = script.replace(/\{(owner|repo|branch)\}/g, '$1');
-  for (const tokens of lex(text, dialect)) check(tokens, depth);
+  for (const tokens of lex(text, dialect)) {
+    // A value can follow the script (cmd /c "..." (x), xargs). Mark each segment.
+    if (brk) tokens.brk = true;
+    check(tokens, depth);
+  }
 }
 
 /** A child shell: a `cd` inside it does not change the directory of the outer command. */
@@ -292,6 +381,8 @@ function check(tokens, depth) {
   const t = unwrap(tokens);
   if (!t.length) return;
   const head = t[0];
+  const wrappers = tokens.slice(0, tokens.length - t.length);
+  const xargsWrapped = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
 
   if (codex && INTERPRETER.test(head) && isInteractive(t.slice(1)))
     block(
@@ -310,8 +401,13 @@ function check(tokens, depth) {
     if (flag === -1) return;
     const inner = t.slice(flag + 1);
     // The PowerShell lexer keeps the backslashes of Windows paths.
+    // slice() makes a new array, so copy the brk mark to it.
+    // xargs adds arguments after the inner command too.
+    inner.brk = Boolean(tokens.brk) || xargsWrapped;
     inChildShell(() =>
-      inner.length === 1 ? checkScript(inner[0], 'powershell', depth + 1) : check(inner, depth + 1),
+      inner.length === 1
+        ? checkScript(inner[0], 'powershell', depth + 1, inner.brk)
+        : check(inner, depth + 1),
     );
     return;
   }
@@ -321,7 +417,9 @@ function check(tokens, depth) {
     return checkScript(script.join(' '), 'powershell', depth + 1);
   }
   if (/^(Start-Process|saps|start)$/i.test(head)) {
-    return check(startedCommand(t.slice(1)), depth + 1);
+    const started = startedCommand(t.slice(1));
+    started.brk ||= Boolean(tokens.brk);
+    return check(started, depth + 1);
   }
 
   if (/(^|[\\/])curl(\.exe)?$/i.test(head)) {
@@ -413,14 +511,17 @@ function check(tokens, depth) {
   const args = t.slice(i + 1).filter((a) => !REDIRECT.test(a));
 
   if (sub === 'worktree' && args[0] === 'remove') {
-    const wrappers = tokens.slice(0, tokens.length - t.length);
-    const xargs = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
+    const xargs = xargsWrapped;
     // The raw tokens: the check needs each redirect to find the file after it.
     checkWorktreeRemove(dir, t.slice(t.indexOf('remove', i + 1) + 1), { lost, xargs });
   }
 
-  if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
-    block('do not change core.hooksPath. It skips git hooks.');
+  if (
+    sub === 'config' &&
+    t.slice(i + 1).some((a) => /^core\.hookspath$/i.test(a)) &&
+    !isReadOnlyConfig(t.slice(i + 1), Boolean(tokens.brk) || xargsWrapped)
+  ) {
+    block('do not change core.hooksPath. It skips git hooks. A read-only query is allowed.');
   }
 
   if ((sub === 'commit' || sub === 'push') && args.includes('--no-verify')) {
