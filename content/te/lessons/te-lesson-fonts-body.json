@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-fonts-body",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Many letter styles: body words",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "note",
+      "note": "te-note-font-styles"
+    },
+    {
+      "kind": "present",
+      "items": ["te-mukham"],
+      "say_aloud": true,
+      "fonts": ["suravaram", "timmana", "lakki-reddy", "ntr", "chathura"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-tala", "te-mukham", "te-nuduru", "te-naaluka"],
+      "say_aloud": true,
+      "fonts": ["suravaram"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-chevi", "te-noru", "te-velu", "te-aracheyi"],
+      "say_aloud": true,
+      "fonts": ["timmana"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-gaddam", "te-meesam", "te-chempa", "te-kanubomma"],
+      "say_aloud": true,
+      "fonts": ["lakki-reddy"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-chaati", "te-gunde", "te-veepu"],
+      "say_aloud": true,
+      "fonts": ["ntr"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-kadupu", "te-emuka"],
+      "say_aloud": true,
+      "fonts": ["chathura"]
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mukham",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chaati",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-veepu", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noru",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-chevi", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-gaddam",
+        "answer": "script",
+        "choices": ["te-meesam", "te-kanubomma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-velu",
+        "answer": "script",
+        "choices": ["te-chempa", "te-gunde"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-emuka",
+        "answer": "script",
+        "choices": ["te-aracheyi", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-gaddam", "te-velu", "te-emuka", "te-chevi"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

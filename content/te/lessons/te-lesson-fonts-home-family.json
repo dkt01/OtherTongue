@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-fonts-home-family",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Many letter styles: home and family words",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "note",
+      "note": "te-note-font-styles"
+    },
+    {
+      "kind": "present",
+      "items": ["te-illu"],
+      "say_aloud": true,
+      "fonts": ["suravaram", "timmana", "lakki-reddy", "ntr", "chathura"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-amma", "te-nanna", "te-akka", "te-anna", "te-chelli"],
+      "say_aloud": true,
+      "fonts": ["suravaram"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-illu", "te-gadi", "te-talupu", "te-mancham", "te-aagandi"],
+      "say_aloud": true,
+      "fonts": ["timmana"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-thammudu", "te-ammamma", "te-nanamma", "te-andi", "te-garu"],
+      "say_aloud": true,
+      "fonts": ["lakki-reddy"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-idi", "te-adi", "te-nenu", "te-nuvvu", "te-meeru"],
+      "say_aloud": true,
+      "fonts": ["ntr"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-vaadu", "te-aame", "te-manam", "te-memu"],
+      "say_aloud": true,
+      "fonts": ["chathura"]
+    },
+    {
+      "kind": "present",
+      "items": ["te-ikkada", "te-akkada", "te-avunu", "te-kaadu", "te-ledu"],
+      "say_aloud": true,
+      "fonts": ["suravaram"]
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-idi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-adi", "te-nenu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-nenu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-meeru", "te-aame"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-avunu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-kaadu", "te-ikkada"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-talupu",
+        "answer": "script",
+        "choices": ["te-mancham", "te-gadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-meeru",
+        "answer": "script",
+        "choices": ["te-memu", "te-manam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ledu",
+        "answer": "script",
+        "choices": ["te-kaadu", "te-vaadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-talupu", "te-meeru", "te-ledu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-font-styles",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu has many letter styles. The letters stay the same, but their shapes change. The next screen shows one word in the plain app letters and then in five more styles, in this order: newspaper, shop sign, handwriting, film poster and film title. After that, each word screen shows the plain letters and one of these styles. The screens use the same order, and then start again. If a style does not load on your device, you see only the plain letters.",
+  "items": [],
+  "questions": ["pending-scr-font-styles"],
+  "note": "Font-variety step (bead OtherTongue-6l7.121). The style of each font is the choice of ADR-0003 (D2), made by eye by the project owner. The speaker has not confirmed that they look like real print and handwriting (ADR-0003 Q2).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
