@@ -76,7 +76,7 @@ GitHub joins lines that have no blank line between them, and it adds a plain lin
 
 ### Set the Status row
 
-- `In progress — <what is left>` (for example, `In progress — review panel round 1`) while the PR is a draft.
+- `In progress — <what is left>` (for example, `In progress — review panel round 1`) for a draft PR with `agent: working`.
 - `Ready for human review` only when the PR meets the three conditions in `docs/factory.md` section 5. The caller marks the PR ready at the same time.
 - `Escalated — open BLOCKER or MAJOR findings remain` when `round-extender` returns ESCALATE or human-granted rounds end with a BLOCKER or MAJOR. Keep this status during further fixes and list the open findings under "Review panel". Use the ready status only after a later panel passes or the human accepts the findings in a logged override, and all ready conditions hold.
 
