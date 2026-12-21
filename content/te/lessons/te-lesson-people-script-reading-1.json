@@ -13,6 +13,16 @@
       "say_aloud": true
     },
     {
+      "kind": "present",
+      "items": ["te-manishi", "te-bandhuvulu", "te-pillalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-papa", "te-babu", "te-pillavadu"],
+      "say_aloud": true
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",

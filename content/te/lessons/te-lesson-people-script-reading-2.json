@@ -8,6 +8,11 @@
   "new_items": [],
   "steps": [
     {
+      "kind": "present",
+      "items": ["te-magavadu", "te-mahila", "te-pelli", "te-kutumbam", "te-pellam"],
+      "say_aloud": true
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "listening",

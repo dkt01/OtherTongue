@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-ta-da-retroflex-first",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The new letter is a retroflex d: the tongue tip curls back toward the roof of the mouth. The letter ta that you know is a dental t: the tongue tip touches the back of the upper teeth. Many people type the new letter as d, so the Latin letters do not show the difference. In the course romanization (ISO 15919), a dot below the Latin letter marks a retroflex sound. You meet the dental d later.",
+  "items": ["te-akshara-ta", "te-akshara-dxa"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-dental-retroflex-note"],
+  "note": "Agent wording from phonetics sources. The speaker has not checked it. Short first version of te-note-dental-retroflex for unit 4.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

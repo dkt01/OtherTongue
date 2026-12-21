@@ -3465,6 +3465,13 @@
     }
   },
   {
+    "id": "te-note-ta-da-retroflex-first",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-note-time-good-night",
     "first_pack": {
       "packId": "te-core",

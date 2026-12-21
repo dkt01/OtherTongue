@@ -4,13 +4,17 @@
   "id": "te-lesson-consonant-letter-da-first-word",
   "language": "te",
   "strand": "script",
-  "title_en": "The letter da and your first word",
-  "new_items": ["te-akshara-dxa"],
+  "title_en": "The letter retroflex da and reading the word for head",
+  "new_items": ["te-akshara-dxa", "te-tala"],
   "steps": [
     {
       "kind": "present",
       "items": ["te-akshara-dxa", "te-akshara-ta"],
       "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ta-da-retroflex-first"
     },
     {
       "kind": "quiz",
@@ -74,20 +78,10 @@
     {
       "kind": "quiz",
       "quiz": {
-        "type": "listening",
+        "type": "recall",
         "target": "te-tala",
-        "answer": "script",
-        "choices": ["te-akshara-ta", "te-akshara-la"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "recognition",
-        "target": "te-tala",
-        "prompt": "script",
-        "answer": "audio",
-        "choices": ["te-akshara-ta", "te-akshara-la"]
+        "prompt": "gloss",
+        "accepts": []
       }
     }
   ]

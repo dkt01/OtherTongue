@@ -4,7 +4,7 @@
   "id": "te-note-la-retroflex-la",
   "language": "te",
   "revision": 1,
-  "text_en": "Telugu has two la letters. The first one is the plain la. The second one is a retroflex la: the tongue tip curls back a little. Many people type both of them as la, so the Latin letters cannot tell them apart. The lines under the letters show the exact form. Listen for the difference in the next steps.",
+  "text_en": "Telugu has two la letters. The first one is the plain la. The second one is a retroflex la: the tongue tip curls back a little. Many people type both of them as la, so the Latin letters cannot tell them apart. In the course romanization (ISO 15919), a dot below the Latin letter marks the retroflex sound. Listen for the difference in the next steps.",
   "items": ["te-akshara-lxa", "te-akshara-la"],
   "sources": [
     {

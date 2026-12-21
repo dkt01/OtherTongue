@@ -13,6 +13,16 @@
       "say_aloud": true
     },
     {
+      "kind": "present",
+      "items": ["te-neellu", "te-tee", "te-paalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-perugu", "te-kaaram", "te-kaavaali"],
+      "say_aloud": true
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
