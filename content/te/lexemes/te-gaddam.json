@@ -36,7 +36,7 @@
       "note": "Used for a character's thick beard (గుబురు గడ్డం). The chin sense is not shown in the story."
     }
   ],
-  "questions": ["pending-body-gaddam-chin"],
+  "questions": ["B91-09"],
   "note": "Core entry list BOD-06. Two senses: chin and beard. The cited story shows the beard sense only.",
   "verification": {
     "state": "agent-checked",
@@ -51,5 +51,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

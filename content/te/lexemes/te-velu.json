@@ -56,7 +56,7 @@
       "note": "The page says వేలు is a plural of వేయి (thousand) and an alternative form of వ్రేలు. The text gives no English meaning and no plural for the finger sense."
     }
   ],
-  "questions": ["pending-body-velu-thousands"],
+  "questions": ["B91-07a", "B91-07b", "B91-07c"],
   "note": "Core entry list BOD-11. The single word for one finger. The compounds చేతి వేలు (finger, of the hand) and కాలి వేలు (toe, of the foot) hold the same word; this entry holds it alone. The plural వేళ్ళు is also used for fingers in the stories. The same spelling వేలు is the plural \"thousands\" of వెయ్యి (see te-veyyi); this entry is about the body word only. Batch 1 (B6) answered that one finger is వేలు. A native speaker should confirm that వేలు alone is also the word for a toe, and say how people tell it from వేలు (\"thousands\"). The casual spelling vellu is also the verb te-vellu (\"go\"); the speaker should say which spelling people type for fingers.",
   "verification": {
     "state": "agent-checked",
@@ -65,5 +65,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

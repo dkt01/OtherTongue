@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-body-face",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Mukham is the neutral word for face. Moham is a casual form with the same meaning. Learn both and use the one you hear around you.",
   "items": ["te-mukham", "te-mukham-colloquial"],
   "sources": [
@@ -27,5 +27,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["pending-body-mukham-headword"]
+  "questions": ["B91-01a", "B91-01b"]
 }

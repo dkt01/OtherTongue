@@ -48,7 +48,7 @@
       "note": "Used in a comparison with the belly of an elephant."
     }
   ],
-  "questions": ["pending-body-kadupu-pregnancy"],
+  "questions": ["B91-04a", "B91-04b"],
   "note": "Core entry list BOD-16. The word also means pregnancy. The seed word పొట్ట is linked as a synonym. A native speaker should say when people use each one, whether కడుపు also means womb, and what కడుపులో కాయ కాసింది means in the cow sentence.",
   "verification": {
     "state": "agent-checked",
@@ -57,5 +57,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

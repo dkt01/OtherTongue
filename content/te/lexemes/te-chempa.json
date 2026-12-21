@@ -49,7 +49,7 @@
       "note": "Appears in the plural చెంపలు, about a character's cheeks."
     }
   ],
-  "questions": ["pending-body-chempa-bugga"],
+  "questions": ["B91-08a", "B91-08b"],
   "note": "Core entry list BOD-10. The seed word బుగ్గ also means cheek. A native speaker should say which one is more common and whether they differ (for example చెంప for a slap).",
   "verification": {
     "state": "agent-checked",
@@ -64,5 +64,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

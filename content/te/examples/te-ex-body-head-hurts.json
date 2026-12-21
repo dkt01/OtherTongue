@@ -17,7 +17,7 @@
       "note": "The page shows the pattern of a feeling or state with -gā undi, in నాకు ఆకలిగా ఉంది (nāku ākaligā undi, \"I am hungry\"), and నాకు as the word for \"to me\". It shows no body part and no word for pain. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-noppi-phrasing"],
+  "questions": ["B91-05"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

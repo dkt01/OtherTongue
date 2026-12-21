@@ -62,7 +62,7 @@
       "note": "Appears in the form నోట్లో, about food put in the mouth."
     }
   ],
-  "questions": ["pending-body-noru-stem"],
+  "questions": ["B91-15a", "B91-15b"],
   "note": "Core entry list BOD-04. The stories show the form నోట్లో (in the mouth). A native speaker should confirm the stem forms.",
   "verification": {
     "state": "agent-checked",
@@ -71,5 +71,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }
