@@ -755,9 +755,14 @@ async fn the_openapi_document_describes_the_session_routes(pool: PgPool) {
     );
     assert_eq!(
         statuses(LOGOUT, "post"),
-        ["204", "400", "401", "403", "413", "415", "422", "500"]
+        [
+            "204", "400", "401", "403", "413", "415", "422", "500", "503"
+        ]
     );
-    assert_eq!(statuses(SESSION, "get"), ["200", "400", "401", "500"]);
+    assert_eq!(
+        statuses(SESSION, "get"),
+        ["200", "400", "401", "500", "503"]
+    );
     let scheme = &document["components"]["securitySchemes"]["session_cookie"];
     assert_eq!(scheme["type"], "apiKey");
     assert_eq!(scheme["in"], "cookie");

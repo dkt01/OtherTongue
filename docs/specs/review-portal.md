@@ -197,7 +197,7 @@ The table has no user ID, no answer text and no comment text (ADR-0016 section 8
 | `POST /api/v1/review/terms` | `{"terms_version": string}` | `204` | `401`, `422 invalid_terms_version`, `429 rate_limited` | fx8t.17 |
 | `GET /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio` | none | `200`, the clip | Section 13.7 | fx8t.32 |
 
-Every route can return `400 update_required`. Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
+Every route can return `400 update_required` and `503 database_unavailable` ([auth spec](auth.md) section 8). Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
 
 ### 2.3 `GET /api/v1/review/queue`
 

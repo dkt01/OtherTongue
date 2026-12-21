@@ -62,6 +62,8 @@ export OT_PUBLIC_ORIGIN="http://localhost:5173"   # for cargo run: the origin of
 export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
 ```
 
+The server sets a `statement_timeout` of 5 seconds on each of its database connections, except while the migrations run. The admin commands (`review load`, `export`, `purge`) have no such limit. A request that cannot get a connection within 10 seconds, or whose query runs longer than 5 seconds, gets `503 database_unavailable`.
+
 These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-postgres` removes the database and its data.
 
 This development URL uses the PostgreSQL superuser. CI uses a role that owns its database and is not a superuser. The proposed deployment does the same ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.

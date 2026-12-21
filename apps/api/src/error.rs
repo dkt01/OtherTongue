@@ -137,6 +137,10 @@ pub enum ApiError {
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
+    /// No database connection came free in time, or a query ran past the
+    /// statement timeout. The client can try again later.
+    #[error("database unavailable")]
+    DatabaseUnavailable,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -193,6 +197,7 @@ impl ApiError {
             Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
             Self::InvalidToken => (StatusCode::BAD_REQUEST, "invalid_token"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
+            Self::DatabaseUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "database_unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -264,8 +269,7 @@ impl From<CreateUserError> for ApiError {
     fn from(error: CreateUserError) -> Self {
         match error {
             CreateUserError::UsernameTaken => Self::UsernameTaken,
-            // The text of a database error does not quote the values of the row.
-            CreateUserError::Database(cause) => Self::Internal(Box::new(cause)),
+            CreateUserError::Database(cause) => Self::from(cause),
         }
     }
 }
@@ -288,6 +292,16 @@ impl From<HashError> for ApiError {
 
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
+        if crate::db::is_overload(&error) {
+            // A cancelled statement is a slow query, which needs a fix. A
+            // pool timeout is load, which a wait can clear.
+            if matches!(error, sqlx::Error::PoolTimedOut) {
+                tracing::warn!(%error, "no database connection came free in time");
+            } else {
+                tracing::error!(%error, "the database cancelled a slow statement");
+            }
+            return Self::DatabaseUnavailable;
+        }
         // The text of a database error does not quote the values of the row.
         Self::Internal(Box::new(error))
     }
@@ -355,6 +369,7 @@ mod tests {
             (ApiError::InvalidRecovery, 400, "invalid_recovery"),
             (ApiError::InvalidToken, 400, "invalid_token"),
             (ApiError::Busy, 503, "busy"),
+            (ApiError::DatabaseUnavailable, 503, "database_unavailable"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {
@@ -388,6 +403,27 @@ mod tests {
         assert_eq!(response.headers()[header::RETRY_AFTER], "5");
         let response = ApiError::WeakPassword.into_response();
         assert!(!response.headers().contains_key(header::RETRY_AFTER));
+    }
+
+    #[tokio::test]
+    async fn a_database_overload_answers_503_and_another_failure_500() {
+        use crate::auth::users::CreateUserError;
+        let (status, body) = render(ApiError::from(sqlx::Error::PoolTimedOut)).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body, serde_json::json!({ "error": "database_unavailable" }));
+        // The sign-up conversion takes the same way.
+        let (status, body) = render(ApiError::from(CreateUserError::Database(
+            sqlx::Error::PoolTimedOut,
+        )))
+        .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body, serde_json::json!({ "error": "database_unavailable" }));
+        let (status, body) = render(ApiError::from(CreateUserError::Database(
+            sqlx::Error::RowNotFound,
+        )))
+        .await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body, serde_json::json!({ "error": "internal" }));
     }
 
     #[tokio::test]

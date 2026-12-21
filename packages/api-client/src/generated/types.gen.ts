@@ -861,7 +861,7 @@ export type SetEmailErrors = {
      */
     500: ErrorBody;
     /**
-     * `email_unavailable`: the server has no mail. Or `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `email_unavailable`: the server has no mail. Or `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -911,6 +911,10 @@ export type VerifyEmailErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type VerifyEmailError = VerifyEmailErrors[keyof VerifyEmailErrors];
@@ -965,7 +969,7 @@ export type LoginErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1017,6 +1021,10 @@ export type LogoutErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type LogoutError = LogoutErrors[keyof LogoutErrors];
@@ -1067,7 +1075,7 @@ export type RecoverErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1124,7 +1132,7 @@ export type RenewRecoveryCodesErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1177,7 +1185,7 @@ export type ConfirmResetErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1230,7 +1238,7 @@ export type RequestResetErrors = {
      */
     500: ErrorBody;
     /**
-     * `email_unavailable`: the server has no mail
+     * `email_unavailable`: the server has no mail. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1264,6 +1272,10 @@ export type CurrentSessionErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type CurrentSessionError = CurrentSessionErrors[keyof CurrentSessionErrors];
@@ -1318,7 +1330,7 @@ export type SignupErrors = {
      */
     500: ErrorBody;
     /**
-     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
      */
     503: ErrorBody;
 };
@@ -1412,6 +1424,10 @@ export type SaveAnswerErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type SaveAnswerError = SaveAnswerErrors[keyof SaveAnswerErrors];
@@ -1462,6 +1478,10 @@ export type ReviewItemsErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type ReviewItemsError = ReviewItemsErrors[keyof ReviewItemsErrors];
@@ -1520,6 +1540,10 @@ export type ReviewClipErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type ReviewClipError = ReviewClipErrors[keyof ReviewClipErrors];
@@ -1586,6 +1610,10 @@ export type SaveCommentErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type SaveCommentError = SaveCommentErrors[keyof SaveCommentErrors];
@@ -1627,6 +1655,10 @@ export type ReviewQueueErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type ReviewQueueError = ReviewQueueErrors[keyof ReviewQueueErrors];
@@ -1680,6 +1712,10 @@ export type AcceptTermsErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type AcceptTermsError = AcceptTermsErrors[keyof AcceptTermsErrors];
@@ -1727,6 +1763,10 @@ export type PullEventsErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type PullEventsError = PullEventsErrors[keyof PullEventsErrors];
@@ -1780,6 +1820,10 @@ export type PushEventsErrors = {
      * `internal`
      */
     500: ErrorBody;
+    /**
+     * `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
 };
 
 export type PushEventsError = PushEventsErrors[keyof PushEventsErrors];

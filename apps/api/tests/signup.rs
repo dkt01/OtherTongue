@@ -48,6 +48,23 @@ async fn sign_up(app: Router, invite: &InviteCode, username: &str, password: &st
     .await
 }
 
+/// A pool that gets no connection in time answers `503 database_unavailable`.
+#[sqlx::test]
+async fn a_pool_with_no_free_connection_gives_503_database_unavailable(pool: PgPool) {
+    let invite = new_invite(&pool).await;
+    let small = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(Duration::from_millis(500))
+        .connect_with((*pool.connect_options()).clone())
+        .await
+        .unwrap();
+    let _held = small.acquire().await.unwrap();
+    let reply = sign_up(app(&small), &invite, "ravi", PASSWORD).await;
+    assert_eq!(reply.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(error(&reply), "database_unavailable");
+    assert_eq!(user_count(&pool).await, 0);
+}
+
 async fn user_count(pool: &PgPool) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM users")
         .fetch_one(pool)
