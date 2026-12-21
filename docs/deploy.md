@@ -1,6 +1,6 @@
 # Deployment
 
-To put the app on a host, start at [Deploy the stack](#deploy-the-stack-alpha-0). It gives the steps in order and links to the other parts of this page. The numbered steps for accounts and backups (Alpha 1) are not written yet (bead OtherTongue-uei.59).
+To put the app on a host, start at [Deploy the stack](#deploy-the-stack-alpha-0). It gives the steps in order and links to the other parts of this page. Before users get accounts, also do [Add accounts and backups](#add-accounts-and-backups-alpha-1).
 
 ## Deploy the stack (Alpha 0)
 
@@ -12,7 +12,7 @@ These steps go from a clean NAS to a running app. They assume this:
 
 Docker Desktop on Windows or macOS is not tested as a deploy host. To only try the web app on your own computer, see [Caddy image](#caddy-image).
 
-Alpha 0 stores learner progress on the device only. But `infra/compose.yaml` runs the API and PostgreSQL too, so these steps deploy them. The API is then reachable from the internet. Sign-up needs an invite code. Do not [make an invite code](#make-an-invite-code) before Alpha 1. Without a code, no person can sign up.
+Alpha 0 stores learner progress on the device only. But `infra/compose.yaml` runs the API and PostgreSQL too, so these steps deploy them. The API is then reachable from the internet. Sign-up needs an invite code. Do not [make an invite code](#make-an-invite-code) before [Add accounts and backups](#add-accounts-and-backups-alpha-1) tells you to. Without a code, no person can sign up.
 
 Never put a token or a password in the repository or in a stack variable. Never put one in a command line or in a chat. In the commands, replace each `/path/to/...` with your own absolute path. Replace each `<...>` with your own value.
 
@@ -174,9 +174,47 @@ In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-
    - Portainer: open the stack `othertongue` and its **Editor**. Paste the new `infra/compose.yaml`. Make the same variable changes as in item 4. Then click **Update the stack**.
    - Compose CLI: run `otc up -d`.
 7. Do deploy steps 13, 16 and 18 again.
-8. If files in `infra/acme/` changed, [update the certificate job](#update-the-job). If you use the audio mirror and `infra/audio-mirror/` changed, [update the mirror job](operations.md#update-the-mirror-job).
+8. If files in `infra/acme/` changed, [update the certificate job](#update-the-job). If you have the backup job and `infra/backup/` changed, [update the backup job](operations.md#update-the-backup-job). If you use the audio mirror and `infra/audio-mirror/` changed, [update the mirror job](operations.md#update-the-mirror-job).
 
 To go back to an older release, follow [Roll back to an earlier version](#roll-back-to-an-earlier-version).
+
+## Add accounts and backups (Alpha 1)
+
+These steps take a running stack to the state where you can invite users. The stack of [Deploy the stack](#deploy-the-stack-alpha-0) already runs the API and PostgreSQL. These steps add the settings, the backups and the first accounts. In this list, "deploy step" means a numbered step of that section.
+
+Do the steps in order. Do not send an invite code to another person before step 12.
+
+### Release and settings
+
+1. Deploy the newest release.
+   - For a new host, do all deploy steps.
+   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 asks for a backup. If you have no backup job yet and the database holds no accounts, skip the backup.
+   - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
+2. Check the first start of the database and the API. Run `otc ps` and `otc logs api` ([the `otc` function](#start-the-stack)). `postgres` is `healthy`. The API log shows `database ready`, then `listening`. The API applies the database migrations at each start. If the API restarts again and again, read its log. Do not delete the database volume if it holds accounts.
+3. Check that the API sees the real client address (deploy step 18). The sign-in limits count by this address.
+4. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env`, and in the Portainer stack environment if you use Portainer. The address is public. Start the stack again (`otc up -d`, or **Update the stack**). Then open the app. On the sign-in screen, choose to create an account. Then follow the link to the privacy note. It must show the address.
+5. [Turn on mail](#turn-on-mail). Without mail, users cannot verify an email address or reset a password by email.
+
+### Backups
+
+6. [Make the key pair](#1-make-the-key-pair) on your own computer, not on the host.
+7. [Set up the job on the host](#2-set-up-the-job-on-the-host). The first run must print `backup: wrote` and a file name.
+8. [Schedule the daily backup](#3-schedule-the-daily-backup), with the notice for a failed run turned on.
+9. Set up the [off-site copy](#4-choose-the-off-site-copy). The [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tells users that this copy exists.
+10. [Run the restore test](operations.md#run-the-restore-test) on your own computer, with the newest dump from the off-site copy. It must print `restore-test: passed`.
+
+### Accounts
+
+11. Test with your own account.
+    - [Make an invite code](#make-an-invite-code).
+    - On a phone with Wi-Fi off, open the app and create an account with the code. Give an email address. Save the recovery codes.
+    - Open the link in the verification mail.
+    - Finish one lesson. Then sign in on a second device. The progress must show there.
+    - Sign out. On the sign-in screen, ask for a password reset. The reset mail must arrive, and the new password must work.
+12. The next day, check that the scheduled task made a new dump, and that the off-site copy has it. Then run the restore test again. This dump holds your account.
+13. Invite the users. Make one code for each person ([Make an invite code](#make-an-invite-code)). Send codes only to adults (18 or older). Send each code in a private message.
+
+The [Alpha 1 milestone](plan.md) has more conditions than this list, for example the certificate monitor and the content. Check the milestone bead (OtherTongue-6l7.162) before step 13.
 
 ## Voice check page (GitHub Pages)
 
@@ -503,15 +541,7 @@ A front reverse proxy owns public ports 80 and 443. It holds the certificate for
 
 Forward public TCP ports 80 and 443 to the front proxy. Do not change other forwarding rules.
 
-Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a dedicated Docker network that only the front proxy and Caddy join, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy) and ADR-0013 section 3). Bead OtherTongue-uei.53 sets up that network. Only the proxy is open to the internet. The steps for the proxy are in [Caddy behind the front proxy](#caddy-behind-the-front-proxy).
-
-#### Check the ports on the NAS
-
-Do this check only in the fallback of ADR-0013 section 3: the front proxy uses the host network, so Caddy publishes port 8081 on `127.0.0.1`. In every other case, Caddy publishes no port and you can skip this check. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with a port that is in use.
-
-1. On the NAS, run `ss -ltn`. As an alternative, open the container list in Portainer and read the published ports.
-2. Port 8081 must not be in use. If it is, choose another free port and ask the human. The proxy site file and the Compose file must use the same port.
-3. Write the result in bead OtherTongue-uei.23. Do not write the NAS address.
+Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. Use a dedicated Docker network that only the front proxy and Caddy join, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy) and ADR-0013 section 3). Bead OtherTongue-uei.53 sets up that network. Only the proxy is open to the internet. The steps for the proxy are in [Caddy behind the front proxy](#caddy-behind-the-front-proxy).
 
 #### Router steps
 
@@ -727,7 +757,7 @@ Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443
 |---|---|
 | File | `infra/caddy/Caddyfile`. It has one setting, [`OT_FRONT_PROXY_RANGE`](configuration.md#compose-stack). |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the human. Never forward the port from the router. |
+| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. If the proxy cannot join this network (for example, it uses the host network), stop and ask the human. A published port does not work with this Compose file: Caddy has internal networks only, and Docker publishes no port for such a container. Never forward the port from the router. |
 | Certificate | An ACME client, in a Compose project of its own, gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The client runs once a day from the host task scheduler. It writes the full chain and the key into a host folder that the proxy mounts read-only. The proxy reads the files in the site config of the app host. See [Certificate (ACME client)](#certificate-acme-client). The proxy's current certificate setup does not change. The method is DNS-01 at deSEC, with HTTP-01 as the fallback (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
 | CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the client service in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. See [Caddy image](#caddy-image). |
@@ -824,8 +854,6 @@ To check that the API sees the real client address, do these steps within one mi
 
 2. The first 10 answers are `400`. The 11th answer is `429`.
 3. Run the command once on a computer in another network. The answer must be `400`. The answer `429` means that the API sees one address for both computers.
-
-If the proxy uses the host network and you publish port 8081 on `127.0.0.1` (the fallback above), Caddy cannot tell the proxy from other processes on the host. Ask the human before you use `/api` in that case.
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
 
@@ -951,7 +979,7 @@ Sign-up needs an invite code ([sign-in spec](specs/auth.md) section 10). Each co
 2. Find the name of the API container:
 
    ```sh
-   docker ps --filter label=com.docker.compose.service=api --format '{{.Names}}'
+   docker ps --filter label=com.docker.compose.project=othertongue --filter label=com.docker.compose.service=api --format '{{.Names}}'
    ```
 
 3. Make the code. Replace `<api container>` with that name:
@@ -1179,7 +1207,7 @@ Do these steps as root, from a copy of the repository at the version that you de
 3. Find the name of the PostgreSQL container:
 
    ```sh
-   docker ps --filter label=com.docker.compose.service=postgres --format '{{.Names}}'
+   docker ps --filter label=com.docker.compose.project=othertongue --filter label=com.docker.compose.service=postgres --format '{{.Names}}'
    ```
 
 4. Write the settings file. Replace the public key and the container name:

@@ -1,6 +1,6 @@
 # ADR-0013: TLS at the front reverse proxy for the app host
 
-- **Status:** Accepted (2026-12-07). The human accepted all recommendations (Q1 to Q7) and this ADR in chat ("Accept all recommendations and accept ADR-0013").
+- **Status:** Accepted (2026-12-07). The human accepted all recommendations (Q1 to Q7) and this ADR in chat ("Accept all recommendations and accept ADR-0013"). Amended 2026-12-21: section 3, row "Fallback".
 - **Date:** 2026-12-07
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-ii2
@@ -91,12 +91,11 @@ The front reverse proxy ends TLS, so it sees every request and response in plain
 | Network | One dedicated Docker network for the hop. Create it once by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front reverse proxy and Caddy join it. The API, PostgreSQL and the ACME client are not on it. | Accepted. Q4. |
 | Name | Caddy has a unique alias on that network, not the bare name `caddy`. The proxy sends requests to `http://<alias>:8081`. Bead OtherTongue-uei.53 sets the alias. | Accepted |
 | Published port | Caddy publishes no host port. | Accepted. Supersedes ADR-0005 section 2. |
-| Fallback | Only if the proxy uses the host network: publish 8081 on `127.0.0.1` only. In every other case, stop and ask the human. Never publish it on all addresses. Never forward it from the router. | Accepted |
+| Fallback | None with the current Compose file. If the front reverse proxy cannot join the hop network (for example, it uses the host network), stop and ask the human. A port published on `127.0.0.1` does not work: Caddy has internal networks only, and Docker publishes no port for such a container (tested 2026-12-21, Docker 29.8.0, bead OtherTongue-uei.59). Never publish 8081 on all addresses. Never forward it from the router. | Amended 2026-12-21. Before: publish 8081 on `127.0.0.1` for a host-network proxy. |
 | Headers | Caddy adds the security headers of ADR-0004 section 5 and HSTS. The front reverse proxy adds no security header for the app host and removes none. Check the response headers from outside after each proxy change ([docs/deploy.md](../deploy.md)). | [docs/deploy.md](../deploy.md) |
 | TLS settings | For the app host, offer TLS 1.3, and TLS 1.2 only with ECDHE key exchange and AEAD ciphers. If the proxy sets these for the whole listener, do not change them for other names without the owner's decision. Record the gap in a bead. Check the result from outside with a TLS scanner. | Accepted |
 | Access log | The proxy log for the app host holds no request body and no `Cookie`, `Authorization` or `Set-Cookie` header. The proxy keeps it for at most 14 days. Check the retention after each proxy change ([docs/deploy.md](../deploy.md)). | Accepted |
 | Client IP (Alpha 1) | The front reverse proxy appends the client address to `X-Forwarded-For` and sets `X-Forwarded-Proto`. Caddy trusts these headers only from the proxy address (`trusted_proxies static <proxy address>` with `trusted_proxies_strict`). If the proxy has no fixed address, trust the subnet of the dedicated network. Only the two containers are in it, so it is not a broad range (ADR-0005 section 2). Caddy sends `X-Forwarded-For {client_ip}` to the API. The API trusts only Caddy (ADR-0005 section 2). | Accepted |
-| Client IP in the fallback | With a port on `127.0.0.1`, every process on the host reaches Caddy from the same address. Caddy cannot tell the proxy from them. Ask the human before Alpha 1 turns on `/api` in that case. | Accepted |
 
 Residual risks (not solved here; the human accepted them in Q4):
 
