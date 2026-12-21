@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nuduru",
+  "language": "te",
+  "script": "నుదురు",
+  "romanization_iso15919": "nuduru",
+  "romanization_casual": ["nuduru"],
+  "gloss_en": ["forehead"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-nuduru-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "నుదుటి",
+      "romanization_iso15919": "nuduṭi",
+      "romanization_casual": ["nuduti"],
+      "gloss_en": ["forehead (before another noun or an ending)"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-nuduru",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives forehead. Lists నొసలు, ఫాలము and లలాటము as synonyms."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the form నుదుటి మీద (on the forehead)."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form నుదుటిపైన, in a story about a kiss on the forehead."
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form నుదుటివైపే (toward the forehead)."
+    }
+  ],
+  "note": "Core entry list BOD-08. Before an ending the stem becomes నుదుటి. The Wiktionary page names నొసలు as a related form; no entry for it yet.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

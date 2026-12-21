@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kadupu",
+  "language": "te",
+  "script": "కడుపు",
+  "romanization_iso15919": "kaḍupu",
+  "romanization_casual": ["kadupu"],
+  "gloss_en": ["stomach", "belly", "pregnancy"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-potta"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-kadupu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives abdomen and pregnancy. The page gives the synonyms ఉదరము and పొట్ట. It lists the plural కడుపులు, but a plural \"stomachs\" is not used here."
+    },
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Used in a phrase about a cow (కడుపులో కాయ కాసింది). The sentence can mean a pregnancy or a growth in the belly; it is not used here for the meaning."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form కడుపులో (in the stomach), about a cooling feeling."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form కడుపులో, about a churning feeling in the stomach."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Used in a comparison with the belly of an elephant."
+    }
+  ],
+  "questions": ["pending-body-kadupu-pregnancy"],
+  "note": "Core entry list BOD-16. The word also means pregnancy. The seed word పొట్ట is linked as a synonym. A native speaker should say when people use each one, whether కడుపు also means womb, and what కడుపులో కాయ కాసింది means in the cow sentence.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-noru",
+  "language": "te",
+  "script": "నోరు",
+  "romanization_iso15919": "nōru",
+  "romanization_casual": ["noru"],
+  "gloss_en": ["mouth"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-noru-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "నోటి",
+      "romanization_iso15919": "nōṭi",
+      "romanization_casual": ["noti", "nothi"],
+      "gloss_en": ["mouth (before another noun or an ending)"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-noru",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marked as an alternative form of నోఱు. It gives no meaning of its own."
+    },
+    {
+      "source": "te-src-wikt-noru-old",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mouth. Lists నోరు as an alternative form and ముఖము, మూతి and వాయి as synonyms."
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about opening the mouth (నోరు తెరిచి)."
+    },
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the form నోట్లో (in the mouth)."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form నోట్లో, about food put in the mouth."
+    }
+  ],
+  "note": "Core entry list BOD-04. The stories show the form నోట్లో (in the mouth). A native speaker should confirm the stem forms.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

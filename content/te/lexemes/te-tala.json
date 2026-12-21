@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tala",
+  "language": "te",
+  "script": "తల",
+  "romanization_iso15919": "tala",
+  "romanization_casual": ["tala"],
+  "gloss_en": ["head"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-tala-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "తలలు",
+      "romanization_iso15919": "talalu",
+      "romanization_casual": ["talalu"],
+      "gloss_en": ["heads"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-tala",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Head. The page gives the plural తలలు."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "A man dries her head with his towel."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "A character nods her head (తల ఊపింది)."
+    },
+    {
+      "source": "te-src-eemaata-no-exit",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "A character turns her head away."
+    }
+  ],
+  "note": "Core entry list BOD-01. The word also appears in compounds such as తలనొప్పి (headache). The Wiktionary page gives the Sanskrit-origin word శిరస్సు as a synonym; no entry for it yet.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
