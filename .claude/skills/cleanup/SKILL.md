@@ -267,7 +267,7 @@ Gather:
   2. If the bead is a product bug or a feature, skip the item.
   3. If the `tool-debt` label is missing, run `bd label add <id> tool-debt`.
   4. If the count is wrong or missing, run `bd update <id> --set-metadata seen=<count>`. `<count>` is 1 plus the number of `seen again` notes.
-  5. If a bead note says that the priority is intended, skip the item and report it. If not, and the priority is wrong, run `bd update <id> --priority <priority>`. Use the priority that the report gives.
+  5. If a bead note says that the priority is intended, skip the item and report it. Do not change a priority that the human set. If the priority is wrong and the human did not set it, run `bd update <id> --priority <priority>`. Use the priority that the report gives.
 
 Then report these lists. Write "none" for an empty list.
 
