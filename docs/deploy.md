@@ -628,7 +628,7 @@ Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 | Item | Value |
 |---|---|
 | Provider | Zoho ZeptoMail (human decision, 2026-12-05) |
-| Data center | US. The owner accepted it on 2026-12-06 (the first plan was EU or India). Bead OtherTongue-4be checks the privacy policy and the data processing agreement. |
+| Data center | US. The owner accepted it on 2026-12-06 (the first plan was EU or India). The check of the Zoho terms, the data processing addendum and the privacy notes is in [legal/zeptomail-us-check.md](legal/zeptomail-us-check.md). It lists the operator steps that are still open. |
 | Mail agent (the ZeptoMail name for the sending entity) | `mail` |
 | Sending domain | `mail.othertongue.net` |
 | SMTP host and ports | `cpaas.zoho.com`, port 587 or 465. The credentials come from the mail agent. |
