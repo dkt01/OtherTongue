@@ -1,15 +1,14 @@
 <!--
-  A first entry page: the headword, its romanization, its meanings and the "Unverified" label.
-  Bead OtherTongue-6l7.73 adds the forms, examples, synonyms and audio.
+  The entry page (spec dictionary.md section 11, design option A). The headword, its romanization
+  and the "Unverified" label are here. EntryBody has the rest.
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { plainClick } from '../path/plain-click';
   import { DICTIONARY_PATH } from '../path/routes';
-  import Icon from '../player/Icon.svelte';
-  import { loadDictionary, type Word } from './data';
+  import { loadDictionary, resolve, type Dictionary, type Word } from './data';
   import './dictionary.css';
-  import { FROM_RESULTS, LOADING, NO_PACK, type Visit } from './view';
+  import { entryPath, FROM_ENTRY, FROM_RESULTS, LOADING, NO_PACK, type Visit } from './view';
 
   let {
     visit,
@@ -17,6 +16,8 @@
     onretry,
     beside,
     onback,
+    onopen,
+    onredirect,
   }: {
     visit: Visit;
     /** How often the learner asked to try again, on this page. */
@@ -25,18 +26,44 @@
     /** True if the list is beside the entry: then there is no "Back" button. */
     beside: boolean;
     onback: () => void;
+    /** A synonym link. */
+    onopen: (id: string) => void;
+    /** The ID in the path is an alias or a form: the page shows the lexeme with this ID. */
+    onredirect: (id: string) => void;
   } = $props();
 
   let phase = $state<'loading' | 'ready' | 'not-found' | 'no-pack' | 'error'>('loading');
   let word = $state.raw<Word | null>(null);
+  let dictionary = $state.raw<Dictionary | null>(null);
+  /** The parts below the headword are a lazy chunk of their own (spec section 9). */
+  let Body = $state.raw<typeof import('./EntryBody.svelte').default | null>(null);
   let heading = $state<HTMLElement>();
   const fromResults = !!history.state?.[FROM_RESULTS];
+  const fromEntry = !!history.state?.[FROM_ENTRY];
 
   async function load(again = false) {
     phase = 'loading';
+    if (again) {
+      // The button goes away while the page loads, so the heading takes the focus (it has no
+      // other control to hold it).
+      await tick();
+      heading?.focus();
+    }
     try {
-      const found = await loadDictionary(again);
-      word = found?.words.get(visit.entryId!) ?? null;
+      const [found, body] = await Promise.all([
+        loadDictionary(again),
+        import('./EntryBody.svelte'),
+      ]);
+      Body = body.default;
+      const verdict = found ? resolve(found, visit.entryId!) : null;
+      if (found && verdict?.kind === 'redirect') {
+        // The path names the lexeme from now on. The page loads again for it.
+        history.replaceState(history.state, '', entryPath(verdict.id));
+        onredirect(verdict.id);
+        return;
+      }
+      word = verdict?.kind === 'word' ? verdict.word : null;
+      dictionary = found;
       phase = !found ? 'no-pack' : word ? 'ready' : 'not-found';
     } catch (error) {
       console.warn('dictionary: cannot show the word', error);
@@ -45,14 +72,29 @@
     const name = word?.romanization_casual[0];
     document.title = `${name ?? (phase === 'not-found' ? 'Word not found' : 'Dictionary')} - Other Tongue`;
     await tick();
-    // A new page takes the focus, but never out of the search field. After "Try again", the button
-    // is gone, so the heading takes the focus that no control has.
+    // A new page takes the focus, but never out of the search field. After "Try again", the
+    // heading already has the focus. If the learner moved it, it stays where it is.
     const focused = document.activeElement;
     const lost = !focused || focused === document.body;
     if (again ? lost : visit.how !== 'load' && focused?.id !== 'dictionary-search') {
       heading?.focus();
     }
   }
+
+  const announced = $derived(
+    phase === 'loading'
+      ? LOADING
+      : phase === 'no-pack'
+        ? `${NO_PACK} Connect to the internet, then try again.`
+        : '',
+  );
+
+  // A live region that has text when it mounts is not always announced. It mounts empty.
+  let status = $state('');
+  $effect(() => {
+    const text = announced;
+    void tick().then(() => (status = text));
+  });
 
   onMount(() => void load());
 
@@ -65,29 +107,27 @@
   });
 </script>
 
+<!-- On a phone, the list is hidden, so its status region says nothing. This one does. -->
+{#if !beside}
+  <p role="status" class="visually-hidden">{status}</p>
+{/if}
 {#if !beside}
   <button type="button" class="button link" data-focus="back" onclick={onback}>
-    {fromResults ? 'Back to results' : 'Back to search'}
+    {fromEntry ? 'Back' : fromResults ? 'Back to results' : 'Back to search'}
   </button>
 {/if}
 
 {#if phase === 'loading'}
-  <h1 tabindex="-1">Dictionary</h1>
-  <!-- The status region of the list says this. -->
+  <h1 tabindex="-1" bind:this={heading}>Dictionary</h1>
   <p>{LOADING}</p>
 {:else if word}
   <h1 class="headword" tabindex="-1" lang="te" bind:this={heading}>{word.script}</h1>
   <p class="roman" lang="te-Latn">{word.romanization_casual[0]}</p>
-  {#if word.verification === 'agent-checked'}
-    <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
-    <p class="muted">A native speaker has not checked this yet.</p>
+  {#if Body && dictionary}
+    {#key word.id}
+      <Body {dictionary} {word} {onopen} />
+    {/key}
   {/if}
-  <ul class="meanings">
-    <!-- Two meanings can have the same text, so the position is the key. -->
-    {#each word.gloss_en ?? [] as meaning, at (at)}
-      <li>{meaning}</li>
-    {/each}
-  </ul>
 {:else if phase === 'not-found'}
   <h1 tabindex="-1" bind:this={heading}>Word not found</h1>
   <p>This word is not in the dictionary.</p>

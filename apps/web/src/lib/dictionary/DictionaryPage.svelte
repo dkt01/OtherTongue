@@ -14,7 +14,7 @@
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import DictionaryEntry from './DictionaryEntry.svelte';
   import DictionaryList from './DictionaryList.svelte';
-  import { entryId as idInPath, entryPath, FROM_RESULTS, type Visit } from './view';
+  import { entryId as idInPath, entryPath, FROM_ENTRY, FROM_RESULTS, type Visit } from './view';
 
   let {
     arrived,
@@ -69,9 +69,20 @@
     show('open');
   }
 
+  /** A synonym link on an entry page. "Back" returns to the word that the learner came from. */
+  function openSynonym(id: string) {
+    history.pushState({ [FROM_ENTRY]: true }, '', entryPath(id));
+    show('open');
+  }
+
+  /** The path held the ID of an alias or of a form: the page now shows the lexeme. */
+  function redirect(id: string) {
+    visit = { ...visit, entryId: id };
+  }
+
   /** "Back to results" on a phone. It goes back in the history if the results are there. */
   function back() {
-    if (history.state?.[FROM_RESULTS]) {
+    if (history.state?.[FROM_RESULTS] || history.state?.[FROM_ENTRY]) {
       history.back();
       return;
     }
@@ -131,7 +142,15 @@
         <div class={wide ? 'lesson-pane' : undefined}>
           <!-- A new entry is a new page: no state of the last one stays. -->
           {#key entryId}
-            <DictionaryEntry {visit} {retries} onretry={retry} beside={wide} onback={back} />
+            <DictionaryEntry
+              {visit}
+              {retries}
+              onretry={retry}
+              beside={wide}
+              onback={back}
+              onopen={openSynonym}
+              onredirect={redirect}
+            />
           {/key}
         </div>
       {:else if wide}

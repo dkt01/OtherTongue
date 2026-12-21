@@ -82,4 +82,20 @@ describe('loadDictionary', () => {
     await expect(loadDictionary()).rejects.toThrow('storage');
     await expect(loadDictionary()).resolves.not.toBeNull();
   });
+
+  it('does not keep the result of a read that was running', async () => {
+    let release: (rows: object[]) => void = () => {};
+    startup.readCourseRows.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    startup.readCourseRows.mockResolvedValue([AMMA]);
+    const { clear, loadDictionary } = await data();
+    const old = loadDictionary();
+    await vi.waitFor(() => expect(startup.readCourseRows).toHaveBeenCalledOnce());
+    clear();
+    // A call after "clear" starts its own read.
+    const fresh = await loadDictionary();
+    expect(startup.readCourseRows).toHaveBeenCalledTimes(2);
+    release([{ ...AMMA, id: 'te-old' }]);
+    await old;
+    expect(await loadDictionary()).toBe(fresh);
+  });
 });

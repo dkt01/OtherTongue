@@ -97,7 +97,8 @@
     const held = document.activeElement === field;
     phase = next;
     await tick();
-    if (held) document.getElementById('dictionary-title')?.focus();
+    // A wide entry page has no `dictionary-title`: its `h1` is the one in the main part.
+    if (held) document.querySelector<HTMLElement>('main h1')?.focus();
   }
 
   async function load(again = false) {
