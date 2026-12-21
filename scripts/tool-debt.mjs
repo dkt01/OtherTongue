@@ -160,6 +160,10 @@ export function normalizeTarget(raw, { roots = repoRoots(), cwd = process.cwd() 
 const isDebt = (bead) => (bead.labels ?? []).includes(LABEL);
 const isOpen = (bead) => bead.status !== 'closed';
 const seenCount = (bead) => Number(bead.metadata?.seen) || 1;
+/** The sightings that the notes show: the first one, and each `seen again` note. */
+const notedCount = (bead) =>
+  1 + (bead.notes?.match(/^\s*seen again \d{4}-\d{2}-\d{2} from /gm)?.length ?? 0);
+const FLAKY_TITLE = /\bflak(?:y|i)|\bintermittent|\bat random\b/i;
 
 /** File names that many folders have. A bead must name the folder too. */
 const GENERIC_NAMES = new Set([
@@ -351,7 +355,8 @@ function seenAgain({ bd, values, target, now, out }) {
     ...(values.repro ? [`Reproduce: ${values.repro}`] : []),
     ...(values.cost ? [`Cost: ${values.cost}`] : []),
   ].join(' ');
-  const seen = seenCount(bead) + 1;
+  // A note that someone added by hand did not raise the count, so read the notes too.
+  const seen = Math.max(seenCount(bead), notedCount(bead)) + 1;
   // A lower number is a higher priority. Never lower the priority of a bead.
   const priority = Math.min(bead.priority, priorityFor(seen, values.blocks));
   const update = ['update', bead.id, '--append-notes', note, '--set-metadata', `seen=${seen}`];
@@ -464,6 +469,25 @@ function repeatsOneOf(bead, ids) {
 
 const oneDecimal = (number) => Math.round(number * 10) / 10;
 
+/**
+ * What is wrong in the data of an open bead, so that the priority rule does not work for it.
+ * It looks at tool debt beads, and at beads with a title that says the problem is intermittent.
+ */
+function dataProblems(bead) {
+  const flaky = FLAKY_TITLE.test(bead.title);
+  if (!isDebt(bead) && !flaky) return [];
+  const noted = notedCount(bead);
+  const expected = priorityFor(Math.max(seenCount(bead), noted), false);
+  return [
+    !isDebt(bead) && `no ${LABEL} label`,
+    flaky && !bead.metadata?.seen && 'no seen count',
+    bead.metadata?.seen &&
+      seenCount(bead) < noted &&
+      `seen ${seenCount(bead)}, notes show ${noted}`,
+    bead.priority > expected && `P${bead.priority}, should be P${expected}`,
+  ].filter(Boolean);
+}
+
 /** The measures of the tool-debt rule, from a list of all beads. */
 export function buildReport(beads, since) {
   const inPeriod = (time) => Boolean(time) && new Date(time) >= since;
@@ -495,6 +519,13 @@ export function buildReport(beads, since) {
       return blockedBy.length ? [{ id: bead.id, blockedBy }] : [];
     }),
     p1DaysToClose: { median: median(p1.map((item) => item.days)), items: p1 },
+    wrongData: beads
+      .filter(isOpen)
+      .flatMap((bead) => {
+        const problems = dataProblems(bead);
+        return problems.length ? [{ id: bead.id, problems }] : [];
+      })
+      .sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
 
@@ -517,6 +548,10 @@ export function formatReport(report) {
     items.length
       ? `Days to close P1 items: median ${middle} (${items.map((i) => `${i.id} ${i.days}`).join(', ')})`
       : 'Days to close P1 items: no P1 item closed',
+    line(
+      'Items with a wrong count, label or priority',
+      report.wrongData.map((b) => `${b.id}: ${b.problems.join('; ')}`),
+    ),
     '',
   ].join('\n');
 }
