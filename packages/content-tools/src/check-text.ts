@@ -94,7 +94,7 @@ function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[
   checkNative(r, m, file, id, at('script'), h.script, h.kind);
   checkRoman(r, m, file, id, at('romanization_iso15919'), h.iso, false);
   // The canonical form is made from the script by rule (romanization spec section 2). A difference
-  // means a typo in one of the two fields, or a gap in the rule. A digit item has the number word
+  // means a misspelling in one of the two fields, or a missing case in the rule. A digit item has the number word
   // as its form, so this check does not apply to it.
   const expected = m.toCanonical(h.script);
   if (!m.isDigits(h.script) && h.iso.normalize('NFC') !== expected) {

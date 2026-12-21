@@ -597,7 +597,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017). Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017).
 
 Checks on each file (JSON Schema and layout):
 
