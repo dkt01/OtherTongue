@@ -93,6 +93,9 @@ function apply(field: KeyboardField, edit: Edit): void {
   field.dispatchEvent(new InputEvent('input', init));
 }
 
+/** How long a touch press stays down after `pointerup`, to wait for the focus change and click. */
+const PRESS_TAIL_MS = 300;
+
 export class KeyboardController {
   target = $state.raw<KeyboardField | null>(null);
   /** The panel is visible. */
@@ -138,9 +141,20 @@ export class KeyboardController {
   #messageCount = 0;
   #repeated = 0;
   #loading: Promise<void> | null = null;
+  /** A pointer press is down. The press moved focus out, and the close waits for its end. */
+  #pressed = false;
+  #closeAfterPress = false;
+  #pressTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(languages: KeyboardLanguages, env: KeyboardEnv = {}) {
     this.#languages = languages;
+    if (typeof document !== 'undefined') {
+      // Capture, so that a handler that stops the event cannot hide the start or end of a press.
+      document.addEventListener('pointerdown', () => this.#pressStarted(), true);
+      document.addEventListener('pointerup', () => this.#pressEnded(PRESS_TAIL_MS), true);
+      document.addEventListener('pointercancel', () => this.#pressEnded(null), true);
+      document.addEventListener('click', () => this.#pressEnded(0), true);
+    }
     this.state = createKeyboardMode((env.settings ?? memorySettings)(), env.pointer, () =>
       this.#pointerChanged(),
     );
@@ -320,6 +334,7 @@ export class KeyboardController {
   }
 
   close(): void {
+    this.#closeAfterPress = false;
     this.target = null;
     this.override = null;
     this.collapsed = false;
@@ -384,7 +399,43 @@ export class KeyboardController {
     ) {
       return;
     }
+    if (this.#pressed) {
+      // A press on a button outside the field moves focus before the click. Closing now would
+      // release the page padding, and the page would move under the pointer: the mouseup would
+      // land on another element and no click would come. Close when the press ends.
+      this.#closeAfterPress = true;
+      return;
+    }
     this.close();
+  }
+
+  #pressStarted(): void {
+    clearTimeout(this.#pressTimer);
+    this.#pressed = true;
+  }
+
+  /**
+   * The press ended. The click comes after `pointerup` in the same task for a mouse. For a touch
+   * tap, the browser moves focus and sends the click a little after `pointerup`, so the press
+   * stays "down" for `delay` ms or until the click. Then the close that it held back runs.
+   */
+  #pressEnded(delay: number | null): void {
+    clearTimeout(this.#pressTimer);
+    const finish = (): void => {
+      this.#pressed = false;
+      if (!this.#closeAfterPress) return;
+      this.#closeAfterPress = false;
+      const field = this.target;
+      if (
+        field &&
+        document.activeElement !== field &&
+        !this.#panel?.contains(document.activeElement)
+      ) {
+        this.close();
+      }
+    };
+    if (delay === null) finish();
+    else this.#pressTimer = setTimeout(finish, delay);
   }
 
   /** Attachment of the panel root. */

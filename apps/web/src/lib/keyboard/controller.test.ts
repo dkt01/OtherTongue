@@ -402,6 +402,62 @@ describe('target and panel', () => {
     expect(controller.target).toBeNull();
   });
 
+  describe('a pointer press that moves focus out of the field', () => {
+    const fire = (type: string) => document.dispatchEvent(new Event(type));
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('keeps the panel until the click, then closes it', async () => {
+      const field = await target();
+      fire('pointerdown');
+      field.blur();
+      controller.focusLeft(document.body);
+      expect(controller.target).toBe(field);
+      expect(controller.open).toBe(true);
+      fire('pointerup');
+      fire('click');
+      expect(controller.target).toBe(field);
+      vi.advanceTimersByTime(0);
+      expect(controller.target).toBeNull();
+      expect(controller.open).toBe(false);
+    });
+
+    it('closes when the press is cancelled, or the tap sends no click', async () => {
+      let field = await target();
+      fire('pointerdown');
+      field.blur();
+      controller.focusLeft(document.body);
+      fire('pointercancel');
+      expect(controller.target).toBeNull();
+
+      field = await target();
+      fire('pointerdown');
+      fire('pointerup');
+      field.blur();
+      controller.focusLeft(document.body);
+      expect(controller.target).toBe(field);
+      vi.advanceTimersByTime(1000);
+      expect(controller.target).toBeNull();
+    });
+
+    it('stays open when focus came back to the field', async () => {
+      const field = await target();
+      fire('pointerdown');
+      controller.focusLeft(document.body);
+      field.focus();
+      fire('pointerup');
+      vi.advanceTimersByTime(1000);
+      expect(controller.target).toBe(field);
+    });
+
+    it('closes at once with no press', async () => {
+      await target();
+      controller.focusLeft(document.body);
+      expect(controller.target).toBeNull();
+    });
+  });
+
   it('hands over to another field', async () => {
     await target();
     const other = attach();
