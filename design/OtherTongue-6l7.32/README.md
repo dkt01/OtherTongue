@@ -69,7 +69,7 @@ All 9 questions are closed on 2026-12-07 by the words in "Selected: option B".
 | 3 | Are all lessons open? | Yes, with no locks and no "unlocked" notices. |
 | 4 | What is the name of the reset action? | "Start again from scratch". The text under the button and the dialog say what stays. The other name, "Mark as not done", is not used. |
 | 5 | How much can a learner redo at once? | One lesson only. |
-| 6 | Are there new records for speaking and tracing? | No. The progress view says that they are practice and are not counted. Bead 6l7.69 does not match this decision yet, and it has no "Typed recall" row. The `pm` agent owns that change. |
+| 6 | Are there new records for speaking and tracing? | No. The progress view says that they are practice and are not counted, and it has a "Typed recall" row. Bead 6l7.69 built this. |
 | 7 | How do lists mark draft lessons? | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains the tag. |
 | 8 | Do home and the lesson player share the helper switches? | Yes. One saved "Romanization" switch and one saved "English" switch. |
 | 9 | Does the player start screen keep "about 10 minutes"? | No. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
@@ -213,7 +213,7 @@ The last three rows are a **proposal for bead 6l7.26**, which writes the progres
 
 **Open for bead 6l7.26.** An answer with romanization on screen does not show that the learner can read the script. The `srs.reviewed` v1 payload does not record what was on screen (ADR-0011 section 4). So bead 6l7.26 must choose: hide romanization on those quiz steps, or record it in a new payload version. Until then, the app cannot count "Reading script" as this table says.
 
-**Bead 6l7.69** lists listening, reading, speaking and writing. "Typed recall" is not writing in Telugu script, because English letters count. The bead needs a change for this third row.
+Bead 6l7.69 built the Progress tab with the three rows above. "Typed recall" is not writing in Telugu script, because English letters count.
 
 **New pack.** When a pack adds lessons, the totals grow, and the new lessons show as "Not started". The "All lessons done" state then ends. A new lesson becomes "Next" only if the "Next" rule offers it.
 
@@ -417,9 +417,17 @@ Known, with no build action: almost every row has a "Draft" tag, which is repeat
 3. **"Got it"** (build requirement 3). Focus goes to the button of the first lesson.
 4. **Back to the row** (build requirement 6). The pane ends with a "Back to the list" button.
 5. **Browsers** (build requirement 11). Playwright runs the focus tests in Chromium and in Firefox. The screen reader runs are in bead OtherTongue-6l7.145.
-6. **Not in this build:** the "Progress" tab (bead OtherTongue-6l7.69) and the "Settings" link, which has no screen yet.
+6. **Not in this build:** the "Progress" tab (built in bead OtherTongue-6l7.69, see below) and the "Settings" link, which has no screen yet.
 7. **Phone order.** On a phone, the next script lesson comes before the list, as the focus order rule says. Screen 4 draws it after the list.
 8. **Text that differs from the drawing.** The draft line says "Draft means: not yet checked by a native speaker." A letter tile that is not in review shows "Not yet", and a screen reader hears "Not yet in review". With one lesson, the no "Next" text uses the singular.
+
+### As built (bead OtherTongue-6l7.69)
+
+1. **Progress tab.** The address is `/progress`, the title is "Progress - Other Tongue", and the `h1` "Progress" takes the focus when the tab opens. The tab has no chosen lesson. An address like `/progress/te-lesson-1` shows the same page.
+2. **Numbers.** "Lessons done of total" counts the lessons of the installed pack that are done now, and a lesson that was reset is not done. An event for another lesson ID does not count. The three skill rows come from `rebuildProgress`, so one answer can count in two rows. "Items in review" is the number of items that have a review card.
+3. **Due box.** With no due item, it says "No items are due for review." and has no note. The design shows only the case with due items.
+4. **Layout.** On a wide screen, the counts and skills are the left column and "Lessons by unit" is the right column. On a phone, one column. The mock draws the Settings link in the page title row. The built page keeps it in the masthead, as on the other tabs.
+5. **Words.** No text says a level, duration, percentage, score or streak. The tab bar has no icons, as in the other tabs.
 
 ### Not tested
 

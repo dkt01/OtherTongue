@@ -6,10 +6,10 @@
   /** `tab` is `null` on a page that is in neither path, for example Settings. */
   let { tab, onpick }: { tab: Tab | null; onpick: (tab: Tab) => void } = $props();
 
-  // Bead OtherTongue-6l7.69 adds the "Progress" tab.
   const TABS = [
     ['lessons', 'Lessons'],
     ['script', 'Script'],
+    ['progress', 'Progress'],
   ] as const;
 </script>
 

@@ -29,6 +29,7 @@
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
+  import ProgressPanel from './ProgressPanel.svelte';
   import { canRedo, resetDoneText, resetLesson } from './redo';
   import RedoOptions from './RedoOptions.svelte';
   import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
@@ -94,10 +95,13 @@
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
+  const progressTab = $derived(tab === 'progress');
   const lessons = $derived(data?.course.lessons ?? []);
   const tabLessons = $derived(lessonsInTab(lessons, tab));
   const units = $derived(unitsInTab(data?.course.units ?? [], tab));
   const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
+  /** The Progress tab says what the main "Next" offers, also when the tab is not Lessons. */
+  const mainNextLesson = $derived(data ? mainNext(lessons, data.completed) : null);
   const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
   const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
@@ -111,7 +115,13 @@
       !tabLessons.some((l) => data?.progress[l.id]),
   );
   const heading = $derived(
-    script ? 'Script' : phase === 'ready' && firstRun ? 'Welcome' : 'Lessons',
+    progressTab
+      ? 'Progress'
+      : script
+        ? 'Script'
+        : phase === 'ready' && firstRun
+          ? 'Welcome'
+          : 'Lessons',
   );
   const visible = $derived({
     romanization: settings.get('showRomanization'),
@@ -477,6 +487,12 @@
             Try again
           </button>
         {/if}
+      </div>
+    {:else if progressTab}
+      <div class="page progress">
+        <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+        {@render notice()}
+        <ProgressPanel data={data!} {due} hasNext={mainNextLesson !== null} />
       </div>
     {:else if tabLessons.length === 0}
       <div class="page">

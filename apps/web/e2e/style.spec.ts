@@ -34,6 +34,7 @@ for (const [name, viewport] of [
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
       'Lessons',
       'Script',
+      'Progress',
     ]);
     await expect(h1(page)).toHaveCount(1);
   });
