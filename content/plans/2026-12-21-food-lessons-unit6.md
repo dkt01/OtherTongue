@@ -7,7 +7,7 @@ This file is not a review batch. No record is `native-verified`. Each lesson use
 ## What was added
 
 - Unit `te-unit-food` ("Food and drink") with 7 speech lessons. It sits after `te-unit-vowel-signs` and before `te-unit-numbers` in `te-track-core`. Bead OtherTongue-6l7.118 adds the script lessons to the unit file later.
-- The unit has 7 speech lessons. With the script lessons added, that is more than the 8 lessons in total that the curriculum gives it. This is a deliberate choice (one lesson for each small group of words). The pm should re-count.
+- The unit has 7 speech lessons. With the script lessons added, the unit will exceed the 8 lessons that the curriculum gives it. This is a deliberate choice (one lesson for each small group of words). The project manager should re-count.
 - Lessons: `te-lesson-food-rice-water-milk`, `-curd-buttermilk-ghee`, `-salt-chili-dosa`, `-meat-tea-coffee`, `-want`, `-meal`, `-dialogue-water-tea`.
 - Notes: `te-note-food-water`, `te-note-food-want`, `te-note-food-meal`.
 - 10 example sentences `te-ex-food-*`. The last lesson is a dialogue of 5 lines, and each line is an example record.
