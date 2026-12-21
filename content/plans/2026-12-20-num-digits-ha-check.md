@@ -27,8 +27,8 @@ The model for a digit, with its limits:
 
 | ID | Script | Result | Open point |
 |---|---|---|---|
-| `te-akshara-ha` | హ | agent-checked (new). Same shape as `te-akshara-ka`. Sources: the Unicode chart and the Wikipedia script page (both recalled, not read in this check). | `pending-scr-consonant-name`, `pending-scr-consonant-clip-word` (as for every consonant). No `tts_text`, so the validator gives the same warning as for the other consonants. |
-| `te-digit-1` | ౧ | agent-checked (new). Reading: okati. The mapping agrees, the word spelling differs, see the note below. The meaning rests on one independent source (Wikibooks), because the Calendar page follows CLDR and Wiktionary. | |
+| `te-akshara-ha` | హ | agent-checked (new), on the form only. Same shape as `te-akshara-ka`. Sources: the Unicode chart and the Wikipedia script page (both recalled, not read in this check). | `pending-scr-consonant-name`, `pending-scr-consonant-clip-word` (as for every consonant). No `tts_text`, so the validator gives the same warning as for the other consonants. |
+| `te-digit-1` | ౧ | agent-checked (new). Reading: okati. The digit and the number reading agree. Wikibooks spells the word differently, see the note below. The meaning rests on one independent source (Wikibooks), because the Calendar page follows CLDR and Wiktionary. | |
 | `te-digit-2` | ౨ | agent-checked (new). Reading: rendu. Both pages agree. | |
 | `te-digit-3` | ౩ | agent-checked (new). Reading: moodu. Both pages agree. | |
 | `te-digit-4` | ౪ | agent-checked (new). Reading: nalugu. Both pages agree. | |
@@ -38,7 +38,7 @@ The model for a digit, with its limits:
 | `te-digit-8` | ౮ | agent-checked (new). Reading: enimidi. Both pages agree. | |
 | `te-digit-9` | ౯ | agent-checked (new). Reading: tommidi. Both pages agree. | |
 
-The lesson on ha uses `te-padihenu`, `te-padahaaru` and `te-padihedu` as words that it shows, not as new items. They were agent-checked before this bead (see the [check of the numbers 13 to 20](2026-12-20-num-13-20-check.md)). Wikibooks writes 1 as ఒక్కటి. The record `te-okati` keeps ఒకటి, and `te-okkati` holds the other spelling. The digit lesson shows ఒకటి. Choice: `te-digit-1` also takes the casual romanizations "okkati" and "okkathi", because the course teaches `te-okkati` as the main word for 1 and a learner may type that word.
+The lesson on ha uses `te-padihenu`, `te-padahaaru` and `te-padihedu` as words that it shows, not as new items. They were agent-checked before this bead (see the [check of the numbers 13 to 20](2026-12-20-num-13-20-check.md)). Wikibooks writes 1 as ఒక్కటి. The record `te-okati` keeps ఒకటి, and `te-okkati` holds the other spelling. The digit lesson shows ఒకటి. The course also teaches `te-okkati` for 1, and a learner may type it. So `te-digit-1` also takes the casual romanizations "okkati" and "okkathi".
 
 The three notes (`te-note-digits-1-3`, `te-note-digits-4-6`, `te-note-digits-7-9`) say that a Telugu digit is read as its number word. They carry the question `pending-scr-digits-common`.
 
@@ -56,4 +56,4 @@ This check adds one new question, `pending-scr-digits-common`, listed in the tab
 
 - The digit ౦ needs a lexeme for సున్న. Add the lexeme first, then the digit. Bead OtherTongue-6l7.238.
 - Matching a word to a digit and listening on a digit need a digit form kind (a schema change). Bead OtherTongue-6l7.239.
-- Before gate G3 the new items need rows in a native speaker review batch. The bead for that is to be planned with the G3 batch.
+- Before gate G3 the new items need rows in a native speaker review batch. Plan a bead for the native speaker review batch before gate G3.
