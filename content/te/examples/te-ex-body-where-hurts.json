@@ -17,7 +17,7 @@
       "note": "The page shows ఎక్కడ (\"where\") in its question words. The -gā undi pattern is in \"Possession and \\\"I have\\\"\" (నాకు ఆకలిగా ఉంది). The page shows no word for pain. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-noppi-phrasing"],
+  "questions": ["B91-24"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

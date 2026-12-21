@@ -10,7 +10,7 @@
   "register": "neutral",
   "tags": ["body"],
   "sources": [],
-  "questions": ["pending-body-blood-coming-phrasing"],
+  "questions": ["B91-18"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -18,5 +18,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -17,7 +17,7 @@
       "note": "The page states the rule \"add -ండి\" for a polite request, as in చెప్పు to చెప్పండి. It does not show the verb తెరవండి or a body part. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-open-mouth-phrasing"],
+  "questions": ["B91-19"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

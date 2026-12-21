@@ -17,7 +17,7 @@
       "note": "The page shows the negative కాలేదు in నాకు అర్థం కాలేదు (\"I didn't understand\"). It does not show ఏమీ or this sentence. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-nothing-happened"],
+  "questions": ["B91-20"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

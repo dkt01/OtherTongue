@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-body-blood",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Raktam and netturu both mean blood. We have not yet confirmed the register of netturu with a native speaker, so listen for both words.",
   "items": ["te-raktam", "te-netturu"],
   "sources": [
@@ -27,5 +27,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["pending-body-netturu-register"]
+  "questions": ["B91-02a", "B91-02b", "B91-02c", "B91-26d"]
 }

@@ -17,7 +17,7 @@
       "note": "The page shows the pattern of a state with -gā undi (నాకు ఆకలిగా ఉంది). It shows no body part and no word for pain, and the sentence has no నాకు. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-noppi-phrasing"],
+  "questions": ["B91-06"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

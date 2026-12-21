@@ -17,7 +17,7 @@
       "note": "The page shows చెప్పు (\"tell me\") and its polite form చెప్పండి. It does not show చెవిలో or this sentence. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-whisper-ear-gloss", "pending-body-whisper-ear-register"],
+  "questions": ["B91-16a", "B91-16b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

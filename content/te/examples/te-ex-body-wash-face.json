@@ -17,7 +17,7 @@
       "note": "The page shows that a plain verb form is the casual command and that -ండి makes it polite (చెప్పు, చెప్పండి). It does not show కడుక్కో or the word ముఖం. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-body-wash-face-register"],
+  "questions": ["B91-17a", "B91-17b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -56,6 +56,7 @@
     }
   ],
   "note": "Core entry list BOD-01. The word also appears in compounds such as తలనొప్పి (headache). The Wiktionary page gives the Sanskrit-origin word శిరస్సు as a synonym; no entry for it yet.",
+  "questions": ["B91-27a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -69,5 +70,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }
