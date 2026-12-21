@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-buy-want-two",
+  "language": "te",
+  "script": "నాకు రెండు కావాలి.",
+  "romanization_iso15919": "nāku reṁḍu kāvāli.",
+  "romanization_casual": ["naaku rendu kavali", "naku rendu kavali", "naaku rendu kaavaali"],
+  "translation_en": "I want two.",
+  "register": "neutral",
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart",
+      "supports": ["existence"],
+      "note": "For the number words only. The sentence is agent-written. Source read on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-num-buy-dialogue"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
