@@ -12,21 +12,21 @@ An ID matches `^[a-z0-9-]{1,64}$` and starts with `<lang>-track-`, `<lang>-unit-
 
 The record type `note` and the ADR-0008 field `note` are different things. The record type holds English teaching text that learners see. The field holds a comment for authors, and the pack does not ship it. A `note` record can have the field `note`.
 
-| Record | Field | Type | Required | Limit |
-|---|---|---|---|---|
-| `track` | `title_en` | string | yes | 1 to 80 characters |
-| | `units` | unit IDs, in order | yes | 1 or more, each once |
-| `unit` | `title_en` | string | yes | 1 to 80 characters |
-| | `lessons` | lesson IDs, in order | yes | 1 or more, each once |
-| `lesson` | `strand` | `speech` or `script` | yes | |
-| | `title_en` | string | yes | 1 to 80 characters |
-| | `new_items` | refs | yes | each once; empty for a refresher |
-| | `steps` | steps, in order | yes | 1 or more |
-| `note` | `revision` | integer | yes | 1 or more |
-| | `text_en` | string | yes | 1 to 1000 characters |
-| | `items` | refs, in order | yes | each once; can be empty |
-| | `verification` | object | yes | ADR-0008 section 10 |
-| | `tags`, `sources`, `questions`, `note`, `superseded_by` | | no | as in an ADR-0008 example record |
+| Record   | Field                                                   | Type                 | Required | Limit                            |
+| -------- | ------------------------------------------------------- | -------------------- | -------- | -------------------------------- |
+| `track`  | `title_en`                                              | string               | yes      | 1 to 80 characters               |
+|          | `units`                                                 | unit IDs, in order   | yes      | 1 or more, each once             |
+| `unit`   | `title_en`                                              | string               | yes      | 1 to 80 characters               |
+|          | `lessons`                                               | lesson IDs, in order | yes      | 1 or more, each once             |
+| `lesson` | `strand`                                                | `speech` or `script` | yes      |                                  |
+|          | `title_en`                                              | string               | yes      | 1 to 80 characters               |
+|          | `new_items`                                             | refs                 | yes      | each once; empty for a refresher |
+|          | `steps`                                                 | steps, in order      | yes      | 1 or more                        |
+| `note`   | `revision`                                              | integer              | yes      | 1 or more                        |
+|          | `text_en`                                               | string               | yes      | 1 to 1000 characters             |
+|          | `items`                                                 | refs, in order       | yes      | each once; can be empty          |
+|          | `verification`                                          | object               | yes      | ADR-0008 section 10              |
+|          | `tags`, `sources`, `questions`, `note`, `superseded_by` |                      | no       | as in an ADR-0008 example record |
 
 A **ref** is the ID of a lexeme, a form or an example. `track`, `unit` and `lesson` records have no `revision`, no `verification` and no `draft` field.
 
@@ -34,25 +34,25 @@ A **ref** is the ID of a lexeme, a form or an example. `track`, `unit` and `less
 
 Every Telugu word in the examples below is only an ID.
 
-| Step `kind` | Field | Type | Required |
-|---|---|---|---|
-| `present` | `items` | 1 to 5 refs, each once | yes |
-| | `say_aloud` | boolean | yes |
-| | `romanization` | `show` (default), `fade` or `hide` | no |
-| | `fonts` | font IDs (section 4), each once | no |
-| `note` | `note` | note ID | yes |
-| `quiz` | `quiz` | one quiz object | yes |
+| Step `kind` | Field          | Type                               | Required |
+| ----------- | -------------- | ---------------------------------- | -------- |
+| `present`   | `items`        | 1 to 5 refs, each once             | yes      |
+|             | `say_aloud`    | boolean                            | yes      |
+|             | `romanization` | `show` (default), `fade` or `hide` | no       |
+|             | `fonts`        | font IDs (section 4), each once    | no       |
+| `note`      | `note`         | note ID                            | yes      |
+| `quiz`      | `quiz`         | one quiz object                    | yes      |
 
 A **facet** is `script`, `audio`, `gloss` or `romanization`.
 
-| Quiz `type` | Fields (all required, except `accepts`) | `allowRomanized` (constant in code) |
-|---|---|---|
-| `recognition` | `target` ref, `prompt` facet, `answer` facet, `choices` 2 or 3 refs | `false` |
-| `recall` | `target` ref, `prompt` `gloss` or `audio`, `accepts` refs | `true` |
-| `listening` | `target` ref, `answer` facet, `choices` 2 or 3 refs | `false` |
-| `matching` | `pairs` 2 to 5 refs, `left` facet, `right` facet | `false` |
-| `tracing` | `target` ref | `false` |
-| `typing` | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs | `false` |
+| Quiz `type`   | Fields (all required, except `accepts`)                             | `allowRomanized` (constant in code) |
+| ------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `recognition` | `target` ref, `prompt` facet, `answer` facet, `choices` 2 or 3 refs | `false`                             |
+| `recall`      | `target` ref, `prompt` `gloss` or `audio`, `accepts` refs           | `true`                              |
+| `listening`   | `target` ref, `answer` facet, `choices` 2 or 3 refs                 | `false`                             |
+| `matching`    | `pairs` 2 to 5 refs, `left` facet, `right` facet                    | `false`                             |
+| `tracing`     | `target` ref                                                        | `false`                             |
+| `typing`      | `target` ref, `prompt` `audio` or `gloss`, `accepts` refs           | `false`                             |
 
 `typing` comes from an amendment of ADR-0010 (section 5, rule 14; bead OtherTongue-6l7.213). The schema and the validator accept it (bead OtherTongue-6l7.226). The lesson engine and the player run it (bead OtherTongue-6l7.59). A typing step is practice: it has an outcome but makes no review record. It names no key list. The letter lock derives the locked keys (bead OtherTongue-6l7.212.2 adds the rules to this spec).
 
@@ -121,7 +121,10 @@ A tracing step is in a script lesson, because its target is an akshara:
 A typing step is also in a script lesson. Here `te-amma` is met earlier in the script strand, so the prompt can be `gloss`. A decodable word that is not met needs the prompt `audio`:
 
 ```json
-{ "kind": "quiz", "quiz": { "type": "typing", "target": "te-amma", "prompt": "gloss", "accepts": [] } }
+{
+  "kind": "quiz",
+  "quiz": { "type": "typing", "target": "te-amma", "prompt": "gloss", "accepts": [] }
+}
 ```
 
 The `matching` pairs of the example give the due-review warning of section 6, unless other steps of the track ask `te-amma` and `te-nanna` from `audio` to `script`.
@@ -132,17 +135,17 @@ A script item is an ADR-0008 lexeme with `part_of_speech` `akshara` and the fiel
 
 ### Kinds
 
-| `akshara_kind` | `script` holds | Quiz types | Clip text (`tts_text`) | Gloss wording |
-|---|---|---|---|---|
-| `vowel` | one independent vowel | recognition, listening, matching, tracing | `అ, W` | the letter a |
-| `consonant` | one consonant | recognition, listening, matching, tracing | `క, W` | the letter ka |
-| `syllable` | one consonant and one vowel sign | recognition, listening, matching, tracing | `మా, W` | the syllable maa |
-| `vowel-sign` | the sign on క | recognition, listening, matching, tracing | `కా, W` | the vowel sign aa |
-| `anusvara` | అం | recognition, listening, matching | `అం, W` | the anusvara |
-| `visarga` | అః | recognition | `అః` | the visarga |
-| `virama` | క్ | none | `W` | the virama |
-| `doubled` | a consonant, virama and the same consonant | none | `అక్క, W` | the doubled ka |
-| `conjunct` | a consonant, virama and another consonant, or a longer stack | none | `అస్త, W` | the conjunct sta |
+| `akshara_kind` | `script` holds                                               | Quiz types                                | Clip text (`tts_text`) | Gloss wording     |
+| -------------- | ------------------------------------------------------------ | ----------------------------------------- | ---------------------- | ----------------- |
+| `vowel`        | one independent vowel                                        | recognition, listening, matching, tracing | `అ, W`                 | the letter a      |
+| `consonant`    | one consonant                                                | recognition, listening, matching, tracing | `క, W`                 | the letter ka     |
+| `syllable`     | one consonant and one vowel sign                             | recognition, listening, matching, tracing | `మా, W`                 | the syllable maa  |
+| `vowel-sign`   | the sign on క                                                | recognition, listening, matching, tracing | `కా, W`                 | the vowel sign aa |
+| `anusvara`     | అం                                                           | recognition, listening, matching          | `అం, W`                | the anusvara      |
+| `visarga`      | అః                                                           | recognition                               | `అః`                   | the visarga       |
+| `virama`       | క్                                                            | none                                      | `W`                    | the virama        |
+| `doubled`      | a consonant, virama and the same consonant                   | none                                      | `అక్క, W`               | the doubled ka    |
+| `conjunct`     | a consonant, virama and another consonant, or a longer stack | none                                      | `అస్త, W`               | the conjunct sta  |
 
 The validator checks `script` against the kind. The gloss wording is the `gloss_en` convention; the validator does not check it. The Latin letters in the gloss wording are the casual romanization ([romanization.md](romanization.md) section 4) of the letter, the sign or the stack. For `doubled`, they are the casual form of the single consonant. Casual forms merge some sounds (for example ట and త), so a `present` step also shows the ISO 15919 form (ADR-0010 section 4, rule 11).
 
@@ -176,14 +179,14 @@ A letter, syllable, doubled or conjunct ID is `<lang>-akshara-` and the folded I
 
 The ISO form comes from [romanization.md](romanization.md) section 2. The fold:
 
-| Mark | Fold | Example ISO | Folded | Example ID |
-|---|---|---|---|---|
-| dot below | add `x` | ṭ | `tx` | `te-akshara-txa` (ట) |
-| dot above | add `z` | ṁ | `mz` | `te-akshara-sign-mz` (ం) |
-| acute | add `q` | ś | `sq` | `te-akshara-sqa` (శ) |
-| tilde | add `f` | ñ | `nf` | `te-akshara-nfa` (ఞ) |
-| ring below | add `w` | r̥ | `rw` | `te-akshara-sign-rw` (ృ) |
-| macron | repeat the last letter of the folded vowel | ā, r̥̄, l̥̄ | `aa`, `rww`, `lww` | `te-akshara-sign-aa` (ా) |
+| Mark       | Fold                                       | Example ISO | Folded             | Example ID               |
+| ---------- | ------------------------------------------ | ----------- | ------------------ | ------------------------ |
+| dot below  | add `x`                                    | ṭ           | `tx`               | `te-akshara-txa` (ట)     |
+| dot above  | add `z`                                    | ṁ           | `mz`               | `te-akshara-sign-mz` (ం) |
+| acute      | add `q`                                    | ś           | `sq`               | `te-akshara-sqa` (శ)     |
+| tilde      | add `f`                                    | ñ           | `nf`               | `te-akshara-nfa` (ఞ)     |
+| ring below | add `w`                                    | r̥           | `rw`               | `te-akshara-sign-rw` (ృ) |
+| macron     | repeat the last letter of the folded vowel | ā, r̥̄, l̥̄     | `aa`, `rww`, `lww` | `te-akshara-sign-aa` (ా)  |
 
 Telugu ISO 15919 does not use f, q, w, x or z, so the fold is reversible. Other letters stay the same. ḥ is `hx` (the dot below).
 
@@ -193,17 +196,17 @@ Telugu ISO 15919 does not use f, q, w, x or z, so the fold is reversible. Other 
 
 "Contains it" means word-initial if such a word exists (ADR-0010 section 4, rule 1). The validator does not check W, because no field names it.
 
-| Letter or kind | Allowed position in W |
-|---|---|
-| Independent vowels | start of W |
+| Letter or kind                                  | Allowed position in W                                          |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| Independent vowels                              | start of W                                                     |
 | Consonants not in the rows below, and syllables | start of W; else any position if no common word starts with it |
-| ళ, ణ | inside or at the end of W (no word starts with them, ADR-0010) |
-| ఙ, ఞ | inside W, usually as part of a conjunct (see spec question 3) |
-| ఘ, ఝ, ఠ, ఢ | any position; W is shown by a `present` step of the lesson |
-| Vowel signs, anusvara | any position |
-| Visarga | no W |
-| Virama | at the end of a loan word |
-| Doubled, conjunct | any position |
+| ళ, ణ                                            | inside or at the end of W (no word starts with them, ADR-0010) |
+| ఙ, ఞ                                            | inside W, usually as part of a conjunct (see spec question 3)  |
+| ఘ, ఝ, ఠ, ఢ                                      | any position; W is shown by a `present` step of the lesson     |
+| Vowel signs, anusvara                           | any position                                                   |
+| Visarga                                         | no W                                                           |
+| Virama                                          | at the end of a loan word                                      |
+| Doubled, conjunct                               | any position                                                   |
 
 ### Rare letters
 
@@ -213,15 +216,15 @@ The closed list: ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ (curriculum A5). An a
 
 A script lesson can quiz a word that no `present` step showed, if all its akshara are met (ADR-0010 section 3, rule 5). A word is a lexeme or a form that is not a `phrase` and not an `akshara`. An example is not a word. The validator splits the word at spaces and at `.`, `,`, `?` and `!`, and then into clusters. ZWJ is ignored. ZWNJ ends a cluster, so the virama shows. The clusters need these met items.
 
-| In the word | Items that must be met |
-|---|---|
-| An independent vowel | the `vowel` item |
-| A consonant with no sign | the `consonant` item |
-| A consonant with a vowel sign | the `syllable` or `vowel-sign` item with that script; or the `consonant` item and the `vowel-sign` item of the sign |
-| A consonant stack (C, virama, C) | the `doubled` or `conjunct` item of the stack; with a vowel sign, also the `vowel-sign` item |
-| A visible virama | the consonant (or stack) and the `virama` item |
-| ం, ః | the `anusvara` item, the `visarga` item |
-| Any other character | the word is not decodable |
+| In the word                      | Items that must be met                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| An independent vowel             | the `vowel` item                                                                                                    |
+| A consonant with no sign         | the `consonant` item                                                                                                |
+| A consonant with a vowel sign    | the `syllable` or `vowel-sign` item with that script; or the `consonant` item and the `vowel-sign` item of the sign |
+| A consonant stack (C, virama, C) | the `doubled` or `conjunct` item of the stack; with a vowel sign, also the `vowel-sign` item                        |
+| A visible virama                 | the consonant (or stack) and the `virama` item                                                                      |
+| ం, ః                             | the `anusvara` item, the `visarga` item                                                                             |
+| Any other character              | the word is not decodable                                                                                           |
 
 Only `recognition`, `listening` and `matching` steps can quiz such a word. A `typing` step with an `audio` prompt can also have it as its target (ADR-0010 section 5, rule 14). For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
 
@@ -229,13 +232,13 @@ Only `recognition`, `listening` and `matching` steps can quiz such a word. A `ty
 
 The closed list of font IDs (ADR-0003, "Real-world lesson fonts"):
 
-| ID | Font | Purpose |
-|---|---|---|
-| `ntr` | NTR | Film titles and poster lettering |
-| `timmana` | Timmana | Signage |
-| `suravaram` | Suravaram | Newspaper text |
-| `lakki-reddy` | Lakki Reddy | Handwriting-like text |
-| `chathura` | Chathura, ExtraBold 800 | Blocky film titles and title cards |
+| ID            | Font                    | Purpose                            |
+| ------------- | ----------------------- | ---------------------------------- |
+| `ntr`         | NTR                     | Film titles and poster lettering   |
+| `timmana`     | Timmana                 | Signage                            |
+| `suravaram`   | Suravaram               | Newspaper text                     |
+| `lakki-reddy` | Lakki Reddy             | Handwriting-like text              |
+| `chathura`    | Chathura, ExtraBold 800 | Blocky film titles and title cards |
 
 The primary font (Noto Sans Telugu) has no ID. It always shows first.
 
@@ -260,36 +263,36 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 
 ### Errors
 
-| Area | Error |
-|---|---|
-| Schema | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`order`), a `recall` or `typing` step with a `script` or `romanization` prompt, an unknown font ID and a `draft` field. |
-| Schema | An `akshara` lexeme has no `akshara_kind`, or another lexeme has one. |
-| IDs | A course record has the wrong ID prefix, or a lexeme ID starts with one. |
-| Membership | A unit or lesson is listed twice, or a listed ID is missing, of another type or of another language. A unit is in no track. A lesson is in no unit and not in `shipped-ids.json`. |
-| Text | A track, unit or lesson file has a character of the Telugu block. |
-| Refs | A ref is missing, is not a lexeme, form or example, is of another language or is superseded. A note step names no note, a superseded note or a note of another language. |
-| Notes | `text_en` has Telugu characters or a `{` or `}`. A `native-verified` note has no evidence for the aspect `note`. |
-| Script items | The script does not fit the kind. The ID is not the computed ID. Two items are the same unit. The ISO form needs a colon or has a mark with no fold. The script has a joiner. A syllable and a vowel sign share a script. The item has `forms`. `tts_text` breaks the boundary rule (section 3, "Clip text frames"). |
-| Quiz fields | `prompt` equals `answer`. A listening answer is `audio`. `left` equals `right`. A recall or typing target is an example. A typing `accepts` entry is an example. A tracing target is not an akshara. A choice is the target. Two values on the screen are equal. |
-| Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` or `typing` target or `accepts` entry that is an akshara. |
-| Order | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons. |
-| Typing | A `typing` step is in a lesson whose `strand` is `speech`. A typing target is not met and has a `gloss` prompt (a word that is not met passes only as a decodable word with an `audio` prompt). A typing `accepts` entry is not met; a decodable word does not pass (ADR-0010 section 5, rule 14). |
-| Files | `shipped-ids.json` is not JSON. |
+| Area            | Error                                                                                                                                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema          | A field, value or limit of sections 1, 2 and 4 is wrong. This includes an unknown quiz type (`order`), a `recall` or `typing` step with a `script` or `romanization` prompt, an unknown font ID and a `draft` field.                                                                                                 |
+| Schema          | An `akshara` lexeme has no `akshara_kind`, or another lexeme has one.                                                                                                                                                                                                                                                |
+| IDs             | A course record has the wrong ID prefix, or a lexeme ID starts with one.                                                                                                                                                                                                                                             |
+| Membership      | A unit or lesson is listed twice, or a listed ID is missing, of another type or of another language. A unit is in no track. A lesson is in no unit and not in `shipped-ids.json`.                                                                                                                                    |
+| Text            | A track, unit or lesson file has a character of the Telugu block.                                                                                                                                                                                                                                                    |
+| Refs            | A ref is missing, is not a lexeme, form or example, is of another language or is superseded. A note step names no note, a superseded note or a note of another language.                                                                                                                                             |
+| Notes           | `text_en` has Telugu characters or a `{` or `}`. A `native-verified` note has no evidence for the aspect `note`.                                                                                                                                                                                                     |
+| Script items    | The script does not fit the kind. The ID is not the computed ID. Two items are the same unit. The ISO form needs a colon or has a mark with no fold. The script has a joiner. A syllable and a vowel sign share a script. The item has `forms`. `tts_text` breaks the boundary rule (section 3, "Clip text frames"). |
+| Quiz fields     | `prompt` equals `answer`. A listening answer is `audio`. `left` equals `right`. A recall or typing target is an example. A typing `accepts` entry is an example. A tracing target is not an akshara. A choice is the target. Two values on the screen are equal.                                                     |
+| Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` or `typing` target or `accepts` entry that is an akshara.                                                                                                                         |
+| Order           | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons.                                                                |
+| Typing          | A `typing` step is in a lesson whose `strand` is `speech`. A typing target is not met and has a `gloss` prompt (a word that is not met passes only as a decodable word with an `audio` prompt). A typing `accepts` entry is not met; a decodable word does not pass (ADR-0010 section 5, rule 14).                   |
+| Files           | `shipped-ids.json` is not JSON.                                                                                                                                                                                                                                                                                      |
 
 ### Warnings
 
-| Area | Warning |
-|---|---|
-| Script items | A script item that is not a `visarga` has no `tts_text`. |
-| Titles | A `title_en` of a track, unit or lesson has a Latin-letter Telugu word (found as in the note check below). |
-| Budget | More than 3 items in `new_items`, or more than 5 in the first lesson of the track. |
-| Practice | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. `tracing` and `typing` steps do not count. |
-| Practice | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. A `typing` target counts. |
-| Display | `fade` or `hide` in a speech lesson. |
-| Due reviews | A matching pair has no `recognition`, `listening` or `recall` step in the track with the same target, prompt and answer facets. |
-| Gloss | Two lexemes of the track have the same main gloss (the first `gloss_en` value, any case). |
-| Notes | An item of a note step is not met before the step. |
-| Notes | A Latin-letter Telugu word in `text_en` is not a spelling of an item in `items`. |
+| Area         | Warning                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Script items | A script item that is not a `visarga` has no `tts_text`.                                                                                                                                                                         |
+| Titles       | A `title_en` of a track, unit or lesson has a Latin-letter Telugu word (found as in the note check below).                                                                                                                       |
+| Budget       | More than 3 items in `new_items`, or more than 5 in the first lesson of the track.                                                                                                                                               |
+| Practice     | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. `tracing` and `typing` steps do not count.                                                                                |
+| Practice     | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. A `typing` target counts.                                                                                                                |
+| Display      | `fade` or `hide` in a speech lesson.                                                                                                                                                                                             |
+| Due reviews  | A matching pair has no `recognition`, `listening` or `recall` step in the track with the same target, prompt and answer facets.                                                                                                  |
+| Gloss        | Two lexemes of the track have the same main gloss (the first `gloss_en` value, any case).                                                                                                                                        |
+| Notes        | An item of a note step is not met before the step.                                                                                                                                                                               |
+| Notes        | A Latin-letter Telugu word in `text_en` is not a spelling of an item in `items`.                                                                                                                                                 |
 | Letter names | A `recognition` or `matching` step with the facets `script` and `romanization` has a word as a target. It tests little when the learner uses letter names (ADR-0010 section 5, rule 13). A step with only letters is not warned. |
 
 **How the note check finds a Telugu word.** The check takes a word of `text_en` as Telugu in either of these cases:
@@ -309,10 +312,10 @@ Decision: [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). T
 
 The pack build and the validator print the lesson report. The pack build selects a mode and writes the mode and lesson flags.
 
-| Tool | Mode input | Values | Default |
-|---|---|---|---|
-| Pack build | Option `--mode` | `strict`, `alpha` | `strict` |
-| Validator (`npm run content:validate`) | No mode input | Not applicable | Reports both modes (ADR-0012 section 1, rule 5) |
+| Tool                                   | Mode input      | Values            | Default                                         |
+| -------------------------------------- | --------------- | ----------------- | ----------------------------------------------- |
+| Pack build                             | Option `--mode` | `strict`, `alpha` | `strict`                                        |
+| Validator (`npm run content:validate`) | No mode input   | Not applicable    | Reports both modes (ADR-0012 section 1, rule 5) |
 
 1. An unknown `--mode` value stops the pack build. The exit code is 2. The message is `unknown --mode '<value>': use strict or alpha`.
 2. The pack build reads no environment variable, branch name or file to select the mode.
@@ -322,10 +325,10 @@ The pack build and the validator print the lesson report. The pack build selects
 
 ### Fields in the pack
 
-| Place | Field | Type | Value |
-|---|---|---|---|
-| Manifest (ADR-0002) | `mode` | `"strict"` or `"alpha"` | The `--mode` of the build. |
-| Each lesson record in the pack | `draft` | boolean | `true` if the lesson is not verified (ADR-0010 section 6). |
+| Place                          | Field   | Type                    | Value                                                      |
+| ------------------------------ | ------- | ----------------------- | ---------------------------------------------------------- |
+| Manifest (ADR-0002)            | `mode`  | `"strict"` or `"alpha"` | The `--mode` of the build.                                 |
+| Each lesson record in the pack | `draft` | boolean                 | `true` if the lesson is not verified (ADR-0010 section 6). |
 
 1. The fields are always present in the pack, also in a strict pack.
 2. The source schemas have no `draft` field. The validator rejects one (closed schema).
@@ -336,12 +339,12 @@ The pack build and the validator print the lesson report. The pack build selects
 
 For each lesson in a track, the validator prints a count line, then one line with the state in each mode. The pack build must print the same line (bead OtherTongue-6l7.49). The table gives the cases.
 
-| Case | Strict mode | Alpha mode |
-|---|---|---|
-| Verified (section 5, rule 1) | `verified`: kept, `draft: false` | `verified`: kept, `draft: false` |
-| A record is `agent-checked`, or an audio key names no `approved` entry | `left out` | `draft`: kept, `draft: true` |
-| A ref to a `draft` record | `left out` | `left out` |
-| The repeat rule applies in a mode (section 5, rule 3) | `left out` | `left out` |
+| Case                                                                   | Strict mode                      | Alpha mode                       |
+| ---------------------------------------------------------------------- | -------------------------------- | -------------------------------- |
+| Verified (section 5, rule 1)                                           | `verified`: kept, `draft: false` | `verified`: kept, `draft: false` |
+| A record is `agent-checked`, or an audio key names no `approved` entry | `left out`                       | `draft`: kept, `draft: true`     |
+| A ref to a `draft` record                                              | `left out`                       | `left out`                       |
+| The repeat rule applies in a mode (section 5, rule 3)                  | `left out`                       | `left out`                       |
 
 The repeat rule applies to each mode on its own. A lesson can be verified in its records and still be `left out` in strict mode.
 
@@ -367,20 +370,20 @@ Lessons: 4 (a strict pack keeps 1, an alpha pack keeps 3)
 4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply. If the learner turns sound on again after the voice-check answer "No" for that voice or "I cannot hear audio", the player removes that answer. The next press of a play button asks again.
 5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9. The header button has the fixed name "Sound". If the learner turns sound off on an open sound step, that step changes to the reading version at once. A step that already shows a reading version, or already has an answer, does not change. The new value applies from the next step. An open step that counts as a hint (`look-back`, section 9) can also change to the reading version. It keeps the outcome `hint` and its review record. "Continue" sends `skip`, which adds no record.
 
-| Case | What a step with an audio facet shows |
-|---|---|
+| Case                                                                                                                                                                  | What a step with an audio facet shows                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | "Sound steps" is off (set by the header button, the voice-check answer "I cannot hear audio", or the Settings screen of bead OtherTongue-zf7, which is not built yet) | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
-| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
-| On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, the skip and "Show reading version" |
-| On, a clip or the device voice plays | The normal step, with the skip (ADR-0010 section 5, rule 8) |
+| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No"                                                 | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`.                             |
+| On, the voice check passed, playback fails                                                                                                                            | "Audio is not available on this device" in a polite status region, the skip and "Show reading version"                                        |
+| On, a clip or the device voice plays                                                                                                                                  | The normal step, with the skip (ADR-0010 section 5, rule 8)                                                                                   |
 
 6. Every device-voice play control shows "Draft audio", once for each step.
 7. Only steps with an audio facet have a skip. A quiz step with no audio facet has no skip.
 
 ### How the flag clears
 
-| Flag | Clears when | Who acts |
-|---|---|---|
+| Flag           | Clears when                                                                                                                | Who acts                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lesson `draft` | Every record of the lesson is `native-verified` and every clip it plays is `approved`. The next pack build writes `false`. | The speaker answers. A maintainer merges the promotion PR (ADR-0008 section 10). The human commits audio review records (ADR-0009 section 6). |
 
 The flag comes back if a record is reopened or a clip is withdrawn.
@@ -420,38 +423,40 @@ createLessonEngine(compareAnswer: CompareAnswer): {
 // EngineResult = { state: EngineState; events: EngineEvent[] }
 ```
 
-| Type | Fields |
-|---|---|
-| `LessonInput` | `lesson`, `records` (lexemes with their forms, examples and notes), `dueReviews` (copies of `recognition`, `listening` or `recall` steps, never `typing`), `seed` |
-| `EngineState` | `lessonId`, `records`, `steps` (due reviews, then lesson steps), `seed`, `position`, `step` (null when complete), `results` (`step`, `item`, `outcome`) |
-| `Action` | `continue`; `answer` with `value` (a choice ref, a typed answer, or `{ left, right }`); `skip`; `reveal`; `look-back`; `done` (tracing) |
-| `EngineEvent` | `lesson.started` (`lessonId`); `review`; `lesson.completed` (`lessonId`) |
-| `review` record | `lessonId`, `item`, `quizType`, `prompt`, `answer`, `outcome` (not `skipped`) |
+| Type            | Fields                                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LessonInput`   | `lesson`, `records` (lexemes with their forms, examples and notes), `dueReviews` (copies of `recognition`, `listening` or `recall` steps, never `typing`), `seed` |
+| `EngineState`   | `lessonId`, `records`, `steps` (due reviews, then lesson steps), `seed`, `position`, `step` (null when complete), `results` (`step`, `item`, `outcome`)           |
+| `Action`        | `continue`; `answer` with `value` (a choice ref, a typed answer, or `{ left, right }`); `skip`; `reveal`; `look-back`; `done` (tracing)                           |
+| `EngineEvent`   | `lesson.started` (`lessonId`); `review`; `lesson.completed` (`lessonId`)                                                                                          |
+| `review` record | `lessonId`, `item`, `quizType`, `prompt`, `answer`, `outcome` (not `skipped`)                                                                                     |
 
 Helpers: `canContinue`, `availableActions`, `hasAudioFacet`, `scoreOf`, `resolvableDueReviews`. An action that does not fit the step returns the same state and no events. Bead OtherTongue-6l7.26 gives the stored event names and payloads.
 
 Outcomes:
 
-| Step | What happens | Outcome |
-|---|---|---|
-| recognition, listening | the target is picked; another option is picked | `correct`; `wrong` |
-| recall | `exact` or `variant`; `near` or `wrong` | `correct`; `wrong` |
-| recall | first `ambiguous`, or `wrong-script` | none: ask again |
-| recall | second `ambiguous` | `hint` |
-| typing | `exact` or `variant`; `near` or `wrong` | `correct`; `wrong` |
-| typing | `wrong-script` (a romanized answer) | none: ask again. `allowRomanized` is `false`, and the answer is never `ambiguous`. |
-| matching | each pair: the first try from its left side matches; does not match | `correct`; `wrong` (one outcome and one review record for each pair) |
-| any scored step | `reveal` | `hint` (a matching pair with an outcome keeps it) |
-| any open scored step | `look-back` | `hint`. The engine makes the review record at once. The step stays open (`hinted` in the step state). A later answer, `reveal` or `skip` makes no second record, and the outcome stays `hint`. A matching pair that already has an outcome keeps it. |
-| typing | `reveal`, `look-back` | `hint`, as for recall |
-| a step with an audio facet | `skip` | `skipped`, no review record |
-| tracing | `done` | none |
+| Step                       | What happens                                                        | Outcome                                                                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| recognition, listening     | the target is picked; another option is picked                      | `correct`; `wrong`                                                                                                                                                                                                                                   |
+| recall                     | `exact` or `variant`; `near` or `wrong`                             | `correct`; `wrong`                                                                                                                                                                                                                                   |
+| recall                     | first `ambiguous`, or `wrong-script`                                | none: ask again                                                                                                                                                                                                                                      |
+| recall                     | second `ambiguous`                                                  | `hint`                                                                                                                                                                                                                                               |
+| typing                     | `exact` or `variant`; `near` or `wrong`                             | `correct`; `wrong`                                                                                                                                                                                                                                   |
+| typing                     | `wrong-script` (a romanized answer)                                 | none: ask again. `allowRomanized` is `false`, and the answer is never `ambiguous`.                                                                                                                                                                   |
+| matching                   | each pair: the first try from its left side matches; does not match | `correct`; `wrong` (one outcome and one review record for each pair)                                                                                                                                                                                 |
+| any scored step            | `reveal`                                                            | `hint` (a matching pair with an outcome keeps it)                                                                                                                                                                                                    |
+| any open scored step       | `look-back`                                                         | `hint`. The engine makes the review record at once. The step stays open (`hinted` in the step state). A later answer, `reveal` or `skip` makes no second record, and the outcome stays `hint`. A matching pair that already has an outcome keeps it. |
+| typing                     | `reveal`, `look-back`                                               | `hint`, as for recall                                                                                                                                                                                                                                |
+| a step with an audio facet | `skip`                                                              | `skipped`, no review record                                                                                                                                                                                                                          |
+| tracing                    | `done`                                                              | none                                                                                                                                                                                                                                                 |
 
-A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state, but the engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` and the end summary do not count it. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`.
+A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state. The engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` does not count it. The end summary counts it apart ("typed, not scored", or "read" in a reading version), and a lesson with no scored step has no score line. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`, which also has no `results` entry.
 
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
 
-The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`. The typing item (`TypingItem.svelte`) is the recall layout with the on-screen keyboard ([keyboard.md](keyboard.md)) attached to its field. The keyboard code is in the lesson route chunk, not in the app shell. With the letter names setting on, the result of a typing step gives the names of the target, with `lang="en"`, beside the glyph (ADR-0010 section 5, rules 13 and 14). The design of the lesson player has no typing screen, so the player uses the recall layout (design bead OtherTongue-6l7.30, option C).
+The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
+
+The typing item (`TypingItem.svelte`) is the recall layout with the on-screen keyboard ([keyboard.md](keyboard.md)) attached to its field. Both items share one field component. The keyboard code is in the lesson route chunk, not in the app shell. With the letter names setting on, the result of a typing step gives the names of the target, with `lang="en"`, beside the glyph (ADR-0010 section 5, rules 13 and 14). The design of the lesson player has no typing screen. So the player uses the recall layout (design bead OtherTongue-6l7.30, option C).
 
 The matching item has one select for each left side, and the learner checks all rows at once:
 
@@ -471,14 +476,14 @@ Rules for the caller:
 
 Decision: ADR-0010 section 9. Tests are in `apps/web/src/lib/lesson/answers.test.ts`.
 
-| Case | Expected | Test |
-|---|---|---|
-| A lesson with due reviews | The due-review targets are pool entries | "holds targets and pairs, not choices, and includes the due reviews"; "gives ambiguous for a spelling of a due-review item" |
-| A refresher | The pool is the targets of the refresher only | "is only the current session: a refresher has its own pool" |
-| Forms of one lexeme | One entry | "holds one entry for the forms of one lexeme" |
-| A recall step with `accepts` | The accepted refs count as correct and are not in `otherAcceptSets` | "adds the accepts refs to the answer and removes them from the other sets" |
-| An akshara and a word with the same script | The akshara is not an entry | "holds a word but not an akshara with the same script" |
-| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | "adds its target, and not its choices" (`apps/web/src/lib/srs/due.test.ts`, which also holds the copy tests) |
+| Case                                                                        | Expected                                                                                               | Test                                                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| A lesson with due reviews                                                   | The due-review targets are pool entries                                                                | "holds targets and pairs, not choices, and includes the due reviews"; "gives ambiguous for a spelling of a due-review item" |
+| A refresher                                                                 | The pool is the targets of the refresher only                                                          | "is only the current session: a refresher has its own pool"                                                                 |
+| Forms of one lexeme                                                         | One entry                                                                                              | "holds one entry for the forms of one lexeme"                                                                               |
+| A recall step with `accepts`                                                | The accepted refs count as correct and are not in `otherAcceptSets`                                    | "adds the accepts refs to the answer and removes them from the other sets"                                                  |
+| An akshara and a word with the same script                                  | The akshara is not an entry                                                                            | "holds a word but not an akshara with the same script"                                                                      |
+| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | "adds its target, and not its choices" (`apps/web/src/lib/srs/due.test.ts`, which also holds the copy tests)                |
 
 ## 11. Tracing UI criteria
 
@@ -498,12 +503,12 @@ Are suffixes such as ని, కి, లో and గారు particle lexemes or
 
 The human accepted these 4 answers on 2026-12-08 (review of PR #98). None of them needs a new validator check.
 
-| # | Question | Answer |
-|---|---|---|
-| 1 | In a listening step, can the carrier word W in the clip give the answer away? | This answer adds no new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp). |
-| 2 | Does the SRS ADR state that items with no quiz are not enrolled? | Yes: [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 1, rule 5. |
-| 3 | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | The written letter, because the quiz tests reading. The linguist confirms this reading with the allowed positions in section 3, which are still proposals (bead OtherTongue-grp). |
-| 4 | Add a validator check that W is met, shown or decodable? | This is not a v1 check. No field names W, and a guess from `tts_text` depends on a frame that is not confirmed. Authors and the audio review check W. A field for W is an additive change. |
+| #   | Question                                                                                 | Answer                                                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | In a listening step, can the carrier word W in the clip give the answer away?            | This answer adds no new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp).         |
+| 2   | Does the SRS ADR state that items with no quiz are not enrolled?                         | Yes: [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 1, rule 5.                                                                                                             |
+| 3   | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | The written letter, because the quiz tests reading. The linguist confirms this reading with the allowed positions in section 3, which are still proposals (bead OtherTongue-grp).          |
+| 4   | Add a validator check that W is met, shown or decodable?                                 | This is not a v1 check. No field names W, and a guess from `tts_text` depends on a frame that is not confirmed. Authors and the audio review check W. A field for W is an additive change. |
 
 ## Links
 

@@ -572,7 +572,7 @@ describe('typing outcomes', () => {
     [{ kind: 'variant', matched: 'అన్న' }, 'correct'],
     [{ kind: 'near', expected: 'అన్న', diff: [] }, 'wrong'],
     [{ kind: 'wrong', expected: 'అన్న', diff: [] }, 'wrong'],
-  ])('maps $kind to an outcome and makes no review record and no result', (result, outcome) => {
+  ])('maps %j to an outcome and makes no review record and no result', (result, outcome) => {
     const { state, events } = withResults(result);
 
     expect(state.step).toMatchObject({ outcome });

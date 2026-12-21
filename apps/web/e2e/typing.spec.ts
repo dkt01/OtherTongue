@@ -45,8 +45,9 @@ async function openTyping(page: Page, ...targets: string[]) {
   await press(page, 'Start lesson');
 }
 
-const field = (page: Page) =>
-  page.getByRole('textbox', { name: 'Type the word in Telugu letters' });
+const field = (page: Page) => page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
+/** The letter names of the target కన, as the result shows them. */
+const NAMES = 'ka, na';
 const feedback = (page: Page) => page.locator('.feedback');
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -138,6 +139,38 @@ test('the keyboard alone types, checks and goes on', async ({ page }) => {
   await expect(page.locator('header')).toContainText('Step 2 of 2');
 });
 
+test('Enter on a key of the panel checks the answer and moves the focus to "Continue"', async ({
+  page,
+}) => {
+  await openTyping(page, 'te-kana');
+  await page.keyboard.press('Tab');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('కన');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(key(page, 'ka')).toBeFocused();
+  await key(page, 'enter').focus();
+  await page.keyboard.press('Enter');
+  await expect(feedback(page)).toContainText('Right');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(button(page, 'Continue')).toBeFocused();
+});
+
+test('at 320 by 640 the toggle is big enough and the field is not under the panel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openTyping(page, 'te-kana');
+  const toggle = page.locator('[data-keyboard-toggle]');
+  const size = await toggle.boundingBox();
+  expect(size!.width).toBeGreaterThanOrEqual(44);
+  expect(size!.height).toBeGreaterThanOrEqual(44);
+  await field(page).focus();
+  await expect(panel(page)).toBeVisible();
+  const input = await field(page).boundingBox();
+  const keys = await panel(page).boundingBox();
+  expect(input!.y + input!.height).toBeLessThanOrEqual(keys!.y + 1); // 1 px for subpixel layout
+});
+
 test('"Show answer" counts as a hint and shows the word', async ({ page }) => {
   await openTyping(page, 'te-kana');
   await press(page, 'Show answer');
@@ -154,7 +187,7 @@ test('with the letter names on, the result gives the names beside the word', asy
   await typeText(page, 'కన');
   await enter(page);
   await expect(feedback(page)).toContainText('Right');
-  await expect(feedback(page).locator('[lang="en"]')).not.toHaveText('');
+  await expect(feedback(page).locator('[lang="en"]')).toHaveText(NAMES);
   await expect(feedback(page).locator('[lang="te"]')).toHaveText('కన');
 });
 

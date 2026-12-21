@@ -129,12 +129,24 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function summary(session: Session): string {
   const { results } = session.engine;
   const score = scoreOf(session.engine);
-  const parts = [`${score.correct} right`, `${score.wrong + score.hint} to review`];
+  // A typing step has no result entry (ADR-0010 section 5, rule 14), so it is counted here: as
+  // read when it shows as a reading version, and as typed otherwise. A lesson with no scored step
+  // has no score line.
+  const typingSteps = session.engine.steps.flatMap((s, i) =>
+    s.kind === 'quiz' && s.quiz.type === 'typing' ? [i] : [],
+  );
+  const typingRead = typingSteps.filter((i) => session.reading[i]);
+  const typed = typingSteps.length - typingRead.length;
+  const parts =
+    results.length === 0 && typingSteps.length > 0
+      ? []
+      : [`${score.correct} right`, `${score.wrong + score.hint} to review`];
+  if (typed > 0) parts.push(`${plural(typed, 'step')} typed, not scored`);
   const skippedSteps = new Set(results.filter((r) => r.outcome === 'skipped').map((r) => r.step));
   const reasons = new Set<ReadingReason>();
   let read = 0;
   let skipped = 0;
-  for (const step of skippedSteps) {
+  for (const step of new Set([...skippedSteps, ...typingRead])) {
     const reason = session.reading[step];
     if (reason) {
       read += 1;

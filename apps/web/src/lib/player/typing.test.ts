@@ -6,9 +6,9 @@ import { lesson, records } from '../../test/lesson-fixtures';
 import { createLessonEngine } from '../lesson/engine';
 import type { Quiz } from '../lesson/types';
 import { createItems } from './items';
-import { heading } from './messages';
+import { heading, summary } from './messages';
 import { check, setDraft, startSession } from './session';
-import { TYPING_SCRIPT_ONLY, typingLang } from './typing';
+import { typingLang } from './typing';
 
 const engine = createLessonEngine(compareAnswer);
 const sound = { on: true, voice: true };
@@ -60,7 +60,16 @@ describe('a typed answer in a session', () => {
     expect(events).toEqual([]);
   });
 
-  it('has a text for the ask-again result', () => {
-    expect(TYPING_SCRIPT_ONLY).toMatch(/Telugu/);
+  it('reads and counts an audio typing step with the sound off', () => {
+    const audio = { ...typing, prompt: 'audio' as const };
+    const off = { on: false, voice: true };
+    const started = startSession(engine, input(audio), off);
+    expect(started.session.reading[0]).toBe('sound-off');
+    expect(summary(started.session)).toBe('1 step read, not scored (sound off).');
+  });
+
+  it('omits the score line when no step is scored, and counts the typed steps', () => {
+    const answered = answer('అన్న');
+    expect(summary(answered.session)).toBe('1 step typed, not scored.');
   });
 });

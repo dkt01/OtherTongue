@@ -1,6 +1,6 @@
 # ADR-0011: Spaced repetition scheduler
 
-- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08 and 2026-12-16 (see "Amendments").
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08, 2026-12-16 and 2026-12-20 (see "Amendments").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
@@ -25,27 +25,27 @@ These inputs give the requirements and the limits:
 
 Human decisions that this ADR applies. Do not change them here.
 
-| # | Decision | Source |
-|---|---|---|
-| SRS-H1 | Alpha 0 needs only a simple spaced repetition scheduler. | Human, 2026-12-06 (bead OtherTongue-6l7.25 notes) |
-| SRS-H2 | The schedule must also support refresher quizzes that combine past lessons. | Human, 2026-12-06 (bead OtherTongue-6l7.25 notes) |
-| SRS-H3 | Alpha 0 is local only: no accounts and no sync. Due reviews come back in later lessons. | Human, 2026-12-06 (bead OtherTongue-6l7.161) |
-| SRS-H4 | Each lesson takes about 15 minutes or less, with its reviews. | Human, 2026-12-06 (curriculum A15) |
-| SRS-H5 | No separate review session screen in v1: "Drop it for now (Recommended)". | Human, 2026-12-07 (scope question, bead OtherTongue-6l7.25) |
-| SRS-H6 | With "Sound steps" off, the player shows a reading version of an audio step. It is not scored and gives no review record. | Human, 2026-12-07 (ADR-0012) |
+| #      | Decision                                                                                                                  | Source                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| SRS-H1 | Alpha 0 needs only a simple spaced repetition scheduler.                                                                  | Human, 2026-12-06 (bead OtherTongue-6l7.25 notes)           |
+| SRS-H2 | The schedule must also support refresher quizzes that combine past lessons.                                               | Human, 2026-12-06 (bead OtherTongue-6l7.25 notes)           |
+| SRS-H3 | Alpha 0 is local only: no accounts and no sync. Due reviews come back in later lessons.                                   | Human, 2026-12-06 (bead OtherTongue-6l7.161)                |
+| SRS-H4 | Each lesson takes about 15 minutes or less, with its reviews.                                                             | Human, 2026-12-06 (curriculum A15)                          |
+| SRS-H5 | No separate review session screen in v1: "Drop it for now (Recommended)".                                                 | Human, 2026-12-07 (scope question, bead OtherTongue-6l7.25) |
+| SRS-H6 | With "Sound steps" off, the player shows a reading version of an audio step. It is not scored and gives no review record. | Human, 2026-12-07 (ADR-0012)                                |
 
 ## Decision
 
 v1 uses a Leitner scheduler with 7 boxes and fixed intervals in whole days. It keeps one card for each item ref. The scheduler is a pure fold over `srs.reviewed` events in `(occurredAt, id)` order. It uses integer arithmetic only. So every device computes the same schedule from the same events.
 
-| # | Decision | Section |
-|---|---|---|
-| D1 | The unit of review is the item ref: a lexeme, a form, an example or an akshara. One card for each ref. | 1 |
-| D2 | The first `srs.reviewed` event for a ref enrolls it. Items with no scored quiz are not enrolled. | 1 |
-| D3 | Leitner boxes 1 to 7 with intervals of 1, 3, 7, 14, 30, 60 and 120 days. | 2 |
-| D4 | `schedule(events)` is pure. It reads no clock, no time zone, no content pack and no random source. It uses no floating point. | 3 |
-| D5 | The `srs.reviewed` v1 payload has IDs and enum values only. | 4 |
-| D6 | A lesson starts with at most 10 due reviews. v1 has no separate review session. No daily limit. | 5, 6 |
+| #   | Decision                                                                                                                      | Section |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| D1  | The unit of review is the item ref: a lexeme, a form, an example or an akshara. One card for each ref.                        | 1       |
+| D2  | The first `srs.reviewed` event for a ref enrolls it. Items with no scored quiz are not enrolled.                              | 1       |
+| D3  | Leitner boxes 1 to 7 with intervals of 1, 3, 7, 14, 30, 60 and 120 days.                                                      | 2       |
+| D4  | `schedule(events)` is pure. It reads no clock, no time zone, no content pack and no random source. It uses no floating point. | 3       |
+| D5  | The `srs.reviewed` v1 payload has IDs and enum values only.                                                                   | 4       |
+| D6  | A lesson starts with at most 10 due reviews. v1 has no separate review session. No daily limit.                               | 5, 6    |
 
 ## Amendments
 
@@ -53,12 +53,12 @@ Amended 2026-12-08 (bead OtherTongue-6l7.63, PR #96). The human answered the 4 q
 
 Amended 2026-12-10 (bead OtherTongue-6l7.60): the OQ2 row. Two later chat answers, of 2026-12-09 and 2026-12-10 (bead OtherTongue-59p), extend the player rule to `matching` steps.
 
-| # | The human's words | What changed |
-|---|---|---|
-| OQ1 | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Section 2, rule 3: a `matching` event also replaces the facets. Section 5, step 5. Section 4, rule 2 no longer conflicts (bead OtherTongue-7q0). |
+| #   | The human's words                                                                                                                                  | What changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OQ1 | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed"                                                               | Section 2, rule 3: a `matching` event also replaces the facets. Section 5, step 5. Section 4, rule 2 no longer conflicts (bead OtherTongue-7q0).                                                                                                                                                                                                                                                                                                                                     |
 | OQ2 | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Section 5, step 4: a choice that is never heard, and an `accepts` item, need no audio. The player rule for audio choices is [ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 12. These words are about the choices of a `recognition` step. The chat answers of 2026-12-09 and 2026-12-10 added audio-only `matching` tiles to that rule, which quotes them under "Matching tiles". They do not change section 5, step 4, because a due review is never a `matching` step. |
-| OQ3 | "OQ3 - Yes, it counts" | Section 5, rule 7: the due count includes the steps of draft lessons. |
-| OQ4 | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | Section 3, step 1 and section 4, rule 2: the scheduler checks the whole payload. Section 5, rule 8: due reviews are fixed at lesson start. |
+| OQ3 | "OQ3 - Yes, it counts"                                                                                                                             | Section 5, rule 7: the due count includes the steps of draft lessons.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| OQ4 | "OQ4 - It is acceptable to reject bad data. A lesson should not be updated while it's in progress"                                                 | Section 3, step 1 and section 4, rule 2: the scheduler checks the whole payload. Section 5, rule 8: due reviews are fixed at lesson start.                                                                                                                                                                                                                                                                                                                                           |
 
 The chat answers for OQ4:
 
@@ -66,6 +66,8 @@ The chat answers for OQ4:
 - "What does 'A lesson should not be updated while it's in progress' cover?" Answer: "Due reviews fixed at start (Recommended)". A running lesson keeps the due reviews that it started with.
 
 Amended 2026-12-16 (bead OtherTongue-luy): `srs.reviewed` version 2 adds the field `variant` (section 3, step 1 and section 4). The human's words, in chat on 2026-12-15, are in the bead: accept the ADR-0010/0011 amendment (variant flag on `srs.reviewed`). On 2026-12-16 the human answered "Count it separately": a `v: 2` event is left out of the `readingScript` skill total (section 4, rule 6).
+
+Amended 2026-12-20 (bead OtherTongue-6l7.59, ADR-0010 section 5, rule 14, "Due cards"): section 5, step 3. A `typing` target is not a quiz target there, because a typing step makes no review record. So the due card of that item stays in the due list.
 
 ## 1. Unit of review and enrollment
 
@@ -85,19 +87,19 @@ Amended 2026-12-16 (bead OtherTongue-luy): `srs.reviewed` version 2 adds the fie
 
 A card has a **box** (1 to 7), a **due time** (integer milliseconds since the epoch, UTC) and the facets of its **latest review**.
 
-| Box | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---|---|---|---|---|---|---|
-| Interval (days) | 1 | 3 | 7 | 14 | 30 | 60 | 120 |
+| Box             | 1   | 2   | 3   | 4   | 5   | 6   | 7   |
+| --------------- | --- | --- | --- | --- | --- | --- | --- |
+| Interval (days) | 1   | 3   | 7   | 14  | 30  | 60  | 120 |
 
 A review at time `t` is **on time** if `t >= due - GRACE`. `GRACE` is 12 hours.
 
-| Review | New box | New due time |
-|---|---|---|
-| First review of the ref (any grade) | 1 | `t + interval(1)` |
-| `correct`, on time | `min(box + 1, 7)` | `t + interval(new box)` |
-| `correct`, not on time (early) | No change | No change |
-| `hint` (any time) | `max(box - 1, 1)` | `t + interval(new box)` |
-| `wrong` (any time) | 1 | `t + interval(1)` |
+| Review                              | New box           | New due time            |
+| ----------------------------------- | ----------------- | ----------------------- |
+| First review of the ref (any grade) | 1                 | `t + interval(1)`       |
+| `correct`, on time                  | `min(box + 1, 7)` | `t + interval(new box)` |
+| `correct`, not on time (early)      | No change         | No change               |
+| `hint` (any time)                   | `max(box - 1, 1)` | `t + interval(new box)` |
+| `wrong` (any time)                  | 1                 | `t + interval(1)`       |
 
 Rules:
 
@@ -148,14 +150,14 @@ Why every device gets the same schedule:
 
 This ADR fixes the payload of `srs.reviewed`, versions `v: 1` and `v: 2`. The review record of ADR-0010 section 10, rule 7 is this event. The engine returns it as an intent. The caller stamps `occurredAt` and appends it (ADR-0002, user event log).
 
-| Field | Type | Rule |
-|---|---|---|
-| `itemRef` | string | The item ID of the target, or of one item of a matching pair. Matches `^[a-z0-9-]{1,64}$` (ADR-0002, rule 15). |
-| `quizType` | enum | `recognition`, `recall`, `listening` or `matching`. Never `tracing`. |
-| `promptFacet` | enum | `script`, `audio`, `gloss` or `romanization` (ADR-0010 section 5). For `matching`, the value of the step field `left`. |
-| `answerFacet` | enum | The same values. Different from `promptFacet`. For `matching`, the value of the step field `right`. For `recall`, `script` (ADR-0010 section 5, rule 3). |
-| `grade` | enum | `correct`, `hint` or `wrong` (section 2, rule 1). |
-| `lessonId` | string | The ID of the lesson that had the review. v1 has reviews only in lessons (SRS-H5). Matches the ID pattern above. |
+| Field         | Type   | Rule                                                                                                                                                     |
+| ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `itemRef`     | string | The item ID of the target, or of one item of a matching pair. Matches `^[a-z0-9-]{1,64}$` (ADR-0002, rule 15).                                           |
+| `quizType`    | enum   | `recognition`, `recall`, `listening` or `matching`. Never `tracing`.                                                                                     |
+| `promptFacet` | enum   | `script`, `audio`, `gloss` or `romanization` (ADR-0010 section 5). For `matching`, the value of the step field `left`.                                   |
+| `answerFacet` | enum   | The same values. Different from `promptFacet`. For `matching`, the value of the step field `right`. For `recall`, `script` (ADR-0010 section 5, rule 3). |
+| `grade`       | enum   | `correct`, `hint` or `wrong` (section 2, rule 1).                                                                                                        |
+| `lessonId`    | string | The ID of the lesson that had the review. v1 has reviews only in lessons (SRS-H5). Matches the ID pattern above.                                         |
 
 Rules:
 
@@ -227,27 +229,27 @@ Rules:
 
 Each question has a recommended default. The ADR text uses the default.
 
-| # | Question | Options | Default |
-|---|---|---|---|
-| Q1 | Unit of review. | (a) One card for each item ref. (b) One card for each ref and prompt facet: listening and reading separate. (c) One card for each ref, prompt facet and answer facet. | (a). Fewest due reviews, so it fits the 15-minute lesson. Events keep the facets, so (b) or (c) can come later by replay (section 1, rule 7). |
-| Q2 | Algorithm. | (a) Leitner, 7 boxes, fixed intervals. (b) SM-2. (c) FSRS. | (a). Simple and exact on every device (SRS-H1). FSRS needs functions that engines can approximate. |
-| Q3 | Limits. | (a) 10 due reviews for each lesson, no daily limit. (b) Add a daily limit by local day. | (a). A daily limit needs the time zone (section 6). |
-| Q4 | Does "start again from scratch" (`lesson.reset`) change the schedule? | (a) No. The schedule keeps all reviews. (b) Yes. The `lesson.reset` payload lists the item refs to clear. The scheduler removes those cards at that point in the order. The lesson stops counting as completed for section 5, step 4. | (a). Reviews belong to items, not to lessons. Option (b) keeps the scheduler pure, because the refs are in the event. Bead OtherTongue-6l7.26 designs redo. |
-| Q5 | Refreshers and due reviews. | (a) A refresher gets due reviews like any lesson, except items that it quizzes. (b) A refresher gets no due reviews. | (a). One rule for every lesson (section 5, rule 6). |
-| S1 | A wrong device clock in Alpha 0. | (a) Accept it. The device orders its own events by its own clock. (b) `appendEvent` stamps at least the last `occurredAt` plus 1 ms. | (a). Alpha 0 has no sync. ADR-0002 Q1 covers clocks after sync. |
-| S2 | A learner who skips lessons in Alpha 0. A copied step from a completed lesson can show a choice from a lesson that the learner skipped. | (a) Accept it. (b) The caller copies a step only if the learner met every ref of the step. | (a). Bead OtherTongue-6l7.68 decides unlock rules. |
-| S3 | The device cannot play a step's audio: "Sound steps" is off (ADR-0012 section 6, rule 5), or no Telugu voice and no clip (rule 7). The player skips an audio due review, or shows its reading version (SRS-H6). Neither gives an event, so the card stays due. | (a) Accept it. Up to 10 such cards can take every lesson's review places. (b) Leave out such audio steps as source steps. A card with no other source step is not offered. | Changed in fix rounds 2 and 3: (b) (section 5, step 4). Option (a) can block all other reviews. |
+| #   | Question                                                                                                                                                                                                                                                       | Options                                                                                                                                                                                                                               | Default                                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Unit of review.                                                                                                                                                                                                                                                | (a) One card for each item ref. (b) One card for each ref and prompt facet: listening and reading separate. (c) One card for each ref, prompt facet and answer facet.                                                                 | (a). Fewest due reviews, so it fits the 15-minute lesson. Events keep the facets, so (b) or (c) can come later by replay (section 1, rule 7).               |
+| Q2  | Algorithm.                                                                                                                                                                                                                                                     | (a) Leitner, 7 boxes, fixed intervals. (b) SM-2. (c) FSRS.                                                                                                                                                                            | (a). Simple and exact on every device (SRS-H1). FSRS needs functions that engines can approximate.                                                          |
+| Q3  | Limits.                                                                                                                                                                                                                                                        | (a) 10 due reviews for each lesson, no daily limit. (b) Add a daily limit by local day.                                                                                                                                               | (a). A daily limit needs the time zone (section 6).                                                                                                         |
+| Q4  | Does "start again from scratch" (`lesson.reset`) change the schedule?                                                                                                                                                                                          | (a) No. The schedule keeps all reviews. (b) Yes. The `lesson.reset` payload lists the item refs to clear. The scheduler removes those cards at that point in the order. The lesson stops counting as completed for section 5, step 4. | (a). Reviews belong to items, not to lessons. Option (b) keeps the scheduler pure, because the refs are in the event. Bead OtherTongue-6l7.26 designs redo. |
+| Q5  | Refreshers and due reviews.                                                                                                                                                                                                                                    | (a) A refresher gets due reviews like any lesson, except items that it quizzes. (b) A refresher gets no due reviews.                                                                                                                  | (a). One rule for every lesson (section 5, rule 6).                                                                                                         |
+| S1  | A wrong device clock in Alpha 0.                                                                                                                                                                                                                               | (a) Accept it. The device orders its own events by its own clock. (b) `appendEvent` stamps at least the last `occurredAt` plus 1 ms.                                                                                                  | (a). Alpha 0 has no sync. ADR-0002 Q1 covers clocks after sync.                                                                                             |
+| S2  | A learner who skips lessons in Alpha 0. A copied step from a completed lesson can show a choice from a lesson that the learner skipped.                                                                                                                        | (a) Accept it. (b) The caller copies a step only if the learner met every ref of the step.                                                                                                                                            | (a). Bead OtherTongue-6l7.68 decides unlock rules.                                                                                                          |
+| S3  | The device cannot play a step's audio: "Sound steps" is off (ADR-0012 section 6, rule 5), or no Telugu voice and no clip (rule 7). The player skips an audio due review, or shows its reading version (SRS-H6). Neither gives an event, so the card stays due. | (a) Accept it. Up to 10 such cards can take every lesson's review places. (b) Leave out such audio steps as source steps. A card with no other source step is not offered.                                                            | Changed in fix rounds 2 and 3: (b) (section 5, step 4). Option (a) can block all other reviews.                                                             |
 
 ## Options considered
 
-| Option | Advantages | Disadvantages |
-|---|---|---|
-| A. Leitner boxes, one card for each ref (chosen) | Simple to explain and test. Integer arithmetic only. Little state. | Fixed intervals. A slip on a well-known item goes back to 1 day. |
-| B. SM-2 | Well known. Adapts each card with an ease factor. | More state. The ease factor can fall too low ("ease hell"). No benefit for about 5 alpha users. |
-| C. FSRS | Best retention model in published tests. | Each engine can approximate `Math.exp` and `Math.pow`, so devices can disagree. Its parameters need review data that we do not have. More code or a dependency. |
-| D. One card for each ref and facet pair | Tests each skill on its own (curriculum section 3, rule 3). | 2 to 3 times more due reviews. That threatens the 15-minute budget. |
-| E. A daily limit by local day | Familiar from other apps. | Needs the device time zone. The schedule then depends on the device. |
-| F. No SRS in Alpha 0, refreshers only | Less code. | Alpha 0 needs due reviews (SRS-H3). Curriculum P8. |
+| Option                                           | Advantages                                                         | Disadvantages                                                                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Leitner boxes, one card for each ref (chosen) | Simple to explain and test. Integer arithmetic only. Little state. | Fixed intervals. A slip on a well-known item goes back to 1 day.                                                                                                |
+| B. SM-2                                          | Well known. Adapts each card with an ease factor.                  | More state. The ease factor can fall too low ("ease hell"). No benefit for about 5 alpha users.                                                                 |
+| C. FSRS                                          | Best retention model in published tests.                           | Each engine can approximate `Math.exp` and `Math.pow`, so devices can disagree. Its parameters need review data that we do not have. More code or a dependency. |
+| D. One card for each ref and facet pair          | Tests each skill on its own (curriculum section 3, rule 3).        | 2 to 3 times more due reviews. That threatens the 15-minute budget.                                                                                             |
+| E. A daily limit by local day                    | Familiar from other apps.                                          | Needs the device time zone. The schedule then depends on the device.                                                                                            |
+| F. No SRS in Alpha 0, refreshers only            | Less code.                                                         | Alpha 0 needs due reviews (SRS-H3). Curriculum P8.                                                                                                              |
 
 ## Consequences
 
