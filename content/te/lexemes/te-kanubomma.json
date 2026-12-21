@@ -51,7 +51,6 @@
     }
   ],
   "note": "Core entry list BOD-09. Pair of the seed word కనురెప్ప (eyelash).",
-  "questions": ["B91-27d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -59,5 +58,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 1
 }

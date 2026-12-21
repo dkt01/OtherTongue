@@ -20,7 +20,7 @@
       "note": "Gives చెంప as cheek."
     }
   ],
-  "questions": ["B91-08a", "B91-26c"],
+  "questions": ["B91-08a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

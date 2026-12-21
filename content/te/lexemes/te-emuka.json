@@ -44,7 +44,6 @@
     }
   ],
   "note": "Core entry list BOD-17. The plural ఎముకలు is the form seen in the story.",
-  "questions": ["B91-28a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -52,5 +51,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 1
 }

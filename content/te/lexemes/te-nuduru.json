@@ -57,7 +57,6 @@
     }
   ],
   "note": "Core entry list BOD-08. Before an ending the stem becomes నుదుటి. The Wiktionary page names నొసలు as a related form; no entry for it yet.",
-  "questions": ["B91-27c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -71,5 +70,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

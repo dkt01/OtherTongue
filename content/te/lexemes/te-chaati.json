@@ -43,7 +43,6 @@
     }
   ],
   "note": "Core entry list BOD-13.",
-  "questions": ["B91-27e"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -57,5 +56,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }
