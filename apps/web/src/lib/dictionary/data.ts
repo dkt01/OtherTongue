@@ -60,8 +60,12 @@ export type Verdict =
 export function resolve(dictionary: Dictionary, id: string): Verdict {
   const word = dictionary.words.get(id);
   if (word) return { kind: 'word', word };
-  const target = dictionary.aliases.get(id) ?? dictionary.formOwners.get(id);
-  return target && dictionary.words.has(target)
+  // An alias can name a form: the form ID opens its lexeme.
+  const alias = dictionary.aliases.get(id);
+  const target = alias
+    ? (dictionary.formOwners.get(alias) ?? alias)
+    : dictionary.formOwners.get(id);
+  return target && target !== id && dictionary.words.has(target)
     ? { kind: 'redirect', id: target }
     : { kind: 'missing' };
 }

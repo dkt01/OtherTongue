@@ -21,15 +21,14 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
 /** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
 const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
 
+/** Clip files by path. A clip is synthetic unless it is given as `{ body, synthetic: false }`. */
+export type Clips = Record<string, Buffer | { body: Buffer; synthetic: false }>;
+
 /**
  * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
  * examples in `items`, and the course records in their own lists, with no `type`.
  */
-export async function serveCourse(
-  page: Page,
-  records: Row[] = rows(),
-  files: Record<string, Buffer> = {},
-) {
+export async function serveCourse(page: Page, records: Row[] = rows(), files: Clips = {}) {
   const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
   const lists = Object.entries(LISTS).map(([type, list]) => [
     list,
@@ -43,16 +42,23 @@ export async function serveCourse(
     byteLength: Buffer.byteLength(pack),
     sha256: createHash('sha256').update(pack).digest('hex'),
     itemCount: items.length,
-    files: Object.entries(files).map(([path, body]) => ({
-      path,
-      byteLength: body.length,
-      sha256: createHash('sha256').update(body).digest('hex'),
-    })),
+    files: Object.entries(files).map(([path, file]) => {
+      const { body, synthetic } = 'body' in file ? file : { body: file, synthetic: true };
+      return {
+        path,
+        byteLength: body.length,
+        sha256: createHash('sha256').update(body).digest('hex'),
+        ...(synthetic ? {} : { synthetic }),
+      };
+    }),
   });
   await page.route(`**/packs/${PACK_ID}/**`, (route) => {
     const url = route.request().url();
     const path = Object.keys(files).find((name) => url.endsWith(`/1/${name}`));
-    if (path) return route.fulfill({ body: files[path]!, contentType: 'audio/wav' });
+    if (path) {
+      const file = files[path]!;
+      return route.fulfill({ body: 'body' in file ? file.body : file, contentType: 'audio/wav' });
+    }
     return route.fulfill({ status: 200, body: url.endsWith('manifest.json') ? manifest : pack });
   });
 }
@@ -80,12 +86,7 @@ export async function settleHome(page: Page) {
 }
 
 /** Opens the home screen with the test course and waits for the list. */
-export async function openHome(
-  page: Page,
-  path = '/',
-  items?: Row[],
-  files?: Record<string, Buffer>,
-) {
+export async function openHome(page: Page, path = '/', items?: Row[], files?: Clips) {
   await serveCourse(page, items, files);
   await page.goto(path);
   await settleHome(page);

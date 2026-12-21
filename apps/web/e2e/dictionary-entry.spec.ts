@@ -89,11 +89,18 @@ test('with no network, the entry shows its forms, examples, synonyms and audio',
   // Audio plays from the pack with no network. The Telugu word is in the name.
   const play = main(page).getByRole('button', { name: 'Play నూరు (nooru)', exact: true });
   await expect(play).toHaveAccessibleDescription('Synthetic voice');
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  // The clip of a form is recorded by a native speaker.
+  await expect(
+    main(page).getByRole('button', { name: 'Play నూట (noota)', exact: true }),
+  ).toHaveAccessibleDescription('Recorded by a native speaker');
   await play.focus();
   await page.keyboard.press('Enter');
   await expect(play).toHaveAttribute('data-playing', 'true');
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
   await expect(play).not.toHaveAttribute('data-playing');
   await expect(main(page).getByText('Audio is not available on this device')).toHaveCount(0);
+  await expect(section(page, 'Synonyms').getByRole('link')).toHaveCount(1);
   const slow = main(page).getByRole('button', { name: /^Slow all audio on this page/ });
   await slow.click();
   await expect(slow).toHaveAttribute('aria-pressed', 'true');
@@ -104,10 +111,17 @@ test('with no network, the entry shows its forms, examples, synonyms and audio',
   await expect(h1(page)).toHaveText('వంద');
   await expect(h1(page)).toBeFocused();
   // A native-verified word has no label. It lists its synonym too.
-  await expect(main(page).getByText('Unverified')).toHaveCount(0);
+  await expect(main(page).getByText('A native speaker has not checked this yet.')).toHaveCount(0);
+  // Its agent-checked example has the label, and its forms and meaning have none.
+  await expect(main(page).getByText('Unverified')).toHaveCount(1);
+  await expect(section(page, 'Examples').getByText('Unverified')).toBeVisible();
   await expect(section(page, 'Synonyms').getByRole('link', { name: /నూరు/ })).toBeVisible();
+  // "Slow" is for one page. The next entry starts at normal speed.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL('/dictionary/te-nooru');
+  await expect(
+    main(page).getByRole('button', { name: /^Slow all audio on this page/ }),
+  ).toHaveAttribute('aria-pressed', 'false');
   await expect(h1(page)).toHaveText('నూరు');
 });
 
@@ -115,7 +129,7 @@ test('a word with no clip says so, and a clip that fails says so', async ({ page
   await page.setViewportSize(PHONE);
   await open(page, '/dictionary/te-vanda');
   await expect(h1(page)).toHaveText('వంద');
-  await expect(main(page).getByText('No audio for this word')).toBeVisible();
+  await expect(main(page).getByText('No audio for this word').first()).toBeVisible();
   await expect(main(page).getByRole('button', { name: /^Play/ })).toHaveCount(0);
   await expect(main(page).getByText(/^Slow all audio/)).toHaveCount(0);
 
@@ -128,9 +142,18 @@ test('a word with no clip says so, and a clip that fails says so', async ({ page
   });
   const play = main(page).getByRole('button', { name: 'Play నూరు (nooru)', exact: true });
   await play.click();
-  const note = main(page).locator('[aria-live="polite"]');
+  // The text is next to the button that failed, and the next press clears it.
+  const note = play.locator('xpath=ancestor::div[1]').locator('[aria-live="polite"]');
   await expect(note).toHaveText('Audio is not available on this device');
   await expect(play).toBeFocused();
+  await expect(main(page).getByText('Audio is not available on this device')).toHaveCount(1);
+  await page.evaluate(() => {
+    HTMLMediaElement.prototype.play = () => new Promise(() => {});
+  });
+  // A press within 300 ms of the last one is a double press, and the button ignores it.
+  await page.waitForTimeout(400);
+  await play.click();
+  await expect(note).toHaveText('');
 });
 
 test('an alias or a form ID opens the lexeme, and an unknown ID is not found', async ({ page }) => {

@@ -1,5 +1,5 @@
 // The test words of the entry page tests and its screenshots. Synthetic data, not course content.
-import { rows, type Row } from './course';
+import { rows, type Clips, type Row } from './course';
 
 /** Silence as 8 kHz mono 8-bit WAV, long enough that a loaded machine still sees it play. */
 function wav(seconds: number): Buffer {
@@ -64,7 +64,11 @@ export const words = (): Row[] => [
       },
     ],
   }),
-  word('te-vanda', 'వంద', 'vanda', ['one hundred'], { synonyms: ['te-nooru'] }),
+  word('te-vanda', 'వంద', 'vanda', ['one hundred'], {
+    synonyms: ['te-nooru'],
+    // An agent-checked example on a native-verified word.
+    examples: ['te-ex-1'],
+  }),
   { id: 'te-old', type: 'alias', superseded_by: 'te-vanda' },
   {
     id: 'te-ex-1',
@@ -88,4 +92,8 @@ export const words = (): Row[] => [
     verification: 'native-verified',
   },
 ];
-export const files = () => ({ 'audio/nooru.wav': wav(3), 'audio/noota.wav': wav(3) });
+/** The clip of the main word is synthetic. The clip of the form is recorded by a native speaker. */
+export const files = (): Clips => ({
+  'audio/nooru.wav': wav(3),
+  'audio/noota.wav': { body: wav(3), synthetic: false },
+});

@@ -32,7 +32,8 @@
     Clip: typeof import('./ClipButton.svelte').default;
     Slow: typeof import('./SlowSwitch.svelte').default;
   } | null>(null);
-  let failure = $state('');
+  /** True if the audio code did not load: each item then says that it has no audio here. */
+  let audioLost = $state(false);
   let showIso = $state(false);
 
   onMount(() => {
@@ -41,22 +42,19 @@
       ([clip, slow]) => (audio = { Clip: clip.default, Slow: slow.default }),
       (error: unknown) => {
         console.warn('dictionary: the audio code did not load', error);
-        failure = AUDIO_FAILED;
+        audioLost = true;
       },
     );
   });
-  const fail = () => {
-    // The text goes in after the region is on the page, and it is the same text for each failure.
-    failure = '';
-    queueMicrotask(() => (failure = AUDIO_FAILED));
-  };
 </script>
 
 {#snippet play(item: Playable)}
   {#if !item.clip}
     <p class="muted legend noclip">{NO_AUDIO}</p>
   {:else if audio}
-    <audio.Clip {item} onfail={fail} />
+    <audio.Clip {item} />
+  {:else if audioLost}
+    <p class="muted legend noclip">{AUDIO_FAILED}</p>
   {/if}
 {/snippet}
 
@@ -80,7 +78,6 @@
 {#if view.hasClip && audio}
   <p><audio.Slow /></p>
 {/if}
-<div aria-live="polite" class="muted legend">{failure}</div>
 {#if view.facts}<p class="muted legend facts">{view.facts}</p>{/if}
 {#if view.regions}<p class="muted legend">Used in: {view.regions}</p>{/if}
 {#if view.regionNotes}<p class="muted legend">{view.regionNotes}</p>{/if}

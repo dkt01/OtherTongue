@@ -21,8 +21,8 @@ const FORM_KINDS: Record<string, string> = {
   'verbal-noun': 'Verbal noun',
   'conjunctive-participle': 'Conjunctive participle',
   'relative-participle': 'Relative participle',
-  conditional: 'If form',
-  hortative: 'Let us form',
+  conditional: 'Conditional',
+  hortative: 'Suggestion',
   purposive: 'Purpose form',
 };
 

@@ -89,6 +89,13 @@
         : '',
   );
 
+  // A live region that has text when it mounts is not always announced. It mounts empty.
+  let status = $state('');
+  $effect(() => {
+    const text = announced;
+    void tick().then(() => (status = text));
+  });
+
   onMount(() => void load());
 
   const first = untrack(() => retries);
@@ -102,7 +109,7 @@
 
 <!-- On a phone, the list is hidden, so its status region says nothing. This one does. -->
 {#if !beside}
-  <p role="status" class="visually-hidden">{announced}</p>
+  <p role="status" class="visually-hidden">{status}</p>
 {/if}
 {#if !beside}
   <button type="button" class="button link" data-focus="back" onclick={onback}>
@@ -117,7 +124,9 @@
   <h1 class="headword" tabindex="-1" lang="te" bind:this={heading}>{word.script}</h1>
   <p class="roman" lang="te-Latn">{word.romanization_casual[0]}</p>
   {#if Body && dictionary}
-    <Body {dictionary} {word} {onopen} />
+    {#key word.id}
+      <Body {dictionary} {word} {onopen} />
+    {/key}
   {/if}
 {:else if phase === 'not-found'}
   <h1 tabindex="-1" bind:this={heading}>Word not found</h1>

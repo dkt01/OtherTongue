@@ -90,6 +90,18 @@ describe('the entry model', () => {
     expect(resolve(d, 'te-noota')).toEqual({ kind: 'redirect', id: 'te-nooru' });
   });
 
+  it('sends an alias of a form ID to the lexeme of that form', () => {
+    const d = dictionary(entries(ROWS), {
+      aliases: [
+        ['te-old-form', 'te-noota'],
+        ['te-old-example', 'te-ex-1'],
+      ],
+      examples: examplesIn(ROWS),
+    });
+    expect(resolve(d, 'te-old-form')).toEqual({ kind: 'redirect', id: 'te-nooru' });
+    expect(resolve(d, 'te-old-example').kind).toBe('missing');
+  });
+
   it('says "missing" for an akshara, an unknown ID and an alias with no target', () => {
     const d = dict();
     for (const id of ['te-letter', 'te-gone', 'te-lost'])
