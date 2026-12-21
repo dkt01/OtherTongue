@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-digit-5",
+  "language": "te",
+  "script": "౫",
+  "romanization_iso15919": "aidu",
+  "romanization_casual": ["aidu", "eidu", "aidhu", "eidhu", "ayidu", "ayidhu"],
+  "gloss_en": ["the digit 5 (five)"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Telugu digits, U+0C6B",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart, row 5",
+      "supports": ["existence", "meaning"],
+      "note": "The table lists the digit beside the number word."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart",
+      "supports": ["existence", "meaning"],
+      "note": "The chart lists the digit beside the number word."
+    }
+  ],
+  "questions": [],
+  "note": "The digit is read as the number word. The romanization is the romanization of the number word te-aidu. No tts_text and no clip: the clip is the word's clip.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

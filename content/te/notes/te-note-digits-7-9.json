@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-digits-7-9",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Each Telugu digit is read as its number word. The digit for seven is read edu, the digit for eight is read enimidi and the digit for nine is read tommidi.",
+  "items": ["te-digit-7", "te-digit-8", "te-digit-9", "te-eedhu", "te-yenimidhi", "te-thommidhi"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-digits-common"],
+  "note": "The reading of a digit as its number word is shown by both sources. How common the Telugu digits are in daily writing is open (curriculum A6, S3).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
