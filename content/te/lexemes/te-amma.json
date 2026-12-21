@@ -52,9 +52,10 @@
     }
   ],
   "questions": ["pending-kin-address-nonrelative"],
+  "note": "Agent-checked on 2026-12-21 (6l7.220) against the cited Wiktionary page: mother, also madam, lady and woman. The gloss keeps the main meaning. The speaker must confirm the address use for a woman who is not a relative.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -70,5 +71,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }
