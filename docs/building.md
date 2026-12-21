@@ -60,6 +60,7 @@ mkdir -p -m 700 ~/.othertongue
 export OT_DATABASE_URL_FILE="$HOME/.othertongue/database-url"   # for cargo run
 export OT_PUBLIC_ORIGIN="http://localhost:5173"   # for cargo run: the origin of the web app in the browser
 export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
+export SQLX_OFFLINE=true   # for the SQLx query macros at compile time
 ```
 
 The server sets a `statement_timeout` of 5 seconds on each of its database connections, except while the migrations run. The admin commands (`review load`, `export`, `purge`) have no such limit. A request that cannot get a connection within 10 seconds, or whose query runs longer than 5 seconds, gets `503 database_unavailable`.
@@ -70,7 +71,9 @@ This development URL uses the PostgreSQL superuser. CI uses a role that owns its
 
 `DATABASE_URL` and `SQLX_OFFLINE` are in [configuration.md](configuration.md#development-and-tests). The running API does not read them.
 
-With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
+Keep `SQLX_OFFLINE=true` when you run `cargo clippy` or `cargo test` against a new database. The SQLx query macros read the checked-in query data in `.sqlx/` at compile time. At run time, `cargo test` still needs `DATABASE_URL` so each `#[sqlx::test]` test can create and migrate its own database.
+
+With neither variable set, `cargo build` and `cargo clippy` use `.sqlx/`. If you set `DATABASE_URL` and leave `SQLX_OFFLINE` unset, apply the current migrations before you compile. The query macros check the live schema in that case.
 
 ### Migrations and query data
 
