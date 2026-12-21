@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-script-reading-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading people words, part 2",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-magavadu",
+        "answer": "script",
+        "choices": ["te-mahila", "te-pelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mahila",
+        "answer": "script",
+        "choices": ["te-magavadu", "te-kutumbam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pellam",
+        "answer": "script",
+        "choices": ["te-pelli", "te-kutumbam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pelli",
+        "answer": "script",
+        "choices": ["te-pellam", "te-mahila"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kutumbam",
+        "answer": "script",
+        "choices": ["te-pellam", "te-magavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mahila",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-pelli", "te-kutumbam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-magavadu", "te-mahila", "te-pellam", "te-pelli", "te-kutumbam"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

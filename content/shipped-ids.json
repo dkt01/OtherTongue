@@ -154,6 +154,13 @@
     }
   },
   {
+    "id": "te-akshara-bha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-ca",
     "first_pack": {
       "packId": "te-core",
@@ -161,10 +168,45 @@
     }
   },
   {
+    "id": "te-akshara-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-da",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-dha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-dxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-dxdxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-dxha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -189,6 +231,13 @@
     }
   },
   {
+    "id": "te-akshara-gha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-ha",
     "first_pack": {
       "packId": "te-core",
@@ -210,10 +259,38 @@
     }
   },
   {
+    "id": "te-akshara-ja",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-jha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-jja",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-ka",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-kha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -224,10 +301,66 @@
     }
   },
   {
+    "id": "te-akshara-la",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-lla",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-lxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-lxlxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-ma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-na",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-nfa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-nxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-nza",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -242,6 +375,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-pa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-pha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-ppa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-ra",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-rw",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-sa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -315,6 +490,13 @@
     }
   },
   {
+    "id": "te-akshara-sign-rw",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-akshara-sign-u",
     "first_pack": {
       "packId": "te-core",
@@ -326,6 +508,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sqa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-sxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-ta",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-txa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-txha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-txtxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -354,6 +578,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-ya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-akshara-yya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -2128,6 +2366,20 @@
     }
   },
   {
+    "id": "te-lesson-body-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-body-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-lesson-body-what-happened",
     "first_pack": {
       "packId": "te-core",
@@ -2142,6 +2394,13 @@
     }
   },
   {
+    "id": "te-lesson-consonant-letter-da-first-word",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-lesson-consonant-letters-ba-va",
     "first_pack": {
       "packId": "te-core",
@@ -2153,6 +2412,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-na-pa-ra",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-ta-la-ma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -2195,6 +2468,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 29
+    }
+  },
+  {
+    "id": "te-lesson-food-script-reading",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -2258,6 +2538,62 @@
     "first_pack": {
       "packId": "te-core",
       "version": 31
+    }
+  },
+  {
+    "id": "te-lesson-letter-ja-buttermilk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letter-retroflex-la-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letter-retroflex-na",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letter-ya-ghee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letters-kha-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letters-retroflex-sha-dha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letters-retroflex-ta-pha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-letters-sha-bha-sa-food",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -2345,10 +2681,45 @@
     }
   },
   {
+    "id": "te-lesson-people-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-lesson-places",
     "first_pack": {
       "packId": "te-core",
       "version": 19
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -2975,6 +3346,13 @@
     }
   },
   {
+    "id": "te-note-dental-retroflex",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-note-digits-1-3",
     "first_pack": {
       "packId": "te-core",
@@ -3045,6 +3423,13 @@
     }
   },
   {
+    "id": "te-note-la-retroflex-la",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-note-long-vowel",
     "first_pack": {
       "packId": "te-core",
@@ -3056,6 +3441,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 15
+    }
+  },
+  {
+    "id": "te-note-rare-letters",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -3829,6 +4221,13 @@
     }
   },
   {
+    "id": "te-unit-food-script",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-unit-goodbyes",
     "first_pack": {
       "packId": "te-core",
@@ -3847,6 +4246,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 25
+    }
+  },
+  {
+    "id": "te-unit-people-script",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {

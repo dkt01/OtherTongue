@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letters-retroflex-ta-pha",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letters ta and pha in two drinks",
+  "new_items": ["te-akshara-txa", "te-akshara-pha"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-txa", "te-akshara-ta"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-dental-retroflex"
+    },
+    {
+      "kind": "present",
+      "items": ["te-akshara-pha"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-txa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-pha"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-txa",
+        "answer": "script",
+        "choices": ["te-akshara-ta", "te-akshara-dxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-pha",
+        "answer": "script",
+        "choices": ["te-akshara-pa", "te-akshara-ba"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-txa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ta", "te-akshara-dxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-pha",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-pa", "te-akshara-ba"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-txa", "te-akshara-pha"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-tee", "te-coffee"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tee",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-neellu", "te-majjiga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-coffee",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tee", "te-neyyi"]
+      }
+    }
+  ]
+}

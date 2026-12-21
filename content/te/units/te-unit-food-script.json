@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-food-script",
+  "language": "te",
+  "title_en": "Food words: reading the new letters",
+  "lessons": [
+    "te-lesson-letter-retroflex-la-water",
+    "te-lesson-letter-ja-buttermilk",
+    "te-lesson-letter-ya-ghee",
+    "te-lesson-letters-retroflex-ta-pha",
+    "te-lesson-letters-sha-bha-sa-food",
+    "te-lesson-food-script-reading"
+  ]
+}

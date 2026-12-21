@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-script-reading-1",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading people words, part 1",
+  "new_items": ["te-akshara-txtxa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-txtxa", "te-tobuttuvu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tobuttuvu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-manishi", "te-bandhuvulu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillalu",
+        "answer": "script",
+        "choices": ["te-papa", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillavadu",
+        "answer": "script",
+        "choices": ["te-babu", "te-pillalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-papa",
+        "answer": "script",
+        "choices": ["te-pillavadu", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-babu",
+        "answer": "script",
+        "choices": ["te-pillalu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pillalu",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-pillavadu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pillalu", "te-pillavadu", "te-papa", "te-babu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

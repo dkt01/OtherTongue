@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-rare-letters",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Some letters are rare. You will mostly see them in Sanskrit words, in names and on signs. In this course you only learn to recognize them, so there is no tracing for them. Match the shape to the sound and compare it with the common letter that looks close to it.",
+  "items": ["te-akshara-rw", "te-akshara-sign-rw", "te-akshara-gha"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-rare-letter-note"],
+  "note": "Recognition only (curriculum A5). The speaker has not answered for the ru letter and the ru sign.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
