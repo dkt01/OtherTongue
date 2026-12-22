@@ -15,9 +15,9 @@ How can automated tests check what a screen reader says in the app, with NVDA on
 
 | Platform | How | Where | State |
 |---|---|---|---|
-| NVDA | [Guidepup](https://www.guidepup.dev) starts a portable NVDA and reads its speech. Playwright drives Chromium. | CI (GitHub-hosted Windows runners). | See section 3. |
+| NVDA | [Guidepup](https://www.guidepup.dev) starts a portable NVDA and reads its speech. Playwright drives Chromium. | CI (GitHub-hosted Windows runners). | Passes on Windows Server 2025 and on Windows 11 (Arm). |
 | NVDA on a local Windows 11 machine | The same commands. | Local. | Not verified locally. |
-| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone. Real swipes and double-taps are not possible on that phone. |
+| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone, two runs in sequence on 2026-12-21. Real swipes and double-taps are not possible on that phone. |
 | TalkBack on an emulator in CI | Not tried. | - | Unknown. |
 
 Each platform has one sample test on the sign-in screen. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
@@ -36,7 +36,11 @@ Each platform has one sample test on the sign-in screen. The Core track tests ar
 
 Guidepup lists Windows Server 2022 and 2025 as supported. It does not list Windows 11. The workflow [`screen-reader.yml`](../../.github/workflows/screen-reader.yml) runs the sample on `windows-2025` and on `windows-11-arm`, which is Windows 11 on an Arm processor. GitHub has no x64 Windows 11 runner that is free for this repository.
 
-NVDA_RESULT
+Result on 2026-12-21 (workflow run 50949188548): the sample passes on both. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
+
+Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security", then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The workflow now turns off the firewall of the runner and stops `WWAHost`, the process of the "Microsoft account" window. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
+
+`navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. [`open.ts`](../../apps/web/screenreader/nvda/open.ts) loads the page again after it. New tests use `openWithNvda` from that file.
 
 ### 3.3 Local Windows 11
 
@@ -50,8 +54,14 @@ Tried on an Android 13 phone with TalkBack 17.2 and Chrome.
 
 1. `adb shell settings put secure enabled_accessibility_services …` turns TalkBack on and off.
 2. With TalkBack's developer setting "Log output level" at "VERBOSE", each thing that TalkBack says is a logcat line: `V/talkback: SpeechControllerImpl: Speaking fragment text="…"`. The log tag includes the class name, so `logcat -s talkback` finds nothing.
-3. TalkBack follows the input focus. A real Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name and the role of the new element.
-4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context, so the service worker is real.
+3. TalkBack follows the input focus. A Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name, the role and the state of the new element, for example "Required. Editing. Username. Edit box".
+4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context. It connects over IPv4, so the preview server listens on `127.0.0.1`.
+
+What the harness must do, or speech is missing:
+
+- Read a running `logcat`. At "VERBOSE", TalkBack fills the log buffer of the phone in seconds, so a later dump loses lines.
+- Load the page again after TalkBack starts. In the runs where the page loaded only before TalkBack started, TalkBack said nothing about the fields.
+- Wait until TalkBack is quiet. The phone needs several seconds to load the page.
 
 The harness sets the log level through TalkBack's settings screens, and puts it back after the run. It finds the screens by their English text.
 
@@ -69,7 +79,9 @@ So the tests cannot make a TalkBack swipe or double-tap. These items of [the key
 - item 4: a TalkBack double-tap on a key inserts exactly one character;
 - item 5: the user reaches a panel key in 3 swipes or fewer.
 
-Items 1 to 3 and 6 need speech after a focus change or a key press. The harness can give that, but no test of them exists yet.
+Items 1 to 3 and 6 need speech after a focus change or a key press. The harness can give speech after a Tab key. No test of those items exists yet, and the other keys were not tried.
+
+The keys can also leave the page. After the last control, Tab goes to the toolbar and the address bar of Chrome. There TalkBack reads suggestions from the history of the person. A test must press only as many keys as the page has controls.
 
 Two ways could give real gestures. Neither was tried.
 
@@ -93,6 +105,7 @@ The tests run on a phone that a person also uses.
 - The harness writes the old values to a file in the temporary folder before the first change. It puts them back at the end, also after a failure. After a stopped run: `npm run sr:talkback:restore -w apps/web`.
 - At "VERBOSE", the log can hold text of other apps. The harness clears the log at the end. It leaves notification events out of the speech that it reads.
 - TalkBack is off while the test opens its page, and goes off before the test closes its tab. So TalkBack does not read the other tabs.
+- A run opens one tab and closes that tab. A run that stops in the middle leaves it open.
 - The harness stops TalkBack's question for the notification permission with a permission flag, and removes the flag at the end.
 - It does not remove the entry of the test page from the Chrome history.
 - The first start of TalkBack on a phone shows a tutorial. The harness closes it. TalkBack then does not show it again.

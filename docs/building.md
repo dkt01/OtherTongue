@@ -1418,7 +1418,7 @@ These tests run on your machine only. You need:
 1. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL`. Do not put the serial in a file, a log or a pull request.
 2. Run `npm run test:sr:talkback`. It builds the app, serves it on ports 47830 and 47831, and opens it on the phone through `adb reverse`.
 
-The test turns TalkBack on and off, sets TalkBack's "Log output level" to "VERBOSE" and stops its question for the notification permission. It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
+A run opens one tab in Chrome, and closes it at the end. The sample takes about 3 minutes with the build. The test turns TalkBack on and off, sets TalkBack's "Log output level" to "VERBOSE" and stops its question for the notification permission. It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
 
 To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
 
