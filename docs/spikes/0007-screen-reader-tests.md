@@ -1,7 +1,7 @@
 # Spike 0007: Automated screen-reader tests with NVDA and TalkBack
 
 - **Bead:** OtherTongue-uei.10
-- **Status:** Done, with limits for TalkBack (section 4). The harness is in [`apps/web/screenreader/`](../../apps/web/screenreader/). It is not throwaway code.
+- **Status:** Done, with limits for TalkBack (section 4). One of the two TalkBack samples fails (section 4.1). The harness is in [`apps/web/screenreader/`](../../apps/web/screenreader/). It is not throwaway code.
 - **Date:** 2026-12-21
 - **Author:** qa-tester (agent)
 
@@ -17,7 +17,7 @@ How can automated tests check what a screen reader says in the app, with NVDA on
 |---|---|---|---|
 | NVDA | [Guidepup](https://www.guidepup.dev) starts a portable NVDA and reads its speech. Playwright drives Chromium. | CI (GitHub-hosted Windows runners). | Passes on Windows Server 2025 and on Windows 11 (Arm). |
 | NVDA on a local Windows 11 machine | The same commands. | Local. | Not verified locally. |
-| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone (section 4.1). Real swipes and double-taps are not possible on that phone. |
+| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | On an Android 13 phone, one sample passes and one fails (section 4.1). Real swipes and double-taps are not possible on that phone. |
 | TalkBack on an emulator in CI | Not tried. | - | Unknown. |
 
 NVDA has one sample test, on the sign-in screen. TalkBack has two: the sign-in screen, and a screen of a signed-in user. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
@@ -36,7 +36,11 @@ NVDA has one sample test, on the sign-in screen. TalkBack has two: the sign-in s
 
 Guidepup lists Windows Server 2022 and 2025 as supported. It does not list Windows 11. The workflow [`screen-reader.yml`](../../.github/workflows/screen-reader.yml) runs the sample on `windows-2025` and on `windows-11-arm`, which is Windows 11 on an Arm processor. GitHub has no x64 Windows 11 runner that is free for this repository.
 
-Result on 2026-12-21 (workflow run 50963117493, commit `24d398c5`, with the firewall rule): the sample passes on both. The checks of PR #442 show the runs of later commits. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
+Result on 2026-12-21 (workflow run 50975218275, commit `53d04a02`, with the firewall rule): the sample passes on both. Later commits of this branch change only documents. NVDA said:
+
+- "banner landmark, Other Tongue"
+- "main landmark, section, Username, edit, required"
+- "Password, edit, protected, required"
 
 The changed configuration starts a remote control server in NVDA, on port 6837 of all network interfaces, with a key that is public. Guidepup reads the speech and sends the keys through it, so the server cannot be off. An inbound firewall rule blocks `nvda.exe` from the network. The workflow adds the rule. On a local machine, [`firewall.ts`](../../apps/web/screenreader/nvda/firewall.ts) stops the run before NVDA starts if the rule is not there or the firewall is off. Connections from the same computer pass. A connection from a second computer was not tried.
 
@@ -61,13 +65,22 @@ Tried on an Android 13 phone with TalkBack 17.2 and Chrome.
 3. TalkBack follows the input focus. A Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name, the role and the state of the new element, for example "Required. Editing. Username. Edit box".
 4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context. It connects over IPv4, so the preview server listens on `127.0.0.1`.
 
-Result on 2026-12-21, at commit `f693fbb4`: both samples passed (signed out and signed in) in one run of `npm run test:sr:talkback`. The run took about 4 minutes with the build. The phone settings that the harness changes had their old values after the run.
+Result on 2026-12-21, at commit `53d04a02`, in one run of `npm run test:sr:talkback`. Later commits of this branch change only documents.
+
+| Sample | Result | What TalkBack said |
+|---|---|---|
+| Sign-in screen, signed out | Fails at the second Tab | First Tab: "Required. Username. Edit box". Second Tab: nothing about the password field within 20 s. |
+| Settings screen, signed in | Passes | "Help. link" |
+
+The sign-in sample failed in the same way in the run before, at commit `266fdc0a`. In both runs, TalkBack said only an announcement of the on-screen keyboard or of autofill after the second Tab. The harness now waits until TalkBack is quiet before each key, and that did not fix it. The cause is not known (bead OtherTongue-x81i). Both samples passed in an earlier run, at commit `f693fbb4`. So do not rely on a TalkBack result for a second field until that bead is closed.
+
+Playwright reported 8 minutes for the run at `53d04a02`, with the build. After the run, the accessibility services, the accessibility switch and the notification permission flags had the same values as before it. The harness also restored the log output level of TalkBack: it deletes its restore file only after that step, and the file was gone.
 
 What the harness must do, or speech is missing:
 
 - Read a running `logcat`. At "VERBOSE", TalkBack fills the log buffer of the phone in seconds, so a later dump loses lines.
 - Load the page again after TalkBack starts. In the runs where the page loaded only before TalkBack started, TalkBack said nothing about the fields.
-- Wait until TalkBack is quiet, after a page load and before each key. The phone needs several seconds to load the page. A field also opens the on-screen keyboard, which announces itself. In one run without the wait before a key, TalkBack said only that announcement and not the next field.
+- Wait until TalkBack is quiet, after a page load and before each key. The phone needs several seconds to load the page. This wait does not fix the failure of the sign-in sample (above).
 - Read the address bar before Enter. The bar can lose the first typed key, and Chrome then sends the rest to a web search.
 - Poll for the address bar. Right after TalkBack goes off, a screen dump can lack it.
 
@@ -87,7 +100,7 @@ So the tests cannot make a TalkBack swipe or double-tap. These items of [the key
 - item 4: a TalkBack double-tap on a key inserts exactly one character;
 - item 5: the user reaches a panel key in 3 swipes or fewer.
 
-Items 1 to 3 and 6 need speech after a focus change or a key press. The harness can give speech after a Tab key. No test of those items exists yet, and the other keys were not tried.
+Items 1 to 3 and 6 need speech after a focus change or a key press. The harness can give speech after a Tab key, but not reliably (section 4.1). No test of those items exists yet, and the other keys were not tried.
 
 The keys can also leave the page. After the last control, Tab goes to the toolbar and the address bar of Chrome. There TalkBack reads suggestions from the history of the person. A test must press only as many keys as the page has controls.
 
@@ -96,7 +109,7 @@ Two ways could give real gestures. Neither was tried.
 - A device or an emulator with a newer kernel, where `uinput` can make a virtual touchscreen.
 - A small accessibility service app for tests only, which sends gestures with `dispatchGesture`. It must be installed on the phone.
 
-The choice is a decision for the human (bead OtherTongue-loxj).
+The human decided on 2026-12-21: items 4 and 5 are manual checks. The change of the keyboard specification is in bead OtherTongue-loxj.
 
 With keys only, a test hears the controls that can have the focus, and announcements of the app. It does not hear headings, paragraphs, Telugu prompt text or the order of a swipe. So the TalkBack tests of the Core track (OtherTongue-6l7.145) cannot check these items.
 
@@ -130,5 +143,5 @@ The tests run on a phone that a person also uses.
 ## 5. Recommendation
 
 1. Write the NVDA tests of KB-13a (OtherTongue-6l7.17) with this harness.
-2. Write the TalkBack tests that need only speech after a focus change.
-3. Decide how to make gestures (section 4.2) before the gesture items count as blocking.
+2. Find the cause of the failure of the sign-in sample (OtherTongue-x81i). Then write the TalkBack tests that need only speech after a focus change.
+3. Check the two gesture items (section 4.2) by hand, as decided.
