@@ -105,6 +105,9 @@ export interface Source extends Base {
   source_type: string;
   url: string | null;
   author?: string;
+  byline?: string;
+  part_of?: string;
+  licence?: string;
 }
 export type Facet = 'script' | 'audio' | 'gloss' | 'romanization';
 export type Quiz =

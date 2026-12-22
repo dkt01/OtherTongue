@@ -22,19 +22,19 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     target: string,
     type: string,
     lang: string,
-  ): boolean => {
+  ): Loaded | undefined => {
     const t = corpus.byId.get(target);
     if (!t) {
       if (!corpus.skippedIds.has(target)) r.error(file, id, field, `"${target}" does not exist`);
-      return false;
+      return undefined;
     }
     if (t.rec.type !== type) {
       r.error(file, id, field, `"${target}" is a ${t.rec.type}; this field needs a ${type}`);
-      return false;
+      return undefined;
     }
     if (t.rec.language !== lang) {
       r.error(file, id, field, `"${target}" is a ${t.rec.language} record; it must be ${lang}`);
-      return false;
+      return undefined;
     }
     if (t.rec.superseded_by !== undefined) {
       r.error(
@@ -43,10 +43,22 @@ export function checkRefs(corpus: Corpus, r: Report): void {
         field,
         `"${target}" is superseded by "${t.rec.superseded_by}"; refer to the new item`,
       );
-      return false;
+      return undefined;
     }
-    return true;
+    return t;
   };
+
+  const parents = new Set<string>();
+  for (const { file, rec } of corpus.sources) {
+    if (rec.part_of === undefined) continue;
+    const parent = ref(file, rec.id, 'part_of', rec.part_of, 'source', rec.language);
+    if (parent === undefined) continue;
+    if ('part_of' in parent.rec) {
+      r.error(file, rec.id, 'part_of', `parent source "${rec.part_of}" must not have part_of`);
+    } else {
+      parents.add(rec.part_of);
+    }
+  }
 
   const role = (file: string, id: string, field: string, roleId: string | null): void => {
     if (roleId !== null && !roleById.has(roleId)) {
@@ -65,9 +77,12 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     // A superseded record is frozen: its links are not checked, or it could not be fixed.
     const frozen = rec.superseded_by !== undefined;
     if (!frozen) {
-      rec.sources?.forEach((c, i) =>
-        ref(file, id, `sources[${i}].source`, c.source, 'source', rec.language),
-      );
+      rec.sources?.forEach((c, i) => {
+        const field = `sources[${i}].source`;
+        if (ref(file, id, field, c.source, 'source', rec.language) && parents.has(c.source)) {
+          r.error(file, id, field, `"${c.source}" is a parent source; cite a child source`);
+        }
+      });
     }
     rec.tags?.forEach((t, i) => {
       if (!corpus.tags.has(t)) r.error(file, id, `tags[${i}]`, `tag "${t}" is not in tags.json`);
