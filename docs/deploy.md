@@ -988,14 +988,16 @@ Do the steps in order. Publishing stays off until step 7.
    gh label list --repo dkt01/OtherTongue --limit 200
    ```
 
-   The report uses `in-app-report`, `content-error`, `bug` and `accessibility`. Create only the labels that are not in the list. For the first two:
+   The report uses `in-app-report`, `content-error`, `bug` and `accessibility`. Create each of these labels that is not in the list. Do not run the line of a label that is in the list:
 
    ```sh
    gh label create in-app-report --repo dkt01/OtherTongue --description "Problem report from the app" --color 1D76DB
    gh label create content-error --repo dkt01/OtherTongue --description "Error in the learning material" --color D93F0B
+   gh label create bug --repo dkt01/OtherTongue --description "Something does not work" --color D73A4A
+   gh label create accessibility --repo dkt01/OtherTongue --description "Accessibility problem" --color 5319E7
    ```
 4. On the App page, choose **Generate a private key**. The browser downloads a `.pem` file. Never put it in the repository, a shared folder, the stack environment or a chat.
-5. Check that the [Claude workflow](../.github/workflows/claude.yml) skips the issues of the App ([problem report spec](specs/problem-report.md#4-labels-and-credential)). Do this on your own computer, in Bash (on Windows, Git Bash) with `curl` and `openssl`. Use one shell for all these commands. Set the first three values:
+5. Check that the [Claude workflow](../.github/workflows/claude.yml) skips the issues of the App ([problem report spec](specs/problem-report.md#4-labels-and-credential)). Do this on your own computer, in Bash (on Windows, Git Bash) with `curl` and `openssl`. Use one shell for all these commands. Set the first three values. Put quotes around the path, and use forward slashes. In Git Bash, for example, `KEY="C:/Users/<you>/Downloads/app-key.pem"`:
 
    ```sh
    APP=<client ID> INSTALLATION=<installation ID> KEY=<path of the .pem file>
@@ -1005,10 +1007,10 @@ Do the steps in order. Publishing stays off until step 7.
    JWT="$JWT.$(printf %s "$JWT" | openssl dgst -sha256 -sign "$KEY" -binary | b64)"
    RESPONSE=$(curl -sS -X POST -H "Authorization: Bearer $JWT" "https://api.github.com/app/installations/$INSTALLATION/access_tokens")
    TOKEN=$(printf %s "$RESPONSE" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
-   [ -n "$TOKEN" ] || printf '%s\n' "$RESPONSE"
+   [ -n "$TOKEN" ] || printf '%s\n' "$RESPONSE" | tr '\r\n' '  ' | sed 's/"token" *: *"[^"]*"/"token": "<hidden>"/g'
    ```
 
-   These commands show nothing when GitHub gives a token. The token works for one hour. If they show an answer, it says why there is no token. Then create the test issue:
+   These commands show nothing when GitHub gives a token. The token works for one hour. If they show an answer, it says why there is no token. They hide a token value in that answer. Then create the test issue:
 
    ```sh
    curl -sS -X POST -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/dkt01/OtherTongue/issues -d '{"title":"Harmless test of the App","body":"@claude this is a test.","labels":["in-app-report","content-error"]}'

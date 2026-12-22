@@ -65,7 +65,7 @@ Before you revert it, make a backup on the host, as in step 2 of [20261212064350
 
 This migration adds the [problem report](specs/problem-report.md#2-limits-and-duplicate-prevention) tables: `report_receipts` and `report_attempts`. They hold no report text.
 
-**A revert drops the receipts and the quota entries.** After it, a repeated submission ID can create a second issue, and the report limits start from zero. If reports can return, turn submission off first and keep the tables for a time:
+**A revert drops the receipts and the quota entries.** After it, a repeated submission ID can create a second issue, and the report limits start from zero. If you can turn reports on again later, turn submission off first. Keep the tables for at least 25 hours and 5 minutes after that:
 
 1. Remove the three `OT_GITHUB_APP_*` values from `stack.env`, and from the Portainer stack environment if you use Portainer ([Turn on problem reports](deploy.md#turn-on-problem-reports)).
 2. Start the stack again (`otc up -d`, or **Update the stack**).

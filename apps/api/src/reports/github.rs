@@ -269,9 +269,11 @@ impl GitHubPublisher {
     ) -> Outcome {
         if status != StatusCode::CREATED {
             tracing::warn!(status = status.as_u16(), "GitHub did not confirm the issue");
-            // The token ended early or was revoked. The next report gets a
-            // new one. This one is not sent again. No wait for the lock: the
-            // deadline could then change the outcome. A newer token stays.
+            // The token ended early or was revoked. Drop it, so that a later
+            // report gets a new one. This one is not sent again. No wait for
+            // the lock: the deadline could then change the outcome. If the lock
+            // is busy, the next report may use the old token once more. A
+            // newer token stays.
             if status == StatusCode::UNAUTHORIZED
                 && let Ok(mut cached) = self.token.try_lock()
                 && cached.as_ref().is_some_and(|(token, _)| token == sent)
