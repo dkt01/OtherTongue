@@ -6,6 +6,7 @@ import { BUILD_TIMEOUT_MS, FIREFOX_TEST_TIMEOUT_MS, testTimeouts } from './e2e/l
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
+const preview = previewServer(PORT, `http://127.0.0.1:${API_PORT}`, '127.0.0.1');
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   reporter: 'list',
   ...testTimeouts,
   // Most tests start signed in: the app shows the sign-in page to anyone else.
-  use: { baseURL: `http://localhost:${PORT}`, storageState: signedIn(`http://localhost:${PORT}`) },
+  use: { baseURL: preview.url, storageState: signedIn(preview.url) },
   projects: [
     {
       name: 'chromium',
@@ -82,7 +83,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     // The preview server forwards /api to the stub, not to a real API.
-    previewServer(PORT, `http://127.0.0.1:${API_PORT}`),
+    preview,
     // The device voice check page (voice-check/), a separate static site.
     {
       command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,
