@@ -34,6 +34,7 @@
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
+  import { setSignInOpener } from './lib/report/sign-in';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
@@ -66,6 +67,7 @@
   let endingTour = false;
   /** The learner comes back to Help from the welcome page: the button that opened it has the focus. */
   let helpRefocus = $state(false);
+  setSignInOpener(() => go(SIGN_IN_PATH));
   /** A page of the signed-in person. */
   const isUserPage = (at: string) => at === SETTINGS_PATH || needsSession(at);
 

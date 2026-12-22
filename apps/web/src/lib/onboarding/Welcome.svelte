@@ -4,6 +4,7 @@
   Help opens again ends with "Close". It works offline: it has no network call.
 -->
 <script lang="ts">
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { onMount } from 'svelte';
   import '../path/path.css';
   import { plainClick } from '../path/plain-click';
@@ -75,6 +76,7 @@
         {/if}
       </div>
     </div>
+    <ReportEntry place={{ screen: 'other' }} />
   </main>
 </div>
 

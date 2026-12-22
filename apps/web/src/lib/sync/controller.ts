@@ -13,7 +13,7 @@ import type { SyncStore } from './store.svelte';
 export interface SessionState {
   /** The server has no session for the user. */
   readonly expired: boolean;
-  refresh(): Promise<void>;
+  refresh(): Promise<unknown>;
   /** HTTP 410: deletes the data of this user and goes to the sign-in page. */
   accountDeleted(userId: string): Promise<unknown>;
 }

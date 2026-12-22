@@ -16,6 +16,7 @@
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
   import Icon from '../player/Icon.svelte';
@@ -551,6 +552,9 @@
         {@render letters()}
       </div>
     {/if}
+    <ReportEntry
+      place={{ screen: progressTab ? 'other' : tab === 'script' ? 'script' : 'lessons' }}
+    />
   </main>
   {#if !wide}<Tabs {tab} onpick={pickTab} />{/if}
 </div>
