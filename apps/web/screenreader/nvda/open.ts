@@ -7,9 +7,22 @@ interface Nvda {
   spokenPhraseLog(): Promise<string[]>;
 }
 
-// A page with nothing to press, on the origin of the app, so that the next load stays in the same
-// process of Chromium. The service worker never answers a path under /api.
-const START = '/api/screen-reader-start';
+/**
+ * Stops the mouse events of the page before the app gets them, until the next load. Runs in the
+ * page.
+ */
+export function ignoreMouse(): void {
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+    window.addEventListener(
+      type,
+      (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
+}
 
 /** `heading` is the text of the level 1 heading of the page. */
 export async function openWithNvda(
@@ -17,15 +30,12 @@ export async function openWithNvda(
   path: string,
   heading: string,
 ): Promise<void> {
-  // `navigateToWebContent` clicks the middle of the page. On a page of the app, that click can
-  // press a button or follow a link, and save data. So it gets the start page.
-  await page.route(`**${START}`, (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><title>Screen reader start</title><p>Start of the test.</p>',
-    }),
-  );
-  await page.goto(START);
+  const title = page.getByRole('heading', { level: 1 });
+  await page.goto(path);
+  await expect(title).toHaveText(heading);
+  // `navigateToWebContent` clicks the middle of the page. That click could press a button or follow
+  // a link, and save data. So the page ignores the mouse until it loads again.
+  await page.evaluate(ignoreMouse);
   try {
     await nvda.navigateToWebContent();
   } catch (error) {
@@ -33,9 +43,6 @@ export async function openWithNvda(
     console.log(await nvda.spokenPhraseLog());
     throw error;
   }
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-  // A fixed wait: NVDA reads the new page after the browser shows it, and nothing says that it is
-  // ready. Without the wait, the first command can say nothing.
-  await page.waitForTimeout(3000);
+  await page.reload();
+  await expect(title).toHaveText(heading);
 }

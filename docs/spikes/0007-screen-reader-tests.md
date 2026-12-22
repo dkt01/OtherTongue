@@ -42,7 +42,9 @@ The changed configuration starts a remote control server in NVDA, on port 6837 o
 
 Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security" (the question of the firewall), then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The block rule stops the first question. The workflow also stops five processes whose windows can hold the front: `WWAHost`, `UserOOBEBroker`, `Microsoft.AAD.BrokerPlugin`, `CloudExperienceHostBroker` and `SearchHost` (the Windows search window, seen on the Windows 11 runner). A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
 
-`navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. On other screens it can follow a link or save data. So [`open.ts`](../../apps/web/screenreader/nvda/open.ts) lets Guidepup click a page with nothing to press, and then loads the page of the test. New tests use `openWithNvda` from that file.
+`navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. On other screens it can follow a link or save data. So [`open.ts`](../../apps/web/screenreader/nvda/open.ts) makes the page ignore the mouse before Guidepup clicks it, and loads the page again after. New tests use `openWithNvda` from that file.
+
+A separate start page for that click did not work: after the next load, NVDA said nothing on the Windows Server runner.
 
 ### 3.3 Local Windows 11
 
