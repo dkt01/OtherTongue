@@ -9,7 +9,7 @@ The rules are in the [portal spec](specs/review-portal.md) and [ADR-0016](adr/00
 
 ## Reviewer quick start
 
-Send the text from **Sign in** to the end of **Sign out**. Replace `<app address>` with the address of the app. Send the [invite code](deploy.md#make-an-invite-code) in a private message. A reviewer who already has an account does not need a code.
+Send the text from **Sign in** to the end of **Sign out**. Replace `<app address>` with the address of the app. Send the [invite code](deploy.md#make-an-invite-code) in a private message. A reviewer who already has an account does not need a code. In the message with the invite code, give the reviewer a deadline to sign up.
 
 ### Sign in
 
@@ -18,12 +18,12 @@ Send the text from **Sign in** to the end of **Sign out**. Replace `<app address
 3. Open `<app address>/review`. Sign in if the page asks you. Save this address as a bookmark.
 4. The first time, the page shows **Before you start**. Read it. Tick the box, then tap **Agree and start**.
 
-If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. If **Settings** in your app has a **Review queue** link, you can use it.
+If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. Open **Review** with the bookmark from step 3.
 
 ### Answer a question
 
 1. The **Queue** shows your questions as cards. The first card with no answer is open. Tap a card to open or close it.
-2. Tap a choice, or write your answer and tap **Send this answer**. If you see **Save answer**, tap it. **Other. I will write it.** lets you write your own words. You can write in Telugu letters or in English letters.
+2. Tap a choice. Most choices save at once. If you see **Save answer**, tap it. For **Other. I will write it.**, or for a question with no choices, write your answer and tap **Send this answer**. You can write in Telugu letters or in English letters.
 3. The next card opens by itself. If a card shows **Not sent**, see [On a bad connection](#on-a-bad-connection).
 
 Answer a few cards when it suits you. You do not have to finish in one visit. If you see buttons such as **Set 3**, you have more than one set of questions.
@@ -43,16 +43,19 @@ Tap **My answers**, then **Change** on the card. You can change an answer until 
 ### On a bad connection
 
 - The portal needs the internet. It does not save answers on your phone.
-- If a card shows **Not sent**, keep the page open. When the connection is back, the page sends it again. If it still shows **Not sent**, tap **Try again**.
+- If a card shows **Not sent**, keep the page open. When the connection is back, the page sends it again. If the card shows **Try again**, tap it. If the note tells you to change the text, change it and send it again.
 - If you close or reload the page, an answer that is not **Sent** is lost. Answer that card again.
-
-### Audio clips
-
-- Each clip needs an answer. Choose **Not sure** or **Skip** only when you cannot judge the clip.
 
 ### Sign out
 
-Open `<app address>`, then **Settings**, then **Sign out**. This also signs you out of **Review**.
+1. Check that no card shows **Not sent**.
+2. Open `<app address>`, then **Settings**, then **Sign out**. This also signs you out of **Review**.
+
+### Audio clips
+
+Add this only for an audio set.
+
+- Each clip needs an answer. Choose **Not sure** or **Skip** only when you cannot judge the clip.
 
 ## Admin steps
 
@@ -61,9 +64,17 @@ Open `<app address>`, then **Settings**, then **Sign out**. This also signs you 
 You need:
 
 - The stack with a release that has the portal ([deploy guide](deploy.md#add-accounts-and-backups-alpha-1)), and [`OT_CONTACT_EMAIL`](configuration.md#api) set.
-- A shell on the Docker host. Each admin command runs there. **A review set, an export and the other commands need the Docker host.** No web page does this work. So if you will be away from the host, load each set before you leave. Export the answers after you return.
+- A shell on the Docker host. Each `docker exec` command runs on the host. `review:set` and `review:apply` run on your computer. **A review set, an export and the other commands need the Docker host.** No web page does this work.
 - A checkout of this repository on your own computer, for `review:set` and `review:apply` ([dev-setup.md](dev-setup.md)).
 - A working [daily purge](deploy.md#recurring-review-purge) with a primary operator and a backup operator. Do not start a round before this is done.
+
+You cannot load a set until an account has the reviewer role and the role ID. If you will be away from the host, do these steps before you leave:
+
+1. The reviewer signs up and tells you the username.
+2. You [give the role](#1-add-a-reviewer).
+3. You [load each set](#2-make-and-load-a-review-set).
+
+While you are away, the backup operator runs the daily purge. Export the answers after you return.
 
 The commands below use `<api container>`. Find its name as for an [invite code](deploy.md#make-an-invite-code). `<postgres container>` is the name from the same command with `service=postgres`.
 
@@ -83,6 +94,8 @@ Do this once for each person.
 ### 2. Make and load a review set
 
 A set holds the open rows of one batch file. Each batch file goes into the portal once, and a loaded set cannot change. So check the batch file first. It must be merged and committed.
+
+Do not load an audio set yet. The web app cannot show it (bead OtherTongue-fx8t.33).
 
 1. On your computer:
 
@@ -111,7 +124,13 @@ Each reviewer gets different rows, in a separate batch file with that role ID on
 5. Run `review:apply` on that export. It fills all the files. Commit them in one answers PR.
 6. When that PR merges, run `review export applied` once. A second PR then adds the evidence.
 
-If a reviewer stops, close their set. Write `-` in each of their open rows. Such a row can then go to another reviewer as a new row, under the conditions of rule A3 of Amendment 1.
+If a reviewer stops, do these steps in this order:
+
+1. Close their set.
+2. Export, apply and merge their answers, as in [step 4](#4-export-and-apply).
+3. Then write `-` in each row of their file that is still open. A `-` freezes the row. Merge that change.
+
+After that, another reviewer can get such a row as a new row. Rule A3 of Amendment 1 gives the conditions.
 
 ### 3. Check progress
 
@@ -179,6 +198,8 @@ The purge deletes rows by the [retention rules](specs/review-portal.md#10-retent
 | Archived answers (answers that an export holds) | 90 days after the answers PR merges. If you do not mark the export applied, 90 days after the export |
 | Answers that no export holds, in a closed set | 90 days after the close |
 | An older version of an answer, in an open set, not exported | 90 days after a newer answer replaces it |
+| Rows of the admin log (`review_audit_events`) | 90 days after the event |
+| The record of a voided export | At the next purge run |
 
 Delete the export files on your computer when the answers PR merges. If it never merges, delete them 90 days after the export.
 
@@ -191,7 +212,8 @@ Run the purge each day, also when no round runs ([recurring review purge](deploy
 | The export file is lost or wrong, and you did not apply it | Run `review export void <export ID>`, as in [deploy.md](deploy.md#export-close-and-purge-a-review). Delete the file. Export again. |
 | The command says that the export exists but was not printed | The same, with the export ID of the message. |
 | Wrong date on `review export applied` | Run the command again with the correct date. |
-| You filled the files and the result is wrong, and the answers PR is not merged | Discard the change (`git restore content/review/`). Run `review export void`, export again and apply the new file. `void` does not work after `review export applied`. |
+| You filled the files, the result is wrong, and you did not commit | Run `git restore content/review/`. Then run `review export void`, export again and apply the new file. |
+| The result is wrong, you committed or pushed it, and the PR is not merged | Close the PR, if there is one, without a merge. Delete its branch. Start a new branch from `origin/main`. Then run `review export void`, export again and apply the new file. `void` does not work after `review export applied`. |
 | A wrong set is loaded | No command removes a set. Close it. Put the question in a new batch file with a new batch number. |
 | `review load` refuses the file | The message names the field. A changed file of a loaded batch is refused: use a new batch file. |
 | A reviewer made a mistake | Before the export, the reviewer changes the answer. After it, the reviewer adds a comment. `review:apply` lists the comment and writes nothing. Ask the question again in a new batch file. |
@@ -205,7 +227,7 @@ A batch that went by email can also go into the portal. The first answer that yo
 1. Send this line to the reviewer: "You can now answer the same questions on the website. If you already answered by email, you do not need to answer them again."
 2. To send the questions again by email, run `review:email` as before. Add `--force` only if the question numbers can change, and then use only the new emails.
 3. Load the set as in [step 2](#2-make-and-load-a-review-set). Rows that are already filled do not go into the set.
-4. If an email reply arrives late, run `review:parse` on it ([review-email.md](review-email.md#steps)). Read **CHECK THESE**. Then put the answers in with `--write`. A row that already has an answer is listed and not changed. If the two answers differ, decide which is right. To ask again, use a new row of a later batch.
+4. If an email reply arrives late, run `review:parse` on it ([review-email.md](review-email.md#steps)). Read **CHECK THESE**. Then put the answers in with `--write`. Do not write `-` in a row that the portal can still collect. A row that already has an answer is listed and not changed. If the two answers differ, decide which is right. To ask again, use a new row of a later batch.
 
 ### Use email in place of the portal
 
@@ -226,7 +248,9 @@ Send `copy.txt` to the reviewer. Then delete `copy.sql` and `copy.txt`.
 **Delete.** Do these steps in this order ([ADR-0016](adr/0016-native-speaker-review-portal.md) section 10, rule 4):
 
 1. Find the exports that hold rows of the role ID and are not marked applied, with the query of [spec section 10.5](specs/review-portal.md#105-deletion-before-publication).
-2. For each one, look at its answers PR. If the answers are merged into `main`, run `review export applied`. If not, close the PR without a merge, delete its branch, run `review export void` and delete the file.
+2. For each one, look at its answers PR.
+   - If the answers are merged into `main`, run `review export applied`.
+   - If they are not merged, close the PR without a merge. Delete its branch. Run `review export void`. Then delete the export file.
 3. Delete the account. This also deletes the lessons progress of the person.
 
    ```sh
