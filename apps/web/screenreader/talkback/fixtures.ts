@@ -30,8 +30,11 @@ export interface Phone {
   open(path: string): Promise<void>;
   /** Presses a key, for example `TAB` or `ENTER` (Android key names). */
   press(key: string): void;
-  /** Waits until TalkBack said something that matches each pattern. */
-  hears(...patterns: RegExp[]): Promise<void>;
+  /**
+   * Waits until TalkBack said something that matches each pattern. Returns what TalkBack said since
+   * the last `press` or `open`, one item for each line.
+   */
+  hears(...patterns: RegExp[]): Promise<string[]>;
 }
 
 /** Throws if Chrome is not in front. A key or a tap would then go to another app. */
@@ -134,7 +137,9 @@ function testTab() {
       } catch (error) {
         console.warn(String(error));
       }
-      console.warn(`The test tab is still open. Close the tab of ${ORIGIN} on the phone.`);
+      console.warn(
+        `The test tab can still be open. If it is, close the tab of ${ORIGIN} on the phone.`,
+      );
     },
   };
 }
@@ -195,6 +200,7 @@ export const test = base.extend<object, { phone: Phone }>({
                 .poll(() => speech.said().join(' | '), { timeout: 20_000 })
                 .toMatch(pattern);
             }
+            return speech.said();
           },
         });
       } finally {

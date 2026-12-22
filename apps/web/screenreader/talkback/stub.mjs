@@ -1,5 +1,5 @@
-// The stand-in API of the TalkBack tests. It answers like apps/web/e2e/lib/api-stub.mjs, with two more
-// paths. The service worker never answers a path under /api.
+// The stand-in API of the TalkBack tests. It answers like apps/web/e2e/lib/api-stub.mjs, with two
+// more paths. The service worker never answers a path under /api.
 // - /api/sr/sign-in: a page that names the signed-in user of the e2e build
 //   (src/lib/auth/e2e-user.ts). No server knows that user.
 // - /api/sr/clear: tells the browser to delete the data and the service worker of this origin.

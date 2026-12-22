@@ -20,7 +20,7 @@ How can automated tests check what a screen reader says in the app, with NVDA on
 | TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone (section 4.1). Real swipes and double-taps are not possible on that phone. |
 | TalkBack on an emulator in CI | Not tried. | - | Unknown. |
 
-Each platform has one sample test on the sign-in screen. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
+NVDA has one sample test, on the sign-in screen. TalkBack has two: the sign-in screen, and a screen of a signed-in user. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
 
 ## 3. NVDA
 
@@ -122,7 +122,7 @@ The tests run on a phone that a person also uses.
 - At "VERBOSE", the log can hold text of other apps. The harness clears the log at the end. It leaves notification events out of the speech that it reads.
 - TalkBack is off while the test opens its page, and goes off before the test closes its tab. So TalkBack does not read the other tabs.
 - A run opens one tab and closes that tab. Before it types an address or closes the tab, it checks that Chrome is in front and shows the test origin. If not, it types nothing, and the tab stays open. A run that stops in the middle also leaves it open.
-- The output of a failed test can hold text that TalkBack read from the phone.
+- The output of a run can hold text that TalkBack read from the phone. The sample tests print what TalkBack said.
 - The harness stops TalkBack's question for the notification permission with a permission flag, and removes the flag at the end.
 - It does not remove the entry of the test page from the Chrome history.
 - The first start of TalkBack on a phone shows a tutorial. The harness closes it. TalkBack then does not show it again.

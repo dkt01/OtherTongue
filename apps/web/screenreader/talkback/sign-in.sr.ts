@@ -5,9 +5,10 @@ import { test } from './fixtures.ts';
 test('TalkBack reads the fields of the sign-in screen', async ({ phone }) => {
   await phone.open('/');
   phone.press('TAB');
-  await phone.hears(/Username/i, /Edit box/i);
+  // The log of the run shows what TalkBack said.
+  console.log(await phone.hears(/Username/i, /Edit box/i));
   phone.press('TAB');
-  await phone.hears(/Password/i, /Edit box/i);
+  console.log(await phone.hears(/Password/i, /Edit box/i));
 });
 
 // Runs after the signed-out test: the user stays signed in until the end of the run.
@@ -17,5 +18,5 @@ test('TalkBack reads a screen of a signed-in user', async ({ phone }) => {
   // The first Tab goes to the Help link of the header. The sign-in screen, which a signed-out
   // person gets here, has no such link.
   phone.press('TAB');
-  await phone.hears(/Help/i, /Link/i);
+  console.log(await phone.hears(/Help/i, /Link/i));
 });

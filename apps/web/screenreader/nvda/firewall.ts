@@ -27,6 +27,7 @@ export default function requireFirewallRule(): void {
   if (!lines.includes(`rule ${nvdaPath()}`.toLowerCase())) {
     throw new Error(
       'No firewall rule blocks the remote control server of NVDA from the network. ' +
+        'The rule must be on, inbound, block, and cover every profile (Domain, Private and Public). ' +
         `Run this in PowerShell as administrator:\n${ruleCommand()}`,
     );
   }
