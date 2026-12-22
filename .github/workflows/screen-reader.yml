@@ -61,7 +61,7 @@ jobs:
       # Windows hold the front. The runner is deleted after the job.
       - name: Close the first-run windows of Windows
         run: |
-          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker -ErrorAction SilentlyContinue |
+          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost -ErrorAction SilentlyContinue |
             ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda
       - name: Windows that are open after a failure
