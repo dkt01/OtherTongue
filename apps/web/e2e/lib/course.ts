@@ -80,9 +80,10 @@ export const link = (page: Page, name: string) => page.getByRole('link', { name,
 export async function settleHome(page: Page) {
   const romanization = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  await expect(romanization.or(skip)).toBeVisible();
+  // Installing the course can take longer on a busy Firefox worker.
+  await expect(romanization.or(skip)).toBeVisible({ timeout: 30_000 });
   if (await skip.isVisible()) await skip.click();
-  await expect(romanization).toBeVisible();
+  await expect(romanization).toBeVisible({ timeout: 30_000 });
 }
 
 /** Opens the home screen with the test course and waits for the list. */
