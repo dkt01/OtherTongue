@@ -6,6 +6,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '../auth/auth.css';
+  import PageLink from '../auth/PageLink.svelte';
   import '../path/path.css';
   import Icon from '../player/Icon.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
@@ -14,8 +15,10 @@
 
   let {
     onlater,
+    onnavigate,
     children,
   }: {
+    onnavigate: (path: string) => void;
     /** "Later" on the update notice removes the button, so the page takes the focus. */
     onlater: () => void;
     children: Snippet;
@@ -35,6 +38,8 @@
       Other Tongue
       <span class="area">Review</span>
     </span>
+    <!-- An installed app has no address bar: this is the way back. -->
+    <PageLink href="/" {onnavigate}>Back to lessons</PageLink>
   </header>
   {#if updateNeeded.active}
     <UpdateNeededNotice />

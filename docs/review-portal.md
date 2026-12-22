@@ -18,7 +18,7 @@ Send the text from **Sign in** to the end of **Sign out**. Replace `<app address
 3. Open `<app address>/review`. Sign in if the page asks you. Save this address as a bookmark.
 4. The first time, the page shows **Before you start**. Read it. Tick the box, then tap **Agree and start**.
 
-If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. Open **Review** with the bookmark from step 3.
+If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. To open **Review** from the app, tap **Settings**, then **Review queue**. **Back to lessons** returns you to your lessons. You can also use the bookmark from step 3. Send your text before you leave the page.
 
 ### Answer a question
 

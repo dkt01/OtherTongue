@@ -12,7 +12,7 @@
   import Masthead from '../path/Masthead.svelte';
   import '../path/path.css';
   import { plainClick } from '../path/plain-click';
-  import { EMAIL_PATH, NEW_CODES_PATH, type Tab } from '../path/routes';
+  import { EMAIL_PATH, NEW_CODES_PATH, REVIEW_PATH, type Tab } from '../path/routes';
   import Tabs from '../path/Tabs.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -60,6 +60,8 @@
   onMount(() => {
     document.title = 'Settings - Other Tongue';
     if (focusOnShow) heading.focus();
+    // The role can be new, or the app started with no network.
+    void auth.refresh();
     // The tabs move on the page, so the focused one is a new element: focus it again.
     const relayout = async () => {
       const key = (document.activeElement as HTMLElement | null)?.dataset.focus;
@@ -143,6 +145,21 @@
             </strong>
           </span>
         </div>
+        {#if auth.reviewer}
+          <div class="setting">
+            <span class="grow">
+              <strong>Native speaker review</strong>
+              <span class="hint">Answer questions about the Telugu. It needs a connection.</span>
+            </span>
+            <a
+              class="button"
+              href={REVIEW_PATH}
+              onclick={plainClick(() => onnavigate(REVIEW_PATH))}
+            >
+              Review queue
+            </a>
+          </div>
+        {/if}
         <div class="setting">
           <span class="grow">
             <strong>Email address</strong>
