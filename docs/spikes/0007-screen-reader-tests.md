@@ -17,7 +17,7 @@ How can automated tests check what a screen reader says in the app, with NVDA on
 |---|---|---|---|
 | NVDA | [Guidepup](https://www.guidepup.dev) starts a portable NVDA and reads its speech. Playwright drives Chromium. | CI (GitHub-hosted Windows runners). | Passes on Windows Server 2025 and on Windows 11 (Arm). |
 | NVDA on a local Windows 11 machine | The same commands. | Local. | Not verified locally. |
-| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone, two runs in sequence on 2026-12-21. Real swipes and double-taps are not possible on that phone. |
+| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | Passes on an Android 13 phone (section 4.1). Real swipes and double-taps are not possible on that phone. |
 | TalkBack on an emulator in CI | Not tried. | - | Unknown. |
 
 Each platform has one sample test on the sign-in screen. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
@@ -60,6 +60,8 @@ Tried on an Android 13 phone with TalkBack 17.2 and Chrome.
 2. With TalkBack's developer setting "Log output level" at "VERBOSE", each thing that TalkBack says is a logcat line: `V/talkback: SpeechControllerImpl: Speaking fragment text="…"`. The log tag includes the class name, so `logcat -s talkback` finds nothing.
 3. TalkBack follows the input focus. A Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name, the role and the state of the new element, for example "Required. Editing. Username. Edit box".
 4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context. It connects over IPv4, so the preview server listens on `127.0.0.1`.
+
+Result on 2026-12-21, at commit `f693fbb4`: both samples passed (signed out and signed in) in one run of `npm run test:sr:talkback`. The run took about 4 minutes with the build. The phone settings that the harness changes had their old values after the run.
 
 What the harness must do, or speech is missing:
 
