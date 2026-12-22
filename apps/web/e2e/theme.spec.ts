@@ -16,6 +16,24 @@ async function openSettings(page: Page) {
   await openHome(page);
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(h1(page)).toHaveText('Settings');
+  await settleSettings(page);
+}
+
+/**
+ * Waits until the content above "Colors" stops moving. A radio button that moves between mouse
+ * down and mouse up gets no click (bead OtherTongue-8xse). Call it before a click after a load.
+ */
+async function settleSettings(page: Page) {
+  // The sync panel is taller than "Checking the sync state…". Its code loads after the screen.
+  await expect(page.getByRole('region', { name: 'Sync' })).toContainText(
+    /Not synced yet|Syncing|Offline/,
+  );
+  // The styles of the dictionary load at idle time and also change the headings of Settings
+  // (bead OtherTongue-3bdq). Remove this wait when that bug is fixed.
+  await expect(page.getByRole('heading', { name: 'Sync' })).toHaveCSS(
+    'border-bottom-style',
+    'solid',
+  );
 }
 
 async function expectColors(page: Page, theme: 'light' | 'dark') {
@@ -68,6 +86,7 @@ for (const [name, choice, device] of [
     await expectColors(page, choice);
 
     // Back to "System": the colors of the device again, and they stay.
+    await settleSettings(page);
     await radio(page, 'System').check();
     await expectColors(page, device);
     expect(await browserColors(page)).toEqual(['#ffffff', '#111827']);
@@ -138,6 +157,7 @@ test('with no network, the choice stays after a reload, also on the sign-in page
   await expectColors(page, 'dark');
 
   // The choice is of the device, not of the user: it stays after sign-out.
+  await settleSettings(page);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(h1(page)).toHaveText('Sign in');
   await expectColors(page, 'dark');
