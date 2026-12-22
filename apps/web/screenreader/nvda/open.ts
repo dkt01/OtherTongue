@@ -1,5 +1,6 @@
 // Opens a page of the app and puts NVDA in it.
 import { expect, type Page } from '@playwright/test';
+import { frontWindow, leaveWindowsSearch } from './front.ts';
 
 /** The part of the `nvda` fixture of `nvdaTest` that this needs. */
 interface Nvda {
@@ -36,11 +37,14 @@ export async function openWithNvda(
   // `navigateToWebContent` clicks the middle of the page. That click could press a button or follow
   // a link, and save data. So the page ignores the mouse until it loads again.
   await page.evaluate(ignoreMouse);
+  // Guidepup cannot leave the Search window of Windows (front.ts).
+  leaveWindowsSearch(await page.title());
   try {
     await nvda.navigateToWebContent();
   } catch (error) {
     // What NVDA said while it looked for the window.
     console.log(await nvda.spokenPhraseLog());
+    console.log(`Window in front after the failure: ${frontWindow()}`);
     throw error;
   }
   await page.reload();

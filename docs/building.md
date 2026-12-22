@@ -1516,7 +1516,7 @@ To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests
 To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
 
 - Import `nvdaTest` from `@guidepup/playwright`.
-- Open each page with `openWithNvda` from `open.ts`.
+- Open each page with `openWithNvda` from `open.ts`. It logs the window that is in front. If the Search window of Windows is in front, it clicks the tab bar of the browser to close it (`front.ts`).
 - To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
 - To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
 
