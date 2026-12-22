@@ -242,6 +242,8 @@ The closed list of font IDs (ADR-0003, "Real-world lesson fonts"):
 
 The primary font (Noto Sans Telugu) has no ID. It always shows first.
 
+The app shows the examples of a "New words" step below the word (`apps/web/src/lib/player/lesson-fonts.ts`). No CSS declares these fonts, so the app shell loads none. When a step first shows a font, the app reads the file of the installed pack from the cache `ot-pack-fonts` and adds it with the `FontFace` API. It needs no network and no service worker rule. If the cache has no good copy, the example shows in the primary font stack. Chathura has `size-adjust: 150%` (ADR-0003, "Chathura size"), and an end-to-end test checks its letter height.
+
 ## 5. Strict mode
 
 Decision: ADR-0010 section 6. The pack build (bead OtherTongue-6l7.49) implements this section. It uses `lessonStates` from `packages/content-tools/src/lesson-states.ts`, which the validator also uses.

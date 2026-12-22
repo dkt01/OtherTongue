@@ -4,6 +4,7 @@
   import type { RomanizationDisplay } from '../lesson/types';
   import { fitWord } from './fit-word';
   import type { ItemView } from './items';
+  import LessonExamples from './LessonExamples.svelte';
   import { getLetterNaming } from './letter-names';
   import { AUDIO_FAILED, NO_AUDIO } from './messages';
   import PlayControl from './PlayControl.svelte';
@@ -17,6 +18,7 @@
     english,
     sayAloud,
     sound,
+    fonts = [],
   }: {
     item: ItemView;
     /** The `romanization` field of the step (ADR-0010 section 3, rule 9). */
@@ -26,6 +28,8 @@
     english: boolean;
     sayAloud: boolean;
     sound: Sound;
+    /** The `fonts` of the step: real-world fonts for more examples of the word. */
+    fonts?: readonly string[];
   } = $props();
 
   const naming = getLetterNaming();
@@ -81,4 +85,5 @@
     </p>
   {/if}
   {#if sayAloud}<p class="muted">Say it aloud.</p>{/if}
+  <LessonExamples script={item.script} {fonts} />
 </div>

@@ -566,6 +566,25 @@ export async function readActiveVersion(packId: string): Promise<number | undefi
 }
 
 /**
+ * The bytes of a lesson font of the installed version, from the shared font cache. Undefined if the
+ * version does not list the font, or if the cache has no copy with the right hash. It needs no
+ * network.
+ */
+export async function readPackFont(packId: string, id: string): Promise<ArrayBuffer | undefined> {
+  const db = await openContentDb();
+  try {
+    const active = await db.activePacks.get(packId);
+    const row = active && (await db.packs.get([packId, active.version]));
+    const file = row?.files.find(({ path }) => path === `fonts/${id}/${id}.woff2`);
+    if (!file) return undefined;
+    const copy = await cachedCopy({ cache: FONT_CACHE, key: fontKey(file.sha256) }, file);
+    return await copy?.arrayBuffer();
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * Gives an item, or a form, a `clip` if the version lists the file that its `audio` field names.
  * The URL holds the version, so it names one file for all time.
  */
