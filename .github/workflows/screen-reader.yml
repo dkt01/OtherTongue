@@ -56,6 +56,9 @@ jobs:
           Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False
           Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
       - run: npm run test:sr:nvda
+      - name: Windows that are open after a failure
+        if: failure()
+        run: Get-Process | Where-Object MainWindowTitle | Format-Table Name, Id, MainWindowTitle -Wrap
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

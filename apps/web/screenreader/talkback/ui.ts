@@ -7,8 +7,7 @@ export interface UiNode {
   text: string;
   description: string;
   id: string;
-  left: number;
-  top: number;
+  bottom: number;
   x: number;
   y: number;
 }
@@ -24,8 +23,7 @@ export function screen(): UiNode[] {
       text: attribute('text'),
       description: attribute('content-desc'),
       id: attribute('resource-id'),
-      left,
-      top,
+      bottom,
       x: Math.round((left + right) / 2),
       y: Math.round((top + bottom) / 2),
     };

@@ -42,15 +42,14 @@ const addressIn = (nodes: UiNode[]) =>
   nodes.find((node) => node.id === `${CHROME}:id/url_bar`)?.text ?? '';
 
 /**
- * Taps the empty top left corner of the page, so that the next Tab goes to the first control. The
- * dump holds the address bar, but no page text while TalkBack is off.
+ * Taps the empty left edge of the page just below the toolbar, so that the next Tab goes to the
+ * first control. The dump holds the address bar, but no page text while TalkBack is off.
  */
 function focusPageStart() {
   const nodes = screen();
   expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
-  const page = nodes.find((node) => node.description === 'Web View');
-  expect(page, 'the page area of Chrome is on the screen').toBeDefined();
-  shell('input', 'tap', String(page!.left + 8), String(page!.top + 8));
+  const bar = nodes.find((node) => node.id === `${CHROME}:id/url_bar`)!;
+  shell('input', 'tap', '8', String(bar.bottom + 16));
 }
 
 /** Unregisters the service worker and deletes the data of the test origin only (stub.mjs). */
