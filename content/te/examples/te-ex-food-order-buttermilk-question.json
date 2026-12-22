@@ -17,7 +17,7 @@
       "note": "The page shows yes/no questions that end in -ā. The sentence is agent-written."
     }
   ],
-  "questions": ["B95-18"],
+  "questions": ["pending-food-order-buttermilk", "B95-18"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
