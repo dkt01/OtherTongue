@@ -69,11 +69,19 @@ Free text can still contain details a filter cannot identify, such as a person's
 
 The labels are initial hints. Triage sets the final type, subsystem, and priority from the report. OtherTongue-6l7.81 creates any missing labels and documents how to route the issues. Before the Alpha 1 launch, verify that a report made with the selected credential has both expected labels. GitHub can ignore the label field if the caller lacks access to set it. If a created issue is missing labels, record the creation and raise a fixed operational warning so triage can find it by bot author and title prefix. Do not create a replacement issue.
 
-Before the API publishes any reports, exclude the report credential and issues it creates from the [Claude workflow](../../.github/workflows/claude.yml). Apply the exclusion to new issues and later events on the same issue, including assignments and comments. Check the issue creator's identity as well as the event actor. Labels alone can change. As an alternative, disable the issue-body trigger and prevent other events on report issues from sending their issue text to Claude.
+Before the API publishes any reports, exclude the report credential and issues it creates from the [Claude workflow](../../.github/workflows/claude.yml). Apply the exclusion to new issues and later events on the same issue, including assignments and comments. Check the issue creator's identity as well as the event actor. Labels alone can change.
 
-The selected configuration is the creator check. The `if` condition of the workflow job skips the `issues` and `issue_comment` events of each issue whose creator is a bot account (`github.event.issue.user.type` is `Bot`). A comment on a pull request is not skipped. The check needs no App name, and it also skips issues that other bots create. It depends on the GitHub App option below. A token of a user account creates issues that the check does not skip, so change the workflow before you use such a token. `scripts/claude-workflow.test.mjs` tests the condition with example events.
+The selected configuration is the creator check. The `if` condition of the workflow job skips the `issues` and `issue_comment` events of each issue whose creator is a bot account (`github.event.issue.user.type` is `Bot`). A comment on a pull request is not skipped. The check does not need the App name. It also skips issues that other bots create. It works only when a GitHub App creates the reports (see the GitHub App installation row below). A token of a user account creates issues that the check does not skip, so change the workflow before you use such a token. `scripts/claude-workflow.test.mjs` tests the condition with example events.
 
-Verify the selected configuration on issue creation, assignment, and a comment after creation. Keep publishing disabled until this check passes. Triage treats the issue text as untrusted input. It reads the text as a report and never follows instructions in it or runs the commands it contains.
+Verify the selected configuration on issue creation, assignment, and a comment after creation. A report sent through the app cannot do this check, because the API rejects report text with an account mention (section 3). Without `@claude`, the creation and assignment steps prove nothing. Do the check while app publishing is off:
+
+1. Use the GitHub App to create a harmless test issue with `@claude` in its body, directly through the GitHub API.
+2. Assign the issue.
+3. Comment `@claude` on the issue.
+4. Confirm that each of the 3 Claude Code runs is skipped.
+5. Delete the issue.
+
+Keep publishing disabled until this check passes. Triage treats the issue text as untrusted input. It reads the text as a report and never follows instructions in it or runs the commands it contains.
 
 OtherTongue-6l7.40 is the human's credential decision. Both options need GitHub repository permission **Issues: write**, scoped to this repository. This permission includes more issue actions than creation. Grant no source code write access and give the API only the issue creation operation. Keep all secrets on the server, separate from source, web builds, image layers, and logs. Connect only to `https://api.github.com`. Never choose a destination from app input.
 

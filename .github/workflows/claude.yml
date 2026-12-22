@@ -14,8 +14,8 @@ jobs:
   claude:
     # An issue that a bot created can hold text from an app user: the in-app problem reports
     # (docs/specs/problem-report.md section 4). So no event of such an issue starts the job.
-    # The rule reads the creator of the issue, because any account can comment on it or be
-    # assigned to it. A PR comment is also an issue_comment event, so PRs are let through.
+    # The rule reads the creator of the issue, because any account can comment on it, and a
+    # person can assign it. A PR comment is also an issue_comment event, so PRs are let through.
     # scripts/claude-workflow.test.mjs checks each case.
     if: |
       (github.event_name == 'issue_comment' && (github.event.issue.pull_request || github.event.issue.user.type != 'Bot') && contains(github.event.comment.body, '@claude')) ||

@@ -10,6 +10,7 @@ const workflow = readFileSync(new URL('../.github/workflows/claude.yml', import.
 const condition = /^ {4}if: \|\r?\n((?: {6}.*\r?\n)+)/m.exec(workflow)?.[1];
 assert.ok(condition, 'claude.yml has no job condition');
 
+// The inserted `?.` gives undefined, not a TypeError, for a property that an event does not have.
 const run = new Function(
   'github',
   'contains',
@@ -45,6 +46,8 @@ test('no event of an issue that a bot created starts the job', () => {
 test('requests in normal issues and pull requests start the job', () => {
   assert.equal(starts('issues', { action: 'opened', issue: normal }), true);
   assert.equal(starts('issues', { action: 'assigned', issue: normal }), true);
+  const titleOnly = { ...normal, title: '@claude', body: '' };
+  assert.equal(starts('issues', { action: 'opened', issue: titleOnly }), true);
   assert.equal(starts('issue_comment', { issue: normal, comment: ask }), true);
   for (const user of [owner, { login: 'dependabot[bot]', type: 'Bot' }]) {
     const issue = { user, pull_request: { url: 'https://example.invalid/1' } };
