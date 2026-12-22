@@ -49,6 +49,11 @@ services:
       OT_MAIL_REPLY_TO: ${OT_MAIL_REPLY_TO:-}
       # Public contact address. "reviewer grant" refuses to run without it. The API reads an empty value as not set.
       OT_CONTACT_EMAIL: ${OT_CONTACT_EMAIL:-}
+      # Problem reports are off while all three are empty (docs/deploy.md, Turn on problem reports).
+      OT_GITHUB_APP_ID: ${OT_GITHUB_APP_ID:-}
+      OT_GITHUB_APP_INSTALLATION_ID: ${OT_GITHUB_APP_INSTALLATION_ID:-}
+      # Set only with a key path, as for the SMTP password above.
+      OT_GITHUB_APP_KEY_FILE: ${OT_GITHUB_APP_KEY_SECRET_PATH:+/run/secrets/github_app_key}
       # No value on purpose: Compose passes the variable only when the stack environment has it.
       # Do not write ${OT_MIN_APP_BUILD:-}: an empty value stops the API (docs/deploy.md).
       OT_MIN_APP_BUILD:
@@ -61,7 +66,8 @@ services:
     secrets:
       - database_url
       - smtp_password
-    # mail is the only route of the API to the outside.
+      - github_app_key
+    # mail is the only route of the API to the outside: the SMTP relay and api.github.com.
     networks: [edge, backend, mail]
     # The API applies the migrations at start, so the database must answer first.
     depends_on:
@@ -122,6 +128,9 @@ secrets:
   # An empty file while no SMTP password exists, so a stack without mail needs no file.
   smtp_password:
     file: ${OT_SMTP_PASSWORD_SECRET_PATH:-/dev/null}
+  # An empty file while problem reports are off.
+  github_app_key:
+    file: ${OT_GITHUB_APP_KEY_SECRET_PATH:-/dev/null}
 
 configs:
   # PostgreSQL runs this once, on an empty data volume. It makes the role of the API: it owns its
@@ -159,6 +168,6 @@ networks:
   # api and postgres. No route to the outside.
   backend:
     internal: true
-  # api only, to reach the SMTP relay. Never add caddy or postgres: they have no route out.
+  # api only, to reach the SMTP relay and api.github.com. Never add caddy or postgres: they have no route out.
   mail:
   updater:

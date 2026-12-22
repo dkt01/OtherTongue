@@ -8,6 +8,8 @@
   import ReloadButton from './ReloadButton.svelte';
   import ReviewFrame from './ReviewFrame.svelte';
 
+  let { onnavigate }: { onnavigate: (path: string) => void } = $props();
+
   let heading: HTMLElement;
   const focus = () => heading.focus();
   let online = $state(navigator.onLine);
@@ -20,7 +22,7 @@
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
-<ReviewFrame onlater={focus}>
+<ReviewFrame onlater={focus} {onnavigate}>
   <h1 tabindex="-1" bind:this={heading}>Review did not load</h1>
   <p role="alert">
     {online ? 'This page did not load. Try again.' : 'Connect to the internet, then try again.'}

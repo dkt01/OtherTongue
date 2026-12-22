@@ -1,5 +1,6 @@
 //! Helpers that more than one test file uses.
 
+pub mod github;
 pub mod mailpit;
 pub mod review;
 

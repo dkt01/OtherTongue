@@ -481,9 +481,9 @@
   {#await import('./lib/review/ReviewPage.svelte')}
     <main class="fallback"><p role="status">Loading…</p></main>
   {:then { default: ReviewPage }}
-    <ReviewPage focusOnShow={returned} />
+    <ReviewPage focusOnShow={returned} onnavigate={go} />
   {:catch}
-    <ReviewLoadError />
+    <ReviewLoadError onnavigate={go} />
   {/await}
 {:else if lessonId}
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->

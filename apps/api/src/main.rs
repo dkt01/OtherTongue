@@ -2,6 +2,7 @@
 
 use std::io::IsTerminal;
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
@@ -10,6 +11,8 @@ use othertongue_api::cli::{self, Command, MergeDate};
 use othertongue_api::config::{CommandConfig, Config, audio_dir_from_env, contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
+use othertongue_api::reports::ReportConfig;
+use othertongue_api::reports::github::GitHubPublisher;
 use othertongue_api::review::exports::ExportError;
 use othertongue_api::state::AppState;
 use tracing_subscriber::fmt::MakeWriter;
@@ -223,6 +226,18 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
+    let mut reports = ReportConfig::default();
+    match &config.github_app {
+        Some(app) => {
+            let publisher = GitHubPublisher::new(app)
+                .inspect_err(|err| tracing::error!(%err, "problem reports not ready"))?;
+            reports.publisher = Some(Arc::new(publisher));
+        }
+        None => tracing::info!(
+            "no OT_GITHUB_APP_* variable is set: problem reports are off and return 503 report_unavailable"
+        ),
+    }
+
     if config.lacks_trusted_proxy() {
         tracing::warn!(
             "OT_TRUSTED_PROXY is not set. Behind a reverse proxy, all users then have the address of the proxy and share its rate limits"
@@ -251,6 +266,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .with_trusted_proxy(config.trusted_proxy)
         .with_contact_email(config.contact_email)
         .with_audio_dir(config.audio_dir)
+        .with_reports(reports)
         .with_rate_limits(RateLimits::alpha1(), Clock::system());
     othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())
