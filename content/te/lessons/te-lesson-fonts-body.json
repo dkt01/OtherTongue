@@ -19,21 +19,59 @@
     },
     {
       "kind": "present",
-      "items": ["te-tala", "te-mukham", "te-nuduru", "te-naaluka"],
+      "items": ["te-mukham", "te-nuduru", "te-naaluka", "te-gaddam"],
       "say_aloud": true,
       "fonts": ["suravaram"]
     },
     {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mukham",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-nuduru", "te-naaluka"]
+      }
+    },
+    {
       "kind": "present",
-      "items": ["te-chevi", "te-noru", "te-velu", "te-aracheyi"],
+      "items": ["te-noru", "te-velu", "te-aracheyi", "te-meesam"],
       "say_aloud": true,
       "fonts": ["timmana"]
     },
     {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noru",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-velu", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-gaddam",
+        "answer": "script",
+        "choices": ["te-meesam", "te-aracheyi"]
+      }
+    },
+    {
       "kind": "present",
-      "items": ["te-gaddam", "te-meesam", "te-chempa", "te-kanubomma"],
+      "items": ["te-tala", "te-chevi", "te-kadupu", "te-emuka"],
       "say_aloud": true,
       "fonts": ["lakki-reddy"]
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-emuka",
+        "answer": "script",
+        "choices": ["te-aracheyi", "te-kadupu"]
+      }
     },
     {
       "kind": "present",
@@ -43,19 +81,9 @@
     },
     {
       "kind": "present",
-      "items": ["te-kadupu", "te-emuka"],
+      "items": ["te-chempa", "te-kanubomma"],
       "say_aloud": true,
       "fonts": ["chathura"]
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "recognition",
-        "target": "te-mukham",
-        "prompt": "script",
-        "answer": "gloss",
-        "choices": ["te-tala", "te-nuduru"]
-      }
     },
     {
       "kind": "quiz",
@@ -70,38 +98,10 @@
     {
       "kind": "quiz",
       "quiz": {
-        "type": "recognition",
-        "target": "te-noru",
-        "prompt": "script",
-        "answer": "gloss",
-        "choices": ["te-chevi", "te-naaluka"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-gaddam",
-        "answer": "script",
-        "choices": ["te-meesam", "te-kanubomma"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
         "type": "listening",
         "target": "te-velu",
         "answer": "script",
         "choices": ["te-chempa", "te-gunde"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-emuka",
-        "answer": "script",
-        "choices": ["te-aracheyi", "te-kadupu"]
       }
     },
     {
