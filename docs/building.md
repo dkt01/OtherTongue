@@ -620,12 +620,12 @@ Checks across all files:
 Cross-entry checks (they run on the files that passed the checks on each file):
 
 - IDs: pattern, language and type prefix, form ID prefix, and unique across records and forms.
-- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A superseded record is frozen, so its own links are not checked.
+- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `part_of` (a source of the same language, one level of parents), `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A citation must not name a parent source. A superseded record is frozen, so its own links are not checked.
 - Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. `romanization_iso15919` must equal the ISO 15919 form that `toIso15919` makes from `script` (romanization spec section 2). A digit-only script is exempt, because its form is the number word. A language with no text module is an error.
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Portal tables: the `Category` and `Choices` columns of a text batch file. See [Portal tables](#portal-tables).
-- Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+- Sources and regions: author (also the author that a child source inherits from its parent), `byline`, `url` and deny list, region claims and `region_notes`. A child `licence` that differs from the parent `licence` is a warning.
 - Question IDs: a batch or spec ID in `questions` names something that exists. The schema checks the form of the ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 

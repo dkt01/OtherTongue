@@ -147,7 +147,16 @@ export function checkSources(corpus: Corpus, r: Report): void {
     const { record, parent } = resolveSource(rec, sourcesById);
     if (rec.source_type === 'native-speaker' || rec.source_type === 'social') {
       if (record.author !== undefined) {
-        r.error(file, rec.id, 'author', `a ${rec.source_type} source must not have an author`);
+        const from =
+          rec.author === undefined && parent !== undefined
+            ? ` (inherited from parent source "${parent.id}")`
+            : '';
+        r.error(
+          file,
+          rec.id,
+          'author',
+          `a ${rec.source_type} source must not have an author${from}`,
+        );
       }
     }
     if (

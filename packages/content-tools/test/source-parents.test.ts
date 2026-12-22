@@ -99,6 +99,21 @@ describe('source parents (ADR-0008 Amendment 4)', () => {
     assert.match(errors[0]?.problem ?? '', /cite a child source/);
   });
 
+  it('does not check the citations of a superseded lexeme (V3, frozen record)', () => {
+    const tree = validTree();
+    tree.set(`te/sources/${parent.id}.json`, parent);
+    tree.set(`te/sources/${child.id}.json`, child);
+    const lexeme = tree.get(LEXEME_FILE) as Json;
+    lexeme.sources = [{ source: parent.id }];
+    const citationErrors = () =>
+      validateContent({ root: reusedTree(tree), schemaDir }).errors.filter(
+        (e) => e.file === LEXEME_FILE && e.field === CITATION_FIELD,
+      );
+    assert.equal(citationErrors().length, 1);
+    lexeme.superseded_by = 'te-bava';
+    assert.deepEqual(citationErrors(), []);
+  });
+
   it('only warns when both licences are specified and differ (V4)', () => {
     const licenceWarnings = (result: ReturnType<typeof check>) =>
       result.warnings.filter((w) => w.field === 'licence');
@@ -138,6 +153,7 @@ describe('source parents (ADR-0008 Amendment 4)', () => {
         errors.map((e) => [e.id, e.field]),
         [[child.id, 'author']],
       );
+      assert.ok(errors[0]?.problem.includes(`parent source "${parent.id}"`));
     }
   });
 });
@@ -163,5 +179,19 @@ describe('resolveSource', () => {
     };
     assert.deepEqual(resolveSource(own, sources), { record: own, parent });
     assert.equal(resolveSource(parent, sources).record, parent);
+  });
+
+  it('does not inherit from a cross-language parent', () => {
+    const sources = new Map([[parent.id, { ...parent, language: 'en' }]]);
+    const result = resolveSource(child, sources);
+    assert.equal(result.parent, undefined);
+    assert.equal(result.record, child);
+  });
+
+  it('does not inherit from a parent that has part_of', () => {
+    const sources = new Map([[parent.id, { ...parent, part_of: 'te-src-test-root' }]]);
+    const result = resolveSource(child, sources);
+    assert.equal(result.parent, undefined);
+    assert.equal(result.record, child);
   });
 });
