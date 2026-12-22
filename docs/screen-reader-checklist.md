@@ -152,7 +152,7 @@ Use `te-lesson-hello-name`.
 | R10 | `te-lesson-digits-1-3`, step 7 (meaning to digit). | The choices are Telugu digits. The reader says each one. |
 | R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on "Continue". |
 | R12 | `te-lesson-family-script-reading-1`, step 8 (sound to word). | The heading "Choose the word". A button "Play audio, item 8". The group "Word for item 8". The reader says each Telugu word. |
-| R13 | Play the sound. Choose అన్న ("anna", "older brother"). If you do not read Telugu, choose the word that the Telugu voice says as "anna". Activate "Check". | "Right" and the word are read. |
+| R13 | Play the sound. Choose అన్న ("anna", "older brother"). If you do not read Telugu, choose the word that the Telugu voice says as "anna". If you cannot read Telugu and cannot match the sounds of the choices, mark this step "Not run". Otherwise, activate "Check". | "Right" and the word are read. |
 
 ### 6.3 Listening quiz
 
