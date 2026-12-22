@@ -324,14 +324,10 @@ async function install(
       const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
       const signed = trust.keys.length > 0;
       const manifestSha256 = signed ? await sha256Hex(manifestBytes.bytes) : undefined;
-      // These are the bytes of the active version, and their signature passed. The check costs
-      // much CPU time on a slow phone, so it does not run again at each start.
-      if (signed && requestedVersion === undefined && active?.manifestSha256 === manifestSha256) {
-        await dropStaging(db, packId);
-        return 'already-installed';
-      }
-      // Verify the raw bytes before the app parses them.
-      if (signed) {
+      // Verify the raw bytes before the app parses them. The signature of the last verified
+      // manifest of the active version passed already, and the check costs much CPU time on a slow
+      // phone, so the same bytes do not get it again.
+      if (signed && active?.manifestSha256 !== manifestSha256) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
           throw new Error('Pack signature refused');
@@ -347,7 +343,8 @@ async function install(
         // The server offers the installed version, so an interrupted newer one was withdrawn.
         await dropStaging(db, packId);
         // An install from before this field, or the same version with a new manifest.
-        if (manifestSha256) await db.activePacks.update(packId, { manifestSha256 });
+        if (manifestSha256 !== active.manifestSha256)
+          await db.activePacks.update(packId, { manifestSha256 });
         return 'already-installed';
       }
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');

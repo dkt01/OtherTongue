@@ -23,6 +23,9 @@ describe('afterPaint', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(state.done).toBe(false);
     frame();
+    // Not in the frame itself: the browser has not painted yet.
+    await Promise.resolve();
+    expect(state.done).toBe(false);
     await vi.advanceTimersByTimeAsync(0);
     expect(state.done).toBe(true);
   });

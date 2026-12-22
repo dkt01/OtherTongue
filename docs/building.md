@@ -1273,7 +1273,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 1. The app fetches `manifest.json` and `manifest.sig`. It checks the signature over the raw bytes with each listed key, before it parses the manifest.
 2. Then it checks `packId` and `version`, and the minimum version of the pack (`minVersions` in `signature.ts`). Raise a minimum to stop the install of an old, signed pack that has a known error.
 3. If a check fails, the app writes nothing and keeps the installed version.
-4. At each later start, the app fetches `manifest.json` again. If its bytes are the bytes of the installed version, the app does not fetch or check the signature: it passed already, and the check costs much CPU time on a slow phone. The app keeps the SHA-256 of these bytes with the installed version (`manifestSha256`). Each other manifest gets the full check.
+4. At each later start, the app fetches `manifest.json` again. The app keeps the SHA-256 of the last verified manifest of the installed version (`manifestSha256`). If the new bytes have the same SHA-256, the app does not fetch or check the signature. These bytes passed the check already, and the check costs much CPU time on a slow phone. Steps 2 and 3 still apply. Each other manifest gets the full check.
 
 The app asks for no signature in these cases:
 

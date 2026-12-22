@@ -858,6 +858,24 @@ describe('pack signature', () => {
     expect(signatureRequests()).toBe(0);
   });
 
+  it('writes nothing to the version row at a later start', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 2, undefined, { sign: signed });
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    await latest();
+    expect(put).not.toHaveBeenCalled();
+    put.mockRestore();
+  });
+
+  it('refuses the installed version after the app raises its minimum', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 2, undefined, { sign: signed });
+    const raised = { ...trust, minVersions: { 'te-core': 2 } };
+    await expect(installLatestPack('te-core', '/packs/', raised)).rejects.toThrow('older');
+  });
+
   it('checks the signature of a manifest that differs from the active one', async () => {
     await serve(1, 2, undefined, { sign: signed });
     await latest();

@@ -83,6 +83,11 @@
   let data = $state.raw<HomeData | null>(null);
   /** The unit list and the letters come one frame after the lesson card. */
   let listShown = $state(false);
+  /**
+   * A page with no list yet, or with none, is as tall as the screen, so that the tabs of a phone
+   * do not move on the screen at the next state. A lesson page of a phone is short, so not there.
+   */
+  const tall = $derived(wide || !route.selected);
   /** The due reviews. Null until the count has loaded, and when it cannot load. */
   let due = $state<number | null>(null);
   /** The units that the learner opened or closed. */
@@ -225,7 +230,7 @@
     phase = 'loading';
     listShown = false;
     announcement = '';
-    // The status region is in the page first, then it gets its text.
+    // First the status region comes into the page. Then it gets its text.
     await tick();
     // "Try again" and "Check again" go away while this loads, so the heading takes the focus.
     if (again) void focus('heading');
@@ -254,11 +259,12 @@
       }
       show(found);
       phase = 'ready';
-      // Two shorter tasks: one long task blocks the input of a slow phone for longer.
-      await afterPaint();
-      listShown = true;
+      // The card is on the page first. The list is a second task, because one long task blocks
+      // the input of a slow phone for longer.
       await tick();
       if (focusOnShow || again) void focus('heading', 'lesson-heading');
+      await afterPaint();
+      listShown = true;
     } catch (error) {
       console.warn('home: cannot show the lessons', error);
       phase = 'error';
@@ -425,27 +431,23 @@
 
 {#snippet list()}
   {#if listShown}
-    {@render unitList()}
+    {#if tabLessons.some((l) => l.draft)}
+      <p class="legend muted">
+        <span class="tag">Draft</span> means: not yet checked by a native speaker.
+      </p>
+    {/if}
+    <UnitList
+      {units}
+      {tab}
+      progress={data!.progress}
+      nextId={next?.id}
+      showingId={wide ? (selected ?? next)?.id : undefined}
+      countNotDone={!next}
+      {isOpen}
+      ontoggle={(unit) => (toggled[unit.id] = !isOpen(unit))}
+      onpick={pick}
+    />
   {/if}
-{/snippet}
-
-{#snippet unitList()}
-  {#if tabLessons.some((l) => l.draft)}
-    <p class="legend muted">
-      <span class="tag">Draft</span> means: not yet checked by a native speaker.
-    </p>
-  {/if}
-  <UnitList
-    {units}
-    {tab}
-    progress={data!.progress}
-    nextId={next?.id}
-    showingId={wide ? (selected ?? next)?.id : undefined}
-    countNotDone={!next}
-    {isOpen}
-    ontoggle={(unit) => (toggled[unit.id] = !isOpen(unit))}
-    onpick={pick}
-  />
 {/snippet}
 
 {#snippet letters()}
@@ -473,7 +475,7 @@
   {/if}
   <main id="content" tabindex="-1" data-focus="content">
     {#if phase !== 'ready'}
-      <div class="page" class:loading={phase === 'loading'}>
+      <div class="page" class:tall>
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
         {@render notice()}
         <p role="status">{phase === 'loading' ? announcement : ''}</p>
@@ -503,7 +505,7 @@
         <ProgressPanel data={data!} {due} hasNext={mainNextLesson !== null} />
       </div>
     {:else if tabLessons.length === 0}
-      <div class="page">
+      <div class="page" class:tall>
         {@render pageHeading()}
         <h2>No {script ? 'script ' : ''}lessons yet</h2>
         <p>New lessons come with a content update.</p>
@@ -521,7 +523,7 @@
         {@render notice()}
       </div>
     {:else if wide}
-      <div class="panes" class:loading={!listShown}>
+      <div class="panes" class:tall={!listShown}>
         <div class="list-pane">
           {@render pageHeading()}
           {@render switches()}
@@ -558,7 +560,7 @@
         </div>
       </div>
     {:else}
-      <div class="page" class:loading={!listShown}>
+      <div class="page" class:tall={!listShown}>
         {@render pageHeading()}
         {@render switches()}
         {@render summary()}

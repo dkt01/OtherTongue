@@ -35,7 +35,7 @@ export interface ActiveRow {
   packId: string;
   version: number;
   highestVersion: number;
-  /** The SHA-256 of the manifest of this version, set after its signature passed. */
+  /** The SHA-256 of the last manifest of this version number whose signature passed. */
   manifestSha256?: string;
 }
 export type ContentDb = Dexie & {

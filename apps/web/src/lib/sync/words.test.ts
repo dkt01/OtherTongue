@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rejectedWords, syncState, syncTime, syncWords } from './words';
 
 const base = {
@@ -69,6 +69,8 @@ describe('rejectedWords', () => {
 });
 
 describe('the line of the synced state', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('formats the time only when a screen reads it', () => {
     const format = vi.spyOn(Intl, 'DateTimeFormat');
     const words = syncWords('synced', 0, '2026-12-13T10:00:00.000Z');
@@ -76,6 +78,5 @@ describe('the line of the synced state', () => {
     expect(format).not.toHaveBeenCalled();
     expect(words.line).toContain('All synced at');
     expect(format).toHaveBeenCalled();
-    format.mockRestore();
   });
 });

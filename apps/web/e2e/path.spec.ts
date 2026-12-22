@@ -412,35 +412,56 @@ for (const [name, viewport] of [
   });
 }
 
-// The bottom tabs and "Report a problem" follow the list. They must not be on the first screen
-// while it loads, because the list then pushes them off it.
-test('on a phone, the page does not shift when the list arrives', async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await page.addInitScript(() => {
-    const marks = window as unknown as { otShift: number };
-    marks.otShift = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[])
-        marks.otShift += entry.value;
-    }).observe({ type: 'layout-shift', buffered: true });
-  });
-  const painted = () =>
-    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100))));
-  await serveCourse(page);
-  let release!: () => void;
-  const held = new Promise<void>((done) => (release = done));
-  await page.route('**/packs/*/manifest.json', async (route) => {
-    await held;
-    await route.fallback();
-  });
+// The bottom tabs and "Report a problem" follow the page. Where the page grows or shrinks at a
+// change of state, they must not move on the first screen.
+for (const [name, path, result] of [
+  ['the list arrives', '/', 'list'],
+  ['the progress arrives', '/progress', 'progress'],
+  ['a lesson page arrives', '/lessons/te-lesson-1', 'lesson'],
+  ['the pack has no lessons', '/', 'empty'],
+  ['the first load fails', '/', 'error'],
+  ['the first load of a lesson page fails', '/lessons/te-lesson-1', 'error'],
+] as const) {
+  test(`on a phone, the page does not shift when ${name}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.addInitScript(() => {
+      const marks = window as unknown as { otShift: number };
+      marks.otShift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[])
+          marks.otShift += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const painted = () =>
+      page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100))),
+      );
+    await serveCourse(
+      page,
+      rows().filter((r) => result !== 'empty' || r.type === 'lexeme'),
+    );
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/packs/*/manifest.json', async (route) => {
+      await held;
+      await (result === 'error' ? route.abort() : route.fallback());
+    });
 
-  await page.goto('/');
-  await expect(page.getByText('Loading your lessons…')).toBeVisible();
-  await painted();
-  release();
-  await expect(paneHeading(page, 'Mother')).toBeVisible();
-  await painted();
+    await page.goto(path);
+    await expect(page.getByText('Loading your lessons…')).toBeVisible();
+    await painted();
+    release();
+    const arrived = {
+      list: row(page, 'Mother'),
+      progress: page.getByRole('heading', { name: 'Answers by skill' }),
+      lesson: page.getByRole('heading', { level: 1, name: 'Mother' }),
+      empty: page.getByRole('heading', { name: 'No lessons yet' }),
+      error: page.getByRole('button', { name: 'Try again' }),
+    }[result];
+    await expect(arrived).toBeVisible();
+    await painted();
 
-  const shift = await page.evaluate(() => (window as unknown as { otShift: number }).otShift);
-  expect(shift).toBeLessThan(0.1);
-});
+    const shift = await page.evaluate(() => (window as unknown as { otShift: number }).otShift);
+    expect(shift).toBeLessThan(0.1);
+  });
+}
