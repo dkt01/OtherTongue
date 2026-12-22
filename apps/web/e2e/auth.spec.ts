@@ -7,6 +7,12 @@ import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in' });
 
+/**
+ * Waits for the sync state on Settings. It loads after the page and is above "Sign out", so it
+ * moves the button down. A click during that move is lost (bead OtherTongue-bgpc).
+ */
+const syncShown = (page: Page) => expect(page.locator('.syncpanel')).toBeVisible();
+
 async function fillSignIn(page: Page, username = E2E_USER.username) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
@@ -262,7 +268,8 @@ test.describe('Settings', () => {
     await openHome(page);
     await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
     await page.goto('/settings');
-    await expect(page.getByText('Your session ended')).toBeVisible();
+    // The count arrives after the first words of this panel, and can add a line.
+    await expect(page.getByText('1 change is saved on this device.')).toBeVisible();
     await page.addStyleTag({ content: ':root { font-size: 200%; }' });
     expect(await scrollWidth(page)).toBe(320);
 
@@ -278,6 +285,7 @@ test.describe('Settings', () => {
     await openHome(page);
     await page.goto('/settings');
     await expect(h1(page)).toHaveText('Settings');
+    await syncShown(page);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(h1(page)).toHaveText('Sign in');
     await expect(h1(page)).toBeFocused();
@@ -288,6 +296,7 @@ test.describe('Settings', () => {
     await page.goto('/settings');
     await expect(h1(page)).toHaveText('Settings');
     await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
+    await syncShown(page);
     // The device cannot save the sign-out.
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
@@ -325,6 +334,7 @@ test.describe('sign-out', () => {
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(h1(page)).toHaveText('Settings');
     await expect(h1(page)).toBeFocused();
+    await syncShown(page);
   }
 
   test('asks before it deletes unsynced events, and "Cancel" keeps them', async ({ page }) => {
