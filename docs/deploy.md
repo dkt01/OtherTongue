@@ -191,7 +191,7 @@ Do the steps in order. Do not send an invite code to another person before step 
    - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 backs up the user data. Skip that backup only if you have no backup job yet and the database holds no user data.
    - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
 
-   After the stack starts, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. The release is not signed. Make sure that the release tag has the public keys in `signing-keys.json` and that the `release` environment has the secret ([Pack signature](building.md#pack-signature)). Then make a new release and do this step again.
+   After the stack starts, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. The release is not signed. Make sure that the release tag has the public keys in `signing-keys.json`. Make sure that the `release` environment has the secret ([Pack signature](building.md#pack-signature)). Then make a new release and do this step again.
 2. Check the first start of the database and the API. Run `otc ps` and `otc logs api` ([the `otc` function](#start-the-stack)). Check that the `postgres` status is `healthy`. The API log shows `database ready`, then `listening`. The API applies the database migrations at each start. If the API restarts again and again, read its log. Do not delete the database volume if it holds accounts.
 3. Check that the API sees the real client address (deploy step 18). The sign-in limits count by this address.
 4. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env`, and in the Portainer stack environment if you use Portainer. Use a contact address that anyone may read. Start the stack again (`otc up -d`, or **Update the stack**). Then open the app and choose to create an account. On the create-account screen, follow the link to the privacy note. The privacy note must show the address.
@@ -236,7 +236,7 @@ Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7
 
 **Do not publish a release before the environment exists.** GitHub makes a missing environment by itself, with no protection. The images are then published with no approval.
 
-A release signs the content pack manifests with a private key that only you make ([Pack signature](building.md#pack-signature)). The repository has the public keys of the current key and the next key. To make new keys, follow [Make the keys](building.md#make-the-keys). Each release now signs its packs, and fails if the secret is missing or does not match the list. An Alpha 1 release must be signed ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature", rule 7).
+A release signs the content pack manifests with a private key that only you make ([Pack signature](building.md#pack-signature)). The repository holds the public keys for the current key and the next key. To replace a key, follow [Rotate or revoke a key](building.md#rotate-or-revoke-a-key). Each release now signs its packs, and fails if the secret is missing or does not match the list. An Alpha 1 release must be signed ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature", rule 7).
 
 ### Versions
 
@@ -280,7 +280,7 @@ npm run content:pack -- --bump --register --advance
 4. Set the pre-release flag as in the table above. Add no files.
 5. Click **Publish release**. A draft starts nothing.
 6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-7. Each release needs two approvals, also while the key list is empty. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
+7. Each release needs two approvals. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
 8. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
 9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
 10. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
@@ -859,7 +859,7 @@ CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` fo
 
 The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
 
-An image of a signed release also serves `/packs/<pack id>/manifest.sig`, next to `manifest.json` ([Pack signature](building.md#pack-signature)). An image of an unsigned release, a pull request or a push has no such file. The key list has keys, so the app in such an image installs no pack ([The check in the app](building.md#the-check-in-the-app)).
+An image of a signed release also serves `/packs/<pack id>/manifest.sig`, next to `manifest.json` ([Pack signature](building.md#pack-signature)). An image of an unsigned release, a pull request or a push has no such file. The key list is not empty, so the app in such an image installs no pack ([The check in the app](building.md#the-check-in-the-app)).
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 

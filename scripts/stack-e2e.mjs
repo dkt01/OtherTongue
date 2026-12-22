@@ -4,7 +4,7 @@
 //
 // The signature key is new on each run and stays in memory. The app trusts only the keys in
 // signing-keys.json, so the script puts the new public key in the place of the first listed key, in a
-// copy of the built script file that holds the list. The container mounts that copy and the signed
+// copy of the built JavaScript file that holds the list. The container mounts that copy and the signed
 // copy of the packs over its own files. So the build, the image and the key list do not change.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
@@ -20,7 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { attachSignatures, signPacks } from './pack-signature.mjs';
+import { attachSignatures, rawPublicKey, readKeys, signPacks } from './pack-signature.mjs';
 
 const web = fileURLToPath(new URL('../apps/web/', import.meta.url));
 const image = process.env.OT_STACK_IMAGE ?? 'othertongue-caddy';
@@ -43,10 +43,12 @@ try {
   signPacks({ manifests: packs, out: signatures, mode, pem, keys });
   // Replaces the signature of a release build in the copy.
   attachSignatures({ signatures, packs, mode, keys });
-  const runKey = Buffer.from(publicKey.export({ format: 'jwk' }).x, 'base64url').toString('base64');
-  const [listedKey] = JSON.parse(
-    readFileSync(join(web, 'src', 'lib', 'packs', 'signing-keys.json'), 'utf8'),
-  ).keys;
+  const runKey = rawPublicKey(publicKey);
+  const [currentKey] = readKeys();
+  if (!currentKey) {
+    throw new Error('signing-keys.json has no key: the app build then asks for no signature');
+  }
+  const listedKey = rawPublicKey(currentKey);
   const assets = join(web, 'dist', 'assets');
   const chunks = readdirSync(assets).filter(
     (name) => name.endsWith('.js') && readFileSync(join(assets, name), 'utf8').includes(listedKey),

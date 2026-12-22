@@ -447,7 +447,7 @@ docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-cad
 npm run test:e2e:stack
 ```
 
-The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built script file that holds that list. In the copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs` and the copy of the script file over its own file. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
+The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built JavaScript files in `apps/web/dist/assets` that hold the current key. In each copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs`. It mounts each copy of a JavaScript file over the same file in `/srv/assets`. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
 
 #### Tests against the real API
 
@@ -1168,7 +1168,7 @@ What a release does depends on the key list:
 | Empty | The packs have no signature. The run log and the run summary show a warning. | Fails in `Sign content packs`. |
 | Has keys | Each pack is signed. Fails if the secret is missing or is not an Ed25519 private key, or if its public key is not in the list. | The same. |
 
-**Each release needs two approvals**, also while the list is empty: first `Sign content packs`, then the push jobs.
+**Each release needs two approvals**: first `Sign content packs`, then the push jobs.
 
 ##### The check in the app
 
@@ -1180,7 +1180,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 
 The app asks for no signature in these cases:
 
-- The key list is empty. The list in the repository has keys, so this case is only for a copy that removes them.
+- The key list is empty. The key list in the repository is not empty, so this case applies only to a copy with an empty list.
 - The dev server and the end-to-end build. Their packs are unsigned.
 
 **With keys in the list, a production build refuses unsigned packs.** This includes a local build and an image from a pull request or a push. Such an app installs no pack.

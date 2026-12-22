@@ -34,7 +34,7 @@ const SIGNATURE_BYTES = 64;
 
 export const signedBytes = (manifest) => Buffer.concat([PREFIX, manifest]);
 
-const rawPublicKey = (key) =>
+export const rawPublicKey = (key) =>
   Buffer.from(key.export({ format: 'jwk' }).x, 'base64url').toString('base64');
 
 /** The key list, as public key objects. An entry that is not a raw Ed25519 key fails. */
