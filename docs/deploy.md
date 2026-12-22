@@ -278,7 +278,7 @@ npm run content:pack -- --bump --register --advance
 
 ### Steps
 
-1. Add the [build number](#problem-report-allowlists) of this release to `PUBLIC_BUILDS`, in a PR. The number is `git rev-list --count origin/main` after `git fetch`, plus 1 for the commit of this PR. Merge it with no other commit in between, and release that commit. If another commit got in first, correct the number.
+1. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
 2. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
 3. On GitHub, open **Releases** and click **Draft a new release**.
 4. Make a new tag with the version, and choose the commit (or `main`) as its target.
@@ -1129,7 +1129,7 @@ The minimum must never be higher than the build number of the web app that is de
 
 ### Read the build number of a release
 
-Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. A person adds this line ([Make a release](#steps), step 10). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
+Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. A person adds this line ([Make a release](#steps), step 11). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
 
 ### Raise the minimum
 

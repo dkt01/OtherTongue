@@ -16,10 +16,12 @@ const PATTERNS: [&str; 14] = [
     r"@[\p{L}\p{N}_-]",
     r"[\p{L}\p{N}._%+-]\s*@\s*[\p{L}\p{N}-]+\.\p{L}{2,}",
     // URL: a scheme, `www.`, or a host name with a common ending or a path.
+    // `in` is in lower case only, so that "stopped.In lesson 3" passes.
     r"(?i)[a-z][a-z0-9+.-]*://|\bwww\.[\p{L}\p{N}]|\b(mailto|tel|data|javascript):\S",
-    r"(?i)\b[\p{L}\p{N}-]+\.((com|org|net|io|edu|gov|app|dev|info|in|uk|au|ca|nz|sg|de|fr|lk|pk|bd|np|ae)\b|(co|ac)\.\p{L}{2}\b|\p{L}{2,}/)",
-    // IPv4 address, also next to a letter or `_`.
-    r"\d{1,3}(\.\d{1,3}){3}",
+    r"(?i)\b[\p{L}\p{N}-]+\.((com|org|net|io|edu|gov|app|dev|info|(?-i:in)|uk|au|ca|nz|sg|de|fr|lk|pk|bd|np|ae)\b|(co|ac)\.\p{L}{2}\b|\p{L}{2,}/)",
+    // IPv4 address, also next to a letter or `_`. No digit comes before it, so
+    // that a version such as `2026.12.22.1` passes.
+    r"(^|[^0-9])\d{1,3}(\.\d{1,3}){3}",
     // Bearer token, private key, and the tokens of common services.
     r#"(?i)\bbearer[\s:=_"'-]+[a-z0-9._~+/=-]{16,}"#,
     r"(?i)\bprivate[\s_-]*key[\s_]*-{3,}|BEGIN[\sA-Z0-9]{0,20}PRIVATE[\s_-]*KEY",
@@ -31,7 +33,9 @@ const PATTERNS: [&str; 14] = [
     // A session or known-device cookie with its value.
     r#"(?i)ot_(session|device)["']?\s*[:=]\s*["']?[a-z0-9_-]{16,}"#,
     // Our invite and recovery codes in groups joined by dashes (`docs/specs/auth.md`
-    // section 3.4). The first 4 groups of an invite code match too.
+    // section 3.4). The first 4 groups of an invite code match too. Words such
+    // as "well-made-hard-work" are refused too: they look the same as a code
+    // that a person typed in lower case.
     r"(?i)\b[a-z2-7]{4}([\p{Pd}\u{2212}][a-z2-7]{4}){3}\b",
     // ASCII controls other than LF and tab, and bidirectional controls.
     r"[\x00-\x08\x0B-\x1F\x7F\u{202A}-\u{202E}\u{2066}-\u{2069}]",
@@ -39,12 +43,18 @@ const PATTERNS: [&str; 14] = [
 
 static SET: LazyLock<Result<RegexSet, regex::Error>> = LazyLock::new(|| RegexSet::new(PATTERNS));
 
-/// Phone number: 7 or more digits with the usual separators.
-static PHONE: LazyLock<Result<Regex, regex::Error>> =
-    LazyLock::new(|| Regex::new(r"\d([\s().,\p{Pd}\u{2212}\u{b7}_/]{0,8}\d){6,}"));
-/// A date as `YYYY-MM-DD`, which is not part of a phone number.
-static DATE: LazyLock<Result<Regex, regex::Error>> =
-    LazyLock::new(|| Regex::new(r"\b(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\b"));
+/// Phone number: 7 or more digits with the usual separators. A comma joins
+/// only two runs of 5 or more digits, so that lists of numbers pass.
+static PHONE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+    Regex::new(r"\d{5,}\s*,\s*\d{5,}|\d([\s().\p{Pd}\u{2212}\u{b7}_/]{0,8}\d){6,}")
+});
+/// A date as `YYYY-MM-DD` or `YYYY.MM.DD`, also with a version number after the
+/// dots. It is not part of a phone number.
+static DATE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+    Regex::new(
+        r"\b(19|20)[0-9]{2}(-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])|\.(0[1-9]|1[0-2])\.(0[1-9]|[12][0-9]|3[01])(\.[0-9]{1,3})?)\b",
+    )
+});
 /// The value after `Basic`, as in an `Authorization` header.
 static BASIC: LazyLock<Result<Regex, regex::Error>> =
     LazyLock::new(|| Regex::new(r#"(?i)\bbasic[\s:="']+([a-z0-9+/]{8,})"#));
@@ -227,6 +237,10 @@ mod tests {
     fn more_forms_of_private_text_are_found() {
         let cases = [
             "call 98765,43210",
+            "call 98765, 43210",
+            "on 2026.12.22 call 9876543210",
+            "see EXAMPLE.in today",
+            "version.10.0.0.1",
             "call 98765\u{2212}43210",
             "call 98765\u{b7}43210",
             "call 98765      43210",
@@ -265,6 +279,12 @@ mod tests {
             "My responsibilities grew. Use a long-term, step-by-step plan.",
             "Seen on 2026-12-22 and 2027-01-05.",
             "I have a basic understanding. The password is wrong.",
+            "Lessons 1, 2, 3, 4, 5, 6, 7 have no audio",
+            "My scores were 10, 12, 15, 20",
+            "I got 3/10, 4/10, 5/10",
+            "I lost 1,000,000 points",
+            "Version 2026.12.22.1",
+            "The audio stopped.In lesson 3 it works",
         ] {
             assert!(!private(text), "{text:?}");
         }
