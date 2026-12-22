@@ -7,7 +7,7 @@ use sqlx::{PgExecutor, PgPool};
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::{DEADLINE, Outcome, check_id_age};
+use super::{DEADLINE, MAX_ID_AGE, Outcome, check_id_age};
 use crate::error::ApiError;
 
 /// Create attempts of one account in an hour.
@@ -140,7 +140,12 @@ pub async fn reserve(pool: &PgPool, user_id: Uuid, id: Uuid) -> Result<Reservati
         id,
     )
     .execute(&mut *tx)
-    .await?;
+    .await
+    // The account was deleted after the session check.
+    .map_err(|error| match error.as_database_error() {
+        Some(database) if database.is_foreign_key_violation() => ApiError::Unauthenticated,
+        _ => error.into(),
+    })?;
     sqlx::query!("INSERT INTO report_attempts (reserved_at) VALUES (clock_timestamp())")
         .execute(&mut *tx)
         .await?;
@@ -181,7 +186,8 @@ pub async fn cleanup(pool: &PgPool) -> Result<(u64, u64), sqlx::Error> {
         "DELETE FROM report_receipts
          WHERE reserved_at <= now() - interval '24 hours'
            AND ('x' || left(replace(submission_id::text, '-', ''), 12))::bit(48)::bigint
-               < extract(epoch FROM now() - interval '24 hours') * 1000"
+               < extract(epoch FROM now() - make_interval(secs => $1)) * 1000",
+        MAX_ID_AGE.as_secs_f64(),
     )
     .execute(pool)
     .await?

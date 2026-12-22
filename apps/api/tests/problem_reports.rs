@@ -13,11 +13,13 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use common::{Reply, add_user, login, request, send, session_cookie, state};
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
-use othertongue_api::reports::{Issue, Outcome, PublishFuture, Publisher, ReportConfig};
+use othertongue_api::error::ApiError;
+use othertongue_api::reports::{Issue, Outcome, PublishFuture, Publisher, ReportConfig, store};
 use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
+use tokio::time::Instant;
 use uuid::Uuid;
 
 const URI: &str = "/api/v1/problem-reports";
@@ -32,7 +34,7 @@ struct Stub {
 }
 
 impl Publisher for Stub {
-    fn publish<'a>(&'a self, issue: &'a Issue) -> PublishFuture<'a> {
+    fn publish<'a>(&'a self, issue: &'a Issue, _: Instant) -> PublishFuture<'a> {
         Box::pin(async move {
             self.sent.lock().unwrap().push(issue.clone());
             self.gate.acquire().await.unwrap().forget();
@@ -498,6 +500,37 @@ async fn a_repeat_gets_the_recorded_result_and_no_second_call(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn one_id_sent_at_once_makes_one_call(pool: PgPool) {
+    let stub = Stub::new(100);
+    let app = app(&pool, &stub);
+    let (_, cookie) = user(&pool, "asha").await;
+    let body = report(id(1));
+    let mut tasks = tokio::task::JoinSet::new();
+    for _ in 0..8 {
+        let (app, cookie, body) = (app.clone(), cookie.clone(), body.clone());
+        tasks.spawn(async move { post(&app, &cookie, &body).await });
+    }
+    for reply in tasks.join_all().await {
+        assert!(reply.status == 201 || reply.status == 409, "{}", reply.body);
+    }
+    assert_eq!((stub.calls(), rows(&pool).await), (1, (1, 1)));
+}
+
+/// The ID can expire after the check of the route and before the reservation.
+#[sqlx::test]
+async fn the_reservation_refuses_an_expired_id(pool: PgPool) {
+    let (user_id, _) = user(&pool, "asha").await;
+    let old = id_at(now_ms() - 25 * HOUR_MS, 1);
+    let refused = store::reserve(&pool, user_id, old).await;
+    assert!(matches!(refused, Err(ApiError::ReportOutcomeUnknown)));
+    assert_eq!(rows(&pool).await, (0, 0));
+    // An account that was deleted after its session check.
+    let gone = store::reserve(&pool, Uuid::new_v4(), id(2)).await;
+    assert!(matches!(gone, Err(ApiError::Unauthenticated)));
+    assert_eq!(rows(&pool).await, (0, 0));
+}
+
+#[sqlx::test]
 async fn an_expired_id_with_no_receipt_has_an_unknown_outcome(pool: PgPool) {
     let stub = Stub::new(1);
     let app = app(&pool, &stub);
@@ -527,13 +560,20 @@ async fn a_running_request_is_pending_and_outlives_its_client(pool: PgPool) {
     first.abort();
     assert!(first.await.is_err());
     stub.gate.add_permits(1);
+    // Read the table, so the request limit does not apply to the wait.
     tokio::time::timeout(Duration::from_secs(5), async {
-        while post(&app, &cookie, &body).await.status != 201 {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+        let created = "SELECT EXISTS (SELECT 1 FROM report_receipts WHERE state = 'created')";
+        while !sqlx::query_scalar::<_, bool>(created)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        {
+            tokio::task::yield_now().await;
         }
     })
     .await
     .unwrap();
+    assert_created(&post(&app, &cookie, &body).await);
     assert_eq!(stub.calls(), 1);
 }
 
@@ -569,13 +609,9 @@ async fn a_publisher_that_does_not_answer_gives_an_unknown_outcome(pool: PgPool)
     let stub = Stub::new(0);
     let app = app(&pool, &stub);
     let (_, cookie) = user(&pool, "asha").await;
+    let body = report(id(1));
     for _ in 0..2 {
-        let reply = post(
-            &app,
-            &cookie,
-            &report(id_at(now_ms() / HOUR_MS * HOUR_MS, 1)),
-        )
-        .await;
+        let reply = post(&app, &cookie, &body).await;
         assert_reply(&reply, 503, "report_outcome_unknown");
     }
     assert_eq!(stub.calls(), 1);

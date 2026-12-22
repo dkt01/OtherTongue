@@ -7,7 +7,7 @@ pub mod private;
 pub mod store;
 
 use std::collections::HashSet;
-use std::fmt::Debug;
+use std::fmt::{self, Debug};
 use std::future::Future;
 use std::num::NonZeroU32;
 use std::pin::Pin;
@@ -15,6 +15,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+use tokio::time::Instant;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -54,6 +55,7 @@ static LESSONS: LazyLock<HashSet<String>> = LazyLock::new(|| {
 /// What a report is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
+#[schema(as = ReportCategory)]
 pub enum Category {
     AppBug,
     ContentError,
@@ -84,6 +86,7 @@ impl Category {
 /// The screen where the learner opened the form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
+#[schema(as = ReportScreen)]
 pub enum Screen {
     Lessons,
     Script,
@@ -107,7 +110,7 @@ impl Screen {
 }
 
 /// Request body of `POST /api/v1/problem-reports`. Other fields are ignored.
-/// It has no `Debug`, so the text cannot reach a log.
+// No `Debug`, so the text cannot reach a log.
 #[derive(Deserialize, ToSchema)]
 pub struct ProblemReport {
     /// A UUIDv7 that the client makes, lowercase with hyphens. A repeat with
@@ -123,11 +126,21 @@ pub struct ProblemReport {
 }
 
 /// The public issue: all that leaves the server.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct Issue {
     pub title: String,
     pub body: String,
     pub labels: Vec<&'static str>,
+}
+
+/// The body holds the report text, so `Debug` hides it.
+impl Debug for Issue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Issue")
+            .field("title", &self.title)
+            .field("labels", &self.labels)
+            .finish_non_exhaustive()
+    }
 }
 
 /// What became of one create request.
@@ -145,9 +158,11 @@ pub enum Outcome {
 pub type PublishFuture<'a> = Pin<Box<dyn Future<Output = Outcome> + Send + 'a>>;
 
 /// Sends an issue to the tracker. It makes at most one create request, with no
-/// retry and no redirect. The caller drops the future at the deadline.
+/// retry and no redirect. The caller drops the future at `deadline` and takes
+/// the outcome as unknown. So, if the time ends before the create request
+/// starts (for example in a token step), return [`Outcome::Refused`].
 pub trait Publisher: Debug + Send + Sync {
-    fn publish<'a>(&'a self, issue: &'a Issue) -> PublishFuture<'a>;
+    fn publish<'a>(&'a self, issue: &'a Issue, deadline: Instant) -> PublishFuture<'a>;
 }
 
 /// The publisher and the allowlists of the report route.

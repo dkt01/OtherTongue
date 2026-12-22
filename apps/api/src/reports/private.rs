@@ -5,34 +5,55 @@
 use std::net::Ipv6Addr;
 use std::sync::LazyLock;
 
-use regex::RegexSet;
+use data_encoding::BASE64_NOPAD;
+use regex::{Regex, RegexSet};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::error::ApiError;
 
-const PATTERNS: [&str; 12] = [
+const PATTERNS: [&str; 14] = [
     // Email address, also with spaces around the `@`, and account mention.
     r"@[\p{L}\p{N}_-]",
     r"[\p{L}\p{N}._%+-]\s*@\s*[\p{L}\p{N}-]+\.\p{L}{2,}",
     // URL: a scheme, `www.`, or a host name with a common ending or a path.
     r"(?i)[a-z][a-z0-9+.-]*://|\bwww\.[\p{L}\p{N}]|\b(mailto|tel|data|javascript):\S",
-    r"(?i)\b[\p{L}\p{N}-]+\.((com|org|net|io|edu|gov|app|dev|info)\b|\p{L}{2,}/)",
-    // IPv4 address.
-    r"\b\d{1,3}(\.\d{1,3}){3}\b",
-    // Phone number: 7 or more digits with the usual separators.
-    r"\d([\s().\p{Pd}_/]{0,3}\d){6,}",
+    r"(?i)\b[\p{L}\p{N}-]+\.((com|org|net|io|edu|gov|app|dev|info|in|uk|au|ca|nz|sg|de|fr|lk|pk|bd|np|ae)\b|(co|ac)\.\p{L}{2}\b|\p{L}{2,}/)",
+    // IPv4 address, also next to a letter or `_`.
+    r"\d{1,3}(\.\d{1,3}){3}",
     // Bearer token, private key, and the tokens of common services.
-    r"(?i)\bbearer[\s:=_-]+[a-z0-9._~+/=-]{16,}",
+    r#"(?i)\bbearer[\s:=_"'-]+[a-z0-9._~+/=-]{16,}"#,
     r"(?i)\bprivate[\s_-]*key[\s_]*-{3,}|BEGIN[\sA-Z0-9]{0,20}PRIVATE[\s_-]*KEY",
-    r"\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,})",
+    r"\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|[sr]k_(live|test)_[A-Za-z0-9]{8,}|xox[abprs]-[A-Za-z0-9-]{10,})",
     r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",
     // A named secret with its value.
-    r"(?i)\b(password|passwd|pwd|secret|token|api[\s_-]?key)\s*[:=]\s*\S{4,}",
+    r#"(?i)\b(password|passwd|pwd|secret|token|api[\s_-]?key)["']?\s*[:=]\s*\S{4,}"#,
+    r#"(?i)\b(password|passwd|pwd|secret|token|api[\s_-]?key)["']?\s+is\s*:?\s+["']?[^\s"']*\d"#,
+    // A session or known-device cookie with its value.
+    r#"(?i)ot_(session|device)["']?\s*[:=]\s*["']?[a-z0-9_-]{16,}"#,
+    // Our invite and recovery codes in groups joined by dashes (`docs/specs/auth.md`
+    // section 3.4). The first 4 groups of an invite code match too.
+    r"(?i)\b[a-z2-7]{4}([\p{Pd}\u{2212}][a-z2-7]{4}){3}\b",
     // ASCII controls other than LF and tab, and bidirectional controls.
     r"[\x00-\x08\x0B-\x1F\x7F\u{202A}-\u{202E}\u{2066}-\u{2069}]",
 ];
 
 static SET: LazyLock<Result<RegexSet, regex::Error>> = LazyLock::new(|| RegexSet::new(PATTERNS));
+
+/// Phone number: 7 or more digits with the usual separators.
+static PHONE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| Regex::new(r"\d([\s().,\p{Pd}\u{2212}\u{b7}_/]{0,8}\d){6,}"));
+/// A date as `YYYY-MM-DD`, which is not part of a phone number.
+static DATE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| Regex::new(r"\b(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\b"));
+/// The value after `Basic`, as in an `Authorization` header.
+static BASIC: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| Regex::new(r#"(?i)\bbasic[\s:="']+([a-z0-9+/]{8,})"#));
+
+fn built(regex: &'static Result<Regex, regex::Error>) -> Result<&'static Regex, ApiError> {
+    regex
+        .as_ref()
+        .map_err(|error| ApiError::Internal(Box::new(error.clone())))
+}
 
 /// True when `text` must not be published. An error means that the check did
 /// not run, so nothing may be published.
@@ -51,9 +72,54 @@ pub(super) fn is_private(text: &str) -> Result<bool, ApiError> {
             )
         })
         .collect();
-    Ok([text, normal.as_str()]
-        .into_iter()
-        .any(|form| set.is_match(form) || has_ipv6(form)))
+    let (phone, date, basic) = (built(&PHONE)?, built(&DATE)?, built(&BASIC)?);
+    Ok([text, normal.as_str()].into_iter().any(|form| {
+        set.is_match(form)
+            || phone.is_match(&date.replace_all(form, "date"))
+            || has_basic(basic, form)
+            || has_code(form)
+            || has_ipv6(form)
+    }))
+}
+
+/// Base64 of a name and a password. A decode keeps words such as
+/// "basic understanding" out.
+fn has_basic(basic: &Regex, text: &str) -> bool {
+    basic.captures_iter(text).any(|found| {
+        BASE64_NOPAD
+            .decode(found[1].as_bytes())
+            .is_ok_and(|bytes| bytes.contains(&b':'))
+    })
+}
+
+/// Our invite and recovery codes without groups, or in groups with spaces
+/// (`docs/specs/auth.md` section 3.4). To let words pass, the code needs a
+/// digit or only capitals here.
+fn has_code(text: &str) -> bool {
+    let dash = |c: char| matches!(c, '-' | '\u{2010}'..='\u{2015}' | '\u{2212}');
+    let base32 = |word: &str, chars: usize| {
+        word.len() == chars
+            && word
+                .bytes()
+                .all(|b| b.is_ascii_alphabetic() || matches!(b, b'2'..=b'7'))
+    };
+    let marked = |words: &[&str]| {
+        let mut bytes = words.iter().flat_map(|word| word.bytes());
+        bytes.clone().any(|b| b.is_ascii_digit()) || bytes.all(|b| b.is_ascii_uppercase())
+    };
+    text.split(|c: char| !(c.is_alphanumeric() || c.is_whitespace() || dash(c)))
+        .any(|part| {
+            let words: Vec<&str> = part
+                .split(|c: char| c.is_whitespace() || dash(c))
+                .filter(|word| !word.is_empty())
+                .collect();
+            words
+                .iter()
+                .any(|word| (base32(word, 16) || base32(word, 26)) && marked(&[word]))
+                || words
+                    .windows(4)
+                    .any(|group| group.iter().all(|word| base32(word, 4)) && marked(group))
+        })
 }
 
 /// The address parser knows each short form of IPv6, which a pattern does not.
@@ -87,6 +153,8 @@ fn has_ipv6(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::auth::invite::InviteCode;
+    use crate::auth::recovery::RecoveryCode;
 
     fn private(text: &str) -> bool {
         is_private(text).unwrap()
@@ -132,6 +200,57 @@ mod tests {
     }
 
     #[test]
+    fn our_codes_are_found_in_each_form() {
+        let recovery = ["MFRGGZDFMZTWQ2LK", "MFRGGZDFMZTWQALK"]
+            .map(|code| RecoveryCode::parse(code).unwrap().shown());
+        let invite = ["MFRGGZDFMZTWQ2LKNNWG23TPOB", "MFRGGZDFMZTWQALKNNWGAATPOB"]
+            .map(|code| InviteCode::parse(code).unwrap().shown());
+        for shown in recovery.iter().chain(&invite) {
+            for form in [
+                shown.clone(),
+                shown.replace('-', "\u{2013}"),
+                shown.replace('-', "\u{2212}"),
+                shown.replace('-', " "),
+                shown.replace('-', ""),
+                shown.to_lowercase(),
+            ] {
+                assert!(private(&format!("my code is {form}.")), "{form:?}");
+            }
+        }
+        let lower = recovery[0].to_lowercase();
+        for form in [lower.replace('-', " "), lower.replace('-', "")] {
+            assert!(private(&form), "{form:?}");
+        }
+    }
+
+    #[test]
+    fn more_forms_of_private_text_are_found() {
+        let cases = [
+            "call 98765,43210",
+            "call 98765\u{2212}43210",
+            "call 98765\u{b7}43210",
+            "call 98765      43210",
+            "on 2026-12-22 call 9876543210",
+            "see example.in today",
+            "see example.co.in today",
+            "see example.ac.uk today",
+            "ip_10.0.0.1",
+            "host10.0.0.1x",
+            concat!("sk_", "live_", "abcdefgh12345678"),
+            concat!("sk_", "test_", "abcdefgh12345678"),
+            "Bearer \"abcDEF123456ghiJKL\"",
+            concat!("\"password\"", ": \"hunter\""),
+            concat!("the password", " is hunter22"),
+            concat!("__Host-ot_session", "=abcDEF123456ghiJKL"),
+            "Authorization: Basic YXNoYTpodW50ZXIyMg==",
+            "basic YXNoYTpodW50ZXI",
+        ];
+        for text in cases {
+            assert!(private(text), "{text:?}");
+        }
+    }
+
+    #[test]
     fn ordinary_text_passes() {
         for text in [
             "The audio of lesson 12 is too quiet.",
@@ -142,6 +261,10 @@ mod tests {
             "The score is 5:4. Note: this is std::fmt, e.g. on version 1.2.3.",
             "The password field is hidden @ the bottom",
             "a\u{200d}b \u{200f}",
+            "this will then help them with that word",
+            "My responsibilities grew. Use a long-term, step-by-step plan.",
+            "Seen on 2026-12-22 and 2027-01-05.",
+            "I have a basic understanding. The password is wrong.",
         ] {
             assert!(!private(text), "{text:?}");
         }

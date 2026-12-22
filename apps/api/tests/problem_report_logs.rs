@@ -24,7 +24,7 @@ const MARKER: &str = "marker-text-91ab";
 struct Stub;
 
 impl Publisher for Stub {
-    fn publish<'a>(&'a self, _: &'a Issue) -> PublishFuture<'a> {
+    fn publish<'a>(&'a self, _: &'a Issue, _: tokio::time::Instant) -> PublishFuture<'a> {
         Box::pin(async { Outcome::Created(NonZeroU32::MIN) })
     }
 }

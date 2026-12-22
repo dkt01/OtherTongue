@@ -121,11 +121,6 @@ export type AudioVerdict = 'approve' | 'not_approve';
 export type BlockKind = 'h' | 'p' | 'li';
 
 /**
- * What a report is about.
- */
-export type Category = 'app_bug' | 'content_error' | 'accessibility' | 'other';
-
-/**
  * Request body of `PUT /api/v1/review/comments/{client_comment_id}`.
  */
 export type CommentBody = {
@@ -299,15 +294,14 @@ export type NewEvent = {
 
 /**
  * Request body of `POST /api/v1/problem-reports`. Other fields are ignored.
- * It has no `Debug`, so the text cannot reach a log.
  */
 export type ProblemReport = {
-    category: Category;
+    category: ReportCategory;
     /**
      * A public lesson ID. Only with `screen: "lesson"`.
      */
     lesson_id?: string | null;
-    screen: Screen;
+    screen: ReportScreen;
     /**
      * A UUIDv7 that the client makes, lowercase with hyphens. A repeat with
      * the same ID asks for the outcome of the first submission.
@@ -521,6 +515,16 @@ export type Rejected = {
 };
 
 /**
+ * What a report is about.
+ */
+export type ReportCategory = 'app_bug' | 'content_error' | 'accessibility' | 'other';
+
+/**
+ * The screen where the learner opened the form.
+ */
+export type ReportScreen = 'lessons' | 'script' | 'lesson' | 'dictionary' | 'settings' | 'other';
+
+/**
  * Request body of `POST /api/v1/auth/reset/confirm`. It holds secrets, so it
  * has no `Debug`.
  */
@@ -677,11 +681,6 @@ export type ReviewQueue = {
  * release of such a path needs a new API prefix (ADR-0015 section 2, rule 2).
  */
 export type Role = 'student' | 'teacher' | 'admin' | 'reviewer';
-
-/**
- * The screen where the learner opened the form.
- */
-export type Screen = 'lessons' | 'script' | 'lesson' | 'dictionary' | 'settings' | 'other';
 
 /**
  * The kind of an answer that the app sends. `audio` is for a clip only, and a

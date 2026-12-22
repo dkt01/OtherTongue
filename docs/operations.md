@@ -65,7 +65,7 @@ Before you revert it, make a backup on the host, as in step 2 of [20261212064350
 
 This migration adds the [problem report](specs/problem-report.md#2-limits-and-duplicate-prevention) tables: `report_receipts` and `report_attempts`. They hold no report text.
 
-**A revert drops the receipts and the quota entries.** After it, a repeated submission ID can create a second issue, and the report limits start from zero. Turn report submission off first. If reports can return within 25 hours, do not revert: keep the tables until both windows end.
+**A revert drops the receipts and the quota entries.** After it, a repeated submission ID can create a second issue, and the report limits start from zero. No switch to turn report submission off exists in this version. No publisher is set, so no report can be submitted. Once a publisher exists, leaving its credential unset turns submission off (OtherTongue-6l7.248 adds it). If reports can return within 25 hours and 5 minutes, do not revert: keep the tables until both windows end.
 
 ## Rate limit alerts
 

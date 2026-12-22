@@ -268,8 +268,9 @@ export const contact = <ThrowOnError extends boolean = false>(options?: Options<
  * Send a problem report as a public issue.
  *
  * A submission ID makes at most one create request. Send the same ID and
- * fields again to get the outcome. Limits: 12 requests each minute and 3 new
- * reports each hour for an account, and 20 new reports each day for all.
+ * fields again to get the outcome. Limits, each in a rolling window: 12
+ * requests a minute and 3 new reports an hour for an account, and 20 new
+ * reports in 24 hours for all.
  */
 export const createProblemReport = <ThrowOnError extends boolean = false>(options: Options<CreateProblemReportData, ThrowOnError>): RequestResult<CreateProblemReportResponses, CreateProblemReportErrors, ThrowOnError> => (options.client ?? client).post<CreateProblemReportResponses, CreateProblemReportErrors, ThrowOnError>({
     security: [{

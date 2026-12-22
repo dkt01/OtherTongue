@@ -46,8 +46,9 @@ pub(crate) struct ProblemReportCreated {
 /// Send a problem report as a public issue.
 ///
 /// A submission ID makes at most one create request. Send the same ID and
-/// fields again to get the outcome. Limits: 12 requests each minute and 3 new
-/// reports each hour for an account, and 20 new reports each day for all.
+/// fields again to get the outcome. Limits, each in a rolling window: 12
+/// requests a minute and 3 new reports an hour for an account, and 20 new
+/// reports in 24 hours for all.
 #[utoipa::path(
     post,
     path = "/api/v1/problem-reports",
@@ -124,7 +125,7 @@ async fn report(
     let report = ProblemReport::deserialize(body).map_err(|_| ApiError::InvalidBody)?;
     // The app build check accepted the header already.
     let build = headers
-        .get("OT-App-Build")
+        .get(app_build::HEADER)
         .and_then(|value| app_build::parse(value.as_bytes()));
     let issue = state.reports.issue(&report, build)?;
     let publisher = state
@@ -144,7 +145,11 @@ async fn report(
             deadline,
         ))
         .await
-        .map_err(|error| ApiError::Internal(Box::new(error)))?,
+        // A panic: the create request can have started.
+        .unwrap_or_else(|error| {
+            log_internal_cause(&error, "a problem report task failed");
+            Err(ApiError::ReportOutcomeUnknown)
+        }),
     }
 }
 
@@ -157,7 +162,7 @@ async fn publish(
     deadline: Instant,
 ) -> Result<i64, ApiError> {
     let outcome = if Instant::now() < deadline {
-        timeout_at(deadline, publisher.publish(&issue))
+        timeout_at(deadline, publisher.publish(&issue, deadline))
             .await
             .unwrap_or(Outcome::Unknown)
     } else {
