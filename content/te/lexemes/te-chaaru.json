@@ -31,7 +31,7 @@
       "note": "Gives soup, and a thin peppery soup (rasam)."
     }
   ],
-  "questions": ["B3-12", "pending-food-chaaru-meaning"],
+  "questions": ["B3-12", "B95-04"],
   "note": "Wiktionary gives a thin peppery soup made with tamarind and spices (rasam). TV9 uses the word in మజ్జిగ చారు (a soup made with buttermilk) and in పప్పుచారు (a dal dish with tamarind that is thicker than rasam). Wiktionary has a second word చారు (beautiful), a Sanskrit loan. This entry is not that word.",
   "verification": {
     "state": "agent-checked",
@@ -50,5 +50,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

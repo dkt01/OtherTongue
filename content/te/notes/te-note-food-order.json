@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-food-order",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "To ask for food, name it and add ivvandi, a polite way to say give. To offer something, name it and add kaavaala, the question form of kaavaali. Em means what, so meeku em kaavaali? asks what you would like. Chaalu means that is enough. Vaddandi is vaddu with andi, an ending that shows respect. These are practice lines. A native speaker has not checked them yet.",
   "items": ["te-ivvu", "te-naaku-kaavaali", "te-andi", "te-naaku-vaddu"],
   "sources": [
@@ -44,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["pending-food-order-enough", "pending-food-order-a-little"]
+  "questions": ["B95-17", "B95-19"]
 }

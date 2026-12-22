@@ -17,7 +17,7 @@
       "note": "For the word cālu (that is enough) only. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-food-order-enough"],
+  "questions": ["B95-19"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

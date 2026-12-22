@@ -26,7 +26,7 @@
       "note": "Gives the short-vowel spelling బిర్యాని and describes a dish made with rice."
     }
   ],
-  "questions": ["pending-food-biryani-spelling"],
+  "questions": ["B95-09"],
   "note": "The TV9 page writes బిర్యానీ with a long final vowel. Telugu Wiktionary writes బిర్యాని with a short final vowel. Both spellings are accepted. The dish is a spiced rice dish. The TV9 recipe is for paneer biryani.",
   "verification": {
     "state": "agent-checked",
@@ -45,5 +45,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

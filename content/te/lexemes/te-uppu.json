@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives salt. The recipe page uses the word in the list of spices.",
+  "questions": ["B94-17a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

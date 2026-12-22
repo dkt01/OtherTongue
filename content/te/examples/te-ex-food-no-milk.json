@@ -17,7 +17,7 @@
       "note": "The page shows the pattern with an object: నాకు ఇది వద్దు. The food word and the sentence are agent-written."
     }
   ],
-  "questions": ["pending-food-ex-no-phrasing"],
+  "questions": ["B94-02", "B94-04"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

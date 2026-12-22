@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": [],
+  "questions": ["B94-18b"],
   "note": "Core entry list VRB-31. Fixed form. The person who wants takes the dative.",
   "verification": {
     "state": "agent-checked",
@@ -28,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

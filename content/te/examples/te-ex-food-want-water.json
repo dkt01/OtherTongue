@@ -17,7 +17,7 @@
       "note": "The page shows the pattern with an object: నాకు ఇది కావాలి. The food word and the sentence are agent-written."
     }
   ],
-  "questions": ["pending-food-ex-want-phrasing"],
+  "questions": ["B94-01"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

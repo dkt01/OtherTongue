@@ -26,6 +26,7 @@
     }
   ],
   "note": "English loan word. Wiktionary gives coffee and the source English word. The TV9 page writes కాఫీ with the plural కాఫీలు in the same article as టీ.",
+  "questions": ["B95-22b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -39,5 +40,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

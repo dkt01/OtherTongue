@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives oil and sesame oil. The recipe page uses the word in a list of ingredients.",
+  "questions": ["B95-20a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

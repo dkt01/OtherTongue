@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-food-pickles",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "A dictionary gives pachadi the meanings chutney and pickle. Ooragaya means pickle. So both words can name a pickle. We have not yet asked a native speaker how the two words differ in daily talk.",
   "items": ["te-pachchadi", "te-ooragaya"],
   "sources": [
@@ -33,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["pending-food-pachchadi-pickle"]
+  "questions": ["B95-06", "B95-07"]
 }

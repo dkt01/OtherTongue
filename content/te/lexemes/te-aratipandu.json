@@ -26,6 +26,7 @@
     }
   ],
   "note": "Compound of అరటి (banana plant) and పండు (fruit). Wiktionary gives the meaning banana fruit. The source page lists it as a breakfast food.",
+  "questions": ["B95-21c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }
