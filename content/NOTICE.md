@@ -6,7 +6,7 @@ The language content in this folder uses the Creative Commons Attribution-ShareA
 
 Use this credit text when you reuse the content:
 
-> "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named.
+> "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers, who are not named.
 
 When you reuse the audio that Indic Parler-TTS generated, also use this line:
 

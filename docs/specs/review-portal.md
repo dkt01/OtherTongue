@@ -963,9 +963,13 @@ JOIN review_assignments s ON s.id = m.assignment_id
 JOIN review_sets r ON r.id = s.set_id
 JOIN review_items i ON i.id = m.item_id
 WHERE s.role_id = $1 ORDER BY ltrim(r.batch_number, 'A')::int, r.batch_number, i.position;
+
+SELECT e.event, e.limit_name, e.created_at
+FROM security_events e JOIN reviewer_profiles p ON p.user_id = e.user_id
+WHERE p.role_id = $1 ORDER BY e.created_at;
 ```
 
-The other account data (sessions, invite use, security log) follows the auth spec. The [review portal guide](../review-portal.md#requests-from-a-reviewer) gives the `psql` command.
+The other account data (sessions, invite use) follows the auth spec. For progress and problem report receipts, see "Copy of your data" (point 5) of the [Alpha 1 privacy note](../legal/alpha-1-privacy-note.md). The [review portal guide](../review-portal.md#requests-from-a-reviewer) gives the `psql` command.
 
 ## 11. Build order and bead map
 

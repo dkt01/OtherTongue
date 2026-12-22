@@ -55,7 +55,7 @@ export const NOTICE: readonly Block[] = [
     'You are 18 years old or older.',
     'You wrote your answers, free text and comments yourself.',
     'You license your answers, free text and comments under CC BY-SA 4.0. The licence starts when the admin publishes them on GitHub. It lets other people copy and change them, also for money. They must give credit and use the same licence.',
-    'You agree that we give credit without your name. The credit reads "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named."',
+    'You agree that we give credit without your name. The credit reads "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers, who are not named."',
   ),
   heading('Keep in mind'),
   list(
@@ -107,8 +107,8 @@ export const PRIVACY_REST: readonly Block[] = [
       'A question group is a set of questions. We keep a list of the groups that the admin gave to you.',
     ],
     [
-      'Collected marks',
-      'For each item that the admin collected from you, the portal keeps a mark. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group.',
+      'Marks of final items',
+      'For each item that the admin collected from you, the portal keeps a mark. The portal shows "Final" on such an item. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group.',
     ],
     [
       'Terms',
@@ -157,7 +157,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Record your answers to check the Telugu content',
-      'Answers, free text, comments, times, export, question groups, collected marks',
+      'Answers, free text, comments, times, export, question groups, marks of final items',
       'Your consent (the terms above). You can take it back for the future. Ask the admin.',
     ],
     [
@@ -218,7 +218,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     ['Question groups', 'As long as the account. The admin deletes them with the account.'],
     [
-      'Collected marks',
+      'Marks of final items',
       'As long as the account. They stay after the admin deletes your archived answers. The admin deletes them with the account. If the admin cancels an export, the admin deletes its marks.',
     ],
     ['Sessions', '30 days with no use, and 90 days at most.'],
@@ -253,7 +253,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ['See', '"My answers" in the portal shows your answers in the portal.'],
     [
       'Copy',
-      'Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted, your list of question groups and your collected marks in one file.',
+      'Ask the admin. The admin sends you one file. It holds your account data, your answers and your comments. It also holds the terms versions that you accepted, your list of question groups and your marks of final items. It also holds the security log entries that hold your user ID or your reviewer code. If you also use the app to learn, the file also holds your progress and any problem report receipts that are still on the server.',
     ],
     [
       'Correct',
@@ -261,7 +261,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Delete',
-      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system or the admin deletes the copies that hold it (at most 183 days). There is one exception. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion.',
+      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your marks of final items. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system or the admin deletes the copies that hold it (at most 183 days). There is one exception. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion.',
     ],
     [
       'Stop future use',
