@@ -74,14 +74,14 @@ Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run 
 
 Playwright reported 6.7 and 7.4 minutes for the two runs, with the build. After the second run, the accessibility services, the accessibility switch and the notification permission flags had the same values as before the first run. The harness also restored the log output level of TalkBack: it deletes its restore file only after that step, and the file was gone.
 
-Bead OtherTongue-dfmt added two samples. Result on 2026-12-22, at commit `f3dcc1f3`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of that branch change only documents.
+Bead OtherTongue-dfmt added two samples. Result on 2026-12-22, at commit `890a7cdd`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of that branch change only documents.
 
 | Sample | Result | What TalkBack said |
 |---|---|---|
 | Fixture lesson | Passes 2 of 2 | "Start lesson. Button", then after that button "Keep letters. Button" |
-| Lesson with due reviews, after "Start lesson" and the letter-names dialog | Passes 2 of 2 | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" (in the second run "river" in place of "mountain") |
+| Lesson with due reviews, after "Start lesson" and the letter-names dialog | Passes 2 of 2 | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" (in both runs; a run can give "river" in place of "mountain") |
 
-The sign-in sample and the settings sample passed in these runs too. Playwright reported 12.9 minutes for each run, with the build.
+The sign-in sample and the settings sample passed in these runs too. Playwright reported 12.8 minutes for each run, with the build.
 
 At commits `266fdc0a` and `53d04a02`, the sign-in sample failed at the second Tab (bead OtherTongue-x81i). Observed on the phone:
 
