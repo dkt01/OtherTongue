@@ -31,7 +31,7 @@
       "note": "The guide lists వెయ్యి for 1000 and వేయి as an older or literary form."
     }
   ],
-  "questions": ["pending-num-1000-veyi", "B91-07b"],
+  "questions": ["B91-07b", "B93-10", "B93-11", "B93-14b"],
   "note": "The spelling వేయి occurs in literary writing.",
   "verification": {
     "state": "agent-checked",
@@ -40,5 +40,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 4
+  "revision": 5
 }

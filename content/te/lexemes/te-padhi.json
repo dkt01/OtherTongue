@@ -30,7 +30,7 @@
       "note": "The numeral 10."
     }
   ],
-  "questions": ["B3-01"],
+  "questions": ["B3-01", "B92-24d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -44,6 +44,6 @@
       }
     ]
   },
-  "revision": 3,
+  "revision": 4,
   "note": "The seed spellings write ద as dh (padhi). R17a of the romanization spec asks d or dh (B3-01). Batch 1 E3 asked in general and got only \"yes, they use them\", so the main casual spelling is open."
 }

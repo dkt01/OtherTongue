@@ -31,7 +31,7 @@
       "note": "The numeral 4. Alternative form నాల్గు."
     }
   ],
-  "questions": [],
+  "questions": ["B92-23c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -49,5 +49,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

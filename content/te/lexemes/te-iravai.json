@@ -42,7 +42,7 @@
       "note": "The table lists the number 20."
     }
   ],
-  "questions": ["B6-09", "B6-13"],
+  "questions": ["B6-09", "B6-13", "B92-26c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -56,5 +56,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 5
 }

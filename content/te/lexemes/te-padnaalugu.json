@@ -24,7 +24,7 @@
       "note": "The table lists the number 14."
     }
   ],
-  "questions": ["pending-num-14-18-spelling"],
+  "questions": ["B92-02", "B92-25c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +38,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

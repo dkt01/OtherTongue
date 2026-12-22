@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-digits-7-9",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Read each Telugu digit as its number word. Say the digit for seven as edu, the digit for eight as enimidi and the digit for nine as tommidi.",
   "items": ["te-digit-7", "te-digit-8", "te-digit-9", "te-eedhu", "te-yenimidhi", "te-thommidhi"],
   "sources": [
@@ -18,7 +18,7 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "questions": ["pending-scr-digits-common"],
+  "questions": ["pending-scr-digits-common", "B93-12c"],
   "note": "Both sources show that each digit reads as its number word. How common the Telugu digits are in daily writing is open (curriculum A6, S3).",
   "verification": {
     "state": "agent-checked",

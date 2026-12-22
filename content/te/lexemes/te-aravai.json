@@ -42,7 +42,7 @@
       "note": "The table lists the number 60."
     }
   ],
-  "questions": [],
+  "questions": ["B93-13d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -56,5 +56,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

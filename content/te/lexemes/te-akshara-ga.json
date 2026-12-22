@@ -24,7 +24,7 @@
       "supports": ["existence", "form", "meaning"]
     }
   ],
-  "questions": ["pending-scr-consonant-name", "pending-scr-consonant-clip-word"],
+  "questions": ["pending-scr-consonant-name", "pending-scr-consonant-clip-word", "B93-17c"],
   "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
   "verification": {
     "state": "agent-checked",
@@ -33,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

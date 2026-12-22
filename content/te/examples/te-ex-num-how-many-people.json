@@ -17,7 +17,7 @@
       "note": "For the pattern of counting people. The word ఎంతమంది is agent knowledge, not read on a page. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-num-entamandi"],
+  "questions": ["B92-06", "B92-21"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
