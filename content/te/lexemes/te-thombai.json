@@ -37,14 +37,32 @@
       "source": "te-src-wikt-thombai",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "The numeral 90, spelled తొంభై with భ. It does not have the spelling తొంబై. No Telugu entry for తొంబై was found."
+      "note": "The numeral 90, spelled తొంభై with భ. The record accepts this spelling. The script has the seed spelling తొంబై (B3-03). No Telugu entry for తొంబై was found."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 90",
+      "supports": ["existence", "meaning"],
+      "note": "The chart lists the number 90, spelled తొంభై with భ."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart, row 90",
+      "supports": ["existence", "meaning"],
+      "note": "The table lists the number 90, spelled తొంభై with భ."
+    },
+    {
+      "source": "te-src-indiadict-numbers-91-100",
+      "locator": "Numbers, 91 to 99",
+      "supports": ["existence", "form"],
+      "note": "The rows for 91 to 99 write the first word with బ. Read from a Wayback copy."
     }
   ],
   "questions": ["B3-03"],
-  "note": "The script has బ, from the seed list. The one dictionary page that we read has only తొంభై, with భ. Question: which spelling do people write (B3-03)?",
+  "note": "The script has బ, from the seed list. The dictionary page, the Wikibooks chart and the calendar guide write తొంభై, with భ. The IndiaDict table writes బ in 91 to 99. Question: which spelling do people write (B3-03)?",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -59,5 +77,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

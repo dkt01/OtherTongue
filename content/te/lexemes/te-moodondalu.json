@@ -5,7 +5,16 @@
   "language": "te",
   "script": "మూడొందలు",
   "romanization_iso15919": "mūḍoṁdalu",
-  "romanization_casual": ["moodondalu", "moodondhalu", "mudondalu", "mudondhalu"],
+  "romanization_casual": [
+    "moodondalu",
+    "moodondhalu",
+    "mudondalu",
+    "mudondhalu",
+    "moodu vandalu",
+    "moodu vandhalu",
+    "mudu vandalu",
+    "mudu vandhalu"
+  ],
   "gloss_en": ["three hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -35,8 +44,18 @@
         "aspect": "romanization",
         "targets": ["te-moodondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-moodondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["మూడు వందలు"]
 }

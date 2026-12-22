@@ -721,6 +721,13 @@
     }
   },
   {
+    "id": "te-aravai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-arthamayindi",
     "first_pack": {
       "packId": "te-core",
@@ -984,6 +991,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-debai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -2842,6 +2856,20 @@
     }
   },
   {
+    "id": "te-lesson-numbers-200-400",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-30-50",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-lesson-numbers-4-6",
     "first_pack": {
       "packId": "te-core",
@@ -2849,10 +2877,38 @@
     }
   },
   {
+    "id": "te-lesson-numbers-500-700",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-60-80",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-lesson-numbers-7-9",
     "first_pack": {
       "packId": "te-core",
       "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-800-1000",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-90-100",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -3241,6 +3297,13 @@
     }
   },
   {
+    "id": "te-mupai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-naa-peru",
     "first_pack": {
       "packId": "te-core",
@@ -3315,6 +3378,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-nalabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -3476,6 +3546,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 33
+    }
+  },
+  {
+    "id": "te-nooru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-nooru-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -3700,6 +3784,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 15
+    }
+  },
+  {
+    "id": "te-note-numbers-hundred",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -4403,6 +4494,13 @@
     }
   },
   {
+    "id": "te-thombai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-thommidhi",
     "first_pack": {
       "packId": "te-core",
@@ -4477,6 +4575,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 23
+    }
+  },
+  {
+    "id": "te-unit-big-numbers",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -4585,6 +4690,20 @@
     }
   },
   {
+    "id": "te-vanda",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-vanda-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-vandu",
     "first_pack": {
       "packId": "te-core",
@@ -4659,6 +4778,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-yaabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-yanabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {

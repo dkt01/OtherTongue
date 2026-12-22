@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-200-400",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 200, 300 and 400",
+  "new_items": ["te-rendondalu", "te-moodondalu", "te-nalugondalu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-rendondalu", "te-moodondalu", "te-nalugondalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-moodondalu",
+        "answer": "gloss",
+        "choices": ["te-rendondalu", "te-nalugondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nalugondalu",
+        "answer": "gloss",
+        "choices": ["te-rendondalu", "te-moodondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-rendondalu",
+        "answer": "gloss",
+        "choices": ["te-moodondalu", "te-nalugondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-rendondalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-moodondalu", "te-nalugondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-rendondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-moodondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nalugondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-vanda", "te-rendondalu", "te-moodondalu", "te-nalugondalu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-800-1000",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 800, 900 and 1000",
+  "new_items": ["te-enimidondalu", "te-tommidondalu", "te-veyyi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-enimidondalu", "te-tommidondalu", "te-veyyi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tommidondalu",
+        "answer": "gloss",
+        "choices": ["te-enimidondalu", "te-veyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-veyyi",
+        "answer": "gloss",
+        "choices": ["te-enimidondalu", "te-tommidondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-enimidondalu",
+        "answer": "gloss",
+        "choices": ["te-tommidondalu", "te-veyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-enimidondalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-tommidondalu", "te-veyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-enimidondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tommidondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-veyyi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-edondalu", "te-enimidondalu", "te-tommidondalu", "te-veyyi"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

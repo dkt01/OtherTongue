@@ -5,7 +5,16 @@
   "language": "te",
   "script": "నాలుగొందలు",
   "romanization_iso15919": "nālugoṁdalu",
-  "romanization_casual": ["nalugondalu", "nalugondhalu", "naalugondalu", "naalugondhalu"],
+  "romanization_casual": [
+    "nalugondalu",
+    "nalugondhalu",
+    "naalugondalu",
+    "naalugondhalu",
+    "nalugu vandalu",
+    "nalugu vandhalu",
+    "naalugu vandalu",
+    "naalugu vandhalu"
+  ],
   "gloss_en": ["four hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -35,8 +44,18 @@
         "aspect": "romanization",
         "targets": ["te-nalugondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-nalugondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["నాలుగు వందలు"]
 }

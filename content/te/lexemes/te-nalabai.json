@@ -28,13 +28,25 @@
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
       "note": "The numeral 40."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 40",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The chart lists the number 40."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart, row 40",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The table lists the number 40."
     }
   ],
   "questions": ["pending-te-casual-dh-bh"],
   "note": "The script has భ (bh), and the seed romanization has b (pending-te-casual-dh-bh).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -45,5 +57,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

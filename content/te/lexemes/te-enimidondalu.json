@@ -13,7 +13,15 @@
     "yenimidondalu",
     "yenimidondhalu",
     "yenimidhondalu",
-    "yenimidhondhalu"
+    "yenimidhondhalu",
+    "enimidi vandalu",
+    "enimidi vandhalu",
+    "enimidhi vandalu",
+    "enimidhi vandhalu",
+    "yenimidi vandalu",
+    "yenimidi vandhalu",
+    "yenimidhi vandalu",
+    "yenimidhi vandhalu"
   ],
   "gloss_en": ["eight hundred"],
   "part_of_speech": "numeral",
@@ -44,8 +52,18 @@
         "aspect": "romanization",
         "targets": ["te-enimidondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-enimidondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["ఎనిమిది వందలు"]
 }

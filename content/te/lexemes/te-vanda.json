@@ -47,13 +47,25 @@
       "locator": "Meaning section",
       "supports": ["existence", "meaning"],
       "note": "One hundred."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 100",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The chart lists the number 100."
+    },
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Hundreds, thousands, lakhs and crores, 100",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The guide gives వంద for 100 and calls నూరు the older word."
     }
   ],
   "questions": ["B6-32"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -77,5 +89,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

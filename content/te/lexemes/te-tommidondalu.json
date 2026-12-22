@@ -13,7 +13,15 @@
     "thommidondalu",
     "thommidondhalu",
     "thommidhondalu",
-    "thommidhondhalu"
+    "thommidhondhalu",
+    "tommidi vandalu",
+    "tommidi vandhalu",
+    "tommidhi vandalu",
+    "tommidhi vandhalu",
+    "thommidi vandalu",
+    "thommidi vandhalu",
+    "thommidhi vandalu",
+    "thommidhi vandhalu"
   ],
   "gloss_en": ["nine hundred"],
   "part_of_speech": "numeral",
@@ -44,8 +52,18 @@
         "aspect": "romanization",
         "targets": ["te-tommidondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-tommidondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["తొమ్మిది వందలు"]
 }
