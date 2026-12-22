@@ -6,6 +6,7 @@
 import { expect, test as base } from '@playwright/test';
 import { adb, shell, sleep, topActivity } from './adb.ts';
 import { setUp, restore, talkBackOff, talkBackOn } from './device.ts';
+import { listen } from './speech.ts';
 import { screen, type UiNode } from './ui.ts';
 
 export const APP_PORT = 47830;
@@ -13,21 +14,9 @@ export const API_PORT = 47831;
 const ORIGIN = `localhost:${APP_PORT}`;
 const CHROME = 'com.android.chrome';
 
-/**
- * What TalkBack said since the last action, in order. A notification of another app is left out.
- * The log tag of each line is `talkback: <class>`, so a tag filter of logcat does not find it.
- */
-export function spoken(): string[] {
-  const line =
-    /^V\/talkback: SpeechControllerImpl: Speaking fragment text="([\s\S]*?)", utteranceId=(.*)$/gm;
-  return [...adb('logcat', '-d', '-v', 'tag').matchAll(line)]
-    .filter(([, , event]) => !event!.includes('TYPE_NOTIFICATION_STATE_CHANGED'))
-    .map(([, text]) => text!);
-}
-
 export interface Phone {
   /**
-   * Opens a path of the app in a new Chrome tab, puts the start of the Tab order at the top of the
+   * Opens a path of the app in the Chrome tab of the run, puts the start of the Tab order at the top of the
    * page, then turns TalkBack on.
    */
   open(path: string): Promise<void>;
@@ -50,34 +39,40 @@ function focusPageStart() {
   expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
   const bar = nodes.find((node) => node.id === `${CHROME}:id/url_bar`)!;
   shell('input', 'tap', '8', String(bar.bottom + 16));
-}
-
-/** Unregisters the service worker and deletes the data of the test origin only (stub.mjs). */
-async function cleanOrigin() {
-  openUrl(`http://${ORIGIN}/api/sr/clear`);
-  await sleep(3000);
-}
-
-const openUrl = (url: string) =>
-  shell(
-    'am',
-    'start',
-    '-a',
-    'android.intent.action.VIEW',
-    '-d',
-    url,
-    // Chrome uses the same tab again for the next URL of this id.
-    '--es',
-    'com.android.browser.application_id',
-    'othertongue-screen-reader-test',
-    CHROME,
+  console.log(
+    'TEMP',
+    nodes.map((n) => n.description).find((d) => /See \d+ tabs/.test(d)),
   );
+}
 
-/** Closes the tab of the tests, and no other tab. */
-async function closeTab() {
-  if (!topActivity().startsWith(CHROME) || !addressIn(screen()).includes(ORIGIN)) return;
-  shell('input', 'keycombination', 'CTRL_LEFT', 'W');
-  await sleep(1000);
+/**
+ * The one tab of a run. An intent opens it, and each later address goes into its address bar, so a
+ * run never adds a second tab to the Chrome of the person who owns the phone.
+ */
+function testTab() {
+  let open = false;
+  return {
+    async go(path: string) {
+      const url = `http://${ORIGIN}${path}`;
+      if (!open) {
+        shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', url, CHROME);
+        open = true;
+      } else {
+        shell('input', 'keycombination', 'CTRL_LEFT', 'L');
+        shell('input', 'text', url);
+        // Removes a completion that Chrome adds after the typed text.
+        shell('input', 'keyevent', 'KEYCODE_FORWARD_DEL', 'KEYCODE_ENTER');
+      }
+      await sleep(5000);
+    },
+    /** Deletes the data and the service worker of the test origin (stub.mjs), then closes the tab. */
+    async close() {
+      if (!open || !topActivity().startsWith(CHROME)) return;
+      await this.go('/api/sr/clear');
+      // Only a tab that shows the test origin, and only one.
+      if (addressIn(screen()).includes(ORIGIN)) shell('input', 'keycombination', 'CTRL_LEFT', 'W');
+    },
+  };
 }
 
 export const test = base.extend<object, { phone: Phone }>({
@@ -85,37 +80,41 @@ export const test = base.extend<object, { phone: Phone }>({
     // Playwright reads the fixtures of a fixture from this pattern, so it must stay.
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
+      let ear: ReturnType<typeof listen> | undefined;
+      const tab = testTab();
       try {
         await setUp();
         adb('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);
+        const speech = (ear = listen());
         await use({
           async open(path) {
             // TalkBack stays off while Chrome comes to the front, so that it does not read a tab of
             // the person who owns the phone.
             talkBackOff();
-            openUrl(`http://${ORIGIN}${path}`);
-            await sleep(5000);
+            await tab.go(path);
             focusPageStart();
             await sleep(1000);
             await talkBackOn();
-            adb('logcat', '-c');
+            speech.forget();
           },
           press(key) {
-            adb('logcat', '-c');
+            speech.forget();
             shell('input', 'keyevent', `KEYCODE_${key}`);
           },
           async hears(...patterns) {
             for (const pattern of patterns) {
-              await expect.poll(() => spoken().join(' | '), { timeout: 10_000 }).toMatch(pattern);
+              await expect
+                .poll(() => speech.said().join(' | '), { timeout: 10_000 })
+                .toMatch(pattern);
             }
           },
         });
       } finally {
         // TalkBack goes off first: the tab that shows after the test tab is not ours.
+        ear?.stop();
         try {
           talkBackOff();
-          await cleanOrigin();
-          await closeTab();
+          await tab.close();
           shell('input', 'keyevent', 'KEYCODE_HOME');
           adb('reverse', '--remove', `tcp:${APP_PORT}`);
         } finally {

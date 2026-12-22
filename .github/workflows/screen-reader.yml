@@ -49,16 +49,19 @@ jobs:
         run: node apps/web/screenreader/nvda/install.mjs
       - name: Windows version
         run: (Get-CimInstance Win32_OperatingSystem).Caption
-      # NVDA moves to the browser by window title. A "Windows Security" window of the firewall
-      # holds the front of the Windows 11 runner. The runner is deleted after the job.
-      - name: Turn off the firewall prompt
+      # NVDA moves to the browser by window title. On the Windows 11 runner, first-run windows of
+      # Windows hold the front. The runner is deleted after the job.
+      - name: Close the first-run windows of Windows
         run: |
           Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False
-          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker -ErrorAction SilentlyContinue |
+            ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda
       - name: Windows that are open after a failure
         if: failure()
-        run: Get-Process | Where-Object MainWindowTitle | Format-Table Name, Id, MainWindowTitle -Wrap
+        run: |
+          Get-Process | Where-Object { $_.SessionId -ne 0 -and $_.StartTime -gt (Get-Date).AddMinutes(-10) } |
+            Sort-Object StartTime | Format-Table Name, Id, StartTime, MainWindowTitle -Wrap
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
