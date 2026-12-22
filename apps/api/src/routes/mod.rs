@@ -6,6 +6,7 @@ mod auth_recovery;
 mod contact;
 mod health;
 mod openapi;
+mod problem_reports;
 mod review;
 mod sync;
 
@@ -134,6 +135,7 @@ fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(openapi::openapi_json))
         .routes(routes!(contact::contact))
         .merge(auth::router())
+        .merge(problem_reports::router())
         .merge(review::router())
         .merge(sync::router())
 }

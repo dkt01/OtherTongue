@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO report_receipts (user_id, submission_id, reserved_at, state)\n         VALUES ($1, $2, clock_timestamp(), 'pending')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3189cd2ded6b31cbd82f3665eb8c2ea180905d7825a70c286001317d20d6ae2e"
+}

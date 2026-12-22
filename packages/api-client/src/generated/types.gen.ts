@@ -293,6 +293,37 @@ export type NewEvent = {
 };
 
 /**
+ * Request body of `POST /api/v1/problem-reports`. Other fields are ignored.
+ */
+export type ProblemReport = {
+    category: ReportCategory;
+    /**
+     * A public lesson ID. Only with `screen: "lesson"`.
+     */
+    lesson_id?: string | null;
+    screen: ReportScreen;
+    /**
+     * A UUIDv7 that the client makes, lowercase with hyphens. A repeat with
+     * the same ID asks for the outcome of the first submission.
+     */
+    submission_id: string;
+    /**
+     * 1 to 2000 characters after trimming, with LF line endings.
+     */
+    text: string;
+};
+
+/**
+ * Response of a confirmed report.
+ */
+export type ProblemReportCreated = {
+    /**
+     * The number of the public issue.
+     */
+    issue_number: number;
+};
+
+/**
  * One page of the log of a user.
  */
 export type PullResponse = {
@@ -482,6 +513,16 @@ export type Rejected = {
      */
     reason: RejectReason;
 };
+
+/**
+ * What a report is about.
+ */
+export type ReportCategory = 'app_bug' | 'content_error' | 'accessibility' | 'other';
+
+/**
+ * The screen where the learner opened the form.
+ */
+export type ReportScreen = 'lessons' | 'script' | 'lesson' | 'dictionary' | 'settings' | 'other';
 
 /**
  * Request body of `POST /api/v1/auth/reset/confirm`. It holds secrets, so it
@@ -1370,6 +1411,67 @@ export type ContactResponses = {
 };
 
 export type ContactResponse = ContactResponses[keyof ContactResponses];
+
+export type CreateProblemReportData = {
+    body: ProblemReport;
+    path?: never;
+    query?: never;
+    url: '/api/v1/problem-reports';
+};
+
+export type CreateProblemReportErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `report_pending`: a request with this submission ID still runs
+     */
+    409: ErrorBody;
+    /**
+     * `payload_too_large`: a body larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: a field is missing or not valid. Or `private_report_text`: the text has a detail that cannot be public
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a request or report limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `report_unavailable`: no issue was created. Or `report_outcome_unknown`: an issue may exist. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
+};
+
+export type CreateProblemReportError = CreateProblemReportErrors[keyof CreateProblemReportErrors];
+
+export type CreateProblemReportResponses = {
+    /**
+     * The issue exists
+     */
+    201: ProblemReportCreated;
+};
+
+export type CreateProblemReportResponse = CreateProblemReportResponses[keyof CreateProblemReportResponses];
 
 export type SaveAnswerData = {
     body: AnswerBody;

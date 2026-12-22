@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewClipData, ReviewClipErrors, ReviewClipResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, ContactData, ContactErrors, ContactResponses, CreateProblemReportData, CreateProblemReportErrors, CreateProblemReportResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewClipData, ReviewClipErrors, ReviewClipResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -263,6 +263,28 @@ export const signup = <ThrowOnError extends boolean = false>(options: Options<Si
  * privacy page shows the address before sign-in. It gives no user data.
  */
 export const contact = <ThrowOnError extends boolean = false>(options?: Options<ContactData, ThrowOnError>): RequestResult<ContactResponses, ContactErrors, ThrowOnError> => (options?.client ?? client).get<ContactResponses, ContactErrors, ThrowOnError>({ url: '/api/v1/contact', ...options });
+
+/**
+ * Send a problem report as a public issue.
+ *
+ * A submission ID makes at most one create request. Send the same ID and
+ * fields again to get the outcome. Limits, each in a rolling window: 12
+ * requests a minute and 3 new reports an hour for an account, and 20 new
+ * reports in 24 hours for all.
+ */
+export const createProblemReport = <ThrowOnError extends boolean = false>(options: Options<CreateProblemReportData, ThrowOnError>): RequestResult<CreateProblemReportResponses, CreateProblemReportErrors, ThrowOnError> => (options.client ?? client).post<CreateProblemReportResponses, CreateProblemReportErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/problem-reports',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Save one answer.

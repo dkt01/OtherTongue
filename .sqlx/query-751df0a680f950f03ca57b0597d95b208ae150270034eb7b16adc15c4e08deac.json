@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM report_attempts WHERE reserved_at <= now() - interval '24 hours'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "751df0a680f950f03ca57b0597d95b208ae150270034eb7b16adc15c4e08deac"
+}

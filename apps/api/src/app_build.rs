@@ -16,7 +16,7 @@ use axum::{
 use crate::error::ApiError;
 
 /// `OT-App-Build`. Header names are not case-sensitive.
-const HEADER: HeaderName = HeaderName::from_static("ot-app-build");
+pub(crate) const HEADER: HeaderName = HeaderName::from_static("ot-app-build");
 
 /// The live version prefix. All app routes are under it, and the check applies
 /// to each path that starts with it, with or without a route.

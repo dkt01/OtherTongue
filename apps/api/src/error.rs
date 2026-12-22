@@ -117,6 +117,19 @@ pub enum ApiError {
     /// A text of an answer or a comment breaks a rule of section 7.
     #[error("invalid text")]
     InvalidText,
+    /// The text of a problem report has a detail that cannot be public
+    /// (`docs/specs/problem-report.md` section 3).
+    #[error("private report text")]
+    PrivateReportText,
+    /// A request with this submission ID still runs.
+    #[error("report pending")]
+    ReportPending,
+    /// No issue was created.
+    #[error("report unavailable")]
+    ReportUnavailable,
+    /// An issue may exist, or not.
+    #[error("report outcome unknown")]
+    ReportOutcomeUnknown,
     /// A rate limit or a quota is reached. The client keeps its data and
     /// waits `retry_after` seconds.
     #[error("rate limited")]
@@ -198,6 +211,12 @@ impl ApiError {
             Self::ClipUnavailable => (StatusCode::NOT_FOUND, "clip_unavailable"),
             Self::InvalidChoice => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_choice"),
             Self::InvalidText => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_text"),
+            Self::PrivateReportText => (StatusCode::UNPROCESSABLE_ENTITY, "private_report_text"),
+            Self::ReportPending => (StatusCode::CONFLICT, "report_pending"),
+            Self::ReportUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "report_unavailable"),
+            Self::ReportOutcomeUnknown => {
+                (StatusCode::SERVICE_UNAVAILABLE, "report_outcome_unknown")
+            }
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
             Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),

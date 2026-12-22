@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"used!\",\n                  ceil(extract(epoch FROM min(reserved_at) + interval '1 hour'\n                       - clock_timestamp()))::bigint AS wait\n           FROM report_receipts\n           WHERE user_id = $1 AND reserved_at > clock_timestamp() - interval '1 hour'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "wait",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "e127ce234d51b218d3711411a7688e34ecdec9f430010b2d4e8a283cd5164274"
+}

@@ -13,6 +13,7 @@ use crate::auth::cookie::RequestCookies;
 use crate::auth::security_log;
 use crate::auth::token::Token;
 use crate::error::ApiError;
+use crate::reports;
 
 /// How often the cleanup task runs (section 4.5).
 const CLEANUP_EVERY: Duration = Duration::from_secs(60 * 60);
@@ -173,6 +174,10 @@ pub struct Removed {
     pub email_tokens: u64,
     /// Security events older than 90 days.
     pub security_events: u64,
+    /// Expired problem report receipts.
+    pub report_receipts: u64,
+    /// Report attempts that no longer count for the daily limit.
+    pub report_attempts: u64,
 }
 
 /// Delete what `docs/specs/auth.md` section 4.5 lists. Each statement uses
@@ -204,11 +209,14 @@ pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     .execute(pool)
     .await?
     .rows_affected();
+    let (report_receipts, report_attempts) = reports::store::cleanup(pool).await?;
     Ok(Removed {
         sessions,
         known_devices,
         email_tokens,
         security_events,
+        report_receipts,
+        report_attempts,
     })
 }
 
@@ -233,6 +241,8 @@ fn spawn_cleanup_with(pool: PgPool, after_run: impl Fn() + Send + 'static) -> Jo
                     known_devices = removed.known_devices,
                     email_tokens = removed.email_tokens,
                     security_events = removed.security_events,
+                    report_receipts = removed.report_receipts,
+                    report_attempts = removed.report_attempts,
                     "cleanup done"
                 ),
                 Err(err) => tracing::error!(%err, "cleanup failed"),
@@ -380,7 +390,9 @@ mod tests {
                 sessions: 2,
                 known_devices: 1,
                 email_tokens: 0,
-                security_events: 0
+                security_events: 0,
+                report_receipts: 0,
+                report_attempts: 0
             }
         );
         assert_eq!(sessions(&pool).await, 2);
@@ -393,7 +405,9 @@ mod tests {
                 sessions: 0,
                 known_devices: 0,
                 email_tokens: 0,
-                security_events: 0
+                security_events: 0,
+                report_receipts: 0,
+                report_attempts: 0
             }
         );
     }
