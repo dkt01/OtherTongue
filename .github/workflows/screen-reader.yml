@@ -1,0 +1,83 @@
+name: Screen reader tests
+
+# NVDA with the portable copy that Guidepup pins (docs/building.md, "Screen reader tests"). Not a
+# required check: a workflow with a path filter cannot be one. The TalkBack tests need a phone, so
+# they do not run here.
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/screen-reader.yml
+      - .nvmrc
+      - package-lock.json
+      - apps/web/**
+      - packages/api-client/**
+      - packages/lang-te/**
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-reader-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  nvda:
+    name: NVDA (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows Server, which Guidepup supports, and Windows 11.
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the build number reads the history
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Get the portable NVDA
+        run: node apps/web/screenreader/nvda/install.mjs
+      - name: Windows version
+        run: (Get-CimInstance Win32_OperatingSystem).Caption
+      # The portable NVDA starts a remote control server on all interfaces, with a public key
+      # (screenreader/nvda/firewall.ts). Block it from the network. The rule also stops the question
+      # of the Windows firewall, which held the front on the Windows 11 runner.
+      - name: Block NVDA from the network
+        working-directory: apps/web/screenreader/nvda
+        run: |
+          Invoke-Expression (node -e "import('./paths.ts').then((p) => console.log(p.ruleCommand()))")
+          # No question for another program either: its window holds the front. The firewall stays on.
+          Set-NetFirewallProfile -Profile Domain,Public,Private -NotifyOnListen False
+          Get-NetFirewallProfile -PolicyStore ActiveStore | Format-Table Name, Enabled
+      # NVDA moves to the browser by window title. On the Windows 11 runner, first-run windows of
+      # Windows hold the front. The runner is deleted after the job.
+      - name: Close the first-run windows of Windows
+        run: |
+          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost, PickerHost, OneDriveSetup, wsl -ErrorAction SilentlyContinue |
+            ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
+          # Only the terminal window of WSL: on Windows Server, the runner itself is in a terminal.
+          Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -Like "*wsl.exe" |
+            ForEach-Object { "Stop the WSL terminal"; Stop-Process -Id $_.Id -Force }
+      - run: npm run test:sr:nvda
+      - name: Windows that are open after a failure
+        if: failure()
+        run: |
+          Get-Process | Where-Object { $_.SessionId -ne 0 -and $_.StartTime -gt (Get-Date).AddMinutes(-10) } |
+            Sort-Object StartTime | Format-Table Name, Id, StartTime, MainWindowTitle -Wrap
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screen-reader-${{ matrix.os }}
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7

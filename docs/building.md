@@ -1392,6 +1392,67 @@ The playground is a page with fields that use the on-screen Telugu keyboard (`ap
 
 `VITE_PLAYGROUND` is set in `apps/web/vite.config.ts` from the environment of the command. Only the value `true` turns it on, and the e2e build turns it on too. Without it, `main.ts` drops the branch that loads the playground, so a production build holds no playground code. `node scripts/check-playground-absent.mjs` checks the build output for the marker text of the playground and fails if it finds it. CI runs it after `npm run build`. For a manual check of the opposite case, build with `VITE_PLAYGROUND=true` and run the script with `--expect-present`.
 
+## Screen reader tests
+
+These tests check what NVDA and TalkBack say in the app. How they work, and their limits: [spike 0007](spikes/0007-screen-reader-tests.md). The files are in `apps/web/screenreader/`, with the names `*.sr.ts`. So `npm test` and `npm run test:e2e` do not run them.
+
+### NVDA
+
+In CI, the workflow `Screen reader tests` (`.github/workflows/screen-reader.yml`) runs them on `windows-2025` and `windows-11-arm`. It runs on a pull request or a push to `main` that changes the web app or its packages, and when a person starts it (**Actions** tab, **Run workflow**). It is not a required check.
+
+The job changes these items on its runner:
+
+- it unpacks the portable NVDA and installs the Chromium of Playwright;
+- it adds the firewall rule for `nvda.exe`;
+- it turns off the firewall notifications, and the firewall stays on;
+- it stops processes of Windows whose windows can hold the front.
+
+On a Windows machine (not verified on a local Windows 11 machine):
+
+**Warning:** the portable NVDA starts a remote control server on port 6837 of all network interfaces. Its key is public. A person on your network who can connect to it can send keys to your computer. The tests need the server, so block it in the firewall first (step 4).
+
+1. Run `npm install`.
+2. Get the portable NVDA: `node apps/web/screenreader/nvda/install.mjs`. It downloads one file, checks its SHA-256 and unpacks it in `%LOCALAPPDATA%\guidepup`. It changes no Windows setting.
+3. Run `npx playwright install chromium`.
+4. Make sure that the Windows firewall is on. Then run the command that step 2 prints, in PowerShell as administrator. It adds the inbound block rule `OtherTongue NVDA tests` for `nvda.exe`. The rule does not block the tests, which connect from the same computer. After an update of NVDA, remove the old rule and add the new one.
+5. Save and close your work. NVDA takes the keyboard and the focus while the tests run.
+6. Run `npm run test:sr:nvda`. It stops before NVDA starts if the rule is not there or the firewall is off.
+
+To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests'`. Keep it while the folder `%LOCALAPPDATA%\guidepup` holds NVDA.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
+
+- Import `nvdaTest` from `@guidepup/playwright`.
+- Open each page with `openWithNvda` from `open.ts`.
+- To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
+- To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
+
+### TalkBack
+
+These tests run on your machine only. You need:
+
+- an Android 13 phone with TalkBack and Chrome, in English;
+- USB debugging on, and `adb` from the Android platform tools;
+- the phone unlocked, with the screen on for the whole run. Do not touch it.
+
+1. Run `npm install`.
+2. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL` ([configuration.md](configuration.md#development-and-tests)).
+3. Run `npm run test:sr:talkback`. It builds the app and serves it on ports 47830 and 47831. It opens the app on the phone through `adb reverse`.
+
+A run opens one tab in Chrome, and closes it at the end. The pages stay in the history of Chrome. If the test tab is not in front at the end, the run types nothing: it asks you to close the tab.
+
+The run changes three settings of the phone:
+
+- it turns TalkBack on and off;
+- it sets TalkBack's "Log output level" to "VERBOSE";
+- it stops TalkBack's question for the notification permission.
+
+It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
+
+**The output of a run can hold text from your phone**: the sample tests print what TalkBack said, and a failure can show more. Read the output before you copy it into an issue or a pull request.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the test user of the e2e tests, presses keys and waits for speech. Before each key it waits until TalkBack is quiet for 8 s. This also covers the time that TalkBack fills its speech cache ([spike 0007, section 4.1](spikes/0007-screen-reader-tests.md#41-what-works)). The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
+
 ## Telugu font subset
 
 The app serves its own subset of Noto Sans Telugu ([ADR-0003](adr/0003-telugu-fonts.md)). The files are in `apps/web/public/fonts/noto-sans-telugu/`:
@@ -1481,6 +1542,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test also in WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
+| [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
+| [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
@@ -1517,7 +1580,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
-Two more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)).
+Three more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)). `Screen reader tests` (`screen-reader.yml`) runs NVDA when the web app changes ([Screen reader tests](#screen-reader-tests)).
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 

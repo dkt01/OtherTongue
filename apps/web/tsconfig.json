@@ -25,6 +25,9 @@
     "playwright.stack.config.ts",
     "screenshots.config.ts",
     "e2e/**/*.ts",
+    "playwright.nvda.config.ts",
+    "playwright.talkback.config.ts",
+    "screenreader/**/*.ts",
     "voice-check/*.ts"
   ]
 }

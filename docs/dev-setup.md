@@ -16,6 +16,7 @@ This guide works on Windows, macOS and Linux.
 | GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) and the [audio import](building.md#audio-import) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
+| `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 
 The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
