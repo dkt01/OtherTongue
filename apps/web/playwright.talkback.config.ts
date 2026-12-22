@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: 'list',
   // One phone, one TalkBack.
   workers: 1,
-  timeout: 180_000,
+  // Each key waits until TalkBack is quiet (screenreader/talkback/fixtures.ts).
+  timeout: 300_000,
   webServer: [
     {
       command: `node screenreader/talkback/stub.mjs ${API_PORT}`,

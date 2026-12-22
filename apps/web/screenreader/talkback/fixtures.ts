@@ -15,6 +15,10 @@ export const APP_PORT = 47830;
 export const API_PORT = 47831;
 const ORIGIN = `localhost:${APP_PORT}`;
 const CHROME = 'com.android.chrome';
+// On the test phone, the cache work started up to 4 seconds after the last speech, had gaps of up
+// to 4 seconds, and took up to 45 seconds.
+const QUIET_MS = 8000;
+const QUIET_LIMIT_MS = 120_000;
 
 export interface Phone {
   /**
@@ -29,9 +33,8 @@ export interface Phone {
    */
   open(path: string): Promise<void>;
   /**
-   * Waits until TalkBack is quiet, then presses a key, for example `TAB` or `ENTER` (Android key
-   * names). Without the wait, the on-screen keyboard that a field opens can take the place of the
-   * speech of the next field.
+   * Waits until TalkBack is quiet (`quiet`), then presses a key, for example `TAB` or `ENTER`
+   * (Android key names).
    */
   press(key: string): Promise<void>;
   /**
@@ -149,14 +152,18 @@ function testTab() {
 }
 
 /**
- * Waits until TalkBack says nothing new for a few seconds. A page can take that long to load on a
- * phone, and TalkBack speaks while it does ("Loading").
+ * Waits until TalkBack said nothing and did no work on its speech cache (`fillsCache`) for
+ * `QUIET_MS`. A page can take some seconds to load on a phone, and TalkBack speaks while it does
+ * ("Loading"). The cache work starts some seconds after the on-screen keyboard opens. A key in that
+ * time gets no speech.
  */
 async function quiet(speech: ReturnType<typeof listen>) {
-  let count = -1;
-  for (let tries = 0; tries < 8 && count !== speech.said().length; tries++) {
-    count = speech.said().length;
-    await sleep(4000);
+  const start = Date.now();
+  while (Date.now() - Math.max(start, speech.lastActivity()) < QUIET_MS) {
+    if (Date.now() - start > QUIET_LIMIT_MS) {
+      throw new Error(`TalkBack was not quiet within ${QUIET_LIMIT_MS / 1000} seconds.`);
+    }
+    await sleep(500);
   }
 }
 

@@ -10,6 +10,14 @@ const SPEECH =
 const START = 'V/talkback: SpeechControllerImpl: Speaking fragment text=';
 
 /**
+ * A line of TalkBack's speech cache. After a text with its own language, for example the
+ * announcement of the on-screen keyboard, TalkBack makes audio of common phrases in that language,
+ * one line about each half second. New speech waits behind this work, and the next announcement of
+ * a window drops it. So TalkBack is not ready for input while these lines come (spike 0007).
+ */
+export const fillsCache = (log: string) => /SpeechControllerImpl: .*\bcache_\d+/.test(log);
+
+/**
  * Takes the speech from a part of the log. `rest` is the start of a line that is not complete yet:
  * put it in front of the next part.
  */
@@ -34,15 +42,19 @@ export function listen() {
   });
   let pending = '';
   const said: string[] = [];
+  let lastActivity = 0;
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
     const parsed = parseSpeech(pending + chunk.replaceAll('\r', ''));
     pending = parsed.rest;
     said.push(...parsed.said);
+    if (parsed.said.length || fillsCache(chunk)) lastActivity = Date.now();
   });
   return {
     /** What TalkBack said since the last `forget`, in order. */
     said: () => [...said],
+    /** The time of the last speech or speech cache line, in milliseconds. 0 if none came yet. */
+    lastActivity: () => lastActivity,
     forget: () => void said.splice(0),
     stop: () => void child.kill(),
   };

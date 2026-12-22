@@ -1,7 +1,7 @@
 // The parts of the TalkBack harness that need no phone.
 import { describe, expect, it } from 'vitest';
 import { quote, redact } from './adb.ts';
-import { parseSpeech } from './speech.ts';
+import { fillsCache, parseSpeech } from './speech.ts';
 import { isAddressOf } from './ui.ts';
 
 const line = (text: string, event = 'TYPE_VIEW_FOCUSED') =>
@@ -27,6 +27,14 @@ describe('parseSpeech', () => {
 
   it('leaves out a notification', () => {
     expect(parseSpeech(line('A message', 'TYPE_NOTIFICATION_STATE_CHANGED')).said).toEqual([]);
+  });
+});
+
+describe('fillsCache', () => {
+  it('knows a line of the speech cache', () => {
+    expect(fillsCache('E/talkback: SpeechControllerImpl: Bad utterance ID: cache_12\n')).toBe(true);
+    expect(fillsCache(line('Username'))).toBe(false);
+    expect(fillsCache('I/other: cache_12\n')).toBe(false);
   });
 });
 

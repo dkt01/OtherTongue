@@ -1451,7 +1451,7 @@ It puts these back at the end, also after a failure. If a run stops in the middl
 
 **The output of a run can hold text from your phone**: the sample tests print what TalkBack said, and a failure can show more. Read the output before you copy it into an issue or a pull request.
 
-To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the test user of the e2e tests, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the test user of the e2e tests, presses keys and waits for speech. Before each key it waits until TalkBack is quiet for 8 s. This also covers the time that TalkBack fills its speech cache ([spike 0007, section 4.1](spikes/0007-screen-reader-tests.md#41-what-works)). The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
 
 ## Telugu font subset
 
