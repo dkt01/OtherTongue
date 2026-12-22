@@ -1,5 +1,5 @@
-//! The report route logs no report text and no receipt key
-//! (`docs/specs/problem-report.md` section 3).
+//! The report route and the GitHub publisher log no report text, receipt
+//! key, App key or token (`docs/specs/problem-report.md` section 3).
 //!
 //! This test is alone in its file (its own process), so no other test can
 //! change which log events the subscriber sees.
@@ -12,6 +12,7 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use common::github::{Answer, Stub as GitHub, TEST_DER_B64, TOKEN};
 use common::{Capture, add_user, login, request, send, session_cookie, state};
 use othertongue_api::reports::{Issue, Outcome, PublishFuture, Publisher, ReportConfig};
 use serde_json::json;
@@ -30,7 +31,7 @@ impl Publisher for Stub {
 }
 
 #[sqlx::test]
-async fn no_text_and_no_receipt_key_reaches_the_log(pool: PgPool) {
+async fn no_text_receipt_key_app_key_or_token_reaches_the_log(pool: PgPool) {
     add_user(&pool, "asha").await;
     let app = othertongue_api::app(state(&pool).with_reports(ReportConfig {
         publisher: Some(Arc::new(Stub)),
@@ -72,4 +73,41 @@ async fn no_text_and_no_receipt_key_reaches_the_log(pool: PgPool) {
     assert!(!log.contains(MARKER), "{log}");
     assert!(!log.contains(&id.to_string()), "{log}");
     assert!(!log.contains(&id.simple().to_string()), "{log}");
+
+    // The GitHub publisher logs no key, no token and no text, also when
+    // GitHub refuses and its answer repeats them.
+    let github = GitHub::start().await;
+    let publisher = github.publisher();
+    let issue = Issue {
+        title: "In-app report: Other".to_owned(),
+        body: MARKER.to_owned(),
+        labels: vec!["in-app-report"],
+    };
+    let deadline = || tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    for answer in [
+        Answer::Reply(422, format!("{MARKER} {TOKEN}")),
+        Answer::Reply(201, format!("{MARKER} {TOKEN}")),
+        Answer::Reply(201, r#"{"number":7}"#.to_owned()),
+    ] {
+        github.answer_create(answer);
+        publisher.publish(&issue, deadline()).await;
+    }
+    let log = capture.take();
+    assert!(log.contains("lacks labels"), "{log}");
+    let jwt = github.seen()[0].headers["authorization"]
+        .to_str()
+        .unwrap()
+        .replace("Bearer ", "");
+    for secret in [MARKER, TOKEN, &jwt, &TEST_DER_B64[..40]] {
+        assert!(!log.contains(secret), "{log}");
+    }
+
+    // A failure before the create request names its step only.
+    github.answer_token(Answer::Reply(201, format!("{MARKER} {TOKEN}")));
+    github.publisher().publish(&issue, deadline()).await;
+    let log = capture.take();
+    assert!(log.contains("step=\"token_reply\""), "{log}");
+    for secret in [MARKER, TOKEN, &TEST_DER_B64[..40]] {
+        assert!(!log.contains(secret), "{log}");
+    }
 }

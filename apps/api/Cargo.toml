@@ -16,11 +16,16 @@ argon2 = "0.6.0"
 axum = "0.8.9"
 data-encoding = "2.11.1"
 getrandom = "0.4.4"
+# The HTTPS client of problem reports. The tree had these crates already; ring is the crypto of lettre.
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", features = ["client", "http1"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
 icu_casemap = "2.4.0"
 # No default features: a schema cannot load a file or a URL.
 jsonschema = { version = "0.66.0", default-features = false }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
 regex = "1.12"
+ring = "0.17.14"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
@@ -28,6 +33,8 @@ sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "uuid", "json"] }
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
+# No default features: the default crypto provider is not ring.
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
 tower-http = { version = "0.7.1", features = ["catch-panic", "trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
@@ -38,10 +45,10 @@ url = "2.5.9"
 utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
 uuid = { version = "1.29.3", default-features = false, features = ["serde"] }
+webpki-roots = "1.0.12"
 
 [dev-dependencies]
 futures-util = { version = "0.3.34", default-features = false }
-http-body-util = "0.1.5"
-tokio = { version = "1.54.1", features = ["io-util"] }
+tokio = { version = "1.54.1", features = ["io-util", "test-util"] }
 tower = { version = "0.5.3", features = ["util"] }
 uuid = { version = "1.29.3", features = ["v4"] }

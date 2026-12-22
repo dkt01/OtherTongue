@@ -195,7 +195,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 2. Check the first start of the database and the API. Run `otc ps` and `otc logs api` ([the `otc` function](#start-the-stack)). Check that the `postgres` status is `healthy`. The API log shows `database ready`, then `listening`. The API applies the database migrations at each start. If the API restarts again and again, read its log. Do not delete the database volume if it holds accounts.
 3. Check that the API sees the real client address (deploy step 18). The sign-in limits count by this address.
 4. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env`, and in the Portainer stack environment if you use Portainer. Use a contact address that anyone may read. Start the stack again (`otc up -d`, or **Update the stack**). Then open the app and choose to create an account. On the create-account screen, follow the link to the privacy note. The privacy note must show the address.
-5. [Turn on mail](#turn-on-mail). Without mail, users cannot verify an email address or reset a password by email.
+5. [Turn on mail](#turn-on-mail). Without mail, users cannot verify an email address or reset a password by email. To let users report a problem, also [turn on problem reports](#turn-on-problem-reports).
 
 ### Backups
 
@@ -905,7 +905,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 | `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
 | `updater` | `updater` | The [DNS updater](#dns-updater). |
 
-The hop network is external: only the front proxy and Caddy may join it. Create it as internal, so that `caddy` has no route out. The `edge` and `backend` networks are internal, so `caddy` and `postgres` have no route to the internet or to your local network. `api` and `updater` have one. The `mail` network gives it to `api`, so that the API can reach the SMTP relay. Only `api` is on that network. It exists also when mail is off. The route is not limited to the relay: the API can reach the internet, and the local network through the Docker host. If your host allows it, add a firewall rule that limits the traffic from the `mail` network to the address and port of the relay. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
+The hop network is external: only the front proxy and Caddy may join it. Create it as internal, so that `caddy` has no route out. The `edge` and `backend` networks are internal, so `caddy` and `postgres` have no route to the internet or to your local network. `api` and `updater` have one. The `mail` network gives it to `api`, so that the API can reach the SMTP relay and, for [problem reports](#turn-on-problem-reports), `https://api.github.com`. Only `api` is on that network. It exists also when mail is off. The route is not limited to these: the API can reach the internet, and the local network through the Docker host. If your host allows it, add a firewall rule that limits the traffic from the `mail` network to DNS, the address and port of the relay, and `api.github.com` on port 443. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
 
 `docker compose down -v` deletes the database. Set up the [database backups](#database-backups) before users add data.
 
@@ -973,6 +973,69 @@ Mail is off until you set `OT_SMTP_HOST`. The app then runs, but the email endpo
 4. Check the log of the API. It must show `listening`, and not `mail is off`. A wrong or missing value stops the API, and the log names the variable. This check does not connect to the relay.
 
 After you change the password file, restart the API: `otc restart api`.
+
+### Turn on problem reports
+
+[Problem reports](specs/problem-report.md) are off until you set the three `OT_GITHUB_APP_*` values. The app then runs, and `POST /api/v1/problem-reports` returns `503 report_unavailable`. A dedicated GitHub App creates each report as a public issue in `dkt01/OtherTongue`. The API gets short-lived tokens from GitHub with the private key of the App. Use a release whose `infra/compose.yaml` has the line `OT_GITHUB_APP_ID:` under the `api` service: an older file ignores the values without an error.
+
+Do the steps in order. Publishing stays off until step 7.
+
+1. On GitHub, open your account **Settings**, then **Developer settings**, then **GitHub Apps**, then **New GitHub App**. Turn the webhook off. Give one repository permission: **Issues: Read and write**. Allow installation on your account only. Create the App. Note its **Client ID**.
+2. Install the App on the repository `OtherTongue` only. The address of the installation page ends with `/installations/<number>`. Note that number: it is the installation ID.
+3. List the labels of the repository:
+
+   ```sh
+   gh label list --repo dkt01/OtherTongue --limit 200
+   ```
+
+   The report uses `in-app-report`, `content-error`, `bug` and `accessibility`. Create each of these labels that is not in the list. Do not run the line of a label that is in the list:
+
+   ```sh
+   gh label create in-app-report --repo dkt01/OtherTongue --description "Problem report from the app" --color 1D76DB
+   gh label create content-error --repo dkt01/OtherTongue --description "Error in the learning material" --color D93F0B
+   gh label create bug --repo dkt01/OtherTongue --description "Something does not work" --color D73A4A
+   gh label create accessibility --repo dkt01/OtherTongue --description "Accessibility problem" --color 5319E7
+   ```
+4. On the App page, choose **Generate a private key**. The browser downloads a `.pem` file. Never put it in the repository, a shared folder, the stack environment or a chat.
+5. Check that the [Claude workflow](../.github/workflows/claude.yml) skips the issues of the App ([problem report spec](specs/problem-report.md#4-labels-and-credential)). Do this on your own computer, in Bash (on Windows, Git Bash) with `curl` and `openssl`. Use one shell for all these commands. Set the first three values. Put quotes around the path, and use forward slashes. In Git Bash, for example, `KEY="C:/Users/<you>/Downloads/app-key.pem"`:
+
+   ```sh
+   APP=<client ID> INSTALLATION=<installation ID> KEY=<path of the .pem file>
+   b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+   NOW=$(date +%s)
+   JWT="$(printf '{"alg":"RS256","typ":"JWT"}' | b64).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((NOW - 60)) $((NOW + 480)) "$APP" | b64)"
+   JWT="$JWT.$(printf %s "$JWT" | openssl dgst -sha256 -sign "$KEY" -binary | b64)"
+   RESPONSE=$(curl -sS -X POST -H "Authorization: Bearer $JWT" "https://api.github.com/app/installations/$INSTALLATION/access_tokens")
+   TOKEN=$(printf %s "$RESPONSE" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
+   [ -n "$TOKEN" ] || printf '%s\n' "$RESPONSE" | tr '\r\n' '  ' | sed 's/"token" *: *"[^"]*"/"token": "<hidden>"/g'
+   ```
+
+   These commands show nothing when GitHub gives a token. The token works for one hour. If they show an answer, it says why there is no token. They hide a token value in that answer. Then create the test issue:
+
+   ```sh
+   curl -sS -X POST -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/dkt01/OtherTongue/issues -d '{"title":"Harmless test of the App","body":"@claude this is a test.","labels":["in-app-report","content-error"]}'
+   ```
+
+   On GitHub, check that the new issue has both labels and that the author is the App. Assign the issue to yourself. Comment `@claude` on it. Open **Actions**, then **Claude Code**: each of the 3 runs must show **Skipped**. Then delete the issue (**Delete issue** on the right side). If a run is not skipped, or a label is missing, stop: do not do steps 6 to 8.
+6. Copy the `.pem` file to the folder of the [database secret files](#database-secret-files) on the Docker host, as `github-app-key.pem`. On the host, as root:
+
+   ```sh
+   chown 10001 /path/to/secrets/github-app-key.pem   # the API user
+   chmod 400 /path/to/secrets/github-app-key.pem
+   ```
+
+   Delete the copy on your computer. Set these values in `stack.env` ([step 11](#start-the-stack)), and in the stack environment if you use Portainer. The variables are listed in [configuration.md](configuration.md#problem-reports).
+
+   | Variable | Value |
+   |---|---|
+   | `OT_GITHUB_APP_ID` | Client ID from step 1 |
+   | `OT_GITHUB_APP_INSTALLATION_ID` | Number from step 2 |
+   | `OT_GITHUB_APP_KEY_SECRET_PATH` | Absolute path of the key file on the host |
+
+7. Start the stack again (`otc up -d`, or **Update the stack**). The API log must show `listening`, and not `problem reports are off`. A missing value or a bad key file stops the API, and the log names the variable.
+8. This step needs a release that has the report form (bead OtherTongue-6l7.80). With an older release, do it after you update to such a release. Send one harmless report from the app, with the text `Test report. Please ignore.`. The app shows **Report sent** with a link. Check that the issue has the label `in-app-report` and the label of its category. Then delete the issue (**Delete issue**). Do this before you invite users.
+
+To replace the key, generate a new private key on the App page, replace the file on the host, and run `otc up -d --force-recreate api`. Then delete the old key on the App page. To turn reports off, remove the three values and start the stack again.
 
 ### Make an invite code
 
