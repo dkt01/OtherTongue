@@ -24,7 +24,7 @@
       "note": "The table lists the number 15."
     }
   ],
-  "questions": ["pending-num-15-spoken"],
+  "questions": ["B92-04"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +38,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

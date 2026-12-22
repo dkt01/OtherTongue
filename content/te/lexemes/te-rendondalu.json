@@ -30,7 +30,7 @@
       "note": "The table lists the full form of 200."
     }
   ],
-  "questions": ["pending-num-hundreds-short"],
+  "questions": ["B3-09", "B8-24"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -44,6 +44,6 @@
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "accepted_spellings": ["రెండు వందలు"]
 }

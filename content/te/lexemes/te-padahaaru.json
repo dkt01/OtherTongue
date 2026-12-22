@@ -24,7 +24,7 @@
       "note": "The table lists the number 16."
     }
   ],
-  "questions": [],
+  "questions": ["B92-25e"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +38,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }
