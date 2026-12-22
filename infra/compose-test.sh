@@ -20,7 +20,8 @@ export OT_EDGE_SUBNET_PREFIX="10.213.$(($$ % 256))"
 export OT_PUBLIC_ORIGIN=https://app.example.test
 # Mail starts off. A value from the shell of the developer must not reach the test.
 unset OT_SMTP_HOST OT_SMTP_PORT OT_SMTP_TLS OT_SMTP_ALLOW_PLAINTEXT OT_SMTP_USER \
-  OT_SMTP_PASSWORD_SECRET_PATH OT_MAIL_FROM OT_MAIL_REPLY_TO
+  OT_SMTP_PASSWORD_SECRET_PATH OT_MAIL_FROM OT_MAIL_REPLY_TO \
+  OT_GITHUB_APP_ID OT_GITHUB_APP_INSTALLATION_ID OT_GITHUB_APP_KEY_SECRET_PATH
 # The minimum app build also starts unset.
 unset OT_MIN_APP_BUILD OT_CONTACT_EMAIL OT_AUDIO_MIRROR_DIR
 # The real value is the address of the front proxy stand-in, which does not exist yet.
@@ -147,6 +148,7 @@ has_env "$api" "OT_TRUSTED_PROXY=$caddy_address" || fail 'the API does not trust
 has_env "$api" "OT_PUBLIC_ORIGIN=$OT_PUBLIC_ORIGIN" || fail 'the API does not get the public origin'
 # Empty on purpose: without a password path the API gets no password file.
 has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a password path'
+has_env "$api" OT_GITHUB_APP_KEY_FILE= || fail 'the API gets an App key file without a key path'
 # Not even an empty value: the API does not start with one. For a variable that is not set, the
 # container gets no variable. The check looks for NAME=, because docker inspect can list the bare name.
 if docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" | grep '^OT_MIN_APP_BUILD=' >/dev/null; then
@@ -179,6 +181,7 @@ wait_for_api() {
 wait_for_api
 mail_off='OT_SMTP_HOST is not set: mail is off'
 docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null || fail 'without settings, mail is not off'
+docker logs "$api" 2>&1 | grep -F 'problem reports are off' >/dev/null || fail 'without settings, problem reports are not off'
 
 # --- Response headers: each one comes from one layer, once (docs/specs/auth.md section 5.11) ---
 # Caddy drops a proxied request when the client closes its side, and BusyBox nc closes it when its

@@ -40,6 +40,42 @@ pub struct Config {
     /// The folder of the audio clips of the review portal (`OT_AUDIO_DIR`).
     /// `None` when it is not set: then no clip plays.
     pub audio_dir: Option<PathBuf>,
+    /// The GitHub App that publishes problem reports. `None` when no
+    /// `OT_GITHUB_APP_*` variable is set: then reports are off.
+    pub github_app: Option<GitHubAppConfig>,
+}
+
+/// The private key of a GitHub App. It is a secret, so `Debug` hides it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct GitHubAppKey(String);
+
+impl GitHubAppKey {
+    /// Wrap a key in PEM form.
+    pub fn new(pem: String) -> Self {
+        Self(pem)
+    }
+
+    /// The key. Never log it.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for GitHubAppKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GitHubAppKey(<redacted>)")
+    }
+}
+
+/// The credential of problem reports (`docs/specs/problem-report.md` section 4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitHubAppConfig {
+    /// Client ID or app ID (`OT_GITHUB_APP_ID`).
+    pub app_id: String,
+    /// `OT_GITHUB_APP_INSTALLATION_ID`.
+    pub installation_id: u64,
+    /// Read from the file that `OT_GITHUB_APP_KEY_FILE` names.
+    pub key: GitHubAppKey,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -166,6 +202,7 @@ impl Config {
         let trusted_proxy = read_trusted_proxy(&lookup)?;
         let contact_email = read_contact_email(&lookup)?;
         let audio_dir = read_audio_dir(&lookup);
+        let github_app = read_github_app(&lookup, &read_file)?;
 
         Ok(Self {
             addr,
@@ -177,6 +214,7 @@ impl Config {
             trusted_proxy,
             contact_email,
             audio_dir,
+            github_app,
         })
     }
 
@@ -319,6 +357,49 @@ fn read_database_url(
         ));
     }
     Ok(DatabaseUrl::new(url.to_string()))
+}
+
+/// Read the GitHub App settings. A blank value counts as not set. With none
+/// of the three, problem reports are off. A part of them stops the start.
+fn read_github_app(
+    lookup: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&str) -> std::io::Result<String>,
+) -> Result<Option<GitHubAppConfig>, ConfigError> {
+    let get = |name: &str| {
+        lookup(name)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+    let app_id = get("OT_GITHUB_APP_ID");
+    let installation_id = get("OT_GITHUB_APP_INSTALLATION_ID");
+    let path = get("OT_GITHUB_APP_KEY_FILE");
+    if app_id.is_none() && installation_id.is_none() && path.is_none() {
+        return Ok(None);
+    }
+    let missing = |var| ConfigError {
+        var,
+        reason: "not set; the GitHub App needs its ID, installation ID and key file".into(),
+    };
+    let app_id = app_id.ok_or_else(|| missing("OT_GITHUB_APP_ID"))?;
+    let installation_id =
+        installation_id.ok_or_else(|| missing("OT_GITHUB_APP_INSTALLATION_ID"))?;
+    let path = path.ok_or_else(|| missing("OT_GITHUB_APP_KEY_FILE"))?;
+    let installation_id = installation_id.parse().map_err(|_| ConfigError {
+        var: "OT_GITHUB_APP_INSTALLATION_ID",
+        reason: "expected a number".into(),
+    })?;
+    let key = read_secret_file("OT_GITHUB_APP_KEY_FILE", &path, read_file)?;
+    if key.is_empty() {
+        return Err(ConfigError {
+            var: "OT_GITHUB_APP_KEY_FILE",
+            reason: "the file is empty".into(),
+        });
+    }
+    Ok(Some(GitHubAppConfig {
+        app_id,
+        installation_id,
+        key: GitHubAppKey(key),
+    }))
 }
 
 /// Read the secret in the file that `var` names. The error names the variable
@@ -547,6 +628,47 @@ mod tests {
         assert_eq!(c.addr, DEFAULT_ADDR.parse().unwrap());
         assert!(!c.json_logs);
         assert_eq!(c.min_app_build, None);
+    }
+
+    #[test]
+    fn reads_the_github_app_or_nothing() {
+        assert_eq!(with(&[]).unwrap().github_app, None);
+        let blank = with(&[("OT_GITHUB_APP_ID", " "), ("OT_GITHUB_APP_KEY_FILE", "")]);
+        assert_eq!(blank.unwrap().github_app, None);
+        let all = [
+            ("OT_GITHUB_APP_ID", "Iv23liEXAMPLE"),
+            ("OT_GITHUB_APP_INSTALLATION_ID", "12345"),
+            // `load` knows one file only.
+            ("OT_GITHUB_APP_KEY_FILE", "url-file"),
+        ];
+        let app = with(&all).unwrap().github_app.unwrap();
+        assert_eq!(app.app_id, "Iv23liEXAMPLE");
+        assert_eq!(app.installation_id, 12345);
+        assert_eq!(app.key.expose(), URL);
+        assert!(!format!("{app:?}").contains("s3cretpw"));
+        // Each part alone, and each pair, names a missing variable.
+        for skip in 0..all.len() {
+            let mut pair = all.to_vec();
+            let (var, _) = pair.remove(skip);
+            assert_eq!(with(&pair).unwrap_err().var, var);
+            assert!(with(&all[skip..=skip]).is_err());
+        }
+    }
+
+    #[test]
+    fn a_bad_github_app_setting_names_the_variable_only() {
+        let base = |id: &'static str, path: &'static str| {
+            with(&[
+                ("OT_GITHUB_APP_ID", "1"),
+                ("OT_GITHUB_APP_INSTALLATION_ID", id),
+                ("OT_GITHUB_APP_KEY_FILE", path),
+            ])
+        };
+        let err = base("abc", "url-file").unwrap_err();
+        assert_eq!(err.var, "OT_GITHUB_APP_INSTALLATION_ID");
+        let err = base("1", "/secret/place").unwrap_err();
+        assert_eq!(err.var, "OT_GITHUB_APP_KEY_FILE");
+        assert!(!err.to_string().contains("/secret/place"));
     }
 
     #[test]

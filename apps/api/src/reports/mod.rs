@@ -3,6 +3,7 @@
 //!
 //! The report text lives in memory only. Nothing here logs it.
 
+pub mod github;
 pub mod private;
 pub mod store;
 
@@ -168,7 +169,7 @@ pub trait Publisher: Debug + Send + Sync {
 /// The publisher and the allowlists of the report route.
 #[derive(Debug, Clone)]
 pub struct ReportConfig {
-    /// `None` turns reports off. The server has no publisher yet.
+    /// `None` turns reports off: the server has no GitHub App credential.
     pub publisher: Option<Arc<dyn Publisher>>,
     /// Build numbers that an issue can show.
     pub builds: &'static [u64],

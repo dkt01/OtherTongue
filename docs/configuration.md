@@ -81,6 +81,16 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
 
+## Problem reports
+
+A [problem report](specs/problem-report.md) becomes a public issue in `dkt01/OtherTongue`, which a GitHub App creates. The repository and the host `https://api.github.com` are fixed in the code. With none of these three variables, reports are off and the route returns `503 report_unavailable`. With only a part of them, the API does not start. A blank value counts as not set. In the Compose stack, set the first two in the stack environment, and `OT_GITHUB_APP_KEY_SECRET_PATH` ([Compose stack](#compose-stack)). The steps are in [Turn on problem reports](deploy.md#turn-on-problem-reports).
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_GITHUB_APP_ID` | Client ID of the GitHub App. The app ID works too. | none (reports off) | `Iv23liEXAMPLE` | No |
+| `OT_GITHUB_APP_INSTALLATION_ID` | Number of the installation of the App on the repository. | none (reports off) | `12345678` | No |
+| `OT_GITHUB_APP_KEY_FILE` | Path of a file that holds the private key of the App, in PEM form as GitHub gives it. No variable holds the key. A file that the API cannot read, or that holds no RSA key, stops the start. | none (reports off) | `/run/secrets/github_app_key` | No (the file is secret) |
+
 ## Planned settings
 
 A spec names these settings, but no code reads them yet. Do not set them: the API ignores them. The build bead moves each one into the table of its part and adds it to the example file. Until then, the first column of this table is the build bead, not the name: `scripts/check-config-docs.mjs` refuses a normal row for a setting that no code reads.
@@ -136,13 +146,15 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
 | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
 | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it when you set `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
+| `OT_GITHUB_APP_KEY_SECRET_PATH` | Absolute path of the file with the private key of the GitHub App on the Docker host. Compose mounts it as `/run/secrets/github_app_key`. Set it together with the other two [problem report](#problem-reports) variables. | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/github-app-key.pem` | No (the file is secret) |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
-The Compose file also uses these variables for the API. Their rows are in [API](#api), [Mail](#mail) and [Audio mirror](#audio-mirror):
+The Compose file also uses these variables for the API. Their rows are in [API](#api), [Mail](#mail), [Problem reports](#problem-reports) and [Audio mirror](#audio-mirror):
 
 - `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
 - `OT_CONTACT_EMAIL` (in [API](#api)). It is optional.
+- `OT_GITHUB_APP_ID` and `OT_GITHUB_APP_INSTALLATION_ID` (in [Problem reports](#problem-reports)). They are optional.
 - `OT_AUDIO_MIRROR_DIR` (in [Audio mirror](#audio-mirror)). It is optional for the stack.
 - `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with an empty value. See [Minimum app build](deploy.md#minimum-app-build).
 
@@ -151,6 +163,7 @@ The Compose file sets these variables of the services itself, so do not set them
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
 - API: `OT_AUDIO_DIR=/audio`, the mount of `OT_AUDIO_MIRROR_DIR` ([API](#api)).
 - API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_PASSWORD_SECRET_PATH` is set.
+- API: `OT_GITHUB_APP_KEY_FILE=/run/secrets/github_app_key`, only when `OT_GITHUB_APP_KEY_SECRET_PATH` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default) ([API](#api)).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
 
