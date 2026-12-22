@@ -56,12 +56,14 @@ jobs:
         working-directory: apps/web/screenreader/nvda
         run: |
           Invoke-Expression (node -e "import('./paths.ts').then((p) => console.log(p.ruleCommand()))")
+          # No question for another program either: its window holds the front. The firewall stays on.
+          Set-NetFirewallProfile -Profile Domain,Public,Private -NotifyOnListen False
           Get-NetFirewallProfile -PolicyStore ActiveStore | Format-Table Name, Enabled
       # NVDA moves to the browser by window title. On the Windows 11 runner, first-run windows of
       # Windows hold the front. The runner is deleted after the job.
       - name: Close the first-run windows of Windows
         run: |
-          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost -ErrorAction SilentlyContinue |
+          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost, PickerHost, OneDriveSetup, wsl, WindowsTerminal -ErrorAction SilentlyContinue |
             ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda
       - name: Windows that are open after a failure
