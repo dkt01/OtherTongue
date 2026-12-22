@@ -41,7 +41,7 @@
       "note": "A narrator compares prices of light sets."
     }
   ],
-  "questions": ["B93-03", "B93-09"],
+  "questions": ["pending-num-hundreds-short"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -64,6 +64,6 @@
       }
     ]
   },
-  "revision": 4,
+  "revision": 3,
   "accepted_spellings": ["ఐదు వందలు"]
 }

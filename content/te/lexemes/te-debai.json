@@ -44,7 +44,7 @@
       "note": "The table lists the number 70."
     }
   ],
-  "questions": ["B6-20", "B93-13e"],
+  "questions": ["B6-20"],
   "note": "Batch 1 A12: the speaker confirmed డెబ్బై. The seed script డెభై was a typo. It is search only. The casual list follows romanization spec section 6, row 40. Batch 3 confirms the main casual spelling.",
   "verification": {
     "state": "agent-checked",
@@ -80,5 +80,5 @@
       }
     ]
   },
-  "revision": 6
+  "revision": 5
 }

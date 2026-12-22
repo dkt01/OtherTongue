@@ -24,7 +24,7 @@
       "note": "The table lists the number 18."
     }
   ],
-  "questions": ["B92-03", "B92-26b"],
+  "questions": ["B92-03"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -41,7 +41,7 @@
       "note": "The source uses this number for an amount of money."
     }
   ],
-  "questions": ["B93-06"],
+  "questions": ["pending-num-hundreds-short", "B93-06"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

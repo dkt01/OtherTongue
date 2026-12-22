@@ -31,7 +31,7 @@
       "note": "The numeral 5. Alternative form అయిదు."
     }
   ],
-  "questions": ["pending-te-aidu-ayidu", "B92-23d"],
+  "questions": ["pending-te-aidu-ayidu"],
   "note": "English Wiktionary gives అయిదు as a second spelling. Which spelling people write is open (pending-te-aidu-ayidu).",
   "verification": {
     "state": "agent-checked",
@@ -50,5 +50,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 2
 }

@@ -37,7 +37,7 @@
       "note": "The 1840 table gives అయిదుగురు for five people."
     }
   ],
-  "questions": ["B92-10", "B92-27d"],
+  "questions": ["B92-10"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
