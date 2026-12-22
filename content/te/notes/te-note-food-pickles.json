@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-pickles",
+  "language": "te",
+  "revision": 1,
+  "text_en": "A dictionary gives pachadi the meanings chutney and pickle. Ooragaya means pickle. So both words can name a pickle. We have not yet asked a native speaker how the two words differ in daily talk.",
+  "items": ["te-pachchadi", "te-ooragaya"],
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-onion-pickle",
+      "note": "The page calls an onion pickle paccaḍi and gives ūragāya as another name for it."
+    },
+    {
+      "source": "te-src-wikt-pachchadi",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives chutney and pickle."
+    },
+    {
+      "source": "te-src-wikt-ooragaya",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives pickled fruit and pickle. The page is for an older spelling that has the old letter for r. It lists ūragāya as an alternative form of that spelling."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-food-pachchadi-pickle"]
+}

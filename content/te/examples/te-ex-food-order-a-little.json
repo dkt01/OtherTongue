@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-order-a-little",
+  "language": "te",
+  "script": "కొంచెం ఇవ్వండి.",
+  "romanization_iso15919": "koṁceṁ ivvaṁḍi.",
+  "romanization_casual": ["konchem ivvandi", "koncham ivvandi"],
+  "translation_en": "A little, please.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "The page gives a related sentence that starts with iṁkoṁceṁ (a little more). This sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-food-order-a-little"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-order-what-want",
+  "language": "te",
+  "script": "మీకు ఏం కావాలి?",
+  "romanization_iso15919": "mīku ēṁ kāvāli?",
+  "romanization_casual": ["meeku em kaavaali", "miku em kavali"],
+  "translation_en": "What would you like?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The sentence is agent-written. The pattern with meeku and kaavaali is in the example te-ex-buy-how-many-want."
+    }
+  ],
+  "questions": ["pending-food-order-what-want"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
