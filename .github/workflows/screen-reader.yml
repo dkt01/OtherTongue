@@ -63,8 +63,11 @@ jobs:
       # Windows hold the front. The runner is deleted after the job.
       - name: Close the first-run windows of Windows
         run: |
-          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost, PickerHost, OneDriveSetup, wsl, WindowsTerminal -ErrorAction SilentlyContinue |
+          Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost, PickerHost, OneDriveSetup, wsl -ErrorAction SilentlyContinue |
             ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
+          # Only the terminal window of WSL: on Windows Server, the runner itself is in a terminal.
+          Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -Like "*wsl.exe" |
+            ForEach-Object { "Stop the WSL terminal"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda
       - name: Windows that are open after a failure
         if: failure()
