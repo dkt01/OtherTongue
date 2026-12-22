@@ -268,7 +268,7 @@ the installed workspace dependencies.
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The pack signature test runs in Chromium, Firefox and WebKit. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
-| `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app does not check the signature yet (bead uei.31). Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
+| `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app checks that signature. Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -447,7 +447,7 @@ docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-cad
 npm run test:e2e:stack
 ```
 
-The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. It mounts the copy over `/srv/packs` of a new container. So the build and the image do not change, and no private key is written. The script does not read or change the key list of the app (`signing-keys.json`). The test checks the cache headers. It checks the signature over the served manifest with the public half of that key. Then it waits until the app has installed the pack. The app does not check the signature yet (bead OtherTongue-uei.31). The key is temporary. The key list of the app does not contain it. So once the app checks signatures, the test needs an app build that accepts that key. Beads OtherTongue-f4dr and OtherTongue-uei.31 must land first. Set `OT_STACK_IMAGE` to test an image with another tag.
+The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built JavaScript files in `apps/web/dist/assets` that hold the current key. In each copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs`. It mounts each copy of a JavaScript file over the same file in `/srv/assets`. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
 
 #### Tests against the real API
 
@@ -562,7 +562,7 @@ The home screen shows the notice "Update needed" in place of "Update ready" (`Up
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
-The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. This build installs no content pack, because it refuses the unsigned packs of a local build ([The check in the app](#the-check-in-the-app)). To try content, use the dev server. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
 
 ### TTI budget
 
@@ -1153,7 +1153,7 @@ A release signs each pack manifest with Ed25519 ([ADR-0002](adr/0002-offline-sto
 
 - **Signature file.** `<packId>/manifest.sig`, next to `manifest.json`. It holds the 64 bytes of the signature, with no text encoding.
 - **Signed bytes.** The ASCII text `othertongue-pack-manifest-v1`, then one zero byte, then the bytes of `manifest.json`.
-- **Public keys.** The list `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) holds the current key and the next key. Each entry is a raw 32-byte Ed25519 public key in base64.
+- **Public keys.** The list `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) holds the current key and then the next key. Each entry is a raw 32-byte Ed25519 public key in base64.
 
 The script [`scripts/pack-signature.mjs`](../scripts/pack-signature.mjs) imports only Node.js built-in modules. A release runs it like this:
 
@@ -1168,7 +1168,7 @@ What a release does depends on the key list:
 | Empty | The packs have no signature. The run log and the run summary show a warning. | Fails in `Sign content packs`. |
 | Has keys | Each pack is signed. Fails if the secret is missing or is not an Ed25519 private key, or if its public key is not in the list. | The same. |
 
-**Each release needs two approvals**, also while the list is empty: first `Sign content packs`, then the push jobs.
+**Each release needs two approvals**: first `Sign content packs`, then the push jobs.
 
 ##### The check in the app
 
@@ -1180,7 +1180,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 
 The app asks for no signature in these cases:
 
-- The key list is empty. No release is signed yet.
+- The key list is empty. The key list in the repository is not empty, so this case applies only to a copy with an empty list.
 - The dev server and the end-to-end build. Their packs are unsigned.
 
 **With keys in the list, a production build refuses unsigned packs.** This includes a local build and an image from a pull request or a push. Such an app installs no pack.
