@@ -16,17 +16,10 @@ export default defineConfig({
   // One phone, one TalkBack.
   workers: 1,
   // Each key waits until TalkBack is quiet (screenreader/talkback/fixtures.ts).
-  timeout: 300_000,
-  webServer: [
-    {
-      command: `node screenreader/talkback/stub.mjs ${API_PORT}`,
-      url: `http://127.0.0.1:${API_PORT}`,
-      reuseExistingServer: false,
-    },
-    {
-      ...preview,
-      command: `${preview.command} --host 127.0.0.1`,
-      url: `http://127.0.0.1:${APP_PORT}`,
-    },
-  ],
+  timeout: 600_000,
+  webServer: {
+    ...preview,
+    command: `${preview.command} --host 127.0.0.1 --config screenreader/talkback/preview.config.ts`,
+    url: `http://127.0.0.1:${APP_PORT}`,
+  },
 });
