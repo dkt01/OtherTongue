@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror and audio release parts, the review data purge, the rate limit alerts and a leaked pack signing key. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror and audio release parts, the review data purge, the certificate monitor, the rate limit alerts and a leaked pack signing key. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Upgrade notes
 
@@ -162,6 +162,61 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 | `the output is not an age file` | Check the age image and its output. |
 | `cannot apply the 183-day limit` | Check the preceding error and the backup folder. |
 | `cannot apply the retention rule` | Check the preceding error and the backup folder. |
+
+## Certificate monitor
+
+The workflow `.github/workflows/cert-monitor.yml` runs once each day on a GitHub runner, outside the home network (ADR-0005 section 4; ADR-0013 section 1). It runs `scripts/cert-monitor.mjs`. It needs no account and costs nothing.
+
+| Step | What it checks | It fails when |
+|---|---|---|
+| New certificates in the CT logs | The [SSLMate Certificate Transparency search](https://sslmate.com/help/reference/ct_search_api_v1) lists the unexpired certificates of `othertongue.net` and its subdomains. | A certificate is in the list that no earlier run reported. Also when the search fails or shows no certificate. |
+| End date of the served certificate | A TLS connection to `app.othertongue.net` over IPv4. | The certificate has 14 days or fewer left or is not valid, or the host does not answer. |
+
+The log of a run is public. The script prints no address of the host.
+
+The reported certificates are in the Actions cache (`ct-seen-`). If GitHub deletes the cache, the next run reports each unexpired certificate again. A certificate that an earlier run reported does not fail a later run.
+
+### Set up the alerts
+
+Do these steps once, in this order, after the workflow is on `main`:
+
+1. On GitHub, open **Settings** of your user account, then **Notifications**, then **Actions**. Turn on email for failed workflows.
+2. GitHub sends the mail of a scheduled run to the user who last changed its `cron` line. Check that this is you. If it is not, change the minute in the `cron` line yourself.
+3. In the repository, open **Actions**, **Certificate monitor**, **Run workflow**. This first run **fails** and lists each unexpired certificate. Check that you expect each one.
+4. Run it again. It must pass.
+
+### Test the alert
+
+A staging certificate does not test the monitor, because it is not in the production CT logs. Use one production certificate. Let's Encrypt limits the certificates for one name in one week. So do this test only once.
+
+Add the [CAA records](deploy.md#the-acme-account-and-caa) first. Do the test only when both of these are true:
+
+- The last production certificate is at least 8 hours old.
+- The TTL of the CAA record (1 hour) passed after the last change of the record.
+
+Let's Encrypt keeps a domain check and can use it again. For about 7 hours after the check, it does not read CAA again. A forced certificate then succeeds with a wrong `accounturi`. The wait of 8 hours includes a margin. When the wait is over, the test also shows that CAA allows your account.
+
+1. On the host, define the `acme` function ([Certificate (ACME client)](deploy.md#certificate-acme-client)). Then run `acme run --rm --no-deps client run --renew-force`.
+2. Run `"$JOB/renew-cert.sh"`. It publishes the new certificate and reloads the proxy.
+3. After 15 minutes, run the workflow by hand. It must fail and list the new certificate. If it passes, the search does not have the certificate yet. The search can cache answers, so this can take some hours. Run the workflow again later.
+4. Check that the mail about the failed run arrived. The mail of a manual run goes to the user who started it.
+
+### When a run fails
+
+| Line in the log | What to do |
+|---|---|
+| `ALERT: ... new certificate(s)`, and the [job log](deploy.md#logs-and-errors) of the certificate job shows a renewal at that time | The certificate is expected. Do nothing. A normal renewal causes this alert about every 60 days. |
+| `ALERT: ... new certificate(s)`, and the certificate is not ours | Check the CAA records, the DNS records and the deSEC tokens. [Replace the deSEC tokens](deploy.md#make-the-tokens-again). Report it to Let's Encrypt. |
+| `ALERT: ... new certificate(s)`, and our certificate key may be exposed | Follow [If the key may have leaked](deploy.md#if-the-key-may-have-leaked). These steps revoke our certificate. |
+| `ALERT: ... new certificate(s)`, and our ACME account key may be exposed | Follow [If the account key may have leaked](deploy.md#if-the-account-key-may-have-leaked). |
+| `ALERT: the certificate of ... ends on` | The daily job did not renew. Read the [job log](deploy.md#logs-and-errors) and check the scheduled task. |
+| `FAIL: no valid certificate from` | From outside the home network, open `https://app.othertongue.net`. The host or the home connection can be down, or the proxy serves a wrong certificate. |
+| `FAIL: the certificate search failed` | The search service did not answer. Run the workflow again later. `HTTP 429` is the request limit, which GitHub runners share. If it comes often, make a free SSLMate account, make an API key, and add it as the repository secret `CERTSPOTTER_API_KEY`. |
+| `FAIL: the certificate search shows no certificate` | The app host has a certificate, so the answer is wrong. Run the workflow again later. If it stays, file a bead. |
+| `FAIL: the certificate search gave an answer in an unknown format` | Run the workflow again later. If it stays, the search API changed. File a bead to change the script. |
+| `FAIL: the certificate search gave too many pages` | The search shows many more certificates than we expect, or its paging changed. Check the certificates of `othertongue.net` in a CT log search, for example `https://crt.sh`. File a bead. |
+
+GitHub turns off scheduled workflows after 60 days with no repository activity. Then no run and no alert happens. If work on the repository stops, open **Actions** and turn the workflow on again.
 
 ## Not written yet
 

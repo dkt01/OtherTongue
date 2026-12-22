@@ -1,0 +1,51 @@
+name: Certificate monitor
+
+# Daily (ADR-0005 section 4; ADR-0013 section 1): a new certificate for othertongue.net or a
+# subdomain in the Certificate Transparency logs, and the end date of the certificate that the app
+# host serves. A failed run tells the owner. See docs/operations.md, "Certificate monitor".
+#
+# GitHub turns off scheduled workflows after 60 days with no repository activity.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at the same time would use the same old state.
+concurrency:
+  group: cert-monitor
+
+jobs:
+  check:
+    name: Check certificates
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # The certificates that earlier runs reported. A cache with no hit makes each one new again.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ct-seen.json
+          key: ct-seen-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ct-seen-
+      - name: New certificates in the CT logs
+        env:
+          # Optional. It raises the request limit of the search.
+          CERTSPOTTER_API_KEY: ${{ secrets.CERTSPOTTER_API_KEY }}
+        run: node scripts/cert-monitor.mjs ct ct-seen.json
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && hashFiles('ct-seen.json') != '' }}
+        with:
+          path: ct-seen.json
+          key: ct-seen-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: End date of the served certificate
+        if: ${{ !cancelled() }}
+        run: node scripts/cert-monitor.mjs expiry
