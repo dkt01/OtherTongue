@@ -11,7 +11,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 1. Use a test account. Some steps sign out, and sign-out removes the data from the device.
 2. Get one invite code for each combination. Section 3 makes a new account with it.
-3. Find out if the device has a Telugu (`te-IN`) voice. Add it to the screen reader. Turn on automatic language switching. Record what you can set.
+3. Find out if the device has a Telugu (`te-IN`) voice. If it does not, try to add one in the device settings. Select it in the screen reader and turn on automatic language switching. Write down which of these settings you could make.
 4. Write down the screen reader and its version, the browser, the device and the OS version.
 5. Write down the app build. The report form shows it as "App build" (section 9).
 6. Keep "Quiz letters as names" off in Settings until section 8.
@@ -38,7 +38,7 @@ These rules apply to each step. A step fails if a rule fails.
 
 - **Name, role and state.** The reader gives each control its visible name, its type and its state (pressed, checked, expanded, unavailable, current). The exact words differ between readers.
 - **Focus.** After a new page or step, the reader is on the item that the step names. It is not at the top of the browser, and it is not lost.
-- **Telugu.** With a Telugu voice and language switching, Telugu text is in the Telugu voice. The next English text is in the English voice. The reader can say the romanization. If you cannot set up the voice or the switching, mark the language checks "Not run".
+- **Telugu.** With a Telugu voice and language switching, Telugu text is in the Telugu voice. The next English text is in the English voice. The romanization passes if the reader says the word or its letters, in any voice. It fails if the reader skips it. If you cannot set up the voice or the switching, mark the language checks "Not run".
 - **Once.** A status message is read one time. It does not repeat.
 - **Color.** Right, wrong and the current state are words, not only a color or an icon.
 
@@ -109,7 +109,7 @@ Open the lessons from the unit list. The step numbers apply to a lesson with no 
 | Unit 6, "Rice, water and milk" | `te-lesson-food-rice-water-milk` |
 | Unit 7, "Telugu digits 1 to 3" | `te-lesson-digits-1-3` |
 
-If the device has no Telugu voice and a word has no recorded clip, its sound step shows as a reading version. Mark the listening and audio steps "Not run".
+A step that needs sound shows as a reading version if the device has no Telugu voice and the word has no recorded clip. Mark such a step "Not run".
 
 ### 6.1 Start, steps and leaving
 
@@ -130,11 +130,11 @@ Use `te-lesson-hello-name`.
 | L11 | Activate "Continue". | The focus is on the heading of the next step. |
 | L12 | On step 2, read "Back". Activate it. | "Back before you answer counts as a hint." is read with "Back". The heading says "Step 1, earlier, read only". "Earlier step. Read only." and "Step 2 now counts as a hint." are read. |
 | L13 | Activate "Return to step 2". | Step 2 has the focus. "This step now counts as a hint. You can still answer." is read. |
-| L14 | Turn "Sound" off. Activate "Show answer", then "Continue". | The heading "Reading version: sound is off". With no voice and "Sound" on: "Reading version: no Telugu voice on this device". The word, "Read it. This step is not scored." and the reason are read. |
+| L14 | On step 2, turn "Sound" off. Activate "Show answer", then "Continue". | Step 3 opens with the focus on the heading "Reading version: sound is off". The reader reads the word, "Read it. This step is not scored." and the reason. |
 | L15 | Turn "Sound" on. | "Sound is on. It applies from the next step." is read. |
 | L16 | Activate "Leave lesson". | A dialog "Leave this lesson?" opens and reads its text. The reader cannot leave the dialog. |
 | L17 | Activate "Keep learning". | The dialog closes. The focus is on "Leave lesson". |
-| L18 | Activate "Leave lesson". In the dialog, activate "Leave lesson". | The lesson closes. |
+| L18 | Activate "Leave lesson". In the dialog, activate "Leave lesson". | The lesson closes. Phone: the focus is on the lesson title. Wide: the focus is on the heading of the home screen. |
 
 ### 6.2 Recognition quiz (pick one)
 
@@ -149,10 +149,10 @@ Use `te-lesson-hello-name`.
 | R7 | `te-lesson-vowel-letters-1`, step 9 (letter to sound). | The group is "Sound of" and the letter. The choices are "Choice 1" and so on, each with a button "Play audio, choice N". |
 | R8 | Choose a sound that you did not play. Activate "Check". | "Play the answer you chose before you check it." is read. |
 | R9 | `te-lesson-digits-1-3`, step 4 (digit to meaning). | The group is "Meaning of" and the digit ౧. The right answer is "the digit 1 (one)". |
-| R10 | Step 7 (meaning to digit). | The choices are Telugu digits. The reader says each one. |
-| R11 | Step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on "Continue". |
+| R10 | `te-lesson-digits-1-3`, step 7 (meaning to digit). | The choices are Telugu digits. The reader says each one. |
+| R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on "Continue". |
 | R12 | `te-lesson-family-script-reading-1`, step 8 (sound to word). | The heading "Choose the word". A button "Play audio, item 8". The group "Word for item 8". The reader says each Telugu word. |
-| R13 | Play the sound. Choose అన్న ("older brother"). Activate "Check". | "Right" and the word are read. |
+| R13 | Play the sound. Choose అన్న ("anna", "older brother"). If you do not read Telugu, choose the word that the Telugu voice says as "anna". Activate "Check". | "Right" and the word are read. |
 
 ### 6.3 Listening quiz
 
@@ -173,7 +173,7 @@ Use `te-lesson-hello-name`.
 | M3 | Open the combo box "Match for sound 1". | It lists the letters. You can choose one. |
 | M4 | Activate "Check" with rows left empty. | "Play each sound, then choose a match in every row." or "Choose a match in every row." is read. |
 | M5 | Play all sounds. Give sounds 1 and 2 the letter that you hear. Give sound 3 the letter of sound 1. Activate "Check". | "2 of 3 pairs right on the first try" and the right pair for sound 3 are read. Each row gives "Right" or "Wrong". |
-| M6 | `te-lesson-food-rice-water-milk`, step 12 (sound to meaning). Match అన్నం "cooked rice", నీళ్ళు "water", పాలు "milk". | As M1 to M4, with meanings in the combo boxes. After "Check", "3 of 3 pairs right on the first try" is read. |
+| M6 | `te-lesson-food-rice-water-milk`, step 12 (sound to meaning). Play each sound. Match the sound "annam" (అన్నం) with "cooked rice", "neellu" (నీళ్ళు) with "water" and "paalu" (పాలు) with "milk". | As M1 to M4, with meanings in the combo boxes. After "Check", "3 of 3 pairs right on the first try" is read. |
 | M7 | `te-lesson-digits-1-3`, step 10 (digit to meaning). | Each combo box has a Telugu digit as its label. All rows are available at once. |
 
 ### 6.5 Recall quiz (type the word)
@@ -184,7 +184,7 @@ Use `te-lesson-hello-name`.
 | T2 | Press Enter or "Check" with the field empty. | "Type an answer." is read. |
 | T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read. The focus moves to "Continue". |
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
-| T5 | On step 12, type అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
+| T5 | On step 12, type or paste అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
 
 ### 6.6 Typing quiz (type in Telugu letters)
 
@@ -202,7 +202,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | X1 | `te-lesson-vowel-letters-1`, step 2. | The heading "Note". The note text is read. Then a list of the three letters, each with its romanization and meaning. |
 | X2 | Step 3. | "Practice · not scored" and the heading "Trace …" with the letter's name. "You can press Done with no tracing." is read. |
-| X3 | Move to the next control with Option+Tab, Tab or a swipe. | "Done" is the first button of the step. The reader can read the guide letter. It does not read the drawing area. |
+| X3 | Move to the next control with Option+Tab, Tab or a swipe. | "Done" is the first button of the step. The reader can read the guide letter. The reader does not read the drawing area. |
 | X4 | Activate "Clear", then "Done". | The next step opens. No result or error is read. |
 | X5 | `te-lesson-fonts-home-family`, step 2. | The heading "The same word in other lettering". A list of 5 items. Each gives the name of the lettering and the word. |
 
@@ -268,7 +268,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | G1 | Activate the link "Settings". | The heading "Settings" has the focus. Headings "Sync", "Account", "This device", "Reading". |
 | G2 | Read "Colors" and "Telugu keyboard". | Two radio groups with their names and hints. The chosen button is checked. |
-| G3 | Change "Colors". Then select the first choice again. | Each time, the new button is checked. The focus does not move. |
+| G3 | Change "Colors". Then select the choice that was checked before. | Each time, the new button is checked. The focus does not move. |
 | G4 | Activate "Sign out". If all changes synced, it signs out at once. | The heading "Sign in" has the focus. |
 | G5 | Sign in again. Turn the network off, finish one step of a lesson, and activate "Sign out" in Settings. | A dialog with its title opens with the focus on "Cancel". Its text is read. Activate "Cancel", then turn the network on. |
 
@@ -283,7 +283,7 @@ Run H1, H7, L5, R1 to R4, T1 to T3, D1, D5, D7 and P2 with the display on. Then 
 | B3 | Type a romanized answer in the recall field with the display keys. | The field shows the text. The cursor is at the end. |
 | B4 | With no Telugu braille table, read the word list of `te-lesson-hello-name`, step 1. Keep "Romanization" on. | Write down what the display shows for each Telugu word. The romanization follows the word. |
 | B5 | Read a Telugu word with a Telugu (Bharati) braille table, if the reader has one. | The display shows the word in Telugu braille. |
-| B6 | Run N1, N2 and N6 with the display. | Before the result, the display shows the letter names. It does not show the letter. |
+| B6 | Do N1. Then run N2 with the display on. Then do N6. | In N2, before the result, the display shows the letter names. It does not show the letter. |
 | B7 | Check a quiz answer. | The result shows on the display, or the reader can move to it after the question. |
 
 ## 12. Results
