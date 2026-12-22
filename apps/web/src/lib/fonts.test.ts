@@ -56,7 +56,15 @@ describe('self-hosted Telugu font', () => {
 
   it('puts no real-world lesson font in the app shell', () => {
     // Only the primary font has a CSS rule, and only it is in the public folder (ADR-0003 rule 1).
-    expect(css.match(/@font-face/g)).toHaveLength(1);
+    const files = readdirSync(join(repo, 'apps/web/src'), {
+      recursive: true,
+      encoding: 'utf8',
+    }).map((file) => file.replaceAll('\\', '/'));
+    const rules = files
+      .filter((file) => /\.(css|svelte)$/.test(file))
+      .flatMap((file) => (text(`apps/web/src/${file}`).match(/@font-face/g) ?? []).map(() => file));
+    expect(rules).toEqual(['app.css']);
+    expect(files.filter((file) => file.endsWith('.woff2'))).toEqual([]);
     expect(readdirSync(join(repo, 'apps/web/public/fonts'))).toEqual(['noto-sans-telugu']);
   });
 

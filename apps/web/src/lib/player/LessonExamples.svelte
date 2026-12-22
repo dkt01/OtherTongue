@@ -5,24 +5,35 @@
 
   let { script, fonts }: { script: string; fonts: readonly string[] } = $props();
 
+  const headingId = $props.id();
+  // A record can be a phrase or a sentence.
+  const noun = $derived(/\s/.test(script.trim()) ? 'words' : 'word');
+
   // A newer pack can name a font that this app does not know.
   const known = $derived(fonts.filter((id) => Object.hasOwn(LESSON_FONTS, id)));
 </script>
 
 <!-- A new element when the font arrives, so that `fitWord` measures it with that font. -->
-{#snippet example(stack: string)}
+{#snippet example(label: string, stack: string)}
+  <p class="muted">{label}</p>
   <p class="example" lang="te" style:font-family={stack} use:fitWord>{script}</p>
 {/snippet}
 
 {#if known.length > 0}
-  <ul class="examples" aria-label="In other lettering">
+  <h2 class="examples-heading" id={headingId}>The same {noun} in other lettering</h2>
+  <!-- With `list-style: none`, Safari drops the list role. -->
+  <ul class="examples" role="list" aria-labelledby={headingId}>
     {#each known as id (id)}
+      {@const label = LESSON_FONTS[id]!.label}
       <li>
-        <p class="muted">{LESSON_FONTS[id]!.label}</p>
         {#await loadLessonFont(id)}
-          {@render example(PRIMARY_STACK)}
+          {@render example(label, PRIMARY_STACK)}
         {:then loaded}
-          {@render example(loaded ? fontStack(id) : PRIMARY_STACK)}
+          {#if loaded}
+            {@render example(label, fontStack(id))}
+          {:else}
+            {@render example(`${label} (font not available)`, PRIMARY_STACK)}
+          {/if}
         {/await}
       </li>
     {/each}
