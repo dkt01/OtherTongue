@@ -5,12 +5,14 @@
 // - /api/sr/sign-in: a page that names the signed-in user of the e2e build
 //   (src/lib/auth/e2e-user.ts). No server knows that user.
 // - /api/sr/clear: tells the browser to delete the data and the service worker of this origin.
+//   Each test starts with it (fixtures.ts).
 // - /packs/te-core/…: the course of `serve`.
-// - /api/v1/sync/events: the saved progress of `serve`. The app pulls it like the progress of
-//   another device (docs/specs/sync.md).
+// - /api/v1/sync/events (docs/specs/sync.md): GET gives the saved progress of `serve`, like the
+//   progress of another device. POST accepts each event of the app, and the server keeps none.
 // Each other path under /api gets "live", as from apps/web/e2e/lib/api-stub.mjs.
 import { createHash } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
+import { text } from 'node:stream/consumers';
 import { E2E_USER } from '../../e2e/lib/signed-in.ts';
 import { payloadVersion } from '../../src/lib/events/payload';
 import type { EventType, UserEvent } from '../../src/lib/events/types';
@@ -93,11 +95,21 @@ export async function startStub(port: number) {
       const manifest = url.pathname.endsWith('/manifest.json');
       return send(response, 'application/json', manifest ? pack.manifest : pack.pack);
     }
-    if (url.pathname === '/api/v1/sync/events' && request.method === 'GET' && events.length) {
+    if (url.pathname === '/api/v1/sync/events') {
+      const answer = (body: object) => send(response, 'application/json', JSON.stringify(body));
+      if (request.method === 'POST') {
+        void text(request).then(
+          (body) => {
+            const sent = (JSON.parse(body) as { events: { id: string }[] }).events;
+            answer({ accepted: sent.map((event) => event.id), duplicates: [], rejected: [] });
+          },
+          () => response.destroy(),
+        );
+        return;
+      }
       const after = Number(url.searchParams.get('after'));
       const page = events.filter((event) => event.serverSeq! > after);
-      const body = { events: page, cursor: events.length, hasMore: false };
-      return send(response, 'application/json', JSON.stringify(body));
+      return answer({ events: page, cursor: page.at(-1)?.serverSeq ?? after, hasMore: false });
     }
     if (url.pathname === '/api/sr/sign-in') return send(response, 'text/html', SIGN_IN);
     if (url.pathname === '/api/sr/clear') {

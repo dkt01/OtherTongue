@@ -13,7 +13,6 @@ test('TalkBack reads the fields of the sign-in screen', async ({ phone }) => {
   console.log(await phone.hears(/Password/i, /Edit box/i));
 });
 
-// Runs after the signed-out test: the user stays signed in until the end of the run.
 test('TalkBack reads a screen of a signed-in user', async ({ phone }) => {
   await phone.signIn();
   await phone.open('/settings');
@@ -23,11 +22,16 @@ test('TalkBack reads a screen of a signed-in user', async ({ phone }) => {
   console.log(await phone.hears(/Help/i, /Link/i));
 });
 
-test('TalkBack reads a fixture lesson', async ({ phone }) => {
+// The review test below runs after this one, which saves progress of its own. So a run of both
+// also checks that a test starts with no data of the test before it.
+test('TalkBack reads a fixture lesson and starts it', async ({ phone }) => {
   phone.serve({ course });
   await phone.signIn();
   await phone.open(`/lesson/${LESSON_ID}`);
   console.log(await phone.tabTo(/Start lesson/i, 10));
+  await phone.press('ENTER');
+  // The first step asks about letter names. The lesson has started now.
+  console.log(await phone.tabTo(/Keep letters/i, 3));
 });
 
 // A review session is the due reviews that a lesson starts with: v1 has no other one.
