@@ -15,6 +15,7 @@
     "te-unit-people-script",
     "te-unit-requests",
     "te-unit-time-places",
-    "te-unit-body"
+    "te-unit-body",
+    "te-unit-big-numbers"
   ]
 }

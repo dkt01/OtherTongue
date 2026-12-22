@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-500-700",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 500, 600 and 700",
+  "new_items": ["te-aidondalu", "te-aarondalu", "te-edondalu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-aidondalu", "te-aarondalu", "te-edondalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aidondalu",
+        "answer": "gloss",
+        "choices": ["te-aarondalu", "te-edondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aarondalu",
+        "answer": "gloss",
+        "choices": ["te-aidondalu", "te-edondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-edondalu",
+        "answer": "gloss",
+        "choices": ["te-aidondalu", "te-aarondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aidondalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-aarondalu", "te-edondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aidondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aarondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-edondalu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-nalugondalu", "te-aidondalu", "te-aarondalu", "te-edondalu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

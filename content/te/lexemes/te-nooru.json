@@ -60,13 +60,19 @@
       "locator": "Numerals, printed page 34, 100 to 102",
       "supports": ["existence", "meaning", "form"],
       "note": "The 1840 table gives నూరు or వంద for 100, and forms with నూట for 101 and 102."
+    },
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Number Chart, 100",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The chart lists the number 100."
     }
   ],
   "questions": ["B6-32", "B8-01"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. The oblique form నూట occurs before another number, as in నూట ఒకటి (one hundred one).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -90,5 +96,5 @@
       }
     ]
   },
-  "revision": 5
+  "revision": 6
 }
