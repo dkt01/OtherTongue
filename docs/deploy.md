@@ -1468,12 +1468,50 @@ Make the new token first ([Make the tokens again](#make-the-tokens-again)). Then
 
 ### If the account key may have leaked
 
-1. Replace the account key: run `acme run --rm --no-deps client accounts keyrollover`, and answer `Y`. The account URI stays the same, so the CAA records do not change. The old key stops working at Let's Encrypt.
-2. The certificate key may be exposed too. Follow [If the key may have leaked](#if-the-key-may-have-leaked).
-3. If `keyrollover` fails, someone else may have changed the key first. Make a new account with the steps for a lost account in [The ACME account and CAA](#the-acme-account-and-caa). Those steps move CAA to the new URI.
-   - The removal of the old URI from CAA blocks the old account.
-   - Let's Encrypt can reuse a validation. The block works only after the CAA TTL and about 8 hours.
-4. Watch the [certificate monitor](operations.md#certificate-monitor). Report certificates that are not yours to Let's Encrypt.
+A thief can change the account key before you do. Step 1 shows if this occurred.
+
+1. Run `acme run --rm --no-deps client accounts keyrollover`, and answer `Y`.
+2. Read the output, and continue as follows:
+   - No `ERROR` line, and a line with `Private key saved`: go to [The new key is accepted](#the-new-key-is-accepted).
+   - An error with `JWS verification error` or `unauthorized`: Let's Encrypt rejects the stored key. Go to [The stored key is rejected](#the-stored-key-is-rejected).
+   - Any other error, for example a network error: correct the cause, then do step 1 again. If the same error stays for some hours, go to [The stored key is rejected](#the-stored-key-is-rejected).
+
+#### The new key is accepted
+
+The old key no longer works. The account URI did not change, so do not change the CAA records.
+
+1. The certificate key can be exposed too. Do the steps in [If the key may have leaked](#if-the-key-may-have-leaked).
+2. In the [certificate monitor](operations.md#certificate-monitor), find certificates that are not yours. Report them to Let's Encrypt.
+
+#### The stored key is rejected
+
+You need a new account. It can revoke the old certificate after it gets its own certificate. Keep the old account folder until step 8, because it holds the old certificate.
+
+1. Turn off the [daily job](#schedule-the-daily-job) in the task scheduler.
+2. Make a new account folder at a new path. Do not change or delete the old folder.
+
+   ```sh
+   OLD=/replace/with/the/present/OT_ACME_ACCOUNT_DIR
+   NEW=/replace/with/absolute/path/to/new-acme-account
+   install -d -o 10002 -g 10002 -m 0700 "$NEW"
+   ```
+
+3. In `$JOB/acme.env`, set `OT_ACME_ACCOUNT_DIR` to the new path. Then run `docker volume rm othertongue-acme_account`.
+4. Run `acme run --rm --no-deps client accounts register`. Print the new URI with the command in [The ACME account and CAA](#the-acme-account-and-caa).
+5. In CAA, replace the old URI with the new URI. Do not keep both. Check the record with the `dig` command of that section. Then wait for the TTL of the CAA record.
+6. Run `"$JOB/renew-cert.sh"`. The new account gets a certificate with a new key, and the job reloads the proxy. If the job fails, correct the cause before you continue.
+7. Copy the old certificate into the new folder, then revoke it:
+
+   ```sh
+   install -o 10002 -g 10002 -m 0600 "$OLD/certificates/letsencrypt.crt" "$NEW/certificates/leaked.crt"
+   acme run --rm --no-deps client certificates revoke --cert.name leaked --keep --reason 1
+   ```
+
+   The output must have `The certificate has been revoked`. Let's Encrypt can record a different reason than `1`.
+8. Delete the old account folder. It holds the leaked keys.
+9. Turn on the daily job again.
+10. Wait until 8 hours after the TTL of step 5 ended. For about 7 hours after a domain check, Let's Encrypt does not read CAA again, so the old account can still get a certificate. The 8 hours include a margin.
+11. In the [certificate monitor](operations.md#certificate-monitor), find certificates that are not yours. Report them to Let's Encrypt.
 
 ### Update the job
 
