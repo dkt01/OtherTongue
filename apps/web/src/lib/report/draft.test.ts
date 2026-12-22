@@ -53,7 +53,7 @@ describe('the draft', () => {
     expect(await draft.submit()).toBe(false);
   });
 
-  it.each(['private', 'invalid', 'unavailable'] as const)(
+  it.each(['private', 'invalid', 'unavailable', 'refused'] as const)(
     'keeps the draft after "%s", and the next try has a new ID',
     async (kind) => {
       const { draft, sent, fill } = setup({ kind }, { kind: 'sent', issue: 1 });
@@ -78,6 +78,44 @@ describe('the draft', () => {
       expect(sent[1]).toEqual(sent[0]);
     },
   );
+
+  it('keeps the ID and the lock when a check gets a refusal with no known code', async () => {
+    const { draft, sent, fill } = setup(
+      { kind: 'unconfirmed' },
+      { kind: 'refused' },
+      { kind: 'sent', issue: 4 },
+    );
+    fill();
+    await draft.submit();
+    await draft.submit();
+    expect(draft.outcome).toEqual({ kind: 'unconfirmed' });
+    expect(draft.locked).toBe(true);
+    await draft.submit();
+    expect(sent.map((body) => body.submission_id)).toEqual(['id-1', 'id-1', 'id-1']);
+  });
+
+  it.each(['private', 'invalid', 'unavailable'] as const)(
+    'unlocks when a check gets "%s"',
+    async (kind) => {
+      const { draft, fill } = setup({ kind: 'unconfirmed' }, { kind });
+      fill();
+      await draft.submit();
+      await draft.submit();
+      expect(draft.locked).toBe(false);
+    },
+  );
+
+  it('starts again with an empty draft and a new ID', async () => {
+    const { draft, sent, fill } = setup({ kind: 'expired' }, { kind: 'sent', issue: 1 });
+    fill();
+    await draft.submit();
+    draft.restart();
+    expect(draft.outcome).toBeNull();
+    expect(draft.locked).toBe(false);
+    fill();
+    await draft.submit();
+    expect(sent.map((body) => body.submission_id)).toEqual(['id-1', 'id-2']);
+  });
 
   it('takes a failure of the send itself as not confirmed', async () => {
     const draft = createDraft(PLACE, {

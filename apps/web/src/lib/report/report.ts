@@ -89,6 +89,8 @@ export type Outcome =
         | 'expired'
         | 'pending'
         | 'unavailable'
+        /** A refusal with no known code. It does not say what an earlier request made. */
+        | 'refused'
         /** The request may have arrived. A check with the same ID can tell. */
         | 'unconfirmed'
         /** The server cannot tell and never will. No new send for this draft. */
@@ -122,17 +124,22 @@ export function readOutcome({ data, error, response }: Answer): Outcome {
   }
   if (typeof code === 'string' && Object.hasOwn(CODES, code)) return { kind: CODES[code]! };
   // A 4xx answer is a refusal. Anything else, for example from a proxy, confirms nothing.
-  return { kind: response.status < 500 ? 'unavailable' : 'unconfirmed' };
+  return { kind: response.status < 500 ? 'refused' : 'unconfirmed' };
 }
 
 export async function sendReport(body: ProblemReport): Promise<Outcome> {
   return readOutcome(await createProblemReport({ body, signal: AbortSignal.timeout(TIMEOUT_MS) }));
 }
 
+/** No blame: one limit is for the whole service (spec section 1). */
 export function waitText(seconds: number): string {
-  if (seconds > 120)
-    return `Too many tries. Try again in about ${Math.ceil(seconds / 60)} minutes.`;
-  return `Too many tries. Try again in ${seconds} second${seconds === 1 ? '' : 's'}.`;
+  const [count, unit, about] =
+    seconds > 7200
+      ? [Math.ceil(seconds / 3600), 'hour', 'about ']
+      : seconds > 120
+        ? [Math.ceil(seconds / 60), 'minute', 'about ']
+        : [seconds, 'second', ''];
+  return `The report limit is reached. Try again in ${about}${count} ${unit}${count === 1 ? '' : 's'}.`;
 }
 
 /** The words of the message box (spec section 5; design option B, "Messages for the builder"). */
@@ -141,7 +148,7 @@ export function messageText(outcome: Exclude<Outcome, { kind: 'sent' }>): string
     case 'private':
       return 'Not sent. Your message seems to have private details, for example an email address, a phone number or a web link. Remove them, then send again.';
     case 'invalid':
-      return 'Not sent. We could not accept this report. Check your message, then send again.';
+      return 'Not sent. We could not accept this report. Check your message and the date and time of your device, then send again. If it fails again, copy your message and reload the app.';
     case 'expired':
       return 'Sign in again to send a report. Your draft will be cleared.';
     case 'limited':
@@ -149,13 +156,14 @@ export function messageText(outcome: Exclude<Outcome, { kind: 'sent' }>): string
     case 'pending':
       return 'Your report is still being sent. Check again soon.';
     case 'unavailable':
+    case 'refused':
       return 'We could not send your report. Try again later.';
     case 'unconfirmed':
       return 'We could not confirm that your report was sent. When you are online, select Check or send report. This also sends the report if it did not arrive.';
     case 'unknown':
       return 'We could not confirm that your report was sent. Check the public issue list before you create a new report.';
     case 'update':
-      return 'Update the app to send a report.';
+      return 'Not sent. This app is too old to send reports. Copy your message if you want to keep it. Then close this form and update the app. Closing the form clears your message.';
   }
 }
 

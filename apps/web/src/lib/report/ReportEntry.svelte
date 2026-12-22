@@ -11,7 +11,7 @@
   let { place }: { place: Place } = $props();
 
   const auth = getAuth();
-  let button: HTMLButtonElement;
+  let button = $state<HTMLButtonElement>();
   let failed = $state(false);
   /** The open form: who opened it and where. */
   let form = $state.raw<{
@@ -19,6 +19,15 @@
     userId: string;
     place: Place;
   } | null>(null);
+  const signedIn = $derived(auth.status === 'signedIn' && !!auth.user);
+  const shown = $derived(!!form && signedIn && auth.user?.userId === form.userId);
+  // A sign-out or another account ends the draft, also if the same person comes back.
+  $effect(() => {
+    if (form && !shown) form = null;
+  });
+
+  /** For a screen with its own history: "Back" closes the form (player/history.ts). */
+  export const isOpen = () => shown;
 
   async function open() {
     const userId = auth.user?.userId;
@@ -33,7 +42,8 @@
     }
   }
 
-  async function close() {
+  export async function close() {
+    if (!form) return;
     form = null;
     await tick();
     // Safari gives a pressed button no focus, so the dialog cannot return it.
@@ -41,12 +51,15 @@
   }
 </script>
 
-<div class="report-entry">
-  <button bind:this={button} type="button" onclick={() => void open()}>Report a problem</button>
-  <!-- Not there before it has words: the screen has its own alerts. -->
-  {#if failed}<p role="alert">We could not open the form. Try again.</p>{/if}
-</div>
-{#if form && auth.status === 'signedIn' && auth.user?.userId === form.userId}
+<!-- Only for a signed-in learner (spec section 5). -->
+{#if signedIn}
+  <div class="report-entry">
+    <button bind:this={button} type="button" onclick={() => void open()}>Report a problem</button>
+    <!-- Not there before it has words: the screen has its own alerts. -->
+    {#if failed}<p role="alert">We could not open the form. Try again.</p>{/if}
+  </div>
+{/if}
+{#if form && shown}
   <form.Sheet place={form.place} onclose={() => void close()} />
 {/if}
 

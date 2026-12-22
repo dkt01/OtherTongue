@@ -176,28 +176,29 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /** Asks the server about the session of the current user. With no answer, nothing changes. */
-  async function refresh(): Promise<void> {
+  async function refresh(): Promise<boolean> {
     const asked = user;
-    if (!asked) return;
+    if (!asked) return false;
     const result = await api.session();
-    if (user !== asked) return;
+    if (user !== asked) return false;
     if (!result.ok) {
       if (result.failure.code === 'unauthenticated') expired = true;
-      return;
+      return false;
     }
     // Unsent review answers never go out with the session of another user.
     heldReview()?.seeUser(result.value.user_id);
     // A session of another user is not a session of this one (ADR-0002, rule 3).
     const ended = expired;
     expired = result.value.user_id !== asked.userId;
-    if (expired) return;
+    if (expired) return true;
     // Only after an ended session: a `401` with a good session must not send again and again.
     if (ended) heldReview()?.resume();
     // A verified address ends the notice. Only a sign-in shows it.
     if (result.value.deletion_notice === false) deletionNotice = false;
-    if (result.value.username === asked.username) return;
+    if (result.value.username === asked.username) return true;
     user = { userId: asked.userId, username: result.value.username };
     await users.saveUsername(asked.userId, result.value.username).catch(() => undefined);
+    return true;
   }
 
   /** `prepare` runs first. Only the end-to-end build uses it. */

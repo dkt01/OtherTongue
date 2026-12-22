@@ -40,14 +40,31 @@
   let textField = $state<HTMLTextAreaElement>();
   let fieldsetElement = $state<HTMLElement>();
   let gone = false;
+  let barHeight = $state(0);
+  /** What the last press of "Sign in" found. */
+  let sessionNote = $state('');
 
   const outcome = $derived(draft.outcome);
   const count = $derived(textLength(draft.text));
   const expired = $derived(outcome?.kind === 'expired');
   const finished = $derived(outcome?.kind === 'unknown' || expired);
   /** The server refused the words of the message. */
-  const badText = $derived(outcome?.kind === 'private' || outcome?.kind === 'invalid');
-  const unavailable = $derived(!online || draft.sending || draft.waiting);
+  const badText = $derived(outcome?.kind === 'private');
+  /** Not an error of the learner: the amber box. */
+  const amber = $derived(outcome?.kind === 'unconfirmed' || outcome?.kind === 'pending');
+  const unavailable = $derived(
+    !online || draft.sending || draft.waiting || outcome?.kind === 'update',
+  );
+  /** Why Send is not available. */
+  const why = $derived(
+    !online
+      ? 'report-offline'
+      : draft.sending
+        ? 'report-sending'
+        : unavailable
+          ? 'report-message'
+          : undefined,
+  );
   const label = $derived(
     draft.sending ? 'Sending…' : draft.checking ? 'Check or send report' : 'Send public report',
   );
@@ -75,6 +92,7 @@
   /** The result is at the top and the learner is at Send, so the focus moves to it. */
   async function submit() {
     if (unavailable) return;
+    sessionNote = '';
     const sent = await draft.submit();
     await tick();
     if (gone) return;
@@ -86,11 +104,19 @@
 
   async function signIn() {
     if (!online) return;
+    sessionNote = '';
     // The server says that the session ended. Only then does the sign-in page stay.
-    await auth.refresh();
-    if (gone || !auth.expired) return;
-    onclose();
-    openSignIn();
+    const answered = await auth.refresh();
+    if (gone) return;
+    if (auth.expired) {
+      onclose();
+      openSignIn();
+    } else if (answered) {
+      draft.restart();
+      sessionNote = 'You are still signed in. You can write your report again.';
+      await tick();
+      heading.focus();
+    } else sessionNote = 'We could not check your sign-in. Try again.';
   }
 </script>
 
@@ -112,21 +138,23 @@
   bind:this={dialog}
   class="sheet"
   style:--keyboard="{inset}px"
+  style:--bar="{barHeight}px"
   aria-labelledby="report-title"
   {onclose}
 >
-  <div class="bar">
+  <div class="bar" bind:offsetHeight={barHeight}>
     <h2 id="report-title" tabindex="-1" bind:this={heading}>Report a problem</h2>
     <button type="button" class="plain" onclick={() => dialog.close()}>Close</button>
   </div>
   <div class="body">
     <div role="status">
       {#if !online && outcome?.kind !== 'sent'}
-        <div class="box" id="report-offline">
+        <div class="box warn" id="report-offline">
           <strong>Connect to the internet to send this report.</strong>
           <p>Keep this form open. The app does not save or queue your report.</p>
         </div>
       {/if}
+      {#if sessionNote}<p class="box warn">{sessionNote}</p>{/if}
     </div>
 
     {#if outcome?.kind === 'sent'}
@@ -135,7 +163,7 @@
         <p>
           Thank you.
           <a href={issueUrl(outcome.issue)} target="_blank" rel="noopener noreferrer">
-            See your public report (issue {outcome.issue}), opens in a new tab
+            See your public report, issue {outcome.issue} (opens in a new tab)
           </a>
         </p>
       </div>
@@ -143,16 +171,26 @@
         {at.screen === 'lesson' ? 'Back to the lesson' : 'Close'}
       </button>
     {:else}
-      {#if outcome}
-        <div class="box bad" id="report-message" tabindex="-1" bind:this={message}>
+      <!-- Here from the start, so that the end of a wait is announced. -->
+      <div role="status">
+        {#if outcome?.kind === 'limited'}
+          <div class="box warn" id="report-message" tabindex="-1" bind:this={message}>
+            <p>{draft.waiting ? messageText(outcome) : 'You can try again now.'}</p>
+          </div>
+        {/if}
+      </div>
+      {#if outcome && outcome.kind !== 'limited'}
+        <div
+          class="box {amber ? 'warn' : 'bad'}"
+          id="report-message"
+          tabindex="-1"
+          bind:this={message}
+        >
           <p>{messageText(outcome)}</p>
-          {#if outcome.kind === 'limited' && !draft.waiting}
-            <p>You can try again now.</p>
-          {/if}
           {#if outcome.kind === 'unknown'}
             <p>
               <a href={ISSUE_LIST_URL} target="_blank" rel="noopener noreferrer">
-                See the public issue list, opens in a new tab
+                See the public issue list (opens in a new tab)
               </a>
             </p>
           {/if}
@@ -181,14 +219,19 @@
           <fieldset
             bind:this={fieldsetElement}
             disabled={draft.locked}
+            role="radiogroup"
+            aria-labelledby="report-category"
+            aria-required="true"
+            aria-invalid={draft.missing.category ? 'true' : undefined}
             aria-describedby={draft.missing.category ? 'report-category-error' : undefined}
           >
-            <legend>What kind of problem?</legend>
+            <legend id="report-category">What kind of problem?</legend>
             {#each CATEGORIES as [key, name] (key)}
               <label class="option" class:chosen={draft.category === key}>
                 <input
                   type="radio"
                   name="category"
+                  required
                   value={key}
                   checked={draft.category === key}
                   onchange={() => (draft.category = key)}
@@ -241,12 +284,19 @@
               the contact address on the privacy page. Other people may keep copies.
             </p>
           </div>
+          <div role="status">
+            {#if draft.sending}
+              <p class="muted" id="report-sending">
+                Sending… If you close this form now, the report can still be published.
+              </p>
+            {/if}
+          </div>
           {#if !finished}
             <button
               type="submit"
               class="plain primary"
               aria-disabled={unavailable ? 'true' : undefined}
-              aria-describedby={!online ? 'report-offline' : undefined}
+              aria-describedby={why}
             >
               {label}
             </button>
@@ -255,9 +305,9 @@
       {/if}
       <p class="links">
         <!-- A new tab: the form and its draft stay. -->
-        <a href={PRIVACY_PATH} target="_blank" rel="noopener">Privacy note, opens in a new tab</a>
+        <a href={PRIVACY_PATH} target="_blank" rel="noopener">Privacy note (opens in a new tab)</a>
         <a href={SECURITY_URL} target="_blank" rel="noopener noreferrer">
-          Report a security problem privately, opens in a new tab
+          Report a security problem privately (opens in a new tab)
         </a>
       </p>
     {/if}
@@ -272,19 +322,19 @@
     border: 0;
     border-top: 2px solid var(--line);
     padding: 0;
+    /* One scroll area for the header and the form. */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    /* A focused field does not stop under the part of the header that stays. */
+    scroll-padding-top: max(0px, min(var(--bar, 0px), calc(100% - 30rem + var(--bar, 0px))));
     width: 100%;
     max-width: 100%;
     max-height: calc(94dvh - var(--keyboard, 0px));
     margin: auto 0 var(--keyboard, 0);
-    overflow: hidden;
     text-align: start;
     font-size: 1rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
-  }
-  dialog.sheet[open] {
-    display: flex;
-    flex-direction: column;
   }
   dialog.sheet::backdrop {
     background: rgb(0 0 0 / 55%);
@@ -299,18 +349,28 @@
       border-left: 2px solid var(--line);
     }
   }
+  /* The header stays only in a sheet of 30rem or more. In a short one (large text, a low window,
+     the keyboard) `top` is negative and the header scrolls away with the form. */
   .bar {
+    position: sticky;
+    top: min(0px, calc(100% - 30rem));
+    z-index: 1;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.25rem 1rem;
+    gap: 8px;
+    padding: 4px 12px;
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
+  .bar h2 {
+    min-width: 0;
+  }
+  .bar button {
+    flex: none;
+    padding-inline: 12px;
+  }
   .body {
-    min-height: 0;
-    overflow-y: auto;
     padding: 0.5rem 1rem 1.25rem;
   }
   h2,
@@ -369,6 +429,11 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     resize: vertical;
+  }
+  /* `font: inherit` above must not take away the Telugu font and size (app.css). */
+  textarea:lang(te) {
+    font-family: var(--font-te);
+    font-size: var(--te);
   }
   textarea[aria-invalid='true'] {
     border: 2px solid var(--bad-text);
@@ -447,6 +512,7 @@
     color: var(--accent);
     text-decoration: underline;
   }
+  .box.warn a,
   .box.ok a,
   .box.bad a {
     color: inherit;

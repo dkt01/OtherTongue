@@ -64,9 +64,9 @@ describe('an answer of the API', () => {
   it.each([
     [400, 'update_required', 'update'],
     [401, 'unauthenticated', 'expired'],
-    [403, 'bad_origin', 'unavailable'],
+    [403, 'bad_origin', 'refused'],
     [409, 'report_pending', 'pending'],
-    [413, 'payload_too_large', 'unavailable'],
+    [413, 'payload_too_large', 'refused'],
     [422, 'private_report_text', 'private'],
     [422, 'invalid_body', 'invalid'],
     [503, 'report_unavailable', 'unavailable'],
@@ -90,9 +90,12 @@ describe('an answer of the API', () => {
   });
 
   it('words the wait', () => {
-    expect(waitText(1)).toBe('Too many tries. Try again in 1 second.');
-    expect(waitText(90)).toBe('Too many tries. Try again in 90 seconds.');
-    expect(waitText(3600)).toBe('Too many tries. Try again in about 60 minutes.');
+    const limit = 'The report limit is reached. Try again in';
+    expect(waitText(1)).toBe(`${limit} 1 second.`);
+    expect(waitText(90)).toBe(`${limit} 90 seconds.`);
+    expect(waitText(3600)).toBe(`${limit} about 60 minutes.`);
+    expect(waitText(7200)).toBe(`${limit} about 120 minutes.`);
+    expect(waitText(86_400)).toBe(`${limit} about 24 hours.`);
     expect(messageText({ kind: 'limited', seconds: 5 })).toBe(waitText(5));
   });
 });

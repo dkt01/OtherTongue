@@ -37,9 +37,11 @@ export function createDraft(place: Place, deps: DraftDeps = {}) {
     id ??= newId();
     sending = true;
     outcome = null;
-    const result = await send(reportBody(id, category, text, place)).catch((): Outcome => ({
+    let result = await send(reportBody(id, category, text, place)).catch((): Outcome => ({
       kind: 'unconfirmed',
     }));
+    // In a check, only a known code says that nothing was made. Else the ID stays.
+    if (checking && result.kind === 'refused') result = { kind: 'unconfirmed' };
     sending = false;
     outcome = result;
     switch (result.kind) {
@@ -51,6 +53,7 @@ export function createDraft(place: Place, deps: DraftDeps = {}) {
       case 'private':
       case 'invalid':
       case 'unavailable':
+      case 'refused':
         checking = false;
         id = null;
         break;
@@ -66,9 +69,20 @@ export function createDraft(place: Place, deps: DraftDeps = {}) {
     return true;
   }
 
+  /** A new draft, after an ended session that turned out to be good. */
+  function restart() {
+    category = null;
+    text = '';
+    checking = false;
+    outcome = null;
+    missing = { category: false, text: false };
+    id = null;
+  }
+
   return {
     place,
     submit,
+    restart,
     /** Stops the timer of a request limit. */
     close: () => clearTimeout(timer),
     get category() {

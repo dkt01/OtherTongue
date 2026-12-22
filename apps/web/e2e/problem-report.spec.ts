@@ -3,7 +3,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { DESKTOP, h1, openHome, PHONE } from './lib/course';
+import {
+  button,
+  expectStep,
+  heading,
+  LESSON_ID,
+  openLesson,
+  press,
+  storedEvents,
+} from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
+import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const API = '**/api/v1/problem-reports';
@@ -68,6 +78,18 @@ async function fill(page: Page, text = TEXT) {
   await category(page).check();
   await field(page).fill(text);
 }
+
+test.describe('with nobody signed in', () => {
+  test.use({ storageState: SIGNED_OUT, serviceWorkers: 'block' });
+
+  test('no screen offers a report', async ({ page }) => {
+    for (const path of ['/help', '/welcome', '/dictionary']) {
+      await page.goto(path);
+      await expect(h1(page)).toBeVisible();
+      await expect(entry(page)).toHaveCount(0);
+    }
+  });
+});
 
 // `page.route` sees no request of a service worker.
 test.describe('with the pretend API', () => {
@@ -248,9 +270,10 @@ test.describe('with the pretend API', () => {
     await openForm(page);
     await fill(page);
     await send(page).click();
-    await expect(sheet(page)).toContainText('Too many tries. Try again in 2 seconds.');
+    await expect(sheet(page)).toContainText('The report limit is reached. Try again in 2 seconds.');
     await expect(send(page)).toHaveAttribute('aria-disabled', 'true');
-    await expect(sheet(page)).toContainText('You can try again now.');
+    await expect(sheet(page).getByRole('status').getByText('You can try again now.')).toBeVisible();
+    await expect(sheet(page)).not.toContainText('The report limit is reached.');
     await send(page).click();
     await expect(sheet(page).getByRole('heading', { name: 'Report sent' })).toBeVisible();
     expect(bodies[1]).toEqual(bodies[0]);
@@ -305,6 +328,136 @@ test.describe('with the pretend API', () => {
     await expect(page).toHaveURL('/sign-in');
     await expect(sheet(page)).toHaveCount(0);
     await expect(h1(page)).toHaveText(/Sign in/);
+  });
+
+  test('a sign-in check that finds a good session or no answer says so', async ({ page }) => {
+    await mock(page, refusal(401, 'unauthenticated'));
+    await openForm(page);
+    await fill(page);
+    await send(page).click();
+    await page.route('**/api/v1/auth/session', (route) => route.abort('connectionreset'));
+    const signIn = sheet(page).getByRole('button', { name: 'Sign in' });
+    await signIn.click();
+    await expect(sheet(page).getByRole('status').first()).toContainText(
+      'We could not check your sign-in. Try again.',
+    );
+    await page.unroute('**/api/v1/auth/session');
+    await page.route('**/api/v1/auth/session', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { user_id: E2E_USER.userId, username: E2E_USER.username },
+      }),
+    );
+    await signIn.click();
+    await expect(sheet(page)).toContainText('You are still signed in.');
+    await expect(field(page)).toHaveValue('');
+    await expect(send(page)).toBeVisible();
+  });
+
+  test('a sign-out in another tab closes the form', async ({ page, context }) => {
+    await openForm(page);
+    await fill(page);
+    const other = await context.newPage();
+    await openHome(other);
+    await other.goto('/settings');
+    // The sync state loads late and moves the button (bead OtherTongue-bgpc).
+    await expect(other.locator('.syncpanel')).toBeVisible();
+    await other.getByRole('button', { name: 'Sign out' }).click();
+    await expect(h1(other)).toHaveText('Sign in');
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(entry(page)).toHaveCount(0);
+  });
+
+  test('in a lesson, "Back" closes the form and keeps the step', async ({ page }) => {
+    await openLesson(page);
+    const closes = async () => {
+      await entry(page).click();
+      await expect(sheet(page)).toBeVisible();
+      await page.goBack();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(entry(page)).toBeFocused();
+    };
+    await press(page, 'Start lesson');
+    await closes();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectStep(page, 1, 'New words');
+    // "Back" still asks on step 1.
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: 'Leave this lesson?' })).toBeVisible();
+    await press(page, 'Keep learning');
+
+    await press(page, 'Continue');
+    await press(page, 'Continue');
+    await expectStep(page, 3, 'Choose the meaning');
+    const events = (await storedEvents(page)).length;
+    await closes();
+    await expectStep(page, 3, 'Choose the meaning');
+    // Not a hint: the step was not left.
+    await expect(button(page, 'Back')).toHaveAccessibleDescription(
+      'Back before you answer counts as a hint.',
+    );
+    expect(await storedEvents(page)).toHaveLength(events);
+  });
+
+  test('on the start screen of a lesson, "Back" leaves and ends the form', async ({ page }) => {
+    await page.goto('/');
+    await openLesson(page);
+    await entry(page).click();
+    await expect(sheet(page)).toBeVisible();
+    await page.goBack();
+    await expect(heading(page)).toHaveText('Lessons');
+    await expect(sheet(page)).toHaveCount(0);
+    await page.goForward();
+    await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
+    await expect(sheet(page)).toHaveCount(0);
+  });
+
+  for (const [width, height, keyboard] of [
+    [320, 640, 300],
+    [640, 320, 0],
+    [320, 256, 0],
+  ] as const) {
+    test(`at 200% text, the form is usable at ${width}x${height}, keyboard ${keyboard}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openForm(page);
+      await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      await sheet(page).evaluate(
+        (dialog, px) => dialog.style.setProperty('--keyboard', `${px}px`),
+        keyboard,
+      );
+      const title = (await sheet(page).getByRole('heading', { level: 2 }).boundingBox())!;
+      const close = (await sheet(page).getByRole('button', { name: 'Close' }).boundingBox())!;
+      expect(close.x).toBeGreaterThanOrEqual(title.x + title.width);
+      expect(close.y).toBeLessThan(title.y + title.height);
+      // The header does not cover the control: a point at its middle hits the control.
+      for (const control of [category(page), field(page), send(page)]) {
+        await control.focus();
+        await control.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+        await expect(control).toBeInViewport();
+        expect(
+          await control.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const sheetBox = el.closest('dialog')!.getBoundingClientRect();
+            const top = Math.max(box.top, sheetBox.top);
+            const bottom = Math.min(box.bottom, sheetBox.bottom);
+            return el.contains(
+              document.elementFromPoint(box.left + box.width / 2, (top + bottom) / 2),
+            );
+          }),
+        ).toBe(true);
+      }
+      // At the end of the form, the header is gone.
+      await sheet(page).evaluate((dialog) => (dialog.scrollTop = dialog.scrollHeight));
+      await expect(sheet(page).getByRole('heading', { level: 2 })).not.toBeInViewport();
+    });
+  }
+
+  test('in a tall sheet, the header stays while the form scrolls', async ({ page }) => {
+    await openForm(page);
+    await sheet(page).evaluate((dialog) => (dialog.scrollTop = dialog.scrollHeight));
+    await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
   });
 
   test('each signed-in screen has the entry, with its screen name', async ({ page }) => {
