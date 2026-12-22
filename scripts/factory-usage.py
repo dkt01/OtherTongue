@@ -12,7 +12,7 @@ CLAUDE_RATES = {
     "claude-opus-5-5": (4, 20, .20), "claude-opus-5": (5, 25, .50),
     "claude-sonnet-5-5": (2, 10, .10), "claude-sonnet-5": (2, 10, .20),
     "claude-haiku-5-5": (.10, .50, .01), "claude-fable-5-2": (8, 40, .20),
-    "claude-fable-5-1": (10, 50, 1), "claude-fable-5": (10, 50, 1),
+    "claude-fable-5-1": (10, 50, .25), "claude-fable-5": (10, 50, 1),
 }
 # "OtherTongue-wt" is the worktree folder, not a bead.
 BEAD = re.compile(r"\bOtherTongue-(?!wt\b)([a-z0-9]+(?:\.[0-9]+)*)\b", re.I)
