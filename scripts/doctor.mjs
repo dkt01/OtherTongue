@@ -30,7 +30,7 @@ function satisfies(version, range) {
 export const DISPATCH_PIN = { model: 'sonnet', effort: 'medium' };
 
 // The model that the `sonnet` alias starts now. Change it when a new Sonnet model releases.
-const PIN_MODEL_ID = 'claude-sonnet-5-5';
+const PIN_MODEL_ID = 'claude-sonnet-5-6';
 
 /**
  * The report line that compares the pin with the user default of Claude Code.
