@@ -616,38 +616,82 @@ The human set these targets on 2026-12-22.
 | Accessibility score | 100 |
 | PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
 
-Each score is the median of 5 runs. The targets apply to four pages: the first visit (the sign-in page), the home screen with the lesson list, a lesson and the dictionary. The last three are signed-in repeat visits.
+The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the lesson list, a lesson and the dictionary. The last three are signed-in repeat visits.
 
 #### Results on 2026-12-22
 
-Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Lighthouse 13.9.1 for the scores, 11.7.1 for PWA. The Lighthouse benchmark index of the phone was between 215 and 416. The build was commit `b5378c48` with content pack `te-core` version 39 in alpha mode. The lesson was `te-lesson-apology`.
+Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Lighthouse 13.9.1 for the scores, 11.7.1 for PWA. The Lighthouse benchmark index of the phone was between 219 and 384. The build was commit `b5378c48` with content pack `te-core` version 39 in alpha mode. The lesson was `te-lesson-apology`.
 
 | Page | Performance (5 runs) | Median | Accessibility | Total blocking time | Largest contentful paint | Layout shift |
 |---|---|---|---|---|---|---|
-| First visit | 81, 77, 79, 81, 87 | **81, missed** | 100 | 648 ms | 2.8 s | 0 |
-| Home | 92, 85, 86, 81, 85 | **85, missed** | 100 | 411 ms | 1.1 s | 0.124 |
-| Lesson | 93, 89, 92, 90, 92 | 92 | 100 | 299 ms | 0.3 s | 0 |
-| Dictionary | 79, 80, 78, 77, 79 | **79, missed** | 100 | 840 ms | 0.3 s | 0.055 |
+| First visit | 77, 79, 79, 78, 79 | **79, missed** | 100 | 700 ms | 2.7 s | 0 |
+| Home | 84, 84, 81, 83, 82 | **83, missed** | 100 | 472 ms | 1.1 s | 0.124 |
+| Lesson (start screen) | 84, 86, 82, 87, 82 | **84, missed** | 100 | 560 ms | 0.3 s | 0 |
+| Dictionary (empty search) | 80, 78, 77, 79, 77 | **78, missed** | 100 | 899 ms | 0.8 s | 0.056 |
 
-The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary) and OtherTongue-6l7.253 (first visit).
+The lesson row is for the start screen only. The runs did not load a step, a quiz, the keyboard or an audio control. The dictionary search was empty.
 
-The PWA category ran one time on each page. On each page, one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, so the cause is probably the phone and not the app (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
+The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary), OtherTongue-6l7.253 (first visit) and OtherTongue-6l7.256 (lesson).
+
+The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
+
+The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
 
 #### How to measure
 
 Use a production build. The dev server and the end-to-end build are not the same as production.
 
-1. A local build has no signature for its packs, so the app refuses them. For this measurement only, set `keys` to `[]` in `apps/web/src/lib/packs/signing-keys.json`. Run `npm run build -w apps/web -- --mode alpha`. Then restore the file with `git checkout apps/web/src/lib/packs/signing-keys.json`. Never commit the empty list.
-2. Serve `apps/web/dist` with the image and the [Caddyfile](../infra/caddy/Caddyfile) of the [Caddy image](deploy.md#caddy-image), so that compression and cache headers are as in production.
+1. Use a signed pack. With keys in the list, a production build refuses unsigned packs. An empty list removes the signature check, so do not use one. Use a temporary key, not a release key ([Pack signature](#pack-signature)):
+   1. Make the key outside the repository: `node scripts/pack-signature.mjs keygen <key file>`.
+   2. For this build only, set `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) to the public key that the command prints.
+   3. Build, sign and attach the signature. Then restore the key list:
+
+      ```sh
+      npm run build -w apps/web -- --mode alpha
+      OT_PACK_SIGNING_KEY="$(cat <key file>)" MODE=alpha node scripts/pack-signature.mjs sign apps/web/dist/packs <signatures folder>
+      MODE=alpha node scripts/pack-signature.mjs attach <signatures folder> apps/web/dist/packs
+      git checkout apps/web/src/lib/packs/signing-keys.json
+      ```
+
+   4. Never commit the temporary key.
+2. Serve `apps/web/dist` with the image and the [Caddyfile](../infra/caddy/Caddyfile) of the [Caddy image](deploy.md#caddy-image). Then compression and cache headers are as in production.
 3. Run the API with a test database ([Database](#database)). The app needs a sign-in. In a copy of the Caddyfile, point `/api` at your API. Set `OT_PUBLIC_ORIGIN` to the address that the phone opens.
 4. Connect the phone with USB debugging. `adb reverse tcp:<port> tcp:<port>` lets the phone open `http://localhost:<port>`. `adb forward tcp:9222 localabstract:chrome_devtools_remote` lets Lighthouse control Chrome on the phone.
 5. Run Lighthouse with `--port=9222 --form-factor=mobile --screenEmulation.disabled --no-emulatedUserAgent --throttling.cpuSlowdownMultiplier=1`. The phone is slow enough, so Lighthouse must not slow the CPU more. Keep the default simulated network.
 
 Check the final screenshot of each report. A wrong page can have a good score. Obey these rules:
 
-- **First visit.** Lighthouse does not clear IndexedDB or cookies between runs. Use an address with no stored data for each run, for example a new port for each run.
+- **First visit.** Lighthouse does not clear IndexedDB or cookies between runs. Use an address with no stored data for each run, for example a new port for each run. Do this also for the PWA run.
 - **Signed-in pages.** Sign in, then press "Skip to lessons" on the welcome page. Close each tab of the app. Run with `--disable-storage-reset`.
-- **PWA.** On this phone, the command line of Lighthouse 11.7.1 did not finish. Call Lighthouse 11.7.1 from a Node script instead. Give it a page from a current `puppeteer-core` (the fourth argument of `lighthouse()`).
+- **PWA.** On this phone, the command line of Lighthouse 11.7.1 did not finish. Call Lighthouse 11.7.1 from a Node script instead. Give it a page from a current `puppeteer-core`, as the fourth argument of `lighthouse()`:
+
+  ```js
+  import lighthouse from 'lighthouse'; // 11.7.1
+  import puppeteer from 'puppeteer-core'; // current version
+
+  const url = process.argv[2];
+  const browser = await puppeteer.connect({
+    browserURL: 'http://127.0.0.1:9222',
+    defaultViewport: null, // keep the viewport of the phone
+  });
+  const page = await browser.newPage();
+  const result = await lighthouse(
+    url,
+    {
+      onlyCategories: ['pwa'],
+      formFactor: 'mobile',
+      screenEmulation: { disabled: true },
+      emulatedUserAgent: false,
+      output: 'json',
+      disableStorageReset: true,
+    },
+    undefined,
+    page,
+  );
+  console.log(result.report);
+  await page.close();
+  await browser.disconnect();
+  ```
 
 ### Content validator
 
