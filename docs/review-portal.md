@@ -243,6 +243,8 @@ The [reviewer notice](legal/reviewer-notice.md) gives rights to the reviewer. An
 (umask 077; docker exec -i <postgres container> psql -U postgres -d othertongue -v ON_ERROR_STOP=1 < copy.sql > copy.txt)
 ```
 
+The queries do not return sessions, invite use, progress or problem report receipts. Before you send `copy.txt`, add these data to it. The paragraph after the queries in [section 10.6](specs/review-portal.md#106-copy-for-the-reviewer) gives the sources. For progress and receipts, see "Copy of your data" (point 5 under [Not built yet](legal/alpha-1-privacy-note.md#not-built-yet)) in the Alpha 1 privacy note.
+
 Send `copy.txt` to the reviewer. Then delete `copy.sql` and `copy.txt`.
 
 **Delete.** Do these steps in this order ([ADR-0016](adr/0016-native-speaker-review-portal.md) section 10, rule 4):
