@@ -14,11 +14,13 @@ The 9 entries for 30 to 90 and 100 were `draft`. On 2026-12-21 the agent read `r
 
 The agent did not read the Wiktionary pages again. Each record already cites one.
 
-The other entries (200 to 900 and 1000) were agent-checked before this bead ([check of NUM-01 to NUM-31](2026-12-19-num-check.md)). This bead did not change them.
+The other entries (200 to 900 and 1000) were agent-checked before this bead ([check of NUM-01 to NUM-31](2026-12-19-num-check.md)). The review panel of 2026-12-22 found that 200 accepted its full form and 300 to 900 did not. See "Full forms of the hundreds".
+
+This record replaces the "Stays draft" row for `te-nooru` in [that check](2026-12-19-num-check.md). `te-nooru` is now `agent-checked`.
 
 ## Result for each entry
 
-No script, ISO 15919, gloss, register or casual spelling changed.
+For these 9 entries, no script, ISO 15919, gloss, register or casual spelling changed.
 
 | ID | Script | Sources that give the form | Open point |
 |---|---|---|---|
@@ -32,12 +34,18 @@ No script, ISO 15919, gloss, register or casual spelling changed.
 | `te-vanda` | వంద | Seed, Wiktionary, Wikibooks, Calendar | B6-32 |
 | `te-nooru` | నూరు | Seed, Wiktionary, Wikibooks, Brown (1840), Calendar | B8-01, B6-32. The Calendar calls నూరు the older word |
 
-The lesson "Ninety and one hundred" shows తొంబై, the script of the record. The record also accepts తొంభై. If the answer to B3-03 is తొంభై, change the display spelling then.
+## Full forms of the hundreds
+
+The records for 300 to 900 now accept the full form (number word and వందలు, for example మూడు వందలు), with its casual romanizations. The record for 200 already did. The short form stays the display form. On 2026-12-22 the agent read the Calendar page again, after `robots.txt`. It gives రెండు వందలు (200) and ఐదు వందలు (500), and says that వంద becomes నూట from 101 to 199. It shows వందల before another number. The plural వందలు also comes from `te-vanda`. The full forms for 300, 400 and 600 to 900 follow the same pattern. They are agent knowledge, not from a source.
+
+## Display spelling of 90
+
+The lesson "Numbers 90 and 100" shows తొంబై, the script of the record. The record also accepts తొంభై. If the answer to B3-03 is తొంభై, change the display spelling then.
 
 ## Questions for the native speaker
 
-This check adds no new question. The open points are in the table above and in [the NUM check](2026-12-19-num-check.md) (`pending-num-hundreds-short`, `pending-num-1000-veyi`). B91-07b asks about the plural of వెయ్యి. B3-09 asks how people say 200.
+This check adds no new question. The open points are in the table above and in [the NUM check](2026-12-19-num-check.md) (`pending-num-hundreds-short`, `pending-num-1000-veyi`). B91-07b asks how to tell వేలు ("finger") from వేలు ("thousands"). B3-09 asks how people say 200.
 
 ## Not in this slice
 
-These items of unit 16 need one more slice (about 3 lessons): 21, 25, 99, 101, 110 and 150 (NUM-08 to 13), సగం and పావు (NUM-27 and 28). The shopping dialogue is in bead OtherTongue-6l7.115.
+These items of unit 16 are in bead OtherTongue-6l7.247 (slice f): 21, 25, 99, 101, 110 and 150 (NUM-08 to 13), సగం and పావు (NUM-27 and 28). The shopping dialogue is in bead OtherTongue-6l7.115.

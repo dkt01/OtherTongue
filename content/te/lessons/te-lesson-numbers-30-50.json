@@ -16,15 +16,6 @@
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-mupai",
-        "answer": "gloss",
-        "choices": ["te-nalabai", "te-yaabai"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
         "target": "te-nalabai",
         "answer": "gloss",
         "choices": ["te-mupai", "te-yaabai"]
@@ -37,6 +28,15 @@
         "target": "te-yaabai",
         "answer": "gloss",
         "choices": ["te-mupai", "te-nalabai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mupai",
+        "answer": "gloss",
+        "choices": ["te-nalabai", "te-yaabai"]
       }
     },
     {

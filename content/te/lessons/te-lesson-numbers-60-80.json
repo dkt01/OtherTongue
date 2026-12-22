@@ -16,15 +16,6 @@
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-aravai",
-        "answer": "gloss",
-        "choices": ["te-debai", "te-yanabai"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
         "target": "te-debai",
         "answer": "gloss",
         "choices": ["te-aravai", "te-yanabai"]
@@ -37,6 +28,15 @@
         "target": "te-yanabai",
         "answer": "gloss",
         "choices": ["te-aravai", "te-debai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aravai",
+        "answer": "gloss",
+        "choices": ["te-debai", "te-yanabai"]
       }
     },
     {

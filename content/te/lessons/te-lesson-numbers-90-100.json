@@ -4,7 +4,7 @@
   "id": "te-lesson-numbers-90-100",
   "language": "te",
   "strand": "speech",
-  "title_en": "Ninety and one hundred",
+  "title_en": "Numbers 90 and 100",
   "new_items": ["te-thombai", "te-vanda", "te-nooru"],
   "steps": [
     {
@@ -13,13 +13,8 @@
       "say_aloud": true
     },
     {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-thombai",
-        "answer": "gloss",
-        "choices": ["te-vanda", "te-yanabai"]
-      }
+      "kind": "note",
+      "note": "te-note-numbers-hundred"
     },
     {
       "kind": "quiz",
@@ -37,6 +32,15 @@
         "target": "te-nooru",
         "answer": "gloss",
         "choices": ["te-thombai", "te-yanabai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thombai",
+        "answer": "gloss",
+        "choices": ["te-vanda", "te-yanabai"]
       }
     },
     {
@@ -64,6 +68,15 @@
         "target": "te-vanda",
         "prompt": "gloss",
         "accepts": ["te-nooru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nooru",
+        "prompt": "gloss",
+        "accepts": ["te-vanda"]
       }
     },
     {

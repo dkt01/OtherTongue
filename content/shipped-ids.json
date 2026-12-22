@@ -3787,6 +3787,13 @@
     }
   },
   {
+    "id": "te-note-numbers-hundred",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-note-rare-letters",
     "first_pack": {
       "packId": "te-core",

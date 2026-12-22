@@ -16,15 +16,6 @@
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-aidondalu",
-        "answer": "gloss",
-        "choices": ["te-aarondalu", "te-edondalu"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
         "target": "te-aarondalu",
         "answer": "gloss",
         "choices": ["te-aidondalu", "te-edondalu"]
@@ -37,6 +28,15 @@
         "target": "te-edondalu",
         "answer": "gloss",
         "choices": ["te-aidondalu", "te-aarondalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aidondalu",
+        "answer": "gloss",
+        "choices": ["te-aarondalu", "te-edondalu"]
       }
     },
     {
