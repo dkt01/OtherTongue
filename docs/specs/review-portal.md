@@ -954,6 +954,10 @@ JOIN review_assignments s ON s.id = m.assignment_id
 JOIN review_sets r ON r.id = s.set_id
 JOIN review_items i ON i.id = m.item_id
 WHERE s.role_id = $1 ORDER BY r.batch_number, i.position;
+
+-- Audit events hold the role ID and no user ID (section 1.6).
+SELECT event, export_id, batch_number, row_count, created_at
+FROM review_audit_events WHERE role_id = $1 ORDER BY created_at;
 ```
 
 The other account data (sessions, invite use, security log) follows the auth spec. The guide of bead OtherTongue-fx8t.27 gives the `psql` command.
