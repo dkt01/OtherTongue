@@ -4,7 +4,6 @@
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -45,7 +44,7 @@ pub enum Answer {
     Reply(u16, String),
     /// Close the connection with no response.
     Disconnect,
-    /// No response for a minute.
+    /// No response.
     Hang,
 }
 
@@ -146,9 +145,6 @@ async fn answer(State(stub): State<Arc<Stub>>, request: Request) -> Response {
             .unwrap(),
         // The panic ends the task of this connection.
         Answer::Disconnect => panic!("the stub disconnects"),
-        Answer::Hang => {
-            tokio::time::sleep(Duration::from_secs(60)).await;
-            Response::new(Body::empty())
-        }
+        Answer::Hang => std::future::pending().await,
     }
 }

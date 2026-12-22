@@ -81,7 +81,7 @@ async fn one_report_makes_one_create_request_with_the_listed_fields(pool: PgPool
     // The same ID asks for the outcome. It sends nothing.
     let reply = post(&app, &cookie, 1).await;
     assert_eq!(stub.create_requests(), 1);
-    assert_eq!(reply.status.as_u16(), 201, "{}", reply.body);
+    assert_reply(&reply, 201, json!({ "issue_number": 42 }));
 
     let seen = stub.seen();
     assert_eq!(seen.len(), 2);
@@ -263,6 +263,16 @@ async fn a_create_request_does_not_start_at_the_deadline() {
     let stub = Stub::start().await;
     let publisher = stub.publisher();
     let outcome = publisher.publish(&issue(), Instant::now()).await;
+    assert_eq!(outcome, Outcome::Refused);
+    assert_eq!(stub.seen().len(), 0);
+}
+
+#[tokio::test]
+async fn a_create_request_does_not_start_close_to_the_deadline() {
+    let stub = Stub::start().await;
+    let publisher = stub.publisher();
+    let deadline = Instant::now() + Duration::from_millis(900);
+    let outcome = publisher.publish(&issue(), deadline).await;
     assert_eq!(outcome, Outcome::Refused);
     assert_eq!(stub.seen().len(), 0);
 }

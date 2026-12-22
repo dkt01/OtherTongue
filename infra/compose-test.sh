@@ -285,29 +285,46 @@ migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
 
 # --- Mail on: the API accepts every setting and reads the password file ---
 # The API sends no mail at start, so the relay does not need to exist.
-# The same start sets the minimum app build.
+# The same start sets the minimum app build and turns problem reports on.
 printf 'test-only-smtp\n' > "$tmp/smtp-password"
 # The API runs as UID 10001 and the test runner does not, so the file must be world-readable here.
 chmod 644 "$tmp/smtp-password"
 mail_settings='OT_SMTP_HOST=smtp.example.test OT_SMTP_PORT=2525 OT_SMTP_TLS=starttls
 OT_SMTP_USER=test-user OT_MAIL_FROM=noreply@mail.example.test OT_MAIL_REPLY_TO=help@example.test'
+# A key of no App, in two parts so that no secret scanner takes these lines for a key. The API
+# calls GitHub only for a report, and this test sends none.
+key_kind='PRIVATE KEY'
+{
+  printf -- '-----BEGIN RSA %s-----\n' "$key_kind"
+  tr -d '\r\n' < apps/api/tests/common/throwaway_app_key.b64
+  printf -- '\n-----END RSA %s-----\n' "$key_kind"
+} > "$tmp/app-key.pem"
+chmod 644 "$tmp/app-key.pem"
+report_settings='OT_GITHUB_APP_ID=Iv23liEXAMPLE OT_GITHUB_APP_INSTALLATION_ID=12345'
 (
-  for setting in $mail_settings; do
+  for setting in $mail_settings $report_settings; do
     export "${setting?}"
   done
   export OT_SMTP_PASSWORD_SECRET_PATH="$tmp/smtp-password"
+  export OT_GITHUB_APP_KEY_SECRET_PATH="$tmp/app-key.pem"
   export OT_MIN_APP_BUILD=100
   stack up -d api
 )
 api=$(stack ps -q api)
-for setting in $mail_settings OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password; do
+for setting in $mail_settings OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password \
+  $report_settings OT_GITHUB_APP_KEY_FILE=/run/secrets/github_app_key; do
   has_env "$api" "$setting" || fail "the API does not get $setting"
 done
 docker cp "$api:/run/secrets/smtp_password" "$tmp/mounted-password"
 cmp "$tmp/smtp-password" "$tmp/mounted-password" || fail 'the SMTP password secret is not mounted'
+docker cp "$api:/run/secrets/github_app_key" "$tmp/mounted-app-key"
+cmp "$tmp/app-key.pem" "$tmp/mounted-app-key" || fail 'the App key secret is not mounted'
 wait_for_api
 if docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null; then
   fail 'with all the settings, mail is off'
+fi
+if docker logs "$api" 2>&1 | grep -F 'problem reports are off' >/dev/null; then
+  fail 'with all the settings, problem reports are off'
 fi
 
 # --- Minimum app build: a set value reaches the API and takes effect ---

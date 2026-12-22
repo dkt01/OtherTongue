@@ -982,16 +982,20 @@ Do the steps in order. Publishing stays off until step 7.
 
 1. On GitHub, open your account **Settings**, then **Developer settings**, then **GitHub Apps**, then **New GitHub App**. Turn the webhook off. Give one repository permission: **Issues: Read and write**. Allow installation on your account only. Create the App. Note its **Client ID**.
 2. Install the App on the repository `OtherTongue` only. The address of the installation page ends with `/installations/<number>`. Note that number: it is the installation ID.
-3. Make the labels that the repository does not have:
+3. List the labels of the repository:
+
+   ```sh
+   gh label list --repo dkt01/OtherTongue --limit 200
+   ```
+
+   The report uses `in-app-report`, `content-error`, `bug` and `accessibility`. Create only the labels that are not in the list. For the first two:
 
    ```sh
    gh label create in-app-report --repo dkt01/OtherTongue --description "Problem report from the app" --color 1D76DB
    gh label create content-error --repo dkt01/OtherTongue --description "Error in the learning material" --color D93F0B
    ```
-
-   The labels `bug` and `accessibility` exist already. If one is missing, make it too.
 4. On the App page, choose **Generate a private key**. The browser downloads a `.pem` file. Never put it in the repository, a shared folder, the stack environment or a chat.
-5. Check that the [Claude workflow](../.github/workflows/claude.yml) skips the issues of the App ([problem report spec](specs/problem-report.md#4-labels-and-credential)). Do this on your own computer, in a POSIX shell with `curl` and `openssl`. Set the first three values:
+5. Check that the [Claude workflow](../.github/workflows/claude.yml) skips the issues of the App ([problem report spec](specs/problem-report.md#4-labels-and-credential)). Do this on your own computer, in Bash (on Windows, Git Bash) with `curl` and `openssl`. Use one shell for all these commands. Set the first three values:
 
    ```sh
    APP=<client ID> INSTALLATION=<installation ID> KEY=<path of the .pem file>
@@ -999,13 +1003,14 @@ Do the steps in order. Publishing stays off until step 7.
    NOW=$(date +%s)
    JWT="$(printf '{"alg":"RS256","typ":"JWT"}' | b64).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((NOW - 60)) $((NOW + 480)) "$APP" | b64)"
    JWT="$JWT.$(printf %s "$JWT" | openssl dgst -sha256 -sign "$KEY" -binary | b64)"
-   curl -sS -X POST -H "Authorization: Bearer $JWT" "https://api.github.com/app/installations/$INSTALLATION/access_tokens"
+   RESPONSE=$(curl -sS -X POST -H "Authorization: Bearer $JWT" "https://api.github.com/app/installations/$INSTALLATION/access_tokens")
+   TOKEN=$(printf %s "$RESPONSE" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
+   [ -n "$TOKEN" ] || printf '%s\n' "$RESPONSE"
    ```
 
-   The answer holds a `token`. It works for one hour. Run the two commands below. The first one asks for the token and does not show it:
+   These commands show nothing when GitHub gives a token. The token works for one hour. If they show an answer, it says why there is no token. Then create the test issue:
 
    ```sh
-   read -rs -p 'token: ' TOKEN
    curl -sS -X POST -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/dkt01/OtherTongue/issues -d '{"title":"Harmless test of the App","body":"@claude this is a test.","labels":["in-app-report","content-error"]}'
    ```
 
@@ -1026,7 +1031,7 @@ Do the steps in order. Publishing stays off until step 7.
    | `OT_GITHUB_APP_KEY_SECRET_PATH` | Absolute path of the key file on the host |
 
 7. Start the stack again (`otc up -d`, or **Update the stack**). The API log must show `listening`, and not `problem reports are off`. A missing value or a bad key file stops the API, and the log names the variable.
-8. Send one harmless report from the app, with the text `Test report. Please ignore.`. The app shows **Report sent** with a link. Check that the issue has the label `in-app-report` and the label of its category. Then check that you can remove its text: delete the issue (**Delete issue**). To keep the issue instead, replace the text and then remove the old revision from the [public edit history](https://docs.github.com/en/communities/moderating-comments-and-conversations/tracking-changes-in-a-comment#deleting-sensitive-information-from-a-comments-history). Do this before you invite users.
+8. This step needs a release that has the report form (bead OtherTongue-6l7.80). With an older release, do it after you update to such a release. Send one harmless report from the app, with the text `Test report. Please ignore.`. The app shows **Report sent** with a link. Check that the issue has the label `in-app-report` and the label of its category. Then delete the issue (**Delete issue**). Do this before you invite users.
 
 To replace the key, generate a new private key on the App page, replace the file on the host, and run `otc up -d --force-recreate api`. Then delete the old key on the App page. To turn reports off, remove the three values and start the stack again.
 

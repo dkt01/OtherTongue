@@ -1,5 +1,5 @@
-//! The report route logs no report text and no receipt key
-//! (`docs/specs/problem-report.md` section 3).
+//! The report route and the GitHub publisher log no report text, receipt
+//! key, App key or token (`docs/specs/problem-report.md` section 3).
 //!
 //! This test is alone in its file (its own process), so no other test can
 //! change which log events the subscriber sees.
@@ -31,7 +31,7 @@ impl Publisher for Stub {
 }
 
 #[sqlx::test]
-async fn no_text_and_no_receipt_key_reaches_the_log(pool: PgPool) {
+async fn no_text_receipt_key_app_key_or_token_reaches_the_log(pool: PgPool) {
     add_user(&pool, "asha").await;
     let app = othertongue_api::app(state(&pool).with_reports(ReportConfig {
         publisher: Some(Arc::new(Stub)),
@@ -99,6 +99,15 @@ async fn no_text_and_no_receipt_key_reaches_the_log(pool: PgPool) {
         .unwrap()
         .replace("Bearer ", "");
     for secret in [MARKER, TOKEN, &jwt, &TEST_DER_B64[..40]] {
+        assert!(!log.contains(secret), "{log}");
+    }
+
+    // A failure before the create request names its step only.
+    github.answer_token(Answer::Reply(201, format!("{MARKER} {TOKEN}")));
+    github.publisher().publish(&issue, deadline()).await;
+    let log = capture.take();
+    assert!(log.contains("step=\"token_reply\""), "{log}");
+    for secret in [MARKER, TOKEN, &TEST_DER_B64[..40]] {
         assert!(!log.contains(secret), "{log}");
     }
 }

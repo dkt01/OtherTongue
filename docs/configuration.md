@@ -83,7 +83,7 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 
 ## Problem reports
 
-A [problem report](specs/problem-report.md) becomes a public issue in `dkt01/OtherTongue`, which a GitHub App creates. The repository and the host `https://api.github.com` are fixed in the code. With none of these three variables, reports are off and the route returns `503 report_unavailable`. With only a part of them, the API does not start. A blank value counts as not set. In the Compose stack, set the first two in the stack environment, and `OT_GITHUB_APP_KEY_SECRET_PATH` ([Compose stack](#compose-stack)). The steps are in [Turn on problem reports](deploy.md#turn-on-problem-reports).
+A [problem report](specs/problem-report.md) becomes a public issue in `dkt01/OtherTongue`, which a GitHub App creates. The repository and the host `https://api.github.com` are fixed in the code. With none of these three variables, reports are off and the route returns `503 report_unavailable`. With only a part of them, the API does not start. A blank value counts as not set. In the Compose stack, set the first two in the stack environment. In place of the third, set `OT_GITHUB_APP_KEY_SECRET_PATH` there ([Compose stack](#compose-stack)). The steps are in [Turn on problem reports](deploy.md#turn-on-problem-reports).
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|

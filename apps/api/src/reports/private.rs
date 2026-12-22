@@ -44,11 +44,11 @@ const PATTERNS: [&str; 14] = [
 static SET: LazyLock<Result<RegexSet, regex::Error>> = LazyLock::new(|| RegexSet::new(PATTERNS));
 
 /// Phone number: 7 or more digits with the usual separators. A comma joins
-/// only two runs of 5 or more digits, or groups of 3, 3 and 4, so that lists
-/// of numbers pass.
+/// only two runs of 5 or more digits, or groups of 3, 3 and 4 with no space,
+/// so that lists of numbers such as "100, 200, 1000" pass.
 static PHONE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
     Regex::new(
-        r"\d{5,}\s*,\s*\d{5,}|\b\d{3}\s*,\s*\d{3}\s*,\s*\d{4}\b|\d([\s().\p{Pd}\u{2212}\u{b7}_/]{0,8}\d){6,}",
+        r"\d{5,}\s*,\s*\d{5,}|\b\d{3},\d{3},\d{4}\b|\d([\s().\p{Pd}\u{2212}\u{b7}_/]{0,8}\d){6,}",
     )
 });
 /// A date as `YYYY-MM-DD` or `YYYY.MM.DD`, also with a version number after the
@@ -288,6 +288,7 @@ mod tests {
             "My scores were 10, 12, 15, 20",
             "I got 3/10, 4/10, 5/10",
             "I lost 1,000,000 points",
+            "The options are 100, 200, 1000",
             "Version 2026.12.22.1",
             "The audio stopped.In lesson 3 it works",
         ] {

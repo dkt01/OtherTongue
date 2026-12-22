@@ -3,8 +3,9 @@
 //!
 //! It signs the App JWT, gets an installation token and sends one create
 //! request. Each request has a new connection, so nothing below this module
-//! can send it again, and it follows no redirect. It logs a fixed text and a
-//! status code only: no key, token, request body or response body.
+//! can send it again, and it follows no redirect. It logs a fixed text, a
+//! status code and a step code only: no key, token, request body, response
+//! body or error text.
 
 use std::fmt::{self, Debug};
 use std::net::SocketAddr;
@@ -73,6 +74,8 @@ enum Server {
 
 /// An installation token with the time of its request.
 type Token = (HeaderValue, Instant);
+/// The step that failed before the create request. A fixed code for the log.
+type Step = &'static str;
 
 /// The GitHub App that creates the issues.
 pub struct GitHubPublisher {
@@ -158,51 +161,64 @@ impl GitHubPublisher {
     }
 
     /// Open a new connection. Nothing of a request has gone when this fails.
-    async fn connect(&self) -> Option<SendRequest<Full<Bytes>>> {
+    async fn connect(&self) -> Result<SendRequest<Full<Bytes>>, Step> {
         match self.server {
             Server::GitHub => {
-                let tcp = TcpStream::connect((HOST, 443)).await.ok()?;
-                let name = ServerName::try_from(HOST).ok()?;
-                handshake(self.tls.connect(name, tcp).await.ok()?).await
+                let tcp = TcpStream::connect((HOST, 443))
+                    .await
+                    .map_err(|_| "connect")?;
+                let name = ServerName::try_from(HOST).map_err(|_| "tls")?;
+                let tls = self.tls.connect(name, tcp).await.map_err(|_| "tls")?;
+                handshake(tls).await
             }
-            Server::Stub(address) => handshake(TcpStream::connect(address).await.ok()?).await,
+            Server::Stub(address) => {
+                let tcp = TcpStream::connect(address).await.map_err(|_| "connect")?;
+                handshake(tcp).await
+            }
         }
     }
 
     /// The cached installation token, or a new one for the one repository
     /// with the permission to write issues only.
-    async fn token(&self) -> Option<HeaderValue> {
+    async fn token(&self) -> Result<HeaderValue, Step> {
         let mut cached = self.token.lock().await;
         if let Some((token, asked)) = cached.as_ref()
             && asked.elapsed() < TOKEN_LIFETIME
         {
-            return Some(token.clone());
+            return Ok(token.clone());
         }
         let asked = Instant::now();
+        let jwt = self.jwt().and_then(|jwt| bearer(&jwt)).ok_or("sign")?;
         let request = request(
             &format!("/app/installations/{}/access_tokens", self.installation_id),
-            bearer(&self.jwt()?)?,
+            jwt,
             json!({ "repositories": [REPOSITORY], "permissions": { "issues": "write" } })
                 .to_string(),
-        )?;
+        )
+        .ok_or("request")?;
         let mut connection = self.connect().await?;
-        let response = connection.send_request(request).await.ok()?;
+        let response = connection
+            .send_request(request)
+            .await
+            .map_err(|_| "token_send")?;
         if response.status() != StatusCode::CREATED {
             tracing::warn!(
                 status = response.status().as_u16(),
                 "GitHub refused the installation token request"
             );
-            return None;
+            return Err("token_reply");
         }
         #[derive(Deserialize)]
         struct Reply {
             token: String,
         }
-        let body = read(response.into_body()).await?;
-        let reply: Reply = serde_json::from_slice(&body).ok()?;
-        let token = bearer(&reply.token)?;
+        let token = read_body(response.into_body())
+            .await
+            .and_then(|body| serde_json::from_slice::<Reply>(&body).ok())
+            .and_then(|reply| bearer(&reply.token))
+            .ok_or("token_reply")?;
         *cached = Some((token.clone(), asked));
-        Some(token)
+        Ok(token)
     }
 
     async fn create(&self, issue: &Issue, deadline: Instant) -> Outcome {
@@ -211,21 +227,24 @@ impl GitHubPublisher {
             let token = self.token().await?;
             let request = request(
                 &format!("/repos/{OWNER}/{REPOSITORY}/issues"),
-                token,
-                serde_json::to_string(issue).ok()?,
-            )?;
-            Some((request, self.connect().await?))
+                token.clone(),
+                serde_json::to_string(issue).map_err(|_| "request")?,
+            )
+            .ok_or("request")?;
+            Ok::<_, Step>((token, request, self.connect().await?))
         };
-        let start_by = deadline.checked_sub(START_MARGIN);
-        let ready = match start_by {
+        let ready = match deadline.checked_sub(START_MARGIN) {
             Some(start_by) if Instant::now() < start_by => {
-                timeout_at(start_by, ready).await.ok().flatten()
+                timeout_at(start_by, ready).await.unwrap_or(Err("timeout"))
             }
-            _ => None,
+            _ => Err("deadline"),
         };
-        let Some((request, mut connection)) = ready else {
-            tracing::warn!("cannot prepare the GitHub create request");
-            return Outcome::Refused;
+        let (token, request, mut connection) = match ready {
+            Ok(ready) => ready,
+            Err(step) => {
+                tracing::warn!(step, "cannot prepare the GitHub create request");
+                return Outcome::Refused;
+            }
         };
         // From here GitHub may have the request.
         timeout_at(deadline, async {
@@ -233,7 +252,7 @@ impl GitHubPublisher {
                 tracing::warn!("no response to the GitHub create request");
                 return Outcome::Unknown;
             };
-            self.outcome(issue, response.status(), response.into_body())
+            self.outcome(issue, &token, response.status(), response.into_body())
                 .await
         })
         .await
@@ -244,15 +263,20 @@ impl GitHubPublisher {
     async fn outcome(
         &self,
         issue: &Issue,
+        sent: &HeaderValue,
         status: StatusCode,
         body: hyper::body::Incoming,
     ) -> Outcome {
         if status != StatusCode::CREATED {
             tracing::warn!(status = status.as_u16(), "GitHub did not confirm the issue");
-            if status == StatusCode::UNAUTHORIZED {
-                // The token ended early or was revoked. The next report gets
-                // a new one. This one is not sent again.
-                *self.token.lock().await = None;
+            // The token ended early or was revoked. The next report gets a
+            // new one. This one is not sent again. No wait for the lock: the
+            // deadline could then change the outcome. A newer token stays.
+            if status == StatusCode::UNAUTHORIZED
+                && let Ok(mut cached) = self.token.try_lock()
+                && cached.as_ref().is_some_and(|(token, _)| token == sent)
+            {
+                *cached = None;
             }
             // A `408` is a timeout, not a refusal.
             return if status.is_client_error() && status != StatusCode::REQUEST_TIMEOUT {
@@ -271,7 +295,7 @@ impl GitHubPublisher {
         struct Label {
             name: String,
         }
-        let created = read(body)
+        let created = read_body(body)
             .await
             .and_then(|body| serde_json::from_slice::<Created>(&body).ok());
         let Some(created) = created else {
@@ -298,14 +322,16 @@ impl Publisher for GitHubPublisher {
     }
 }
 
-async fn handshake<S>(stream: S) -> Option<SendRequest<Full<Bytes>>>
+async fn handshake<S>(stream: S) -> Result<SendRequest<Full<Bytes>>, Step>
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let (sender, connection) = http1::handshake(TokioIo::new(stream)).await.ok()?;
+    let (sender, connection) = http1::handshake(TokioIo::new(stream))
+        .await
+        .map_err(|_| "connect")?;
     // It ends when the sender and the response are gone.
     tokio::spawn(connection);
-    Some(sender)
+    Ok(sender)
 }
 
 /// `Authorization` with `secret`. Marked, so that no debug output shows it.
@@ -328,7 +354,7 @@ fn request(path: &str, authorization: HeaderValue, body: String) -> Option<Reque
         .ok()
 }
 
-async fn read(body: hyper::body::Incoming) -> Option<Bytes> {
+async fn read_body(body: hyper::body::Incoming) -> Option<Bytes> {
     let body = Limited::new(body, RESPONSE_LIMIT).collect().await.ok()?;
     Some(body.to_bytes())
 }
