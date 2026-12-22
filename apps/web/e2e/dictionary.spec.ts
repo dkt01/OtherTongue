@@ -55,11 +55,13 @@ const result = (page: Page, script: string) => results(page).filter({ hasText: s
 /**
  * Waits until the screens can render in the tap of the search link. Most tests are not about the
  * learned-words filter, so the filter is off, as the learner can set it. `learnedOnly` keeps the
- * default.
+ * default. The wait for the preload cannot end under a fake clock, which empties the resource
+ * entries: install the clock after this function.
  */
 async function openCourse(page: Page, items = words(), path = '/', learnedOnly = false) {
   await openHome(page, path, items);
   await page.waitForLoadState('networkidle');
+  await waitForDictionaryPreload(page);
   await setFilter(page, learnedOnly);
 }
 
@@ -519,8 +521,8 @@ test.describe('only learned words', () => {
 
   test('a tap on "Show all words" counts when the message arrives during it', async ({ page }) => {
     await page.setViewportSize(PHONE);
-    await page.clock.install();
     await openCourse(page, words(), '/', true);
+    await page.clock.install();
     await searchLink(page).click();
     // The words are ready.
     await expect(field(page)).toBeVisible();
