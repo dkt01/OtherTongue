@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-order-anything-else",
+  "language": "te",
+  "script": "ఇంకా ఏమైనా కావాలా?",
+  "romanization_iso15919": "iṁkā ēmainā kāvālā?",
+  "romanization_casual": ["inka emaina kaavaala", "inka emaina kavala"],
+  "translation_en": "Would you like anything else?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-food-order-anything-else"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

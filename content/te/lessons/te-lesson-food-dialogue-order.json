@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-dialogue-order",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Ordering a meal",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-food-order-what-want",
+        "te-ex-food-order-rice-dal-curry",
+        "te-ex-food-order-chutney-question"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-food-order-a-little",
+        "te-ex-food-order-anything-else",
+        "te-ex-food-order-enough"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-order"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-what-want",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-anything-else"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-rice-dal-curry",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-enough"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-chutney-question",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-what-want", "te-ex-food-order-rice-dal-curry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-a-little",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-enough", "te-ex-food-order-rice-dal-curry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-anything-else",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-what-want", "te-ex-food-order-chutney-question"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-order-enough",
+        "answer": "gloss",
+        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-anything-else"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-rice-dal-curry",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-enough"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-a-little",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-rice-dal-curry", "te-ex-food-order-enough"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-anything-else",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-what-want"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-enough",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-rice-dal-curry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-food-order-what-want",
+          "te-ex-food-order-rice-dal-curry",
+          "te-ex-food-order-a-little",
+          "te-ex-food-order-enough"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-food-order-chutney-question",
+          "te-ex-food-order-anything-else",
+          "te-ex-food-order-rice-dal-curry",
+          "te-ex-food-order-enough"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

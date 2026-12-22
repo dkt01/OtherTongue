@@ -16,6 +16,7 @@
     "te-unit-requests",
     "te-unit-time-places",
     "te-unit-body",
+    "te-unit-meal-order",
     "te-unit-big-numbers"
   ]
 }

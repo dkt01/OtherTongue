@@ -1547,6 +1547,48 @@
     }
   },
   {
+    "id": "te-ex-food-order-a-little",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-anything-else",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-chutney-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-enough",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-rice-dal-curry",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-what-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
     "id": "te-ex-food-tea-question",
     "first_pack": {
       "packId": "te-core",
@@ -2639,10 +2681,31 @@
     }
   },
   {
+    "id": "te-lesson-food-curry-vegetables",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-dialogue-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
     "id": "te-lesson-food-dialogue-water-tea",
     "first_pack": {
       "packId": "te-core",
       "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-flatbread-idli-biryani",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
     }
   },
   {
@@ -2657,6 +2720,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-pickles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
     }
   },
   {
@@ -2678,6 +2748,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-food-sugar-oil-dal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
     }
   },
   {
@@ -3703,10 +3780,31 @@
     }
   },
   {
+    "id": "te-note-food-dishes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
     "id": "te-note-food-meal",
     "first_pack": {
       "packId": "te-core",
       "version": 34
+    }
+  },
+  {
+    "id": "te-note-food-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-note-food-pickles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
     }
   },
   {
@@ -4610,6 +4708,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-meal-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
     }
   },
   {

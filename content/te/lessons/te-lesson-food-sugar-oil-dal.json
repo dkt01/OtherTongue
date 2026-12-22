@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-sugar-oil-dal",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Sugar, oil and dal",
+  "new_items": ["te-panchadara", "te-noone", "te-pappu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-panchadara", "te-noone", "te-pappu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-panchadara",
+        "answer": "gloss",
+        "choices": ["te-noone", "te-pappu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-noone",
+        "answer": "gloss",
+        "choices": ["te-pappu", "te-panchadara"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pappu",
+        "answer": "gloss",
+        "choices": ["te-panchadara", "te-noone"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-panchadara",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-pappu", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noone",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-panchadara", "te-neyyi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pappu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-noone"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-uppu",
+        "answer": "gloss",
+        "choices": ["te-panchadara", "te-pappu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-panchadara",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-noone",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pappu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-panchadara", "te-noone", "te-pappu", "te-neyyi"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

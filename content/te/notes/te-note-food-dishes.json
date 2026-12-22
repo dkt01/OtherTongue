@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-dishes",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Koora is a curry. A dictionary also gives it the meaning vegetables. Kooragayalu means vegetables, as a plural. Chaaru is a thin soup. Some recipe pages also use chaaru in the names of other dishes. Pappu is split pulses, and one recipe page also uses the word for a dal dish. We have not yet asked a native speaker which of these meanings are common in daily talk.",
+  "items": ["te-koora", "te-kooragayalu", "te-chaaru", "te-pappu"],
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-fish-curry",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-koora",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives herb, vegetables in general, and curry."
+    },
+    {
+      "source": "te-src-tv9-majjiga-charu",
+      "locator": "Article text",
+      "supports": ["existence", "form", "region"],
+      "note": "The page names the dish Andhra style (ఆంధ్రా స్పెషల్ మజ్జిగ చారు) and uses the word in the name of a soup made with buttermilk."
+    },
+    {
+      "source": "te-src-tv9-pappu-charu",
+      "locator": "Article text",
+      "supports": ["existence", "form", "meaning", "region"],
+      "note": "The page names the dish పప్పుచారు, a dal dish with tamarind. The page is titled Andhra Pappu Charu."
+    },
+    {
+      "source": "te-src-wikt-chaaru",
+      "locator": "Telugu section, first word",
+      "supports": ["meaning", "form"],
+      "note": "Gives soup, and a thin peppery soup (rasam)."
+    },
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-pappu-charu",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-pappu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form", "region"],
+      "note": "Gives split pulse of any kind, and the Rayalaseema meaning."
+    },
+    {
+      "source": "te-src-wikt-kooragayalu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives vegetables and lists కాయగూరలు as a synonym."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-food-chaaru-meaning", "pending-food-pappu-meaning"]
+}

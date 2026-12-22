@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-food-order",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To ask for food, name it and add ivvandi, a polite way to say give. To offer something, name it and add kaavaalaa, the question form of kaavaali. Chaalu means that is enough. Vaddandi is vaddu with andi, an ending that shows respect. These are practice lines. A native speaker has not checked them yet.",
+  "items": ["te-ivvu", "te-naaku-kaavaali", "te-andi", "te-naaku-vaddu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives sentences that end in ivvaṁḍi, and the word cālu."
+    },
+    {
+      "source": "te-src-wikt-kaavaali",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says that it is added inside or after a sentence to show respect to the person addressed."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": [
+    "pending-food-order-enough",
+    "pending-food-order-a-little",
+    "pending-food-order-anything-else"
+  ]
+}

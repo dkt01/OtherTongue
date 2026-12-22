@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-curry-vegetables",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Soup, curry and vegetables",
+  "new_items": ["te-chaaru", "te-koora", "te-kooragayalu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-chaaru", "te-koora", "te-kooragayalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-dishes"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chaaru",
+        "answer": "gloss",
+        "choices": ["te-koora", "te-kooragayalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-koora",
+        "answer": "gloss",
+        "choices": ["te-kooragayalu", "te-chaaru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kooragayalu",
+        "answer": "gloss",
+        "choices": ["te-chaaru", "te-koora"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chaaru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-kooragayalu", "te-pappu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-koora",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-chaaru", "te-majjiga"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kooragayalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-pappu", "te-koora"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pappu",
+        "answer": "gloss",
+        "choices": ["te-chaaru", "te-kooragayalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chaaru",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-koora",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-kooragayalu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chaaru", "te-koora", "te-kooragayalu", "te-majjiga"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}
