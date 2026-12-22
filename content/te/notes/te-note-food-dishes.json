@@ -4,14 +4,14 @@
   "id": "te-note-food-dishes",
   "language": "te",
   "revision": 1,
-  "text_en": "Koora is a curry. A dictionary also gives it the meaning vegetables. Kooragayalu means vegetables, as a plural. Chaaru is a thin soup. Some recipe pages also use chaaru in the names of other dishes. Pappu is split pulses, and one recipe page also uses the word for a dal dish. We have not yet asked a native speaker which of these meanings are common in daily talk.",
+  "text_en": "Koora is a curry. A dictionary also gives it the meaning vegetables. Kooragayalu means vegetables, as a plural. Charu is a thin soup, also known as rasam. Some recipe pages also use charu in the names of other dishes. Pappu is split pulses, or dal. We have not yet asked a native speaker which of these meanings are common in daily talk.",
   "items": ["te-koora", "te-kooragayalu", "te-chaaru", "te-pappu"],
   "sources": [
     {
       "locator": "Article text",
       "supports": ["existence", "form"],
       "source": "te-src-tv9-fish-curry",
-      "note": "The recipe or article uses the word in the form of the entry."
+      "note": "The page uses the word kūra for a fish curry."
     },
     {
       "source": "te-src-wikt-koora",
@@ -29,19 +29,13 @@
       "source": "te-src-tv9-pappu-charu",
       "locator": "Article text",
       "supports": ["existence", "form", "meaning", "region"],
-      "note": "The page names the dish పప్పుచారు, a dal dish with tamarind. The page is titled Andhra Pappu Charu."
+      "note": "The page uses the words cāru and pappu. It names the dish pappucāru, a dal dish with tamarind. The page is titled Andhra Pappu Charu."
     },
     {
       "source": "te-src-wikt-chaaru",
       "locator": "Telugu section, first word",
       "supports": ["meaning", "form"],
       "note": "Gives soup, and a thin peppery soup (rasam)."
-    },
-    {
-      "locator": "Article text",
-      "supports": ["existence", "form"],
-      "source": "te-src-tv9-pappu-charu",
-      "note": "The recipe or article uses the word in the form of the entry."
     },
     {
       "source": "te-src-wikt-pappu",

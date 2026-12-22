@@ -20,7 +20,7 @@
       "kind": "present",
       "items": [
         "te-ex-food-order-a-little",
-        "te-ex-food-order-anything-else",
+        "te-ex-food-order-buttermilk-question",
         "te-ex-food-order-enough"
       ],
       "say_aloud": true
@@ -35,7 +35,7 @@
         "type": "listening",
         "target": "te-ex-food-order-what-want",
         "answer": "gloss",
-        "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-anything-else"]
+        "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-buttermilk-question"]
       }
     },
     {
@@ -69,7 +69,7 @@
       "kind": "quiz",
       "quiz": {
         "type": "listening",
-        "target": "te-ex-food-order-anything-else",
+        "target": "te-ex-food-order-buttermilk-question",
         "answer": "gloss",
         "choices": ["te-ex-food-order-what-want", "te-ex-food-order-chutney-question"]
       }
@@ -80,7 +80,27 @@
         "type": "listening",
         "target": "te-ex-food-order-enough",
         "answer": "gloss",
-        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-anything-else"]
+        "choices": ["te-ex-food-order-a-little", "te-ex-food-order-buttermilk-question"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-what-want",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-buttermilk-question"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-order-chutney-question",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-order-what-want", "te-ex-food-order-buttermilk-question"]
       }
     },
     {
@@ -107,7 +127,7 @@
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
-        "target": "te-ex-food-order-anything-else",
+        "target": "te-ex-food-order-buttermilk-question",
         "prompt": "gloss",
         "answer": "romanization",
         "choices": ["te-ex-food-order-chutney-question", "te-ex-food-order-what-want"]
@@ -143,7 +163,7 @@
         "type": "matching",
         "pairs": [
           "te-ex-food-order-chutney-question",
-          "te-ex-food-order-anything-else",
+          "te-ex-food-order-buttermilk-question",
           "te-ex-food-order-rice-dal-curry",
           "te-ex-food-order-enough"
         ],

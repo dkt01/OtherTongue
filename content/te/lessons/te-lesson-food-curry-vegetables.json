@@ -22,7 +22,7 @@
         "type": "listening",
         "target": "te-chaaru",
         "answer": "gloss",
-        "choices": ["te-koora", "te-kooragayalu"]
+        "choices": ["te-koora", "te-pappu"]
       }
     },
     {
@@ -31,7 +31,7 @@
         "type": "listening",
         "target": "te-koora",
         "answer": "gloss",
-        "choices": ["te-kooragayalu", "te-chaaru"]
+        "choices": ["te-chaaru", "te-majjiga"]
       }
     },
     {
@@ -40,7 +40,7 @@
         "type": "listening",
         "target": "te-kooragayalu",
         "answer": "gloss",
-        "choices": ["te-chaaru", "te-koora"]
+        "choices": ["te-chaaru", "te-pappu"]
       }
     },
     {
@@ -70,7 +70,7 @@
         "target": "te-kooragayalu",
         "prompt": "romanization",
         "answer": "gloss",
-        "choices": ["te-pappu", "te-koora"]
+        "choices": ["te-pappu", "te-majjiga"]
       }
     },
     {
@@ -106,14 +106,23 @@
         "type": "recall",
         "target": "te-kooragayalu",
         "prompt": "gloss",
-        "accepts": []
+        "accepts": ["te-koora"]
       }
     },
     {
       "kind": "quiz",
       "quiz": {
         "type": "matching",
-        "pairs": ["te-chaaru", "te-koora", "te-kooragayalu", "te-majjiga"],
+        "pairs": ["te-chaaru", "te-koora", "te-pappu", "te-majjiga"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chaaru", "te-kooragayalu", "te-pappu", "te-majjiga"],
         "left": "audio",
         "right": "gloss"
       }

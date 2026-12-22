@@ -11,7 +11,7 @@ This file is not a review batch. No record is `native-verified`. Each lesson use
 - Lessons: `te-lesson-food-sugar-oil-dal`, `-curry-vegetables`, `-flatbread-idli-biryani`, `-pickles`, `-dialogue-order`.
 - Notes: `te-note-food-dishes`, `te-note-food-pickles`, `te-note-food-order`.
 - 6 example sentences `te-ex-food-order-*`. The dialogue has 6 lines, in 3 pairs of an offer and a reply. Each line is an example record.
-- No lexeme changes.
+- One lexeme change: the `note` of `te-pappu` no longer says that the TV9 page uses పప్పు for the dal dish. The page uses it for the pulse.
 
 ## New items for each lesson
 
@@ -30,9 +30,9 @@ FOO-17 (`te-dosha`) is in unit 6, so these lessons only review it.
 - The lessons use the main spelling of each entry. The food check holds the open spelling questions (ఇడ్లీ or ఇడ్లి, బిర్యానీ or బిర్యాని).
 - In `te-lesson-food-pickles`, a recall of "pickle" for ఊరగాయ also accepts పచ్చడి, because the sources give పచ్చడి that meaning too. No listening, recognition or matching step offers both words as choices with an English answer.
 - The words ఇడ్లీ and బిర్యానీ have the same form in English. Their quiz steps practise the sound more than the meaning.
-- The script lessons of unit 10 read ఇడ్లీ and బిర్యానీ. The speech lessons present both first.
-- No page shows these dialogue sentences. The phrases page (`te-src-telugu-daily-phrases`, "Food & eating") shows sentences that end in ఇవ్వండి, and the word చాలు. The sources say `supports: []` for the other sentences. No source was read for ఏమైనా.
-- The words ఏం, ఇంకా, ఏమైనా, చాలు and the form వద్దండి appear only in example sentences. They have no lexeme. A later bead can add them if the speaker accepts the lines.
+- The script lessons of unit 10 will teach learners to read ఇడ్లీ and బిర్యానీ. The speech lessons of this bead teach both words by ear first.
+- No page shows these dialogue sentences. The phrases page (`te-src-telugu-daily-phrases`, "Food & eating") shows sentences that end in ఇవ్వండి, and the word చాలు. Each example record says `supports: []`. A story page (`te-src-eemaata-ikkada-em-pani`) uses ఏం to ask "what", and the note cites it.
+- The words ఏం, చాలు and the form వద్దండి appear only in example sentences. They have no lexeme. The note `te-note-food-order` explains them. A later bead can add them if the speaker accepts the lines.
 
 ## Questions for the native speaker
 
@@ -44,7 +44,7 @@ The example and note records hold these IDs in the `questions` field.
 | `pending-food-order-list` | `te-ex-food-order-rice-dal-curry` | అన్నం, పప్పు, కూర ఇవ్వండి. | Is this a natural way to order rice, dal and curry? |
 | `pending-food-order-chutney-word` | `te-ex-food-order-chutney-question` | పచ్చడి కావాలా? | For "Do you want chutney?", do you say పచ్చడి or చట్నీ? |
 | `pending-food-order-a-little` | `te-ex-food-order-a-little`, `te-note-food-order` | కొంచెం ఇవ్వండి. | Do you say కొంచెం ఇవ్వండి to accept a small amount? Or do you say కొంచెం వేయండి? |
-| `pending-food-order-anything-else` | `te-ex-food-order-anything-else`, `te-note-food-order` | ఇంకా ఏమైనా కావాలా? | For "Anything else?", do you say ఇంకా ఏమైనా కావాలా? or ఇంకేమైనా కావాలా? |
+| `pending-food-order-buttermilk` | `te-ex-food-order-buttermilk-question` | మజ్జిగ కావాలా? | At a meal, does a host ask మజ్జిగ కావాలా? Or is it more usual to hear something else, for example మజ్జిగ వేయమంటారా? |
 | `pending-food-order-enough` | `te-ex-food-order-enough`, `te-note-food-order` | వద్దండి, చాలు. | Is వద్దండి, చాలు a polite and natural way to say "No thank you, that is enough"? |
 
 Questions that the food check already holds and that these lessons use: `pending-food-pappu-meaning`, `pending-food-chaaru-meaning` (and batch 3 row B3-12), `pending-food-rotte-meaning`, `pending-food-idli-spelling`, `pending-food-biryani-spelling`, `pending-food-pachchadi-pickle`.

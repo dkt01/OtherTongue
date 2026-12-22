@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "type": "example",
-  "id": "te-ex-food-order-anything-else",
+  "id": "te-ex-food-order-buttermilk-question",
   "language": "te",
-  "script": "ఇంకా ఏమైనా కావాలా?",
-  "romanization_iso15919": "iṁkā ēmainā kāvālā?",
-  "romanization_casual": ["inka emaina kaavaala", "inka emaina kavala"],
-  "translation_en": "Would you like anything else?",
+  "script": "మజ్జిగ కావాలా?",
+  "romanization_iso15919": "majjiga kāvālā?",
+  "romanization_casual": ["majjiga kaavaala", "majjiga kavala"],
+  "translation_en": "Do you want buttermilk?",
   "register": "neutral",
   "tags": ["phrases"],
   "sources": [
@@ -17,7 +17,7 @@
       "note": "The page shows yes/no questions that end in -ā. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-food-order-anything-else"],
+  "questions": ["pending-food-order-buttermilk"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

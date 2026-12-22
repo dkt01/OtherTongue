@@ -13,7 +13,7 @@
     {
       "source": "te-src-telugu-daily-phrases",
       "locator": "Food & eating",
-      "supports": ["existence", "meaning"],
+      "supports": [],
       "note": "For the word cālu (that is enough) only. The sentence is agent-written."
     }
   ],

@@ -4,7 +4,7 @@
   "id": "te-note-food-order",
   "language": "te",
   "revision": 1,
-  "text_en": "To ask for food, name it and add ivvandi, a polite way to say give. To offer something, name it and add kaavaalaa, the question form of kaavaali. Chaalu means that is enough. Vaddandi is vaddu with andi, an ending that shows respect. These are practice lines. A native speaker has not checked them yet.",
+  "text_en": "To ask for food, name it and add ivvandi, a polite way to say give. To offer something, name it and add kaavaala, the question form of kaavaali. Em means what, so meeku em kaavaali? asks what you would like. Chaalu means that is enough. Vaddandi is vaddu with andi, an ending that shows respect. These are practice lines. A native speaker has not checked them yet.",
   "items": ["te-ivvu", "te-naaku-kaavaali", "te-andi", "te-naaku-vaddu"],
   "sources": [
     {
@@ -23,6 +23,18 @@
       "locator": "Meaning section, second sense",
       "supports": ["existence", "meaning", "form"],
       "note": "The source says that it is added inside or after a sentence to show respect to the person addressed."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The questions with kāvālā are agent-written."
+    },
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story dialogue",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The speakers use ēṁ to ask what."
     }
   ],
   "verification": {
@@ -32,9 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": [
-    "pending-food-order-enough",
-    "pending-food-order-a-little",
-    "pending-food-order-anything-else"
-  ]
+  "questions": ["pending-food-order-enough", "pending-food-order-a-little"]
 }
