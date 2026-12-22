@@ -10,9 +10,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:tls';
 import { fileURLToPath } from 'node:url';
 
-export const DOMAIN = 'othertongue.net';
-export const HOST = 'app.othertongue.net';
-export const ALERT_DAYS = 14;
+const DOMAIN = 'othertongue.net';
+const HOST = 'app.othertongue.net';
+const ALERT_DAYS = 14;
 
 const API = 'https://api.certspotter.com/v1/issuances';
 const MAX_PAGES = 100;
@@ -21,25 +21,28 @@ const DAY = 24 * 60 * 60 * 1000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Certificate fields come from other parties. Keep them out of the workflow commands of the log.
-export const clean = (value) => String(value ?? '?').replace(/[^\w .*'=,:-]/g, '?');
+const clean = (value) => String(value ?? '?').replace(/[^\w .*'=,:-]/g, '?');
 
 async function getPage(url, { fetchFn, apiKey, wait }) {
   const headers = apiKey ? { authorization: `Bearer ${apiKey}` } : {};
   for (let attempt = 1; ; attempt++) {
     let status = 'no answer';
-    let after = 30;
+    let retrySeconds = 30;
+    let retryable = true;
     try {
       const res = await fetchFn(url, { headers, signal: AbortSignal.timeout(60_000) });
       if (res.ok) return await res.json();
       status = `HTTP ${res.status}`;
-      after = Number(res.headers.get('retry-after')) || after;
-      if (res.status !== 429 && res.status < 500) attempt = Infinity;
+      retrySeconds = Number(res.headers.get('retry-after')) || retrySeconds;
+      retryable = res.status === 429 || res.status >= 500;
     } catch {
       // A network error or a body that is not JSON. Try again.
     }
     // A long Retry-After means that the hourly limit is used up. Do not wait for it.
-    if (attempt >= 3 || after > 120) throw new Error(`the certificate search failed: ${status}`);
-    await wait(after * 1000);
+    if (!retryable || attempt >= 3 || retrySeconds > 120) {
+      throw new Error(`the certificate search failed: ${status}`);
+    }
+    await wait(retrySeconds * 1000);
   }
 }
 
@@ -65,7 +68,7 @@ export async function listIssuances({ fetchFn = fetch, apiKey, wait = sleep } = 
   throw new Error('the certificate search gave too many pages');
 }
 
-export function readSeen(path) {
+function readSeen(path) {
   try {
     const { seen } = JSON.parse(readFileSync(path, 'utf8'));
     return Array.isArray(seen) ? seen : [];

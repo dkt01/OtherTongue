@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { createServer as createTlsServer } from 'node:tls';
 
 import { checkExpiry, checkLog, listIssuances, servedEnd } from './cert-monitor.mjs';
 
@@ -24,8 +27,8 @@ function api(pages) {
   const urls = [];
   const fetchFn = async (url) => {
     urls.push(new URL(url));
-    const after = new URL(url).searchParams.get('after');
-    const next = after ? pages.findIndex((p) => p.at(-1).id === after) + 1 : 0;
+    const lastId = new URL(url).searchParams.get('after');
+    const next = lastId ? pages.findIndex((p) => p.at(-1).id === lastId) + 1 : 0;
     return new Response(JSON.stringify(pages[next] ?? []));
   };
   return { fetchFn, urls };
@@ -110,18 +113,46 @@ test('alerts at 14 days or fewer', async () => {
   assert.equal(await at(-1), false);
 });
 
+const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+test('reads the end date of a trusted certificate only', async (t) => {
+  const keyPath = join(dir, 'key.pem');
+  const certPath = join(dir, 'cert.pem');
+  const args =
+    'req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 ' +
+    '-subj /CN=localhost -addext subjectAltName=DNS:localhost';
+  execFileSync('openssl', [...args.split(' '), '-keyout', keyPath, '-out', certPath], {
+    stdio: 'ignore',
+  });
+  const pem = readFileSync(certPath);
+  const server = createTlsServer({ key: readFileSync(keyPath), cert: pem }, (socket) => {
+    socket.on('error', () => {});
+    socket.end();
+  });
+  server.on('tlsClientError', () => {});
+  await listen(server);
+  t.after(() => server.close());
+  const options = { host: 'localhost', port: server.address().port };
+
+  const end = await servedEnd({ ...options, ca: pem });
+  assert.equal(end, Date.parse(new X509Certificate(pem).validTo));
+  await assert.rejects(servedEnd(options), /^Error: DEPTH_ZERO_SELF_SIGNED_CERT$/);
+});
+
 test('reports only an error code when the host does not answer', async () => {
-  // Plain TCP server that closes at once, so the TLS handshake fails.
-  const server = createServer((socket) => socket.destroy());
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // A closed port: the message of the connection error holds the address.
+  const server = createServer();
+  await listen(server);
   const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
   const lines = [];
   const ok = await checkExpiry({
     read: () => servedEnd({ host: 'localhost', port }),
     wait: noWait,
     log: (line) => lines.push(line),
   });
-  server.close();
   assert.equal(ok, false);
-  assert.doesNotMatch(lines.join('\n'), /127\.0\.0\.1/);
+  const text = lines.join('\n');
+  assert.match(text, /ECONNREFUSED\./);
+  assert.doesNotMatch(text, /127\.0\.0\.1|::1/);
 });

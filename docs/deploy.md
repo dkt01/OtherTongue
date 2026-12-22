@@ -821,7 +821,7 @@ Set up the front proxy:
 9. From outside, check the response headers. Run `curl -sI https://app.othertongue.net/`. The answer must have exactly one `Strict-Transport-Security` header and exactly one `Content-Security-Policy` header.
 10. From outside, check the TLS settings with a TLS scanner (for example `testssl.sh app.othertongue.net`). Only TLS 1.2 and 1.3 may be offered.
 11. On the host, check that the proxy access log for this host has no entries older than 14 days. Do this check again after each proxy change.
-12. Set up the [certificate monitor](operations.md#certificate-monitor). It watches the CT logs and alerts when the certificate of `app.othertongue.net` has 14 days or fewer left.
+12. Set up the [certificate monitor](operations.md#certificate-monitor) with [Set up the alerts](operations.md#set-up-the-alerts). It watches the CT logs and alerts when the certificate of `app.othertongue.net` has 14 days or fewer left.
 
 To remove the app, keep this order: remove the app site config from the proxy and reload it, then turn off the daily certificate job, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
 
@@ -1430,7 +1430,8 @@ Add the CAA records of ADR-0013 section 4 with that URI:
    dig CAA othertongue.net +short @ns1.desec.io
    ```
 
-4. Check that `dig CAA app.othertongue.net +short @ns1.desec.io` prints nothing. A CAA record at the app host would replace the apex records.
+4. Compare the `accounturi` in the `dig` output with `accountURL` in `account.json`, character by character. A wrong URI gives no error at once. A later renewal fails.
+5. Check that `dig CAA app.othertongue.net +short @ns1.desec.io` prints nothing. A CAA record at the app host would replace the apex records.
 
 The deSEC tokens on the host cannot write these records ([Tokens](#tokens)). Then [test the certificate monitor](operations.md#test-the-alert).
 
