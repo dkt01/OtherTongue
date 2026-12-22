@@ -511,15 +511,23 @@ test.describe('touch hide key', () => {
 test('hold on backspace repeats, and a short press deletes once', async ({ page }) => {
   await focusFirst(page);
   await first(page).fill('కకకకకకకకకక');
+  await page.clock.install();
   const box = (await key(page, 'backspace').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.mouse.down();
   const length = () => first(page).evaluate((field: HTMLInputElement) => field.value.length);
   // The first step comes after the delay, and then more steps follow: more than two deletions.
-  await expect.poll(length).toBeLessThan(8);
+  await page.clock.runFor(700);
+  const beforeRelease = await length();
+  expect(beforeRelease).toBeLessThan(8);
   await page.mouse.up();
   const kept = await length();
+  expect(kept).toBe(beforeRelease);
   expect(kept).toBeGreaterThan(0);
+  await page.clock.runFor(500);
+  expect(await length()).toBe(kept);
+  await page.clock.resume();
   // The hold is over: a click adds one, and a short press deletes one.
   await key(page, 'ka').click();
   await key(page, 'backspace').click();

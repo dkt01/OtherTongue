@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-font-styles",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu print and signs use many lettering styles. The letters stay the same, but their shapes change. A word shows large in the plain app letters. Below it, the word shows again in another style, under the name of that style. The first word screen has one word in five styles: Newspaper text, Sign lettering, Handwriting, Poster lettering and Film title lettering. Each later word screen has some words and one of these styles. Select a word to see it in that style. If a style does not load, its name still shows, but the word stays in plain letters.",
+  "items": [],
+  "questions": ["pending-scr-font-styles"],
+  "note": "Font-variety step (bead OtherTongue-6l7.121). The style of each font is the choice of ADR-0003 (D2), made by eye by the project owner. The speaker has not confirmed that they look like real print and handwriting (ADR-0003 Q2).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
