@@ -11,7 +11,7 @@ interface Nvda {
  * Stops the mouse events of the page before the app gets them, until the next load. Runs in the
  * page.
  */
-export function ignoreMouse(): void {
+function ignoreMouse(): void {
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
     window.addEventListener(
       type,

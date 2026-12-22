@@ -36,11 +36,11 @@ Each platform has one sample test on the sign-in screen. The Core track tests ar
 
 Guidepup lists Windows Server 2022 and 2025 as supported. It does not list Windows 11. The workflow [`screen-reader.yml`](../../.github/workflows/screen-reader.yml) runs the sample on `windows-2025` and on `windows-11-arm`, which is Windows 11 on an Arm processor. GitHub has no x64 Windows 11 runner that is free for this repository.
 
-Result on 2026-12-21 (workflow run 50949188548, before the firewall rule): the sample passes on both. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
+Result on 2026-12-21 (workflow run 50963117493, commit `24d398c5`, with the firewall rule): the sample passes on both. The checks of PR #442 show the runs of later commits. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
 
 The changed configuration starts a remote control server in NVDA, on port 6837 of all network interfaces, with a key that is public. Guidepup reads the speech and sends the keys through it, so the server cannot be off. An inbound firewall rule blocks `nvda.exe` from the network. The workflow adds the rule. On a local machine, [`firewall.ts`](../../apps/web/screenreader/nvda/firewall.ts) stops the run before NVDA starts if the rule is not there or the firewall is off. Connections from the same computer pass. A connection from a second computer was not tried.
 
-Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security" (the question of the firewall), then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The workflow turns off the questions of the firewall, and keeps the firewall on. It also stops these processes, whose windows can hold the front: `WWAHost`, `UserOOBEBroker`, `Microsoft.AAD.BrokerPlugin`, `CloudExperienceHostBroker`, `SearchHost`, `PickerHost` (the "Windows Security" window), `OneDriveSetup`, `wsl` and the terminal window of `wsl`. The Windows 11 runner is the one that shows such windows, and it does not show the same ones in each run. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
+Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security" (the notification of the firewall), then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The workflow turns off the firewall notifications, and keeps the firewall on. It also stops these processes, whose windows can hold the front: `WWAHost`, `UserOOBEBroker`, `Microsoft.AAD.BrokerPlugin`, `CloudExperienceHostBroker`, `SearchHost`, `PickerHost` (the "Windows Security" window), `OneDriveSetup`, `wsl` and the terminal window of `wsl`. The Windows 11 runner is the one that shows such windows, and it does not show the same ones in each run. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
 
 `navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. On other screens it can follow a link or save data. So [`open.ts`](../../apps/web/screenreader/nvda/open.ts) makes the page ignore the mouse before Guidepup clicks it, and loads the page again after. New tests use `openWithNvda` from that file.
 
@@ -100,7 +100,7 @@ With keys only, a test hears the controls that can have the focus, and announcem
 
 ### 4.3 How a test starts signed in
 
-`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the pretend user of the e2e tests in `localStorage`. The sample checks one screen as that user. There, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header. The run deletes the data of the origin at its end.
+`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the test user of the e2e tests in `localStorage`. The sample checks one screen as that user. There, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header. The run deletes the data of the origin at its end.
 
 The harness does not serve a course or saved progress to the phone. The browser tests serve them with `page.route`, which the phone cannot use. So lessons, reviews and the dictionary are out of reach until a bead adds this (OtherTongue-dfmt, which blocks OtherTongue-6l7.145).
 
@@ -116,7 +116,7 @@ Not tried. A standard Android emulator image with only the Android Open Source P
 
 The tests run on a phone that a person also uses.
 
-- Before the first change, the harness writes the old values to a file in `~/.othertongue`. The name of the file holds a hash of the serial, so the values go back to the same phone only. It puts them back at the end, also after a failure. After a stopped run: `npm run sr:talkback:restore -w apps/web`.
+- Before the first change, the harness writes the old values to a file in `~/.othertongue`. The file lists the accessibility services that were on. The harness deletes the file after it restores the values. The name of the file holds a hash of the serial, so the values go back to the same phone only. It puts them back at the end, also after a failure. After a stopped run: `npm run sr:talkback:restore -w apps/web`.
 - At "VERBOSE", the log can hold text of other apps. The harness clears the log at the end. It leaves notification events out of the speech that it reads.
 - TalkBack is off while the test opens its page, and goes off before the test closes its tab. So TalkBack does not read the other tabs.
 - A run opens one tab and closes that tab. Before it types an address or closes the tab, it checks that Chrome is in front and shows the test origin. If not, it types nothing, and the tab stays open. A run that stops in the middle also leaves it open.

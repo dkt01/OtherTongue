@@ -8,8 +8,10 @@ import { nvdaPath, RULE, ruleCommand } from './paths.ts';
 export default function requireFirewallRule(): void {
   // One line for each rule that blocks NVDA, then one for each profile with the firewall off.
   const script = `
+    # Node reads UTF-8. Without this, a path with a letter outside ASCII does not match.
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
     Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue |
-      Where-Object { "$($_.Enabled) $($_.Direction) $($_.Action)" -eq 'True Inbound Block' } |
+      Where-Object { "$($_.Enabled) $($_.Direction) $($_.Action) $($_.Profile)" -eq 'True Inbound Block Any' } |
       Get-NetFirewallApplicationFilter | ForEach-Object { "rule $($_.Program)" }
     Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { "$($_.Enabled)" -ne 'True' } |
       ForEach-Object { "off $($_.Name)" }`;

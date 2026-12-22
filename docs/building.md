@@ -1400,6 +1400,13 @@ These tests check what NVDA and TalkBack say in the app. How they work, and thei
 
 In CI, the workflow `Screen reader tests` (`.github/workflows/screen-reader.yml`) runs them on `windows-2025` and `windows-11-arm`. It runs on a pull request or a push to `main` that changes the web app or its packages, and when a person starts it (**Actions** tab, **Run workflow**). It is not a required check.
 
+The job changes these items on its runner:
+
+- it unpacks the portable NVDA and installs the Chromium of Playwright;
+- it adds the firewall rule for `nvda.exe`;
+- it turns off the firewall notifications, and the firewall stays on;
+- it stops processes of Windows whose windows can hold the front.
+
 On a Windows machine (not verified on a local Windows 11 machine):
 
 **Warning:** the portable NVDA starts a remote control server on port 6837 of all network interfaces. Its key is public. A person on your network who can connect to it can send keys to your computer. The tests need the server, so block it in the firewall first (step 4).
@@ -1432,7 +1439,7 @@ These tests run on your machine only. You need:
 2. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL` ([configuration.md](configuration.md#development-and-tests)).
 3. Run `npm run test:sr:talkback`. It builds the app and serves it on ports 47830 and 47831. It opens the app on the phone through `adb reverse`.
 
-A run opens one tab in Chrome, and closes it at the end. The pages stay in the history of Chrome. If the test tab is not in front at the end, the run types nothing: it asks you to close the tab. The sample takes about 4 minutes with the build.
+A run opens one tab in Chrome, and closes it at the end. The pages stay in the history of Chrome. If the test tab is not in front at the end, the run types nothing: it asks you to close the tab.
 
 The run changes three settings of the phone:
 
@@ -1444,7 +1451,7 @@ It puts these back at the end, also after a failure. If a run stops in the middl
 
 **The output of a failed test can hold text from your phone**, for example what TalkBack read. Read the output before you copy it into an issue or a pull request.
 
-To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the pretend user of the e2e tests, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the test user of the e2e tests, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
 
 ## Telugu font subset
 

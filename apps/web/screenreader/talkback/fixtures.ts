@@ -18,7 +18,7 @@ const CHROME = 'com.android.chrome';
 
 export interface Phone {
   /**
-   * Signs in the pretend user of the e2e tests (e2e/lib/signed-in.ts) on this origin. The next
+   * Signs in the test user of the e2e tests (e2e/lib/signed-in.ts) on this origin. The next
    * `open` shows the app as that user. The user stays until the end of the run.
    */
   signIn(): Promise<void>;
@@ -121,15 +121,20 @@ function testTab() {
     /** Deletes the data and service worker of the test origin (stub.mjs), then closes the tab. */
     async close() {
       if (!open) return;
-      if (await testBar()) {
-        await this.go('/api/sr/clear');
-        // Only a tab that shows the test origin, and only one.
+      // A failure here must not skip the rest of the cleanup of the run.
+      try {
         if (await testBar()) {
-          shell('input', 'keycombination', 'CTRL_LEFT', 'W');
-          return;
+          await this.go('/api/sr/clear');
+          // Only a tab that shows the test origin, and only one.
+          if (await testBar()) {
+            shell('input', 'keycombination', 'CTRL_LEFT', 'W');
+            return;
+          }
         }
+      } catch (error) {
+        console.warn(String(error));
       }
-      console.warn(`The test tab was not in front. Close the tab of ${ORIGIN} on the phone.`);
+      console.warn(`The test tab is still open. Close the tab of ${ORIGIN} on the phone.`);
     },
   };
 }
@@ -174,6 +179,7 @@ export const test = base.extend<object, { phone: Phone }>({
             // Chrome builds the tree of a page for TalkBack when the page loads.
             shell('input', 'keycombination', 'CTRL_LEFT', 'R');
             await quiet(speech);
+            requireChrome();
             shell('input', 'tap', start.x, start.y);
             await quiet(speech);
             speech.forget();
