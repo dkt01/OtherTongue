@@ -17,10 +17,10 @@ How can automated tests check what a screen reader says in the app, with NVDA on
 |---|---|---|---|
 | NVDA | [Guidepup](https://www.guidepup.dev) starts a portable NVDA and reads its speech. Playwright drives Chromium. | CI (GitHub-hosted Windows runners). | Passes on Windows Server 2025 and on Windows 11 (Arm). |
 | NVDA on a local Windows 11 machine | The same commands. | Local. | Not verified locally. |
-| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | On an Android 13 phone, both samples pass (section 4.1). Real swipes and double-taps are not possible on that phone. |
+| TalkBack 17.2 | ADB turns TalkBack on, opens the app in Chrome and sends keys. The test reads the text that TalkBack sends to the speech engine from logcat. | Local only, with a phone on ADB. | On an Android 13 phone, the samples pass (section 4.1). Real swipes and double-taps are not possible on that phone. |
 | TalkBack on an emulator in CI | Not tried. | - | Unknown. |
 
-NVDA has one sample test, on the sign-in screen. TalkBack has two: the sign-in screen, and a screen of a signed-in user. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
+NVDA has one sample test, on the sign-in screen. TalkBack has four: the sign-in screen, a screen of a signed-in user, a lesson, and a lesson that starts with due reviews. The Core track tests are other beads (OtherTongue-6l7.145, OtherTongue-6l7.17).
 
 ## 3. NVDA
 
@@ -65,7 +65,7 @@ Tried on an Android 13 phone with TalkBack 17.2 and Chrome.
 3. TalkBack follows the input focus. A Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name, the role and the state of the new element, for example "Required. Editing. Username. Edit box".
 4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context. It connects over IPv4, so the preview server listens on `127.0.0.1`.
 
-Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of this branch change only documents.
+Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of the branch of bead OtherTongue-uei.10 changed only documents.
 
 | Sample | Result | What TalkBack said |
 |---|---|---|
@@ -73,6 +73,15 @@ Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run 
 | Settings screen, signed in | Passes 2 of 2 | "Help. link" |
 
 Playwright reported 6.7 and 7.4 minutes for the two runs, with the build. After the second run, the accessibility services, the accessibility switch and the notification permission flags had the same values as before the first run. The harness also restored the log output level of TalkBack: it deletes its restore file only after that step, and the file was gone.
+
+Bead OtherTongue-dfmt added two samples. Result on 2026-12-22, at commit `890a7cdd`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of that branch change only documents.
+
+| Sample | Result | What TalkBack said |
+|---|---|---|
+| Fixture lesson | Passes 2 of 2 | "Start lesson. Button", then after that button "Keep letters. Button" |
+| Lesson with due reviews, after "Start lesson" and the letter-names dialog | Passes 2 of 2 | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" (in both runs; a run can give "river" in place of "mountain") |
+
+The sign-in sample and the settings sample passed in these runs too. Playwright reported 12.8 minutes for each run, with the build.
 
 At commits `266fdc0a` and `53d04a02`, the sign-in sample failed at the second Tab (bead OtherTongue-x81i). Observed on the phone:
 
@@ -120,11 +129,25 @@ The human decided on 2026-12-21: items 4 and 5 are manual checks. The change of 
 
 With keys only, a test hears the controls that can have the focus, and announcements of the app. It does not hear headings, paragraphs, Telugu prompt text or the order of a swipe. So the TalkBack tests of the Core track (OtherTongue-6l7.145) cannot check these items.
 
-### 4.3 How a test starts signed in
+### 4.3 How a test starts signed in, with a course and saved progress
 
-`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the test user of the e2e tests in `localStorage`. The sample checks one screen as that user. There, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header. The run deletes the data of the origin at its end.
+`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the test user of the e2e tests in `localStorage`. On the Settings screen of that user, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header.
 
-The harness does not serve a course or saved progress to the phone. The browser tests serve them with `page.route`, which the phone cannot use. So lessons, reviews and the dictionary are out of reach until a bead adds this (OtherTongue-dfmt, which blocks OtherTongue-6l7.145).
+Before each test, the harness deletes the data and the service worker of the origin, with TalkBack off. So a test starts with no user, pack, events, sync cursor or settings. The run also deletes them at its end.
+
+The harness serves a course and saved progress to the phone (bead OtherTongue-dfmt). The browser tests serve them with `page.route`, which the phone cannot use. So a stand-in server on the computer serves them ([`stub.ts`](../../apps/web/screenreader/talkback/stub.ts)), and the preview server forwards `/api` and `/packs` to it:
+
+- The course is a content pack at `/packs/te-core/`. The app installs it as it installs each pack. The e2e build asks for no signature.
+- The saved progress is the answer of `GET /api/v1/sync/events`. The app pulls it as the progress of another device of the learner.
+- The app pushes its own events first. The stand-in server accepts them with `POST /api/v1/sync/events` and keeps none ([sync spec](../specs/sync.md)).
+
+`phone.serve` sets the course and the saved progress for one test.
+
+v1 has no review session of its own ([spaced repetition, section 6](../specs/spaced-repetition.md#6-due-reviews-in-a-lesson)). The review test opens a lesson that starts with due reviews.
+
+In the review test, TalkBack first reads the buttons of the letter-names dialog of the fixture lesson. The test answers it, then finds a choice of a due review.
+
+No sample tests the dictionary. A temporary test with the same course opened `/dictionary` on 2026-12-22, and TalkBack said the search field.
 
 ### 4.4 What a pass proves
 

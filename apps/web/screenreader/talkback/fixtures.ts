@@ -7,6 +7,7 @@ import { expect, test as base } from '@playwright/test';
 import { adb, shell, sleep, topActivity } from './adb.ts';
 import { restore, settingsSaved, setUp, talkBackOff, talkBackOn } from './device.ts';
 import { listen } from './speech.ts';
+import { startStub, type Content } from './stub.ts';
 import { isAddressOf, screen, type UiNode } from './ui.ts';
 
 // Fixed ports, not OT_E2E_PORT: the port is part of the origin in the Chrome of the phone. So the
@@ -23,9 +24,15 @@ const QUIET_LIMIT_MS = 120_000;
 export interface Phone {
   /**
    * Signs in the test user of the e2e tests (e2e/lib/signed-in.ts) on this origin. The next
-   * `open` shows the app as that user. The user stays until the end of the run.
+   * `open` shows the app as that user. The user stays until the end of the test.
    */
   signIn(): Promise<void>;
+  /**
+   * Sets the course and the saved progress that the stand-in server gives (stub.ts). The next
+   * `open` installs the course, and pulls the progress of a signed-in user. The app keeps both
+   * until the end of the test.
+   */
+  serve(content: Content): void;
   /**
    * Opens a path of the app in the Chrome tab of the run, puts the start of the Tab order at the
    * top of the page, then turns TalkBack on. On a screen with a header, the first Tab can go to a
@@ -42,6 +49,11 @@ export interface Phone {
    * the last `press` or `open`, one item for each line.
    */
   hears(...patterns: RegExp[]): Promise<string[]>;
+  /**
+   * Presses Tab until TalkBack says something that matches the pattern, `keys` times at most. After
+   * the last control of a page, Tab goes to Chrome, so keep `keys` near the count of controls.
+   */
+  tabTo(pattern: RegExp, keys: number): Promise<string[]>;
 }
 
 /** Throws if Chrome is not in front. A key or a tap would then go to another app. */
@@ -114,7 +126,7 @@ function testTab() {
   return {
     async go(path: string) {
       if (!open) {
-        // The first load deletes what a stopped run left on this origin (stub.mjs).
+        // The first load deletes what a stopped run left on this origin (stub.ts).
         const clear = `http://${ORIGIN}/api/sr/clear`;
         shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', clear, CHROME);
         open = true;
@@ -128,7 +140,7 @@ function testTab() {
       // that the load ended.
       await sleep(5000);
     },
-    /** Deletes the data and service worker of the test origin (stub.mjs), then closes the tab. */
+    /** Deletes the data and service worker of the test origin (stub.ts), then closes the tab. */
     async close() {
       if (!open) return;
       // A failure here must not skip the rest of the cleanup of the run.
@@ -167,23 +179,49 @@ async function quiet(speech: ReturnType<typeof listen>) {
   }
 }
 
-export const test = base.extend<object, { phone: Phone }>({
+/** `reset` is not for tests: the `cleanOrigin` fixture calls it. */
+type WorkerPhone = Phone & { reset(): Promise<void> };
+
+export const test = base.extend<{ cleanOrigin: void }, { phone: WorkerPhone }>({
+  // Each test starts with no data on the origin: no user, no pack, no events, no settings. So a
+  // test does not depend on the tests that ran before it.
+  cleanOrigin: [
+    async ({ phone }, use) => {
+      await phone.reset();
+      await use();
+    },
+    { auto: true },
+  ],
   phone: [
     // Playwright reads the fixtures of a fixture from this pattern, so it must stay.
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
       let ear: ReturnType<typeof listen> | undefined;
       const tab = testTab();
+      let stub: Awaited<ReturnType<typeof startStub>> | undefined;
       try {
+        stub = await startStub(API_PORT);
+        const server = stub;
         await setUp();
         adb('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);
         const speech = listen();
         ear = speech;
+        const send = (key: string) => {
+          requireChrome();
+          speech.forget();
+          shell('input', 'keyevent', `KEYCODE_${key}`);
+        };
         await use({
+          async reset() {
+            server.serve({});
+            talkBackOff();
+            await tab.go('/api/sr/clear');
+          },
           async signIn() {
             talkBackOff();
             await tab.go('/api/sr/sign-in');
           },
+          serve: (content) => server.serve(content),
           async open(path) {
             // TalkBack stays off while Chrome comes to the front, so that it does not read a tab of
             // the person who owns the phone.
@@ -202,9 +240,7 @@ export const test = base.extend<object, { phone: Phone }>({
           },
           async press(key) {
             await quiet(speech);
-            requireChrome();
-            speech.forget();
-            shell('input', 'keyevent', `KEYCODE_${key}`);
+            send(key);
           },
           async hears(...patterns) {
             for (const pattern of patterns) {
@@ -213,6 +249,18 @@ export const test = base.extend<object, { phone: Phone }>({
                 .toMatch(pattern);
             }
             return speech.said();
+          },
+          async tabTo(pattern, keys) {
+            const heard: string[] = [];
+            await quiet(speech);
+            for (let key = 0; key < keys; key++) {
+              send('TAB');
+              // Waits for all of the speech of this key. The next key needs no second wait.
+              await quiet(speech);
+              heard.push(speech.said().join(' | '));
+              if (pattern.test(heard.at(-1)!)) return speech.said();
+            }
+            throw new Error(`No match of ${pattern} in ${keys} Tab keys:\n${heard.join('\n')}`);
           },
         });
       } finally {
@@ -233,6 +281,8 @@ export const test = base.extend<object, { phone: Phone }>({
             await restore();
           }
         }
+        // After the tab: its last request deletes the data of the origin.
+        stub?.close();
       }
     },
     { scope: 'worker', timeout: 180_000 },
