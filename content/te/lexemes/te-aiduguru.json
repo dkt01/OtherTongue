@@ -37,7 +37,7 @@
       "note": "The 1840 table gives అయిదుగురు for five people."
     }
   ],
-  "questions": ["pending-num-five-people"],
+  "questions": ["B92-10"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -55,7 +55,7 @@
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "note": "అయిదుగురు follows the అయిదు spelling of ఐదు.",
   "accepted_spellings": ["అయిదుగురు"]
 }

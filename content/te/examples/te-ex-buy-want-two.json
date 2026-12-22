@@ -17,7 +17,7 @@
       "note": "For the number words only. The sentence is agent-written. Source read on 2026-12-19."
     }
   ],
-  "questions": ["pending-num-buy-dialogue"],
+  "questions": ["pending-num-buy-dialogue", "B92-09"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

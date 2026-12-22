@@ -61,7 +61,7 @@
       "note": "The table lists the number 80."
     }
   ],
-  "questions": ["pending-te-casual-dh-bh", "B3-04"],
+  "questions": ["pending-te-casual-dh-bh", "B3-04", "B93-14a"],
   "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12: the speaker confirmed ఎనభై. The casual spelling was not asked.",
   "verification": {
     "state": "agent-checked",
@@ -84,5 +84,5 @@
       }
     ]
   },
-  "revision": 5
+  "revision": 6
 }

@@ -30,7 +30,7 @@
       "note": "The numeral 12."
     }
   ],
-  "questions": [],
+  "questions": ["B92-25a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +38,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }
