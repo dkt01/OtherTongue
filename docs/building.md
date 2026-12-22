@@ -602,6 +602,53 @@ The budget does not measure memory, a repeat visit, or the service worker downlo
 
 If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
 
+### Lighthouse on the reference phone
+
+Gate G3 ([plan](plan.md) section 4, Phase 3) needs Lighthouse targets on a low-end Android phone. This phone is the reference phone of [ADR-0002](adr/0002-offline-storage-and-sync.md). This check is manual. CI does not run it.
+
+#### Targets
+
+The human set these targets on 2026-12-22.
+
+| Check | Target |
+|---|---|
+| Performance score | 90 or higher |
+| Accessibility score | 100 |
+| PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
+
+Each score is the median of 5 runs. The targets apply to four pages: the first visit (the sign-in page), the home screen with the lesson list, a lesson and the dictionary. The last three are signed-in repeat visits.
+
+#### Results on 2026-12-22
+
+Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Lighthouse 13.9.1 for the scores, 11.7.1 for PWA. The Lighthouse benchmark index of the phone was between 215 and 416. The build was commit `b5378c48` with content pack `te-core` version 39 in alpha mode. The lesson was `te-lesson-apology`.
+
+| Page | Performance (5 runs) | Median | Accessibility | Total blocking time | Largest contentful paint | Layout shift |
+|---|---|---|---|---|---|---|
+| First visit | 81, 77, 79, 81, 87 | **81, missed** | 100 | 648 ms | 2.8 s | 0 |
+| Home | 92, 85, 86, 81, 85 | **85, missed** | 100 | 411 ms | 1.1 s | 0.124 |
+| Lesson | 93, 89, 92, 90, 92 | 92 | 100 | 299 ms | 0.3 s | 0 |
+| Dictionary | 79, 80, 78, 77, 79 | **79, missed** | 100 | 840 ms | 0.3 s | 0.055 |
+
+The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary) and OtherTongue-6l7.253 (first visit).
+
+The PWA category ran one time on each page. On each page, one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, so the cause is probably the phone and not the app (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
+
+#### How to measure
+
+Use a production build. The dev server and the end-to-end build are not the same as production.
+
+1. A local build has no signature for its packs, so the app refuses them. For this measurement only, set `keys` to `[]` in `apps/web/src/lib/packs/signing-keys.json`. Run `npm run build -w apps/web -- --mode alpha`. Then restore the file with `git checkout apps/web/src/lib/packs/signing-keys.json`. Never commit the empty list.
+2. Serve `apps/web/dist` with the image and the [Caddyfile](../infra/caddy/Caddyfile) of the [Caddy image](deploy.md#caddy-image), so that compression and cache headers are as in production.
+3. Run the API with a test database ([Database](#database)). The app needs a sign-in. In a copy of the Caddyfile, point `/api` at your API. Set `OT_PUBLIC_ORIGIN` to the address that the phone opens.
+4. Connect the phone with USB debugging. `adb reverse tcp:<port> tcp:<port>` lets the phone open `http://localhost:<port>`. `adb forward tcp:9222 localabstract:chrome_devtools_remote` lets Lighthouse control Chrome on the phone.
+5. Run Lighthouse with `--port=9222 --form-factor=mobile --screenEmulation.disabled --no-emulatedUserAgent --throttling.cpuSlowdownMultiplier=1`. The phone is slow enough, so Lighthouse must not slow the CPU more. Keep the default simulated network.
+
+Check the final screenshot of each report. A wrong page can have a good score. Obey these rules:
+
+- **First visit.** Lighthouse does not clear IndexedDB or cookies between runs. Use an address with no stored data for each run, for example a new port for each run.
+- **Signed-in pages.** Sign in, then press "Skip to lessons" on the welcome page. Close each tab of the app. Run with `--disable-storage-reset`.
+- **PWA.** On this phone, the command line of Lighthouse 11.7.1 did not finish. Call Lighthouse 11.7.1 from a Node script instead. Give it a page from a current `puppeteer-core` (the fourth argument of `lighthouse()`).
+
 ### Content validator
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
