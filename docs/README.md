@@ -33,6 +33,7 @@
 | Architecture decisions | [adr/](adr/README.md) |
 | One-page decision record that comes before an ADR | [adr/decision-record-template.md](adr/decision-record-template.md) |
 | Spike reports | [spikes/](spikes/) |
+| Automated screen-reader tests with NVDA and TalkBack: how and where each runs, and the limits (run steps: [building.md](building.md#screen-reader-tests)) | [spikes/0007-screen-reader-tests.md](spikes/0007-screen-reader-tests.md) |
 | Device voice check page: publish it and test the Telugu voice of a phone | [../apps/web/voice-check/README.md](../apps/web/voice-check/README.md) |
 | KB-0 keyboard device check: run steps and Android results (throwaway spike) | [../spikes/keyboard-input/README.md](../spikes/keyboard-input/README.md) |
 | TTS benchmark stack for Portainer: run steps (throwaway spike) | [../spikes/tts/bench/README.md](../spikes/tts/bench/README.md) |

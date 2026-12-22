@@ -16,7 +16,10 @@
     "test:e2e:ungated": "playwright test",
     "test:e2e:api": "playwright test -c playwright.api.config.ts",
     "test:e2e:stack": "node ../../scripts/stack-e2e.mjs",
-    "screenshots": "node e2e/shots/run.ts"
+    "screenshots": "node e2e/shots/run.ts",
+    "test:sr:nvda": "playwright test -c playwright.nvda.config.ts",
+    "test:sr:talkback": "playwright test -c playwright.talkback.config.ts",
+    "sr:talkback:restore": "node screenreader/talkback/restore.ts"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",
@@ -26,6 +29,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@guidepup/guidepup": "0.41.0",
+    "@guidepup/playwright": "0.21.0",
     "@playwright/test": "^1.66.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
