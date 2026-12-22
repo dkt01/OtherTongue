@@ -821,7 +821,7 @@ Set up the front proxy:
 9. From outside, check the response headers. Run `curl -sI https://app.othertongue.net/`. The answer must have exactly one `Strict-Transport-Security` header and exactly one `Content-Security-Policy` header.
 10. From outside, check the TLS settings with a TLS scanner (for example `testssl.sh app.othertongue.net`). Only TLS 1.2 and 1.3 may be offered.
 11. On the host, check that the proxy access log for this host has no entries older than 14 days. Do this check again after each proxy change.
-12. Set up the [certificate monitor](operations.md#certificate-monitor) with [Set up the alerts](operations.md#set-up-the-alerts). It watches the CT logs and alerts when the certificate of `app.othertongue.net` has 14 days or fewer left.
+12. Set up the [certificate monitor](operations.md#certificate-monitor), then its [alerts](operations.md#set-up-the-alerts). It watches the CT logs and alerts when the certificate of `app.othertongue.net` has 14 days or fewer left.
 
 To remove the app, keep this order: remove the app site config from the proxy and reload it, then turn off the daily certificate job, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
 
@@ -1465,6 +1465,15 @@ Make the new token first ([Make the tokens again](#make-the-tokens-again)). Then
 1. Revoke the certificate: `acme run --rm --no-deps client certificates revoke --reason 1`
 2. Run `"$JOB/renew-cert.sh"`. It gets a new certificate with a new key and reloads the proxy.
 3. Check the [certificate monitor](operations.md#certificate-monitor).
+
+### If the account key may have leaked
+
+1. Replace the account key: run `acme run --rm --no-deps client accounts keyrollover`, and answer `Y`. The account URI stays the same, so the CAA records do not change. The old key stops working at Let's Encrypt.
+2. The certificate key may be exposed too. Follow [If the key may have leaked](#if-the-key-may-have-leaked).
+3. If `keyrollover` fails, someone else may have changed the key first. Make a new account with the steps for a lost account in [The ACME account and CAA](#the-acme-account-and-caa). Those steps move CAA to the new URI.
+   - The removal of the old URI from CAA blocks the old account.
+   - Let's Encrypt can reuse a validation. The block works only after the CAA TTL and about 8 hours.
+4. Watch the [certificate monitor](operations.md#certificate-monitor). Report certificates that are not yours to Let's Encrypt.
 
 ### Update the job
 

@@ -189,12 +189,12 @@ Do these steps once, in this order, after the workflow is on `main`:
 
 A staging certificate does not test the monitor, because it is not in the production CT logs. Use one production certificate. Let's Encrypt limits the certificates for one name in one week. So do this test only once.
 
-Add the [CAA records](deploy.md#the-acme-account-and-caa) first. Then do the test at these times:
+Add the [CAA records](deploy.md#the-acme-account-and-caa) first. Do the test only when both of these are true:
 
-- At least 8 hours after the last production certificate.
-- After the TTL of the CAA record (1 hour), counted from the last change of the record.
+- The last production certificate is at least 8 hours old.
+- The TTL of the CAA record (1 hour) passed after the last change of the record.
 
-Let's Encrypt keeps a domain check for some time. If the check is younger than about 7 hours, Let's Encrypt does not read CAA again. A forced certificate then succeeds with a wrong `accounturi`. After the wait, the test also shows that CAA allows your account.
+Let's Encrypt keeps a domain check for some time. If the check is younger than about 7 hours, Let's Encrypt does not read CAA again. A forced certificate then succeeds with a wrong `accounturi`. When the wait is over, the test also shows that CAA allows your account.
 
 1. On the host, define the `acme` function ([Certificate (ACME client)](deploy.md#certificate-acme-client)). Then run `acme run --rm --no-deps client run --renew-force`.
 2. Run `"$JOB/renew-cert.sh"`. It publishes the new certificate and reloads the proxy.
@@ -207,7 +207,8 @@ Let's Encrypt keeps a domain check for some time. If the check is younger than a
 |---|---|
 | `ALERT: ... new certificate(s)`, and the [job log](deploy.md#logs-and-errors) of the certificate job shows a renewal at that time | The certificate is expected. Do nothing. A normal renewal causes this alert about every 60 days. |
 | `ALERT: ... new certificate(s)`, and the certificate is not ours | Check the CAA records, the DNS records and the deSEC tokens. [Replace the deSEC tokens](deploy.md#make-the-tokens-again). You cannot revoke this certificate with your client. Report it to Let's Encrypt. |
-| `ALERT: ... new certificate(s)`, and our own key or ACME account may be exposed | Only in this case, follow [If the key may have leaked](deploy.md#if-the-key-may-have-leaked). These steps revoke our certificate. |
+| `ALERT: ... new certificate(s)`, and our certificate key may be exposed | Follow [If the key may have leaked](deploy.md#if-the-key-may-have-leaked). These steps revoke our certificate. |
+| `ALERT: ... new certificate(s)`, and our ACME account key may be exposed | Follow [If the account key may have leaked](deploy.md#if-the-account-key-may-have-leaked). |
 | `ALERT: the certificate of ... ends on` | The daily job did not renew. Read the [job log](deploy.md#logs-and-errors) and check the scheduled task. |
 | `FAIL: no valid certificate from` | From outside the home network, open `https://app.othertongue.net`. The host or the home connection can be down, or the proxy serves a wrong certificate. |
 | `FAIL: the certificate search failed` | The search service did not answer. Run the workflow again later. `HTTP 429` is the request limit, which GitHub runners share. If it comes often, make a free SSLMate account, make an API key, and add it as the repository secret `CERTSPOTTER_API_KEY`. |
