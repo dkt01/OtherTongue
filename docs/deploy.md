@@ -216,6 +216,8 @@ Do the steps in order. Do not send an invite code to another person before step 
 12. The next day, check that the scheduled task made a new dump, and that the off-site copy has it. Then run the restore test again. This dump holds your account.
 13. Check the milestone bead (OtherTongue-6l7.162). The [Alpha 1 milestone](plan.md) has more conditions than this list, for example the certificate monitor and the lesson audio. Then invite the users. Make one code for each person. Send each code as [Make an invite code](#make-an-invite-code) describes.
 
+To start content reviews by a native speaker, follow the [review portal guide](review-portal.md#admin-steps). Set up the [recurring review purge](#recurring-review-purge) first.
+
 ## Voice check page (GitHub Pages)
 
 The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it. All GitHub Pages sites of the account share one origin, so the page must stay free of personal data and secrets.
@@ -1021,7 +1023,7 @@ Exit code 0 means success, also when nothing had to change. 1 means an error, an
 
 ### Load a review set
 
-A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
+A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. You load it on the Docker host. No web page loads a set, so a set and an [export](#export-close-and-purge-a-review) need the Docker host. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
 
 1. Copy the set file to the Docker host.
 2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
@@ -1031,7 +1033,7 @@ A review set is one JSON file with the open rows of one batch file ([review port
    docker exec -i <api container> /usr/local/bin/othertongue-api review load < <batch>-set.json
    ```
 
-4. The command prints the batch number, the number of items and the role ID. The API can give the set to the reviewer, but the portal has no page that shows it yet. Beads OtherTongue-fx8t.22 and OtherTongue-fx8t.24 add its pages.
+4. The command prints the batch number, the number of items and the role ID. The reviewer sees the set on the `/review` page of the app ([reviewer quick start](review-portal.md#reviewer-quick-start)).
 5. Do this step only if one more reviewer must answer the same set. First give that person the role. Then give that person the set. `<batch>` is the batch number, for example `900`.
 
    ```sh
@@ -1048,7 +1050,7 @@ Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role
 
 ### Export, close and purge a review
 
-The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full rules of these commands. Find the name of the API container, as for an [invite code](#make-an-invite-code). The apply tool `npm run review:apply` is not built yet (bead OtherTongue-fx8t.16). It will read the export file.
+The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full rules of these commands. Find the name of the API container, as for an [invite code](#make-an-invite-code). The apply tool `npm run review:apply` reads the export file and fills the batch files: see [Answers from the portal](review-email.md#answers-from-the-portal). These commands need the Docker host. The [review portal guide](review-portal.md#admin-steps) gives a full round in order.
 
 1. Export the answers and comments that no earlier export holds. Run the command in a POSIX shell. Use a new file name each time, outside every git work tree. The file holds answer text, so `umask 077` lets only you read it.
 
