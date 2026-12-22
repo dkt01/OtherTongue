@@ -13,8 +13,8 @@ export interface PackTrust {
 }
 
 /**
- * An empty key list means that no release is signed yet, so the app asks for no signature. The
- * dev server and the e2e build make their own unsigned packs, so they use no keys.
+ * With an empty key list, the app asks for no signature. The dev server and the e2e build make
+ * their own unsigned packs, so they use no keys.
  */
 export const listedKeys = (env: { DEV: boolean; MODE: string }): readonly string[] =>
   env.DEV || env.MODE === 'e2e' ? [] : signingKeys.keys;

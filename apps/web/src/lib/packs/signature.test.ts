@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The release script is plain JavaScript with no types.
-import { signPacks } from '../../../../../scripts/pack-signature.mjs';
+import { readKeys, signPacks } from '../../../../../scripts/pack-signature.mjs';
 import { listedKeys, signedByListedKey } from './signature';
 import signingKeys from './signing-keys.json';
 
@@ -31,6 +31,11 @@ describe('pack signature keys', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('lists the current key and the next key, each a different raw public key', () => {
+    expect(readKeys()).toHaveLength(2);
+    expect(new Set(signingKeys.keys).size).toBe(2);
   });
 
   it('asks for the listed keys only in a build that serves release packs', () => {
