@@ -363,7 +363,7 @@ Each part of `npm test` writes its output to `scratchpad/gate-logs/part-<part>.l
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log of the signed-in user on `window.otEventLog`, so that a test can add events. With no user, or before the app read who is signed in, it throws. So after a load, a test waits for the page heading before it uses the log. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. On `/review`, `window.otReviewOutbox` holds the outbox of the page. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The end-to-end build has no content packs. An earlier `npm run build` or `npm run dev:web` leaves packs in `apps/web/public/packs/`, and the build copies `public/`. So the end-to-end build removes `packs/` from its output, `dist-e2e/`, only (`e2e/lib/no-local-packs.ts`). It does not change `apps/web/public/`. A test serves each pack that it needs. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log of the signed-in user on `window.otEventLog`, so that a test can add events. With no user, or before the app read who is signed in, it throws. So after a load, a test waits for the page heading before it uses the log. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. On `/review`, `window.otReviewOutbox` holds the outbox of the page. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The end-to-end build has no content packs. An earlier `npm run build` or `npm run dev:web` leaves packs in `apps/web/public/packs/`, and the build copies `public/`. So the end-to-end build removes only the `packs/` folder from its output, `dist-e2e/` (`e2e/lib/no-local-packs.ts`). It does not change `apps/web/public/`. A test serves each pack that it needs. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
@@ -596,7 +596,7 @@ How the test stays stable and honest:
 - It has no retry.
 - It fails if the network throttle is not active. It has no such check for the CPU throttle.
 
-The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. Bead OtherTongue-hpnr measures that. It runs the `e2e` build in Chromium on a desktop, not on a phone.
+The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
 
 If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
 
