@@ -1,6 +1,6 @@
 # ADR-0013: TLS at the front reverse proxy for the app host
 
-- **Status:** Accepted (2026-12-07). The human accepted all recommendations (Q1 to Q7) and this ADR in chat ("Accept all recommendations and accept ADR-0013"). Amended 2026-12-21: section 3, row "Fallback".
+- **Status:** Accepted (2026-12-07). The human accepted all recommendations (Q1 to Q7) and this ADR in chat ("Accept all recommendations and accept ADR-0013"). Amended 2026-12-21 (proposed): section 3, rows "Fallback" (changed) and "Client IP in the fallback" (removed). The human has not approved this amendment yet. A merge of PR #441 approves it.
 - **Date:** 2026-12-07
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-ii2
@@ -91,7 +91,7 @@ The front reverse proxy ends TLS, so it sees every request and response in plain
 | Network | One dedicated Docker network for the hop. Create it once by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front reverse proxy and Caddy join it. The API, PostgreSQL and the ACME client are not on it. | Accepted. Q4. |
 | Name | Caddy has a unique alias on that network, not the bare name `caddy`. The proxy sends requests to `http://<alias>:8081`. Bead OtherTongue-uei.53 sets the alias. | Accepted |
 | Published port | Caddy publishes no host port. | Accepted. Supersedes ADR-0005 section 2. |
-| Fallback | None with the current Compose file. If the front reverse proxy cannot join the hop network (for example, it uses the host network), stop and ask the human. A port published on `127.0.0.1` does not work: Caddy has internal networks only, and Docker publishes no port for such a container (tested 2026-12-21, Docker 29.8.0, bead OtherTongue-uei.59). Never publish 8081 on all addresses. Never forward it from the router. | Amended 2026-12-21. Before: publish 8081 on `127.0.0.1` for a host-network proxy. |
+| Fallback | None with the current Compose file. If the front reverse proxy cannot join the hop network (for example, it uses the host network), stop and ask the human. A port published on `127.0.0.1` does not work: Caddy has internal networks only, and Docker publishes no port for such a container (tested 2026-12-21, Docker 29.8.0, bead OtherTongue-uei.59). Never publish 8081 on all addresses. Never forward it from the router. | Proposed 2026-12-21, not approved yet (see Status). Before: publish 8081 on `127.0.0.1` for a host-network proxy. |
 | Headers | Caddy adds the security headers of ADR-0004 section 5 and HSTS. The front reverse proxy adds no security header for the app host and removes none. Check the response headers from outside after each proxy change ([docs/deploy.md](../deploy.md)). | [docs/deploy.md](../deploy.md) |
 | TLS settings | For the app host, offer TLS 1.3, and TLS 1.2 only with ECDHE key exchange and AEAD ciphers. If the proxy sets these for the whole listener, do not change them for other names without the owner's decision. Record the gap in a bead. Check the result from outside with a TLS scanner. | Accepted |
 | Access log | The proxy log for the app host holds no request body and no `Cookie`, `Authorization` or `Set-Cookie` header. The proxy keeps it for at most 14 days. Check the retention after each proxy change ([docs/deploy.md](../deploy.md)). | Accepted |
@@ -170,7 +170,7 @@ ADR-0005 section 8 (move to a cloud host) assumes that Caddy ends TLS. It stays 
 | Option | Advantages | Disadvantages |
 |---|---|---|
 | **A. Dedicated external Docker network, no published port (chosen)** | Nothing outside the two containers reaches Caddy. | The proxy must join a network from outside its own stack. |
-| B. Publish on `127.0.0.1` | Works if the proxy uses the host network. | Any process on the host reaches plain HTTP and can set the client IP. |
+| B. Publish on `127.0.0.1` | Would serve a host-network proxy. It does not work with the current Compose file (section 3, row "Fallback"). | Any process on the host reaches plain HTTP and can set the client IP. |
 | C. Publish on all addresses | Simple. | The LAN reaches plain HTTP and can spoof forwarded headers. Rejected. |
 
 ## Consequences

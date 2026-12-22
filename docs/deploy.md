@@ -188,11 +188,13 @@ Do the steps in order. Do not send an invite code to another person before step 
 
 1. Deploy the newest release.
    - For a new host, do all deploy steps.
-   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 asks for a backup. If you have no backup job yet and the database holds no accounts, skip the backup.
+   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 backs up the user data. Skip that backup only if you have no backup job yet and the database holds no user data.
    - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
-2. Check the first start of the database and the API. Run `otc ps` and `otc logs api` ([the `otc` function](#start-the-stack)). `postgres` is `healthy`. The API log shows `database ready`, then `listening`. The API applies the database migrations at each start. If the API restarts again and again, read its log. Do not delete the database volume if it holds accounts.
+
+   After the start, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. Do bead OtherTongue-uei.83 first: the human makes the pack signing keys. Then make a new release and do this step again.
+2. Check the first start of the database and the API. Run `otc ps` and `otc logs api` ([the `otc` function](#start-the-stack)). Check that the `postgres` status is `healthy`. The API log shows `database ready`, then `listening`. The API applies the database migrations at each start. If the API restarts again and again, read its log. Do not delete the database volume if it holds accounts.
 3. Check that the API sees the real client address (deploy step 18). The sign-in limits count by this address.
-4. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env`, and in the Portainer stack environment if you use Portainer. The address is public. Start the stack again (`otc up -d`, or **Update the stack**). Then open the app. On the sign-in screen, choose to create an account. Then follow the link to the privacy note. It must show the address.
+4. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `stack.env`, and in the Portainer stack environment if you use Portainer. Use a contact address that anyone may read. Start the stack again (`otc up -d`, or **Update the stack**). Then open the app and choose to create an account. On the create-account screen, follow the link to the privacy note. The privacy note must show the address.
 5. [Turn on mail](#turn-on-mail). Without mail, users cannot verify an email address or reset a password by email.
 
 ### Backups
@@ -212,9 +214,7 @@ Do the steps in order. Do not send an invite code to another person before step 
     - Finish one lesson. Then sign in on a second device. The progress must show there.
     - Sign out. On the sign-in screen, ask for a password reset. The reset mail must arrive, and the new password must work.
 12. The next day, check that the scheduled task made a new dump, and that the off-site copy has it. Then run the restore test again. This dump holds your account.
-13. Invite the users. Make one code for each person ([Make an invite code](#make-an-invite-code)). Send codes only to adults (18 or older). Send each code in a private message.
-
-The [Alpha 1 milestone](plan.md) has more conditions than this list, for example the certificate monitor and the content. Check the milestone bead (OtherTongue-6l7.162) before step 13.
+13. Check the milestone bead (OtherTongue-6l7.162). The [Alpha 1 milestone](plan.md) has more conditions than this list, for example the certificate monitor and the lesson audio. Then invite the users. Make one code for each person, and send it as [Make an invite code](#make-an-invite-code) tells you.
 
 ## Voice check page (GitHub Pages)
 
@@ -995,7 +995,7 @@ Sign-up needs an invite code ([sign-in spec](specs/auth.md) section 10). Each co
    Expires: <date> <time> UTC
    ```
 
-5. Send the code to one person in a private message. Do not put it in a file, a ticket or a shared chat.
+5. Send the code to one person in a private message. Send codes only to adults (18 or older). Do not put it in a file, a ticket or a shared chat.
 
 A code expires after 14 days. To choose another time, add `--days <1 to 90>` at the end of the command. The database keeps only a hash of the code, so no command can show it again. If you lose a code, make a new one.
 
