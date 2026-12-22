@@ -72,10 +72,10 @@ afterEach(async () => {
 });
 
 describe('the reviewer role', () => {
-  const NS = session(1, { username: 'Asha', roles: ['student', 'reviewer'] });
+  const REVIEWER = session(1, { username: 'Asha', roles: ['student', 'reviewer'] });
 
   it('comes from the session of a sign-in, and goes at sign-out', async () => {
-    const { auth } = setup({ login: async () => ok(NS) });
+    const { auth } = setup({ login: async () => ok(REVIEWER) });
     await auth.signIn('Asha', 'pw');
     expect(auth.reviewer).toBe(true);
     await auth.signOut();
@@ -88,14 +88,24 @@ describe('the reviewer role', () => {
     expect(auth.reviewer).toBe(false);
   });
 
-  it('is unknown at a start with no network, and follows each session answer', async () => {
-    await setup({ login: async () => ok(NS) }).auth.signIn('Asha', 'pw');
+  it('goes when a learner signs in with no sign-out before', async () => {
+    const { auth, api } = setup();
+    api.login.mockResolvedValue(ok(REVIEWER));
+    await auth.signIn('Asha', 'pw');
+    expect(auth.reviewer).toBe(true);
+    api.login.mockResolvedValue(ok(RAVI));
+    await auth.signIn('రవి', 'pw');
+    expect(auth.reviewer).toBe(false);
+  });
+
+  it('is false at a start with no network, and follows each session answer', async () => {
+    await setup({ login: async () => ok(REVIEWER) }).auth.signIn('Asha', 'pw');
     await setEventLogUser(null);
 
     const { auth, api } = setup();
     await auth.start();
     expect(auth.reviewer).toBe(false);
-    api.session.mockResolvedValue(ok(NS));
+    api.session.mockResolvedValue(ok(REVIEWER));
     await auth.refresh();
     expect(auth.reviewer).toBe(true);
     // A revoke.

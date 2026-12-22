@@ -41,13 +41,17 @@ test('a reviewer opens the queue from Settings and goes back to the lessons', as
   // The link alone does not load the review code.
   expect(chunks).toEqual([]);
 
-  await queueLink(page).click();
+  // Both links by keyboard only.
+  await queueLink(page).focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/review');
   await expect(h1(page)).toHaveText('Review queue');
   await expect(h1(page)).toBeFocused();
+  expect(chunks).not.toEqual([]);
   await expectNoViolations(page);
 
-  await backLink(page).click();
+  await backLink(page).focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/');
   await expect(settingsLink(page)).toBeVisible();
   await expect(h1(page)).toBeFocused();
@@ -56,13 +60,27 @@ test('a reviewer opens the queue from Settings and goes back to the lessons', as
 test('a learner sees no link and never loads the review code', async ({ page }) => {
   await answer(page, 'session', 200, SESSION);
   const chunks = reviewChunks(page);
-  const asked = page.waitForResponse('**/api/v1/auth/session');
-  await openSettings(page);
-  await asked;
+  const atStart = page.waitForResponse('**/api/v1/auth/session');
+  await openHome(page);
+  await (await atStart).finished();
+  // Settings asks again.
+  const atSettings = page.waitForResponse('**/api/v1/auth/session');
+  await settingsLink(page).click();
+  await (await atSettings).finished();
   await expect(page.getByText('Recovery codes')).toBeVisible();
   await expect(queueLink(page)).toHaveCount(0);
-  await page.waitForLoadState('networkidle');
   expect(chunks).toEqual([]);
+});
+
+test('a role given after the app started shows the link when Settings opens', async ({ page }) => {
+  let session = SESSION;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: session }));
+  const atStart = page.waitForResponse('**/api/v1/auth/session');
+  await openHome(page);
+  await (await atStart).finished();
+  session = REVIEWER;
+  await settingsLink(page).click();
+  await expect(queueLink(page)).toBeVisible();
 });
 
 test('with no network, /review that did not load still goes back to the lessons', async ({

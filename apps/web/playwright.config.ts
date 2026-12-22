@@ -28,7 +28,8 @@ export default defineConfig({
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**', '**/e2e/stack/**'],
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
-    // the privacy note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
+    // the privacy note, the links to and from /review, the color choice of Settings, and the
+    // on-screen keyboard, also run in Firefox.
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
@@ -41,6 +42,7 @@ export default defineConfig({
         '**/new-codes.spec.ts',
         '**/theme.spec.ts',
         '**/e2e/review.spec.ts',
+        '**/review-links.spec.ts',
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
         '**/keyboard-a11y.spec.ts',
