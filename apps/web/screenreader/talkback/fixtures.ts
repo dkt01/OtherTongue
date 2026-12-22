@@ -41,6 +41,22 @@ export interface Phone {
 const addressIn = (nodes: UiNode[]) =>
   nodes.find((node) => node.id === `${CHROME}:id/url_bar`)?.text ?? '';
 
+/**
+ * The node of the heading on the test page. Chrome builds the tree of a page only after the first
+ * dump asks for it, so the first dumps can hold no page text.
+ */
+async function findHeading(heading: string): Promise<UiNode> {
+  let nodes: UiNode[] = [];
+  for (let tries = 0; tries < 5; tries++) {
+    nodes = screen();
+    expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
+    const title = nodes.find((node) => node.text === heading);
+    if (title) return title;
+    await sleep(2000);
+  }
+  throw new Error(`"${heading}" is not on the page.`);
+}
+
 /** Unregisters the service worker and deletes the data of the test origin only (stub.mjs). */
 async function cleanOrigin() {
   openUrl(`http://${ORIGIN}/api/sr/clear`);
@@ -84,11 +100,8 @@ export const test = base.extend<object, { phone: Phone }>({
             talkBackOff();
             openUrl(`http://${ORIGIN}${path}`);
             await sleep(5000);
-            const nodes = screen();
-            expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
-            const title = nodes.find((node) => node.text === heading);
-            expect(title, `"${heading}" is on the page`).toBeDefined();
-            tap(title!);
+            const title = await findHeading(heading);
+            tap(title);
             await sleep(1000);
             await talkBackOn();
             adb('logcat', '-c');
