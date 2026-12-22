@@ -4,6 +4,12 @@ This page tells the human how to send a review batch to the native speaker (role
 
 The batch files are in `content/review/`. The [content-batch skill](../.claude/skills/content-batch/SKILL.md) tells how to write one. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2). For audio batches, use the [audio review bundle](building.md#audio-review-bundle). `review:apply` also fills an audio batch from a [portal export](#answers-from-the-portal).
 
+## Email or portal
+
+Use the [review portal](review-portal.md) when the app runs and the reviewer has an account with the reviewer role. It saves each answer, so a reviewer can answer a few questions at a time. Use email when the app is not available, or when the reviewer prefers it. The portal commands need the Docker host, so email is also the path when you cannot reach the host.
+
+A batch can go both ways. The first answer that you apply fills a row. A later answer for that row is listed and not written. If the two differ, decide which is right. To ask again, use a new row of a later batch. See [A batch that was sent by email first](review-portal.md#a-batch-that-was-sent-by-email-first).
+
 ## Portal tables
 
 A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-schema.md) section 13, Amendment 2) works by email too.
@@ -132,4 +138,4 @@ The export holds answer text. So keep it outside every git repository and name i
 
 ## Future work
 
-The [review portal](specs/review-portal.md) is the hosted page that can replace the email. The email stays until the portal is in use. Audio in the portal is later work.
+The pilot (bead OtherTongue-fx8t.30) decides whether email stays as a fallback.
