@@ -2604,6 +2604,20 @@
     }
   },
   {
+    "id": "te-lesson-fonts-body",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
+    }
+  },
+  {
+    "id": "te-lesson-fonts-home-family",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
+    }
+  },
+  {
     "id": "te-lesson-food-curd-buttermilk-ghee",
     "first_pack": {
       "packId": "te-core",
@@ -3595,6 +3609,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-note-font-styles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
     }
   },
   {
