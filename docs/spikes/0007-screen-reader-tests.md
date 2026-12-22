@@ -67,7 +67,7 @@ What the harness must do, or speech is missing:
 
 - Read a running `logcat`. At "VERBOSE", TalkBack fills the log buffer of the phone in seconds, so a later dump loses lines.
 - Load the page again after TalkBack starts. In the runs where the page loaded only before TalkBack started, TalkBack said nothing about the fields.
-- Wait until TalkBack is quiet. The phone needs several seconds to load the page.
+- Wait until TalkBack is quiet, after a page load and before each key. The phone needs several seconds to load the page. A field also opens the on-screen keyboard, which announces itself. In one run without the wait before a key, TalkBack said only that announcement and not the next field.
 - Read the address bar before Enter. The bar can lose the first typed key, and Chrome then sends the rest to a web search.
 - Poll for the address bar. Right after TalkBack goes off, a screen dump can lack it.
 

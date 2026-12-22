@@ -28,8 +28,12 @@ export interface Phone {
    * control of the header that is not the first one.
    */
   open(path: string): Promise<void>;
-  /** Presses a key, for example `TAB` or `ENTER` (Android key names). */
-  press(key: string): void;
+  /**
+   * Waits until TalkBack is quiet, then presses a key, for example `TAB` or `ENTER` (Android key
+   * names). Without the wait, the on-screen keyboard that a field opens can take the place of the
+   * speech of the next field.
+   */
+  press(key: string): Promise<void>;
   /**
    * Waits until TalkBack said something that matches each pattern. Returns what TalkBack said since
    * the last `press` or `open`, one item for each line.
@@ -189,7 +193,8 @@ export const test = base.extend<object, { phone: Phone }>({
             await quiet(speech);
             speech.forget();
           },
-          press(key) {
+          async press(key) {
+            await quiet(speech);
             requireChrome();
             speech.forget();
             shell('input', 'keyevent', `KEYCODE_${key}`);
