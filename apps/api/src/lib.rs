@@ -13,6 +13,7 @@ pub mod error;
 pub mod extract;
 pub mod mail;
 mod origin;
+pub mod reports;
 pub mod review;
 mod routes;
 pub mod state;
@@ -211,6 +212,7 @@ pub(crate) mod tests {
                 "/api/v1/auth/session",
                 "/api/v1/auth/signup",
                 "/api/v1/contact",
+                "/api/v1/problem-reports",
                 "/api/v1/review/answers/{client_answer_id}",
                 "/api/v1/review/assignments/{assignment_id}/items",
                 "/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio",

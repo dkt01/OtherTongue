@@ -17,3 +17,6 @@
 !apps/api/data/**
 !schemas/
 !schemas/**
+!content/
+content/*
+!content/shipped-ids.json

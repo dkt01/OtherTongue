@@ -82,6 +82,8 @@ pub struct RateLimits {
     pub sign_in_alert: Rate,
     /// Writes of one reviewer to the review routes, all routes together.
     pub review_writes: Rate,
+    /// Requests of one account to the problem report route.
+    pub report_requests: Rate,
     /// Clips that one reviewer reads. Each read hashes up to 2 MB.
     pub review_clips: Rate,
     /// Clip reads of one reviewer that run at the same time.
@@ -112,6 +114,7 @@ impl RateLimits {
             sign_in_alert: rate(1000, HOUR),
             review_writes: rate(120, MINUTE),
             review_clips: rate(60, MINUTE),
+            report_requests: rate(12, MINUTE),
             review_clips_at_once: 4,
         }
     }
@@ -310,6 +313,7 @@ struct State {
     step_up: HashMap<Uuid, Backoff>,
     recovery_sets: HashMap<Uuid, Quota>,
     review_writes: HashMap<Uuid, Window>,
+    report_requests: HashMap<Uuid, Window>,
     review_clips: HashMap<Uuid, Window>,
     /// The clip reads that run now. A user with none has no entry.
     clips_running: HashMap<Uuid, usize>,
@@ -346,6 +350,9 @@ impl State {
         });
         drop_ended(&mut self.review_writes, |w| {
             w.count(now, limits.review_writes.window) == 0
+        });
+        drop_ended(&mut self.report_requests, |w| {
+            w.count(now, limits.report_requests.window) == 0
         });
         drop_ended(&mut self.review_clips, |w| {
             w.count(now, limits.review_clips.window) == 0
@@ -468,6 +475,19 @@ impl Limiter {
         let window = state.review_writes.entry(user_id).or_default();
         if let Some(wait) = window.wait(now, rate.window, rate.max) {
             return Err(refused("review_writes")(wait));
+        }
+        window.push(now);
+        Ok(())
+    }
+
+    /// Count a problem report request of an account. A refused one counts
+    /// nothing.
+    pub fn problem_report(&self, user_id: Uuid) -> Result<(), Refused> {
+        let rate = self.0.limits.report_requests;
+        let (mut state, now) = self.lock();
+        let window = state.report_requests.entry(user_id).or_default();
+        if let Some(wait) = window.wait(now, rate.window, rate.max) {
+            return Err(refused("report_requests")(wait));
         }
         window.push(now);
         Ok(())

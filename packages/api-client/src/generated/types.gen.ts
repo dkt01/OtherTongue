@@ -121,6 +121,11 @@ export type AudioVerdict = 'approve' | 'not_approve';
 export type BlockKind = 'h' | 'p' | 'li';
 
 /**
+ * What a report is about.
+ */
+export type Category = 'app_bug' | 'content_error' | 'accessibility' | 'other';
+
+/**
  * Request body of `PUT /api/v1/review/comments/{client_comment_id}`.
  */
 export type CommentBody = {
@@ -290,6 +295,38 @@ export type NewEvent = {
      * The payload version, 1 or more.
      */
     v: number;
+};
+
+/**
+ * Request body of `POST /api/v1/problem-reports`. Other fields are ignored.
+ * It has no `Debug`, so the text cannot reach a log.
+ */
+export type ProblemReport = {
+    category: Category;
+    /**
+     * A public lesson ID. Only with `screen: "lesson"`.
+     */
+    lesson_id?: string | null;
+    screen: Screen;
+    /**
+     * A UUIDv7 that the client makes, lowercase with hyphens. A repeat with
+     * the same ID asks for the outcome of the first submission.
+     */
+    submission_id: string;
+    /**
+     * 1 to 2000 characters after trimming, with LF line endings.
+     */
+    text: string;
+};
+
+/**
+ * Response of a confirmed report.
+ */
+export type ProblemReportCreated = {
+    /**
+     * The number of the public issue.
+     */
+    issue_number: number;
 };
 
 /**
@@ -640,6 +677,11 @@ export type ReviewQueue = {
  * release of such a path needs a new API prefix (ADR-0015 section 2, rule 2).
  */
 export type Role = 'student' | 'teacher' | 'admin' | 'reviewer';
+
+/**
+ * The screen where the learner opened the form.
+ */
+export type Screen = 'lessons' | 'script' | 'lesson' | 'dictionary' | 'settings' | 'other';
 
 /**
  * The kind of an answer that the app sends. `audio` is for a clip only, and a
@@ -1370,6 +1412,67 @@ export type ContactResponses = {
 };
 
 export type ContactResponse = ContactResponses[keyof ContactResponses];
+
+export type CreateProblemReportData = {
+    body: ProblemReport;
+    path?: never;
+    query?: never;
+    url: '/api/v1/problem-reports';
+};
+
+export type CreateProblemReportErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `report_pending`: a request with this submission ID still runs
+     */
+    409: ErrorBody;
+    /**
+     * `payload_too_large`: a body larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: a field is missing or not valid. Or `private_report_text`: the text has a detail that cannot be public
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a request or report limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `report_unavailable`: no issue was created. Or `report_outcome_unknown`: an issue may exist. Or `database_unavailable`: no database connection came free in time, or a query took too long. Try again later
+     */
+    503: ErrorBody;
+};
+
+export type CreateProblemReportError = CreateProblemReportErrors[keyof CreateProblemReportErrors];
+
+export type CreateProblemReportResponses = {
+    /**
+     * The issue exists
+     */
+    201: ProblemReportCreated;
+};
+
+export type CreateProblemReportResponse = CreateProblemReportResponses[keyof CreateProblemReportResponses];
 
 export type SaveAnswerData = {
     body: AnswerBody;

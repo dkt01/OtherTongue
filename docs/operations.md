@@ -61,6 +61,12 @@ This migration adds [audio review](specs/review-portal.md#13-audio-items): the t
 
 Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
 
+### 20261222170000_problem_reports
+
+This migration adds the [problem report](specs/problem-report.md#2-limits-and-duplicate-prevention) tables: `report_receipts` and `report_attempts`. They hold no report text.
+
+**A revert drops the receipts and the quota entries.** After it, a repeated submission ID can create a second issue, and the report limits start from zero. Turn report submission off first. If reports can return within 25 hours, do not revert: keep the tables until both windows end.
+
 ## Rate limit alerts
 
 The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its log at `error`. Each one comes at most once in one hour. A restart of the API clears the counters.

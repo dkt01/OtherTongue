@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE report_receipts SET state = $3, issue_number = $4\n         WHERE user_id = $1 AND submission_id = $2 AND state = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c59ed533bc8ff6ce479a0b3ab13e45b8b078695590db6c8905bc8079d190cd4d"
+}

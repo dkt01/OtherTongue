@@ -21,6 +21,8 @@ COPY .sqlx ./.sqlx
 COPY apps/api ./apps/api
 # The API includes the event schema files in the binary.
 COPY schemas ./schemas
+# The lesson allowlist of problem reports is in the binary.
+COPY content/shipped-ids.json ./content/
 # Optimization level of the API crate only, not of the dependencies. A release keeps 3. CI passes 0
 # for a pull request and a push to main, to compile faster (docs/building.md).
 ARG APP_OPT_LEVEL=3

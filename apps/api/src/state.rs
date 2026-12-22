@@ -12,6 +12,7 @@ use crate::auth::password::HashQueue;
 use crate::auth::rate_limits::{Clock, Limiter, RateLimits};
 use crate::auth::reset::ResetTasks;
 use crate::mail::Mailer;
+use crate::reports::ReportConfig;
 use crate::sync::{EventType, SyncState};
 
 /// State that every handler can read with `State<AppState>`.
@@ -48,6 +49,8 @@ pub struct AppState {
     pub contact_email: Option<Email>,
     /// The folder of the audio clips of the review portal (`OT_AUDIO_DIR`).
     pub audio_dir: Option<Arc<Path>>,
+    /// The publisher and the allowlists of problem reports.
+    pub reports: ReportConfig,
 }
 
 impl AppState {
@@ -69,6 +72,7 @@ impl AppState {
             trusted_proxy: None,
             contact_email: None,
             audio_dir: None,
+            reports: ReportConfig::default(),
         }
     }
 
@@ -106,6 +110,12 @@ impl AppState {
             audio_dir: dir.map(Arc::from),
             ..self
         }
+    }
+
+    /// The same state with `reports` as the problem report setup.
+    #[must_use]
+    pub fn with_reports(self, reports: ReportConfig) -> Self {
+        Self { reports, ..self }
     }
 
     /// The same state with `mail` as the mail handle.

@@ -249,6 +249,10 @@ The tag and the flag must agree. If they do not, the run fails and publishes not
 
 Give each release a higher version than every other published release, also higher than a release that you gave up. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The release workflow enforces this: if the version is not higher, the run fails and publishes nothing. So you cannot patch an older version.
 
+### Problem report allowlists
+
+A [problem report](specs/problem-report.md) shows the app build only if the API lists it. Before a release, add its build number (`git rev-list --count` of the commit to release) to `PUBLIC_BUILDS` in `apps/api/src/reports/mod.rs`. Count the commit that adds the number. Without it, a report shows `unknown`. The API takes the lesson IDs from `content/shipped-ids.json` when it is built, so they need no step.
+
 ### Alpha and strict releases
 
 Both use the same workflow and the same steps. Only the tag and the flag differ ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 7, [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 3).

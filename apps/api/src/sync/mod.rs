@@ -215,7 +215,7 @@ pub fn check_payload(event: &Event, types: &[EventType]) -> Result<(), RejectRea
 
 /// A UUID in the lowercase form with hyphens. Other forms are refused, because
 /// a pull returns this form and the app compares IDs as text.
-fn canonical_uuid(text: &str) -> Option<Uuid> {
+pub(crate) fn canonical_uuid(text: &str) -> Option<Uuid> {
     let id = Uuid::try_parse(text).ok()?;
     (id.hyphenated().to_string() == text).then_some(id)
 }
