@@ -1,11 +1,12 @@
 // The phone settings that the TalkBack tests change, and how to put them back.
 //
-// Before the first change, `setUp` writes the old values to a file in the temporary folder. `restore`
-// reads that file, so a run that stopped in the middle can be restored later:
+// Before the first change, `setUp` writes the old values to a file in the home folder, one file for
+// each phone. `restore` reads that file, so a run that stopped in the middle can be restored later:
 //   npm run sr:talkback:restore -w apps/web
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { adb, shell, sleep, topActivity } from './adb.ts';
 import { screen, scrollTo, tap } from './ui.ts';
 
@@ -16,7 +17,14 @@ const NOTIFY = 'android.permission.POST_NOTIFICATIONS';
 /** TalkBack writes what it says to logcat only at this level. */
 const VERBOSE = 'VERBOSE';
 
-export const STATE_FILE = join(tmpdir(), 'othertongue-talkback-restore.json');
+/** The state file of the connected phone. The name holds a hash of the serial, not the serial. */
+export function stateFile(): string {
+  const phone = createHash('sha256').update(adb('get-serialno').trim()).digest('hex').slice(0, 16);
+  return join(homedir(), '.othertongue', `talkback-restore-${phone}.json`);
+}
+
+/** True from the moment that this run saved the settings until it put them back. */
+export let settingsSaved = false;
 
 interface State {
   /** The list of the services that were on, or `null` for none. */
@@ -36,7 +44,12 @@ const write = (key: string, value: string | null) => {
   if (value === null) shell('settings', 'delete', 'secure', key);
   else shell('settings', 'put', 'secure', key, value);
 };
-const save = (state: State) => writeFileSync(STATE_FILE, JSON.stringify(state));
+function save(state: State) {
+  const file = stateFile();
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+  settingsSaved = true;
+}
 
 function checkDevice() {
   if (!/mWakefulness=Awake/.test(shell('dumpsys', 'power'))) {
@@ -82,7 +95,7 @@ async function setLogLevel(level: string, before: (old: string) => void): Promis
 }
 
 export async function setUp(): Promise<void> {
-  if (existsSync(STATE_FILE)) await restore();
+  if (existsSync(stateFile())) await restore();
   checkDevice();
   const state: State = {
     services: read('enabled_accessibility_services'),
@@ -130,16 +143,26 @@ export function talkBackOff(): void {
 }
 
 export async function restore(): Promise<void> {
-  if (!existsSync(STATE_FILE)) return;
-  const state = JSON.parse(readFileSync(STATE_FILE, 'utf8')) as State;
+  const file = stateFile();
+  if (!existsSync(file)) return;
+  const state = JSON.parse(readFileSync(file, 'utf8')) as State;
   talkBackOff();
-  if (state.logLevel && state.logLevel !== VERBOSE) await setLogLevel(state.logLevel, () => {});
-  write('enabled_accessibility_services', state.services);
-  write('accessibility_enabled', state.accessibility);
-  if (state.markedPermission) {
-    shell('pm', 'clear-permission-flags', PACKAGE, NOTIFY, 'user-set', 'user-fixed');
+  try {
+    if (state.logLevel && state.logLevel !== VERBOSE) {
+      // The level changes on a screen of TalkBack, so the phone must be awake and unlocked.
+      checkDevice();
+      await setLogLevel(state.logLevel, () => {});
+    }
+  } finally {
+    // These need no screen. If the log level failed, the file stays for the next restore.
+    write('enabled_accessibility_services', state.services);
+    write('accessibility_enabled', state.accessibility);
+    if (state.markedPermission) {
+      shell('pm', 'clear-permission-flags', PACKAGE, NOTIFY, 'user-set', 'user-fixed');
+    }
+    // Verbose lines can hold text of other apps. Do not leave them in the log buffer.
+    adb('logcat', '-c');
   }
-  // Verbose lines can hold text of other apps. Do not leave them in the log buffer.
-  adb('logcat', '-c');
-  rmSync(STATE_FILE);
+  rmSync(file);
+  settingsSaved = false;
 }

@@ -49,11 +49,18 @@ jobs:
         run: node apps/web/screenreader/nvda/install.mjs
       - name: Windows version
         run: (Get-CimInstance Win32_OperatingSystem).Caption
+      # The portable NVDA starts a remote control server on all interfaces, with a public key
+      # (screenreader/nvda/firewall.ts). Block it from the network. The rule also stops the question
+      # of the Windows firewall, which held the front on the Windows 11 runner.
+      - name: Block NVDA from the network
+        working-directory: apps/web/screenreader/nvda
+        run: |
+          Invoke-Expression (node -e "import('./paths.ts').then((p) => console.log(p.ruleCommand()))")
+          Get-NetFirewallProfile -PolicyStore ActiveStore | Format-Table Name, Enabled
       # NVDA moves to the browser by window title. On the Windows 11 runner, first-run windows of
       # Windows hold the front. The runner is deleted after the job.
       - name: Close the first-run windows of Windows
         run: |
-          Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False
           Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker -ErrorAction SilentlyContinue |
             ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda

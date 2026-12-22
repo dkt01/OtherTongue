@@ -13,6 +13,7 @@ export default defineConfig({
   ...screenReaderConfig,
   testDir: './screenreader/nvda',
   testMatch: '**/*.sr.ts',
+  globalSetup: './screenreader/nvda/firewall.ts',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   timeout: 180_000,

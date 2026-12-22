@@ -217,6 +217,8 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_STACK_IMAGE` | The Caddy image that `npm run test:e2e:stack` runs ([Tests against the Caddy image](building.md#tests-against-the-caddy-image)). | `othertongue-caddy` | `caddy-test` | No |
 | `OT_STACK_URL` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the address of the Caddy container. Do not set it. | none | (set by the script) | No |
 | `OT_STACK_PUBLIC_KEY` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the public key of the throwaway signature. Do not set it. | none | (set by the script) | No |
+| `ADB` | The `adb` program of the [TalkBack tests](building.md#talkback). Set it when `adb` is not on the `PATH`. | `adb` | `C:/platform-tools/adb.exe` | No |
+| `ANDROID_SERIAL` | The phone of the [TalkBack tests](building.md#talkback), when more than one device is connected. `adb` reads it. Do not put the value in a file of the repository, a log or a pull request. | none (the one connected device) | (the serial that `adb devices` shows) | No |
 | `OT_GATE` | `off` makes the [gate commands](building.md#gate-output), such as `npm test`, print the output of the tool as it is, with no log file. Any other value has no effect. The gate sets `off` for the commands that it starts. | none | `off` | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
 | `OT_HOOK_PLATFORM` | Tests only. Platform name that the [agent hooks](../.claude/hooks/README.md) use in place of the real one. `win32` turns on the Windows rules. The hooks read it only when `NODE_ENV` is `test`. | none | `win32` | No |

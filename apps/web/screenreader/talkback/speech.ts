@@ -9,6 +9,25 @@ const SPEECH =
   /V\/talkback: SpeechControllerImpl: Speaking fragment text="([\s\S]*?)", utteranceId=([^\n]*)\n/g;
 const START = 'V/talkback: SpeechControllerImpl: Speaking fragment text=';
 
+/**
+ * Takes the speech from a part of the log. `rest` is the start of a line that is not complete yet:
+ * put it in front of the next part.
+ */
+export function parseSpeech(log: string): { said: string[]; rest: string } {
+  const said: string[] = [];
+  let end = 0;
+  for (const match of log.matchAll(SPEECH)) {
+    end = match.index + match[0].length;
+    // A notification of another app is left out.
+    if (!match[2]!.includes('TYPE_NOTIFICATION_STATE_CHANGED'))
+      said.push(match[1]!.replaceAll('\nV/talkback: SpeechControllerImpl: ', '\n').trim());
+  }
+  const tail = log.slice(end);
+  // Keep only a speech line that is not complete yet.
+  const open = tail.indexOf(START);
+  return { said, rest: tail.slice(open >= 0 ? open : tail.lastIndexOf('\n') + 1) };
+}
+
 export function listen() {
   const child = spawn(process.env.ADB ?? 'adb', ['logcat', '-v', 'tag', '-T', '1'], {
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -17,18 +36,9 @@ export function listen() {
   const said: string[] = [];
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
-    pending += chunk.replaceAll('\r', '');
-    let end = 0;
-    for (const match of pending.matchAll(SPEECH)) {
-      end = match.index + match[0].length;
-      // A notification of another app is left out.
-      if (!match[2]!.includes('TYPE_NOTIFICATION_STATE_CHANGED'))
-        said.push(match[1]!.replaceAll('\nV/talkback: SpeechControllerImpl: ', '\n').trim());
-    }
-    pending = pending.slice(end);
-    // Keep only a speech line that is not complete yet.
-    const open = pending.indexOf(START);
-    pending = open >= 0 ? pending.slice(open) : pending.slice(pending.lastIndexOf('\n') + 1);
+    const parsed = parseSpeech(pending + chunk.replaceAll('\r', ''));
+    pending = parsed.rest;
+    said.push(...parsed.said);
   });
   return {
     /** What TalkBack said since the last `forget`, in order. */

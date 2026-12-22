@@ -30,6 +30,12 @@ export function screen(): UiNode[] {
   });
 }
 
+/** True if the text of an address bar shows a page of `origin` (`host:port`). */
+export function isAddressOf(origin: string, address: string): boolean {
+  const bare = address.replace(/^http:\/\//, '');
+  return bare === origin || bare.startsWith(`${origin}/`);
+}
+
 export const tap = (node: UiNode) => shell('input', 'tap', String(node.x), String(node.y));
 
 /** Scrolls down until `text` shows, and returns its node. */

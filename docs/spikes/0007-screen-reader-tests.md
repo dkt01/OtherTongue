@@ -26,7 +26,7 @@ Each platform has one sample test on the sign-in screen. The Core track tests ar
 
 ### 3.1 Choice
 
-`@guidepup/guidepup` 0.41.0 and `@guidepup/playwright` 0.21.0 (both MIT). The library names the NVDA build that it uses (NVDA 2026.3.2, portable) and its SHA-256. NVDA has the GPL-2.0 licence. The tests download it when they run; the repository and the app do not contain or distribute it.
+`@guidepup/guidepup` 0.41.0 and `@guidepup/playwright` 0.21.0 (both MIT). The library names the NVDA build that it uses (NVDA 2026.3.2, portable) and its SHA-256. The download is a repackage of NVDA by Guidepup, with a changed configuration. NVDA has the GPL-2.0-or-later licence. The tests download it when they run. The repository and the app do not contain or distribute it.
 
 `@guidepup/setup` is the usual installer. We do not use it. Its optional dependency `@guidepup/record` installs `ffmpeg-static` (GPL-3.0-or-later), which only macOS recordings need. On Windows its `setup` command changes nothing. Its `install` command downloads and unpacks one file. [`install.mjs`](../../apps/web/screenreader/nvda/install.mjs) does the same from the manifest of the pinned library.
 
@@ -36,11 +36,13 @@ Each platform has one sample test on the sign-in screen. The Core track tests ar
 
 Guidepup lists Windows Server 2022 and 2025 as supported. It does not list Windows 11. The workflow [`screen-reader.yml`](../../.github/workflows/screen-reader.yml) runs the sample on `windows-2025` and on `windows-11-arm`, which is Windows 11 on an Arm processor. GitHub has no x64 Windows 11 runner that is free for this repository.
 
-Result on 2026-12-21 (workflow run 50949188548): the sample passes on both. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
+Result on 2026-12-21 (workflow run 50949188548, before the firewall rule): the sample passes on both. NVDA says "main landmark, section, Username, edit, required" and "Password, edit, protected, required".
 
-Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security", then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The workflow now turns off the firewall of the runner and stops `WWAHost`, the process of the "Microsoft account" window. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
+The changed configuration starts a remote control server in NVDA, on port 6837 of all network interfaces, with a key that is public. Guidepup reads the speech and sends the keys through it, so the server cannot be off. An inbound firewall rule blocks `nvda.exe` from the network. The workflow adds the rule. On a local machine, [`firewall.ts`](../../apps/web/screenreader/nvda/firewall.ts) stops the run before NVDA starts if the rule is not there or the firewall is off. Connections from the same computer pass. A connection from a second computer was not tried.
 
-`navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. [`open.ts`](../../apps/web/screenreader/nvda/open.ts) loads the page again after it. New tests use `openWithNvda` from that file.
+Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security" (the question of the firewall), then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The block rule stops the first question. The workflow also stops four processes of the first run of Windows: `WWAHost`, `UserOOBEBroker`, `Microsoft.AAD.BrokerPlugin` and `CloudExperienceHostBroker`. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read.
+
+`navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. On other screens it can follow a link or save data. So [`open.ts`](../../apps/web/screenreader/nvda/open.ts) lets Guidepup click a page with nothing to press, and then loads the page of the test. New tests use `openWithNvda` from that file.
 
 ### 3.3 Local Windows 11
 
@@ -62,6 +64,8 @@ What the harness must do, or speech is missing:
 - Read a running `logcat`. At "VERBOSE", TalkBack fills the log buffer of the phone in seconds, so a later dump loses lines.
 - Load the page again after TalkBack starts. In the runs where the page loaded only before TalkBack started, TalkBack said nothing about the fields.
 - Wait until TalkBack is quiet. The phone needs several seconds to load the page.
+- Read the address bar before Enter. The bar can lose the first typed key, and Chrome then sends the rest to a web search.
+- Poll for the address bar. Right after TalkBack goes off, a screen dump can lack it.
 
 The harness sets the log level through TalkBack's settings screens, and puts it back after the run. It finds the screens by their English text.
 
@@ -88,24 +92,33 @@ Two ways could give real gestures. Neither was tried.
 - A device or an emulator with a newer kernel, where `uinput` can make a virtual touchscreen.
 - A small accessibility service app for tests only, which sends gestures with `dispatchGesture`. It must be installed on the phone.
 
-The choice is a decision for the human.
+The choice is a decision for the human (bead OtherTongue-loxj).
 
-### 4.3 What a pass proves
+With keys only, a test hears the controls that can have the focus, and announcements of the app. It does not hear headings, paragraphs, Telugu prompt text or the order of a swipe. So the TalkBack tests of the Core track (OtherTongue-6l7.145) cannot check these items.
+
+### 4.3 How a test starts signed in
+
+`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the pretend user of the e2e tests in `localStorage`. The sample checks one screen as that user. There, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header. The run deletes the data of the origin at its end.
+
+The harness does not serve a course or saved progress to the phone. The browser tests serve them with `page.route`, which the phone cannot use. So lessons, reviews and the dictionary are out of reach until a bead adds this (OtherTongue-dfmt, which blocks OtherTongue-6l7.145).
+
+### 4.4 What a pass proves
 
 A pass proves that TalkBack asked the speech engine to say the text. It does not prove that a person heard it, or how the voice pronounced it. It does not prove what a swipe reaches, or the order of the swipe navigation.
 
-### 4.4 Emulator in CI
+### 4.5 Emulator in CI
 
 Not tried. A standard Android emulator image with only the Android Open Source Project has no TalkBack. A CI job would need an image or an APK that has TalkBack, and its developer setting. Do not count on it before someone runs it.
 
-### 4.5 Privacy and the state of the phone
+### 4.6 Privacy and the state of the phone
 
 The tests run on a phone that a person also uses.
 
-- The harness writes the old values to a file in the temporary folder before the first change. It puts them back at the end, also after a failure. After a stopped run: `npm run sr:talkback:restore -w apps/web`.
+- Before the first change, the harness writes the old values to a file in `~/.othertongue`. The name of the file holds a hash of the serial, so the values go back to the same phone only. It puts them back at the end, also after a failure. After a stopped run: `npm run sr:talkback:restore -w apps/web`.
 - At "VERBOSE", the log can hold text of other apps. The harness clears the log at the end. It leaves notification events out of the speech that it reads.
 - TalkBack is off while the test opens its page, and goes off before the test closes its tab. So TalkBack does not read the other tabs.
-- A run opens one tab and closes that tab. A run that stops in the middle leaves it open.
+- A run opens one tab and closes that tab. Before it types an address or closes the tab, it checks that Chrome is in front and shows the test origin. If not, it types nothing, and the tab stays open. A run that stops in the middle also leaves it open.
+- The output of a failed test can hold text that TalkBack read from the phone.
 - The harness stops TalkBack's question for the notification permission with a permission flag, and removes the flag at the end.
 - It does not remove the entry of the test page from the Chrome history.
 - The first start of TalkBack on a phone shows a tutorial. The harness closes it. TalkBack then does not show it again.

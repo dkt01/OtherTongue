@@ -26,7 +26,6 @@ const NOT_SETTINGS = new Set([
   'PATH',
   'ComSpec', // set by Windows: the path of cmd.exe
   'SystemRoot', // set by Windows: its folder (apps/web/screenreader/nvda/install.mjs)
-  'ADB', // test tool only: the path of adb for the TalkBack tests (docs/building.md)
   'CARGO_MANIFEST_DIR', // set by Cargo at compile time
   'CARGO_PKG_VERSION',
   'VITEST', // set by Vitest

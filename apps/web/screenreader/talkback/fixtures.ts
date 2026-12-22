@@ -5,10 +5,12 @@
 // TalkBack follows the input focus, so the tests move the focus with the Tab key.
 import { expect, test as base } from '@playwright/test';
 import { adb, shell, sleep, topActivity } from './adb.ts';
-import { setUp, restore, talkBackOff, talkBackOn } from './device.ts';
+import { restore, settingsSaved, setUp, talkBackOff, talkBackOn } from './device.ts';
 import { listen } from './speech.ts';
-import { screen, type UiNode } from './ui.ts';
+import { isAddressOf, screen, type UiNode } from './ui.ts';
 
+// Fixed ports, not OT_E2E_PORT: the port is part of the origin in the Chrome of the phone. So the
+// cleanup of a run also deletes the data that a stopped run left there.
 export const APP_PORT = 47830;
 export const API_PORT = 47831;
 const ORIGIN = `localhost:${APP_PORT}`;
@@ -16,8 +18,14 @@ const CHROME = 'com.android.chrome';
 
 export interface Phone {
   /**
-   * Opens a path of the app in the Chrome tab of the run, puts the start of the Tab order at the top of the
-   * page, then turns TalkBack on.
+   * Signs in the pretend user of the e2e tests (e2e/lib/signed-in.ts) on this origin. The next
+   * `open` shows the app as that user. The user stays until the end of the run.
+   */
+  signIn(): Promise<void>;
+  /**
+   * Opens a path of the app in the Chrome tab of the run, puts the start of the Tab order at the
+   * top of the page, then turns TalkBack on. On a screen with a header, the first Tab can go to a
+   * control of the header that is not the first one.
    */
   open(path: string): Promise<void>;
   /** Presses a key, for example `TAB` or `ENTER` (Android key names). */
@@ -26,19 +34,65 @@ export interface Phone {
   hears(...patterns: RegExp[]): Promise<void>;
 }
 
-/** The text of the address bar of the tab in front, or `''`. */
-const addressIn = (nodes: UiNode[]) =>
-  nodes.find((node) => node.id === `${CHROME}:id/url_bar`)?.text ?? '';
+/** Throws if Chrome is not in front. A key or a tap would then go to another app. */
+function requireChrome() {
+  if (!topActivity().startsWith(CHROME)) {
+    throw new Error('Chrome is not in front on the phone. The harness sends no input.');
+  }
+}
+
+/**
+ * The address bar of the tab in front, if Chrome is in front and the tab shows the test origin.
+ * Looks for a few seconds: right after TalkBack goes off, or while a page loads, the screen can
+ * show no address. Call it only while TalkBack is off (ui.ts). It gives no other address back: the
+ * address of another tab is private.
+ */
+async function testBar(): Promise<UiNode | undefined> {
+  for (let tries = 0; tries < 5; tries++) {
+    if (topActivity().startsWith(CHROME)) {
+      const bar = screen().find((node) => node.id === `${CHROME}:id/url_bar`);
+      if (bar && isAddressOf(ORIGIN, bar.text)) return bar;
+    }
+    await sleep(2000);
+  }
+  return undefined;
+}
+
+/**
+ * Types `url` in the address bar and presses Enter. The bar can lose the first key after Ctrl+L,
+ * and Chrome then sends the rest to a web search. So Enter comes only when the bar shows `url`.
+ */
+async function typeAddress(url: string) {
+  const bare = (address: string) => address.replace(/^http:\/\//, '');
+  for (let tries = 0; tries < 3; tries++) {
+    requireChrome();
+    shell('input', 'keycombination', 'CTRL_LEFT', 'L');
+    await sleep(1500);
+    shell('input', 'text', url);
+    // Removes a completion that Chrome adds after the typed text.
+    shell('input', 'keyevent', 'KEYCODE_FORWARD_DEL');
+    await sleep(500);
+    const bar = screen().find((node) => node.id === `${CHROME}:id/url_bar`);
+    if (bar && bare(bar.text) === bare(url)) {
+      shell('input', 'keyevent', 'KEYCODE_ENTER');
+      return;
+    }
+    // Leaves the address bar as it was.
+    shell('input', 'keyevent', 'KEYCODE_ESCAPE');
+    await sleep(500);
+  }
+  throw new Error('The address bar of Chrome did not take the address of the test page.');
+}
 
 /**
  * A point on the empty left edge of the page, just below the toolbar. A tap there puts the start of
  * the Tab order at the top of the page. Also checks that the test page is in front.
  */
-function pageStart() {
-  const nodes = screen();
-  expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
-  const bar = nodes.find((node) => node.id === `${CHROME}:id/url_bar`)!;
-  return { x: '8', y: String(bar.bottom + 16) };
+async function pageStart() {
+  const bar = await testBar();
+  // A boolean, so that a failure does not print the address of another tab.
+  expect(!!bar, 'the test page is in front').toBe(true);
+  return { x: '8', y: String(bar!.bottom + 16) };
 }
 
 /**
@@ -49,24 +103,33 @@ function testTab() {
   let open = false;
   return {
     async go(path: string) {
-      const url = `http://${ORIGIN}${path}`;
       if (!open) {
-        shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', url, CHROME);
+        // The first load deletes what a stopped run left on this origin (stub.mjs).
+        const clear = `http://${ORIGIN}/api/sr/clear`;
+        shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', clear, CHROME);
         open = true;
-      } else {
-        shell('input', 'keycombination', 'CTRL_LEFT', 'L');
-        shell('input', 'text', url);
-        // Removes a completion that Chrome adds after the typed text.
-        shell('input', 'keyevent', 'KEYCODE_FORWARD_DEL', 'KEYCODE_ENTER');
+        await sleep(3000);
       }
+      if (!(await testBar())) {
+        throw new Error('The test tab is not in front on the phone. The harness types nothing.');
+      }
+      await typeAddress(`http://${ORIGIN}${path}`);
+      // A fixed wait: the address shows before the page loads, and nothing on the phone says
+      // that the load ended.
       await sleep(5000);
     },
-    /** Deletes the data and the service worker of the test origin (stub.mjs), then closes the tab. */
+    /** Deletes the data and service worker of the test origin (stub.mjs), then closes the tab. */
     async close() {
-      if (!open || !topActivity().startsWith(CHROME)) return;
-      await this.go('/api/sr/clear');
-      // Only a tab that shows the test origin, and only one.
-      if (addressIn(screen()).includes(ORIGIN)) shell('input', 'keycombination', 'CTRL_LEFT', 'W');
+      if (!open) return;
+      if (await testBar()) {
+        await this.go('/api/sr/clear');
+        // Only a tab that shows the test origin, and only one.
+        if (await testBar()) {
+          shell('input', 'keycombination', 'CTRL_LEFT', 'W');
+          return;
+        }
+      }
+      console.warn(`The test tab was not in front. Close the tab of ${ORIGIN} on the phone.`);
     },
   };
 }
@@ -93,15 +156,21 @@ export const test = base.extend<object, { phone: Phone }>({
       try {
         await setUp();
         adb('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);
-        const speech = (ear = listen());
+        const speech = listen();
+        ear = speech;
         await use({
+          async signIn() {
+            talkBackOff();
+            await tab.go('/api/sr/sign-in');
+          },
           async open(path) {
             // TalkBack stays off while Chrome comes to the front, so that it does not read a tab of
             // the person who owns the phone.
             talkBackOff();
             await tab.go(path);
-            const start = pageStart();
+            const start = await pageStart();
             await talkBackOn();
+            requireChrome();
             // Chrome builds the tree of a page for TalkBack when the page loads.
             shell('input', 'keycombination', 'CTRL_LEFT', 'R');
             await quiet(speech);
@@ -110,6 +179,7 @@ export const test = base.extend<object, { phone: Phone }>({
             speech.forget();
           },
           press(key) {
+            requireChrome();
             speech.forget();
             shell('input', 'keyevent', `KEYCODE_${key}`);
           },
@@ -122,18 +192,22 @@ export const test = base.extend<object, { phone: Phone }>({
           },
         });
       } finally {
-        // TalkBack goes off first: the tab that shows after the test tab is not ours.
         ear?.stop();
-        try {
-          talkBackOff();
-          await tab.close();
-          shell('input', 'keyevent', 'KEYCODE_HOME');
-          // `--remove` fails if the run stopped before it made the rule.
-          if (adb('reverse', '--list').includes(`tcp:${APP_PORT}`)) {
-            adb('reverse', '--remove', `tcp:${APP_PORT}`);
+        // Only after `setUp` saved the settings. If it failed before that, it changed nothing, and
+        // TalkBack must stay as the person had it.
+        if (settingsSaved) {
+          try {
+            // TalkBack goes off first: the tab that shows after the test tab is not ours.
+            talkBackOff();
+            await tab.close();
+            shell('input', 'keyevent', 'KEYCODE_HOME');
+            // `--remove` fails if the run stopped before it made the rule.
+            if (adb('reverse', '--list').includes(`tcp:${APP_PORT}`)) {
+              adb('reverse', '--remove', `tcp:${APP_PORT}`);
+            }
+          } finally {
+            await restore();
           }
-        } finally {
-          await restore();
         }
       }
     },

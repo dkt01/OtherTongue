@@ -1402,10 +1402,23 @@ In CI, the workflow `Screen reader tests` (`.github/workflows/screen-reader.yml`
 
 On a Windows machine (not verified on a local Windows 11 machine):
 
-1. Close your own work. NVDA takes the keyboard and the focus while the tests run.
+**Warning:** the portable NVDA starts a remote control server on port 6837 of all network interfaces. Its key is public. A person on your network who can connect to it can send keys to your computer. The tests need the server, so block it in the firewall first (step 4).
+
+1. Run `npm install`.
 2. Get the portable NVDA: `node apps/web/screenreader/nvda/install.mjs`. It downloads one file, checks its SHA-256 and unpacks it in `%LOCALAPPDATA%\guidepup`. It changes no Windows setting.
 3. Run `npx playwright install chromium`.
-4. Run `npm run test:sr:nvda`.
+4. Make sure that the Windows firewall is on. Then run the command that step 2 prints, in PowerShell as administrator. It adds the inbound block rule `OtherTongue NVDA tests` for `nvda.exe`. The rule does not block the tests, which connect from the same computer. After an update of NVDA, remove the old rule and add the new one.
+5. Save and close your work. NVDA takes the keyboard and the focus while the tests run.
+6. Run `npm run test:sr:nvda`. It stops before NVDA starts if the rule is not there or the firewall is off.
+
+To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests'`. Keep it while the folder `%LOCALAPPDATA%\guidepup` holds NVDA.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
+
+- Import `nvdaTest` from `@guidepup/playwright`.
+- Open each page with `openWithNvda` from `open.ts`.
+- To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
+- To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
 
 ### TalkBack
 
@@ -1415,12 +1428,23 @@ These tests run on your machine only. You need:
 - USB debugging on, and `adb` from the Android platform tools;
 - the phone unlocked, with the screen on for the whole run. Do not touch it.
 
-1. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL`. Do not put the serial in a file, a log or a pull request.
-2. Run `npm run test:sr:talkback`. It builds the app, serves it on ports 47830 and 47831, and opens it on the phone through `adb reverse`.
+1. Run `npm install`.
+2. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL` ([configuration.md](configuration.md#development-and-tests)).
+3. Run `npm run test:sr:talkback`. It builds the app and serves it on ports 47830 and 47831. It opens the app on the phone through `adb reverse`.
 
-A run opens one tab in Chrome, and closes it at the end. The sample takes about 3 minutes with the build. The test turns TalkBack on and off, sets TalkBack's "Log output level" to "VERBOSE" and stops its question for the notification permission. It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
+A run opens one tab in Chrome, and closes it at the end. The pages stay in the history of Chrome. If the test tab is not in front at the end, the run types nothing: it asks you to close the tab. The sample takes about 4 minutes with the build.
 
-To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
+The run changes three settings of the phone:
+
+- it turns TalkBack on and off;
+- it sets TalkBack's "Log output level" to "VERBOSE";
+- it stops TalkBack's question for the notification permission.
+
+It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
+
+**The output of a failed test can hold text from your phone**, for example what TalkBack read. Read the output before you copy it into an issue or a pull request.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. Its `phone` opens a path of the app, signs in the pretend user of the e2e tests, presses keys and waits for speech. The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
 
 ## Telugu font subset
 
@@ -1549,7 +1573,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
-Two more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)). `Screen reader tests` (`screen-reader.yml`) runs NVDA when the web app changes ([Screen reader tests](#screen-reader-tests)).
+Three more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)). `Screen reader tests` (`screen-reader.yml`) runs NVDA when the web app changes ([Screen reader tests](#screen-reader-tests)).
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 

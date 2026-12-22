@@ -13,9 +13,9 @@ export async function openWithNvda(
   path: string,
   heading: string,
 ): Promise<void> {
-  const title = page.getByRole('heading', { level: 1 });
-  await page.goto(path);
-  await expect(title).toHaveText(heading);
+  // `navigateToWebContent` clicks the middle of the page. On a page of the app, that click can
+  // press a button or follow a link, and save data. So it gets a page with nothing to press.
+  await page.setContent('<title>Screen reader start</title><p>Start of the test.</p>');
   try {
     await nvda.navigateToWebContent();
   } catch (error) {
@@ -23,7 +23,6 @@ export async function openWithNvda(
     console.log(await nvda.spokenPhraseLog());
     throw error;
   }
-  // `navigateToWebContent` clicks the middle of the page, which can press a button. Start again.
-  await page.reload();
-  await expect(title).toHaveText(heading);
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
 }
