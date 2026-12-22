@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
 import { FIRST_RELEASE } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -470,6 +470,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+/**
+ * OtherTongue-79ya: in CI, the search field sometimes did not appear, and the log did not say why.
+ * This puts the page state in the error. The message is only certain in Firefox: in Chromium, the
+ * 60 s test limit can end before this 45 s wait does.
+ */
+async function waitForField(page: Page, log: string[], pending: Set<Request>) {
+  try {
+    await field(page).waitFor({ timeout: 45_000 });
+  } catch (cause) {
+    const unfinished = [...pending].map((request) => request.url());
+    // With a time limit for each read, so that a page that hangs does not hide the message.
+    const read = (selector: string) =>
+      page
+        .locator(selector)
+        .innerText({ timeout: 3_000 })
+        .catch((error: unknown) => `not read: ${String(error)}`);
+    throw new Error(
+      [
+        'The search field did not appear.',
+        `Viewport width: ${page.viewportSize()?.width}`,
+        `URL: ${page.url()}`,
+        `Title: ${await read('title')}`,
+        `Body text:\n${await read('body')}`,
+        `Console messages, page errors and failed requests:\n${log.join('\n') || 'none'}`,
+        `Requests not finished:\n${unfinished.join('\n') || 'none'}`,
+      ].join('\n'),
+      { cause },
+    );
+  }
+}
+
 test.describe('only learned words', () => {
   test('hides a word not learned, shows it with "Show all words", and keeps the choice offline', async ({
     page,
@@ -624,12 +655,24 @@ test.describe('only learned words', () => {
 
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the filter has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      const log: string[] = [];
+      page.on('console', (message) => log.push(`console.${message.type()}: ${message.text()}`));
+      page.on('pageerror', (error) => log.push(`page error: ${error.stack ?? error.message}`));
+      // App.svelte drops the error of the lazy dictionary chunk, so the requests are the evidence.
+      const pending = new Set<Request>();
+      page.on('request', (request) => pending.add(request));
+      page.on('requestfinished', (request) => pending.delete(request));
+      page.on('requestfailed', (request) => {
+        pending.delete(request);
+        log.push(`request failed: ${request.url()} ${request.failure()?.errorText}`);
+      });
       await page.emulateMedia({ colorScheme });
       for (const viewport of [PHONE, DESKTOP]) {
         await page.setViewportSize(viewport);
         await openCourse(page, words(), '/', true);
         await addEvents(page, [answered('te-amma')]);
         await searchLink(page).click();
+        await waitForField(page, log, pending);
         await field(page).fill('brother');
         await expect(showAll(page)).toBeVisible();
         expect(await axe(page)).toEqual([]);
