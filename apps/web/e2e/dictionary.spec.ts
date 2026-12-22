@@ -470,6 +470,34 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+/**
+ * OtherTongue-79ya: in CI, the search field sometimes did not appear, and the log did not say why.
+ * This puts the page state in the error. The limit is below the 60 s test limit of Chromium.
+ */
+async function waitForField(page: Page, log: string[]) {
+  try {
+    await field(page).waitFor({ timeout: 45_000 });
+  } catch (cause) {
+    // With a time limit for each read, so that a page that hangs does not hide the message.
+    const read = (selector: string) =>
+      page
+        .locator(selector)
+        .innerText({ timeout: 3_000 })
+        .catch((error: unknown) => `not read: ${String(error)}`);
+    throw new Error(
+      [
+        'The search field did not appear.',
+        `Viewport width: ${page.viewportSize()?.width}`,
+        `URL: ${page.url()}`,
+        `Title: ${await read('title')}`,
+        `Body text:\n${await read('body')}`,
+        `Console messages and page errors:\n${log.join('\n') || 'none'}`,
+      ].join('\n'),
+      { cause },
+    );
+  }
+}
+
 test.describe('only learned words', () => {
   test('hides a word not learned, shows it with "Show all words", and keeps the choice offline', async ({
     page,
@@ -624,12 +652,16 @@ test.describe('only learned words', () => {
 
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the filter has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      const log: string[] = [];
+      page.on('console', (message) => log.push(`console.${message.type()}: ${message.text()}`));
+      page.on('pageerror', (error) => log.push(`page error: ${error.stack ?? error.message}`));
       await page.emulateMedia({ colorScheme });
       for (const viewport of [PHONE, DESKTOP]) {
         await page.setViewportSize(viewport);
         await openCourse(page, words(), '/', true);
         await addEvents(page, [answered('te-amma')]);
         await searchLink(page).click();
+        await waitForField(page, log);
         await field(page).fill('brother');
         await expect(showAll(page)).toBeVisible();
         expect(await axe(page)).toEqual([]);
