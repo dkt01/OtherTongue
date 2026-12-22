@@ -71,6 +71,50 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+describe('the reviewer role', () => {
+  const NS = session(1, { username: 'Asha', roles: ['student', 'reviewer'] });
+
+  it('comes from the session of a sign-in, and goes at sign-out', async () => {
+    const { auth } = setup({ login: async () => ok(NS) });
+    await auth.signIn('Asha', 'pw');
+    expect(auth.reviewer).toBe(true);
+    await auth.signOut();
+    expect(auth.reviewer).toBe(false);
+  });
+
+  it('is false for a learner', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(auth.reviewer).toBe(false);
+  });
+
+  it('is unknown at a start with no network, and follows each session answer', async () => {
+    await setup({ login: async () => ok(NS) }).auth.signIn('Asha', 'pw');
+    await setEventLogUser(null);
+
+    const { auth, api } = setup();
+    await auth.start();
+    expect(auth.reviewer).toBe(false);
+    api.session.mockResolvedValue(ok(NS));
+    await auth.refresh();
+    expect(auth.reviewer).toBe(true);
+    // A revoke.
+    api.session.mockResolvedValue(ok(ASHA));
+    await auth.refresh();
+    expect(auth.reviewer).toBe(false);
+  });
+
+  it('does not come from the session of another user', async () => {
+    await setup({ login: async () => ok(ASHA) }).auth.signIn('Asha', 'pw');
+    await setEventLogUser(null);
+
+    const { auth } = setup({ session: async () => ok({ ...RAVI, roles: ['reviewer'] }) });
+    await auth.start();
+    await auth.refresh();
+    expect(auth.reviewer).toBe(false);
+  });
+});
+
 describe('start', () => {
   it('is signed out on a new device, with no event log', async () => {
     const { auth, api } = setup();
