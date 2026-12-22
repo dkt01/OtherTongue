@@ -42,6 +42,7 @@
   import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
 
   let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
 
@@ -543,5 +544,10 @@
       leaveOpen = false;
       history.leave();
     }}
+  />
+  <ReportEntry
+    place={lesson
+      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
+      : { screen: 'lesson' }}
   />
 </main>

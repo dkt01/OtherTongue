@@ -16,6 +16,7 @@
   import Tabs from '../path/Tabs.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
@@ -218,6 +219,7 @@
         </div>
       </section>
     </div>
+    <ReportEntry place={{ screen: 'settings' }} />
   </main>
   {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}
   {#if question}

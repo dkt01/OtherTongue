@@ -3,6 +3,7 @@
   entry is beside the list. On a phone the list stays in the page, hidden, so it keeps its state.
 -->
 <script lang="ts">
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { flushSync, onMount, tick } from 'svelte';
   import Masthead from '../path/Masthead.svelte';
   import '../path/path.css';
@@ -159,6 +160,7 @@
         </div>
       {/if}
     </div>
+    <ReportEntry place={{ screen: 'dictionary' }} />
   </main>
   {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}
 </div>
