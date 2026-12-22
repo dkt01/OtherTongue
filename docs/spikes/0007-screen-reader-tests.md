@@ -72,14 +72,16 @@ Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run 
 | Sign-in screen, signed out | Passes 2 of 2 | First Tab: "Required. Username. Edit box" (in one run "Required. Editing. Username. Edit box"). Second Tab: "Required. Editing. password. Password. Edit box". |
 | Settings screen, signed in | Passes 2 of 2 | "Help. link" |
 
-Playwright reported 6.7 and 7.4 minutes for the two runs, with the build.
+Playwright reported 6.7 and 7.4 minutes for the two runs, with the build. After the second run, the accessibility services, the accessibility switch and the notification permission flags had the same values as before the first run. The harness also restored the log output level of TalkBack: it deletes its restore file only after that step, and the file was gone.
 
-On 2026-12-22, bead OtherTongue-dfmt added two samples. In two runs in sequence, all four samples passed, in 13.6 and 11.7 minutes:
+Bead OtherTongue-dfmt added two samples. Result on 2026-12-22, at commit `f3dcc1f3`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of that branch change only documents.
 
-| Sample | What TalkBack said |
-|---|---|
-| Fixture lesson | "Start lesson. Button" |
-| Lesson with due reviews, after "Start lesson" and the letter-names dialog | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" | After the second run, the accessibility services, the accessibility switch and the notification permission flags had the same values as before the first run. The harness also restored the log output level of TalkBack: it deletes its restore file only after that step, and the file was gone.
+| Sample | Result | What TalkBack said |
+|---|---|---|
+| Fixture lesson | Passes 2 of 2 | "Start lesson. Button", then after that button "Keep letters. Button" |
+| Lesson with due reviews, after "Start lesson" and the letter-names dialog | Passes 2 of 2 | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" (in the second run "river" in place of "mountain") |
+
+The two samples of the first table passed in these runs too. Playwright reported 12.9 minutes for each run, with the build.
 
 At commits `266fdc0a` and `53d04a02`, the sign-in sample failed at the second Tab (bead OtherTongue-x81i). Observed on the phone:
 
@@ -129,14 +131,17 @@ With keys only, a test hears the controls that can have the focus, and announcem
 
 ### 4.3 How a test starts signed in, with a course and saved progress
 
-`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the test user of the e2e tests in `localStorage`. The sample checks one screen as that user. There, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header. The run deletes the data of the origin at its end.
+`phone.signIn()` opens a page of the stand-in API on the origin of the test. The page names the test user of the e2e tests in `localStorage`. On the Settings screen of that user, the first Tab went to the Help link, not to the first control: the tap that sets the start of the Tab order lands in the header.
+
+Before each test, the harness deletes the data and the service worker of the origin, with TalkBack off. So a test starts with no user, pack, events, sync cursor or settings. The run also deletes them at its end.
 
 The harness serves a course and saved progress to the phone (bead OtherTongue-dfmt). The browser tests serve them with `page.route`, which the phone cannot use. So a stand-in server on the computer serves them ([`stub.ts`](../../apps/web/screenreader/talkback/stub.ts)), and the preview server forwards `/api` and `/packs` to it:
 
 - The course is a content pack at `/packs/te-core/`. The app installs it as it installs each pack. The e2e build asks for no signature.
 - The saved progress is the answer of `GET /api/v1/sync/events`. The app pulls it as the progress of another device of the learner.
+- The app pushes its own events first. The stand-in server accepts them with `POST /api/v1/sync/events` and keeps none ([sync spec](../specs/sync.md)).
 
-`phone.serve` sets both. The app on the phone keeps them until the end of the run. So a test that runs later sees the events of an earlier test.
+`phone.serve` sets both, for one test.
 
 v1 has no review session of its own ([spaced repetition, section 6](../specs/spaced-repetition.md#6-due-reviews-in-a-lesson)). The review test opens a lesson that starts with due reviews.
 
