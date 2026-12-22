@@ -1,7 +1,10 @@
 // Dictionary search (docs/specs/dictionary.md, design/OtherTongue-6l7.34 option A).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
+import { FIRST_RELEASE } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
@@ -86,16 +89,27 @@ const onlyLearned = (page: Page) => page.getByRole('checkbox', { name: 'Only lea
 const showAll = (page: Page) => page.getByRole('button', { name: 'Show all words' });
 
 /**
+ * The address path of the index code of this build. The sync code also has a chunk with the name
+ * `engine-*.js`, which the app loads at start, so the name does not identify the index code.
+ */
+function indexCodePath(): string {
+  const manifest = JSON.parse(
+    readFileSync(join(FIRST_RELEASE, '.vite', 'manifest.json'), 'utf8'),
+  ) as Record<string, { file: string }>;
+  return `/${manifest['src/lib/dictionary/engine.ts']!.file}`;
+}
+
+/**
  * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
  * the search link before it puts the focus on the heading, not in the field. The signal is the
  * request for the index code: only the screen chunk makes it, when it runs. This does not navigate,
  * so the test fails if the preload does not run.
  */
 async function waitForDictionaryPreload(page: Page) {
-  await page.waitForFunction(() =>
-    performance
-      .getEntriesByType('resource')
-      .some(({ name }) => /\/assets\/engine-[\w-]+\.js$/.test(name)),
+  await page.waitForFunction(
+    (path) =>
+      performance.getEntriesByType('resource').some(({ name }) => new URL(name).pathname === path),
+    indexCodePath(),
   );
 }
 
@@ -553,7 +567,7 @@ test.describe('only learned words', () => {
       let release = () => {};
       const held = new Promise<void>((resolve) => (release = resolve));
       // The words are not ready before the index code arrives.
-      await page.route(/\/assets\/engine-[\w-]+\.js$/, async (route) => {
+      await page.route(`**${indexCodePath()}`, async (route) => {
         await held;
         await route.continue();
       });
