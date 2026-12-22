@@ -1974,11 +1974,12 @@ Claude tokens are the sum of input, cache reads, cache writes and output. Codex
 input includes cached input. The Codex total is the `total_tokens` value of the
 platform. If that value is absent, the total is input plus output.
 
-Costs are estimates from the historical Claude rate table in the script. An
-empty cost means that the model has no rate. Codex models have no rate. The
-summary line gives the priced and the unpriced tokens. The known cost covers
-only the priced tokens. An active session gives a snapshot, so run the command
-again after the review.
+Costs are estimates from the Claude rate table in the script. The source of the
+rates is [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing).
+Add a rate when a new model releases. An empty cost means that the model has no
+rate. Codex models have no rate. The summary line gives the priced and the
+unpriced tokens. The known cost covers only the priced tokens. An active session
+gives a snapshot, so run the command again after the review.
 
 CI does not run the tests of this script (bead `OtherTongue-prn`). Run them with
 this command:

@@ -74,7 +74,8 @@ class UsageTests(unittest.TestCase):
                   "cache_creation_input_tokens": 500_000,
                   "cache_creation": {"ephemeral_5m_input_tokens": 400_000, "ephemeral_1h_input_tokens": 100_000}}
         with tempfile.TemporaryDirectory() as root:
-            for model, cost in (("claude-opus-5", "12.000000"), ("claude-unknown", "")):
+            for model, cost in (("claude-opus-5", "12.000000"), ("claude-opus-5-6", "9.200000"),
+                                ("claude-sonnet-5-6", "4.600000"), ("claude-unknown", "")):
                 with self.subTest(model=model):
                     msg = {"message": {"role": "assistant", "id": model, "model": model, "usage": tokens}}
                     row = usage.claude(self.write(root, f"{model}.jsonl", [msg]), set())

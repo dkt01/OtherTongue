@@ -73,10 +73,10 @@ test('the bead session settings keep the skills that the factory uses', () => {
 test('OK when the user default is the pin', () => {
   for (const settings of [
     { model: 'sonnet' },
-    { model: 'claude-sonnet-5-5' },
+    { model: 'claude-sonnet-5-6' },
     { model: 'sonnet[1m]' },
-    { model: 'claude-sonnet-5-5[1m]' },
-    { model: 'claude-sonnet-5-5-20261001' },
+    { model: 'claude-sonnet-5-6[1m]' },
+    { model: 'claude-sonnet-5-6-20261001' },
     // The top-level key does not apply to current models.
     { model: 'sonnet', effortLevel: 'high' },
     // A saved level of a different model does not apply.
@@ -94,7 +94,7 @@ test('WARN when the user default differs', () => {
   assert.match(fable, /^WARN .*model fable/);
   const effort = {
     model: 'sonnet',
-    modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'low' } },
+    modelSettings: { 'claude-sonnet-5-6': { effortLevel: 'low' } },
   };
   assert.match(dispatchLine(effort, {}), /^WARN .*effort low/);
   // An older Sonnet key does not hide the level of the current model.
@@ -102,7 +102,7 @@ test('WARN when the user default differs', () => {
     model: 'sonnet',
     modelSettings: {
       'claude-sonnet-4-5': { effortLevel: 'medium' },
-      'claude-sonnet-5-5': { effortLevel: 'high' },
+      'claude-sonnet-5-6': { effortLevel: 'high' },
     },
   };
   assert.match(dispatchLine(olderKey, {}), /^WARN .*effort high/);
@@ -129,7 +129,7 @@ test('WARN when the environment overrides the pinned effort', () => {
 test('the variable sets the effective effort', () => {
   const settings = {
     model: 'sonnet',
-    modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'high' } },
+    modelSettings: { 'claude-sonnet-5-6': { effortLevel: 'high' } },
   };
   assert.match(dispatchLine(settings, { CLAUDE_CODE_EFFORT_LEVEL: 'medium' }), /^OK /);
   // A settings file replaces the shell value.
