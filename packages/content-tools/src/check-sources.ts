@@ -1,5 +1,6 @@
 import type { Citation, Corpus, Form } from './records.ts';
 import type { Report } from './report.ts';
+import { resolveSource } from './resolve-source.ts';
 
 /** Hosts that ADR-0007 section 4 excludes: private messages and known pirate sites. Starter list; add as found. */
 const DENY_HOSTS = [
@@ -141,11 +142,28 @@ export function findQuoteKey(value: unknown, path = ''): string | null {
 
 /** Check 8, source and region rules (the `quote` key is found in the file pass). */
 export function checkSources(corpus: Corpus, r: Report): void {
+  const sourcesById = new Map(corpus.sources.map(({ rec }) => [rec.id, rec]));
   for (const { file, rec } of corpus.sources) {
+    const { record, parent } = resolveSource(rec, sourcesById);
     if (rec.source_type === 'native-speaker' || rec.source_type === 'social') {
-      if (rec.author !== undefined) {
+      if (record.author !== undefined) {
         r.error(file, rec.id, 'author', `a ${rec.source_type} source must not have an author`);
       }
+    }
+    if (
+      rec.byline !== undefined &&
+      (rec.source_type === 'native-speaker' ||
+        rec.source_type === 'social' ||
+        rec.source_type === 'forum')
+    ) {
+      r.error(file, rec.id, 'byline', `a ${rec.source_type} source must not have a byline`);
+    }
+    if (
+      rec.licence !== undefined &&
+      parent?.licence !== undefined &&
+      rec.licence !== parent.licence
+    ) {
+      r.warn(file, rec.id, 'licence', `licence differs from parent source "${parent.id}"`);
     }
     if (rec.source_type === 'native-speaker' && rec.url !== null) {
       r.error(file, rec.id, 'url', 'a native-speaker source must have url null');
@@ -158,13 +176,12 @@ export function checkSources(corpus: Corpus, r: Report): void {
     }
   }
 
-  const sourceType = new Map(corpus.sources.map((s) => [s.rec.id, s.rec.source_type]));
   const hasRegionCitation = (cites: Citation[] | undefined): boolean =>
     (cites ?? []).some(
       (c) =>
         (c.supports ?? []).includes('region') &&
-        sourceType.has(c.source) &&
-        sourceType.get(c.source) !== 'native-speaker',
+        sourcesById.has(c.source) &&
+        sourcesById.get(c.source)?.source_type !== 'native-speaker',
     );
 
   const claim = (x: { regions?: string[]; region_notes?: string | null }) =>
