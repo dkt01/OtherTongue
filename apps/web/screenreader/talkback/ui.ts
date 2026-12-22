@@ -5,7 +5,10 @@ import { adb, shell, sleep } from './adb.ts';
 
 export interface UiNode {
   text: string;
+  description: string;
   id: string;
+  left: number;
+  top: number;
   x: number;
   y: number;
 }
@@ -19,7 +22,10 @@ export function screen(): UiNode[] {
       .map(Number);
     return {
       text: attribute('text'),
+      description: attribute('content-desc'),
       id: attribute('resource-id'),
+      left,
+      top,
       x: Math.round((left + right) / 2),
       y: Math.round((top + bottom) / 2),
     };

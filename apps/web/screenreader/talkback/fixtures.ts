@@ -6,7 +6,7 @@
 import { expect, test as base } from '@playwright/test';
 import { adb, shell, sleep, topActivity } from './adb.ts';
 import { setUp, restore, talkBackOff, talkBackOn } from './device.ts';
-import { screen, tap, type UiNode } from './ui.ts';
+import { screen, type UiNode } from './ui.ts';
 
 export const APP_PORT = 47830;
 export const API_PORT = 47831;
@@ -27,10 +27,10 @@ export function spoken(): string[] {
 
 export interface Phone {
   /**
-   * Opens a path of the app in a new Chrome tab, taps the text `heading`, then turns TalkBack on.
-   * The tap puts the start of the Tab order in the page. It must not be a control.
+   * Opens a path of the app in a new Chrome tab, puts the start of the Tab order at the top of the
+   * page, then turns TalkBack on.
    */
-  open(path: string, heading: string): Promise<void>;
+  open(path: string): Promise<void>;
   /** Presses a key, for example `TAB` or `ENTER` (Android key names). */
   press(key: string): void;
   /** Waits until TalkBack said something that matches each pattern. */
@@ -42,19 +42,15 @@ const addressIn = (nodes: UiNode[]) =>
   nodes.find((node) => node.id === `${CHROME}:id/url_bar`)?.text ?? '';
 
 /**
- * The node of the heading on the test page. Chrome builds the tree of a page only after the first
- * dump asks for it, so the first dumps can hold no page text.
+ * Taps the empty top left corner of the page, so that the next Tab goes to the first control. The
+ * dump holds the address bar, but no page text while TalkBack is off.
  */
-async function findHeading(heading: string): Promise<UiNode> {
-  let nodes: UiNode[] = [];
-  for (let tries = 0; tries < 5; tries++) {
-    nodes = screen();
-    expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
-    const title = nodes.find((node) => node.text === heading);
-    if (title) return title;
-    await sleep(2000);
-  }
-  throw new Error(`"${heading}" is not on the page.`);
+function focusPageStart() {
+  const nodes = screen();
+  expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
+  const page = nodes.find((node) => node.description === 'Web View');
+  expect(page, 'the page area of Chrome is on the screen').toBeDefined();
+  shell('input', 'tap', String(page!.left + 8), String(page!.top + 8));
 }
 
 /** Unregisters the service worker and deletes the data of the test origin only (stub.mjs). */
@@ -94,14 +90,13 @@ export const test = base.extend<object, { phone: Phone }>({
         await setUp();
         adb('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);
         await use({
-          async open(path, heading) {
+          async open(path) {
             // TalkBack stays off while Chrome comes to the front, so that it does not read a tab of
             // the person who owns the phone.
             talkBackOff();
             openUrl(`http://${ORIGIN}${path}`);
             await sleep(5000);
-            const title = await findHeading(heading);
-            tap(title);
+            focusPageStart();
             await sleep(1000);
             await talkBackOn();
             adb('logcat', '-c');

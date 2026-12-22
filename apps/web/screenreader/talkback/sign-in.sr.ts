@@ -3,7 +3,7 @@
 import { test } from './fixtures.ts';
 
 test('TalkBack reads the fields and the button of the sign-in screen', async ({ phone }) => {
-  await phone.open('/', 'Sign in');
+  await phone.open('/');
   phone.press('TAB');
   await phone.hears(/Username/i, /Edit box/i);
   phone.press('TAB');
