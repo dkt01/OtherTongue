@@ -10,6 +10,7 @@ import {
   installLatestPack,
   installPack,
   readActivePack,
+  readPackFont,
   recoverPacks,
 } from './packs';
 
@@ -615,6 +616,26 @@ describe('content packs', () => {
     await installPack('te-core', 2);
     expect(requested()).toContain('/packs/te-core/2/audio/a.opus');
     expect(await cachedText(2, 'audio/a.opus')).toBe('good clip');
+  });
+
+  it('reads a lesson font of the installed version from the font cache', async () => {
+    const files = { 'fonts/ntr/ntr.woff2': 'font bytes' };
+    const read = async (id = 'ntr') => {
+      const bytes = await readPackFont('te-core', id);
+      return bytes && new TextDecoder().decode(bytes);
+    };
+    expect(await read()).toBeUndefined();
+    await serve(1, 1, undefined, { files });
+    await installPack('te-core', 1);
+    vi.mocked(fetch).mockClear();
+    expect(await read()).toBe('font bytes');
+    expect(await read('timmana')).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+    const key = new URL(`/__ot-font/${await sha('font bytes')}`, location.origin).href;
+    store.get('ot-pack-fonts')!.set(key, new Response('other bytes'));
+    expect(await read()).toBeUndefined();
+    store.get('ot-pack-fonts')!.delete(key);
+    expect(await read()).toBeUndefined();
   });
 
   it('does not download a font that is cached already', async () => {

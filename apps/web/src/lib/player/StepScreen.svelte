@@ -284,6 +284,7 @@
             romanization={helpers.romanization}
             english={helpers.english}
             sayAloud={step.sayAloud}
+            fonts={step.fonts}
             {sound}
           />
         {/key}

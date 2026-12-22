@@ -77,6 +77,36 @@
   margin: 0.25rem 0;
 }
 
+/* Lesson examples in real-world fonts (LessonExamples.svelte). The font family is set inline. */
+.lesson .examples-heading {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+.lesson .examples {
+  align-self: stretch;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  text-align: center;
+}
+
+.lesson .examples p {
+  margin: 0;
+}
+
+/*
+ * `fitWord` makes a long example smaller, to 20px at the least. With its `size-adjust` of 150 %,
+ * Chathura then renders at 30px. That is above its 1.5rem minimum (ADR-0003, "Chathura size").
+ */
+.lesson .example:lang(te) {
+  min-width: 0;
+  font-size: 3rem;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
 /* `:lang(te)` in app.css also matches romanized text. Only Telugu script is larger. */
 .lesson :lang(te-Latn) {
   font-size: inherit;
