@@ -26,7 +26,7 @@
     }
   ],
   "note": "The recipe page uses the word for a fish curry. Wiktionary gives three meanings: herb, vegetables in general, and curry.",
-  "questions": ["B95-02"],
+  "questions": ["B95-02", "B95-21e"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -26,7 +26,7 @@
       "note": "Gives food and boiled rice. It lists అన్నం as an alternative form."
     }
   ],
-  "questions": ["B94-06"],
+  "questions": ["B94-06", "B94-17d"],
   "note": "The recipe page uses the word for the cooked rice of a biryani. Wiktionary gives two meanings for the long spelling అన్నము: food, and boiled rice. It lists బువ్వ as a synonym of the rice sense. Uncooked rice is బియ్యం, and this entry does not cover it.",
   "verification": {
     "state": "agent-checked",
