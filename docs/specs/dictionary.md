@@ -277,7 +277,7 @@ The reference tools are the family tree, the numbers guide and the script combin
 
 1. **Offline.** Search, categories, the filter and the entry page need no network. They read only the installed pack and the local event log.
 2. **Service worker.** No new cache rule. The dictionary chunks are in the precache (the existing `**/*.{js,css,html,svg,woff2}` pattern). This includes a lazy screen chunk of section 11.3, rule 7, so a preload of it works offline. Clips come from the pack caches (ADR-0002, content packs, rule 7).
-3. **Reference-phone check.** Bead OtherTongue-6l7.147 measures the two reference-phone rows of section 9 with the full pack.
+3. **Reference-phone check.** Bead OtherTongue-6l7.255 measures the two reference-phone rows of section 9 with the full pack.
 
 State owners:
 
@@ -293,7 +293,7 @@ State owners:
 
 1. **romanization.md section 4.6.** The search key status changes from "proposed" to "accepted" (H2), and the list of open points links here. **keyboard.md section 6.4, rule 5** loses the word "proposed". **progress.md section 6, rule 5** links to section 8 of this spec. This PR makes these three changes.
 2. **Pack tag list.** The pack ships the tag list (`id` and `label_en`, in `content/tags.json` order) as an additive pack field. Bead OtherTongue-6l7.74 needs it. The `pm` agent decides if bead 6l7.74 adds it or if a new bead does.
-3. **Bead OtherTongue-6l7.147.** The `pm` agent adds the two reference-phone rows of section 9 to its scope.
+3. **Bead OtherTongue-6l7.255.** The `pm` agent adds the two reference-phone rows of section 9 to its scope.
 4. **Bead OtherTongue-6l7.71.** Its description still says to build the index at pack install or at build time. The `pm` agent changes it to match section 3.
 5. **Source display.** The `pm` agent files the `legal-privacy` check of section 11.5, rule 2. Bead OtherTongue-vjtr.4 makes the amendment of ADR-0007 section 3 (section 11.5, rule 3).
 6. **Bead OtherTongue-6l7.72.** The `pm` agent adds the build check of section 9, definition 2 to its scope.
