@@ -634,6 +634,8 @@ The lesson row is for the start screen only. The runs did not load a step, a qui
 
 The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary), OtherTongue-6l7.253 (first visit) and OtherTongue-6l7.256 (lesson).
 
+OtherTongue-6l7.251 changed the home screen. On 2026-12-22, with the same phone, method and Lighthouse 13.9.1, and pack version 40, two sets of 5 runs gave medians of **91** (93, 88, 91, 94, 89) and **90** (89, 90, 90, 95, 95), with accessibility 100, total blocking time 356 ms and 372 ms, and layout shift 0.018. The build before the change gave 75 (78, 74, 76, 75, 74), 519 ms and 0.217. The margin to the target is small.
+
 The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
 
 The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
@@ -1271,6 +1273,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 1. The app fetches `manifest.json` and `manifest.sig`. It checks the signature over the raw bytes with each listed key, before it parses the manifest.
 2. Then it checks `packId` and `version`, and the minimum version of the pack (`minVersions` in `signature.ts`). Raise a minimum to stop the install of an old, signed pack that has a known error.
 3. If a check fails, the app writes nothing and keeps the installed version.
+4. At each later start, the app fetches `manifest.json` again. If its bytes are the bytes of the installed version, the app does not fetch or check the signature: it passed already, and the check costs much CPU time on a slow phone. The app keeps the SHA-256 of these bytes with the installed version (`manifestSha256`). Each other manifest gets the full check.
 
 The app asks for no signature in these cases:
 

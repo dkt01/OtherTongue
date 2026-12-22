@@ -23,6 +23,7 @@
   import { getSettings } from '../settings/settings.svelte';
   import { syncStore } from '../sync/store.svelte';
   import { scriptLetters, type CourseLesson, type Unit } from './course';
+  import { afterPaint } from './after-paint';
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
   import type { HomeData } from './load';
@@ -80,6 +81,8 @@
   /** The result of the last reset, in a status region that is already in the page. */
   let resetNote = $state('');
   let data = $state.raw<HomeData | null>(null);
+  /** The unit list and the letters come one frame after the lesson card. */
+  let listShown = $state(false);
   /** The due reviews. Null until the count has loaded, and when it cannot load. */
   let due = $state<number | null>(null);
   /** The units that the learner opened or closed. */
@@ -220,6 +223,7 @@
   async function load(again = false) {
     dataVersion = syncStore.version;
     phase = 'loading';
+    listShown = false;
     announcement = '';
     // The status region is in the page first, then it gets its text.
     await tick();
@@ -250,6 +254,10 @@
       }
       show(found);
       phase = 'ready';
+      // Two shorter tasks: one long task blocks the input of a slow phone for longer.
+      await afterPaint();
+      listShown = true;
+      await tick();
       if (focusOnShow || again) void focus('heading', 'lesson-heading');
     } catch (error) {
       console.warn('home: cannot show the lessons', error);
@@ -416,6 +424,12 @@
 {/snippet}
 
 {#snippet list()}
+  {#if listShown}
+    {@render unitList()}
+  {/if}
+{/snippet}
+
+{#snippet unitList()}
   {#if tabLessons.some((l) => l.draft)}
     <p class="legend muted">
       <span class="tag">Draft</span> means: not yet checked by a native speaker.
@@ -435,7 +449,7 @@
 {/snippet}
 
 {#snippet letters()}
-  {#if script}
+  {#if script && listShown}
     <LetterGrid letters={scriptLetters(data!.course)} inReview={data!.inReview} {visible} />
   {/if}
 {/snippet}
@@ -459,7 +473,7 @@
   {/if}
   <main id="content" tabindex="-1" data-focus="content">
     {#if phase !== 'ready'}
-      <div class="page">
+      <div class="page" class:loading={phase === 'loading'}>
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
         {@render notice()}
         <p role="status">{phase === 'loading' ? announcement : ''}</p>
@@ -507,7 +521,7 @@
         {@render notice()}
       </div>
     {:else if wide}
-      <div class="panes">
+      <div class="panes" class:loading={!listShown}>
         <div class="list-pane">
           {@render pageHeading()}
           {@render switches()}
@@ -544,7 +558,7 @@
         </div>
       </div>
     {:else}
-      <div class="page">
+      <div class="page" class:loading={!listShown}>
         {@render pageHeading()}
         {@render switches()}
         {@render summary()}

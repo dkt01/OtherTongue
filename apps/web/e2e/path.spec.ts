@@ -411,3 +411,36 @@ for (const [name, viewport] of [
     expect(await fits(page)).toBe(true);
   });
 }
+
+// The bottom tabs and "Report a problem" follow the list. They must not be on the first screen
+// while it loads, because the list then pushes them off it.
+test('on a phone, the page does not shift when the list arrives', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.addInitScript(() => {
+    const marks = window as unknown as { otShift: number };
+    marks.otShift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[])
+        marks.otShift += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  const painted = () =>
+    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100))));
+  await serveCourse(page);
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/packs/*/manifest.json', async (route) => {
+    await held;
+    await route.fallback();
+  });
+
+  await page.goto('/');
+  await expect(page.getByText('Loading your lessons…')).toBeVisible();
+  await painted();
+  release();
+  await expect(paneHeading(page, 'Mother')).toBeVisible();
+  await painted();
+
+  const shift = await page.evaluate(() => (window as unknown as { otShift: number }).otShift);
+  expect(shift).toBeLessThan(0.1);
+});

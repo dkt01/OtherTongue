@@ -309,6 +309,13 @@
   padding-top: 1.25rem;
 }
 
+/* The list is taller than the screen. While it loads, the page is as tall as the screen, so that
+   the controls after it (the tabs of a phone) do not move on the screen when the list arrives. */
+.path .page.loading,
+.path .panes.loading {
+  min-height: 100dvh;
+}
+
 .path .panes {
   flex: 1;
   display: grid;
