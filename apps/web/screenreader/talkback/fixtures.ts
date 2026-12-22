@@ -31,18 +31,14 @@ const addressIn = (nodes: UiNode[]) =>
   nodes.find((node) => node.id === `${CHROME}:id/url_bar`)?.text ?? '';
 
 /**
- * Taps the empty left edge of the page just below the toolbar, so that the next Tab goes to the
- * first control. The dump holds the address bar, but no page text while TalkBack is off.
+ * A point on the empty left edge of the page, just below the toolbar. A tap there puts the start of
+ * the Tab order at the top of the page. Also checks that the test page is in front.
  */
-function focusPageStart() {
+function pageStart() {
   const nodes = screen();
   expect(addressIn(nodes), 'the test page is in front').toContain(ORIGIN);
   const bar = nodes.find((node) => node.id === `${CHROME}:id/url_bar`)!;
-  shell('input', 'tap', '8', String(bar.bottom + 16));
-  console.log(
-    'TEMP',
-    nodes.map((n) => n.description).find((d) => /See \d+ tabs/.test(d)),
-  );
+  return { x: '8', y: String(bar.bottom + 16) };
 }
 
 /**
@@ -75,6 +71,18 @@ function testTab() {
   };
 }
 
+/**
+ * Waits until TalkBack says nothing new for a few seconds. A page can take that long to load on a
+ * phone, and TalkBack speaks while it does ("Loading").
+ */
+async function quiet(speech: ReturnType<typeof listen>) {
+  let count = -1;
+  for (let tries = 0; tries < 8 && count !== speech.said().length; tries++) {
+    count = speech.said().length;
+    await sleep(4000);
+  }
+}
+
 export const test = base.extend<object, { phone: Phone }>({
   phone: [
     // Playwright reads the fixtures of a fixture from this pattern, so it must stay.
@@ -92,9 +100,13 @@ export const test = base.extend<object, { phone: Phone }>({
             // the person who owns the phone.
             talkBackOff();
             await tab.go(path);
-            focusPageStart();
-            await sleep(1000);
+            const start = pageStart();
             await talkBackOn();
+            // Chrome builds the tree of a page for TalkBack when the page loads.
+            shell('input', 'keycombination', 'CTRL_LEFT', 'R');
+            await quiet(speech);
+            shell('input', 'tap', start.x, start.y);
+            await quiet(speech);
             speech.forget();
           },
           press(key) {
@@ -104,7 +116,7 @@ export const test = base.extend<object, { phone: Phone }>({
           async hears(...patterns) {
             for (const pattern of patterns) {
               await expect
-                .poll(() => speech.said().join(' | '), { timeout: 10_000 })
+                .poll(() => speech.said().join(' | '), { timeout: 20_000 })
                 .toMatch(pattern);
             }
           },
@@ -116,7 +128,10 @@ export const test = base.extend<object, { phone: Phone }>({
           talkBackOff();
           await tab.close();
           shell('input', 'keyevent', 'KEYCODE_HOME');
-          adb('reverse', '--remove', `tcp:${APP_PORT}`);
+          // `--remove` fails if the run stopped before it made the rule.
+          if (adb('reverse', '--list').includes(`tcp:${APP_PORT}`)) {
+            adb('reverse', '--remove', `tcp:${APP_PORT}`);
+          }
         } finally {
           await restore();
         }
