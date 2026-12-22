@@ -155,7 +155,7 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
 
 ### Add the certificate and check the app
 
-15. [Set up the front proxy](#caddy-behind-the-front-proxy), all its numbered steps in order. They send you to the [certificate job](#certificate-acme-client): first the staging certificate, then the production certificate and the daily job. The certificate settings are in the job, not in Caddy. The last step needs the outside expiry monitor of bead OtherTongue-uei.16. If the monitor does not exist yet, write that down. You can continue with these steps. Before real users use the app, get a decision from the owner.
+15. [Set up the front proxy](#caddy-behind-the-front-proxy), all its numbered steps in order. They send you to the [certificate job](#certificate-acme-client): first the staging certificate, then the production certificate and the daily job. The certificate settings are in the job, not in Caddy. The last step needs the [certificate monitor](operations.md#certificate-monitor). If it does not run yet, write that down. You can continue with these steps. Before real users use the app, get a decision from the owner.
 16. Do router step 5 in [Router steps](#router-steps). On a phone with Wi-Fi off, `https://app.othertongue.net` must load with no certificate warning, and `https://app.othertongue.net/api/health` must show `"status":"ok"`.
 17. In a desktop browser, open the app and then the developer console. It must show no Content Security Policy error.
 18. Check that the API sees the real client address: do the steps in [Client address](#client-address). A wrong `OT_FRONT_PROXY_RANGE` gives no error at the start, so do not skip this.
@@ -416,7 +416,7 @@ The zone `othertongue.net` at deSEC holds these records. The table lists what th
 | TXT | `6162516._domainkey.mail.othertongue.net` | DKIM public key | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | CNAME | `bounce-zem.mail.othertongue.net` | `cluster89.zeptomail.com` | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | TXT | `_dmarc.othertongue.net` | `v=DMARC1; p=none; ...` | Human, in the panel | Email. See [Email DNS](#email-dns). |
-| CAA | `othertongue.net` | Let's Encrypt only, with our ACME account | Human, in the panel | Not set yet. Bead OtherTongue-uei.16 adds it. |
+| CAA | `othertongue.net` | Let's Encrypt only, with our ACME account | Human, in the panel | See [The ACME account and CAA](#the-acme-account-and-caa). |
 
 The apex `othertongue.net` has no A record yet. Add it when the landing site is served there (ADR-0005 section 4). The updater token then needs a policy for the apex A record. Who gets the certificate for the landing site is decided later (ADR-0013 section 4). If it uses DNS-01 at deSEC, its token needs a TXT policy at `_acme-challenge` of the apex too. Add these policies in the deSEC panel or with the deSEC API. The setup script sets only the policies for `app`.
 
@@ -821,7 +821,7 @@ Set up the front proxy:
 9. From outside, check the response headers. Run `curl -sI https://app.othertongue.net/`. The answer must have exactly one `Strict-Transport-Security` header and exactly one `Content-Security-Policy` header.
 10. From outside, check the TLS settings with a TLS scanner (for example `testssl.sh app.othertongue.net`). Only TLS 1.2 and 1.3 may be offered.
 11. On the host, check that the proxy access log for this host has no entries older than 14 days. Do this check again after each proxy change.
-12. Check that the outside expiry monitor watches `app.othertongue.net` and alerts at 14 days or fewer (bead OtherTongue-uei.16).
+12. Set up the [certificate monitor](operations.md#certificate-monitor). It watches the CT logs and alerts when the certificate of `app.othertongue.net` has 14 days or fewer left.
 
 To remove the app, keep this order: remove the app site config from the proxy and reload it, then turn off the daily certificate job, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
 
@@ -1389,7 +1389,7 @@ Add one task to the host task scheduler:
 - Command: the absolute path of `renew-cert.sh` in the job folder.
 - Turn on the notice for a failed run, if the scheduler has one. The job exits with an error and prints one line when a step fails.
 
-The outside expiry check of bead OtherTongue-uei.16 is the second alarm.
+The [certificate monitor](operations.md#certificate-monitor) is the second alarm.
 
 ### After a restart of the host
 
@@ -1414,7 +1414,25 @@ The client keeps one account for production and one for staging, in the account 
 acme run --rm --no-deps -T --entrypoint cat client /data/accounts/acme-v02.api.letsencrypt.org/othertongue/account.json
 ```
 
-Add the CAA records of ADR-0013 section 4 with that URI (bead OtherTongue-uei.16).
+Add the CAA records of ADR-0013 section 4 with that URI:
+
+1. In the deSEC panel, open **Domains**, `othertongue.net`. Add one record set with type `CAA`, an empty host name (the apex) and TTL `3600`.
+2. Give it these two values. Put the account URI of the command above in place of `<account URI>`. It looks like `https://acme-v02.api.letsencrypt.org/acme/acct/1234567890`. It is not a secret.
+
+   ```text
+   0 issue "letsencrypt.org; accounturi=<account URI>"
+   0 issuewild ";"
+   ```
+
+3. Check the records on a computer with `dig`. Both values must show:
+
+   ```sh
+   dig CAA othertongue.net +short @ns1.desec.io
+   ```
+
+4. Check that `dig CAA app.othertongue.net +short @ns1.desec.io` prints nothing. A CAA record at the app host would replace the apex records.
+
+The deSEC tokens on the host cannot write these records ([Tokens](#tokens)). Then [test the certificate monitor](operations.md#test-the-alert).
 
 **A staging test when CAA is set.** Let's Encrypt staging also checks CAA. The production record does not allow the staging account, so the test fails. Do one of these:
 
@@ -1445,7 +1463,7 @@ Make the new token first ([Make the tokens again](#make-the-tokens-again)). Then
 
 1. Revoke the certificate: `acme run --rm --no-deps client certificates revoke --reason 1`
 2. Run `"$JOB/renew-cert.sh"`. It gets a new certificate with a new key and reloads the proxy.
-3. Check the certificate transparency monitor.
+3. Check the [certificate monitor](operations.md#certificate-monitor).
 
 ### Update the job
 

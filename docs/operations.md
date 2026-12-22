@@ -163,6 +163,48 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 | `cannot apply the 183-day limit` | Check the preceding error and the backup folder. |
 | `cannot apply the retention rule` | Check the preceding error and the backup folder. |
 
+## Certificate monitor
+
+The workflow `.github/workflows/cert-monitor.yml` runs once each day on a GitHub runner, outside the home network (ADR-0005 section 4; ADR-0013 section 1). It runs `scripts/cert-monitor.mjs`. It needs no account and costs nothing.
+
+| Step | What it checks | It fails when |
+|---|---|---|
+| New certificates in the CT logs | The [SSLMate Certificate Transparency search](https://sslmate.com/help/reference/ct_search_api_v1) lists the unexpired certificates of `othertongue.net` and its subdomains. | A certificate is in the list that no earlier run reported. Also when the search fails or shows no certificate. |
+| End date of the served certificate | A TLS connection to `app.othertongue.net` over IPv4. | The certificate has 14 days or fewer left or is not valid, or the host does not answer. |
+
+The log of a run is public. The script prints no address of the host.
+
+The reported certificates are in the Actions cache (`ct-seen-`). If GitHub deletes the cache, the next run reports each unexpired certificate again. A certificate that was reported one time does not fail a later run.
+
+### Set up the alerts
+
+Do these steps once, in this order, after the workflow is on `main`:
+
+1. On GitHub, open **Settings** of your user account, then **Notifications**, then **Actions**. Turn on email for failed workflows.
+2. GitHub sends the mail of a scheduled run to the user who last changed its `cron` line. Check that this is you. If it is not, change the minute in the `cron` line yourself.
+3. In the repository, open **Actions**, **Certificate monitor**, **Run workflow**. This first run **fails** and lists each unexpired certificate. Check that you expect each one.
+4. Run it again. It must pass.
+
+### Test the alert
+
+A staging certificate does not test the monitor, because it is not in the production CT logs. Use one production certificate. Let's Encrypt limits how many certificates you can get for the same name in one week, so do this test once. Do it after you add the [CAA records](deploy.md#the-acme-account-and-caa). Then it also tests that CAA allows your account.
+
+1. On the host, define the `acme` function ([Certificate (ACME client)](deploy.md#certificate-acme-client)). Then run `acme run --rm --no-deps client run --renew-force`.
+2. Run `"$JOB/renew-cert.sh"`. It publishes the new certificate and reloads the proxy.
+3. After 15 minutes, run the workflow by hand. It must fail and list the new certificate. If it passes, the search does not have the certificate yet. Run it again after one hour.
+4. Check that the mail about the failed run arrived. The mail of a manual run goes to the user who started it.
+
+### When a run fails
+
+| Line in the log | What to do |
+|---|---|
+| `ALERT: ... new certificate(s)` | Compare the time with the [job log](deploy.md#logs-and-errors) of the certificate job. A certificate that the job did not get is not expected. Check the account that CAA names, the DNS records and the deSEC tokens. Follow [If the key may have leaked](deploy.md#if-the-key-may-have-leaked). You cannot revoke a certificate of another account with your client. Report it to Let's Encrypt. |
+| `ALERT: the certificate of ... ends on` | The daily job did not renew. Read the [job log](deploy.md#logs-and-errors) and check the scheduled task. |
+| `FAIL: no valid certificate from` | From outside the home network, open `https://app.othertongue.net`. The host or the home connection can be down, or the proxy serves a wrong certificate. |
+| `FAIL: the certificate search failed` | The search service did not answer. Run the workflow again later. `HTTP 429` is the request limit, which GitHub runners share. If it comes often, make a free SSLMate account, make an API key, and add it as the repository secret `CERTSPOTTER_API_KEY`. |
+
+GitHub turns off scheduled workflows after 60 days with no repository activity. Then no run and no alert happens. If work on the repository stops, open **Actions** and turn the workflow on again.
+
 ## Not written yet
 
 Bead OtherTongue-tqm.1 adds these parts:
