@@ -958,9 +958,13 @@ WHERE s.role_id = $1 ORDER BY r.batch_number, i.position;
 -- Audit events hold the role ID and no user ID (section 1.6).
 SELECT event, export_id, batch_number, row_count, created_at
 FROM review_audit_events WHERE role_id = $1 ORDER BY created_at;
+
+SELECT e.event, e.limit_name, e.created_at
+FROM security_events e JOIN reviewer_profiles p ON p.user_id = e.user_id
+WHERE p.role_id = $1 ORDER BY e.created_at;
 ```
 
-The other account data (sessions, invite use, security log) follows the auth spec. The guide of bead OtherTongue-fx8t.27 gives the `psql` command.
+Sessions and invite use follow the auth spec. For progress and problem report receipts, see "Copy of your data" (point 5) of the [Alpha 1 privacy note](../legal/alpha-1-privacy-note.md). The guide of bead OtherTongue-fx8t.27 gives the `psql` command.
 
 ## 11. Build order and bead map
 

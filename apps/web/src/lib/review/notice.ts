@@ -108,7 +108,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Marks of final items',
-      'For each item that the admin collected from you, the portal keeps a mark. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group.',
+      'For each item that the admin collected from you, the portal keeps a mark. The portal shows "Final" on such an item. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group.',
     ],
     [
       'Terms',
@@ -253,7 +253,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ['See', '"My answers" in the portal shows your answers in the portal.'],
     [
       'Copy',
-      'Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted, your list of question groups, your marks of final items and the security log entries that hold your user ID or your code in one file. If you also use the app to learn, the file also holds your progress and any problem report receipts that are still on the server.',
+      'Ask the admin. The admin sends you one file. It holds your account data, your answers and your comments. It also holds the terms versions that you accepted, your list of question groups and your marks of final items. It also holds the security log entries that hold your user ID or your reviewer code. If you also use the app to learn, the file also holds your progress and any problem report receipts that are still on the server.',
     ],
     [
       'Correct',
