@@ -65,7 +65,7 @@ Tried on an Android 13 phone with TalkBack 17.2 and Chrome.
 3. TalkBack follows the input focus. A Tab key (`adb shell input keyevent`) moves the focus, and TalkBack says the name, the role and the state of the new element, for example "Required. Editing. Username. Edit box".
 4. `adb reverse` lets Chrome on the phone open the build on the computer at `localhost`, which is a secure context. It connects over IPv4, so the preview server listens on `127.0.0.1`.
 
-Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of this branch change only documents.
+Result on 2026-12-22, at commit `8d16c438`, in two runs in sequence of `npm run test:sr:talkback`. Later commits of the branch of bead OtherTongue-uei.10 changed only documents.
 
 | Sample | Result | What TalkBack said |
 |---|---|---|
@@ -81,7 +81,7 @@ Bead OtherTongue-dfmt added two samples. Result on 2026-12-22, at commit `f3dcc1
 | Fixture lesson | Passes 2 of 2 | "Start lesson. Button", then after that button "Keep letters. Button" |
 | Lesson with due reviews, after "Start lesson" and the letter-names dialog | Passes 2 of 2 | "Not checked. In group, option 1 of 2. mountain. Radio button. In Meaning of నది" (in the second run "river" in place of "mountain") |
 
-The two samples of the first table passed in these runs too. Playwright reported 12.9 minutes for each run, with the build.
+The sign-in sample and the settings sample passed in these runs too. Playwright reported 12.9 minutes for each run, with the build.
 
 At commits `266fdc0a` and `53d04a02`, the sign-in sample failed at the second Tab (bead OtherTongue-x81i). Observed on the phone:
 
@@ -141,7 +141,7 @@ The harness serves a course and saved progress to the phone (bead OtherTongue-df
 - The saved progress is the answer of `GET /api/v1/sync/events`. The app pulls it as the progress of another device of the learner.
 - The app pushes its own events first. The stand-in server accepts them with `POST /api/v1/sync/events` and keeps none ([sync spec](../specs/sync.md)).
 
-`phone.serve` sets both, for one test.
+`phone.serve` sets the course and the saved progress for one test.
 
 v1 has no review session of its own ([spaced repetition, section 6](../specs/spaced-repetition.md#6-due-reviews-in-a-lesson)). The review test opens a lesson that starts with due reviews.
 

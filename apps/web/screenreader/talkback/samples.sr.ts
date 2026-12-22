@@ -22,8 +22,6 @@ test('TalkBack reads a screen of a signed-in user', async ({ phone }) => {
   console.log(await phone.hears(/Help/i, /Link/i));
 });
 
-// The review test below runs after this one, which saves progress of its own. So a run of both
-// also checks that a test starts with no data of the test before it.
 test('TalkBack reads a fixture lesson and starts it', async ({ phone }) => {
   phone.serve({ course });
   await phone.signIn();

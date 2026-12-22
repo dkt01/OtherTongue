@@ -2,11 +2,13 @@
  * Helpers for the home screen tests. The pack goes through the real installer. It is the test
  * course of src/test/course-fixtures.ts, not course content.
  */
-import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { PACK_ID } from '../../src/lib/packs/id';
 import { courseRows } from '../../src/test/course-fixtures';
 import { press } from './lesson';
+import { buildPack, type Clips } from './pack';
+
+export type { Clips };
 
 export type Row = Record<string, unknown> & { id: string };
 
@@ -18,40 +20,9 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
   });
 }
 
-/** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
-const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
-
-/** Clip files by path. A clip is synthetic unless it is given as `{ body, synthetic: false }`. */
-export type Clips = Record<string, Buffer | { body: Buffer; synthetic: false }>;
-
-/**
- * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
- * examples in `items`, and the course records in their own lists, with no `type`.
- */
+/** Serves one pack version to the installer (pack.ts). */
 export async function serveCourse(page: Page, records: Row[] = rows(), files: Clips = {}) {
-  const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
-  const lists = Object.entries(LISTS).map(([type, list]) => [
-    list,
-    records.filter((r) => r.type === type).map((record) => ({ ...record, type: undefined })),
-  ]);
-  const identity = { packId: PACK_ID, version: 1, schemaVersion: 1 };
-  const pack = JSON.stringify({ ...identity, items, ...Object.fromEntries(lists) });
-  const manifest = JSON.stringify({
-    ...identity,
-    minAppVersion: '0.1.0',
-    byteLength: Buffer.byteLength(pack),
-    sha256: createHash('sha256').update(pack).digest('hex'),
-    itemCount: items.length,
-    files: Object.entries(files).map(([path, file]) => {
-      const { body, synthetic } = 'body' in file ? file : { body: file, synthetic: true };
-      return {
-        path,
-        byteLength: body.length,
-        sha256: createHash('sha256').update(body).digest('hex'),
-        ...(synthetic ? {} : { synthetic }),
-      };
-    }),
-  });
+  const { manifest, pack } = buildPack(records, 1, files);
   await page.route(`**/packs/${PACK_ID}/**`, (route) => {
     const url = route.request().url();
     const path = Object.keys(files).find((name) => url.endsWith(`/1/${name}`));

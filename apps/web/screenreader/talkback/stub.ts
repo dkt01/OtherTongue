@@ -10,9 +10,9 @@
 // - /api/v1/sync/events (docs/specs/sync.md): GET gives the saved progress of `serve`, like the
 //   progress of another device. POST accepts each event of the app, and the server keeps none.
 // Each other path under /api gets "live", as from apps/web/e2e/lib/api-stub.mjs.
-import { createHash } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
 import { text } from 'node:stream/consumers';
+import { buildPack } from '../../e2e/lib/pack';
 import { E2E_USER } from '../../e2e/lib/signed-in.ts';
 import { payloadVersion } from '../../src/lib/events/payload';
 import type { EventType, UserEvent } from '../../src/lib/events/types';
@@ -31,29 +31,6 @@ export interface Content {
   course?: readonly Row[];
   /** The events that the learner saved before the test. */
   events?: readonly SavedEvent[];
-}
-
-/** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
-const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
-
-/** `manifest.json` and `pack.json` of one version of the pack, with no files. */
-function buildPack(rows: readonly Row[], version: number) {
-  const items = rows.filter((row) => !Object.hasOwn(LISTS, row.type));
-  const lists = Object.entries(LISTS).map(([type, list]) => [
-    list,
-    rows.filter((row) => row.type === type).map((row) => ({ ...row, type: undefined })),
-  ]);
-  const identity = { packId: PACK_ID, version, schemaVersion: 1 };
-  const pack = JSON.stringify({ ...identity, items, ...Object.fromEntries(lists) });
-  const manifest = JSON.stringify({
-    ...identity,
-    minAppVersion: '0.1.0',
-    byteLength: Buffer.byteLength(pack),
-    sha256: createHash('sha256').update(pack).digest('hex'),
-    itemCount: items.length,
-    files: [],
-  });
-  return { manifest, pack };
 }
 
 const storedEvent = (event: SavedEvent, index: number): UserEvent => ({
@@ -98,13 +75,12 @@ export async function startStub(port: number) {
     if (url.pathname === '/api/v1/sync/events') {
       const answer = (body: object) => send(response, 'application/json', JSON.stringify(body));
       if (request.method === 'POST') {
-        void text(request).then(
-          (body) => {
+        void text(request)
+          .then((body) => {
             const sent = (JSON.parse(body) as { events: { id: string }[] }).events;
             answer({ accepted: sent.map((event) => event.id), duplicates: [], rejected: [] });
-          },
-          () => response.destroy(),
-        );
+          })
+          .catch(() => send(response, 'text/plain', 'Bad request.', 400));
         return;
       }
       const after = Number(url.searchParams.get('after'));
