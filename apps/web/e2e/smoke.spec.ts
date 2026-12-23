@@ -1,5 +1,6 @@
-// The smoke set of `npm run test:e2e:select`, with pack-signature.spec.ts: the main paths of the
-// app, in Chromium, Firefox and WebKit. Keep it short: each local run has it.
+// `npm run test:e2e:select` always runs this spec and pack-signature.spec.ts, in Chromium,
+// Firefox and WebKit: these two specs are the smoke set. This spec checks the main paths of the
+// app. Keep it short, because each local run has it.
 import { expect, test } from '@playwright/test';
 import { finishCourseLesson, h1, link, openHome, tab } from './lib/course';
 

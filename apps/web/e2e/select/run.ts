@@ -19,8 +19,21 @@ const paths = (...args: string[]) =>
     .split('\0')
     .filter(Boolean);
 
-const { base, print, rest } = parseArgs(process.argv.slice(2));
-const from = git('merge-base', base, 'HEAD').trim();
+/** A wrong call gets a message, not a stack trace. */
+function orFail<T>(run: () => T, message?: string): T {
+  try {
+    return run();
+  } catch (error) {
+    console.error(message ?? (error as Error).message);
+    process.exit(1);
+  }
+}
+
+const { base, print, rest } = orFail(() => parseArgs(process.argv.slice(2)));
+const from = orFail(
+  () => git('merge-base', base, 'HEAD').trim(),
+  `No common commit of "${base}" and HEAD. The base ref must exist locally (git fetch origin).`,
+);
 // The work tree against the point where the branch left the base: commits, edits and new files.
 const files = [
   ...paths('diff', '--no-renames', '--name-only', '-z', from),

@@ -2,6 +2,7 @@
 // that the app builds one time. All other settings are those of playwright.config.ts.
 import { defineConfig, type Project } from '@playwright/test';
 import base from './playwright.config';
+import { ports } from './e2e/lib/ports';
 import { SMOKE } from './e2e/select/map';
 import type { Selection } from './e2e/select/select';
 
@@ -11,7 +12,8 @@ const selection: Selection = process.env.OT_E2E_SELECT
 
 /** The project of playwright.config.ts with this name, with only the specs of `files`. */
 function project(name: string, files: string[], as = name): Project {
-  const found = base.projects!.find((p) => p.name === name)!;
+  const found = base.projects?.find((p) => p.name === name);
+  if (!found) throw new Error(`playwright.config.ts has no project "${name}"`);
   return { ...found, name: as, testMatch: files.map((file) => `**/e2e/${file}`), dependencies: [] };
 }
 
@@ -19,20 +21,21 @@ const tests: Project[] = [
   project('chromium', selection.smoke, 'smoke-chromium'),
   project('firefox', selection.smoke, 'smoke-firefox'),
   project('webkit', selection.smoke, 'smoke-webkit'),
-  // A project with an empty list of files matches nothing, but Playwright then lists no test.
+  // No Chromium project when the changes select no spec for it.
   ...(selection.chromium.length ? [project('chromium', selection.chromium)] : []),
 ];
 
+// Without its spec, the voice check page is not built. Its server is the one on its port.
+const voiceCheck = selection.chromium.includes('voice-check.spec.ts');
+const servers = [base.webServer!]
+  .flat()
+  .filter((server) => voiceCheck || new URL(server.url!).port !== String(ports.voiceCheck));
+
 // Not defineConfig(base, ...): it merges the projects by name, so every project of the base
 // would stay.
-/** The servers of the base: the API stub, the app and, last, the voice check page. */
-const servers = [base.webServer!].flat();
-const voiceCheck = selection.chromium.includes('voice-check.spec.ts');
-
 export default defineConfig({
   ...base,
-  // Without its spec, the voice check page is not built.
-  webServer: voiceCheck ? servers : servers.slice(0, -1),
+  webServer: servers,
   projects: [
     ...tests,
     // After the other tests, one at a time, so that nothing takes CPU time from a measurement.

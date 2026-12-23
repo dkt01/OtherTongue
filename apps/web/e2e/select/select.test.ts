@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import base from '../../playwright.config';
 import { parseArgs } from './args';
 import { ALL, MAP, SMOKE } from './map';
 import { select, TIMING } from './select';
@@ -53,6 +54,7 @@ describe('the selection', () => {
     'apps/web/src/lib/telugu.ts',
     'apps/web/src/lib/new-folder/a.ts',
     'apps/web/src/lib/i18n/en.ts',
+    'apps/web/src/lib/path/routes.ts',
     'apps/web/src/test/lesson-fixtures.ts',
     'apps/web/e2e/lib/course.ts',
     'apps/web/playwright.config.ts',
@@ -70,8 +72,26 @@ describe('the selection', () => {
     'apps/web/voice-check/README.md',
     'apps/web/e2e/api/auth.spec.ts',
     'apps/web/screenreader/nvda/a.ts',
+    'apps/web/e2e/select/map.ts',
   ])('selects nothing for %s', (file) => {
     expect(chromium(file)).toEqual([]);
+  });
+
+  test('has the specs of the screens that open Settings for its screen', () => {
+    expect(chromium('apps/web/src/lib/settings/SettingsScreen.svelte')).toEqual(
+      expect.arrayContaining([
+        'auth.spec.ts',
+        'dictionary.spec.ts',
+        'draft-banner.spec.ts',
+        'email.spec.ts',
+        'install.spec.ts',
+        'lesson.spec.ts',
+        'path.spec.ts',
+        'recognition.spec.ts',
+        'review.spec.ts',
+        'theme.spec.ts',
+      ]),
+    );
   });
 
   test('has the privacy spec for the privacy note', () => {
@@ -88,12 +108,29 @@ describe('the selection', () => {
   });
 });
 
-test('the options of the command', () => {
-  expect(parseArgs(['--base', 'bead/x', '--print', '--workers=2'])).toEqual({
-    base: 'bead/x',
-    print: true,
-    rest: ['--workers=2'],
+test.each(['firefox', 'webkit'])('the %s project of the base has every smoke spec', (name) => {
+  const match = [base.projects?.find((p) => p.name === name)?.testMatch ?? []].flat();
+  const missing = SMOKE.filter(
+    (spec) => !match.some((glob) => typeof glob === 'string' && glob.endsWith(`/${spec}`)),
+  );
+  expect(missing).toEqual([]);
+});
+
+describe('the options of the command', () => {
+  test('takes its own options and passes the others to Playwright', () => {
+    expect(parseArgs(['--base', 'bead/x', '--print', '--workers=2'])).toEqual({
+      base: 'bead/x',
+      print: true,
+      rest: ['--workers=2'],
+    });
   });
-  expect(parseArgs([]).base).toBe('origin/main');
-  expect(() => parseArgs(['--base'])).toThrow();
+
+  test('compares with origin/main by default', () => {
+    expect(parseArgs([]).base).toBe('origin/main');
+  });
+
+  test('needs a ref after --base', () => {
+    expect(() => parseArgs(['--base'])).toThrow('--base needs a ref');
+    expect(() => parseArgs(['--base', '--print'])).toThrow('--base needs a ref');
+  });
 });
