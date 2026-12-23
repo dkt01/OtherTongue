@@ -6,7 +6,7 @@ A card is a box for one topic on a page.
 
 | Part | Value |
 | --- | --- |
-| Box | Fill `--s-color-card`. Edge of `--c-shape-line-thin` in `--s-color-line-soft`. `--c-shape-radius-card`. Padding `--c-space-4` |
+| Box | Fill `--s-color-card`. Edge of `--c-shape-line-thin` in `--s-color-line-soft`. `--c-shape-radius-card`. Padding `--c-space-4`. If the card holds a large script word, the side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)) |
 | Shadow | `--c-elev-card`, for a card of the home page (the next-lesson card, the due card, a side card) and for the large word card. A settings group, a dictionary result and a small word card have no shadow |
 | Tip box | A quiet box in a page: fill `--s-color-surface`, no edge, `--c-shape-radius-small`, padding `--c-space-3` and `--c-space-4` |
 
@@ -19,7 +19,7 @@ A result is a row that opens an entry. The row is one link.
 
 | Part | Value |
 | --- | --- |
-| Box | Fill `--s-color-card`. Edge of `--c-shape-line-thin` in `--s-color-line-soft`. `--c-shape-radius-card`. Smallest height `--c-size-control-large`. Padding `--c-space-1` and `--c-space-3` |
+| Box | Fill `--s-color-card`. Edge of `--c-shape-line-thin` in `--s-color-line-soft`. `--c-shape-radius-card`. Smallest height `--c-size-control-large`. Padding `--c-space-1` and `--c-space-3`. The side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)) |
 | Line 1 | The word, in `--c-script-size-list` |
 | Line 2 | Romanization in `--c-type-weight-strong`, then the meaning in `--s-color-text-muted` |
 | Line 3 | If the search matched another sense: "Matched: …", in `--c-type-size-meta` and `--s-color-text-muted` |

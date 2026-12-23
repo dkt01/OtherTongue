@@ -21,7 +21,7 @@
 2. The error text names the problem and the next step: "That username is taken. Choose another."
 3. A field for a password has a check box "Show password".
 4. The field takes the full width of its column. It has no fixed width.
-5. **A failed submit moves the focus.** If the form has one error, the focus goes to the field that has the error. If it has 2 errors or more, or an error that belongs to no field, the form has an error summary above its first field: a group with the name "There is a problem" and a link to each field that has an error. The focus then goes to the summary. The sign-in pages of the app do this today. Thus a screen reader says the error at once, with no live region.
+5. **A failed submit moves the focus.** If the form has one error, move the focus to the field with that error. If the form has 2 errors or more, or an error that belongs to no field, show an error summary above the first field. The summary is a group named "There is a problem", with a link to each field that has an error. Then move the focus to the summary. The sign-in pages of the app do this today, so a screen reader announces the error at once.
 6. While a form waits for the network, the busy text ("Signing in…") is in a polite status region ([Busy](README.md#busy)).
 
 ### Sign-in fields
@@ -112,8 +112,8 @@ The panel is a group with a name ("Telugu keyboard"). A key press does not move 
 | --- | --- |
 | Element | `button` |
 | Shape | `--c-shape-radius-key`. Edge of `--c-shape-line-thin` in `--s-color-line`. Fill `--s-color-card` |
-| Script key | `--s-script-font`, `--s-script-size-min`, line height `--s-script-leading`, with the `lang`. The mockups draw a line height of 1.2. That value is not built: see [Line height](../type.md#line-height-of-large-script-text) |
-| Key with a word | `--c-type-font`, `--c-type-size-label`, `--c-type-weight-strong` |
+| Script key | `--s-script-font`, `--s-script-size-min`, line height `--s-script-leading`, with the `lang`. The key width caps the size of the glyph, but the glyph is never smaller than at 100% text ([rule 7](#rules)). The mockups draw a line height of 1.2. That value is not built: see [Line height](../type.md#line-height-of-large-script-text) |
+| Key with a word | `--c-type-font`, `--c-type-size-label`, `--c-type-weight-strong`. The key width caps the size of the label in the same way ([rule 7](#rules)) |
 
 | Kind | Fill | Text |
 | --- | --- | --- |
@@ -145,3 +145,10 @@ Reason: a script with many letters needs many rows, and the panel must not take 
 4. The keys never replace the keyboard of the device. The learner can use each of them.
 5. A language with no new script has a short row of the letters that an English keyboard does not have. The Spanish sample has 2 rows.
 6. A language that types through an input method of the device (Japanese) has no component in this version ([Not in this version](../layout-navigation.md#not-in-this-version)).
+7. **No glyph and no label is wider than its key**, at 100% text and at 200% text (WCAG 1.4.4). A glyph that is wider prints over the next key.
+   - The key width caps the size of the glyph. The size is `--s-script-size-min`, but it is not more than the part of the key width that holds the widest glyph of the panel.
+   - The glyph is never smaller than its size at 100% text ([Large text and 200%](../type.md#large-text-and-200)). Thus a key at 200% text is not narrower than its widest glyph at 100% text.
+   - In a style sheet, with the key as the container: `max(22px, min(var(--s-script-size-min), 64cqi))`. The 22 px is the value of `--s-script-size-min` for Telugu at 100% text.
+   - The 64% is a measured value. With the fonts of one Windows computer, the widest Telugu glyphs (ఝ and య) are 1.49 em wide. Each real font needs its own measure.
+   - The label of a key with a word ("ZWNJ") obeys the same rule, with `--c-type-size-label`.
+   - The build tests this rule: test 11 of [Accessibility](../accessibility.md#tests).

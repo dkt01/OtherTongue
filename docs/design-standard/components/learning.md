@@ -9,7 +9,7 @@ A tile is one lesson on the path. It shows the first new word of the lesson. It 
 | Part | Value |
 | --- | --- |
 | Box | Fill `--s-color-card`. Edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-card`. No shadow |
-| Padding | `--c-space-2` at the top, `--c-space-3` at the sides and the bottom |
+| Padding | `--c-space-2` at the top, `--c-space-3` at the sides and the bottom. The side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)) |
 | Line 1 | The word, with its `lang`. Size: [the fit rule](../type.md#the-fit-rule) with the top size `--c-script-size-list`. Weight 600 |
 | Line 2 | Romanization (`--c-type-weight-meta`), then " · " and the meaning in `--s-color-text-muted`. `--c-type-size-small`, `--c-type-leading-dense`. Each is a helper |
 | Line 3 | The number and the title of the lesson. `--c-type-size-body`, `--c-type-weight-control`, `--c-type-leading-heading` |
@@ -83,7 +83,7 @@ The card is the first item of Learn and of Script. It names the next lesson and 
 
 | Part | Value |
 | --- | --- |
-| Box | Fill `--s-color-accent`. Text `--s-color-on-accent`. `--c-shape-radius-card`. `--c-elev-card`. Padding `--c-space-4`, and `--c-space-5` at the bottom |
+| Box | Fill `--s-color-accent`. Text `--s-color-on-accent`. `--c-shape-radius-card`. `--c-elev-card`. Padding `--c-space-4`, and `--c-space-5` at the bottom. The side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)) |
 | Script place | Fill `--s-color-second`. Text `--s-color-bg` |
 | Kicker | "Next lesson · Unit 3 · Lesson 8 · Speech". With 2 languages or more it starts with the name of the language. Letter spacing 0.02 em, in the text color of the card |
 | Word | The first new word of the lesson. `--c-script-size-card`, weight 600 |
@@ -122,7 +122,7 @@ A word card teaches one word.
 
 | Part | Small card | Large card: the one word of a step |
 | --- | --- | --- |
-| Box | Fill `--s-color-card`, edge `--c-shape-line-thin` in `--s-color-line-soft`, `--c-shape-radius-card`, padding `--c-space-4` | The same with an edge of `--c-shape-line`, `--c-elev-card`, padding `--c-space-5` and `--c-space-4`. The content is in the middle |
+| Box | Fill `--s-color-card`, edge `--c-shape-line-thin` in `--s-color-line-soft`, `--c-shape-radius-card`, padding `--c-space-4`. The side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)) | The same with an edge of `--c-shape-line`, `--c-elev-card`, padding `--c-space-5` and `--c-space-4`. The side padding does not grow with the text. The content is in the middle |
 | Word | `--c-script-size-grid` | `--c-script-size-hero`, with [the fit rule](../type.md#the-fit-rule) |
 | Romanization | `--c-type-size-strong`, `--c-type-weight-strong` | `--c-type-size-step`, `--c-type-weight-title` |
 | Meaning | `--c-type-size-lead`, `--s-color-text-muted` | `--c-type-size-section`, `--s-color-text-muted` |

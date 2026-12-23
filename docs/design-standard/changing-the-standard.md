@@ -88,20 +88,20 @@ This is the one list. A chapter links here and does not repeat the question. Eac
 
 ### Decisions of the designer, for review
 
-The designer made these rules in this bead. No mockup shows them, or the mockups differ. The `accessibility` agent reviewed each one in panel run 1 of PR 490, on 2026-12-23. The last column gives the result of that review. The findings M6, M7, M10, m6 and m7 are in the panel comment of that run on PR 490. The human can change each rule.
+The designer made these rules in this bead. No mockup shows them, or the mockups differ. The `accessibility` agent reviewed each one in panel run 1 of PR 490, on 2026-12-23. The last column gives the result of that review. The panel comment of that run on PR 490 has the reasons. The human can change each rule.
 
 | Id | Decision | Chapter | Review by the `accessibility` agent |
 | --- | --- | --- | --- |
-| R1 | The focus color is a core token with one light and one dark value. The sample skins lose their own focus color | [Color](color/README.md#the-focus-color-is-core) | Accepted. Pairs 31 to 39 pass. With the corrections of findings M6 and M7 |
-| R2 | No palette variant for `prefers-contrast: more` in version 1. The rule of the keys for `prefers-contrast: more` stays | [Accessibility](accessibility.md#not-in-this-version) | Accepted, with the change of finding m6 |
+| R1 | The focus color is a core token with one light and one dark value. The sample skins lose their own focus color | [Color](color/README.md#the-focus-color-is-core) | Accepted. Pairs 31 to 39 pass. With 2 corrections: the ring on the next-lesson card has the text color of the card, and no box cuts the ring on the review portal card |
+| R2 | No palette variant for `prefers-contrast: more` in version 1. The rule of the keys for `prefers-contrast: more` stays | [Accessibility](accessibility.md#not-in-this-version) | Accepted, with one change: the text says that the standard adds no palette variant and that the rule of the keys stays |
 | R3 | A key is 44 px high. The exception is 40 px for a panel with more than 4 rows of keys on a phone | [Input](components/input.md#the-height-of-a-key) | Accepted |
 | R4 | The space scale has 8 steps. A mockup value between 2 steps takes the smaller step | [Tokens](tokens.md#space) | Accepted |
 | R5 | The second hue is 60 degrees or more from the main hue and 15 degrees or more from each meaning hue. Pairs 33 to 41 are new | [Recipe](color/recipe.md#rules-for-the-inputs), [Pairs](color/pairs.md#the-list) | Accepted |
 | R6 | Interim layout for the widths from 48 rem to 60 rem: the rail and one column | [Layout](layout-navigation.md#widths-between-a-phone-and-a-desktop) | Accepted |
-| R7 | The looks of the states hover, pressed (with reduced motion), off and busy. The states "Playing" and "Audio failed" of the audio button | [Components](components/README.md#states-of-a-control), [Actions](components/actions.md#audio-button) | Accepted, with the changes of findings m7 and M10 |
+| R7 | The looks of the states hover, pressed (with reduced motion), off and busy. The states "Playing" and "Audio failed" of the audio button | [Components](components/README.md#states-of-a-control), [Actions](components/actions.md#audio-button) | Accepted, with 2 changes: with forced colors the off state is `GrayText`, and a busy text and the message "Choose an answer." are in a polite status region |
 | R8 | The large letter on a card is the letter of the skin, not the first letter of the word of the card | [Motifs](motifs.md#slots) | Accepted |
 | R9 | The drawing on the next-lesson card is a color token (`--s-color-accent-faint`, `--s-color-second-faint`) and not an opacity of 16%. Pairs 42 and 43 check it. For Telugu in the light theme, the drawing is then at 9% on the card of Learn and at 6% on the card of Script | [Pairs](color/pairs.md#the-declared-case) | Accepted |
-| R10 | The forced-colors value of each color token, and the lesson-end drawing as an outline with forced colors | [Color](color/README.md#forced-colors) | Accepted, with the change of finding m7 |
+| R10 | The forced-colors value of each color token, and the lesson-end drawing as an outline with forced colors | [Color](color/README.md#forced-colors) | Accepted, with one change: with forced colors the off state is `GrayText` |
 | R11 | The voice rules, the column "Do not write" of the fixed terms, and the text budgets | [Words](words.md) | Accepted |
 
 ### Open: a later bead
@@ -112,7 +112,7 @@ The designer made these rules in this bead. No mockup shows them, or the mockups
 | L2 | The values of stage 0, where the app looks as it does today with the new token names: bead OtherTongue-cdta.2 | [Layers](layers.md#for-stage-0) |
 | L4 | Large text on a phone: "Next word" when no bar is pinned, the button "Helpers", and 320 px with 200% text | [Layout](layout-navigation.md#small-windows-and-large-text) |
 | L5 | Each part that is "Not in this version": the page "You", the leave dialog, the sound check, the install prompt, account recovery, the step types listening, matching and tracing, the notes for new features of stage 1, the widths from 600 px to 1000 px, a phone on its side, right to left, a translated interface, input for Japanese, the second level of "Writing", a construction guide for a motif | [Layout](layout-navigation.md#not-in-this-version), [Motifs](motifs.md#drawing-rules) |
-| L6 | A script word that is wider than its box at `--s-script-size-min`, in a link or a button. Example: a long word of a tile at 200% text on a narrow phone. Rule 4 of the wrap rule makes the box of the word scroll sideways, but a box in a link cannot take the focus, so a keyboard user cannot scroll it. Proposal of the designer: in a link or a button, the box does not scroll. The size of the word goes below `--s-script-size-min` until the word fits, but never below its size at 100% text | [Type](type.md#the-wrap-rule) |
+| L6 | A script word that is wider than its box at `--s-script-size-min`, in a link or a button. Example: a long word of a tile at 200% text on a narrow phone. Rule 4 of the wrap rule makes the box of the word scroll sideways, but a box in a link cannot take the focus, so a keyboard user cannot scroll it. Proposal of the designer: in a link or a button, the box does not scroll. The size of the word goes below `--s-script-size-min` until the word fits, but never below its size at 100% text. Bead OtherTongue-cdta.13 (word tile) must have the answer before it builds the tiles | [Type](type.md#the-wrap-rule) |
 
 ## Answered decisions
 
@@ -127,4 +127,4 @@ The `accessibility` agent answered this one in its review:
 
 | Id | Question | Answer of the `accessibility` agent | Date | Chapter |
 | --- | --- | --- | --- | --- |
-| L3 | A check of the large script text against WCAG 1.4.4 by the `accessibility` agent | Not accepted (panel run 1 of PR 490, finding M5). The rule let a large word get smaller at 200% text. The rule is now: a script word at 200% text is never smaller than at 100% text, and the side paddings around script words do not grow with the text | 2026-12-23 | [Type](type.md#large-text-and-200) |
+| L3 | A check of the large script text against WCAG 1.4.4 by the `accessibility` agent | Not accepted (panel run 1 of PR 490). The rule let a large word get smaller at 200% text. The rule is now: a script word at 200% text is never smaller than at 100% text, and the side paddings around script words do not grow with the text | 2026-12-23 | [Type](type.md#large-text-and-200) |

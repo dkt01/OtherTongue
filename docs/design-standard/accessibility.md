@@ -45,7 +45,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 7. A word that the learner must read is text. It is never an image and never only a name of a control.
 8. The name of a control starts with the words in view ([Words](words.md#text-for-a-screen-reader)).
 9. A script quiz can give letter names in English for a screen reader: the setting "Quiz letters as names". The standard does not change it.
-10. **A question never gives its answer to a screen reader.** In a recognition question and in a listening question, no accessible name, no alt text and no status line holds the answer. The name of an audio button in such a step is neutral: "Play audio", or "Play audio, item 4" ([Audio button](components/actions.md#audio-button)). If a screen reader user cannot do the question in this form, the step gives an equivalent exercise that needs no sight, or a skip with no penalty.
+10. **A question never gives its answer to a screen reader.** In a recognition question and in a listening question, no accessible name, no alt text and no status line holds the answer. The name of an audio button in such a step is neutral: "Play audio", or "Play audio, item 4" ([Audio button](components/actions.md#audio-button)). The one exception is the letter names of the setting "Quiz letters as names" (rule 9). With that setting on, the names are the accessible text of a script quiz before the result ([ADR-0010](../adr/0010-lesson-and-quiz-format.md#5-quiz-types), section 5, rule 13). The build keeps them. If a screen reader user cannot do the question in this form, the step gives an equivalent exercise that needs no sight. Or it gives a skip with no penalty.
 
 ## Checks for each component
 
@@ -66,7 +66,7 @@ A component is complete when each answer is "yes".
 
 ## Tests
 
-The build must have these tests. Not each one exists today. Tests 1 to 8 are for CI. Tests 9 and 10 need a Windows computer and a phone ([building.md](../building.md#screen-reader-tests)). A design bead names the tests that its screens need.
+The build must have these tests. Not each one exists today. Tests 1 to 8 and test 11 are for CI. Tests 9 and 10 need a Windows computer and a phone ([building.md](../building.md#screen-reader-tests)). A design bead names the tests that its screens need.
 
 1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-stage-0-must-test)).
 2. **Reduced motion:** a Playwright test with `reducedMotion: 'reduce'` walks the first lesson. It finds no animation that changes `transform`.
@@ -78,6 +78,7 @@ The build must have these tests. Not each one exists today. Tests 1 to 8 are for
 8. **Keyboard only:** Playwright journeys with the keyboard only, in Chromium and in Firefox. Each control of the screen takes the focus and works, and the focus ring is fully in view.
 9. **NVDA:** on Windows 11, `npm run test:sr:nvda`. The tests are in `apps/web/screenreader/nvda/`.
 10. **TalkBack:** on Android 13 over ADB, `npm run test:sr:talkback`. The tests are in `apps/web/screenreader/talkback/`.
+11. **Key glyph width at 200% text:** no key glyph is wider than its key at 200% text, and no key glyph is smaller than at 100% text. The test also measures the label of each key with a word. It runs at 320 px and 360 px, in Chromium and in Firefox ([Input](components/input.md#rules)).
 
 ### Tests for pinned parts
 

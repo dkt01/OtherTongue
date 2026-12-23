@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.3.
 - **File:** [index.html](index.html). One file, made by hand.
-- **Status:** the page shows version 1 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The page of this commit has the corrections of that review.
+- **Status:** the page shows version 1 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
 - **Not verified by a native speaker:** each Telugu word, the festival list and the culture notes on the page. The words of the 4 sample skins are sample text.
 
 ## The standard wins
@@ -83,7 +83,9 @@ The count of tile columns goes from `--s-layout-path-columns` to the attribute `
 
 The other widths in a media query or a container query (`15rem`, `24.5rem`, `30rem`) are for the layout of this page only. They are not values of the standard.
 
-A side padding between the edge of the window and a large script word has the form `min(var(--c-space-4), 16px)`. It keeps its value of 100% text when the text is larger. This is rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200).
+A side padding between the edge of the window and a large script word has the form `min(var(--c-space-4), 16px)`. It keeps its value of 100% text when the text is larger. This is rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200). These boxes have this form: the page, a sample box, a tile, a next-lesson card, a word card, a card, a dictionary result and the body of a portal card. Known limit 7 names the boxes that do not have it.
+
+A key is a container (`container-type: inline-size`). The size of its glyph is `max(22px, min(var(--s-script-size-min), 64cqi))`. The size of its label is `max(13px, min(var(--c-type-size-label), 32cqi))`. Thus the key width caps the glyph, and the glyph is never smaller than at 100% text. This is rule 7 of [On-screen keys](../../docs/design-standard/components/input.md#rules).
 
 ## Change the page when the standard changes
 
@@ -125,11 +127,11 @@ It compares:
 - each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
 - each script text of the page with the chapters and the mockups.
 
-It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more.
+It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text.
 
 ### The browser checks
 
-The designer made each browser check with scripts (Playwright with Chromium, and axe-core). Those scripts are not in the repository: they have the paths of one computer, and git ignores their folder (`scratchpad/cdta.3/` of the worktree of bead OtherTongue-cdta.3). CI does not run them. A person can do each check by hand:
+The designer made each browser check with scripts (Playwright with Chromium, and axe-core). Those scripts are not in the repository. CI does not run them. A person can do each check by hand:
 
 | Check | How to do it by hand |
 | --- | --- |
@@ -138,6 +140,7 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 | Sideways scroll | Set a width of 320 px, then 360 px. The page must not scroll sideways, and no text can be cut |
 | 200% text | Set the default font size of the browser to 32 px (Chrome: Settings, Appearance, "Customize fonts"). At 360 px wide, the page must not scroll sideways. A script word can be in a box that scrolls: see the note below the table of results |
 | Size of the script words | At 320 px, 360 px and 1280 px, write down the size of a tile word, of the one large word of a step and of the headword at 16 px text. Compare with 32 px text. No word can get smaller |
+| Key glyphs at 200% text | At 320 px and at 360 px, set the default font size of the browser to 32 px. Look at each key of the Telugu phone panel, and at "ZWNJ" and "ZWJ". No glyph and no label can be wider than its key. No glyph can be smaller than at 16 px text. Do it in Chrome and in Firefox |
 | Split words | At 360 px, look at each Telugu word at 16 px text and at 32 px text. No word can be on 2 lines |
 | Forced colors | On Windows, select a contrast theme (Settings, Accessibility, Contrast themes), or in DevTools select "Rendering", then "Emulate CSS media feature forced-colors". Each control has an edge. Each current item differs by more than color. An off key and an off button are gray (`GrayText`) |
 | Keyboard and focus ring | Press Tab from the top of the page to the end. Each stop shows a full ring, in the order of the page. Look at the button on each of the 2 next-lesson cards and at the 2 heads of the review portal card. Do it in Chrome and in Firefox |
@@ -147,16 +150,17 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 
 ### Results
 
-The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 1 of PR 490. The page was 312,929 bytes.
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page was 313,697 bytes.
 
 | Check | Result |
 | --- | --- |
-| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,089 uses of `var()`, each with a token of the standard |
+| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,093 uses of `var()`, each with a token of the standard. 13 padding caps, each with the px value of its token |
 | The ratios of the pairs, from the colors of the page (`check-tokens.mjs`) | 470 ratios (5 skins, 2 themes, 47 pairs): 0 below the least ratio. The 94 Telugu ratios are equal to the table of the Telugu skin |
 | axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | 0 violations in 10 runs: light and dark at 360 px and 1280 px, the 4 sample skins, and the open sheet in 2 runs |
 | Targets below 44 px | 0 of 318 targets (360 px) and 0 of 377 targets (1280 px). Not counted: 53 Telugu keys of the phone panel. They are 40 px high, which the standard permits ([R3](../../docs/design-standard/changing-the-standard.md#open-decisions)) |
 | Sideways scroll at 100% text | 0 at 320 px, 360 px, 768 px and 1280 px. 0 parts past the edge, 0 boxes that scroll sideways, 0 cut texts |
-| 200% text at 360 px | The page does not scroll sideways. 0 parts past the edge, 0 cut texts. 4 boxes scroll sideways: see the note below the table |
+| 200% text at 360 px | The page does not scroll sideways. 0 parts past the edge, 0 cut texts. 4 boxes scroll sideways: see the note below the table. This check does not find a glyph that is wider than its key, because no box cuts such a glyph. The next row is the check for the keys |
+| Key glyphs and labels at 100% text and at 200% text | The 57 keys of the Telugu phone panel: 51 glyphs, the labels "ZWNJ", "ZWJ" and "Space", and 3 icons. At 320 px and 360 px, in Chromium and in Firefox: 0 glyphs and 0 labels are wider than their key. 0 are smaller at 200% text than at 100% text. The result is the same with forced colors, in Chromium. At 360 px and 200% text, a letter glyph is 24.3 px in a key of 40 px. A sign glyph is 29.4 px in a key of 48 px, and "ZWNJ" is 14.7 px. At 320 px and 200% text, a letter glyph stays at 22 px in a key of 34.3 px: see known limit 5 |
 | Size of the script words at 100% text and at 200% text | 0 words get smaller, at 320 px, 360 px, 412 px, 768 px and 1280 px, in Chromium and in Firefox (158 Telugu words on a phone, 209 on desktop), and with each sample skin. At 320 px: the one large word of a step goes from 64 px to 84.6 px, a tile word from 30 px to 44 px or more, and the headword stays at 51.8 px |
 | Script words on 2 lines | 0 split words of 178 (360 px) and of 241 (1280 px), at 100% and at 200% text, and with each sample skin |
 | Forced colors | 0 problems in 7 runs (Telugu, the 2 festivals, the 4 sample skins), 432 to 641 checks in each run. Each control has an edge. Each current item has the Highlight color and an underline, or an edge of 6 px. The focus ring shows on 40 of 40 tab stops. The text and the edge of an off key, an off button and a read-only field are `GrayText` |
@@ -181,9 +185,10 @@ No script test uses a screen reader. The names of the keys were read from the ma
 
 ## Known limits
 
-1. **A tile word can be wider than the text box of its tile.** The fit rule counts 1.3 em for each cluster of a Telugu word. With the fonts of the test computer, "నమస్కారం" has 4 clusters and a width of 5.71 em (1.43 em for each cluster), and "ధన్యవాదాలు" has 5 clusters and a width of 6.48 em. At 100% text on a 360 px phone the 2 words use a part of the tile padding. At 200% text they are wider than the tile, and their boxes scroll: "నమస్కారం" at 360 px, the 2 words at 320 px. No text is cut. The cause is in the values of the fit rule, not in the page. The designer reported it to the orchestrator.
+1. **A tile word can be wider than the text box of its tile.** The fit rule counts 1.3 em for each cluster of a Telugu word. The widths below are from the fonts of the test computer. "నమస్కారం" has 4 clusters and a width of 5.71 em, which is 1.43 em for each cluster. "ధన్యవాదాలు" has 5 clusters and a width of 6.48 em. At 100% text on a 360 px phone, the 2 words use a part of the tile padding. At 200% text they are wider than the tile, and their boxes scroll. At 360 px, "నమస్కారం" scrolls. At 320 px, the 2 words scroll. The designer reported this to the orchestrator. No text is cut. The cause is in the values of the fit rule, not in the page.
 2. **A word box that scrolls in a tile.** A keyboard user cannot scroll a word box that is in a tile link. The standard has this as an open decision: [L6](../../docs/design-standard/changing-the-standard.md#open-decisions). On the page, the browser decides.
 3. **The keys type nothing.** The key panel shows the layout and the states only.
 4. **The cluster widths are measured values.** A different font gives a different width. See [Type](../../docs/design-standard/type.md#the-fit-rule).
-5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row.
-6. **Browsers.** The size of the script words, the focus rings and the sheet bar were tested in Chromium and in Firefox. Each other check was made in Chromium only. No check was made in Safari.
+5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row. A letter glyph then keeps its size of 100% text (22 px). The 2 widest glyphs (ఝ and య) are 32.7 px wide: they are in the key, and they touch its edge of 1 px. Before the correction of panel run 2, a glyph was 44 px at 200% text. Then 34 glyphs at 320 px and 14 glyphs at 360 px were wider than their key and printed over the next key. The labels "ZWNJ" and "ZWJ" were also wider than their keys.
+6. **Browsers.** The size of the script words, the key glyphs, the focus rings and the sheet bar were tested in Chromium and in Firefox. Each other check was made in Chromium only. No check was made in Safari.
+7. **Some side paddings grow with the text.** Rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200) says that a side padding around a large script word does not grow. On the page, 4 kinds of box do not obey it: a letter box, the result bar, a row of the fit samples and a motion sample. No word gets smaller in these boxes.

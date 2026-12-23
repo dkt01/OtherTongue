@@ -87,7 +87,7 @@ Core owns the top sizes. The size of a text is the top size times `--s-script-sc
 
 | Token | Value | Use | Size in a narrow box |
 | --- | --- | --- | --- |
-| `--s-script-size-min` | Skin | Running text, a word in a button, a key | No change |
+| `--s-script-size-min` | Skin | Running text, a word in a button, a key | No change. The exception is the glyph of a key: the key width caps it ([Input](components/input.md#rules)) |
 | `--c-script-size-field` | 1.625rem | The typed answer in its field | No change |
 | `--c-script-size-list` | 1.875rem | A word in a list. The word of a tile | 12% of the box width |
 | `--c-script-size-grid` | 2.5rem | A word in a grid. The word of a small word card. The name of a festival in its note | 16% of the box width |
@@ -119,14 +119,14 @@ A cluster width is a measured value. The designer measured the values of the moc
 1. A line breaks only between words. A word is never split: script text has `overflow-wrap: normal` and `word-break: normal`.
 2. A phrase goes on 2 lines of whole words before its size goes down.
 3. If a script has no spaces (Japanese), the content marks the words, and a line breaks only between marked words.
-4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. The box then takes the focus (`tabindex="0"`), so that a keyboard user can scroll it. No mockup has such a word at 100% text. At 200% text on a narrow phone, a long word of a tile can be such a word. A box in a link or a button cannot take the focus, so that case is open: [L6](changing-the-standard.md#open-decisions).
+4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. The box then takes the focus (`tabindex="0"`), so a keyboard user can scroll it. No mockup has such a word at 100% text. At 200% text on a narrow phone, a long tile word can be such a word. A box in a link or a button cannot take the focus, so that case is open: [L6](changing-the-standard.md#open-decisions).
 
 ### Large text and 200%
 
-**A script word at 200% text is never smaller than the same word at 100% text** (WCAG 1.4.4). The smallest script text and each Latin text grow to 200%. A large word (30 px or more) takes its size from its box, so it can grow by less than 200%. This keeps a word whole.
+**A script word at 200% text is never smaller than the same word at 100% text** (WCAG 1.4.4). The smallest script text and each Latin text grow to 200%. A large word (30 px or more) takes its size from its box, so it can grow by less than 200%. This keeps a word whole. The one other exception is an on-screen key: the key width caps its glyph and its label, and they are never smaller than at 100% text ([Input](components/input.md#rules)).
 
 1. The top sizes and `--s-script-size-min` are in rem, so they grow with the text.
-2. The box of a large script word is not narrower at 200% text than at 100% text. Thus the side paddings between the edge of the window and a word that takes its size from its box do not grow with the text: the side padding of the page, the side padding of the card, the tile or the row that holds the word, and the side padding that the fit rule subtracts. Each one keeps the value that its space token has at 100% text, in px. In a style sheet: `min(var(--c-space-4), 16px)`. This is the one use of a px value for a padding. The paddings above and below the word grow with the text.
+2. The box of a large script word is not narrower at 200% text than at 100% text. So each side padding between the window edge and the word keeps its 100% value, in px. This covers the page padding, the card padding, the padding of the tile or row that holds the word, and the side padding that the fit rule subtracts. Use `min(var(--c-space-4), 16px)` for such a padding. A tile has `--c-space-3` at its sides, so it uses `min(var(--c-space-3), 12px)`. The top and bottom paddings grow with the text.
 3. If the word then does not fit in its box, rule 4 of [the wrap rule](#the-wrap-rule) applies. The size does not go down.
 4. The build tests this rule: test 7 of [Accessibility](accessibility.md#tests).
 

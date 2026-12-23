@@ -322,7 +322,18 @@ const SKIN_RULE =
   /^:root\[data-skin='[a-z]+'\](\[data-festival='[a-z]+'\])?(:not\(\[data-theme='light'\]\)|\[data-theme='dark'\])?$/;
 const SCRIPT_RULE = /^:lang\([a-z]+\)$/;
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
+// Script text takes its line height from the skin (type.md, "Line height of large script text").
+// A drawing of one letter is not text to read.
+const SCRIPT_WORD_RULE = /\.word\b|\.head\b|\[lang\b/;
+const LETTER_DRAWINGS = new Set(['.logo > [lang]']);
 for (const r of R) {
+  const lineHeight = r.decl['line-height'] ?? '';
+  const parts = /^[\d.]+$/.test(lineHeight) ? r.sel.split(',').map((s) => s.trim()) : [];
+  for (const part of parts) {
+    if (SCRIPT_WORD_RULE.test(part) && !LETTER_DRAWINGS.has(part)) {
+      bad(`"${part}" has the line height ${lineHeight}: script text uses --s-script-leading`);
+    }
+  }
   const names = Object.keys(pub(r.decl));
   const isLayerRule = CORE_RULES.has(r.sel) || SKIN_RULE.test(r.sel) || SCRIPT_RULE.test(r.sel);
   if (names.length && !isLayerRule) {
@@ -333,6 +344,14 @@ for (const r of R) {
     if (HEX_COLOR.test(v) && !/^--[csf]-/.test(k)) {
       bad(`"${r.sel}" has a color as a number: ${k}: ${v}`);
     }
+  }
+}
+// A side padding that does not grow with the text is min(<space token>, <px>): the px value is
+// the value of the token at 100% text (type.md, "Large text and 200%").
+for (const m of cssNoComments.matchAll(/min\(var\((--c-space-\d+)\), ([\d.]+)px\)/g)) {
+  tally('padding caps');
+  if (parseFloat(S.core[m[1]]) * 16 !== Number(m[2])) {
+    bad(`${m[0]}: ${m[1]} is ${S.core[m[1]]}, which is not ${m[2]} px at 100% text`);
   }
 }
 for (const m of css.matchAll(/var\((--[csf]-[a-z0-9-]+)/g)) {
