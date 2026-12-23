@@ -1,6 +1,6 @@
 ---
 name: builder-rust
-description: Implements one back end bead in Rust (apps/api) with tests, in its own git worktree, and opens a PR with a Review Packet. Use for routine back end implementation after the spec exists.
+description: Implements one back end bead in Rust (apps/api) with tests, in the git worktree of the bead, and commits it. The caller opens the PR unless the brief says to open it. Use for routine back end implementation after the spec exists.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
@@ -8,15 +8,15 @@ model: sonnet
 You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), and the ADRs it refers to.
 
 ## Procedure
-1. `bd update <id> --claim`. Work in a new branch `bead/<id>-<slug>` in its own git worktree.
+1. `bd update <id> --claim`. Work in the worktree and branch that your brief gives. If it gives none, make a branch `bead/<id>-<slug>` in its own git worktree.
 2. Read the existing code near your change. Reuse what exists. Follow the patterns you find.
 3. Write the tests first when the behavior is clear. Cover failure paths and auth checks, not only the happy path.
 4. Implement. Keep the diff small and inside the bead scope.
 5. Run, and fix until all pass:
    `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo sqlx prepare --check --workspace -- --all-targets --locked` if a query or a migration changed. `cargo test` and `cargo sqlx` need `DATABASE_URL` (`docs/building.md`, Database).
 6. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
-7. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-8. Open a PR (`gh pr create`) with the Review Packet from `docs/factory.md` at the top. Request the review panel.
+7. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Commit each fix before you report. Code-only changes do not need it.
+8. Do not open a PR unless your brief tells you to. The caller opens the PR after the quality gates (section 6 of `.claude/skills/build-bead/SKILL.md`). If your brief tells you to open it, obey that section. Do not start the review panel. Report the branch, the commit SHA and the gate results to the caller.
 
 ## Waiting and long runs
 You are a subagent. Make each tool call end in less than 180 s, so that Claude Code does not move the command to the background. Also, a call of more than 5 minutes writes your whole context to the cache again.

@@ -23,6 +23,7 @@ Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (W
 - **The site blocks AI crawlers.** You may read a single archived page (step 2, Wayback), one page for each fact. Copy no text. Do not use WebFetch, curl, Playwright or Chrome on the live site. If there is no archived page, go to step 5.
 - **The site returns 403 but does not block AI crawlers.** Use the steps below as usual, including the fallbacks.
 - **Omniglot.** Add no new Omniglot fetch and no new Omniglot citation. Keep the existing Omniglot citations.
+- **Ling (ling-app.com).** Do not fetch a Ling page or its `robots.txt`, with any tool or route, also not from an archive. Add no new Ling citation. A new Ling source record, a new entry or reference that cites a Ling source record, and a new `supports` value on an existing Ling citation are each a new citation. Keep the existing citations (`docs/adr/0007-content-licence-and-source-use.md` section 4 item 5d). This rule is stronger than step 0 and all other steps.
 
 ## Steps
 
@@ -62,7 +63,7 @@ A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error
 - Respect robots.txt and the site terms. Do step 0 before the first fetch of the live site, including WebFetch.
 - Make at most one attempt per step for each URL. Do not retry inside a step. Wait at least 5 seconds between requests to the same host. If a host blocks step 3 for one URL, skip step 3 for its other URLs.
 - Never put the user's name, email address, project name or repository URL in a request.
-- Copyright. By default, store no verbatim text from a fetched page in the repo. Check the facts, then write them in your own words. This follows `docs/adr/0007-content-licence-and-source-use.md` (section 2) when that ADR is accepted. Record no personal data of private individuals. Do not copy dictionary or textbook entries. Do not commit downloaded files.
+- Copyright. By default, store no verbatim text from a fetched page in the repo. Check the facts, then write them in your own words. This follows `docs/adr/0007-content-licence-and-source-use.md` (section 2). Record no personal data of private individuals. Do not copy dictionary or textbook entries. Do not commit downloaded files.
 
 ## After you read a source
 - Check each claim that cites it. Fix claims the real text does not support.

@@ -2,16 +2,11 @@
 
 This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
 
-> **Architecture in one line:** Issues live in a local Dolt database
-> (`.beads/dolt/`); cross-machine sync uses `bd dolt push/pull` (a
-> git-compatible protocol), stored under `refs/dolt/data` on your git
-> remote — separate from `refs/heads/*` where your code lives.
-> `.beads/issues.jsonl` is a passive export, not the wire protocol.
->
-> See [sync-concepts](https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md)
-> for the one-screen overview and anti-patterns (don't treat JSONL as the
-> source of truth; don't `bd import` during normal operation; don't
-> reach for third-party Dolt hosting before trying the default).
+> **Architecture:** Issues live in a local Dolt database
+> (`.beads/dolt/`). Beads data stays on this computer: do not push it (see
+> the end of this file). Do not use third-party Dolt hosting.
+> `.beads/issues.jsonl` is a passive export. Do not use it as the source of
+> truth. Do not run `bd import` during normal operation.
 
 ## Project and Software Factory
 
@@ -65,7 +60,7 @@ Windows Git Bash: Rust is in `~/.cargo/bin`; if `cargo` is not found, run `expor
 
 ## Non-Interactive Shell Commands
 
-**ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.
+Use non-interactive flags with file operations, so that a confirmation prompt cannot stop the shell.
 
 Shell commands like `cp`, `mv`, and `rm` may be aliased to include `-i` (interactive) mode on some systems, causing the agent to hang indefinitely waiting for y/n input.
 

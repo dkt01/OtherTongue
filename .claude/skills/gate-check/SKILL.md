@@ -30,7 +30,7 @@ Also list:
 Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate or an earlier gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
 
 ## 3. Case against advancing
-Run the `skeptic` agent. Set the Agent tool `description` to `<gate-bead> gate r<N> skeptic` ([format](../../../docs/building.md#subagent-description-format)):
+First write a draft of `docs/gates/G<n>-report.md` in the form of section 5 of this skill, with the evidence of section 2. Leave the recommendation and the skeptic section empty. Then run the `skeptic` agent. Set the Agent tool `description` to `<gate-bead> gate r<N> skeptic` ([format](../../../docs/building.md#subagent-description-format)):
 
 ```
 Gate G<n> check. Read docs/gates/G<n>-report.md (draft) and the beads it lists.
@@ -47,7 +47,7 @@ Add the numbers for this phase (from `gh` and `bd`):
 - any agent prompt changes made in this phase and why.
 
 ## 5. Write the report
-Write `docs/gates/G<n>-report.md`:
+Complete `docs/gates/G<n>-report.md` in this form:
 
 ```
 # Gate G<n> report — Phase <n>: <name>
