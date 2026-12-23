@@ -102,6 +102,24 @@ test('a manifest signed with the next key installs', async ({ page }) => {
   expect(await install(page)).toEqual(installed);
 });
 
+test('a version installed without a signature check installs again, signed', async ({ page }) => {
+  await serve(page, {});
+  await page.goto('/');
+  const result = await page.evaluate(
+    async ({ id, trust }) => {
+      const packs = await window.otPacks!();
+      // As in Alpha 0: a build with no keys installs the pack.
+      await packs.installPack(id, 1, '/packs/', undefined, { keys: [], minVersions: {} });
+      const before = await packs.readActivePack(id, trust);
+      const outcome = await packs.installPack(id, 1, '/packs/', undefined, trust);
+      const after = await packs.readActivePack(id, trust);
+      return { before: before?.length ?? 0, outcome, after: after?.length ?? 0 };
+    },
+    { id: PACK, trust },
+  );
+  expect(result).toEqual({ before: 0, outcome: 'installed', after: 1 });
+});
+
 test('a manifest with a bad signature writes nothing', async ({ page }) => {
   await serve(page, { key: generateKeyPairSync('ed25519').privateKey });
   expect(await install(page)).toEqual(nothing('Pack signature refused'));

@@ -36,6 +36,12 @@ const assetSlot = (file: Asset, packCache: string, folder: URL) =>
     ? { cache: FONT_CACHE, key: fontKey(file.sha256) }
     : { cache: packCache, key: new URL(file.path, folder).href };
 const lock = <T>(fn: () => Promise<T>) => navigator.locks.request('packs', fn);
+/**
+ * A build with keys treats a version that no signature check passed as not installed (ADR-0012
+ * section 8, item 6). A build with no keys accepts each version.
+ */
+const trusted = (row: PackRow | undefined, trust: PackTrust) =>
+  trust.keys.length === 0 || row?.signed === true;
 const validId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 const positive = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0;
@@ -316,7 +322,10 @@ async function install(
       const active = await db.activePacks.get(packId);
       if (!validId(packId) || (requestedVersion !== undefined && !positive(requestedVersion)))
         throw new Error('Invalid pack identity');
-      if (requestedVersion !== undefined && active?.version === requestedVersion)
+      const activeRow = active && (await db.packs.get([packId, active.version]));
+      // The installed version that this build accepts. Without one, the same version installs again.
+      const current = active && trusted(activeRow, trust) ? active : undefined;
+      if (requestedVersion !== undefined && current?.version === requestedVersion)
         return 'already-installed';
       if (requestedVersion !== undefined && requestedVersion < (active?.highestVersion ?? 0))
         throw new Error('Pack downgrade refused');
@@ -327,7 +336,7 @@ async function install(
       // Verify the raw bytes before the app parses them. The signature of the last verified
       // manifest of the active version passed already, and the check costs much CPU time on a slow
       // phone, so the same bytes do not get it again.
-      if (signed && active?.manifestSha256 !== manifestSha256) {
+      if (signed && current?.manifestSha256 !== manifestSha256) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
           throw new Error('Pack signature refused');
@@ -339,11 +348,11 @@ async function install(
       validateManifest(manifest, packId, version);
       if (version < (trust.minVersions[packId] ?? 0))
         throw new Error('Pack is older than this app accepts');
-      if (active?.version === version) {
+      if (current?.version === version) {
         // The server offers the installed version, so an interrupted newer one was withdrawn.
         await dropStaging(db, packId);
         // An install from before this field, or the same version with a new manifest.
-        if (manifestSha256 !== active.manifestSha256)
+        if (manifestSha256 !== current.manifestSha256)
           await db.activePacks.update(packId, { manifestSha256 });
         return 'already-installed';
       }
@@ -382,15 +391,16 @@ async function install(
       )
         throw new Error('Pack content disagrees with manifest');
       const key: [string, number] = [packId, version];
-      const oldRow = active && (await db.packs.get([packId, active.version]));
       const others = (await stagingRows(db, packId)).filter((row) => row.version !== version);
-      const sources = [...(oldRow ? [oldRow] : []), ...others].map((row) => ({
+      const sources = [...(activeRow ? [activeRow] : []), ...others].map((row) => ({
         row,
         folder: new URL(`${row.version}/`, root),
       }));
       try {
         await db.transaction('rw', db.packs, db.packItems, async () => {
           await db.packItems.where('[packId+version]').equals(key).delete();
+          // This row can replace the active version when that one has no checked signature.
+          // Readers ignore it until the final transaction sets `signed`.
           await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
         });
         for (let i = 0; i < records.length; i += 500) {
@@ -419,7 +429,7 @@ async function install(
             throw new Error('Staged pack incomplete');
           const previous = await db.activePacks.get(packId);
           if (previous) await db.packs.update([packId, previous.version], { state: 'retired' });
-          await db.packs.update(key, { state: 'ready' });
+          await db.packs.update(key, { state: 'ready', signed });
           await db.activePacks.put({
             packId,
             version,
@@ -510,14 +520,15 @@ async function hasFiles(row: PackRow): Promise<boolean> {
 }
 
 /**
- * Keep an interrupted install only if the next try can use its files: its version is newer than
- * each installed one, and it cached a file. Its items go, because the next try writes them again.
+ * Keep an interrupted install only if the next try can use its files: its version is not older than
+ * each installed one, and it cached a file. An equal version is the signed install of a version
+ * that had no signature check. Its items go, because the next try writes them again.
  * The caller removes the orphan caches after this.
  */
 async function tidyStaging(db: ContentDb, rows: PackRow[]): Promise<void> {
   for (const row of rows) {
     const highest = (await db.activePacks.get(row.packId))?.highestVersion ?? 0;
-    if (row.version > highest && (await hasFiles(row)))
+    if (row.version >= highest && (await hasFiles(row)))
       await db.packItems.where('[packId+version]').equals([row.packId, row.version]).delete();
     else await removeRows(db, [row]);
   }
@@ -571,10 +582,15 @@ export async function initializePacks(): Promise<void> {
 }
 
 /** The version of the installed pack, or undefined if none is installed. */
-export async function readActiveVersion(packId: string): Promise<number | undefined> {
+export async function readActiveVersion(
+  packId: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<number | undefined> {
   const db = await openContentDb();
   try {
-    return (await db.activePacks.get(packId))?.version;
+    const active = await db.activePacks.get(packId);
+    if (!active || !trusted(await db.packs.get([packId, active.version]), trust)) return undefined;
+    return active.version;
   } finally {
     db.close();
   }
@@ -585,12 +601,17 @@ export async function readActiveVersion(packId: string): Promise<number | undefi
  * version does not list the font, or if the cache has no copy with the right hash. It needs no
  * network.
  */
-export async function readPackFont(packId: string, id: string): Promise<ArrayBuffer | undefined> {
+export async function readPackFont(
+  packId: string,
+  id: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<ArrayBuffer | undefined> {
   const db = await openContentDb();
   try {
     const active = await db.activePacks.get(packId);
     const row = active && (await db.packs.get([packId, active.version]));
-    const file = row?.files.find(({ path }) => path === `fonts/${id}/${id}.woff2`);
+    if (!row || !trusted(row, trust)) return undefined;
+    const file = row.files.find(({ path }) => path === `fonts/${id}/${id}.woff2`);
     if (!file) return undefined;
     const copy = await cachedCopy({ cache: FONT_CACHE, key: fontKey(file.sha256) }, file);
     return await copy?.arrayBuffer();
@@ -642,6 +663,7 @@ async function readRows(db: ContentDb, [packId, version]: [string, number]): Pro
  */
 export async function readActivePack(
   packId: string,
+  trust: PackTrust = APP_TRUST,
 ): Promise<Record<string, unknown>[] | undefined> {
   const db = await openContentDb();
   try {
@@ -649,7 +671,9 @@ export async function readActivePack(
       const active = await db.activePacks.get(packId);
       if (!active) return undefined;
       const key: [string, number] = [packId, active.version];
-      const files = new Map((await db.packs.get(key))?.files.map((file) => [file.path, file]));
+      const row = await db.packs.get(key);
+      if (!trusted(row, trust)) return undefined;
+      const files = new Map(row?.files.map((file) => [file.path, file]));
       const folder = `${PACKS_BASE}${packId}/${active.version}/`;
       const rows = await readRows(db, key);
       return rows.map(({ data }) => {

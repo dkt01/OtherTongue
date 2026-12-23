@@ -10,6 +10,7 @@ import {
   installLatestPack,
   installPack,
   readActivePack,
+  readActiveVersion,
   READ_PART,
   readPackFont,
   recoverPacks,
@@ -874,6 +875,91 @@ describe('pack signature', () => {
     await serve(1, 2, undefined, { sign: signed });
     const raised = { ...trust, minVersions: { 'te-core': 2 } };
     await expect(installLatestPack('te-core', '/packs/', raised)).rejects.toThrow('older');
+  });
+
+  // Alpha 0 packs have no signature (ADR-0012 section 8).
+  const unsigned = { keys: [], minVersions: {} };
+  const files = { 'audio/a.opus': 'sound', 'fonts/f/f.woff2': 'glyphs' };
+  const installUnsigned = async () => {
+    await serve(1, 2, undefined, { files });
+    await installLatestPack('te-core', '/packs/', unsigned);
+  };
+  const versionRow = async () => {
+    const db = await openContentDb();
+    const row = await db.packs.get(['te-core', 1]);
+    db.close();
+    return row;
+  };
+  const reads = async (by: typeof trust | typeof unsigned) => [
+    await readActiveVersion('te-core', by),
+    (await readActivePack('te-core', by))?.length,
+    (await readPackFont('te-core', 'f', by))?.byteLength,
+  ];
+  const fetched = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url).split('/1/')[1]);
+
+  it('marks a version whose signature it checked', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    expect((await versionRow())?.signed).toBe(true);
+  });
+
+  it('treats a version with no checked signature as not installed', async () => {
+    await installUnsigned();
+    expect((await versionRow())?.signed).toBe(false);
+    expect(await reads(trust)).toEqual([undefined, undefined, undefined]);
+    // A build with no keys still reads it.
+    expect(await reads(unsigned)).toEqual([1, 2, 6]);
+  });
+
+  it('treats a version from before the mark as not installed', async () => {
+    await installUnsigned();
+    const db = await openContentDb();
+    await db.packs.update(['te-core', 1], { signed: undefined });
+    db.close();
+    expect(await reads(trust)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it.each([
+    ['the latest pack', latest],
+    ['the same version', install],
+  ])('installs the signed pack of the same number as %s', async (_name, again) => {
+    await installUnsigned();
+    await serve(1, 2, undefined, { files, sign: signed });
+    await expect(again()).resolves.toBe('installed');
+    expect(signatureRequests()).toBe(1);
+    // The cached files pass the hash check, so they need no second download.
+    expect(fetched().filter((path) => path && path !== 'pack.json')).toEqual([]);
+    expect((await versionRow())?.signed).toBe(true);
+    expect(await reads(trust)).toEqual([1, 2, 6]);
+  });
+
+  it('refuses an unsigned manifest for a version with no checked signature', async () => {
+    await installUnsigned();
+    await serve(1, 2, undefined, { files });
+    await expect(latest()).rejects.toThrow('Pack fetch failed: 404');
+    expect(await reads(trust)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('keeps the cached files when the signed install of the same number fails', async () => {
+    await installUnsigned();
+    await serve(1, 2, undefined, { files, sign: signed });
+    await expect(
+      installPack(
+        'te-core',
+        1,
+        '/packs/',
+        async () => {
+          throw new Error('stopped');
+        },
+        trust,
+      ),
+    ).rejects.toThrow('stopped');
+    await recoverPacks();
+    expect(await reads(trust)).toEqual([undefined, undefined, undefined]);
+    await serve(1, 2, undefined, { files, sign: signed });
+    await expect(latest()).resolves.toBe('installed');
+    expect(fetched().filter((path) => path && path !== 'pack.json')).toEqual([]);
+    expect(await reads(trust)).toEqual([1, 2, 6]);
   });
 
   it('checks the signature of a manifest that differs from the active one', async () => {
