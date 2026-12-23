@@ -6,6 +6,8 @@
 
 This file is the input of the festival spec ([docs/specs/festivals.md](../../docs/specs/festivals.md), "the spec"). "I" in this file is the linguist agent. "The standard" is the [design standard](../../docs/design-standard/festivals.md). A "rule of respect" is a rule of its part [Rules of respect](../../docs/design-standard/festivals.md#rules-of-respect). In the tables of sections 1, 2 and 6, "rule 1", "rule 4" and "rule 8" are rules of respect. D12 and D15 are open decisions of the standard.
 
+**A confirming reader** is a reader who says they can confirm the festival (the spec, section 2, rule 3). For each festival, only a confirming reader confirms the name, the note, the greeting and the drawing. This file names no faith, region or community of a reader.
+
 **How to read the Telugu text.** Each Telugu form has the ISO 15919 form (canonical, stored) and the casual forms (what people type). The first casual form is the proposed main display form (`docs/specs/romanization.md`, sections 1 and 5). Which form is the main one is a question for the native speaker.
 
 Contents:
@@ -23,7 +25,7 @@ Contents:
 
 ## 1. Proposed festival list
 
-The list has 3 groups: A (kind "decorate"), B (kind "note only") and C (candidates that I do not propose). The human owns the list. The native speaker confirms each item. These are proposals only.
+The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidates that I do not propose). The human owns the list. The native speaker confirms each item. These are proposals only.
 
 **Balance of group A (7 festivals):**
 
@@ -34,27 +36,27 @@ The list has 3 groups: A (kind "decorate"), B (kind "note only") and C (candidat
 | Muslim | Ramzan |
 | Christian | Christmas |
 
-Group B adds Telangana (Bonalu, Medaram), a second Muslim festival (Bakrid), a day of mourning that Hindu and Muslim families of many villages keep together (Peerla Panduga), a second Christian day (Good Friday with Easter) and 3 Hindu days that are centered on a deity or a fast.
+Group B adds Telangana (Bonalu, Medaram), a second Muslim festival (Bakrid), a day of mourning that Hindu and Muslim families of many villages keep together (Peerla Panduga; my knowledge, no source read), a second Christian day (Good Friday with Easter) and 3 Hindu days that are centered on a deity or a fast.
 
 **Weak points of the balance. The human and the native speaker decide.**
 
 - Rayalaseema has no festival of its own in group A or B. I found no Rayalaseema festival that I can propose with confidence. Peerla Panduga is strong there and in Telangana (my knowledge, no source read). See question F-30.
 - Group A has 5 Hindu festivals of 7. This follows the population, but a learner can still conclude too much. The note text must say "many families", not "all".
-- Andhra has no festival of its own in group A. Sankranti is the largest festival of coastal Andhra, and its Andhra name is పెద్ద పండుగ ("the big festival"). See 2.1.
+- Andhra has no festival of its own in group A. Sankranti is the largest festival of coastal Andhra (my knowledge; its Andhra name is in 2.1).
 
-### 1.1 Group A: kind "decorate"
+### 1.1 Group A: kind `decorate`
 
 | # | English name | Telugu (draft) | ISO 15919 | Casual forms (main first) | Calendar type | Who and where (draft) |
 |---|---|---|---|---|---|---|
 | A1 | Sankranti | సంక్రాంతి | saṁkrāṁti | sankranti, sankranthi, sankraanti, sankraanthi | Solar. 3 days in the middle of January: భోగి, సంక్రాంతి, కనుమ | Many Hindu families of both states. Strongest in coastal Andhra |
 | A2 | Ugadi | ఉగాది | ugādi | ugadi, ugaadi | Lunisolar. First day of the month Chaitra. March or April | Telugu New Year. Many families of both states |
-| A3 | Ramzan (Eid-ul-Fitr) | రంజాన్ | raṁjān | ramzan, ramjan, ramadan | Islamic lunar. The day depends on the sighting of the moon | Telugu-speaking Muslim families of both states. Strong in Hyderabad |
+| A3 | Ramzan (Eid-ul-Fitr) | రంజాన్ | raṁjān | ramzan, ramjan | Islamic lunar. The day depends on the sighting of the moon | Telugu-speaking Muslim families of both states. Strong in Hyderabad |
 | A4 | Bathukamma | బతుకమ్మ | batukamma | bathukamma, batukamma | Lunisolar. 9 days, September or October. The last day is సద్దుల బతుకమ్మ | Telangana. The flower festival of women. A state festival of Telangana |
-| A5 | Dasara | దసరా | dasarā | dasara, dasaraa, dussehra | Lunisolar. The 10th day (విజయదశమి). September or October | Many Hindu families of both states. The largest festival of Telangana |
-| A6 | Deepavali | దీపావళి | dīpāvaḷi | deepavali, dipavali, deepaavali, diwali | Lunisolar. New-moon day. October or November. The day before is నరక చతుర్దశి | Many families of both states |
+| A5 | Dasara | దసరా | dasarā | dasara, dasaraa | Lunisolar. The 10th day (విజయదశమి). September or October | Many Hindu families of both states. The largest festival of Telangana |
+| A6 | Deepavali | దీపావళి | dīpāvaḷi | deepavali, dipavali, deepaavali | Lunisolar. New-moon day. October or November. The day before is నరక చతుర్దశి | Many families of both states |
 | A7 | Christmas | క్రిస్మస్ | krismas | christmas, krismas | Gregorian, fixed: 25 December | Telugu-speaking Christian families of both states |
 
-Notes on the names:
+Notes on the names. The column "Casual forms" has no search-only spelling: `ramadan`, `dussehra` and `diwali` are other words, and they go into `search_spellings` (the spec, section 3, rule 1).
 
 - **రంజాన్.** Telugu has no letter for "z". The script has జ. People say and type "ramzan" or "ramjan". The unit table of romanization.md (4.3) has no "z" for జ, so the validator will warn about `ramzan`. The spec for the content must allow it (see 5.8). `ramadan` is the English and Arabic form. It is not a romanization of రంజాన్. Keep it as a search spelling only, if at all.
 - **క్రిస్మస్ or క్రిస్టమస్.** Telugu Wikipedia has its page at క్రిస్టమస్ (krisṭamas), and క్రిస్మస్ redirects to it. Both spellings are in use. I propose క్రిస్మస్ and ask (F-03). `christmas` is the English spelling. Most people type it so. It is not made from the ISO form.
@@ -64,23 +66,23 @@ Notes on the names:
 - **బతుకమ్మ.** The 2027 Telangana list writes "Bathukamma" in English. Related word: బతుకు ("life"). The bookish form is బ్రతుకు.
 - **"A state festival of Telangana"** for Bathukamma (A4) and Bonalu (B1) is from my knowledge. I did not read a source for it. The Telugu spellings of the names in 1.1 and 1.2 have one source: the page titles of Telugu Wikipedia. Exceptions with no source: శుభ శుక్రవారం, మేడారం జాతర and సమ్మక్క సారలమ్మ జాతర (Telugu Wikipedia has no page with these 2 last titles; the second is the name in the box of the English Wikipedia page).
 
-### 1.2 Group B: kind "note only"
+### 1.2 Group B: kind `note-only`
 
-| # | English name | Telugu (draft) | ISO 15919 | Casual forms (main first) | Calendar type | Who and where (draft) | Why "note only" |
+| # | English name | Telugu (draft) | ISO 15919 | Casual forms (main first) | Calendar type | Who and where (draft) | Why `note-only` |
 |---|---|---|---|---|---|---|---|
 | B1 | Bonalu | బోనాలు (one: బోనం) | bōnālu (bōnaṁ) | bonalu, bonaalu (bonam) | Lunisolar month Ashadha (July or August), on Sundays. A different Sunday in each part of Hyderabad | Telangana, mainly Hyderabad and Secunderabad. A state festival of Telangana | The thing to draw is the బోనం, a pot of food that women offer to the goddess. It is a ritual object (rule of respect 1). The days also differ by place |
 | B2 | Vinayaka Chavithi | వినాయక చవితి | vināyaka caviti | vinayaka chavithi, vinayaka chaviti, vinayakachavithi | Lunisolar. 4th day of the month Bhadrapada. August or September | Many Hindu families of both states. Very large in Hyderabad | The festival is centered on an image of a deity (rule 1) |
 | B3 | Sri Rama Navami | శ్రీరామనవమి | śrīrāmanavami | sri rama navami, sriramanavami, sree rama navami | Lunisolar. 9th day of the month Chaitra. March or April | Many Hindu families of both states. Known for Bhadrachalam (Telangana) | Centered on a deity (rule 1) |
 | B4 | Maha Shivaratri | మహాశివరాత్రి | mahāśivarātri | maha shivaratri, mahashivaratri, maha sivaratri | Lunisolar. February or March | Many Hindu families of both states | A day of fasting and a night vigil (rule 4) |
-| B5 | Bakrid (Eid-ul-Adha) | బక్రీద్ | bakrīd | bakrid, bakreed | Islamic lunar. Depends on the sighting of the moon | Telugu-speaking Muslim families | The center of the day is a sacrifice. A drawing is hard to do with respect. A second reader decides |
+| B5 | Bakrid (Eid-ul-Adha) | బక్రీద్ | bakrīd | bakrid, bakreed | Islamic lunar. Depends on the sighting of the moon | Telugu-speaking Muslim families | The center of the day is a sacrifice. A drawing is hard to do with respect. A confirming reader decides |
 | B6 | Muharram, Peerla Panduga | మొహర్రం; పీర్ల పండుగ | moharraṁ; pīrla paṁḍuga | moharram, muharram; peerla panduga, pirla panduga | Islamic lunar. The 10th day of the month Muharram | Muslim families. In many villages of Telangana and Rayalaseema, Hindu and Muslim families keep పీర్ల పండుగ together (my knowledge, no source read) | A day of mourning (rule 4). No greeting |
 | B7 | Good Friday and Easter | గుడ్ ఫ్రైడే; ఈస్టర్ | guḍ phraiḍē; īsṭar | good friday; easter | Gregorian, by the rule for Easter. March or April | Telugu-speaking Christian families | Good Friday is a day of mourning (rule 4). One note can cover the 2 days |
-| B8 | Medaram Jatara (Sammakka Saralamma Jatara) | సమ్మక్క సారలమ్మ జాతర; మేడారం జాతర | sammakka sāralamma jātara; mēḍāraṁ jātara | sammakka saralamma jatara, sammakka saralamma jathara; medaram jatara | Lunisolar month Magha (January or February). One time in 2 years. The last one was in 2026 | An Adivasi (Koya) festival in the forest of Mulugu district, Telangana. Very many pilgrims of all communities | Worship of 2 goddesses at their platforms. A second reader from that tradition is needed. Not each year |
+| B8 | Medaram Jatara (Sammakka Saralamma Jatara) | సమ్మక్క సారలమ్మ జాతర; మేడారం జాతర | sammakka sāralamma jātara; mēḍāraṁ jātara | sammakka saralamma jatara, sammakka saralamma jathara; medaram jatara | Lunisolar month Magha (January or February). One time in 2 years. The last one was in 2026 | An Adivasi (Koya) festival in the forest of Mulugu district, Telangana. Very many pilgrims of all communities | Worship of 2 goddesses at their platforms. Not each year |
 
 Notes on the names:
 
 - **బక్రీద్.** Telugu Wikipedia has its page at ఈదుల్ అజ్ హా, and బక్రీద్ redirects to it. The 2027 state lists say "Bakrid" in English. I propose బక్రీద్ as the everyday name.
-- **గుడ్ ఫ్రైడే.** Telugu Christians also say శుభ శుక్రవారం (śubha śukravāraṁ; shubha shukravaram). From my knowledge. No source read. Ask a second reader.
+- **గుడ్ ఫ్రైడే.** Telugu Christians also say శుభ శుక్రవారం (śubha śukravāraṁ; shubha shukravaram). From my knowledge. No source read. Ask a confirming reader (F-26).
 - **మొహర్రం.** Telugu Wikipedia has మొహర్రం. The spellings ముహర్రం and మొహరం redirect to it.
 
 ### 1.3 Group C: candidates that I do not propose
@@ -93,10 +95,10 @@ Notes on the names:
 | Varalakshmi Vratam | వరలక్ష్మీ వ్రతం | A vow (వ్రతం) of women. Centered on a deity |
 | Karthika Pournami | కార్తీక పౌర్ణమి | Lamps on a full-moon day. Close to Deepavali in time and in look |
 | Milad-un-Nabi | మీలాద్-ఉన్-నబీ (spelling not checked) | A third Muslim day. Communities differ on how to keep it |
-| Tirupati Gangamma Jatara; Paidithalli Sirimanotsavam (Vizianagaram); Kotappakonda Tirunallu | not checked | Local fairs of Rayalaseema, north Andhra and Palnadu. They would help the balance of regions. I did not read a source for one of them. Each needs a reader from the place |
+| Tirupati Gangamma Jatara; Paidithalli Sirimanotsavam (Vizianagaram); Kotappakonda Tirunallu | not checked | Local fairs of Rayalaseema, north Andhra and Palnadu. They would help the balance of regions. I did not read a source for one of them. Each needs a confirming reader |
 | Holi | హోలీ | In the 2027 lists of the 2 states. Less central for Telugu families than in north India (my knowledge) |
 | Telangana Formation Day (2 June); Andhra Pradesh Formation Day (1 November) | not checked | Civic days, not festivals. Political weight. Not proposed |
-| Buddha Purnima, Mahavir Jayanti, Guru Nanak Jayanti | not checked | Small communities among Telugu speakers. Note only at most, with a reader from the community |
+| Buddha Purnima, Mahavir Jayanti, Guru Nanak Jayanti | not checked | Small communities among Telugu speakers. `note-only` at most, with a confirming reader |
 
 ---
 
@@ -165,13 +167,11 @@ The app teaches the greeting as something that people say. It does not say "Happ
 
 ### 2.3 Ramzan (A3)
 
-**A second reader from a Telugu-speaking Muslim family must confirm this note, the name and the drawing (D12).**
-
 - **What it is (draft):** the festival at the end of the month of fasting. The day starts when the new moon is seen, so the date is known for sure only the evening before.
 - **What people do (draft):** morning prayers, new clothes, visits, sweet dishes. Hyderabad is known for హలీమ్ in the month of fasting.
-- **Greeting:** two forms, and the speaker and the second reader must rank them. ఈద్ ముబారక్ (īd mubārak; eid mubarak) is what I expect Muslim families to say. రంజాన్ శుభాకాంక్షలు (raṁjān śubhākāṁkṣalu; ramzan shubhakankshalu) is what I expect in Telugu newspapers and from neighbors of other faiths. Not verified.
-- **Notice sentence (draft):** "Many Telugu-speaking Muslim families celebrate Ramzan about now. That is why the app has a new moon today." (The date is "expected", so "about now".)
-- **Decoration idea:** the thin new moon (నెలవంక), a bowl of the sweet dish. Doubt: the crescent is also a symbol of the faith. A second reader decides if it is a "thing of the street and the table" or a religious symbol.
+- **Greeting:** two forms, and a confirming reader must rank them (F-20). ఈద్ ముబారక్ (īd mubārak; eid mubarak) is what I expect Muslim families to say. రంజాన్ శుభాకాంక్షలు (raṁjān śubhākāṁkṣalu; ramzan shubhakankshalu) is what I expect in Telugu newspapers and from neighbors of other faiths. Not verified.
+- **Notice sentence (draft):** "Many Telugu-speaking Muslim families celebrate Ramzan about now. That is why the app has a new moon now." (The date is "expected", so the sentence has no "today".)
+- **Decoration idea:** the thin new moon (నెలవంక), a bowl of the sweet dish. Doubt: the crescent is also a symbol of the faith. A confirming reader decides if it is a "thing of the street and the table" or a religious symbol.
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
@@ -185,14 +185,12 @@ The app teaches the greeting as something that people say. It does not say "Happ
 
 ### 2.4 Bathukamma (A4)
 
-**A second reader from Telangana must confirm this note, if the first reader is not from Telangana (D12).**
-
-- **What it is (draft):** a festival of flowers in Telangana. It has 9 days. It starts on the new-moon day (Mahalaya Amavasya) and ends on సద్దుల బతుకమ్మ. Source: English Wikipedia, "Bathukamma" (read 2026-12-23).
+- **What it is (draft):** a festival of flowers in Telangana. It has 9 days. It starts on the new-moon day (Mahalaya Amavasya) and ends on సద్దుల బతుకమ్మ. Source for the 9 days, the first day and the last day: English Wikipedia, "Bathukamma" (read 2026-12-23). That source line covers no other fact of this part.
 - **What people do (draft):** women make a stack of flowers of the season, put it in the middle, go around it in a circle, clap and sing. On the last day they put the flowers on the water of a pond.
 - **Kin link (draft):** married daughters go to the home of their parents (పుట్టిల్లు) for the festival. ఆడపడుచు is in content (`te-adapaduchu`, draft).
 - **Greeting:** బతుకమ్మ శుభాకాంక్షలు (batukamma śubhākāṁkṣalu; bathukamma shubhakankshalu). Also బతుకమ్మ పండుగ శుభాకాంక్షలు.
 - **Notice sentence (draft):** "Many families in Telangana celebrate Bathukamma today, a festival of flowers. That is why the app has flowers today."
-- **Decoration idea:** loose flowers of the season. Doubt: the flower stack itself stands for the goddess. It can be a ritual object under rule 1. Ask (F-12).
+- **Decoration idea:** loose flowers of the season. Doubt: the flower stack itself stands for the goddess. No source is recorded for this statement, so it is not checked. If it is right, the stack can be a ritual object under rule 1. Ask (F-12).
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
@@ -244,8 +242,6 @@ The app teaches the greeting as something that people say. It does not say "Happ
 
 ### 2.7 Christmas (A7)
 
-**A second reader from a Telugu-speaking Christian family must confirm this note, the name and the drawing (D12).**
-
 - **What it is (draft):** 25 December. Telugu-speaking Christian families celebrate the birth of Jesus.
 - **What people do (draft):** a large paper star with a light in it hangs in front of the house. Church at midnight or in the morning. Carols, cake and new clothes.
 - **Greeting:** క్రిస్మస్ శుభాకాంక్షలు (krismas śubhākāṁkṣalu; christmas shubhakankshalu). Casual: హ్యాపీ క్రిస్మస్ (hyāpī krismas; happy christmas).
@@ -269,10 +265,10 @@ The app teaches the greeting as something that people say. It does not say "Happ
 | B2 Vinayaka Chavithi | వినాయక చవితి శుభాకాంక్షలు (vināyaka caviti śubhākāṁkṣalu) | మట్టి (maṭṭi; matti; clay; no). ఉండ్రాళ్ళు (uṁḍrāḷḷu; undrallu; steamed rice balls; no). పత్రి (patri; pathri, patri; the leaves for the worship; no). నిమజ్జనం (nimajjanaṁ; nimajjanam; immersion; no) | Families bring home a clay image, keep it for some days and then put it in water. Hyderabad is known for very large images. The formal name is వినాయక చతుర్థి |
 | B3 Sri Rama Navami | శ్రీరామనవమి శుభాకాంక్షలు (śrīrāmanavami śubhākāṁkṣalu) | పానకం (pānakaṁ; panakam; drink of jaggery and pepper; no). వడపప్పు (vaḍapappu; vadapappu; soaked dal; పప్పు is in content). కల్యాణం (kalyāṇaṁ; kalyanam; wedding ceremony; no). పందిరి (paṁdiri; pandiri; shade roof of leaves; no) | In hot weather. People put up a shade roof in the street and give a cool drink to all. The wedding of Rama and Sita at Bhadrachalam is on television |
 | B4 Maha Shivaratri | మహాశివరాత్రి శుభాకాంక్షలు (mahāśivarātri śubhākāṁkṣalu). Ask if people send a greeting on a day of fasting (F-21) | ఉపవాసం (fast; no). జాగరణ (jāgaraṇa; jagarana; night vigil; no). Colloquial: జాగారం (jāgāraṁ; jagaram). రాత్రి (yes) | A day of fasting, and many people stay awake all night |
-| B5 Bakrid | బక్రీద్ శుభాకాంక్షలు (bakrīd śubhākāṁkṣalu; bakrid shubhakankshalu). ఈద్ ముబారక్ | ఖుర్బానీ (khurbānī; qurbani, khurbani; sacrifice; no; spelling not verified). మాంసం (meat; yes, `te-maamsam`) | Families share the meat in 3 parts: the family, the relatives and friends, and poor people. Source for the 3 parts: English Wikipedia, "Eid al-Adha" (read 2026-12-23). A second reader confirms |
-| B6 Muharram, Peerla Panduga | None. It is a day of mourning | పీర్లు (pīrlu; peerlu; the standards that are carried; no) | A day of mourning. In many villages people of the 2 faiths walk together in the procession. A second reader confirms. Do not use the word "celebrate" |
-| B7 Good Friday and Easter | Good Friday: none. Easter: ఈస్టర్ శుభాకాంక్షలు (īsṭar śubhākāṁkṣalu; easter shubhakankshalu) | సిలువ (siluva; siluva; cross; no). ప్రార్థన (prārthana; prarthana; prayer; no). ఉపవాసం (fast; no) | Good Friday: church services and a fast. Easter Sunday: a service at dawn. A second reader confirms |
-| B8 Medaram Jatara | Not known. Ask | జాతర (jātara; jatara, jathara; fair of a local deity; no). బెల్లం (jaggery; no). బంగారం (gold; yes, draft). అడవి (aḍavi; adavi; forest; no) | One time in 2 years, in the forest. People offer jaggery and call it "gold". Source: English Wikipedia, "Sammakka Saralamma Jatara" (read 2026-12-23). A second reader from the tradition confirms |
+| B5 Bakrid | బక్రీద్ శుభాకాంక్షలు (bakrīd śubhākāṁkṣalu; bakrid shubhakankshalu). ఈద్ ముబారక్ | ఖుర్బానీ (khurbānī; qurbani, khurbani; sacrifice; no; spelling not verified). మాంసం (meat; yes, `te-maamsam`) | Families share the meat in 3 parts: the family, the relatives and friends, and poor people. Source for the 3 parts: English Wikipedia, "Eid al-Adha" (read 2026-12-23) |
+| B6 Muharram, Peerla Panduga | None. It is a day of mourning | పీర్లు (pīrlu; peerlu; the standards that are carried; no) | A day of mourning. In many villages people of the 2 faiths walk together in the procession (my knowledge, no source read). Do not use the word "celebrate" |
+| B7 Good Friday and Easter | Good Friday: none. Easter: ఈస్టర్ శుభాకాంక్షలు (īsṭar śubhākāṁkṣalu; easter shubhakankshalu) | సిలువ (siluva; siluva; cross; no). ప్రార్థన (prārthana; prarthana; prayer; no). ఉపవాసం (fast; no) | Good Friday: church services and a fast. Easter Sunday: a service at dawn |
+| B8 Medaram Jatara | Not known. Ask | జాతర (jātara; jatara, jathara; fair of a local deity; no). బెల్లం (jaggery; no). బంగారం (gold; yes, draft). అడవి (aḍavi; adavi; forest; no) | One time in 2 years, in the forest. People offer jaggery and call it "gold". Source: English Wikipedia, "Sammakka Saralamma Jatara" (read 2026-12-23) |
 
 ---
 
@@ -295,8 +291,8 @@ Sources (details in section 4):
 | Sankranti: Kanuma | Sat 16 January | yes (optional holiday) | yes | no row | official | |
 | Maha Shivaratri | Sat 6 March | yes | yes | yes | official | |
 | Ramzan (Eid-ul-Fitr) | Wed 10 March | yes, and 11 March is also a holiday | yes | yes | expected | Each list says that the date can change with the sighting of the moon. A computed date for Saudi Arabia is 9 March (English Wikipedia, "Eid al-Fitr") |
-| Good Friday | Fri 26 March | yes | yes | yes | fixed (by rule) | |
-| Easter Sunday | Sun 28 March | no row | no row | yes | fixed (by rule) | Also in the US Census Bureau table |
+| Good Friday | Fri 26 March | yes | yes | yes | official | The date follows the rule for Easter, so it differs each year |
+| Easter Sunday | Sun 28 March | no row | no row | yes | official (central list only) | Also in the US Census Bureau table |
 | Ugadi | Wed 7 April | yes | yes | yes | official | |
 | Sri Rama Navami | Thu 15 April | yes | yes | yes | official | |
 | Bakrid | Mon 17 May | yes | yes | yes | expected | Moon sighting |
@@ -311,7 +307,7 @@ Sources (details in section 4):
 | Christmas | Sat 25 December | yes | yes | yes | fixed | |
 | Medaram Jatara | none | | | | | The festival is one time in 2 years, and the last one was in 2026. I expect no festival in 2027. Not verified |
 
-"official" is not a value of the standard today (fixed, computed, expected). See 5.2. The spec proposes the values `fixed`, `official` and `expected` (the spec, section 4). In the terms of the spec, Good Friday and Easter Sunday are not `fixed`, because their month and day differ each year. A row for one of them cites an order and is `official`. A row of Bonalu or of the first day of Bathukamma needs a Telangana source first.
+"official" is not a value of the standard today (fixed, computed, expected). See 5.2. The spec proposes the values `fixed`, `official` and `expected` (the spec, section 4). Good Friday and Easter Sunday are not `fixed`, because their month and day differ each year. A row for one of them cites an order and is `official`. No state order has Easter Sunday, so its row can cite the central list (the spec, section 4, rule 2). A row of Bonalu or of the first day of Bathukamma needs a Telangana source first.
 
 ### 3.2 The years 2028 and later
 
@@ -390,7 +386,7 @@ The numbers 5.1 to 5.10 are the numbers that the other sections of this file use
 | 5.6 | The government changes the holiday of an "expected" date at short notice. A wrong day for a religious festival is worse than no decoration | Section 4, rule 5. Question Q5 |
 | 5.7 | A lunar festival can fall on another calendar date outside India, because the lunar day is computed for the place. Communities in other countries often keep a festival on the weekend | Section 4, rule 11 |
 | 5.8 | `ramzan` (with z for the Telugu letter ja), `christmas`, `easter`, `good friday`, `cake` and `happy sankranti` are English spellings of loan words. The unit table of romanization.md (4.3) cannot make them from the ISO form. A rule is necessary: for a loan word, the English spelling can be the main display form, and the form made from the script (`krismas`) is listed too | Section 3, rule 1. The content bead proposes the rule for romanization.md first (F-04, F-05) |
-| 5.9 | The first reader cannot be the right reader for each festival. A second reader is necessary for Ramzan, Bakrid and Muharram; for Christmas, Good Friday and Easter; for Bathukamma, Bonalu and Medaram; and for each Rayalaseema item. Do not ask a reader about their faith or their home region. Ask what they are confident to confirm (F-01, F-02). With that rule, group A can be smaller than 7 at first. The balance of faiths is then lost in the decorations, but it stays in the notes | Section 2, rules 3, 4 and 7. Question Q3 |
+| 5.9 | One reader cannot always confirm each festival of a list. Do not ask a reader about their faith, their home region or their community. Ask what they are confident to confirm (section 7, part 1). With that rule, the set of festivals with a decoration can be smaller than group A at first. The decorations can then lack the balance of the list, but the notes keep it | Section 2, rules 3, 4 and 7. Question Q3 |
 | 5.10 | By a hand count, section 2 has roughly 85 words, and roughly 25 of them are in content. So the content bead adds roughly 60 lexemes, the greetings as example records, and the festival names. Each needs 2 independent sources for `agent-checked`. For this file, only page titles of Telugu Wikipedia were read (one source, for the spelling of the names) | The content bead (the spec, section 15, F5) |
 
 ---
@@ -405,8 +401,8 @@ No file of the standard is changed. The spec names these points in its section 1
 | 6.2 | `skins/telugu.md`, culture note | "A muggu is a pattern of dots and lines, made with rice flour" | Rice flour is the tradition. Today many people use a white stone powder or chalk. Say "made with white powder, by tradition rice flour". Ask (F-10) |
 | 6.3 | `skins/telugu.md`, culture note | "Many Telugu families celebrate it for 3 days" | Good for Andhra. For Telangana the 2027 order has 2 general holidays (Bhogi, Sankranti), and Kanuma is optional. Keep "3 days", and let the reader confirm |
 | 6.4 | `skins/telugu.md`, words | `gaalipatam` for గాలిపటం | Correct. Add the Telangana word పతంగి, or the note teaches only the Andhra and book word |
-| 6.5 | `skins/telugu.md`, list | Ramzan: "a crescent and lamps" | The crescent is also a symbol of the faith. Lamps for Ramzan are not a Telugu custom that I know. A second reader decides |
-| 6.6 | `skins/telugu.md`, list | Bathukamma: "a stack of flowers" | The stack stands for the goddess in the festival. It can be a ritual object under rule 1. Loose flowers are safe. A Telangana reader decides |
+| 6.5 | `skins/telugu.md`, list | Ramzan: "a crescent and lamps" | The crescent is also a symbol of the faith. Lamps for Ramzan are not a Telugu custom that I know. A confirming reader decides |
+| 6.6 | `skins/telugu.md`, list | Bathukamma: "a stack of flowers" | I think that the stack stands for the goddess in the festival (no source recorded, see 2.4). It can then be a ritual object under rule 1. Loose flowers are safe. A confirming reader decides |
 | 6.7 | `skins/telugu.md`, list | Christmas: క్రిస్మస్ | Telugu Wikipedia has క్రిస్టమస్. The 2 spellings are in use. Ask (F-03) |
 | 6.8 | `SYSTEM.md` and `skins/telugu.md`, candidates | "Dasara" is only a candidate | Dasara is the largest festival of Telangana and a general holiday of the 2 states. I propose it for group A |
 | 6.9 | `skins/telugu.md`, note for the native speaker 4 | "Are kites, lamps and a marigold things that Telugu families from more than one region and faith name as theirs?" | One row cannot ask about 3 things, 2 axes. I split it in section 7 |
@@ -419,24 +415,31 @@ No file of the standard is changed. The spec names these points in its section 1
 
 **Not sent.** These are draft rows in the form of the `content-batch` skill, with American English. The IDs `F-nn` are placeholders. The writer of the real batch file gives the batch number and the final IDs, adds `Why we ask` where a row needs it, and runs the batch checks. Each answer cell is empty.
 
-The rows are in order of doubt. Batch 1 has 28 rows, about 30 minutes of work. The other 16 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list.
+Parts 2 to 4 are in order of doubt. Batch 1 has 33 rows, about 35 minutes of work. The other 16 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list. The number F-36 is in part 1.
 
 ### Batch 1: the list, the names and the greetings
 
 **Part 1. What you can confirm.** We do not ask about your family or your faith. We ask only which notes you are happy to check.
 
+Part 1 has one row for each of the 15 festivals of groups A and B, in the order of the English alphabet. No evidence is recorded for a festival before the reader answers its row (the spec, section 2, rule 3). A festival that comes into the list later gets its row first.
+
 | # | Question | Category | Choices | Your answer |
 |---|---|---|---|---|
-| F-01a | Are you confident to check a short note about Sankranti (సంక్రాంతి)? | confirm-list | yes; no | |
-| F-01b | Are you confident to check a short note about Ugadi (ఉగాది)? | confirm-list | yes; no | |
-| F-01c | Are you confident to check a short note about Dasara (దసరా)? | confirm-list | yes; no | |
-| F-01d | Are you confident to check a short note about Deepavali (దీపావళి)? | confirm-list | yes; no | |
-| F-01e | Are you confident to check a short note about Bathukamma (బతుకమ్మ)? | confirm-list | yes; no | |
-| F-02a | Are you confident to check a short note about Ramzan (రంజాన్)? | confirm-list | yes; no | |
-| F-02b | Are you confident to check a short note about Christmas (క్రిస్మస్)? | confirm-list | yes; no | |
-| F-02c | Are you confident to check a short note about Bonalu (బోనాలు)? | confirm-list | yes; no | |
-| F-02d | Are you confident to check a short note about Muharram or Peerla Panduga (పీర్ల పండుగ)? | confirm-list | yes; no | |
-| F-02e | Are you confident to check a short note about the Medaram Jatara (మేడారం జాతర)? | confirm-list | yes; no | |
+| F-01a | Are you confident to check a short note about Bakrid (బక్రీద్)? | confirm-list | yes; no | |
+| F-01b | Are you confident to check a short note about Bathukamma (బతుకమ్మ)? | confirm-list | yes; no | |
+| F-01c | Are you confident to check a short note about Bonalu (బోనాలు)? | confirm-list | yes; no | |
+| F-01d | Are you confident to check a short note about Christmas? | confirm-list | yes; no | |
+| F-01e | Are you confident to check a short note about Dasara (దసరా)? | confirm-list | yes; no | |
+| F-02a | Are you confident to check a short note about Deepavali (దీపావళి)? | confirm-list | yes; no | |
+| F-02b | Are you confident to check a short note about Good Friday and Easter? | confirm-list | yes; no | |
+| F-02c | Are you confident to check a short note about Maha Shivaratri (మహాశివరాత్రి)? | confirm-list | yes; no | |
+| F-02d | Are you confident to check a short note about the Medaram Jatara (మేడారం జాతర)? | confirm-list | yes; no | |
+| F-02e | Are you confident to check a short note about Muharram (మొహర్రం)? | confirm-list | yes; no | |
+| F-36a | Are you confident to check a short note about Ramzan (రంజాన్)? | confirm-list | yes; no | |
+| F-36b | Are you confident to check a short note about Sankranti (సంక్రాంతి)? | confirm-list | yes; no | |
+| F-36c | Are you confident to check a short note about Sri Rama Navami (శ్రీరామనవమి)? | confirm-list | yes; no | |
+| F-36d | Are you confident to check a short note about Ugadi (ఉగాది)? | confirm-list | yes; no | |
+| F-36e | Are you confident to check a short note about Vinayaka Chavithi (వినాయక చవితి)? | confirm-list | yes; no | |
 
 **Part 2. Names and spellings.**
 
@@ -444,7 +447,7 @@ The rows are in order of doubt. Batch 1 has 28 rows, about 30 minutes of work. T
 |---|---|---|---|---|
 | F-03 | Which Telugu spelling of "Christmas" do you see most often? | script | క్రిస్మస్; క్రిస్టమస్ | |
 | F-04 | When people type రంజాన్ in English letters, which spelling do you see most often? | main-spelling | ramzan; ramjan; ramadan; ranjan | |
-| F-05 | When people type క్రిస్మస్ in English letters, which spelling do you see most often? | main-spelling | christmas; krismas; xmas | |
+| F-05 | When people type the Telugu word for "Christmas" in English letters, which spelling do you see most often? | main-spelling | christmas; krismas; xmas | |
 | F-06 | When people type బతుకమ్మ in English letters, which spelling do you see most often? | main-spelling | bathukamma; batukamma | |
 | F-07 | Which word do you say for "festival" when you talk at home? | forms | పండుగ; పండగ | |
 | F-08 | Which name do people use more for the festival at the end of the fasting month? | alt-word | | |
@@ -479,28 +482,32 @@ The rows are in order of doubt. Batch 1 has 28 rows, about 30 minutes of work. T
 
 | ID | Draft question | Category | Why deferred |
 |---|---|---|---|
-| F-11 | Bathukamma has 9 days. On which days do most families celebrate? | open-question | Depends on F-01e. May need the Telangana reader |
+| F-11 | Bathukamma has 9 days. On which days do most families celebrate? | open-question | Depends on the answer of part 1 for Bathukamma |
 | F-12 | Is the stack of flowers of Bathukamma a thing of worship, so that an app should not draw it for decoration? | open-question | The same |
 | F-15 | Which word do you say for "firecrackers"? (టపాసులు; టపాకాయలు; పటాకులు; బాణసంచా) | forms | A word question for the Deepavali note |
 | F-23 | Is this a natural and common greeting at Dasara? (దసరా శుభాకాంక్షలు) | phrase | Low doubt |
 | F-24 | Is this a natural and common greeting at Deepavali? (దీపావళి శుభాకాంక్షలు) | phrase | Low doubt |
-| F-25 | Is this a natural and common greeting at Christmas? (క్రిస్మస్ శుభాకాంక్షలు) | phrase | Depends on F-02b and F-03 |
-| F-26 | Do Telugu-speaking Christians say గుడ్ ఫ్రైడే or శుభ శుక్రవారం for "Good Friday"? | alt-word | For the second reader |
+| F-25 | Is this a natural and common greeting at Christmas? (క్రిస్మస్ శుభాకాంక్షలు) | phrase | Depends on the answer of part 1 for Christmas, and on F-03 |
+| F-26 | Do Telugu-speaking Christians say గుడ్ ఫ్రైడే or శుభ శుక్రవారం for "Good Friday"? | alt-word | For a confirming reader |
 | F-27 | Do people in Andhra call Sankranti పెద్ద పండుగ ("the big festival")? | phrase | For the note |
-| F-28 | For the star lamp at Christmas, do people say నక్షత్రం or స్టార్? | alt-word | For the second reader |
+| F-28 | For the star lamp at Christmas, do people say నక్షత్రం or స్టార్? | alt-word | For a confirming reader |
 | F-29 | Do many families still keep Atla Taddi (అట్లతద్ది)? | open-question | Candidate of group C |
 | F-30 | Which festival is special to Rayalaseema? | open-question | The balance of regions |
 | F-31 | Should a note about Sankranti name the cockfights of coastal Andhra? | open-question | A matter of respect. The human can decide first |
-| F-32 | Does a new son-in-law (కొత్త అల్లుడు) visit his wife's parents for the first Sankranti? | phrase | For the kin link in the note |
-| F-33 | Is the Ugadi dish called ఉగాది పచ్చడి? | script | For the note |
+| F-32 | Does a new son-in-law (కొత్త అల్లుడు) visit his wife's parents for the first Sankranti? | open-question | For the kin link in the note. The row asks about a custom, not about a phrase |
+| F-33 | Is ఉగాది పచ్చడి the natural and common name of the Ugadi dish? | phrase | For the note. The row asks about a name, not about a spelling |
 | F-34 | Is Dasara or Sankranti the larger festival in Telangana? | open-question | For the note |
 | F-35 | Do people say జాగరణ or జాగారం for staying awake on the night of Shivaratri? | forms | For a note of group B |
 
-**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01 and F-02 are groups of 5 items, the limit of `confirm-list`.
+**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01, F-02 and F-36 are groups of 5 items, the limit of `confirm-list`. Their order is the English alphabet, so a group shows no axis of the list. F-01d has no Telugu name, because F-03 asks for the spelling. F-02b has no Telugu name, because the note has 2 days with 2 names. F-02e has one name: the name of the record (the spec, section 3, rule 12).
 
 **Questions for the human, not for the speaker:** group A or B for each festival (section 1); the choice in 5.1; the new certainty value in 5.2; the rule for 2 festivals on one day (5.4); if New Year's Day is in the list; if the Sankranti note names the cockfights (F-31). The spec asks these in its section 16.
 
-**Privacy of part 1.** The answers of part 1 go into a batch file of a public repository. A pattern of "yes" and "no" can point to the faith or the region of a reader role. The `legal-privacy` agent reads part 1 before it is sent (the spec, section 2, rule 4).
+**Privacy.** The answers go into a batch file of a public repository, beside a reader role. No row asks about the faith, the home region or the community of a reader. The `legal-privacy` agent still checks these rows before the batch is sent (the spec, section 2, rule 4; bead OtherTongue-cdta.30):
+
+- Part 1: a pattern of "yes" and "no" across the festivals.
+- F-07, F-13 and F-15: each asks which word the reader says, and words differ by region. A possible change is to ask which word people use.
+- The evidence that later names the same reader role in a festival record.
 
 ---
 
@@ -518,6 +525,8 @@ All on 2026-12-23, by the `linguist` agent.
 | English Wikipedia, 13 pages: Ugadi, Diwali, Eid al-Fitr, Eid al-Adha, Vijayadashami, Ganesh Chaturthi, Rama Navami, Maha Shivaratri, Makar Sankranti, Bathukamma, Bonalu, Ashura, Sammakka Saralamma Jatara | Read by the agent |
 | Telugu Wikipedia | Page titles and redirects only |
 | The US Census Bureau table of Easter dates, and the terms of timeanddate.com | Through the summary of a fetch tool |
+
+**Addresses.** Sections 3.1 and 4 name the site of each date source. The full address of each page was not kept. Bead OtherTongue-cdta.30 reads each terms page again and records its address in its result. The source record of a date row holds the address of the order that it cites.
 
 Not reached: the order sites of the 2 states, and the site of the Positional Astronomy Centre. Not fetched, because `robots.txt` blocks a named AI agent: drikpanchang.com and 3 news or compilation sites.
 
