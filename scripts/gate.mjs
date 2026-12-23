@@ -117,7 +117,8 @@ async function run(argv) {
   if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv)) {
     // The lifecycle name is the npm script that started this gate, which tells more than argv.
     const script = process.env.npm_lifecycle_event;
-    const command = script ? `npm run ${script}` : argv.join(' ');
+    // Under npm exec the name is "npx", which is not a script.
+    const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
     await takeSlot(command);
     process.env.OT_GATE_SLOT_HELD = '1';
   }
@@ -191,5 +192,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (argv.length === 0) {
     console.error('Usage: node scripts/gate.mjs <command> [args...]');
     process.exitCode = 2;
-  } else run(argv);
+  } else {
+    run(argv).catch((error) => {
+      console.error(`gate: ${error.message}`);
+      process.exitCode = 1;
+    });
+  }
 }

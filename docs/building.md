@@ -259,8 +259,8 @@ the installed workspace dependencies.
 | Command | What it does |
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
-| `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. To use less memory and disk, `Cargo.toml` sets line tables only for development and test builds, and no debug info for dependencies. To debug local variables in the code of this repository, run `CARGO_PROFILE_DEV_DEBUG=full cargo test --locked`. That build uses more memory and disk. If a Windows host still reports os error 1455 or `link.exe` exit 1180, run `cargo test --locked -j 2`. |
+| `node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
+| `node scripts/gate.mjs cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. To use less memory and disk, `Cargo.toml` sets line tables only for development and test builds, and no debug info for dependencies. To debug local variables in the code of this repository, run `CARGO_PROFILE_DEV_DEBUG=full node scripts/gate.mjs cargo test --locked`. That build uses more memory and disk. If a Windows host still reports os error 1455 or `link.exe` exit 1180, run `node scripts/gate.mjs cargo test --locked -j 2`. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json`, `packages/api-client/src/generated/` and design mockup HTML (`design/**/*.html`). |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). It skips `scratchpad/` and `.claude/worktrees/`. It keeps a cache in `node_modules/.cache/eslint/`, so a second run checks only the changed files. `npm ci` removes the cache. |
@@ -304,7 +304,7 @@ the installed workspace dependencies.
 | `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
-| `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
+| `node scripts/gate.mjs pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
 Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
@@ -312,7 +312,7 @@ The dictionary CI timing guard measures thread CPU time. The reference-phone che
 
 ### Gate output
 
-`npm run format`, `format:check`, `lint`, `check`, `test`, `build` and `test:e2e` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
+`npm run format`, `format:check`, `lint`, `check`, `test`, `build`, `test:e2e`, `test:e2e:api` and `test:e2e:stack` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
 
 | Result | What the command prints |
 |---|---|
@@ -345,19 +345,20 @@ The command prints the output of the tool with nothing left out, and writes no l
 
 The exit code is the one of the tool. To give an option to Playwright, put it after `--`, for example `npm run test:e2e -- --project=tti --no-deps`. Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
 
-A command that does not run through the script prints all its output, for example `npm test -w apps/web` or `npm run test:e2e:api`. In `package.json`, each gate command gives the script an `npm run` command, so that npm finds the tools. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
+A command that does not run through the script prints all its output, for example `npm test -w apps/web`. In `package.json`, each gate command gives the script an `npm run` command, so that npm finds the tools. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
 
-`pre-commit run --all-files` needs no script: on a pass it prints one line for each hook.
+`pre-commit` needs no script for a short output: on a pass it prints one line for each hook. It needs the script only to take a [heavy gate slot](#heavy-gate-slots).
 
 ### Heavy gate slots
 
-At most 3 heavy gates run at the same time on one machine, across all sessions and worktrees. A heavy gate is a command that `scripts/gate.mjs` runs for tests (`test`, `test:*`, `node --test`, `cargo test`), `cargo clippy` or `pre-commit`. CI has no limit.
+At most 3 heavy gates run at the same time on one machine, across all sessions and worktrees. A heavy gate is a run through `scripts/gate.mjs` of tests (`test`, `test:*`, `node --test`, `cargo test`), `cargo clippy` or `pre-commit`. CI has no limit.
 
-- `npm test` and `npm run test:e2e` take a slot with no more action. For Rust tests, run `node scripts/gate.mjs cargo test --locked`. The pre-commit hooks `cargo clippy` and `hook-tests` take a slot each.
-- A command that does not run through the script takes no slot.
-- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool.
-- The operating system frees the slot when the gate process ends, also when it is killed. A tool that the killed gate started can still run.
-- [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. Use the same value in all sessions.
+- `npm test`, `npm run test:e2e`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
+- For Rust and pre-commit, put `node scripts/gate.mjs` before the command, as in [Check and test](#check-and-test).
+- A command that does not run through the script takes no slot. A plain `git commit` and a bare `pre-commit run` take no slot.
+- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool. If a tool timeout stops a command that waits, a subagent runs the same command again.
+- The operating system frees the slot when the gate process ends, also when it is killed. A killed gate can leave its command running, so more than 3 can run for that time.
+- [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. A wrong value gives 3 and a message. Use the same value in all sessions.
 
 ### Test time and shorter runs
 

@@ -38,7 +38,7 @@ repos:
         pass_filenames: false
       - id: cargo-clippy
         name: cargo clippy
-        entry: node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings
+        entry: cargo clippy --all-targets --locked -- -D warnings
         language: system
         types: [rust]
         pass_filenames: false
@@ -54,7 +54,7 @@ repos:
         types_or: [javascript, ts, svelte, astro]
       - id: hook-tests
         name: agent hook tests
-        entry: node scripts/gate.mjs node --test .claude/hooks/test/hooks.test.mjs .claude/hooks/test/codex.test.mjs
+        entry: node --test .claude/hooks/test/hooks.test.mjs .claude/hooks/test/codex.test.mjs
         language: system
         files: ^(\.claude/(hooks/|agents/|skills/|settings\.json$)|\.codex/|\.agents/|AGENTS\.md$|CLAUDE\.md$)
         pass_filenames: false

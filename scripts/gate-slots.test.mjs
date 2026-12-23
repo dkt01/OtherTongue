@@ -9,8 +9,9 @@ import { isHeavy, takeSlot } from './gate-slots.mjs';
 
 const gate = fileURLToPath(new URL('gate.mjs', import.meta.url));
 
-// Each test has slots of its own, so it never takes a slot of the gate that runs the tests.
-let next = 28_000 + Math.floor(Math.random() * 1000) * 10;
+// Each test has slots of its own, so it never takes a slot of the gate that runs the tests. The
+// numbers stay above the real slots (31301 to 31303) and below the ports that the system gives out.
+let next = 31_400 + Math.floor(Math.random() * 100) * 10;
 const newSpace = () => (next += 10);
 
 /** The environment of an agent shell: no CI and no outer gate. */
@@ -113,6 +114,34 @@ test('the slot of a killed holder is free again', async () => {
   }
 });
 
+for (const [name, setting] of [
+  ['with no setting', ''],
+  ['with a wrong OT_GATE_SLOTS', 'many'],
+]) {
+  test(`${name}, the limit is 3`, async () => {
+    const space = newSpace();
+    const holders = [1, 2, 3].map((number) => take(`gate ${number}`, space, setting));
+    const releases = await Promise.all(holders.map(({ slot }) => slot));
+    const fourth = take('gate 4', space, setting);
+    await until(() => fourth.lines.some((line) => line.includes('waits for 1 of 3 ')));
+    const messages = fourth.lines.filter((line) => line.includes('OT_GATE_SLOTS must be'));
+    assert.equal(messages.length, setting ? 1 : 0);
+    await Promise.all(releases.map((release) => release()));
+    await (
+      await fourth.slot
+    )();
+  });
+}
+
+test('a slot space out of range gives the default and a message', async () => {
+  // With a limit of 0, so that the test takes no real slot.
+  for (const space of ['0', '65500', 'x']) {
+    const one = take('one', space, 0);
+    await one.slot;
+    assert.match(one.lines[0], /OT_GATE_SLOT_SPACE must be .* It is 31300\./, space);
+  }
+});
+
 test('a limit of 0 takes no slot', async () => {
   const space = newSpace();
   const one = take('one', space, 0);
@@ -134,6 +163,34 @@ async function gateWithFullSlots(extra) {
   let stdout = '';
   run.stdout.on('data', (data) => (stdout += data));
   return { run, release, closed: once(run, 'close'), stdout: () => stdout };
+}
+
+for (const [script, held] of [
+  ['test:e2e', /"npm run test:e2e" in /],
+  ['npx', /"[^"]*process\.stdin[^"]* test" in /],
+]) {
+  test(`the gate names itself to a waiting run, npm script ${script}`, async () => {
+    const space = newSpace();
+    // The command runs until its input ends.
+    const code = "console.log('ready'); process.stdin.resume()";
+    const run = spawn(process.execPath, [gate, process.execPath, '-e', code, 'test'], {
+      env: env(space, { OT_GATE_SLOTS: '1', OT_GATE: 'off', npm_lifecycle_event: script }),
+    });
+    const closed = once(run, 'close');
+    try {
+      await once(run.stdout, 'data');
+      const waiter = take('waiter', space, 1);
+      await until(() => waiter.lines.length > 0);
+      assert.match(waiter.lines[0], held);
+      run.stdin.end();
+      await (
+        await waiter.slot
+      )();
+    } finally {
+      run.stdin.end();
+      await closed;
+    }
+  });
 }
 
 test('the gate starts a heavy command only when a slot is free', async () => {
@@ -175,15 +232,15 @@ test('a command that is not heavy does not wait', async () => {
 
 test(
   'a slot that cannot be made does not stop the run',
-  { skip: process.platform === 'win32' && 'a pipe name is always possible' },
-  async () => {
+  { skip: process.platform === 'win32' && 'a pipe name is always possible', timeout: 10_000 },
+  async (t) => {
     // Port 81 is closed to a normal user on Linux. Root can take it, and then there is no case.
     const probe = createServer();
-    const refused = await new Promise((resolve) => {
-      probe.once('error', () => resolve(true));
-      probe.listen(81, '127.0.0.1', () => probe.close(() => resolve(false)));
+    const code = await new Promise((resolve) => {
+      probe.once('error', (error) => resolve(error.code));
+      probe.listen(81, '127.0.0.1', () => probe.close(() => resolve('it can be bound')));
     });
-    if (!refused) return;
+    if (code !== 'EACCES') return t.skip(`port 81 is not refused: ${code}`);
     const one = take('one', 80, 1);
     await one.slot;
     assert.match(one.lines[0], /This run has no limit/);

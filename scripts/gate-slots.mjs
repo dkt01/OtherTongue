@@ -9,8 +9,10 @@ import { connect, createServer } from 'node:net';
 
 const DEFAULT_LIMIT = 3;
 // The port of slot 1 is the next one. On Windows the number is only a part of the pipe name.
-// Below the ports that Linux, macOS and Windows give to other programs.
-const DEFAULT_SPACE = 27_300;
+// Above the random ports of the e2e tests (20000 to 30000), and below the ports that Linux, macOS
+// and Windows give to other programs.
+const DEFAULT_SPACE = 31_300;
+const MAX_SPACE = 65_535 - 99; // the port of the last possible slot is still a port
 const POLL_MS = 2000;
 const REPORT_MS = 60_000; // print the holders again after this time
 
@@ -28,6 +30,16 @@ function limitFrom(value, log) {
   if (/^\d{1,2}$/.test(value)) return Number(value);
   log(`gate: OT_GATE_SLOTS must be a number from 0 to 99. The limit is ${DEFAULT_LIMIT}.`);
   return DEFAULT_LIMIT;
+}
+
+/** The number that the slot names start from. Only tests set it. */
+function spaceFrom(value, log) {
+  if (value === undefined || value === '') return DEFAULT_SPACE;
+  if (/^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_SPACE) {
+    return Number(value);
+  }
+  log(`gate: OT_GATE_SLOT_SPACE must be a number from 1 to ${MAX_SPACE}. It is ${DEFAULT_SPACE}.`);
+  return DEFAULT_SPACE;
 }
 
 function address(space, slot) {
@@ -88,12 +100,13 @@ export async function takeSlot(
   command,
   {
     setting = process.env.OT_GATE_SLOTS,
-    space = Number(process.env.OT_GATE_SLOT_SPACE) || DEFAULT_SPACE,
+    space: spaceSetting = process.env.OT_GATE_SLOT_SPACE,
     log = console.log,
     poll = POLL_MS,
   } = {},
 ) {
   const limit = limitFrom(setting, log);
+  const space = spaceFrom(spaceSetting, log);
   const started = Date.now();
   let printed = 0;
   while (limit > 0) {
@@ -119,7 +132,7 @@ export async function takeSlot(
       log(`gate: cannot make a heavy gate slot (${failure}). This run has no limit.`);
       break;
     }
-    if (Date.now() - printed >= REPORT_MS || !printed) {
+    if (Date.now() - printed >= REPORT_MS) {
       printed = Date.now();
       const holders = await Promise.all(busy.map((slot) => ask(space, slot)));
       log(
