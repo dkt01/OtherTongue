@@ -9,7 +9,7 @@ use serde::{
 };
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 use uuid::Uuid;
 
 use super::input::Input;
@@ -173,7 +173,12 @@ async fn push(
     extensions(("x-input-rejections" = json!([Input::Query]))),
     responses(
         (status = OK, description = "One page of the log of the user", body = PullResponse),
-        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
+                Or `invalid_query`: `after` or `limit` is not a number in range",
+            body = ErrorBody
+        ),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,

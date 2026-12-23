@@ -1,5 +1,21 @@
 //! HTTP routes. Each module holds the handlers and types of one area.
 
+// Use the same registration in all builds. Tests also check each handler's
+// signature against the annotation for that handler.
+macro_rules! routes {
+    ($($handler:path),+ $(,)?) => {{
+        $(
+            #[cfg(test)]
+            {
+                let registration: utoipa_axum::router::UtoipaMethodRouter<crate::state::AppState> =
+                    utoipa_axum::routes!($handler);
+                crate::routes::tests::assert_handler_input($handler, &registration.1);
+            }
+        )+
+        utoipa_axum::routes!($($handler),+)
+    }};
+}
+
 mod auth;
 mod auth_email;
 mod auth_recovery;
@@ -12,7 +28,7 @@ mod review;
 mod sync;
 
 use utoipa::OpenApi;
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 
 use crate::auth::role::Role;
 use crate::error::ErrorBody;
@@ -147,11 +163,17 @@ mod tests {
     use super::*;
     use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
     use crate::error::ErrorBody;
+    use crate::extract::{ApiJson, ApiPath, ApiQuery};
     use crate::origin::BAD_ORIGIN_DESCRIPTION;
     use axum::body::Body;
+    use axum::handler::Handler;
     use axum::http::{Request, StatusCode};
     use serde_json::Value;
+    use std::any::type_name;
     use tower::ServiceExt;
+    use utoipa::openapi::path::Paths;
+
+    use super::input::Input;
 
     /// Routes that need no `OT-App-Build` header (ADR-0015 section 1, rule 2).
     const UNVERSIONED: [&str; 2] = ["/api/health", "/api/openapi.json"];
@@ -183,6 +205,64 @@ mod tests {
         found
     }
 
+    fn documents_input(item: &Value, operation: &Value, input: Input) -> bool {
+        let has_parameter = |location: &str| {
+            [&item["parameters"], &operation["parameters"]]
+                .into_iter()
+                .filter_map(Value::as_array)
+                .flatten()
+                .any(|parameter| parameter["in"] == location)
+        };
+        match input {
+            Input::Json => operation["requestBody"]["content"]
+                .as_object()
+                .is_some_and(|content| {
+                    content.keys().any(|media_type| {
+                        media_type == "application/json" || media_type.ends_with("+json")
+                    })
+                }),
+            Input::Path => has_parameter("path"),
+            Input::Query => has_parameter("query"),
+        }
+    }
+
+    pub(super) fn assert_handler_input<H, T>(_: H, paths: &Paths)
+    where
+        H: Handler<T, AppState>,
+    {
+        // Axum infers T from the handler arguments. Use fully qualified type
+        // names from the same compiler, including extractors inside Result.
+        let signature = type_name::<T>();
+        let document = serde_json::json!({ "paths": paths });
+        for (input, extractor) in [
+            (Input::Json, type_name::<ApiJson<()>>()),
+            (Input::Path, type_name::<ApiPath<()>>()),
+            (Input::Query, type_name::<ApiQuery<()>>()),
+        ] {
+            let (extractor, _) = extractor.split_once('<').unwrap();
+            if !signature
+                .split(['(', ')', '<', '>', ',', ' '])
+                .any(|ty| ty == extractor)
+            {
+                continue;
+            }
+            let marker = serde_json::json!(input);
+            for (name, operation) in operations(&document) {
+                let (_, path) = name.split_once(' ').unwrap();
+                assert!(
+                    documents_input(&document["paths"][path], operation, input),
+                    "{name}: {marker} input is missing from the OpenAPI annotation"
+                );
+                assert!(
+                    operation[input::INPUT_REJECTIONS]
+                        .as_array()
+                        .is_some_and(|inputs| inputs.contains(&marker)),
+                    "{name}: {marker} input is missing from x-input-rejections"
+                );
+            }
+        }
+    }
+
     /// Take the required errors from the documented input, independent of
     /// the input rejections named in the annotation.
     fn missing_input_rejections(document: &Value) -> Vec<String> {
@@ -198,29 +278,14 @@ mod tests {
         for (name, operation) in operations(document) {
             let (_, path) = name.split_once(' ').unwrap();
             let item = &document["paths"][path];
-            let has_parameter = |location: &str| {
-                [&item["parameters"], &operation["parameters"]]
-                    .into_iter()
-                    .filter_map(Value::as_array)
-                    .flatten()
-                    .any(|parameter| parameter["in"] == location)
-            };
-            let json_body =
-                operation["requestBody"]["content"]
-                    .as_object()
-                    .is_some_and(|content| {
-                        content.keys().any(|media_type| {
-                            media_type == "application/json" || media_type.ends_with("+json")
-                        })
-                    });
             let mut required = Vec::new();
-            if json_body {
+            if documents_input(item, operation, Input::Json) {
                 required.extend(JSON_ERRORS);
             }
-            if has_parameter("path") || path.contains('{') {
+            if documents_input(item, operation, Input::Path) || path.contains('{') {
                 required.push(("400", "invalid_path"));
             }
-            if has_parameter("query") {
+            if documents_input(item, operation, Input::Query) {
                 required.push(("400", "invalid_query"));
             }
             for (status, code) in required {
@@ -249,6 +314,24 @@ mod tests {
         for (name, operation) in operations(&document) {
             assert!(operation.get(input::INPUT_REJECTIONS).is_none(), "{name}");
         }
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "get /api/v1/undocumented: \"Query\" input is missing from the OpenAPI annotation"
+    )]
+    fn the_input_rule_finds_an_extractor_with_no_input_declaration_or_marker() {
+        #[utoipa::path(
+            method(get, head),
+            path = "/api/v1/undocumented",
+            responses((status = OK, description = "Done")),
+        )]
+        async fn undocumented(
+            _: Result<ApiQuery<std::collections::HashMap<String, String>>, crate::error::ApiError>,
+        ) {
+        }
+
+        let _router = OpenApiRouter::<AppState>::new().routes(routes!(undocumented));
     }
 
     #[test]

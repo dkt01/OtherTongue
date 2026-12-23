@@ -8,7 +8,7 @@ use axum::{
 };
 use serde::Deserialize;
 use utoipa::ToSchema;
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 
 use super::auth::{Cookies, PasswordReset, RATE_LIMITED_DESCRIPTION, SessionInfo, reset_password};
 use super::input::Input;

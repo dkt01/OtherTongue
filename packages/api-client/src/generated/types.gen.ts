@@ -1850,7 +1850,7 @@ export type PullEventsData = {
 
 export type PullEventsErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_query`: the query parameters are invalid
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_query`: `after` or `limit` is not a number in range
      */
     400: ErrorBody;
     /**

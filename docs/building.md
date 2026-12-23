@@ -168,7 +168,7 @@ CI generates the client in the `Rust checks (fmt, clippy, API)` job. The job fai
 
 Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
-To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with the `routes!` macro defined in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
 ```rust
 (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody)
@@ -178,7 +178,7 @@ Import `UPDATE_REQUIRED_DESCRIPTION` from `crate::app_build` and `ErrorBody` fro
 
 An endpoint with more `400` codes has one `400` entry, with a description that also names `update_required`.
 
-To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`. These extractors return an `ErrorBody` when input is invalid. Do not use the raw `Bytes`, `String` or `Form` extractors for input.
+To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`. These extractors return an `ApiError` when input is invalid. The API sends the error as an `ErrorBody` response. Do not use the raw `Bytes`, `String` or `Form` extractors for input.
 
 Import `Input` from `crate::routes::input`. For a handler that uses `ApiJson` and `ApiPath`, add this line to the `#[utoipa::path]` annotation.
 
@@ -186,7 +186,7 @@ Import `Input` from `crate::routes::input`. For a handler that uses `ApiJson` an
 extensions(("x-input-rejections" = json!([Input::Json, Input::Path]))),
 ```
 
-List only the extractors that the handler uses. Use `Input::Query` for `ApiQuery`. The shared response set adds the codes below to the OpenAPI document. Keep each response that documents a route-specific error. If that response has the same status as a shared response, the document lists both codes. A route test checks the responses against each operation's documented inputs.
+List only the extractors that the handler uses. Use `Input::Query` for `ApiQuery`. The shared response set adds the codes below to the OpenAPI document. Keep each response that documents a route-specific error. If that response has the same status as a shared response, the document lists both codes. Tests check that each handler's input extractors have OpenAPI input declarations and rejection markers. A route test checks the responses against the documented inputs.
 
 | Cause | Status and `error` code |
 |---|---|
