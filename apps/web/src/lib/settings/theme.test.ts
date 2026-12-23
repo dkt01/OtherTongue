@@ -147,8 +147,10 @@ describe('the color choice', () => {
 });
 
 describe('the styles of the choice', () => {
-  const css = read('src/app.css');
-  const declarations = (selector: string) => {
+  // The 2 token files hold the colors. `scripts/check-token-names.mjs` also compares the dark lists.
+  const core = read('src/tokens/core.css');
+  const skin = read('src/tokens/skin-te.css');
+  const declarations = (css: string, selector: string) => {
     const from = css.indexOf(`${selector} {`);
     expect(from).toBeGreaterThan(-1);
     return [...css.slice(from, css.indexOf('}', from)).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(
@@ -156,16 +158,34 @@ describe('the styles of the choice', () => {
     );
   };
 
-  it('has the same dark colors for a dark device and for the choice "Dark"', () => {
-    const device = declarations(":root:not([data-theme='light'])");
-    expect(device.length).toBeGreaterThan(10);
-    expect(declarations(":root[data-theme='dark']")).toEqual(device);
+  it.each([
+    ['core', core, ":root:not([data-theme='light'])", ":root[data-theme='dark']", 9],
+    [
+      'the Telugu skin',
+      skin,
+      ":root[data-skin='te']:not([data-theme='light'])",
+      ":root[data-skin='te'][data-theme='dark']",
+      24,
+    ],
+  ])(
+    'has the same dark colors of %s for a dark device and for the choice "Dark"',
+    (_name, css, deviceSelector, choiceSelector, count) => {
+      const device = declarations(css, deviceSelector);
+      expect(device).toHaveLength(count);
+      expect(declarations(css, choiceSelector)).toEqual(device);
+    },
+  );
+
+  it('gives theme.js the page colors of the skin', () => {
+    expect(script).toContain("PAGE = { light: '#ffffff', dark: '#111827' }");
+    expect(declarations(skin, ":root[data-skin='te']")).toContain('--s-color-bg: #ffffff');
+    expect(declarations(skin, ":root[data-skin='te'][data-theme='dark']")).toContain(
+      '--s-color-bg: #111827',
+    );
   });
 
-  it('gives theme.js the page colors of app.css', () => {
-    expect(script).toContain("PAGE = { light: '#ffffff', dark: '#111827' }");
-    expect(declarations(':root')).toContain('--bg: #ffffff');
-    expect(declarations(":root[data-theme='dark']")).toContain('--bg: #111827');
+  it('selects the Telugu skin on the root element of index.html, as fixed text', () => {
+    expect(read('index.html')).toContain('<html lang="en" data-skin="te">');
   });
 
   it('is loaded in <head> by a file, after the meta tags that it changes', () => {

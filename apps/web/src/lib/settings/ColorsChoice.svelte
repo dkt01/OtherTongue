@@ -32,7 +32,7 @@
 <style>
   fieldset {
     border: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--s-color-line-soft);
     margin: 0;
     padding: 0.5rem 0;
     min-width: 0;
@@ -47,7 +47,7 @@
     clear: left;
     display: block;
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   .options {
     display: flex;
@@ -63,12 +63,12 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0.375rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-small);
     cursor: pointer;
   }
   label:has(:checked) {
-    background: var(--selected);
+    background: var(--s-color-accent-soft);
     font-weight: 700;
   }
   input {
@@ -76,10 +76,10 @@
     width: 20px;
     height: 20px;
     margin: 0;
-    accent-color: var(--accent);
+    accent-color: var(--s-color-accent);
   }
   input:focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--s-color-accent);
     outline-offset: 2px;
   }
 </style>

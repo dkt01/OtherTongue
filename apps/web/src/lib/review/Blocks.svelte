@@ -65,13 +65,13 @@
   }
   th,
   td {
-    border: 1px solid var(--line);
+    border: 1px solid var(--s-color-line-soft);
     padding: 0.375rem 0.5rem;
     text-align: left;
     vertical-align: top;
   }
   thead th {
-    background: var(--surface);
+    background: var(--s-color-surface);
   }
   .label {
     display: none;
@@ -95,7 +95,7 @@
       white-space: nowrap;
     }
     tbody tr {
-      border: 1px solid var(--line);
+      border: 1px solid var(--s-color-line-soft);
       margin: 0 0 0.5rem;
     }
     th,
@@ -103,7 +103,7 @@
       border: 0;
     }
     tbody th {
-      background: var(--surface);
+      background: var(--s-color-surface);
     }
     .label {
       display: inline;

@@ -81,9 +81,9 @@
 
 <style>
   .context {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    border: 1px solid var(--s-color-line-soft);
+    border-radius: var(--c-shape-radius-small);
+    background: var(--s-color-surface);
     padding: 0.375rem 0.75rem;
     margin: 0.5rem 0 0.75rem;
   }
@@ -91,14 +91,14 @@
     margin: 0.25rem 0;
   }
   .record + .record {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--s-color-line-soft);
   }
   .word:lang(te) {
-    font-size: min(var(--te-big), 15vw);
+    font-size: min(var(--c-script-size-grid), 15vw);
     font-weight: 600;
   }
   .word.sentence:lang(te) {
-    font-size: var(--te-mid);
+    font-size: var(--c-script-size-list);
     font-weight: 400;
   }
   .english {
@@ -112,7 +112,7 @@
     column-gap: 0.75rem;
   }
   .many .word:lang(te) {
-    font-size: var(--te-mid);
+    font-size: var(--c-script-size-list);
   }
   .many .example {
     flex-basis: 100%;

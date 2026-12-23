@@ -40,12 +40,12 @@
   }
   button {
     font: inherit;
-    color: var(--fg);
-    background: var(--bg);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-control);
     cursor: pointer;
   }
 </style>

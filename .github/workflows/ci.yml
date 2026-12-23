@@ -705,6 +705,9 @@ jobs:
       - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run format:check
       - run: npm run lint
+      # Needs no build: it reads the source files of apps/web (docs/building.md).
+      - name: Design token names (owner, defined names, dark values)
+        run: node scripts/check-token-names.mjs
       - run: npm run check
       - run: npm run build
       - name: Bundle size budget (initial JS and CSS, gzip) and font precache

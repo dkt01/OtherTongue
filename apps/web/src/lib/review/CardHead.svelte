@@ -171,7 +171,7 @@
   }
   .kind {
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   .answer {
     display: block;
@@ -183,7 +183,7 @@
     font-weight: 600;
   }
   .action {
-    color: var(--accent);
+    color: var(--s-color-accent-text);
     font-weight: 600;
     text-decoration: underline;
   }
@@ -192,13 +192,13 @@
     margin-right: 0.25rem;
   }
   :global(.path) .tag.plain {
-    border-color: var(--line);
-    background: var(--bg);
-    color: var(--fg);
+    border-color: var(--s-color-line);
+    background: var(--s-color-card);
+    color: var(--s-color-text);
   }
   :global(.path) .tag.bad {
-    border-color: var(--bad);
-    background: var(--bad-bg);
-    color: var(--bad);
+    border-color: var(--c-color-wrong);
+    background: var(--c-color-wrong-fill);
+    color: var(--c-color-wrong);
   }
 </style>

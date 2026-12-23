@@ -46,12 +46,12 @@
     min-height: 3.5rem;
     margin: 0.75rem 0;
     padding: 0.5rem 0.75rem;
-    border: 2px solid var(--line);
-    border-radius: var(--radius);
-    color: var(--fg);
+    border: 2px solid var(--s-color-line-soft);
+    border-radius: var(--c-shape-radius-card);
+    color: var(--s-color-text);
   }
   .sync-box.warn {
-    border-color: var(--fg);
+    border-color: var(--s-color-text);
     border-style: dashed;
   }
 </style>

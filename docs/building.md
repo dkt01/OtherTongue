@@ -303,6 +303,7 @@ the installed workspace dependencies.
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
 | `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
+| `node scripts/check-token-names.mjs` | Checks the names of the design tokens in the web app: each token that is read has a value, only the token file of the owner sets a token, and each color token has a dark value ([Token name check](#token-name-check)). It needs no build. CI runs it. `npm run test:scripts` tests it. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -553,6 +554,38 @@ A new job that installs packages with apt on the runner needs the same step. Whe
 ### App icons
 
 The manifest lists `icon-192.png` and `icon-512.png` (purpose `any`), `icon-maskable-512.png` (purpose `maskable`, with a safe zone) and `icon.svg`. `index.html` links `apple-touch-icon.png` for iOS. The repository commits the PNG files in `apps/web/public`. After you change `icon.svg`, run `node scripts/make-pwa-icons.mjs`. Then commit the new PNG files. The script uses `sharp`, which the root `package.json` lists as a devDependency. After the build, `node scripts/check-icons.mjs` checks the icons.
+
+### Token name check
+
+A design token is a CSS custom property with the name `--<c|s|f>-<group>-<role>[-<variant>]`, for example `--c-space-4` or `--s-color-accent`. The letter is the owner: `c` is core, `s` is the language skin and `f` is the festival skin. The design standard lists the tokens ([Tokens](design-standard/tokens.md)). [ADR-0021](adr/0021-design-token-architecture.md) decides the files and this check (section 4). The values are in 2 token files of the web app:
+
+| File | It sets |
+|---|---|
+| `apps/web/src/tokens/core.css` | Only `--c-*` tokens |
+| `apps/web/src/tokens/skin-te.css` | Only `--s-*` tokens, for the root element with `data-skin="te"` (`apps/web/index.html`) |
+
+No file sets an `--f-*` token yet.
+
+`node scripts/check-token-names.mjs` checks the names. It needs no build and no `npm ci`. CI runs it in `Web checks (format, lint, check, build)`. `npm run test:scripts` tests it.
+
+The check reads these parts of `apps/web`: `src`, `e2e`, `public` and `index.html`. It finds a custom property in a CSS declaration, in `var()`, in a Svelte `style:--x` directive, in a `style` attribute, in `setProperty` and in `getPropertyValue`. It fails in these cases:
+
+| Case | The check fails if | What to do |
+|---|---|---|
+| (a) | A `--c-`, `--s-` or `--f-` name is read, and no token file declares it | Use a token that exists. A new token is a change of the design standard ([Changing the standard](design-standard/changing-the-standard.md)) |
+| (b) | A token file declares a name of another owner, or a name that does not obey the name rule. This applies to each block of the file, also a dark block | Move the token to the file of its owner, or correct the name |
+| (c) | A file outside `apps/web/src/tokens/` sets a token | Read the token. If a part needs its own value, set a private property (`--_name`) and read that |
+| (d) | Another custom property does not start with `--_`, and it is not in `scripts/token-names-old.txt` | Give the property a name that starts with `--_` |
+| (e) | A color token has no dark value, the 2 dark blocks of a token file differ, or a dark block has a token that has no value in the light theme | Give the token a light value, and the same dark value in the 2 dark blocks |
+
+Name rule of case (b): lowercase letters, digits and hyphens. After the letter, the name has a group, a role and a variant of 0, 1 or 2 parts. The group is `color`, `type`, `script`, `space`, `size`, `shape`, `elev`, `layout`, `icon`, `motion` or `ease`.
+
+The 2 dark blocks of a token file are the rule in `@media (prefers-color-scheme: dark)` and the rule with `[data-theme='dark']`. The first is for a dark device. The second is for the choice "Dark" in Settings.
+
+`scripts/token-names-old.txt` is the list of the old private properties that have no `--_` prefix, for example the properties of the keyboard panel. The list only gets shorter:
+
+- Do not add a name. The check fails if the list has more names than `OLD_NAMES_MAX` in the script.
+- When you give a property a `--_` name, remove its old name from the list. The check fails for a name in the list that has no use.
 
 ### Service worker
 
@@ -1724,6 +1757,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Configuration reference check (`npm run test:config`) | No | `Web tests` |
 | Release script tests (`npm run test:release`) | No | `Web tests` |
 | Factory script tests (`npm run test:scripts`) | No | `Web tests` |
+| [Token name check](#token-name-check) (`node scripts/check-token-names.mjs`) | No | `Web checks (format, lint, check, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |

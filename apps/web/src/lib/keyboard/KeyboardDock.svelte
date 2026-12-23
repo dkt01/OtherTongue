@@ -61,7 +61,7 @@
     max-width: 720px;
     margin-inline: auto;
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--surface);
+    background: var(--s-color-surface);
   }
   .announce {
     position: absolute;

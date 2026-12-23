@@ -40,7 +40,7 @@
     font-size: 0.95rem;
   }
   .bad p {
-    color: var(--bad-text);
+    color: var(--c-color-wrong-text);
     font-weight: 600;
   }
 </style>

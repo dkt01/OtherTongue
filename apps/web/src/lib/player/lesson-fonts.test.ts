@@ -80,7 +80,7 @@ describe('lesson fonts', () => {
 
   it('falls back to the primary font stack', async () => {
     const { fontStack, PRIMARY_STACK } = await fonts();
-    expect(fontStack('ntr')).toBe("'ot-lesson-ntr', var(--font-te)");
-    expect(PRIMARY_STACK).toBe('var(--font-te)');
+    expect(fontStack('ntr')).toBe("'ot-lesson-ntr', var(--s-script-font)");
+    expect(PRIMARY_STACK).toBe('var(--s-script-font)');
   });
 });

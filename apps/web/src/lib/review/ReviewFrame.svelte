@@ -62,16 +62,16 @@
 <style>
   .area {
     font-weight: 400;
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   .strip.shown {
     display: flex;
     gap: 0.5rem;
     align-items: center;
     padding: 0.5rem 1rem;
-    border-bottom: 2px solid var(--bad);
-    background: var(--bad-bg);
-    color: var(--bad);
+    border-bottom: 2px solid var(--c-color-wrong);
+    background: var(--c-color-wrong-fill);
+    color: var(--c-color-wrong);
     font-weight: 600;
   }
 </style>
