@@ -323,8 +323,10 @@ const SKIN_RULE =
 const SCRIPT_RULE = /^:lang\([a-z]+\)$/;
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
 // The one color as a number outside a token: the fallback of the scrim for an older browser
-// (components/feedback.md, "Sheet and side panel", rule 7).
+// (components/feedback.md, "Sheet and side panel", rule 7). Only a ::backdrop rule can have it,
+// and each read of the scrim in a ::backdrop rule must have a fallback.
 const SCRIM_FALLBACK = `var(--c-color-scrim, ${S.core['--c-color-scrim']})`;
+const SCRIM_NO_FALLBACK = /var\(\s*--c-color-scrim\s*\)/;
 // Script text takes its line height from the skin (type.md, "Line height of large script text").
 // A drawing of one letter is not text to read.
 const SCRIPT_WORD_RULE = /\.word\b|\.head\b|\[lang\b/;
@@ -343,9 +345,14 @@ for (const r of R) {
     bad(`"${r.sel}" sets ${names.join(', ')}: only a layer rule sets a token`);
   }
   // A component has no color as a number: a hex color is only in the value of a token.
+  const isBackdrop = r.sel.includes('::backdrop');
   for (const [k, v] of Object.entries(r.decl)) {
-    if (HEX_COLOR.test(v.replaceAll(SCRIM_FALLBACK, '')) && !/^--[csf]-/.test(k)) {
+    const rest = isBackdrop ? v.replaceAll(SCRIM_FALLBACK, '') : v;
+    if (HEX_COLOR.test(rest) && !/^--[csf]-/.test(k)) {
       bad(`"${r.sel}" has a color as a number: ${k}: ${v}`);
+    }
+    if (isBackdrop && SCRIM_NO_FALLBACK.test(v)) {
+      bad(`"${r.sel}" reads --c-color-scrim with no fallback value: ${k}: ${v}`);
     }
   }
 }
@@ -363,9 +370,10 @@ const PX_CAP = /^min\(var\(--c-space-\d+\), [\d.]+px\)$/;
 const SIDE_PADDING = /^padding-(inline(-start|-end)?|left|right)$/;
 const values = (v) => v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) ?? [];
 for (const box of CAPPED) {
-  const hit = R.filter((r) => r.decl.padding && r.sel.split(',').some((s) => s.trim() === box));
+  const boxRules = R.filter((r) => r.sel.split(',').some((s) => s.trim() === box));
+  const hit = boxRules.filter((r) => r.decl.padding);
   if (!hit.length) bad(`"${box}" has no padding rule`);
-  for (const r of R.filter((x) => x.sel.split(',').some((s) => s.trim() === box))) {
+  for (const r of boxRules) {
     for (const k of Object.keys(r.decl).filter((x) => SIDE_PADDING.test(x))) {
       bad(`"${box}" has ${k}: give its side padding in "padding", as min(<space token>, <px>)`);
     }

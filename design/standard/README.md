@@ -138,7 +138,7 @@ It compares:
 - each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
 - each script text of the page with the chapters and the mockups.
 
-It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number, in `%` or in `em`, in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text. In the 7 rules `.tile`, `.nextcard`, `.wordcard`, `.wordcard.large`, `.card`, `.dres` and `.pbody`, it finds a side padding that does not have the form `min(<space token>, <px>)`. There it also finds `padding-inline`, `padding-left` and `padding-right`. The one hex color that it permits outside a layer rule is the fallback value of the scrim.
+It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number, in `%` or in `em`, in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text. In the 7 rules `.tile`, `.nextcard`, `.wordcard`, `.wordcard.large`, `.card`, `.dres` and `.pbody`, it finds a side padding that does not have the form `min(<space token>, <px>)`. There it also finds `padding-inline`, `padding-left` and `padding-right`. The one hex color that it permits outside a layer rule is the fallback value of the scrim, and only in a `::backdrop` rule. It also finds a `::backdrop` rule that reads `--c-color-scrim` with no fallback value.
 
 ### The browser checks
 
@@ -161,7 +161,7 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 
 ### Results
 
-The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page is 313,909 bytes. `check-tokens.mjs` and the check of the links ran on this size. The browser checks ran on an earlier size, 313,697 bytes.
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page is 313,909 bytes. `check-tokens.mjs` and the check of the links ran on this page. The browser checks ran on an earlier state of the page.
 
 | Check | Result |
 | --- | --- |

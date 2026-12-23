@@ -125,7 +125,7 @@ The ratio of each pair of [the pair list](../color/pairs.md#the-list) for this p
 | `--s-script-scale` | 1 | The top sizes of core are made for Telugu |
 | `--s-script-size-min` | 1.375rem (22 px) | The app today has this value as `--te` |
 | `--s-script-leading` | 1.8 | ADR-0003 |
-| `--s-script-cluster` | 1.3 | Measured by the designer on one computer. Later work, after stage 0, measures it again with the hosted font |
+| `--s-script-cluster` | 1.3 | Measured by the designer on one computer. Stage 0 writes this value ([ADR-0021](../../adr/0021-design-token-architecture.md), section 2.2). A new measure with the hosted font is later work, and no bead has it yet. Its value goes into `packages/lang-te/skin/skin.json`, and the generator writes it into the token file (section 2.3) |
 
 1. Telugu text is larger than the Latin text near it, and it has more line height.
 2. A Telugu word is never split over 2 lines.

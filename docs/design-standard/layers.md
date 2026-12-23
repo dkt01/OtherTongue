@@ -28,7 +28,7 @@ The design has 3 layers that own tokens, and 2 things that only select a value.
 | 2 | Language skin: script type | `:root[data-skin='te']` and `:lang(te)`. `:lang(te-Latn)` puts the type for Latin text back | Gives the 5 `--s-script-*` values to text of that language (rule 2), and to an element with no `lang`, for example a text field |
 | 3 | Festival skin | `:root[data-skin='te'][data-festival='<id>']` | Gives `--f-color-1` to `--f-color-3`. Fills the motif slots |
 | 4 | Theme: light, dark | `data-theme` and `prefers-color-scheme`, as in the app today | Selects 1 of the 2 values that the owner gave to a color token |
-| 5 | Theme: forced colors | `@media (forced-colors: active)`, the last block of each token file | Selects the forced-colors value of each token that has one (rule 3). Hides each festival drawing. Removes shadows |
+| 5 | Theme: forced colors | `@media (forced-colors: active)`, the last block of each token file. Its selector must win against each theme block of the file (rule 3) | Selects the forced-colors value of each token that has one (rule 3). Hides each festival drawing. Removes shadows |
 | 6 | User settings | Attributes on the root element | Selects the theme. Turns the festival skin off (no `data-festival`) |
 
 Rules:
@@ -75,4 +75,4 @@ The token values of the app are in 2 token files: one for core and one for the T
 
 Stage 0 writes the 2 token files by hand. Later work, after stage 0, adds the token data (`packages/design-tokens`), the generator, the generated tables and the pair check. The generator then writes the 2 token files. Their paths do not change.
 
-Stage 0 changes nothing that the learner sees. It renames the 22 global custom properties of the app, with no alias. Each color that a rule reads in stage 0 is the color of the app today, under the new name. The new skin colors have temporary values in stage 0. `--c-color-focus` and `--c-color-scrim` have the values of the standard, and no rule reads them in stage 0. The palette of the skin and the 2 forced-colors blocks come when the generator writes the 2 token files. [ADR-0021](../adr/0021-design-token-architecture.md) gives the order of this work.
+Stage 0 changes nothing that the learner sees. It renames the 22 global custom properties of the app, with no alias. Each color that a rule reads in stage 0 is the color of the app today, under the new name. Stage 0 has 16 new skin colors. A new shadow color is transparent (`#00000000`). Each other new skin color has the value of the old color with the nearest role ([ADR-0021](../adr/0021-design-token-architecture.md), section 2.2). `--c-color-focus` and `--c-color-scrim` have the values of the standard, and no rule reads them in stage 0. The palette of the skin and the 2 forced-colors blocks come when the generator writes the 2 token files. [ADR-0021](../adr/0021-design-token-architecture.md) gives the order of this work.

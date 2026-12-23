@@ -43,7 +43,7 @@
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Curriculum outline | [curriculum.md](curriculum.md) |
-| Design standard of the app: principles, tokens, colors and the palette recipe, type, layout, components, motion, words in the interface, accessibility, language skins and festival skins (version 1; has open decisions) | [design-standard/README.md](design-standard/README.md) |
+| Design standard of the app: principles, tokens, colors and the palette recipe, type, layout, components, motion, words in the interface, accessibility, language skins and festival skins (version 2; has open decisions) | [design-standard/README.md](design-standard/README.md) |
 | Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (record fields, validator checks and the engine API) |
 | Spaced repetition: the unit of review, the scheduler, the `srs.reviewed` event and due reviews in lessons | Decisions: [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/spaced-repetition.md](specs/spaced-repetition.md) |
 | Telugu audio: render on a local machine, the release store, the host copy, takedown, and what ships (accepted 2026-12-12) | Decisions: [ADR-0017](adr/0017-render-audio-on-a-local-machine.md), which amends [ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) |
