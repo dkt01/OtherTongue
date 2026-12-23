@@ -20,7 +20,7 @@ Rules:
 3. The role must stay true in each skin. The one exception is `--s-color-key-fn`: only the keyboard uses that fill.
 4. **A state token exists only if the state needs a color that no role gives.** Version 1 has no state token. Each state of [chapter 7](components/README.md#states-of-a-control) uses a role. Reason: each state color adds pairs to the contrast check in each skin and theme.
 5. A private property of one component starts with `--_` (`--_panel`). It is not a token, and this standard does not list it. It gets its value from tokens.
-6. A breakpoint is a token in the data, but it is not a custom property, because `@media (min-width: var(--x))` does not work in CSS. A style file writes the value (`48rem`). The name check accepts only the values of [the layout table](#layout).
+6. A breakpoint is a token in the data, but it is not a custom property, because `@media (min-width: var(--x))` does not work in CSS. A style file writes the value (`48rem`). Later work adds a check that accepts only the values of [the layout table](#layout). The name check of stage 0 does not test them.
 7. A motif is the id of a drawing file, not a custom property: `s-motif-letter`, `s-motif-end`, `f-motif-card`, `f-motif-badge`, `f-motif-tile` ([Motifs](motifs.md#slots)).
 
 Units:

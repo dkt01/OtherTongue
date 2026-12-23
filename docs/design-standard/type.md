@@ -98,7 +98,7 @@ Rules:
 
 1. Script text is larger than the Latin text near it.
 2. Script text has a weight from 400 to 700 only. The Telugu font has no other weight (ADR-0003). Running text is 500. A word of a tile or a card is 600. The logo letter is 700.
-3. The app today has `--te-huge` at 4.5 rem. Stage 0 keeps that value under the name `--c-script-size-hero`. Stage 1 changes it to 4 rem.
+3. The app today has `--te-huge` at 4.5 rem. Stage 0 keeps that value under the name `--c-script-size-hero`. Later work, after stage 0, changes it to 4 rem, when the generator writes the 2 token files.
 
 ### The fit rule
 

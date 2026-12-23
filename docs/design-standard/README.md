@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 1 (2026-12-23). [Change log](changing-the-standard.md#change-log).
+- **Version:** 2 (2026-12-23). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. The Hindi, Tamil, Japanese and Spanish words are sample text.
@@ -85,5 +85,6 @@ Later work, after stage 0, moves each table into the token data (`packages/desig
 
 - The mockups and their documents: [README](../../design/OtherTongue-cdta.1/README.md) and [SYSTEM](../../design/OtherTongue-cdta.1/SYSTEM.md) of bead OtherTongue-cdta.1. A value in this standard comes from `option-b.html` or `option-b-system.html`, if the text does not say "not drawn". The one exception is the Telugu palette: it is recipe output, and the mockups draw other Telugu colors.
 - Binding decisions: [ADR-0003](../adr/0003-telugu-fonts.md) (Telugu font and line height), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (values on the device), [ADR-0008](../adr/0008-content-schema.md) (content records), [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) (draft banner).
+- Code structure of the tokens: [ADR-0021](../adr/0021-design-token-architecture.md).
 - The server sends `default-src 'self'`. Thus the app has no inline style, no `style` attribute in markup and no `data:` image.
 - The guide for project documents is [writing-guide.md](../writing-guide.md). The guide for the words in the app is [chapter 12](words.md).

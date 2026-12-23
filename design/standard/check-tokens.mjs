@@ -322,6 +322,9 @@ const SKIN_RULE =
   /^:root\[data-skin='[a-z]+'\](\[data-festival='[a-z]+'\])?(:not\(\[data-theme='light'\]\)|\[data-theme='dark'\])?$/;
 const SCRIPT_RULE = /^:lang\([a-z]+\)$/;
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
+// The one color as a number outside a token: the fallback of the scrim for an older browser
+// (components/feedback.md, "Sheet and side panel", rule 7).
+const SCRIM_FALLBACK = `var(--c-color-scrim, ${S.core['--c-color-scrim']})`;
 // Script text takes its line height from the skin (type.md, "Line height of large script text").
 // A drawing of one letter is not text to read.
 const SCRIPT_WORD_RULE = /\.word\b|\.head\b|\[lang\b/;
@@ -341,7 +344,7 @@ for (const r of R) {
   }
   // A component has no color as a number: a hex color is only in the value of a token.
   for (const [k, v] of Object.entries(r.decl)) {
-    if (HEX_COLOR.test(v) && !/^--[csf]-/.test(k)) {
+    if (HEX_COLOR.test(v.replaceAll(SCRIM_FALLBACK, '')) && !/^--[csf]-/.test(k)) {
       bad(`"${r.sel}" has a color as a number: ${k}: ${v}`);
     }
   }
@@ -356,15 +359,22 @@ for (const m of cssNoComments.matchAll(/min\(var\((--c-space-\d+)\), ([\d.]+)px\
 }
 // Each of these boxes holds a large script word, so its side padding must have that form.
 const CAPPED = ['.tile', '.nextcard', '.wordcard', '.wordcard.large', '.card', '.dres', '.pbody'];
+const PX_CAP = /^min\(var\(--c-space-\d+\), [\d.]+px\)$/;
+const SIDE_PADDING = /^padding-(inline(-start|-end)?|left|right)$/;
 const values = (v) => v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) ?? [];
 for (const box of CAPPED) {
   const hit = R.filter((r) => r.decl.padding && r.sel.split(',').some((s) => s.trim() === box));
   if (!hit.length) bad(`"${box}" has no padding rule`);
+  for (const r of R.filter((x) => x.sel.split(',').some((s) => s.trim() === box))) {
+    for (const k of Object.keys(r.decl).filter((x) => SIDE_PADDING.test(x))) {
+      bad(`"${box}" has ${k}: give its side padding in "padding", as min(<space token>, <px>)`);
+    }
+  }
   for (const r of hit) {
     tally('capped boxes');
     const v = values(r.decl.padding);
     const sides = v.length === 4 ? [v[1], v[3]] : [v[1] ?? v[0]];
-    if (!sides.every((s) => s.startsWith('min('))) {
+    if (!sides.every((s) => PX_CAP.test(s))) {
       bad(
         `"${box}" has the side padding "${sides.join(' ')}": it must be min(<space token>, <px>)`,
       );

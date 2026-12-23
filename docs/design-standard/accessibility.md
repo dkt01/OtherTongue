@@ -70,7 +70,7 @@ The build must have these tests. Not each one exists today. Tests 1 to 8 and tes
 
 1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-the-build-must-test)).
 2. **Reduced motion:** a Playwright test with `reducedMotion: 'reduce'` walks the first lesson. It finds no animation that changes `transform`.
-3. **Forced colors:** Playwright with `forcedColors: 'active'`, and Chromium started with `channel: 'chromium'`.
+3. **Forced colors:** Playwright with `forcedColors: 'active'`, in the light and the dark theme, and Chromium started with `channel: 'chromium'`.
 4. **Split words:** a check for a script word on 2 lines at 320 px, at 360 px, and at 200% text.
 5. **Sideways scroll:** no page scrolls sideways at the sizes of [Small windows and large text](layout-navigation.md#small-windows-and-large-text).
 6. **Axe:** each page has no violation of the WCAG 2.2 AA rules of axe-core.

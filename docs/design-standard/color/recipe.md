@@ -175,7 +175,7 @@ Each value of the mockup palette is in `design/OtherTongue-cdta.1/option-b.html`
 
 Later work, after stage 0, builds these tests.
 
-1. The code gives each value of [the 4 sample palettes](../skins/outlines.md#palettes) and of [the Telugu palette](../skins/telugu.md#palette) again. This proves that the code is this recipe.
+1. The code gives each value of [the 4 sample palettes](../skins/outlines.md#palettes) and of [the Telugu palette](../skins/telugu.md#palette) again. This proves that the code is this recipe. The test compares the code with a file of expected values in git. That file is a copy of these tables, and no generator writes it ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).
 2. Each rule of [Rules for the inputs](#rules-for-the-inputs), for each skin that the app ships.
 
 ## How to change the recipe
