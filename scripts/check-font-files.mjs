@@ -18,7 +18,7 @@ export const LESSON_BUDGET = 180_000;
 
 const NAME_RECORDS = [0, 7, 13, 14];
 const TRADEMARK = 7;
-const ATTEMPTS = 3;
+const ATTEMPTS = 5;
 
 /** The IDs of the name records that have text, from the bytes of a `name` table. */
 export function nameIds(table) {
@@ -42,8 +42,11 @@ export function readTtfNameTable(buffer) {
   throw new Error('The font has no name table.');
 }
 
-/** Downloads a file. Tries again after a network error or a bad status. */
-export async function download(url, { fetch = globalThis.fetch, delay = 2000 } = {}) {
+/**
+ * Downloads a file. Tries again after a network error or a bad status.
+ * The wait before the next attempt starts at `delay` ms and doubles each time.
+ */
+export async function download(url, { fetch = globalThis.fetch, delay = 4000 } = {}) {
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
@@ -53,7 +56,7 @@ export async function download(url, { fetch = globalThis.fetch, delay = 2000 } =
       if (attempt === ATTEMPTS) {
         throw new Error(`Cannot download ${url}: ${error.message}`, { cause: error });
       }
-      await new Promise((resolve) => setTimeout(resolve, delay * attempt));
+      await new Promise((resolve) => setTimeout(resolve, delay * 2 ** (attempt - 1)));
     }
   }
 }
@@ -135,6 +138,18 @@ export function repositoryFonts(root = new URL('../', import.meta.url)) {
   return fonts;
 }
 
+/** Checks the fonts, prints the result and returns the exit status of the command. */
+export async function runChecks(fonts, options) {
+  const problems = (await Promise.all(fonts.map((font) => checkFont(font, options)))).flat();
+  if (problems.length) {
+    for (const problem of problems) console.error(problem);
+    console.error('See docs/building.md, "Font checks".');
+    return 1;
+  }
+  console.log(`All ${fonts.length} fonts pass the size, name record and source checks.`);
+  return 0;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let fonts;
   try {
@@ -143,12 +158,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`Cannot read the fonts: ${error.message}`);
     process.exit(1);
   }
-  const problems = (await Promise.all(fonts.map((font) => checkFont(font)))).flat();
-  if (problems.length) {
-    for (const problem of problems) console.error(problem);
-    console.error('See docs/building.md, "Telugu font subset".');
-    process.exitCode = 1;
-  } else {
-    console.log(`All ${fonts.length} fonts pass the size, name record and source checks.`);
-  }
+  process.exitCode = await runChecks(fonts);
 }

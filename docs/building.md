@@ -1582,7 +1582,7 @@ The build and the tests use the committed files. They do not need Python or the 
 
 - Size: the primary subset is at most 83,793 bytes (the measured 76,176 bytes plus 10 %). Each lesson font subset is at most 180,000 bytes.
 - Name records: each subset keeps the records 0 (copyright), 7 (trademark), 13 (licence description) and 14 (licence URL). Four source fonts of the lessons have no record 7, so their subsets need not have it. A lesson font needs record 7 only if its source has it. The primary font always needs it.
-- Source: the script downloads each source font from the pinned `google/fonts` commit. It fails if the SHA-256 differs from the record. It tries each download 3 times.
+- Source: the script downloads each source font from the pinned `google/fonts` commit. It fails if the SHA-256 differs from the record. It tries each download 5 times. It waits 4, 8, 16 and 32 seconds between the attempts.
 
 The budgets are in the script. If a subset is over budget, make it smaller. To change a budget, the project owner must change the decision in ADR-0003, Q4. A new folder in `packages/content-tools/assets/lesson-fonts/` needs a record in `sources.json`.
 
@@ -1661,6 +1661,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
+| Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test also in WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |

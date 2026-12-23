@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 import {
   LESSON_BUDGET,
@@ -10,6 +14,7 @@ import {
   nameIds,
   readTtfNameTable,
   repositoryFonts,
+  runChecks,
 } from './check-font-files.mjs';
 
 const u16 = (...values) => Buffer.concat(values.map((v) => Buffer.from([(v >> 8) & 255, v & 255])));
@@ -106,9 +111,9 @@ test('a source that differs from the record fails', async () => {
   assert.match(problem, /SHA-256 of the source font is/);
 });
 
-test('a download is tried 3 times, then it fails the check', async () => {
+test('a download is tried 5 times, then it fails the check', async () => {
   let calls = 0;
-  const flaky = async () => new Response('x', { status: ++calls < 3 ? 503 : 200 });
+  const flaky = async () => new Response('x', { status: ++calls < 5 ? 503 : 200 });
   assert.equal((await download('u', { fetch: flaky, delay: 0 })).toString(), 'x');
 
   calls = 0;
@@ -117,8 +122,18 @@ test('a download is tried 3 times, then it fails the check', async () => {
     throw new Error('offline');
   };
   const [problem] = await checkFont(font().font, { fetch: down, delay: 0 });
-  assert.equal(calls, 3);
+  assert.equal(calls, 5);
   assert.match(problem, /Cannot download .*offline/);
+});
+
+test('the wait between download attempts starts at 4 s and doubles', async (t) => {
+  const waits = [];
+  t.mock.method(globalThis, 'setTimeout', (done, ms) => {
+    waits.push(ms);
+    done();
+  });
+  await assert.rejects(download('u', { fetch: serve('', 503) }), /HTTP 503/);
+  assert.deepEqual(waits, [4000, 8000, 16000, 32000]);
 });
 
 test('a file that is not a WOFF2 font fails', async () => {
@@ -129,7 +144,43 @@ test('a file that is not a WOFF2 font fails', async () => {
 test('a name record with no text does not count', () => {
   const table = Buffer.concat([u16(0, 1, 18), u16(3, 1, 0x409, 7, 0, 0)]);
   assert.deepEqual([...nameIds(table)], []);
+});
+
+test('a TTF file with no name table is refused', () => {
   assert.throws(() => readTtfNameTable(Buffer.alloc(12)), /no name table/);
+});
+
+test('the exit status is 1 for a failing font and 0 for a passing font', async (t) => {
+  const errors = t.mock.method(console, 'error', () => {});
+  const logs = t.mock.method(console, 'log', () => {});
+  const passing = font();
+  const options = { fetch: serve(passing.data), delay: 0 };
+  assert.equal(await runChecks([passing.font], options), 0);
+  assert.equal(errors.mock.callCount(), 0);
+  assert.equal(logs.mock.callCount(), 1);
+
+  const failing = font({ budget: 1 });
+  assert.equal(await runChecks([passing.font, failing.font], options), 1);
+  assert.equal(logs.mock.callCount(), 1);
+  assert.equal(errors.mock.calls.at(-1).arguments[0], 'See docs/building.md, "Font checks".');
+});
+
+test('a lesson font folder with no record in sources.json is refused', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ot-fonts-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const lessons = join(root, 'packages/content-tools/assets/lesson-fonts');
+  mkdirSync(join(lessons, 'unrecorded'), { recursive: true });
+  writeFileSync(join(lessons, 'sources.json'), JSON.stringify({ fonts: {} }));
+  mkdirSync(join(root, 'scripts/fonts'), { recursive: true });
+  writeFileSync(
+    join(root, 'scripts/fonts/noto-sans-telugu.source.json'),
+    JSON.stringify({ family: 'Primary', output: { path: 'primary.woff2' }, font: {} }),
+  );
+  writeFileSync(join(root, 'primary.woff2'), '');
+  assert.throws(
+    () => repositoryFonts(pathToFileURL(root + sep)),
+    /lesson-fonts\/unrecorded has no record in sources\.json/,
+  );
 });
 
 test('the committed subsets are in budget and keep records 0, 13 and 14', async () => {
