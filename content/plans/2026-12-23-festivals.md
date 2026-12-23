@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-23. **Bead:** OtherTongue-cdta.4. **Writer:** the `linguist` agent. The `architect-frontend` agent put the text into this file and wrote sections 3.2, 3.3, 5 and 8 from the notes of the linguist.
 
-**State: draft.** No name, greeting, note, word or date in this file is native-verified. No agent can make it so. Nothing in this file was sent to the native speaker. The human did not accept the list. This file is not a review batch and not a date table. Do not copy a date from this file into a record: read the source first (section 4).
+**State: draft.** No name, greeting, note, word or date in this file is native-verified. No agent can make it so. Nothing in this file was sent to the native speaker. This file is not a review batch and not a date table. Do not copy a date from this file into a record: read the source first (section 4).
+
+**The answers of the human, 2026-12-23.** The human accepted the list of groups A and B, with the kind and the name of each festival, and added New Year's Day to group A. The human also answered the questions of the spec (the spec, section 16). Bead OtherTongue-cdta.40 put the answers into this file. The agent of that bead, not the linguist, wrote each text about New Year's Day: row A8 and its notes in 1.1, part 2.9, its row in 3.1, and rows F-37a and F-38 to F-41 in section 7. Those texts hold only what this file already had about that day, and 3 page titles (section 8). They add no new statement about the Telugu language or about a Telugu custom from the knowledge of an agent.
 
 This file is the input of the festival spec ([docs/specs/festivals.md](../../docs/specs/festivals.md), "the spec"). "I" in this file is the linguist agent. "The standard" is the [design standard](../../docs/design-standard/festivals.md). A "rule of respect" is a rule of its part [Rules of respect](../../docs/design-standard/festivals.md#rules-of-respect). In the tables of sections 1, 2 and 6, "rule 1", "rule 4" and "rule 8" are rules of respect. D12 and D15 are open decisions of the standard.
 
@@ -25,9 +27,9 @@ Contents:
 
 ## 1. Proposed festival list
 
-The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidates that I do not propose). The human owns the list. The native speaker confirms each item. These are proposals only.
+The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidates that I do not propose). The human owns the list. On 2026-12-23 the human accepted groups A and B as I proposed them (A1 to A7, B1 to B8), with the kind and the name of each festival, and added New Year's Day to group A (row A8). Each name, greeting, note and date is still a draft. A confirming reader confirms each item.
 
-**Balance of group A (7 festivals):**
+**Balance of group A (8 festivals):**
 
 | Axis | Festivals |
 |---|---|
@@ -35,13 +37,14 @@ The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidat
 | Telangana | Bathukamma |
 | Muslim | Ramzan |
 | Christian | Christmas |
+| No faith | New Year's Day (added by the human) |
 
 Group B adds Telangana (Bonalu, Medaram), a second Muslim festival (Bakrid), a day of mourning that Hindu and Muslim families of many villages keep together (Peerla Panduga; my knowledge, no source read), a second Christian day (Good Friday with Easter) and 3 Hindu days that are centered on a deity or a fast.
 
 **Weak points of the balance. The human and the native speaker decide.**
 
 - Rayalaseema has no festival of its own in group A or B. I found no Rayalaseema festival that I can propose with confidence. Peerla Panduga is strong there and in Telangana (my knowledge, no source read). See question F-30.
-- Group A has 5 Hindu festivals of 7. This follows the population, but a learner can still conclude too much. The note text must say "many families", not "all".
+- Group A has 5 Hindu festivals of 8. This follows the population, but a learner can still conclude too much. The note text must say "many families", not "all".
 - Andhra has no festival of its own in group A. Sankranti is the largest festival of coastal Andhra (my knowledge; its Andhra name is in 2.1).
 
 ### 1.1 Group A: kind `decorate`
@@ -55,6 +58,9 @@ Group B adds Telangana (Bonalu, Medaram), a second Muslim festival (Bakrid), a d
 | A5 | Dasara | దసరా | dasarā | dasara, dasaraa | Lunisolar. The 10th day (విజయదశమి). September or October | Many Hindu families of both states. The largest festival of Telangana |
 | A6 | Deepavali | దీపావళి | dīpāvaḷi | deepavali, dipavali, deepaavali | Lunisolar. New-moon day. October or November. The day before is నరక చతుర్దశి | Many families of both states |
 | A7 | Christmas | క్రిస్మస్ | krismas | christmas, krismas | Gregorian, fixed: 25 December | Telugu-speaking Christian families of both states |
+| A8 | New Year's Day | Open. 3 drafts: నూతన సంవత్సరం; కొత్త సంవత్సరం; నూతన సంవత్సర రోజు | nūtana saṁvatsaraṁ; kotta saṁvatsaraṁ; nūtana saṁvatsara rōju | noothana samvatsaram, nutana samvatsaram; kotha samvatsaram, kotta samvatsaram; noothana samvatsara roju, nutana samvatsara roju | Gregorian, fixed: 1 January | The remark of the linguist on this candidate, before the answer of the human: not a Telugu festival, but all communities say the greeting of the day. No faith. No source read |
+
+The number of a row in this table is the order of the list: A1 is first, and A8 is last. The spec uses this order for 2 festivals on one day (the spec, section 3, rule 13, and section 6, rule 4).
 
 Notes on the names. The column "Casual forms" has no search-only spelling: `ramadan`, `dussehra` and `diwali` are other words, and they go into `search_spellings` (the spec, section 3, rule 1).
 
@@ -64,6 +70,12 @@ Notes on the names. The column "Casual forms" has no search-only spelling: `rama
 - **దీపావళి.** `diwali` is the Hindi and English form. It is another word, not a spelling of దీపావళి. Search-only.
 - **ఉగాది.** An older and formal variant is యుగాది (yugādi). Register: old-fashioned or formal. Not verified.
 - **బతుకమ్మ.** The 2027 Telangana list writes "Bathukamma" in English. Related word: బతుకు ("life"). The bookish form is బ్రతుకు.
+- **New Year's Day (A8). The name is open.** The festival record has 1 name (the spec, section 3, rule 12), and this file has 3 drafts. The human did not accept one of them: the answer of 2026-12-23 accepted the names of A1 to A7 and B1 to B8. Row F-38 asks a reader. Then the human accepts the name.
+  - నూతన సంవత్సరం and కొత్త సంవత్సరం are the 2 drafts of the linguist, from the candidate row of this day. The first is the form in the greeting నూతన సంవత్సర శుభాకాంక్షలు.
+  - నూతన సంవత్సర రోజు is the title of the Telugu Wikipedia page that the English Wikipedia page "New Year's Day" links to.
+  - Telugu Wikipedia also has a page with the title కొత్త సంవత్సరం, and నూతన సంవత్సరం redirects to it. Only the titles and the redirects were read (section 8), not the text of a page. Thus it is not known if that page is about 1 January.
+  - The word list of Ugadi (2.2) also has కొత్త సంవత్సరం ("new year"). Ugadi is the Telugu New Year.
+  - The casual forms of నూతన (`noothana`, `nutana`) are made from the unit table of romanization.md (4.3). The casual forms of రోజు are from its record (`te-roju`). The linguist did not check the casual forms of this row.
 - **"A state festival of Telangana"** for Bathukamma (A4) and Bonalu (B1) is from my knowledge. I did not read a source for it. The Telugu spellings of the names in 1.1 and 1.2 have one source: the page titles of Telugu Wikipedia. Exceptions with no source: శుభ శుక్రవారం, మేడారం జాతర and సమ్మక్క సారలమ్మ జాతర (Telugu Wikipedia has no page with these 2 last titles; the second is the name in the box of the English Wikipedia page).
 
 ### 1.2 Group B: kind `note-only`
@@ -87,9 +99,10 @@ Notes on the names:
 
 ### 1.3 Group C: candidates that I do not propose
 
+New Year's Day (1 January) was a candidate of this group. On 2026-12-23 the human put it into group A (row A8).
+
 | Candidate | Telugu (draft) | Why not in A or B now |
 |---|---|---|
-| New Year's Day, 1 January | నూతన సంవత్సరం; కొత్త సంవత్సరం | Not a Telugu festival, but all communities say the greeting నూతన సంవత్సర శుభాకాంక్షలు. A fixed date and no faith. A good later candidate. Ask the human |
 | Atla Taddi | అట్లతద్ది | A festival of women in Andhra. It would add an Andhra item. I am not sure how many families keep it today (F-29) |
 | Nagula Chavithi | నాగుల చవితి | Andhra. Centered on worship |
 | Varalakshmi Vratam | వరలక్ష్మీ వ్రతం | A vow (వ్రతం) of women. Centered on a deity |
@@ -133,7 +146,7 @@ The app teaches the greeting as something that people say. It does not say "Happ
 - **Greeting:** సంక్రాంతి శుభాకాంక్షలు.
 - **Notice sentence (draft):** "Many Telugu families celebrate the harvest today. That is why the app has a muggu today."
 - **Decoration idea:** a ముగ్గు first, and kites second. See 6.1: kites are more of Telangana and Hyderabad than of Andhra.
-- **Keep out of the note, or ask first:** cockfights (కోడి పందేలు) are known for coastal Andhra at Sankranti. They are against the law. I propose that the note does not name them. F-31.
+- **Keep out of the note:** cockfights (కోడి పందేలు) are known for coastal Andhra at Sankranti. They are against the law. The human decided on 2026-12-23 that the note does not name them. Thus row F-31 is not asked (section 7).
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
@@ -270,11 +283,30 @@ The app teaches the greeting as something that people say. It does not say "Happ
 | B7 Good Friday and Easter | Good Friday: none. Easter: ఈస్టర్ శుభాకాంక్షలు (īsṭar śubhākāṁkṣalu; easter shubhakankshalu) | సిలువ (siluva; siluva; cross; no). ప్రార్థన (prārthana; prarthana; prayer; no). ఉపవాసం (fast; no) | Good Friday: church services and a fast. Easter Sunday: a service at dawn |
 | B8 Medaram Jatara | Not known. Ask | జాతర (jātara; jatara, jathara; fair of a local deity; no). బెల్లం (jaggery; no). బంగారం (gold; yes, draft). అడవి (aḍavi; adavi; forest; no) | One time in 2 years, in the forest. People offer jaggery and call it "gold". Source: English Wikipedia, "Sammakka Saralamma Jatara" (read 2026-12-23) |
 
+### 2.9 New Year's Day (A8)
+
+The agent of bead OtherTongue-cdta.40 wrote this part on 2026-12-23, after the human put the day into group A. The linguist did not write it and did not check it. The part comes after 2.8, so that the numbers 2.1 to 2.8 did not change.
+
+- **What it is (draft):** 1 January, the first day of the year of the Gregorian calendar. The date is the same in each year. The linguist wrote about this candidate that it is not a Telugu festival, that all communities say its greeting, and that it has no faith (no source read).
+- **What people do:** no draft. This file has no fact about what Telugu families do on this day. The content bead (the spec, section 15, F5) writes the draft with its sources. Row F-40 asks a confirming reader.
+- **Not Ugadi.** Ugadi is the Telugu New Year (2.2). The note of New Year's Day must say which new year it is about, so that a learner does not think that the 2 days are one.
+- **Name:** open. See the notes on the names in 1.1, and row F-38.
+- **Greeting (draft):** నూతన సంవత్సర శుభాకాంక్షలు (nūtana saṁvatsara śubhākāṁkṣalu; noothana samvatsara shubhakankshalu). It is the greeting in the candidate row of the linguist (no source read). Row F-39 asks.
+- **Notice sentence:** no draft. The sentence names the drawing, and this file proposes no drawing.
+- **Decoration idea:** none. The design bead (the spec, section 15, F6) proposes the drawings, and row F-41 asks a confirming reader. The rules of respect apply: things from the door, the street and the table (rule 1), and no fireworks effect (rule 8).
+
+| Telugu (draft) | ISO 15919 | Casual | English | In content |
+|---|---|---|---|---|
+| నూతన సంవత్సరం | nūtana saṁvatsaraṁ | noothana samvatsaram, nutana samvatsaram | draft name of New Year's Day | no |
+| కొత్త సంవత్సరం | kotta saṁvatsaraṁ | kotha samvatsaram, kotta samvatsaram | new year (as in 2.2). Draft name of New Year's Day | కొత్త: yes (`te-kotta`). సంవత్సరం: no |
+| నూతన సంవత్సర రోజు | nūtana saṁvatsara rōju | noothana samvatsara roju, nutana samvatsara roju | draft name of New Year's Day (the page title of 1.1) | రోజు ("day"): yes (`te-roju`) |
+| శుభాకాంక్షలు | (see record) | (see record) | best wishes | yes (`te-shubhakankshalu`) |
+
 ---
 
 ## 3. Dates
 
-**Rules that I followed.** I did not compute a date. Each date below is a date that I read in a source on 2026-12-23. A date with no source is "not verified", and the cell says so. "Read" means that I read the page. It does not mean that the date is right.
+**Rules that I followed.** I did not compute a date. Each date below is a date that I read in a source on 2026-12-23. A date with no source is "not verified", and the cell says so. "Read" means that I read the page. It does not mean that the date is right. The one exception is the row of New Year's Day, which bead OtherTongue-cdta.40 added: no list was read for it.
 
 ### 3.1 The year 2027: from the government lists
 
@@ -286,6 +318,7 @@ Sources (details in section 4):
 
 | Festival | Date in 2027 | TG | AP | GoI | Proposed certainty | Remark |
 |---|---|---|---|---|---|---|
+| New Year's Day | Fri 1 January | not checked | not checked | not checked | fixed | The day is 1 January in each year, so the row needs no source (the spec, section 4, rule 3). No list was read for this row. The weekday is from the calendar |
 | Sankranti: Bhogi | Thu 14 January | yes | yes | no row | official | |
 | Sankranti: the main day | Fri 15 January | yes | yes | **differs** | official | GoI has "Makar Sankranti" on 14 January and "Pongal" on 15 January. The 2 states have Sankranti on 15 January. Use the state lists. See 5.3 |
 | Sankranti: Kanuma | Sat 16 January | yes (optional holiday) | yes | no row | official | |
@@ -311,7 +344,7 @@ Sources (details in section 4):
 
 ### 3.2 The years 2028 and later
 
-No government list exists yet for these years (see 5.1). This file holds no date for them. The spec proposes that only a date of a government order ships (the spec, section 4). These facts are for a later bead:
+No government list exists yet for these years (see 5.1). This file holds no date for them. The human decided on 2026-12-23 that version 1 ships only a date of a government order, and that a later version adds computed dates for the years that no order covers (the spec, section 4, rule 9). These facts are for the bead of that later version (the spec, section 15, F13):
 
 - The open-source library `vacanza/holidays` (MIT licence, read 2026-12-23, branch `dev`) has computed tables up to 2035. Its comments say where the tables come from: archived pages of timeanddate.com and drikpanchang.com, and old Telangana government calendars for Bathukamma and Bonalu (2018 to 2025 only). So its dates are computed dates at third hand.
 - For 2027, its values for the Hindu festivals agree with the government lists in 3.1. Its 2027 value for Muharram is 1 day before the government lists.
@@ -368,7 +401,7 @@ I am not a lawyer. **The `legal-privacy` agent or the human must decide this bef
 | English Wikipedia | CC BY-SA 4.0 (ADR-0007 already allows Wiktionary under the same licence) | The licence fits. The authority is low |
 | US Census Bureau | A page of a US federal agency. I did not read a licence line on it | Probably free to use. Confirm |
 
-**General point.** A date of a festival is a fact. ADR-0007 already uses a citation as evidence and stores no text of a source. The date table matches that pattern: one date, one source line, no copied text. But a whole table that is taken from one site can raise a database or a terms question. So the proposal is: take each date from a government order, and use a second source only as a cross-check.
+**General point.** A date of a festival is a fact. ADR-0007 already uses a citation as evidence and stores no text of a source. The date table matches that pattern: one date, one source line, no copied text. But a whole table that is taken from one site can raise a database or a terms question. So the proposal is: take each date from a government order, and use a second source only as a cross-check. The human decided this for version 1 on 2026-12-23. A later version adds computed dates (the spec, section 4, rule 9). The check of the terms of its source comes first (the spec, section 4, rule 12).
 
 ---
 
@@ -378,15 +411,15 @@ The numbers 5.1 to 5.10 are the numbers that the other sections of this file use
 
 | # | Finding of the linguist | Answer of the spec |
 |---|---|---|
-| 5.1 | A government source gives the dates of 1 year only. The 2 state orders come out at the end of November for the next year. The central memorandum comes out in July for the next year. A rule "12 months of dates or more" then fails for most of each year | Section 4, rule 9: dates of orders only, a warning from 1 December, and a task in each December. Question Q4 |
+| 5.1 | A government source gives the dates of 1 year only. The 2 state orders come out at the end of November for the next year. The central memorandum comes out in July for the next year. A rule "12 months of dates or more" then fails for most of each year | Section 4, rule 9: dates of orders only in version 1, a warning from 1 December, and a task in each December. The human: computed dates come in a later version (Q4) |
 | 5.2 | The certainty values of the standard (fixed, computed, expected) have no value for "a government order gives the date" | Section 4, rules 3 to 5: `fixed`, `official`, `expected` |
 | 5.3 | The central list and the state lists can differ. For 2027 the central list has Makar Sankranti on 14 January, and the 2 state lists have Sankranti on 15 January | Section 4, rule 2: the state orders win |
-| 5.4 | Festivals can be next to each other or on the same day. In 2027 the last day of Bathukamma is 7 October and Dasara is 9 October. Ramzan moves through the year and will meet other festivals | Section 4, rule 8. Naraka Chaturdashi is a day of the Deepavali row. It is not a festival of its own |
+| 5.4 | Festivals can be next to each other or on the same day. In 2027 the last day of Bathukamma is 7 October and Dasara is 9 October. Ramzan moves through the year and will meet other festivals | Section 6, rule 4: the app has a fixed rule. The festival with the shorter row gets the day, and then the order of the list decides (the human, Q6). Such a day is not an error (section 4, rule 8). Naraka Chaturdashi is a day of the Deepavali row. It is not a festival of its own |
 | 5.5 | Some festivals do not have "a day". Bathukamma has 9 days (F-11). Bonalu is on some Sundays of one month, and each part of Hyderabad has its Sunday. Sankranti has 3 days, and 4 for some families. Medaram Jatara is one time in 2 years | Section 4, rules 6, 7 and 9 (`yearly`) |
-| 5.6 | The government changes the holiday of an "expected" date at short notice. A wrong day for a religious festival is worse than no decoration | Section 4, rule 5. Question Q5 |
+| 5.6 | The government changes the holiday of an "expected" date at short notice. A wrong day for a religious festival is worse than no decoration | Section 4, rule 5: the expected day and 1 day on each side. The human accepted it (Q5) |
 | 5.7 | A lunar festival can fall on another calendar date outside India, because the lunar day is computed for the place. Communities in other countries often keep a festival on the weekend | Section 4, rule 11 |
 | 5.8 | `ramzan` (with z for the Telugu letter ja), `christmas`, `easter`, `good friday`, `cake` and `happy sankranti` are English spellings of loan words. The unit table of romanization.md (4.3) cannot make them from the ISO form. A rule is necessary: for a loan word, the English spelling can be the main display form, and the form made from the script (`krismas`) is listed too | Section 3, rule 1. The content bead proposes the rule for romanization.md first (F-04, F-05) |
-| 5.9 | One reader cannot always confirm each festival of a list. Do not ask a reader about their faith, their home region or their community. Ask what they are confident to confirm (section 7, part 1). With that rule, the set of festivals with a decoration can be smaller than group A at first. The decorations can then lack the balance of the list, but the notes keep it | Section 2, rules 3, 4 and 7. Question Q3 |
+| 5.9 | One reader cannot always confirm each festival of a list. Do not ask a reader about their faith, their home region or their community. Ask what they are confident to confirm (section 7, part 1). With that rule, the set of festivals with a decoration can be smaller than group A at first. The decorations can then lack the balance of the list, but the notes keep it | Section 2, rules 3, 4 and 7. The human: the decorations start with the confirmed set, and the human looks for more readers (Q3) |
 | 5.10 | By a hand count, section 2 has roughly 85 words, and roughly 25 of them are in content. So the content bead adds roughly 60 lexemes, the greetings as example records, and the festival names. Each needs 2 independent sources for `agent-checked`. For this file, only page titles of Telugu Wikipedia were read (one source, for the spelling of the names) | The content bead (the spec, section 15, F5) |
 
 ---
@@ -415,13 +448,15 @@ No file of the standard is changed. The spec names these points in its section 1
 
 **Not sent.** These are draft rows in the form of the `content-batch` skill, with American English. The IDs `F-nn` are placeholders. The writer of the real batch file gives the batch number and the final IDs, adds `Why we ask` where a row needs it, and runs the batch checks. Each answer cell is empty.
 
-Parts 2 to 4 are in order of doubt. Batch 1 has 33 rows, about 35 minutes of work. The other 16 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list. The number F-36 is in part 1.
+**When the batch is sent.** The human decided on 2026-12-23 that no festival batch goes to the native speaker before release 0.1.0-alpha.3 is out (the spec, section 15, rule 4). The drafts and the batch file can be written before that release.
+
+Parts 2 to 4 are in order of doubt. Batch 1 has 35 rows, about 37 minutes of work. The other 18 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list. The numbers F-36 and F-37 are in part 1, and F-38 is in part 2. The number F-31 is not in use: the human answered that question (2.1).
 
 ### Batch 1: the list, the names and the greetings
 
 **Part 1. What you can confirm.** We do not ask about your family or your faith. We ask only which notes you are happy to check.
 
-Part 1 has one row for each of the 15 festivals of groups A and B, in the order of the English alphabet. No evidence is recorded for a festival before the reader answers its row (the spec, section 2, rule 3). A festival that comes into the list later gets its row first.
+Part 1 has one row for each of the 16 festivals of groups A and B, in the order of the English alphabet. No evidence is recorded for a festival before the reader answers its row (the spec, section 2, rule 3). A festival that comes into the list later gets its row first.
 
 | # | Question | Category | Choices | Your answer |
 |---|---|---|---|---|
@@ -435,6 +470,7 @@ Part 1 has one row for each of the 15 festivals of groups A and B, in the order 
 | F-02c | Are you confident to check a short note about Maha Shivaratri (మహాశివరాత్రి)? | confirm-list | yes; no | |
 | F-02d | Are you confident to check a short note about the Medaram Jatara (మేడారం జాతర)? | confirm-list | yes; no | |
 | F-02e | Are you confident to check a short note about Muharram (మొహర్రం)? | confirm-list | yes; no | |
+| F-37a | Are you confident to check a short note about New Year's Day (1 January)? | confirm-list | yes; no | |
 | F-36a | Are you confident to check a short note about Ramzan (రంజాన్)? | confirm-list | yes; no | |
 | F-36b | Are you confident to check a short note about Sankranti (సంక్రాంతి)? | confirm-list | yes; no | |
 | F-36c | Are you confident to check a short note about Sri Rama Navami (శ్రీరామనవమి)? | confirm-list | yes; no | |
@@ -451,6 +487,7 @@ Part 1 has one row for each of the 15 festivals of groups A and B, in the order 
 | F-06 | When people type బతుకమ్మ in English letters, which spelling do you see most often? | main-spelling | bathukamma; batukamma | |
 | F-07 | Which word do you say for "festival" when you talk at home? | forms | పండుగ; పండగ | |
 | F-08 | Which name do people use more for the festival at the end of the fasting month? | alt-word | | |
+| F-38 | Which Telugu name do people use more for New Year's Day, 1 January? | alt-word | | |
 
 **Part 3. Sankranti.**
 
@@ -472,13 +509,13 @@ Part 1 has one row for each of the 15 festivals of groups A and B, in the order 
 | F-19 | Is this a natural and common greeting at Ugadi? (ఉగాది శుభాకాంక్షలు) | phrase | yes; no | |
 | F-20 | At Ramzan, which greeting do you hear more from Telugu speakers? | phrase | ఈద్ ముబారక్; రంజాన్ శుభాకాంక్షలు | |
 | F-21 | Do people send a greeting on Maha Shivaratri (మహాశివరాత్రి), a day of fasting? | open-question | | |
-| F-22 | Is there a festival that you think must be in the app, and that is not in this list: Sankranti, Ugadi, Ramzan, Bathukamma, Dasara, Deepavali, Christmas? | open-question | | |
+| F-22 | Is there a festival that you think must be in the app, and that is not in this list: Sankranti, Ugadi, Ramzan, Bathukamma, Dasara, Deepavali, Christmas, New Year's Day? | open-question | | |
 
 ### For the team
 
 **Row map (draft).** Each row points to a record that does not exist yet, except F-18 (`te-shubhakankshalu`, register neutral). The content bead makes the records first, then the batch file.
 
-**Not asked in batch 1: 16 rows, deferred to batch 2.** Each is doubtful. None is high-confidence: no item in this file has 2 independent sources.
+**Not asked in batch 1: 18 rows, deferred to batch 2.** Each is doubtful. None is high-confidence: no item in this file has 2 independent sources.
 
 | ID | Draft question | Category | Why deferred |
 |---|---|---|---|
@@ -493,15 +530,25 @@ Part 1 has one row for each of the 15 festivals of groups A and B, in the order 
 | F-28 | For the star lamp at Christmas, do people say నక్షత్రం or స్టార్? | alt-word | For a confirming reader |
 | F-29 | Do many families still keep Atla Taddi (అట్లతద్ది)? | open-question | Candidate of group C |
 | F-30 | Which festival is special to Rayalaseema? | open-question | The balance of regions |
-| F-31 | Should a note about Sankranti name the cockfights of coastal Andhra? | open-question | A matter of respect. The human can decide first |
 | F-32 | Does a new son-in-law (కొత్త అల్లుడు) visit his wife's parents for the first Sankranti? | open-question | For the kin link in the note. The row asks about a custom, not about a phrase |
 | F-33 | Is ఉగాది పచ్చడి the natural and common name of the Ugadi dish? | phrase | For the note. The row asks about a name, not about a spelling |
 | F-34 | Is Dasara or Sankranti the larger festival in Telangana? | open-question | For the note |
 | F-35 | Do people say జాగరణ or జాగారం for staying awake on the night of Shivaratri? | forms | For a note of group B |
+| F-39 | Is this a natural and common greeting on New Year's Day, 1 January? (నూతన సంవత్సర శుభాకాంక్షలు) | phrase | Depends on the answer of part 1 for New Year's Day, and on F-38 |
+| F-40 | What do Telugu families do on New Year's Day, 1 January? | open-question | Depends on the answer of part 1 for New Year's Day. For the note: this file has no draft facts for it (2.9) |
+| F-41 | If the app shows one small drawing for New Year's Day, which one fits families from the most regions? | open-question | The same. For the drawings: this file has no decoration idea for the day (2.9) |
 
-**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01, F-02 and F-36 are groups of 5 items, the limit of `confirm-list`. Their order is the English alphabet, so a group shows no axis of the list. F-01d has no Telugu name, because F-03 asks for the spelling. F-02b has no Telugu name, because the note has 2 days with 2 names. F-02e has one name: the name of the record (the spec, section 3, rule 12).
+**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01, F-02 and F-36 are groups of 5 items, the limit of `confirm-list`. Their order is the English alphabet, so a group shows no axis of the list. F-37 is a group of 1 item, because New Year's Day came into the list on 2026-12-23. Its row is at its place in the order of the English alphabet. The writer of the real batch makes the groups again: 16 items need 4 groups. F-37a has no Telugu name, because F-38 asks for the name. F-38 has no choices, on purpose: this file has 3 drafts, and a choice list would give a guess. F-01d has no Telugu name, because F-03 asks for the spelling. F-02b has no Telugu name, because the note has 2 days with 2 names. F-02e has one name: the name of the record (the spec, section 3, rule 12).
 
-**Questions for the human, not for the speaker:** group A or B for each festival (section 1); the choice in 5.1; the new certainty value in 5.2; the rule for 2 festivals on one day (5.4); if New Year's Day is in the list; if the Sankranti note names the cockfights (F-31). The spec asks these in its section 16.
+**Questions for the human, not for the speaker.** The spec asked these in its section 16, and the human answered them on 2026-12-23:
+
+- Group A or B for each festival (section 1): accepted as proposed.
+- The choice in 5.1 and the new certainty value in 5.2: dates of orders only in version 1, and computed dates in a later version.
+- The rule for 2 festivals on one day (5.4): a fixed rule in the app.
+- New Year's Day: in the list, in group A.
+- The cockfights in the Sankranti note (F-31): the note does not name them.
+
+One question for the human is open: the name of New Year's Day, after the answer to F-38 (1.1).
 
 **Privacy.** The answers go into a batch file of a public repository, beside a reader role. No row asks about the faith, the home region or the community of a reader. The `legal-privacy` agent still checks these rows before the batch is sent (the spec, section 2, rule 4; bead OtherTongue-cdta.30):
 
@@ -513,7 +560,7 @@ Part 1 has one row for each of the 15 festivals of groups A and B, in the order 
 
 ## 8. How the sources were read
 
-All on 2026-12-23, by the `linguist` agent.
+All on 2026-12-23, by the `linguist` agent. The one exception is the last row of the table: the agent of bead OtherTongue-cdta.40 read it on the same day.
 
 | Source | How it was read |
 |---|---|
@@ -525,6 +572,7 @@ All on 2026-12-23, by the `linguist` agent.
 | English Wikipedia, 13 pages: Ugadi, Diwali, Eid al-Fitr, Eid al-Adha, Vijayadashami, Ganesh Chaturthi, Rama Navami, Maha Shivaratri, Makar Sankranti, Bathukamma, Bonalu, Ashura, Sammakka Saralamma Jatara | Read by the agent |
 | Telugu Wikipedia | Page titles and redirects only |
 | The US Census Bureau table of Easter dates, and the terms of timeanddate.com | Through the summary of a fetch tool |
+| For New Year's Day: the Telugu language link of the English Wikipedia page "New Year's Day", and 3 titles of Telugu Wikipedia (నూతన సంవత్సర రోజు, కొత్త సంవత్సరం, నూతన సంవత్సరం) | Titles, the language link and the redirects only, from the public API of Wikipedia. The answer of the API was read, not a summary. No page text was read |
 
 **Addresses.** Sections 3.1 and 4 name the site of each date source. The full address of each page was not kept. Bead OtherTongue-cdta.30 reads each terms page again and records its address in its result. The source record of a date row holds the address of the order that it cites.
 
