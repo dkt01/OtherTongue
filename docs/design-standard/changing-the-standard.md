@@ -34,7 +34,7 @@ Rules:
 
 ## Versions
 
-1. The standard has one version number: a whole number. This is version 1.
+1. The standard has one version number: a whole number. This is version 2.
 2. Each merged PR that changes a rule, a token name or a value raises the version by 1 and adds a line to the change log. A correction of words does not raise it.
 3. The index and each view show the version and the date.
 4. An open decision that gets its answer is a change: the answer goes to its chapter, the line leaves the list below, and the change log names it.
@@ -43,6 +43,7 @@ Rules:
 
 | Version | Date | Change | Bead |
 | --- | --- | --- | --- |
+| 2 | 2026-12-23 | The standard agrees with ADR-0021, and A1 has its answer. The forced-colors value of the scrim token is `Canvas`, and the sheet sets its opacity. A scrim in a `::backdrop` rule has a fallback value. A forced-colors block wins against each theme block. The floor of a key glyph wins against its cap. No token changed its name | OtherTongue-cdta.28 |
 | 1 | 2026-12-23 | First version, from option B "Word path" of the redesign mockups. D1, D22 and L3 have their answers in this version: the Telugu palette is the output of the recipe, the comparison with other products is done, and a script word at 200% text is never smaller than at 100% text. The `accessibility` agent reviewed R1 to R11 in panel run 1 of PR 490 | OtherTongue-cdta.3 |
 
 ## Open decisions
@@ -80,7 +81,6 @@ This is the one list. A chapter links here and does not repeat the question. Eac
 
 | Id | Question | Chapter |
 | --- | --- | --- |
-| A1 | The token architecture in code, before stage 0: the package `packages/design-tokens`, the owner rule, the generated files, `data-skin` and `data-festival`, the name check. ADR-0021 decides it. That ADR leaves `data-festival` to later work. The human accepted the decision record of ADR-0021 on 2026-12-23. This row stays in the list until ADR-0021 is merged | [Layers](layers.md#for-stage-0) |
 | A2 | The `festival` record and its date table: an amendment of ADR-0008 | [Festivals](festivals.md#data) |
 | A3 | New values on the device: the switch "Show festival decorations", the "Close" flag of a notice, and a copy of the active skin for the first paint with 2 languages. An amendment of ADR-0002 | [Festivals](festivals.md#setting) |
 | A4 | Language 2 and later: a hosted font or the device font, how the cluster width is measured, and where the font and the skin load (ADR-0003, "Revisit when") | [Add a language](add-a-language.md#script-type) |
@@ -109,10 +109,11 @@ The designer made these rules in this bead. No mockup shows them, or the mockups
 | Id | Work | Chapter |
 | --- | --- | --- |
 | L1 | Recipe version 2: in the light theme the drawing on the card is at 4% to 9% and is weak or not in view. This includes Telugu: 9% on the card of Learn and 6% on the card of Script. The recipe must make the main color and the second color dark enough for the drawing. Until then, a person judges the letter on the 2 Telugu cards before stage 1 ships | [Recipe](color/recipe.md#inputs-and-results-of-the-5-palettes) |
-| L2 | The values of stage 0, where the app looks as it does today with the new token names: bead OtherTongue-cdta.2 | [Layers](layers.md#for-stage-0) |
+| L2 | The values of stage 0, where the app looks as it does today with the new token names. [ADR-0021](../adr/0021-design-token-architecture.md), section 2.2, decides them, and bead OtherTongue-cdta.10 writes them | [Layers](layers.md#for-stage-0) |
 | L4 | Large text on a phone: "Next word" when no bar is pinned, the button "Helpers", and 320 px with 200% text | [Layout](layout-navigation.md#small-windows-and-large-text) |
 | L5 | Each part that is "Not in this version": the page "You", the leave dialog, the sound check, the install prompt, account recovery, the step types listening, matching and tracing, the notes for new features of stage 1, the widths from 600 px to 1000 px, a phone on its side, right to left, a translated interface, input for Japanese, the second level of "Writing", a construction guide for a motif | [Layout](layout-navigation.md#not-in-this-version), [Motifs](motifs.md#drawing-rules) |
 | L6 | A script word that is wider than its box at `--s-script-size-min`, in a link or a button. Example: a long word of a tile at 200% text on a narrow phone. Rule 4 of the wrap rule makes the box of the word scroll sideways, but a box in a link cannot take the focus, so a keyboard user cannot scroll it. Proposal of the designer: in a link or a button, the box does not scroll. The size of the word goes below `--s-script-size-min` until the word fits, but never below its size at 100% text. Bead OtherTongue-cdta.13 (word tile) must have the answer before it builds the tiles | [Type](type.md#the-wrap-rule) |
+| L7 | Where the px floor of the glyph of a key is for each skin: a new skin token, or a value that the build computes. No bead has this work yet. The bead that restyles the on-screen keys must have the answer before it builds them | [Input](components/input.md#rules) |
 
 ## Answered decisions
 
@@ -121,6 +122,7 @@ A decision that has its answer leaves the list of open decisions. Its id is not 
 | Id | Question | Answer of the human | Date | Chapter |
 | --- | --- | --- | --- | --- |
 | D1 | The Telugu palette of the mockups is made by hand. Does Telugu keep it, or take the output of the recipe? | "Recipe output instead". The text of that choice: "Telugu colors will differ from the mockups and the recipe must be built first. Alpha.3 very likely misses today." Thus the Telugu palette is the output of the recipe with the inputs 338, 185, 82 and 100. The recipe is built in alpha.3 | 2026-12-23 | [Telugu skin](skins/telugu.md#palette), [Recipe](color/recipe.md#telugu-and-the-mockups) |
+| A1 | The token architecture in code, before stage 0 | The human accepted the decision record: "I accept the ADR-0021". PR 491 merged the ADR. [ADR-0021](../adr/0021-design-token-architecture.md) decides the code structure. It leaves `data-festival` to later work | 2026-12-23 | [Layers](layers.md#for-stage-0) |
 | D22 | A comparison of the design with other products by a person, before the build | "Yes, close D22". The human accepted the trade dress report in the notes of bead OtherTongue-cdta.9 as the comparison. The report has 0 high risks | 2026-12-23 | [Principles](principles.md#own-identity) |
 
 The `accessibility` agent answered this one in its review:

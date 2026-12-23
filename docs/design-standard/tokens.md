@@ -4,23 +4,24 @@ A token is a named value. In the app, a token is a CSS custom property on the ro
 
 ## Names
 
-**Scheme:** `--<layer>-<group>-<role>[-<state>]`
+**Scheme:** `--<layer>-<group>-<role>[-<variant>]`
 
 | Part | Values | Rule |
 | --- | --- | --- |
 | Layer | `c`, `s`, `f` | The owner: core, language skin or festival skin ([Layers](layers.md#the-owner-rule)) |
 | Group | `color`, `type`, `script`, `space`, `size`, `shape`, `elev`, `layout`, `icon`, `motion`, `ease`, `motif` | The list is closed. A new group is a change of the standard ([chapter 16](changing-the-standard.md)) |
 | Role | A word for the job of the value | No hue word, no culture word and no component name. Not `teal`, `mango`, `kumkum` |
-| State | `hover`, `pressed`, `selected`, `off`, `busy` | The list is closed |
+| Variant | 1 part or 2 parts: `fill` in `--c-color-wrong-fill`, `thin` in `--c-shape-line-thin` | Optional. It makes the role more exact |
+| State | `hover`, `pressed`, `selected`, `off`, `busy` | This standard keeps the fourth part after the layer letter for a state (rule 4). The list is closed |
 
 Rules:
 
 1. A name is lowercase ASCII with hyphens. It has at most 4 parts after the layer letter.
 2. A number is used only in a scale (`--c-space-4`, `--f-color-1`, `--s-color-deco-2`).
 3. The role must stay true in each skin. The one exception is `--s-color-key-fn`: only the keyboard uses that fill.
-4. **A state token exists only if the state needs a color that no role gives.** Version 1 has no state token. Each state of [chapter 7](components/README.md#states-of-a-control) uses a role. Reason: each state color adds pairs to the contrast check in each skin and theme.
+4. **A state token exists only if the state needs a color that no role gives.** This version has no state token. Each state of [chapter 7](components/README.md#states-of-a-control) uses a role. Reason: each state color adds pairs to the contrast check in each skin and theme.
 5. A private property of one component starts with `--_` (`--_panel`). It is not a token, and this standard does not list it. It gets its value from tokens.
-6. A breakpoint is a token in the data, but it is not a custom property, because `@media (min-width: var(--x))` does not work in CSS. A style file writes the value (`48rem`). The name check accepts only the values of [the layout table](#layout).
+6. A breakpoint is a token in the data, but it is not a custom property, because `@media (min-width: var(--x))` does not work in CSS. A style file writes the value (`48rem`). A check must accept only the values of [the layout table](#layout). The name check of stage 0 does not test them, and no bead builds this check yet ([ADR-0021](../adr/0021-design-token-architecture.md), section 4, rule 5, and section 6).
 7. A motif is the id of a drawing file, not a custom property: `s-motif-letter`, `s-motif-end`, `f-motif-card`, `f-motif-badge`, `f-motif-tile` ([Motifs](motifs.md#slots)).
 
 Units:

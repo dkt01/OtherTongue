@@ -13,7 +13,7 @@ Use the WCAG 2.x formula with the hex values of the 2 tokens.
 
 ## The list
 
-Version 1 has 47 pairs. Pairs 1 to 32 are the pairs of the mockups. Pairs 33 to 47 are new in this standard.
+This version has 47 pairs. Pairs 1 to 32 are the pairs of the mockups. Pairs 33 to 47 are new in this standard.
 
 - **Kind "Text":** the least ratio is 4.5:1.
 - **Kind "Mark":** the least ratio is 3:1.
