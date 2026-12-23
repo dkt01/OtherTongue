@@ -293,6 +293,7 @@ the installed workspace dependencies.
 | `node scripts/check-playground-absent.mjs [dist] [--expect-present]` | Fails if the web build contains the [keyboard playground](#keyboard-playground) (it looks for the marker text of `Playground.svelte` in every `.js`, `.css`, `.html`, `.map`, `.json` and `.webmanifest` file of `apps/web/dist`). `--expect-present` is the opposite check, for a build made with `VITE_PLAYGROUND=true`. Run after `npm run build`. CI runs it. `npm run test:scripts` tests it. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
+| `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -1574,6 +1575,16 @@ The app serves its own subset of Noto Sans Telugu ([ADR-0003](adr/0003-telugu-fo
 The build and the tests use the committed files. They do not need Python or the network. The service worker precaches the three files. `node scripts/check-bundle-size.mjs` fails if one of them is not in the precache.
 
 `node scripts/check-font-glyphs.mjs` reads the character map of the subset. CI runs it. It fails if the subset has no glyph for U+25CC, U+200C or U+200D. To require another character, add it to `REQUIRED` in that script.
+
+### Font checks
+
+`node scripts/check-font-files.mjs` checks the primary subset and the five lesson font subsets. CI runs it. These are checks 4, 5 and 6 of [ADR-0003](adr/0003-telugu-fonts.md), "CI checks":
+
+- Size: the primary subset is at most 83,793 bytes (the measured 76,176 bytes plus 10 %). Each lesson font subset is at most 180,000 bytes.
+- Name records: each subset keeps the records 0 (copyright), 7 (trademark), 13 (licence description) and 14 (licence URL). Four source fonts of the lessons have no record 7, so their subsets need not have it. A lesson font needs record 7 only if its source has it. The primary font always needs it.
+- Source: the script downloads each source font from the pinned `google/fonts` commit. It fails if the SHA-256 differs from the record. It tries each download 3 times.
+
+The budgets are in the script. If a subset is over budget, make it smaller. To change a budget, the project owner must change the decision in ADR-0003, Q4. A new folder in `packages/content-tools/assets/lesson-fonts/` needs a record in `sources.json`.
 
 ### What the subset contains
 

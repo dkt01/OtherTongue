@@ -713,6 +713,9 @@ jobs:
         run: node scripts/check-precache.mjs
       - name: Telugu font subset has the keyboard code points (U+25CC, U+200C, U+200D)
         run: node scripts/check-font-glyphs.mjs
+      # Downloads the pinned source fonts from google/fonts to check their SHA-256.
+      - name: Telugu fonts have the size budget, name records and recorded sources
+        run: node scripts/check-font-files.mjs
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
       - name: Keyboard playground is not in the build
