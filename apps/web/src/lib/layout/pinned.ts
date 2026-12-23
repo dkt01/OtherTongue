@@ -1,15 +1,23 @@
 /**
- * Pinned parts. The rules are in the design standard of bead OtherTongue-cdta.3
- * (docs/design-standard/, chapter "Layout and navigation", section "Pinned parts", rules 1 to 3).
- * A pinned part stays in view while the page scrolls: the top bar or step header, the place bar,
- * the action bar and the result in the action bar. The parts stay pinned only while they take 50%
- * or less of the visible viewport height at the current text size. When they take more, nothing is
- * pinned.
+ * Pinned parts. The rule is in design/OtherTongue-cdta.1/README.md, section "For the build",
+ * "Pinned parts". Bead OtherTongue-cdta.3 writes the design standard, which will hold this rule.
+ *
+ * A pinned part stays in view while the page scrolls. The pinned parts are the top bar or step
+ * header, the place bar, the action bar and the result in the action bar. They stay pinned only
+ * while they take 50% or less of the visible viewport height at the current text size. When they
+ * take more, nothing is pinned.
  *
  * This module measures the heights. An `em` media query is not sufficient, because it does not
  * follow the text size setting of each phone.
  *
- * The keyboard exception (rule 7) is not here.
+ * Words in this file:
+ * - The layout element holds the parts and the content. The caller attaches `pinnedParts` to it.
+ * - A layout is how the CSS of the caller puts the parts and the content on the page. There are 2:
+ *   the pinned layout, and the layout that is not pinned.
+ * - The scroll box is the element that scrolls the content while the parts are pinned. When they
+ *   are not pinned, the document scrolls.
+ *
+ * The exception for the Telugu keyboard ("The Telugu keyboard" in the same section) is not here.
  */
 // The only import. The end-to-end test page gives the browser this file alone, with a stub for
 // `svelte` (e2e/pinned-parts.spec.ts). A second import needs a stub there too.
@@ -171,74 +179,96 @@ function viewportHeight(view: VisualViewport | null, probe: HTMLElement): number
 
 const topOf = (element: Element): number => element.getBoundingClientRect().top;
 
-/** An element, and the top of its box in the viewport before the change. */
+/** The boxes around the element, from the document down to its parent. */
+function boxesAround(element: Element): Element[] {
+  const boxes: Element[] = [];
+  for (let box = element.parentElement; box; box = box.parentElement) boxes.unshift(box);
+  return boxes;
+}
+
+/** True if a part of the element shows: it is in the viewport, and in each box that clips it. */
+function shows(element: Element): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  // An element that the page does not show has a box of 0 px at 0 px.
+  if (bottom <= 0 || top >= window.innerHeight) return false;
+  return boxesAround(element).every((box) => {
+    if (getComputedStyle(box).overflowY === 'visible') return true;
+    const clip = box.getBoundingClientRect();
+    return bottom > clip.top && top < clip.bottom;
+  });
+}
+
+/** A point of the page, and where it was before the change. */
 interface Place {
-  element: Element;
-  top: number;
+  /** The y position of the point in the viewport now, in px. */
+  at: () => number;
+  before: number;
+  /** The boxes that can scroll the point, from the document down. */
+  boxes: Element[];
+}
+
+/** Scrolls the boxes, the first one first, until the point is back at its place. */
+function moveBack({ at, before, boxes }: Place): void {
+  for (const box of boxes) {
+    const moved = at() - before;
+    if (Math.abs(moved) < 1) return;
+    // "instant": no animation, also if the CSS of the caller asks for a smooth scroll.
+    box.scrollTo({ top: box.scrollTop + moved, behavior: 'instant' });
+  }
 }
 
 /**
  * Keeps the place of the reader across a change of the state. The change moves the scroll between
- * a part of the page and the document, and the browser then starts each of them at the top. Call
- * this function before the change, and the function that it gives after the change.
+ * the scroll box and the document, and the browser then starts each of them at its top. Call this
+ * function before the change. Call the function that it gives after the change.
  *
- * It puts the top of one element back where it was in the viewport:
- * 1. The content: each element in view that is not in a part. The element with the focus is first,
- *    then the order of the document. The first element that moved, and that a scroll can move, is
- *    used. If the scroll range is too short, that element goes as near as the range lets it. An
- *    element that did not move is not in the box that scrolls (a dialog, for example), so it does
- *    not show the place. There is no hit test: a modal dialog hides the page from a hit test.
- * 2. Then the control with the focus in a part, if it was in view and the new state is "not
- *    pinned". A bar can move far, for example to the end of the page. The control in use is more
- *    important than the place in the content, so step 1 can lose to this step. In the state
- *    "pinned" each bar is in view at each scroll position, so there is no step 2.
+ * 1. The content. The top of the content of the scroll box goes back to where it was in the
+ *    viewport. If the new scroll range is too short, it goes as near as the range lets it. This
+ *    step reads no other element. An element outside the scroll box does not show the place: it
+ *    can be at a different place of the page in each state. A page at its top stays at its top,
+ *    as with the scroll anchoring of a browser. Without a scroll box, there is no step 1.
+ * 2. The control with the focus, if a part of it showed before the change.
+ *    - In a part, when the new state is "not pinned": the control goes back to where it was. A bar
+ *      can move far, for example to the end of the page. The control in use is more important
+ *      than the place in the content, so step 1 can lose to this step. In the state "pinned", each
+ *      bar is in view at each scroll position.
+ *    - In the scroll box: the control is fully in view after the change. In the state "pinned",
+ *      its old place can be under a bar (WCAG 2.4.11). `scrollIntoView` obeys the
+ *      `scroll-padding` of the caller. A control that is higher than the view does not move.
  *
- * It scrolls only the boxes that get or lose the scroll in a change of the state: each box around
- * a part (the document is one) and, in the state "pinned", the first box below them that scrolls.
- * A box inside that one, for example a list in the content, keeps its own scroll position.
+ * Step 1 scrolls only the scroll box and the boxes around it (the document is one). A box in the
+ * content, for example a list, keeps its own scroll position.
  */
-function keepPlace(root: HTMLElement, parts: Element[]): () => void {
-  const aroundPart = (element: Element): boolean =>
-    parts.some((part) => part !== element && element.contains(part));
-  const height = window.innerHeight;
-  const focus = document.activeElement;
-  const content: Place[] = [];
-  let control: Place | undefined;
-  for (const element of root.querySelectorAll('*')) {
-    if (aroundPart(element)) continue;
-    const bar = parts.some((part) => part.contains(element));
-    if (bar && element !== focus) continue;
-    const box = element.getBoundingClientRect();
-    // Not in view. An element that the page does not show has a box of 0 px at 0 px.
-    if (box.bottom <= 0 || box.top >= height) continue;
-    const place = { element, top: box.top };
-    if (bar) control = place;
-    else if (element === focus) content.unshift(place);
-    else content.push(place);
+function keepPlace(
+  root: HTMLElement,
+  parts: Element[],
+  scrollBox: Element | null | undefined,
+): () => void {
+  let content: Place | undefined;
+  if (scrollBox) {
+    const at = (): number => topOf(scrollBox) + scrollBox.clientTop - scrollBox.scrollTop;
+    const boxes = [...boxesAround(scrollBox), scrollBox];
+    if (boxes.some((box) => box.scrollTop >= 1)) content = { at, before: at(), boxes };
   }
+  const focus = document.activeElement;
+  const control = focus && root.contains(focus) && shows(focus) ? focus : null;
+  const bar = control && parts.find((part) => part.contains(control));
+  const inBar: Place | undefined =
+    control && bar
+      ? { at: () => topOf(control), before: topOf(control), boxes: boxesAround(bar) }
+      : undefined;
 
   return () => {
-    const pinned = root.getAttribute(PINNED_ATTRIBUTE) === 'true';
-    /** Moves the element back to its place. True if a scroll moved it. */
-    const back = ({ element, top }: Place): boolean => {
-      const moved = (): number => topOf(element) - top;
-      const start = moved();
-      if (Math.abs(start) < 1) return false;
-      // From the document to the parent.
-      const boxes: Element[] = [];
-      for (let box = element.parentElement; box; box = box.parentElement) boxes.unshift(box);
-      for (const box of boxes) {
-        const layout = aroundPart(box);
-        if (!layout && !pinned) break;
-        // "instant": no animation, also if the CSS of the caller asks for a smooth scroll.
-        box.scrollTo({ top: box.scrollTop + moved(), behavior: 'instant' });
-        if (Math.abs(moved()) < 1) break;
-        if (!layout && /auto|scroll/.test(getComputedStyle(box).overflowY)) break;
-      }
-      return moved() !== start;
-    };
-    content.some(back);
-    if (control && !pinned) back(control);
+    if (content) moveBack(content);
+    if (inBar) {
+      if (root.getAttribute(PINNED_ATTRIBUTE) !== 'true') moveBack(inBar);
+    } else if (control && scrollBox && control !== scrollBox && scrollBox.contains(control)) {
+      // A control that is higher than the view cannot be fully in view: `nearest` would move the
+      // page to one edge of it. Not pinned, the scroll box is as high as its content.
+      const view = Math.min(window.innerHeight, scrollBox.clientHeight);
+      if (control.getBoundingClientRect().height > view) return;
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
   };
 }
 
@@ -249,31 +279,38 @@ function keepPlace(root: HTMLElement, parts: Element[]): () => void {
 const lastState = new WeakMap<Element, boolean>();
 
 export interface PinnedPartsOptions {
+  /**
+   * Gives the scroll box: the element that scrolls the content while the parts are pinned. Give it
+   * in each layout where the document scrolls when the parts are not pinned. Without it, a change
+   * of the state puts the content at its top. The helper calls this function at each change of the
+   * state, so a state that it reads does not start the attachment again.
+   */
+  scrollBox?: () => Element | null | undefined;
   /** Called with the first state, and then with each new state. */
   onChange?: (pinned: boolean) => void;
 }
 
 /**
- * Svelte attachment for the element that holds the layout, for example
- * `<div {@attach pinnedParts(() => [header, placeBar, actionBar])}>`. It sets `data-pinned` on the
- * element to `"true"` or `"false"`. The CSS of the caller pins the parts or not from that
- * attribute, and gives the parts the same heights in the two states. `onChange` gives the same
- * state to the script, for example to show "Skip to places". A state that `onChange` reads does
- * not start the attachment again.
+ * Svelte attachment for the layout element, for example
+ * `<div {@attach pinnedParts(() => [header, placeBar, actionBar], { scrollBox: () => main })}>`.
+ * It sets `data-pinned` on the element to `"true"` or `"false"`. The CSS of the caller reads that
+ * attribute: it pins the parts or not, and gives them the same heights in the two states.
+ * `onChange` gives the same state to the script, for example to show "Skip to places". A state
+ * that `onChange` reads does not start the attachment again.
  *
  * `getParts` gives the parts that take height from the page when they are pinned. A part inside
  * another part counts one time, with the outer part. The attachment reads `getParts` one time. In
  * a component, a change of a state that `getParts` reads starts the attachment again. The new
  * start keeps the state and the scroll position.
  *
- * It measures again when a part changes its size (also from a change of the text size or of a
- * font) and when the visible viewport changes. A pinch zoom and the URL bar of a phone browser do
- * not change the state. The system keyboard can.
+ * It measures again when a part changes its size, and when the visible viewport changes. A change
+ * of the text size or of a font changes the size of a part. A pinch zoom and the URL bar of a
+ * phone browser do not change the state. The system keyboard can.
  *
- * When the state changes, the content in view stays where it was in the viewport. If the new state
- * is "not pinned" and the focus is on a control in a part, that control stays where it was
- * instead. For this, the box that scrolls while the parts are pinned must be the first box with
- * `overflow-y: auto` or `scroll` between the layout and the content.
+ * When the state changes, the content of the scroll box (option `scrollBox`) stays where it was
+ * in the viewport. A control with the focus stays in view if it was in view. In the scroll box,
+ * it is then fully in view, with no bar on it. In a part, when the new state is "not pinned", it
+ * stays where it was, and the content moves for that. `keepPlace` has the rules.
  *
  * It stops when the element goes away, and then removes the attribute.
  */
@@ -298,12 +335,12 @@ export function pinnedParts(
         lastState.set(root, pinned);
         root.setAttribute(PINNED_ATTRIBUTE, String(pinned));
       },
-      keep: () => keepPlace(root, parts),
+      keep: () => keepPlace(root, parts, options.scrollBox?.()),
       onChange: options.onChange,
     });
     parts = outermost(getParts());
 
-    // One measurement for each frame. It runs in the next frame, not in the observer: a change of
+    // One measurement for each frame. It runs in the next frame, not in the observer. A change of
     // the layout inside the observer can make the browser report a ResizeObserver loop.
     let frame = 0;
     const run = (): void => {

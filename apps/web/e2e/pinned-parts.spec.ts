@@ -1,8 +1,8 @@
 // The helper for pinned parts (src/lib/layout/pinned.ts) in a real browser layout. No screen uses
 // the helper yet, so the test page is in this file: 3 bars around a page that scrolls. The sizes
 // of the 3 runs are those of design/OtherTongue-cdta.1/README.md, section "For the build", "The
-// test for pinned parts". The screens of that test get their own tests with the beads that build
-// them.
+// test for pinned parts". The design test also opens home, a quiz step, a result and a typed
+// answer. The beads that build those screens add tests for them.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import ts from 'typescript';
@@ -61,7 +61,7 @@ const HTML = `<!doctype html>
         <dialog id="dialog"><button id="close" type="button">Close</button></dialog>
       </header>
       <main id="page">
-        <div id="content">
+        <div id="content" tabindex="-1">
           <span id="middle"></span>
           <p id="mark">Mark</p>
           <button id="choice" type="button">Choice</button>
@@ -94,6 +94,7 @@ const HTML = `<!doctype html>
       // The result is inside the action bar. It must count one time.
       const start = () =>
         pinnedParts(() => [find('header'), find('#actions'), find('#result'), find('#places')], {
+          scrollBox: () => find('#page'),
           onChange: (pinned) => changes.push(pinned),
         })(shell);
       let stop = start();
@@ -194,8 +195,8 @@ const hits = (page: Page, selector: string) =>
   }, selector);
 
 /**
- * The height in px that shows the content, with the middle of the content in view: a hit test for
- * each px row of the viewport. A bar that is pinned takes its rows from the content.
+ * The height in px that shows the content, with the middle of the content in view. It is a hit
+ * test for each px row of the viewport. A bar that is pinned takes its rows from the content.
  */
 const contentRoom = (page: Page) =>
   page.evaluate(() => {
@@ -367,123 +368,224 @@ test('when the viewport changes the state, the content in view stays where it wa
   expect(await errors()).toEqual([]);
 });
 
-// Each case of the place that the helper keeps: the 2 directions, with the focus on no control, in
-// the content and in a bar. The viewport is 360 by 553 px. The result in the action bar is 61 px
-// high when it shows. Then the parts are 277 px (50.1%), and nothing is pinned. Pinned, the page
-// part is between 64 px and 401 px. Not pinned, the document is 1383 px high: it scrolls 830 px.
-// `top` is the top in the viewport of one element after the change, in px.
-const PLACES = [
-  {
-    name: 'to not pinned, with no focus: the content stays where it was',
-    to: false,
-    from: 400,
-    focus: null,
-    // The mark is at 64 + 600 - 400 px before the change.
-    top: ['#mark', 264],
-    after: { document: 400, page: 0 },
-  },
-  {
-    name: 'to not pinned, with the focus in the content: that control stays where it was',
-    to: false,
-    from: 400,
-    focus: '#choice',
-    // At 64 + 640 - 400 px.
-    top: ['#choice', 304],
-    after: { document: 400, page: 0 },
-  },
-  {
-    // The top bar is the first part of the page. The control in use is more important than the
-    // place in the content: the document stays at its top.
-    name: 'to not pinned, with the focus in the top bar: that control stays in view',
-    to: false,
-    from: 400,
-    focus: '#back',
-    top: ['header', 0],
-    after: { document: 0, page: 0 },
-  },
-  {
-    // The action bar goes to the end of the page. Pinned, the heading of the result was above the
-    // place bar (72 px) and the action bar (141 px): at 553 - 72 - 141 px.
-    name: 'to not pinned, with the focus on the result heading in the action bar: it stays',
-    to: false,
-    from: 400,
-    focus: '#heading',
-    top: ['#heading', 340],
-    after: { document: 830, page: 0 },
-  },
-  {
-    name: 'to pinned, with no focus: the content stays where it was',
-    to: true,
-    from: 400,
-    focus: null,
-    top: ['#mark', 264],
-    after: { document: 0, page: 400 },
-  },
-  {
-    name: 'to pinned, with the focus in the content: that control stays where it was',
-    to: true,
-    from: 400,
-    focus: '#choice',
-    top: ['#choice', 304],
-    after: { document: 0, page: 400 },
-  },
-  {
-    // The document is 10 px down, so "Back" is in view. The content is at 64 - 10 px.
-    name: 'to pinned, with the focus in the top bar: the content stays where it was',
-    to: true,
-    from: 10,
-    focus: '#back',
-    top: ['#content', 54],
-    after: { document: 0, page: 10 },
-  },
-  {
-    // The document is at its end, so "Check" is in view. When the result goes away, the document
-    // is 61 px shorter, and the browser puts it at its new end: 769 px. The content is then at
-    // 64 - 769 px. That is also the end of the page part.
-    name: 'to pinned, with the focus in the action bar: the content stays where it was',
-    to: true,
-    from: 830,
-    focus: '#check',
-    top: ['#content', -705],
-    after: { document: 0, page: 769 },
-  },
+// Each case of the place that the helper keeps. There are 2 directions of the change. The page
+// is at its top, in its middle or at its end. The focus is on no control, in the content, in the
+// top bar or in the action bar. The viewport is 360 by 553 px. The result in the action bar is
+// 61 px high when it shows. Then the parts are 277 px (50.1%), and nothing is pinned.
+// - Pinned, the page part is between 64 px and 401 px. It scrolls 1106 - 337 px: 769 px.
+// - Not pinned, the document is 1383 px high. It scrolls 830 px, and 769 px with no result.
+// - In each state, the top of the content is at 64 px less the scroll position.
+const POSITIONS = [
+  ['top', 0],
+  ['middle', 400],
+  // The end of the page part. Before a change to "pinned", the document is at its end: 830 px.
+  // When the result goes away, the browser puts the document at its new end.
+  ['end', 769],
 ] as const;
 
-for (const { name, to, from, focus, top, after } of PLACES) {
-  test(name, async ({ page }) => {
+// The control that gets the focus, for each direction: [to "not pinned", to "pinned"].
+const FOCUS = [
+  ['no focus', null],
+  // "Choice" is 640 px below the top of the content. It shows only with the page in its middle.
+  ['the focus in the content', ['#choice', '#choice']],
+  // The content can get the focus, as a region does after a "Skip to content" link. It is higher
+  // than the view.
+  ['the focus on the content', ['#content', '#content']],
+  ['the focus in the top bar', ['#back', '#back']],
+  // The heading of the result shows only when the result shows.
+  ['the focus in the action bar', ['#heading', '#check']],
+] as const;
+
+/** Shows the result in the action bar (61 px), or hides it. Call it in the page. */
+const showResult = (show: boolean) => {
+  document.querySelector<HTMLElement>('#result')!.style.height = show ? '61px' : '';
+};
+
+/**
+ * Opens the test page at 360 by 553 px in the state before the change. To change the state, show
+ * the result (to "not pinned") or hide it (to "pinned").
+ */
+async function openBefore(page: Page, to: boolean) {
+  const opened = await open(page, { width: 360, height: 553 });
+  await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+  if (to) {
+    await page.evaluate(showResult, true);
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'false');
+    await frames(page);
+  }
+  return opened;
+}
+
+/** After the change: the state, and each measurement that waits. */
+async function changed(page: Page, to: boolean) {
+  await expect(shell(page)).toHaveAttribute('data-pinned', String(to));
+  await frames(page);
+}
+
+for (const to of [false, true]) {
+  for (const [where, position] of POSITIONS) {
+    for (const [what, controls] of FOCUS) {
+      test(`to ${to ? 'pinned' : 'not pinned'}, page at its ${where}, ${what}`, async ({
+        page,
+      }) => {
+        const { errors } = await openBefore(page, to);
+        const focus = controls?.[to ? 1 : 0] ?? null;
+        // One task: the scroll position, the result that shows or goes away, and the focus. The
+        // helper measures in the next frame.
+        await page.evaluate(
+          ({ to, end, position, focus }) => {
+            const box = to ? document.documentElement : document.querySelector('#page')!;
+            box.scrollTop = end ? box.scrollHeight : position;
+            document.querySelector<HTMLElement>('#result')!.style.height = to ? '' : '61px';
+            if (focus) document.querySelector<HTMLElement>(focus)!.focus({ preventScroll: true });
+          },
+          { to, end: where === 'end', position, focus },
+        );
+        await changed(page, to);
+
+        // The content stays where it was. The exception is a control with the focus in a bar that
+        // is no longer pinned: that control stays where it was. The top bar is the first part of
+        // the document, and the action bar is after the content. So the document is at its top
+        // (0 px) or at its end (830 px).
+        const scroll = focus === '#back' && !to ? 0 : focus === '#heading' ? 830 : position;
+        expect(await scrolls(page)).toEqual(
+          to ? { document: 0, page: scroll } : { document: scroll, page: 0 },
+        );
+        expect(await topOf(page, '#content')).toBeCloseTo(64 - scroll, 0);
+        if (!to && focus === '#back') expect(await topOf(page, 'header')).toBeCloseTo(0, 0);
+        // Pinned, the heading was above the place bar (72 px) and the action bar (141 px).
+        if (focus === '#heading') expect(await topOf(page, focus)).toBeCloseTo(553 - 72 - 141, 0);
+        if (focus) {
+          await expect(page.locator(focus)).toBeFocused();
+          if (focus === '#content') {
+            // It cannot be fully in view. The page did not move to its top edge.
+            await expect(page.locator(focus)).toBeInViewport();
+          } else if (focus !== '#choice' || where === 'middle') {
+            await expect(page.locator(focus)).toBeInViewport({ ratio: 1 });
+            expect(await hits(page, focus)).toBe(true);
+          } else {
+            // The reader scrolled away from this control. The helper does not bring it back.
+            await expect(page.locator(focus)).not.toBeInViewport();
+          }
+        }
+        expect(await page.evaluate(() => window.pinnedTest.changes)).toEqual(
+          to ? [true, false, true] : [true, false],
+        );
+        expect(await errors()).toEqual([]);
+      });
+    }
+  }
+}
+
+// A place that is in view when nothing is pinned can be under a bar when the bars are pinned
+// (WCAG 2.4.11). "Choice" is 640 px below the top of the content, and 20 px high.
+for (const [bar, from, after, top] of [
+  // The control is at 64 + 640 - 204 px: 500 px. Pinned, the page part ends at 401 px. It scrolls
+  // 119 px more, so the control ends at 401 px.
+  ['the action bar', 204, 323, 381],
+  // At 64 + 640 - 684 px: 20 px. Pinned, the page part starts at 64 px.
+  ['the top bar', 684, 640, 64],
+] as const) {
+  test(`to pinned, a control with the focus in the content does not go under ${bar}`, async ({
+    page,
+  }) => {
+    const { errors } = await openBefore(page, true);
+    await page.evaluate((from) => {
+      window.scrollTo(0, from);
+      document.querySelector<HTMLElement>('#result')!.style.height = '';
+      document.querySelector<HTMLElement>('#choice')!.focus({ preventScroll: true });
+    }, from);
+    await changed(page, true);
+
+    await expect(page.locator('#choice')).toBeFocused();
+    await expect(page.locator('#choice')).toBeInViewport({ ratio: 1 });
+    expect(await hits(page, '#choice')).toBe(true);
+    // The page part scrolled only as far as the control needs.
+    expect(await topOf(page, '#choice')).toBeCloseTo(top, 0);
+    expect(await scrolls(page)).toEqual({ document: 0, page: after });
+    expect(await errors()).toEqual([]);
+  });
+}
+
+// A status line after the page part is not in the scroll box, and it is not a part. Pinned, it is
+// in view above the action bar. Not pinned, it is after the content: 1170 px below the top of the
+// document. The helper must not follow it.
+for (const to of [false, true]) {
+  for (const [where, position] of POSITIONS.slice(0, 2)) {
+    test(`to ${to ? 'pinned' : 'not pinned'}, page at its ${where}, a status line outside the scroll box does not move the page`, async ({
+      page,
+    }) => {
+      const { errors } = await open(page, { width: 360, height: 553 });
+      await page.evaluate(() =>
+        document
+          .querySelector('#page')!
+          .insertAdjacentHTML(
+            'afterend',
+            '<p id="status" role="status" style="flex: none; height: 20px; margin: 0">Saved</p>',
+          ),
+      );
+      await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+      await expect(page.locator('#status')).toBeInViewport({ ratio: 1 });
+      if (to) {
+        await page.evaluate(showResult, true);
+        await expect(shell(page)).toHaveAttribute('data-pinned', 'false');
+        await frames(page);
+        await expect(page.locator('#status')).not.toBeInViewport();
+      }
+      await page.evaluate(
+        ({ to, position }) => {
+          if (to) window.scrollTo(0, position);
+          else document.querySelector('#page')!.scrollTop = position;
+          document.querySelector<HTMLElement>('#result')!.style.height = to ? '' : '61px';
+        },
+        { to, position },
+      );
+      await changed(page, to);
+
+      expect(await scrolls(page)).toEqual(
+        to ? { document: 0, page: position } : { document: position, page: 0 },
+      );
+      expect(await topOf(page, '#content')).toBeCloseTo(64 - position, 0);
+      expect(await errors()).toEqual([]);
+    });
+  }
+}
+
+// The layout that is not pinned has a margin of 2 px above the page part. So the scroll box
+// itself moves by 2 px at each change of the state. `mark` is the top of the mark after the
+// change, which is 600 px below the top of the content.
+for (const [to, where, from, after, mark] of [
+  // A page at its top stays at its top: the content goes down by the 2 px.
+  [false, 'top', 0, { document: 0, page: 0 }, 666],
+  // The mark is at 64 + 600 - 400 px. It stays there: the document scrolls 2 px more.
+  [false, 'middle', 400, { document: 402, page: 0 }, 264],
+  [true, 'top', 0, { document: 0, page: 0 }, 664],
+  // The mark is at 66 + 600 - 402 px. It stays there.
+  [true, 'middle', 402, { document: 0, page: 400 }, 264],
+] as const) {
+  test(`to ${to ? 'pinned' : 'not pinned'}, page at its ${where}, a scroll box that moves by 2 px does not put the content at its top`, async ({
+    page,
+  }) => {
     const { errors } = await open(page, { width: 360, height: 553 });
+    await page.addStyleTag({ content: `#shell[data-pinned='false'] #page { margin-top: 2px; }` });
     await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
     if (to) {
-      await page.evaluate(
-        () => (document.querySelector<HTMLElement>('#result')!.style.height = '61px'),
-      );
+      await page.evaluate(showResult, true);
       await expect(shell(page)).toHaveAttribute('data-pinned', 'false');
       await frames(page);
     }
-    // One task: the scroll position, the result that shows or goes away, and the focus. The helper
-    // measures in the next frame.
     await page.evaluate(
-      ({ to, from, focus }) => {
+      ({ to, from }) => {
         if (to) window.scrollTo(0, from);
         else document.querySelector('#page')!.scrollTop = from;
         document.querySelector<HTMLElement>('#result')!.style.height = to ? '' : '61px';
-        if (focus) document.querySelector<HTMLElement>(focus)!.focus({ preventScroll: true });
       },
-      { to, from, focus },
+      { to, from },
     );
-    await expect(shell(page)).toHaveAttribute('data-pinned', String(to));
-    await frames(page);
+    await changed(page, to);
 
     expect(await scrolls(page)).toEqual(after);
-    expect(await topOf(page, top[0])).toBeCloseTo(top[1], 0);
-    if (focus) {
-      await expect(page.locator(focus)).toBeFocused();
-      await expect(page.locator(focus)).toBeInViewport({ ratio: 1 });
-      expect(await hits(page, focus)).toBe(true);
-    }
-    expect(await page.evaluate(() => window.pinnedTest.changes)).toEqual(
-      to ? [true, false, true] : [true, false],
-    );
+    expect(await topOf(page, '#mark')).toBeCloseTo(mark, 0);
     expect(await errors()).toEqual([]);
   });
 }
@@ -518,32 +620,43 @@ test('a higher viewport pins the bars: with the focus in the action bar, the con
   expect(await errors()).toEqual([]);
 });
 
-test('with a modal dialog open, the page behind the dialog keeps its place', async ({ page }) => {
-  const { errors } = await open(page, { width: 360, height: 553 });
-  await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
-  await page.evaluate(() => {
-    document.querySelector('#page')!.scrollTop = 400;
-    document.querySelector<HTMLDialogElement>('#dialog')!.showModal();
+// The dialog is in the top bar, as a component of that bar would have it, or in the content. It
+// shows on top of the page, so it does not move with the bar or with the content.
+for (const [where, parent] of [
+  ['the top bar', 'header'],
+  ['the content', '#content'],
+] as const) {
+  test(`with a modal dialog of ${where} open, the page behind the dialog keeps its place`, async ({
+    page,
+  }) => {
+    const { errors } = await open(page, { width: 360, height: 553 });
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+    await page.evaluate((parent) => {
+      const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
+      document.querySelector(parent)!.append(dialog);
+      document.querySelector('#page')!.scrollTop = 400;
+      dialog.showModal();
+    }, parent);
+    // The focus is in the dialog.
+    await expect(page.locator('#close')).toBeFocused();
+
+    await page.evaluate(
+      () => (document.querySelector<HTMLElement>('#result')!.style.height = '61px'),
+    );
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'false');
+    await frames(page);
+    expect(await scrolls(page)).toEqual({ document: 400, page: 0 });
+    expect(await topOf(page, '#mark')).toBeCloseTo(264, 0);
+
+    await page.evaluate(() => (document.querySelector<HTMLElement>('#result')!.style.height = ''));
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+    await frames(page);
+    expect(await scrolls(page)).toEqual({ document: 0, page: 400 });
+    expect(await topOf(page, '#mark')).toBeCloseTo(264, 0);
+    await expect(page.locator('#close')).toBeFocused();
+    expect(await errors()).toEqual([]);
   });
-  // The focus is in the dialog. The dialog is in the top bar, but it does not move with that bar.
-  await expect(page.locator('#close')).toBeFocused();
-
-  await page.evaluate(
-    () => (document.querySelector<HTMLElement>('#result')!.style.height = '61px'),
-  );
-  await expect(shell(page)).toHaveAttribute('data-pinned', 'false');
-  await frames(page);
-  expect(await scrolls(page)).toEqual({ document: 400, page: 0 });
-  expect(await topOf(page, '#mark')).toBeCloseTo(264, 0);
-
-  await page.evaluate(() => (document.querySelector<HTMLElement>('#result')!.style.height = ''));
-  await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
-  await frames(page);
-  expect(await scrolls(page)).toEqual({ document: 0, page: 400 });
-  expect(await topOf(page, '#mark')).toBeCloseTo(264, 0);
-  await expect(page.locator('#close')).toBeFocused();
-  expect(await errors()).toEqual([]);
-});
+}
 
 test('a box that scrolls in the content keeps its own scroll position', async ({ page }) => {
   const { errors } = await open(page, { width: 360, height: 553 });

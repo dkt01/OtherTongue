@@ -697,20 +697,20 @@ describe('the attachment', () => {
 
 describe('the scroll position at a change of the state', () => {
   /**
-   * A fake page: a header (the pinned part), and a frame around `main`, which holds the content.
-   * Pinned: `main` scrolls. Not pinned: the document scrolls. As in a browser, a box that can no
-   * longer scroll goes back to its top. The frame is 100 px below the top of the document, and the
-   * content 150 px. The frame is before the content in the document, so the helper tries it first.
+   * A fake page: a header (the pinned part), then `main` (the scroll box) with a button, then a
+   * status line. Pinned: `main` scrolls. Not pinned: the document scrolls, and `main` is `gap` px
+   * lower. As in a browser, a box that can no longer scroll goes back to its top. `main` is
+   * 100 px below the top of the document and 300 px high. The button is 500 px below the top of
+   * the content.
    */
-  function fakePage() {
+  function fakePage(gap = 0) {
     const root = document.createElement('div');
     const header = part(100);
-    const frame = document.createElement('div');
     const main = document.createElement('main');
-    const content = document.createElement('p');
-    main.append(content);
-    frame.append(main);
-    root.append(header.element, frame);
+    const button = document.createElement('button');
+    const status = document.createElement('p');
+    main.append(button);
+    root.append(header.element, main, status);
     document.body.append(root);
 
     const scroll = { document: 0, main: 0 };
@@ -730,48 +730,158 @@ describe('the scroll position at a change of the state', () => {
     const html = document.documentElement;
     scrolls(html, 'document', () => !pinned());
     scrolls(main, 'main', pinned);
+    // The other boxes around `main` do not scroll. The fake DOM would let them.
+    const noScroll = (() => undefined) as Element['scrollTo'];
+    document.body.scrollTo = noScroll;
+    root.scrollTo = noScroll;
     stops.push(() => {
       Reflect.deleteProperty(html, 'scrollTop');
       Reflect.deleteProperty(html, 'scrollTo');
+      Reflect.deleteProperty(document.body, 'scrollTo');
     });
-    frame.getBoundingClientRect = () => new DOMRect(0, 100 - scroll.document, 360, 400);
-    content.getBoundingClientRect = () =>
-      new DOMRect(0, 150 - scroll.document - scroll.main, 360, 2000);
-    return { root, header, scroll };
+    const mainTop = () => 100 + (pinned() ? 0 : gap) - scroll.document;
+    const mainHeight = () => (pinned() ? 300 : 2000);
+    main.getBoundingClientRect = () => new DOMRect(0, mainTop(), 360, mainHeight());
+    Object.defineProperty(main, 'clientHeight', { get: mainHeight });
+    const size = { button: 20 };
+    button.getBoundingClientRect = () =>
+      new DOMRect(0, mainTop() + 500 - scroll.main, 360, size.button);
+    // Pinned, the status line is in view below `main`. Not pinned, it is after the content.
+    status.getBoundingClientRect = () =>
+      new DOMRect(0, pinned() ? 400 : 2100 - scroll.document, 360, 20);
+    // The style of the fake layout: only `main` clips its content, while it scrolls.
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) =>
+        ({ overflowY: element === main && pinned() ? 'auto' : 'visible' }) as CSSStyleDeclaration,
+    );
+    const intoView = vi.fn<(options: ScrollIntoViewOptions) => void>();
+    button.scrollIntoView = intoView as Element['scrollIntoView'];
+    return { root, header, main, button, scroll, size, intoView };
   }
 
-  it('goes from the part that scrolls to the document, and back', () => {
-    const { view, frame } = browser(553);
-    const { root, header, scroll } = fakePage();
-    attach(root, () => [header.element]);
+  /** Sets the height of the visible viewport, and runs the measurement. */
+  function resize({ view, frame }: ReturnType<typeof browser>, height: number): void {
+    view!.height = height;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+  }
+
+  it('goes from the scroll box to the document, and back', () => {
+    const fake = browser(553);
+    const { root, header, main, scroll } = fakePage();
+    attach(root, () => [header.element], { scrollBox: () => main });
     expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
     scroll.main = 400;
 
-    // 100 px of 150 px is 67%. The frame does not move in this change, so it does not show the
-    // place: the content does.
-    view!.height = 150;
-    view!.dispatchEvent(new Event('resize'));
-    frame();
+    // 100 px of 150 px is 67%.
+    resize(fake, 150);
     expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
     expect(scroll).toEqual({ document: 400, main: 0 });
 
-    // Back. Now the frame moves, but no box around it can scroll: the content is used again.
-    view!.height = 553;
-    view!.dispatchEvent(new Event('resize'));
-    frame();
+    resize(fake, 553);
     expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
     expect(scroll).toEqual({ document: 0, main: 400 });
   });
 
+  it('a scroll box that moves at the change does not show the place: its content does', () => {
+    const fake = browser(553);
+    // Not pinned, the scroll box is 2 px lower.
+    const { root, header, main, scroll } = fakePage(2);
+    attach(root, () => [header.element], { scrollBox: () => main });
+    scroll.main = 400;
+
+    // The content was 300 px above the viewport. The document scrolls the 2 px too.
+    resize(fake, 150);
+    expect(scroll).toEqual({ document: 402, main: 0 });
+    resize(fake, 553);
+    expect(scroll).toEqual({ document: 0, main: 400 });
+  });
+
   it('does not scroll when the page was at its top', () => {
-    const { view, frame } = browser(553);
-    const { root, header, scroll } = fakePage();
-    attach(root, () => [header.element]);
-    view!.height = 150;
-    view!.dispatchEvent(new Event('resize'));
-    frame();
+    const fake = browser(553);
+    // The status line moves by 1700 px, and the scroll box by 2 px. The page does not follow them.
+    const { root, header, main, scroll } = fakePage(2);
+    attach(root, () => [header.element], { scrollBox: () => main });
+    resize(fake, 150);
     expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
     expect(scroll).toEqual({ document: 0, main: 0 });
+    resize(fake, 553);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    expect(scroll).toEqual({ document: 0, main: 0 });
+  });
+
+  it('without the option `scrollBox`, it does not scroll', () => {
+    const fake = browser(553);
+    const { root, header, scroll } = fakePage();
+    attach(root, () => [header.element]);
+    scroll.main = 400;
+    resize(fake, 150);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    expect(scroll).toEqual({ document: 0, main: 0 });
+  });
+
+  it('reads the option `scrollBox` at each change of the state', () => {
+    const fake = browser(553);
+    const { root, header, main, scroll } = fakePage();
+    const scrollBox = vi.fn(() => main);
+    attach(root, () => [header.element], { scrollBox });
+    // The first measurement did not change the layout.
+    expect(scrollBox).not.toHaveBeenCalled();
+    scroll.main = 400;
+    resize(fake, 150);
+    resize(fake, 553);
+    expect(scrollBox).toHaveBeenCalledTimes(2);
+  });
+
+  it('brings a control with the focus in the scroll box fully in view, if it showed', () => {
+    const fake = browser(553);
+    const { root, header, main, button, scroll, intoView } = fakePage();
+    attach(root, () => [header.element], { scrollBox: () => main });
+    resize(fake, 150);
+    button.focus();
+
+    // The button is at 100 + 500 - 100 px, in a viewport of 800 px. Pinned, `main` ends at
+    // 400 px, so the button is below the part of `main` that shows.
+    scroll.document = 100;
+    resize(fake, 553);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    expect(scroll).toEqual({ document: 0, main: 100 });
+    expect(intoView.mock.calls).toEqual([
+      [{ block: 'nearest', inline: 'nearest', behavior: 'instant' }],
+    ]);
+
+    // Now the button does not show: `main` clips it. The next change leaves it there.
+    intoView.mockClear();
+    resize(fake, 150);
+    expect(scroll).toEqual({ document: 100, main: 0 });
+    expect(intoView).not.toHaveBeenCalled();
+  });
+
+  it('does not move the page to an edge of a control that is higher than the view', () => {
+    const fake = browser(553);
+    const { root, header, main, button, scroll, size, intoView } = fakePage();
+    attach(root, () => [header.element], { scrollBox: () => main });
+    resize(fake, 150);
+    button.focus();
+    // The viewport is 800 px high. Pinned, `main` shows 300 px of its content.
+    size.button = 301;
+    scroll.document = 100;
+    resize(fake, 553);
+    expect(scroll).toEqual({ document: 0, main: 100 });
+    expect(intoView).not.toHaveBeenCalled();
+  });
+
+  it('does not bring back a control that the reader scrolled away from', () => {
+    const fake = browser(553);
+    const { root, header, main, button, scroll, intoView } = fakePage();
+    attach(root, () => [header.element], { scrollBox: () => main });
+    resize(fake, 150);
+    button.focus();
+    // The button is at 100 + 500 - 1500 px: above the viewport.
+    scroll.document = 1500;
+    resize(fake, 553);
+    expect(scroll).toEqual({ document: 0, main: 1500 });
+    expect(intoView).not.toHaveBeenCalled();
   });
 });
 
