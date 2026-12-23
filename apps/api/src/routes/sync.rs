@@ -9,9 +9,11 @@ use serde::{
 };
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 use uuid::Uuid;
 
+use super::input::Input;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::security_log::record_refusal;
 use crate::error::{ApiError, ErrorBody};
@@ -103,18 +105,13 @@ pub(crate) struct PullQuery {
     tag = "sync",
     request_body = PushRequest,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = OK, description = "The server processed each event", body = PushResponse),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: more than 100 events, or a body larger than 512 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: no `events` array, another field beside it, or an event with no text `id`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
@@ -173,6 +170,7 @@ async fn push(
     tag = "sync",
     params(PullQuery),
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Query]))),
     responses(
         (status = OK, description = "One page of the log of the user", body = PullResponse),
         (

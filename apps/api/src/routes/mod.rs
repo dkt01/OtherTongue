@@ -1,19 +1,37 @@
 //! HTTP routes. Each module holds the handlers and types of one area.
 
+// Use the same registration in all builds. Tests also check each handler's
+// signature against the annotation for that handler.
+macro_rules! routes {
+    ($($handler:path),+ $(,)?) => {{
+        $(
+            #[cfg(test)]
+            {
+                let registration: utoipa_axum::router::UtoipaMethodRouter<crate::state::AppState> =
+                    utoipa_axum::routes!($handler);
+                crate::routes::tests::assert_handler_input($handler, &registration.1);
+            }
+        )+
+        utoipa_axum::routes!($($handler),+)
+    }};
+}
+
 mod auth;
 mod auth_email;
 mod auth_recovery;
 mod contact;
 mod health;
+mod input;
 mod openapi;
 mod problem_reports;
 mod review;
 mod sync;
 
 use utoipa::OpenApi;
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 
 use crate::auth::role::Role;
+use crate::error::ErrorBody;
 use crate::state::AppState;
 
 /// Document header. The paths and schemas come from the routes below.
@@ -33,7 +51,7 @@ use crate::state::AppState;
             error code `update_required`. See \
             [ADR-0015](https://github.com/dkt01/OtherTongue/blob/main/docs/adr/0015-api-versioning.md)."
     ),
-    components(schemas(Role)),
+    components(schemas(Role, ErrorBody)),
     modifiers(&SessionCookie)
 )]
 struct ApiDoc;
@@ -123,8 +141,8 @@ impl utoipa::Modify for DatabaseUnavailable {
 /// entry together, from one `#[utoipa::path]` annotation.
 pub(crate) fn router() -> OpenApiRouter<AppState> {
     let mut router = routes();
-    // A modifier of `ApiDoc` runs before the routes are added, so this one
-    // runs here, on the finished document.
+    // These modifiers need the operations, which are added after ApiDoc.
+    utoipa::Modify::modify(&input::InputRejections, router.get_openapi_mut());
     utoipa::Modify::modify(&DatabaseUnavailable, router.get_openapi_mut());
     router
 }
@@ -145,11 +163,17 @@ mod tests {
     use super::*;
     use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
     use crate::error::ErrorBody;
+    use crate::extract::{ApiJson, ApiPath, ApiQuery};
     use crate::origin::BAD_ORIGIN_DESCRIPTION;
     use axum::body::Body;
+    use axum::handler::Handler;
     use axum::http::{Request, StatusCode};
     use serde_json::Value;
+    use std::any::type_name;
     use tower::ServiceExt;
+    use utoipa::openapi::path::Paths;
+
+    use super::input::Input;
 
     /// Routes that need no `OT-App-Build` header (ADR-0015 section 1, rule 2).
     const UNVERSIONED: [&str; 2] = ["/api/health", "/api/openapi.json"];
@@ -179,6 +203,160 @@ mod tests {
             }
         }
         found
+    }
+
+    fn documents_input(item: &Value, operation: &Value, input: Input) -> bool {
+        let has_parameter = |location: &str| {
+            [&item["parameters"], &operation["parameters"]]
+                .into_iter()
+                .filter_map(Value::as_array)
+                .flatten()
+                .any(|parameter| parameter["in"] == location)
+        };
+        match input {
+            Input::Json => operation["requestBody"]["content"]
+                .as_object()
+                .is_some_and(|content| {
+                    content.keys().any(|media_type| {
+                        media_type == "application/json" || media_type.ends_with("+json")
+                    })
+                }),
+            Input::Path => has_parameter("path"),
+            Input::Query => has_parameter("query"),
+        }
+    }
+
+    pub(super) fn assert_handler_input<H, T>(_: H, paths: &Paths)
+    where
+        H: Handler<T, AppState>,
+    {
+        // Axum infers T from the handler arguments. Use fully qualified type
+        // names from the same compiler, including extractors inside Result.
+        let signature = type_name::<T>();
+        let document = serde_json::json!({ "paths": paths });
+        for (input, extractor) in [
+            (Input::Json, type_name::<ApiJson<()>>()),
+            (Input::Path, type_name::<ApiPath<()>>()),
+            (Input::Query, type_name::<ApiQuery<()>>()),
+        ] {
+            let (extractor, _) = extractor.split_once('<').unwrap();
+            if !signature
+                .split(['(', ')', '<', '>', ',', ' '])
+                .any(|ty| ty == extractor)
+            {
+                continue;
+            }
+            let marker = serde_json::json!(input);
+            for (name, operation) in operations(&document) {
+                let (_, path) = name.split_once(' ').unwrap();
+                assert!(
+                    documents_input(&document["paths"][path], operation, input),
+                    "{name}: {marker} input is missing from the OpenAPI annotation"
+                );
+                assert!(
+                    operation[input::INPUT_REJECTIONS]
+                        .as_array()
+                        .is_some_and(|inputs| inputs.contains(&marker)),
+                    "{name}: {marker} input is missing from x-input-rejections"
+                );
+            }
+        }
+    }
+
+    /// Take the required errors from the documented input, independent of
+    /// the input rejections named in the annotation.
+    fn missing_input_rejections(document: &Value) -> Vec<String> {
+        const JSON_ERRORS: [(&str, &str); 5] = [
+            ("400", "invalid_json"),
+            ("400", "bad_request"),
+            ("413", "payload_too_large"),
+            ("415", "unsupported_media_type"),
+            ("422", "invalid_body"),
+        ];
+
+        let mut missing = Vec::new();
+        for (name, operation) in operations(document) {
+            let (_, path) = name.split_once(' ').unwrap();
+            let item = &document["paths"][path];
+            let mut required = Vec::new();
+            if documents_input(item, operation, Input::Json) {
+                required.extend(JSON_ERRORS);
+            }
+            if documents_input(item, operation, Input::Path) || path.contains('{') {
+                required.push(("400", "invalid_path"));
+            }
+            if documents_input(item, operation, Input::Query) {
+                required.push(("400", "invalid_query"));
+            }
+            for (status, code) in required {
+                let response = &operation["responses"][status];
+                let names_code = response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains(&format!("`{code}`")));
+                let has_schema = response["content"]["application/json"]["schema"]["$ref"]
+                    == "#/components/schemas/ErrorBody";
+                if !names_code || !has_schema {
+                    missing.push(format!("{name}: {status} {code}"));
+                }
+            }
+        }
+        missing
+    }
+
+    #[test]
+    fn every_operation_with_input_documents_its_rejections() {
+        let document = json(&router().split_for_parts().1);
+        assert_eq!(
+            document["components"]["schemas"]["ErrorBody"]["properties"]["error"]["type"],
+            "string"
+        );
+        assert_eq!(missing_input_rejections(&document), Vec::<String>::new());
+        for (name, operation) in operations(&document) {
+            assert!(operation.get(input::INPUT_REJECTIONS).is_none(), "{name}");
+        }
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "get /api/v1/undocumented: \"Query\" input is missing from the OpenAPI annotation"
+    )]
+    fn the_input_rule_finds_an_extractor_with_no_input_declaration_or_marker() {
+        #[utoipa::path(
+            method(get, head),
+            path = "/api/v1/undocumented",
+            responses((status = OK, description = "Done")),
+        )]
+        async fn undocumented(
+            _: Result<ApiQuery<std::collections::HashMap<String, String>>, crate::error::ApiError>,
+        ) {
+        }
+
+        let _router = OpenApiRouter::<AppState>::new().routes(routes!(undocumented));
+    }
+
+    #[test]
+    fn the_input_rule_finds_missing_codes_and_schemas() {
+        let mut document = json(&router().split_for_parts().1);
+        let paths = &mut document["paths"];
+        paths["/api/v1/review/answers/{client_answer_id}"]["put"]["responses"]["400"]["description"] =
+            Value::from("`update_required`, `invalid_path`, `bad_request`");
+        paths["/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio"]["get"]["responses"]
+            ["400"]["description"] = Value::from("`update_required`");
+        paths["/api/v1/auth/signup"]["post"]["responses"]["415"]["content"] = Value::Null;
+        paths["/api/v1/sync/events"]["get"]["responses"]["400"]["description"] =
+            Value::from("`update_required`");
+
+        let mut missing = missing_input_rejections(&document);
+        missing.sort();
+        assert_eq!(
+            missing,
+            [
+                "get /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio: 400 invalid_path",
+                "get /api/v1/sync/events: 400 invalid_query",
+                "post /api/v1/auth/signup: 415 unsupported_media_type",
+                "put /api/v1/review/answers/{client_answer_id}: 400 invalid_json",
+            ]
+        );
     }
 
     /// `/api/v1` operations whose `400` response does not name `update_required`

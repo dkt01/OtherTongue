@@ -168,7 +168,7 @@ CI generates the client in the `Rust checks (fmt, clippy, API)` job. The job fai
 
 Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
-To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with the `routes!` macro defined in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
 ```rust
 (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody)
@@ -178,7 +178,15 @@ Import `UPDATE_REQUIRED_DESCRIPTION` from `crate::app_build` and `ErrorBody` fro
 
 An endpoint with more `400` codes has one `400` entry, with a description that also names `update_required`.
 
-To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`, not the axum extractors. The axum extractors reject with plain text. Do not use the raw `Bytes`, `String` or `Form` extractors for input. Add the responses that apply to the `#[utoipa::path]` annotation of the endpoint:
+To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`. These extractors return an `ApiError` when input is invalid. The API sends the error as an `ErrorBody` response. Do not use the raw `Bytes`, `String` or `Form` extractors for input.
+
+Import `Input` from `crate::routes::input`. For a handler that uses `ApiJson` and `ApiPath`, add this line to the `#[utoipa::path]` annotation.
+
+```rust
+extensions(("x-input-rejections" = json!([Input::Json, Input::Path]))),
+```
+
+List only the extractors that the handler uses. Use `Input::Query` for `ApiQuery`. The shared response set adds the codes below to the OpenAPI document. Keep each response that documents a route-specific error. If that response has the same status as a shared response, the document lists both codes. Tests check that each handler's input extractors have OpenAPI input declarations and rejection markers. A route test checks the responses against the documented inputs.
 
 | Cause | Status and `error` code |
 |---|---|
@@ -186,8 +194,8 @@ To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extrac
 | The body cannot be read. | `400 bad_request` |
 | The query string does not match the route. | `400 invalid_query` |
 | A path parameter is not valid. | `400 invalid_path` |
-| The body is larger than 512 KiB. | `413 payload_too_large` |
-| The `Content-Type` is missing or is not `application/json`. | `415 unsupported_media_type` |
+| The body exceeds the route's size limit. | `413 payload_too_large` |
+| The `Content-Type` is missing or does not specify JSON. | `415 unsupported_media_type` |
 | The JSON does not have the expected fields or types. | `422 invalid_body` |
 
 The [sync routes](specs/sync.md) also have rate limits and an event quota. They need a session. To call them by hand:

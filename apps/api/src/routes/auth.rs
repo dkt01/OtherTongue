@@ -11,9 +11,11 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use utoipa::ToSchema;
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 use uuid::Uuid;
 
+use super::input::Input;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::email_token;
@@ -122,6 +124,7 @@ pub(crate) struct SignupResponse {
     path = "/api/v1/auth/signup",
     tag = "auth",
     request_body = SignupRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (
             status = CREATED,
@@ -129,19 +132,13 @@ pub(crate) struct SignupResponse {
             body = SignupResponse,
             headers(("Set-Cookie" = String, description = "The session cookie and the known-device cookie, as 2 headers"))
         ),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
         (status = CONFLICT, description = "`username_taken`: another account has this name or a name that looks like it. A repeat with the same invite code and name also gets this", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (
             status = UNPROCESSABLE_ENTITY,
-            description = "`invalid_username`, `weak_password`, `invalid_email` or `invalid_body`",
+            description = "`invalid_username`, `weak_password`, `invalid_email`",
             body = ErrorBody
         ),
         (
@@ -333,6 +330,7 @@ pub(crate) struct LoginRequest {
     path = "/api/v1/auth/login",
     tag = "auth",
     request_body = LoginRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (
             status = OK,
@@ -340,17 +338,10 @@ pub(crate) struct LoginRequest {
             body = SessionInfo,
             headers(("Set-Cookie" = String, description = "The session cookie and the known-device cookie, as 2 headers"))
         ),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`invalid_credentials`: the user is unknown or the password is wrong", body = ErrorBody),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -462,23 +453,17 @@ pub(crate) struct LogoutRequest {}
     tag = "auth",
     request_body = LogoutRequest,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (
             status = NO_CONTENT,
             description = "The session is gone. Clears the session cookie.",
             headers(("Set-Cookie" = String, description = "The session cookie, cleared"))
         ),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
     ),
 )]
@@ -507,11 +492,7 @@ pub(crate) async fn logout(
     security(("session_cookie" = [])),
     responses(
         (status = OK, description = "The account of the session", body = SessionInfo),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
     ),
