@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -5,11 +8,15 @@ import {
   parsePairs,
   parseRecipeInputs,
   parseSkin,
+  parseStandardVersion,
   parseTokenData,
   readJson,
+  ROOT,
   SOURCES,
+  STANDARD_INDEX,
   themeColors,
 } from '../src/data.ts';
+import type { Token } from '../src/data.ts';
 import { recipe, RECIPE_TOKENS } from '../src/recipe.ts';
 import { sources } from './helpers.ts';
 
@@ -91,6 +98,23 @@ describe('the token data of the repository', () => {
   });
 });
 
+describe('the version of the standard', () => {
+  test('is the version line of the index of the standard', () => {
+    expect(
+      parseStandardVersion('# Title\n\n- **Version:** 12 (2027-01-05). [Change log](x).\n'),
+    ).toEqual({ version: 12, date: '2027-01-05' });
+    expect(sources.standard.version).toBeGreaterThanOrEqual(3);
+    expect(sources.standard.date).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  test('a file with no version line is refused', () => {
+    expect(problemsOf(() => parseStandardVersion('- **Version:** 3\n'))).toEqual([
+      'The file has no version line of the form "- **Version:** 3 (2026-12-23)".',
+    ]);
+    expect(() => parseStandardVersion('')).toThrow(STANDARD_INDEX);
+  });
+});
+
 describe('the rules of tokens.json', () => {
   test('a name that does not obey the name rule is refused', () => {
     for (const name of [
@@ -144,9 +168,24 @@ describe('the rules of tokens.json', () => {
   });
 
   test('a value that can end its declaration is refused', () => {
+    for (const value of ['1rem; color: red', '1rem\\3b', "'Noto Sans", '"a', '1rem /* x']) {
+      expect(
+        problemsOf(() => parseTokenData(token({ name: '--c-space-9', value }))),
+        value,
+      ).toEqual([expect.stringContaining('a character that a CSS value cannot have')]);
+    }
+    // A text in quotes with its 2 quotes is a value.
     expect(
-      problemsOf(() => parseTokenData(token({ name: '--c-space-9', value: '1rem; color: red' }))),
-    ).toEqual([expect.stringContaining('a character that a CSS value cannot have')]);
+      parseTokenData(token({ name: '--c-type-font-9', value: "'A font', serif" })),
+    ).toBeTruthy();
+  });
+
+  test('a value with url() is refused', () => {
+    expect(
+      problemsOf(() =>
+        parseTokenData(token({ name: '--c-icon-9', value: 'URL(https://x.test/a)' })),
+      ),
+    ).toEqual(['--c-icon-9: The value uses url(), which is not permitted.']);
   });
 
   test('a skin token and a festival token have no value in this file', () => {
@@ -245,6 +284,19 @@ describe('the rules of pairs.json', () => {
     ]);
   });
 
+  test('an alpha value in one theme only is also refused', () => {
+    for (const values of [
+      { light: '#000000', dark: '#0000008C' },
+      { light: '#0000008C', dark: '#000000' },
+    ]) {
+      const veil = { name: '--c-color-veil', owner: 'c', group: 'color', use: 'A test', ...values };
+      const withVeil = { ...data, tokens: [...data.tokens, veil as Token] };
+      expect(problemsOf(() => parsePairs(pair({ surface: veil.name }), withVeil))).toEqual([
+        'Pair 1: --c-color-veil has an alpha value, so it has no contrast ratio.',
+      ]);
+    }
+  });
+
   test('the numbers count from 1 with no gap, so an old pair keeps its number', () => {
     expect(problemsOf(() => parsePairs(pair({ no: 2 }), data))).toEqual([
       'Pair 1 has the number 2.',
@@ -281,6 +333,16 @@ describe('the rules of skin.json', () => {
   test('the id is the value of data-skin', () => {
     expect(problemsOf(() => parseSkin({ ...good, id: "te'] *" }, data))).toHaveLength(1);
     expect(problemsOf(() => parseSkin({ ...good, lang: 'te)' }, data))).toHaveLength(1);
+  });
+
+  // The loader, the pair check and the generator read one skin file. A second language adds
+  // `packages/lang-<id>/skin/skin.json`. This test then fails, so that the skin does not ship
+  // before the loader reads it and CI checks its pairs.
+  test('the loader reads each skin file of the repository', () => {
+    const found = readdirSync(join(ROOT, 'packages'))
+      .map((name) => `packages/${name}/skin/skin.json`)
+      .filter((path) => existsSync(join(ROOT, path)));
+    expect(found).toEqual([SOURCES.skin]);
   });
 
   test('the recipe inputs are 4 numbers', () => {

@@ -304,7 +304,7 @@ the installed workspace dependencies.
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
 | `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
 | `node scripts/check-token-names.mjs` | Checks the names of the design tokens in the web app: each token that is read has a value, only the token file of the owner sets a token, and each color token has a dark value ([Token name check](#token-name-check)). It needs no build. CI runs it. `npm run test:scripts` tests it. |
-| `npm run tokens:generate [-- --check] [-- --css]` | Writes the generated tables of the design standard (`docs/design-standard/reference/`) from the token data. `--check` writes nothing and exits 1 if a file is old. `--css` also writes the 2 token files of the web app. See [Design token data](#design-token-data). CI runs the check as a test of `packages/design-tokens`, inside `npm test`. |
+| `npm run tokens:generate [-- [--check] [--css]]` | Writes the generated tables of the design standard (`docs/design-standard/reference/`) from the token data. `--check` writes nothing and exits 1 if a file is old. `--css` also writes the 2 token files of the web app. See [Design token data](#design-token-data). CI runs the check as a test of `packages/design-tokens`, inside `npm test`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `node scripts/gate.mjs pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -602,7 +602,7 @@ The 2 dark blocks of a token file are the rule in `@media (prefers-color-scheme:
 
 ### Design token data
 
-The package `packages/design-tokens` is a build tool for the design tokens ([ADR-0021](adr/0021-design-token-architecture.md), sections 2.3 and 5). No code of it runs in the app. It holds the token data, the palette recipe, the generator and their tests. From bead OtherTongue-cdta.21, the token data is the source of each value of the [design standard](design-standard/README.md#where-each-value-is).
+The package `packages/design-tokens` is a build tool for the design tokens ([ADR-0021](adr/0021-design-token-architecture.md), sections 2.3 and 5). No code of it runs in the app. It holds the token data, the palette recipe, the generator and their tests. The token data is the source of each value of the [design standard](design-standard/README.md#where-each-value-is).
 
 | File | Content |
 |---|---|
@@ -612,8 +612,10 @@ The package `packages/design-tokens` is a build tool for the design tokens ([ADR
 | `packages/lang-te/skin/skin.json` | The inputs of the Telugu skin: the 4 numbers of the recipe, the 5 script values and the count of tile columns. A skin gives no color |
 | `packages/design-tokens/test/expected-palettes.json` | The expected colors of the 5 palettes of the standard: a copy of the palette tables of the chapters. No command writes this file. A change of the recipe changes it by hand |
 | `packages/design-tokens/test/sample-skins.json` | The recipe inputs of the 4 sample skins (Hindi, Tamil, Japanese, Spanish). They are test data: the app ships no sample skin |
+| `packages/design-tokens/test/limit-palettes.json` | The expected colors of 9 more sets of recipe inputs. For each set, a lightness of a search has a ratio near the ratio that its test needs, so the set decides a number that the 5 palettes do not decide ([What the build must test](design-standard/color/recipe.md#what-the-build-must-test)). A second program, written from the text of the recipe chapter, made the values one time. That program is not in the repository. No command writes this file. A change of the recipe changes it by hand |
+| `docs/design-standard/README.md` | Not token data. The generator reads the version line of this file (`- **Version:** 3 (2026-12-23).`), and each generated table shows that version and that date |
 
-`npm run tokens:generate` runs the generator. It needs `npm ci`, because it formats a style file with Prettier.
+`npm run tokens:generate` runs the generator. Run `npm ci` first: the generator loads Prettier, which gives the format of the 2 token files of `--css`.
 
 | Command | What it does |
 |---|---|
@@ -623,26 +625,27 @@ The package `packages/design-tokens` is a build tool for the design tokens ([ADR
 
 The generator writes nothing and exits 1 if the skin breaks a [rule for the recipe inputs](design-standard/color/recipe.md#rules-for-the-inputs), or if a pair is below its least ratio. Then change the inputs of the skin. Do not correct a color by hand.
 
-The 2 token files of the web app are still written by hand, with the colors of the app before the redesign. Bead OtherTongue-cdta.11 commits the output of `--css` and adds the 2 files to the drift check. Until then, do not commit a token file that `--css` wrote: it changes each color of the app.
+The 2 token files of the web app are still written by hand, with the colors of the app before the redesign. Later work commits the output of `--css` and adds the 2 files to the drift check ([ADR-0021](adr/0021-design-token-architecture.md), section 2.3). Until then, do not commit a token file that `--css` wrote: it changes each color of the app.
 
 To change a value of the standard:
 
 1. Change the source file. Also change the table of the chapter of the standard that has the value ([Where each value is](design-standard/README.md#where-each-value-is)).
-2. Run `npm run tokens:generate`.
-3. Commit the source file, the chapter and the generated files together.
+2. Raise the version of the standard, and add a line to the change log ([Versions](design-standard/changing-the-standard.md#versions)).
+3. Run `npm run tokens:generate`. It also writes the new version into each generated table.
+4. Commit the source file, the chapters and the generated files together.
 
-A new version of the recipe also changes `expected-palettes.json` and the palette tables of the skin chapters, by hand ([How to change the recipe](design-standard/color/recipe.md#how-to-change-the-recipe)).
+A new version of the recipe also changes `expected-palettes.json`, `limit-palettes.json` and the palette tables of the skin chapters, by hand ([How to change the recipe](design-standard/color/recipe.md#how-to-change-the-recipe)).
 
 `npm test -w packages/design-tokens` runs the tests (Vitest). They need no browser. CI runs them in `Web tests`, inside `npm test`.
 
 | Test file | It fails if |
 |---|---|
-| `recipe.test.ts` | The recipe gives a color that is not equal to `expected-palettes.json`, for the Telugu skin and the 4 sample skins, in the 2 themes. The test has no update mode. It also fails if a skin breaks rule 1, 2 or 3 for the recipe inputs |
+| `recipe.test.ts` | The recipe gives a color that is not equal to `expected-palettes.json`, for the Telugu skin and the 4 sample skins, in the 2 themes. Or it gives a color that is not equal to `limit-palettes.json`, for the 9 sets of inputs of that file. The test has no update mode. It also fails if a skin breaks rule 1, 2 or 3 for the recipe inputs. Rule 1 includes the band of main hues that is not used. The comment at the top of the file lists the numbers of the recipe that no expected palette decides |
 | `pairs.test.ts` | A pair of `pairs.json` is below its least ratio, for one of the 5 skins in one of the 2 themes. The least ratio is 4.5 for a text and 3 for a mark. The test does not round a ratio. It also proves, with test colors, that a low text pair and a low mark pair fail |
-| `reference.test.ts` | A file of `docs/design-standard/reference/` is old: it is not equal to a new run of the generator. Run `npm run tokens:generate` and commit the files |
-| `standard.test.ts` | A value table of a chapter of the standard and the token data differ: a core value, a forced-colors value, a pair, the recipe inputs of a skin, a palette table and `expected-palettes.json`, or a script value of the Telugu skin |
+| `reference.test.ts` | A file of `docs/design-standard/reference/` is old: it is not equal to a new run of the generator. A new version line in the index of the standard also makes each file old. Run `npm run tokens:generate` and commit the files |
+| `standard.test.ts` | A chapter of the standard and the data differ. The test compares these parts: the value, the forced-colors value and the use of each token with `tokens.json`; each row of the pair list with `pairs.json`; the recipe inputs of the 5 skins with `skin.json` and `sample-skins.json`; each palette table with `expected-palettes.json`; each script value of the Telugu skin with `skin.json`. It also fails if a token has no value or no use in a table of a chapter, or if the index, the rule of "Versions" and the change log give different versions |
 | `css.test.ts` | The token files that `--css` makes do not pass the [token name check](#token-name-check), are not in the format of Prettier, have a color that is not a hex color or a system color, or declare other names than the token files of the app today |
-| `data.test.ts` | The data loader accepts a fault: a name that does not obey the name rule, a core color with no dark value, a color function that ADR-0021 does not permit, a skin that gives a color, a pair that names no color token |
+| `data.test.ts` | The data loader accepts a fault: a name that does not obey the name rule, a core color with no dark value, a color function that ADR-0021 does not permit, a skin that gives a color, a pair that names no color token or a color with an alpha value. It also fails if `packages/` has a skin file that the loader does not read: `packages/lang-te/skin/skin.json` is the one skin file today |
 
 A pull request that changes only a file in `docs/design-standard/` runs `Web tests`, because these tests read the chapters and the generated tables ([Jobs that a pull request skips](#jobs-that-a-pull-request-skips)).
 

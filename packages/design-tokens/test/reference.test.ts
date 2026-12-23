@@ -1,6 +1,7 @@
 // The drift check of the generated tables (ADR-0021, section 2.3): a file of
 // docs/design-standard/reference/ that is not equal to a new run of the generator fails CI.
 import { spawnSync } from 'node:child_process';
+import type { SpawnSyncReturns } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -45,44 +46,70 @@ describe('the generated tables of the design standard', () => {
     expect(rows('skin-te.md', '| `--s-')).toBe(30);
   });
 
-  test('the generator runs with Node.js and finds no old file', () => {
-    const script = join(ROOT, 'packages', 'design-tokens', 'src', 'generate.ts');
-    const check = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
+  test('show the version and the date of the index of the standard', () => {
+    const { version, date } = sources.standard;
+    for (const file of files) {
+      expect(file.text.split('\n')[4], file.path).toBe(
+        `- **Version of the design standard:** ${version} (${date}). [Change log](../changing-the-standard.md#change-log).`,
+      );
+    }
+  });
+
+  // Each run starts Node.js again, and a loaded computer makes a start slow. Thus these 2 tests
+  // have a longer time limit than the 5 s of Vitest.
+  const script = join(ROOT, 'packages', 'design-tokens', 'src', 'generate.ts');
+  const generator = (option: string): SpawnSyncReturns<string> =>
+    spawnSync(process.execPath, [script, option], { encoding: 'utf8' });
+
+  test('the generator runs with Node.js and finds no old file', { timeout: 60_000 }, () => {
+    const check = generator('--check');
     expect(check.status, check.stderr).toBe(0);
     expect(check.stdout).toContain('The 4 generated files are current.');
-    const unknown = spawnSync(process.execPath, [script, '--write'], { encoding: 'utf8' });
-    expect(unknown.status).toBe(2);
+  });
+
+  test('the generator refuses an option that it does not know', { timeout: 60_000 }, () => {
+    expect(generator('--write').status).toBe(2);
   });
 });
 
 describe('the comparison with the files on the disk', () => {
-  const root = mkdtempSync(join(tmpdir(), 'design-tokens-'));
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
-  const write = ({ path, text }: GeneratedFile): void => {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
+  const roots: string[] = [];
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+  });
+  /** A new folder with these files. Each test has its own folder. */
+  const folderWith = (...files: GeneratedFile[]): string => {
+    const root = mkdtempSync(join(tmpdir(), 'design-tokens-'));
+    roots.push(root);
+    for (const { path, text } of files) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
   };
   const a = { path: `${REFERENCE_FOLDER}/a.md`, text: 'a\n' };
   const b = { path: `${REFERENCE_FOLDER}/b.md`, text: 'b\n' };
 
   test('equal files pass, also with the line ends of Windows', () => {
-    write(a);
-    write({ ...b, text: 'b\r\n' });
+    const root = folderWith(a, { ...b, text: 'b\r\n' });
     expect(oldFiles([a, b], root)).toEqual([]);
   });
 
   test('a file with another text is old', () => {
+    const root = folderWith(a, b);
     expect(oldFiles([a, { ...b, text: 'new\n' }], root)).toEqual([
       `${b.path}: the file is not equal to the generator output.`,
     ]);
   });
 
   test('a file that is not there is old', () => {
+    const root = folderWith(a, b);
     const c = { path: `${REFERENCE_FOLDER}/c.md`, text: 'c\n' };
     expect(oldFiles([a, b, c], root)).toEqual([`${c.path}: the file is not there.`]);
   });
 
   test('a file of the reference folder that the generator does not write is old', () => {
+    const root = folderWith(a, b);
     expect(oldFiles([a], root)).toEqual([`${b.path}: the generator does not write this file.`]);
   });
 });

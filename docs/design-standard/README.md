@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 2 (2026-12-23). [Change log](changing-the-standard.md#change-log).
+- **Version:** 3 (2026-12-23). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. The Hindi, Tamil, Japanese and Spanish words are sample text.
@@ -16,7 +16,7 @@ Only these points are decisions of the human (2026-12-23). Each other point in t
    - The tokens are split into core, language skin and festival skin before the redesign is built (stage 0).
 3. The main color is a part of the language skin. The brand is the shape, the type and the name.
 4. The navigation of option B: the places Learn, Script, Dictionary and You.
-5. The standard is these markdown chapters, plus one hand-made static reference page.
+5. The standard is these markdown chapters, plus one hand-made static reference page. Later, [ADR-0021](../adr/0021-design-token-architecture.md) added the token data and the generated tables of [`reference/`](reference/README.md) ([A1](changing-the-standard.md#answered-decisions), [Where each value is](#where-each-value-is)).
 6. The Telugu palette is the output of the recipe ("Recipe output instead"). The Telugu colors of the cdta.1 mockups are a hand-made palette, and they differ from this standard ([Telugu and the mockups](color/recipe.md#telugu-and-the-mockups)).
 
 The build order of option B is stage 0, then stage 1. Stage 2 (the days practiced and the daily goal) is **not decided**. The human decides on it with the real app of stage 1.
@@ -53,7 +53,7 @@ Skins:
 | [Telugu](skins/telugu.md) | The first skin, complete: palette, script type, helpers, script page, keyboard, motif, festivals | Complete. Not native-verified |
 | [Outlines](skins/outlines.md) | Worked outlines for Hindi, Tamil, Japanese and Spanish | Placeholders. Not native-verified |
 
-[`reference/`](reference/README.md) holds the tables that a build generates from the token data. Do not edit a file of that folder.
+[`reference/`](reference/README.md) holds the tables that a build generates from the token data. Do not edit a file of that folder. Each table shows the version and the date of this file.
 
 ## Views
 
@@ -61,7 +61,7 @@ A view shows the standard. It is never a source. If a view and a chapter differ,
 
 | View | Path | State |
 | --- | --- | --- |
-| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 2. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
+| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
 
 The reference page shows the version and the date of the standard that it shows.
 

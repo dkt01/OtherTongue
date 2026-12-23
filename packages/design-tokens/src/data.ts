@@ -4,6 +4,8 @@
 //   packages/lang-te/skin/skin.json            the inputs of the Telugu skin
 // The recipe (recipe.ts) makes the colors of a skin. This module reads the files and refuses data
 // that does not obey the rules, so the generator and the tests work only with usable data.
+// It also reads the version line of docs/design-standard/README.md: each generated table shows
+// that version.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,14 +118,24 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
-/** A value goes into a declaration, so it cannot end the declaration or its block. */
-const UNSAFE = /[;{}\n\r]|\/\*/;
+/**
+ * A value goes into a declaration, so it cannot end the declaration or its block. A backslash can
+ * hide one of these characters.
+ */
+const UNSAFE = /[;{}\n\r\\]|\/\*/;
+/** A quote with no end takes the text after the declaration into the value. */
+const hasOpenQuote = (value: string): boolean =>
+  ['"', "'"].some((quote) => value.split(quote).length % 2 === 0);
 /** ADR-0021, section 2.3, item 4: the browser list is open, so these functions are not used. */
 const NOT_PERMITTED = /\b(light-dark|color-mix|oklch)\(/i;
 
 function valueProblem(value: string): string | undefined {
-  if (UNSAFE.test(value)) return 'has a character that a CSS value cannot have here';
+  if (UNSAFE.test(value) || hasOpenQuote(value)) {
+    return 'has a character that a CSS value cannot have here';
+  }
   if (NOT_PERMITTED.test(value)) return 'uses a color function that is not permitted';
+  // A token value needs no file. `url()` makes a request.
+  if (/\burl\(/i.test(value)) return 'uses url(), which is not permitted';
   return undefined;
 }
 
@@ -271,7 +283,11 @@ export function parsePairs(json: unknown, data: TokenData, file: string = SOURCE
         problems.push(
           `Pair ${no}: "${key}" is not a core color or a skin color of the token data.`,
         );
-      } else if (token.light !== undefined && hasAlpha(token.light)) {
+      } else if (
+        [token.light, token.dark].some((color) => color !== undefined && hasAlpha(color))
+      ) {
+        // The pair check computes each pair in the 2 themes, so one theme with an alpha value is
+        // a fault.
         problems.push(`Pair ${no}: ${token.name} has an alpha value, so it has no contrast ratio.`);
       }
     }
@@ -358,19 +374,45 @@ export function readJson(path: string, root: string = ROOT): unknown {
   return JSON.parse(readFileSync(join(root, path), 'utf8'));
 }
 
+/** The index of the design standard. Its version line is the one place that gives the version. */
+export const STANDARD_INDEX = 'docs/design-standard/README.md';
+
+/** The version of the design standard and its date (docs/design-standard/README.md). */
+export interface StandardVersion {
+  version: number;
+  /** A local date: `YYYY-MM-DD`. */
+  date: string;
+}
+
+/**
+ * The version line of the index of the standard: `- **Version:** 3 (2026-12-23).` Each generated
+ * table shows this version and this date (changing-the-standard.md, "Versions", rule 3).
+ */
+export function parseStandardVersion(text: string, file: string = STANDARD_INDEX): StandardVersion {
+  const match = /^- \*\*Version:\*\* (\d+) \((\d{4}-\d\d-\d\d)\)/m.exec(text);
+  if (!match) {
+    throw new DataError(file, [
+      'The file has no version line of the form "- **Version:** 3 (2026-12-23)".',
+    ]);
+  }
+  return { version: Number(match[1]), date: match[2]! };
+}
+
 export interface Sources {
   data: TokenData;
   pairs: Pair[];
   skin: Skin;
+  standard: StandardVersion;
 }
 
-/** Reads the 3 source files of the repository. */
+/** Reads the 3 source files of the repository, and the version line of the standard. */
 export function loadSources(root: string = ROOT): Sources {
   const data = parseTokenData(readJson(SOURCES.tokens, root));
   return {
     data,
     pairs: parsePairs(readJson(SOURCES.pairs, root), data),
     skin: parseSkin(readJson(SOURCES.skin, root), data),
+    standard: parseStandardVersion(readFileSync(join(root, STANDARD_INDEX), 'utf8')),
   };
 }
 

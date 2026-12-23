@@ -36,6 +36,22 @@ export function expectedPalettes(): Record<string, Palettes> {
   return JSON.parse(here('./expected-palettes.json')) as Record<string, Palettes>;
 }
 
+/** One set of recipe inputs that is near a limit of a test of the recipe, with its palettes. */
+export interface LimitCase extends Palettes {
+  inputs: RecipeInputs;
+  /** The limits that the inputs are near, for the reader. */
+  near: string[];
+}
+
+/**
+ * The expected palettes of the inputs near a limit. A second program, written from the text of
+ * recipe.md, made the values one time. No generator, build step or test writes this file. A
+ * change of the recipe changes it by hand.
+ */
+export function limitPalettes(): LimitCase[] {
+  return (JSON.parse(here('./limit-palettes.json')) as { cases: LimitCase[] }).cases;
+}
+
 export interface MarkdownTable {
   /** The text of the nearest heading above the table. */
   heading: string;

@@ -9,7 +9,8 @@ import { describe, expect, test } from 'vitest';
 import type { Token } from '../src/data.ts';
 import { LEAST_RATIO } from '../src/pairs.ts';
 import { THEMES } from '../src/recipe.ts';
-import { allSkins, expectedPalettes, plain, sources, tablesOf } from './helpers.ts';
+import { allSkins, expectedPalettes, plain, repoFile, sources, tablesOf } from './helpers.ts';
+import type { MarkdownTable } from './helpers.ts';
 
 const CHAPTERS = [
   'docs/design-standard/color/README.md',
@@ -21,6 +22,7 @@ const PAIRS = 'docs/design-standard/color/pairs.md';
 const RECIPE = 'docs/design-standard/color/recipe.md';
 const TELUGU = 'docs/design-standard/skins/telugu.md';
 const OUTLINES = 'docs/design-standard/skins/outlines.md';
+const CHANGING = 'docs/design-standard/changing-the-standard.md';
 
 const { data, pairs, skin } = sources;
 const byName = new Map(data.tokens.map((token) => [token.name, token]));
@@ -45,44 +47,127 @@ const FIELD: Record<string, 'value' | 'light' | 'dark' | 'forcedColors'> = {
   'Forced colors': 'forcedColors',
 };
 
-describe('the value tables of the chapters agree with the token data', () => {
-  const seen = new Set<string>();
-  const differences: string[] = [];
-  for (const chapter of CHAPTERS) {
-    for (const { headers, rows } of tablesOf(chapter)) {
-      const columns = headers.flatMap((header, index) =>
-        header in FIELD ? [[header, index]] : [],
-      );
-      for (const row of rows) {
-        const name = plain(row[0] ?? '');
-        if (!/^--[csf]-/.test(name)) continue;
-        const token: Token | undefined = byName.get(name);
-        if (!token) {
-          differences.push(`${chapter}: ${name} is not in the token data.`);
-          continue;
-        }
-        seen.add(name);
-        for (const [header, index] of columns as [string, number][]) {
-          const cell = row[index] ?? '';
-          const expected = token[FIELD[header]!];
-          const same =
-            expected === undefined ? NO_VALUE[header]!.test(cell) : value(cell) === expected;
-          if (!same) {
-            differences.push(
-              `${chapter}: ${name}, column "${header}": the chapter has ${cell}, and the data has ${expected ?? 'no value'}.`,
-            );
-          }
-        }
+/** The column that has the use of a token. "Meaning" is its header in the script table of type.md. */
+const USE_HEADERS = ['Use', 'Meaning'];
+/** The column of type.md that has the value that the Telugu skin gives. */
+const SKIN_HEADER = 'Telugu';
+/** The text of a cell with no link: `[On-screen keys](a.md#b)` is `On-screen keys`. */
+const noLinks = (cell: string): string => cell.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+/**
+ * A second row of a token, in a table for another subject, has its own text in the "Use" column.
+ * The first row of the token has the use of the data. The key is `heading: token`.
+ */
+const OTHER_USE = new Set(['Script sizes: --s-script-size-min']);
+
+interface Comparison {
+  differences: string[];
+  /** The tokens with one compared value cell or more. */
+  valueSeen: Set<string>;
+  /** The tokens with a compared use cell. */
+  useSeen: Set<string>;
+}
+
+/** Compares each token row of the tables of one chapter with the token data and the skin. */
+function compare(chapter: string, tables: MarkdownTable[], into: Comparison): void {
+  const { differences, valueSeen, useSeen } = into;
+  for (const { heading, headers, rows } of tables) {
+    const columns = headers.flatMap((header, index): [string, number][] =>
+      header in FIELD ? [[header, index]] : [],
+    );
+    const useAt = headers.findIndex((header) => USE_HEADERS.includes(header));
+    const skinAt = headers.indexOf(SKIN_HEADER);
+    for (const row of rows) {
+      const name = plain(row[0] ?? '');
+      if (!/^--[csf]-/.test(name)) continue;
+      const token: Token | undefined = byName.get(name);
+      if (!token) {
+        differences.push(`${chapter}: ${name} is not in the token data.`);
+        continue;
+      }
+      const differ = (header: string, cell: string, expected: string | undefined): void =>
+        void differences.push(
+          `${chapter}: ${name}, column "${header}": the chapter has ${cell}, and the data has ${expected ?? 'no value'}.`,
+        );
+      for (const [header, index] of columns) {
+        const cell = row[index] ?? '';
+        const expected = token[FIELD[header]!];
+        const same =
+          expected === undefined ? NO_VALUE[header]!.test(cell) : value(cell) === expected;
+        if (!same) differ(header, cell, expected);
+      }
+      if (skinAt >= 0) {
+        const cell = row[skinAt] ?? '';
+        const expected = skin.values[name];
+        if (expected === undefined || value(cell) !== expected) differ(SKIN_HEADER, cell, expected);
+      }
+      // A row with no value cell does not count: a token must have its value in a table.
+      if (columns.length > 0 || skinAt >= 0) valueSeen.add(name);
+      if (useAt >= 0 && !OTHER_USE.has(`${heading}: ${name}`)) {
+        const cell = row[useAt] ?? '';
+        if (noLinks(cell) !== token.use) differ(headers[useAt]!, cell, token.use);
+        useSeen.add(name);
       }
     }
   }
+}
 
-  test('each cell of a value column is equal to the data', () => {
-    expect(differences).toEqual([]);
+describe('the value tables of the chapters agree with the token data', () => {
+  const found: Comparison = { differences: [], valueSeen: new Set(), useSeen: new Set() };
+  for (const chapter of CHAPTERS) compare(chapter, tablesOf(chapter), found);
+  const names = data.tokens.map((token) => token.name);
+
+  test('each cell of a value column and of a use column is equal to the data', () => {
+    expect(found.differences).toEqual([]);
   });
 
-  test('each token of the data is in a table of a chapter', () => {
-    expect(data.tokens.map((token) => token.name).filter((name) => !seen.has(name))).toEqual([]);
+  test('each token of the data has a value cell in a table of a chapter', () => {
+    expect(names.filter((name) => !found.valueSeen.has(name))).toEqual([]);
+  });
+
+  test('each token of the data has its use in a table of a chapter', () => {
+    expect(names.filter((name) => !found.useSeen.has(name))).toEqual([]);
+  });
+
+  test('the comparison finds a wrong value, a wrong skin value and a wrong use', () => {
+    const table = (headers: string[], row: string[]): MarkdownTable[] => [
+      { heading: 'A test', headers, rows: [row] },
+    ];
+    const run = (headers: string[], row: string[]): Comparison => {
+      const result: Comparison = { differences: [], valueSeen: new Set(), useSeen: new Set() };
+      compare('test.md', table(headers, row), result);
+      return result;
+    };
+    const space = byName.get('--c-space-1')!;
+    const good = run(['Token', 'Value', 'Use'], [`\`${space.name}\``, space.value!, space.use]);
+    expect(good.differences).toEqual([]);
+    expect([...good.valueSeen, ...good.useSeen]).toEqual([space.name, space.name]);
+
+    expect(
+      run(['Token', 'Value', 'Use'], [space.name, '99rem', space.use]).differences,
+    ).toHaveLength(1);
+    expect(
+      run(['Token', 'Value', 'Use'], [space.name, space.value!, 'Another use']).differences,
+    ).toEqual([expect.stringContaining('column "Use": the chapter has Another use')]);
+    expect(
+      run(
+        ['Token', 'Meaning', 'Telugu'],
+        ['--s-script-leading', 'Line height of script text', '1.2'],
+      ).differences,
+    ).toEqual([
+      expect.stringContaining('column "Telugu": the chapter has 1.2, and the data has 1.8'),
+    ]);
+    // The skin gives no value for a core token.
+    expect(run(['Token', 'Telugu'], [space.name, '1']).differences).toHaveLength(1);
+    expect(run(['Token', 'Value'], ['--c-space-99', '1rem']).differences).toEqual([
+      'test.md: --c-space-99 is not in the token data.',
+    ]);
+  });
+
+  test('a row with no value column does not count as the value of a token', () => {
+    const result: Comparison = { differences: [], valueSeen: new Set(), useSeen: new Set() };
+    const rows = [['`--c-space-1`', 'A note']];
+    compare('test.md', [{ heading: 'A test', headers: ['Token', 'Note'], rows }], result);
+    expect(result).toEqual({ differences: [], valueSeen: new Set(), useSeen: new Set() });
   });
 
   test('the 2 breakpoints are equal to the data', () => {
@@ -93,6 +178,20 @@ describe('the value tables of the chapters agree with the token data', () => {
     });
     expect(found).toEqual(
       data.breakpoints.map(({ name, value: width }) => ({ name, value: width })),
+    );
+  });
+});
+
+describe('the version of the standard', () => {
+  // The generated tables show the version of the index (reference.test.ts).
+  test('the index, rule 1 of "Versions" and the change log give one version and one date', () => {
+    const { version, date } = sources.standard;
+    expect(repoFile(CHANGING)).toContain(`This is version ${version}.`);
+    const log = tablesOf(CHANGING).find((t) => t.heading === 'Change log')!;
+    expect(log.rows[0]!.slice(0, 2)).toEqual([String(version), date]);
+    // The newest version is first, and no version is missing.
+    expect(log.rows.map((row) => Number(row[0]))).toEqual(
+      Array.from({ length: version }, (_, index) => version - index),
     );
   });
 });

@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.3.
 - **File:** [index.html](index.html). One file, made by hand.
-- **Status:** the page shows version 2 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
+- **Status:** the page shows version 3 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. Version 3 changed only the version number on the page. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
 - **Not verified by a native speaker:** each Telugu word, the festival list and the culture notes on the page. The words of the 4 sample skins are sample text.
 
 ## The standard wins
@@ -161,7 +161,7 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 
 ### Results
 
-The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page is 313,909 bytes. `check-tokens.mjs` and the check of the links ran on this page. The browser checks ran on an earlier state of the page.
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page is 313,909 bytes. `check-tokens.mjs` and the check of the links ran on this page. The browser checks ran on an earlier state of the page. For version 3, only the version number on the page changed, and the size is the same. `check-tokens.mjs` ran again on that page on 2026-12-23, with the same counts. The other checks did not run again.
 
 | Check | Result |
 | --- | --- |

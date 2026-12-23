@@ -1,8 +1,8 @@
 // The generated tables of the design standard: the files of docs/design-standard/reference/
-// (ADR-0021, section 2.3, item 5). A table shows the token data. It is not a proof of the recipe:
-// test/expected-palettes.json is.
+// (ADR-0021, section 2.3, item 5). A table shows the token data. It is not a check of the recipe:
+// the recipe test is, with expected values that no build writes.
 import { SOURCES } from './data.ts';
-import type { Group, Skin, Token, TokenData } from './data.ts';
+import type { Group, Skin, StandardVersion, Token, TokenData } from './data.ts';
 import { LEAST_RATIO } from './pairs.ts';
 import type { Pair, PairResult } from './pairs.ts';
 import { RECIPE_VERSION } from './recipe.ts';
@@ -18,8 +18,16 @@ export function table(headers: string[], rows: string[][]): string {
 const NOTE =
   '<!-- Generated file. Do not edit it. Run `npm run tokens:generate` (docs/building.md, "Design token data"). -->';
 
-const page = (title: string, parts: string[]): string =>
-  [`# ${title}`, NOTE, ...parts].join('\n\n').replace(/\n+$/, '') + '\n';
+/** A generated page. It shows the version and the date of the standard, as the index does. */
+const page = (title: string, standard: StandardVersion, parts: string[]): string =>
+  [
+    `# ${title}`,
+    NOTE,
+    `- **Version of the design standard:** ${standard.version} (${standard.date}). [Change log](../changing-the-standard.md#change-log).`,
+    ...parts,
+  ]
+    .join('\n\n')
+    .replace(/\n+$/, '') + '\n';
 
 const OWNER = { c: 'Core', s: 'Skin', f: 'Festival' } as const;
 /** The text of a value that the token data does not have: the skin gives it. */
@@ -74,7 +82,7 @@ function groupTable(group: Group, tokens: Token[]): string {
 }
 
 /** reference/tokens.md: each token of the data, by group. */
-export function tokensPage(data: TokenData, skin: Skin): string {
+export function tokensPage(data: TokenData, skin: Skin, standard: StandardVersion): string {
   const parts = [
     `This file lists each design token. The source is \`${SOURCES.tokens}\`. A value "Skin" or "Festival skin" means that the skin gives the value: see [the skin \`${skin.id}\`](skin-${skin.id}.md).`,
   ];
@@ -92,15 +100,15 @@ export function tokensPage(data: TokenData, skin: Skin): string {
       );
     }
   }
-  return page('Token reference: each token', parts);
+  return page('Token reference: each token', standard, parts);
 }
 
 const KIND = { text: 'Text', mark: 'Mark' } as const;
 const SOURCE = { mockup: 'Mockup', added: 'Added' } as const;
 
 /** reference/pairs.md: the pair list. */
-export function pairsPage(pairs: Pair[]): string {
-  return page('Token reference: the pair list', [
+export function pairsPage(pairs: Pair[], standard: StandardVersion): string {
+  return page('Token reference: the pair list', standard, [
     `This file lists each pair that the pair check computes, for each skin and each theme. The source is \`${SOURCES.pairs}\`. The rules are in [Pairs](../color/pairs.md).`,
     table(
       ['No.', 'Text or mark', 'Surface', 'Use', 'Kind', 'Least ratio', 'Source'],
@@ -126,12 +134,13 @@ export function skinPage(
   skin: Skin,
   palettes: Palettes,
   results: Record<Theme, PairResult[]>,
+  standard: StandardVersion,
 ): string {
   const own = data.tokens.filter((token) => token.owner === 's');
   const colors = own.filter((token) => token.group === 'color');
   const other = own.filter((token) => token.group !== 'color');
   const { h1, h2, sL, sD } = skin.recipe;
-  return page(`Token reference: the skin \`${skin.id}\``, [
+  return page(`Token reference: the skin \`${skin.id}\``, standard, [
     `This file lists each value of the language skin \`${skin.id}\`. The sources are \`${SOURCES.skin}\` and [the palette recipe](../color/recipe.md), version ${RECIPE_VERSION}.`,
     '## Inputs of the recipe',
     table(
@@ -175,9 +184,9 @@ export function skinPage(
 }
 
 /** reference/README.md: what the folder is. */
-export function indexPage(skin: Skin): string {
-  return page('Token reference', [
-    'A build generates each file of this folder from the token data. The token data is the source of each value of the [design standard](../README.md). A file here shows the data. It is not a proof of the recipe: the recipe test compares the recipe with expected values that no build writes ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).',
+export function indexPage(skin: Skin, standard: StandardVersion): string {
+  return page('Token reference', standard, [
+    'A build generates each file of this folder from the token data. The token data is the source of each value of the [design standard](../README.md). A file here shows the data. It is not a check of the recipe: the recipe test compares the recipe with expected values that no build writes ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).',
     table(
       ['File', 'Content', 'Source'],
       [
@@ -197,9 +206,10 @@ export function indexPage(skin: Skin): string {
     '## How to change a value',
     [
       '1. Do not edit a file of this folder.',
-      '2. Change the source file. A change of a value is a change of the standard ([Change the standard](../changing-the-standard.md)).',
-      '3. Run `npm run tokens:generate`. Commit the source file and the generated files together.',
-      '4. CI fails if a file of this folder is not equal to a new run of the generator ([building.md](../../building.md#design-token-data)).',
+      '2. Change the source file. Also change the table of the chapter that has the value ([Where each value is](../README.md#where-each-value-is)). A test fails if the chapter and the source file differ.',
+      '3. A change of a value is a change of the standard: it raises the version and adds a line to the change log ([Change the standard](../changing-the-standard.md#versions)).',
+      '4. Run `npm run tokens:generate`. Commit the source file, the chapter and the generated files together.',
+      '5. CI fails if a file of this folder is not equal to a new run of the generator ([building.md](../../building.md#design-token-data)).',
     ].join('\n'),
   ]);
 }

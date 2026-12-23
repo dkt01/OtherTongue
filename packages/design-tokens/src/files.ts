@@ -49,16 +49,16 @@ export function skinReport({ data, pairs, skin }: Sources): SkinReport {
 
 /** The generated tables of the design standard. */
 export function referenceFiles(sources: Sources, report: SkinReport): GeneratedFile[] {
-  const { data, pairs, skin } = sources;
+  const { data, pairs, skin, standard } = sources;
   const file = (name: string, text: string): GeneratedFile => ({
     path: `${REFERENCE_FOLDER}/${name}`,
     text,
   });
   return [
-    file('README.md', indexPage(skin)),
-    file('tokens.md', tokensPage(data, skin)),
-    file('pairs.md', pairsPage(pairs)),
-    file(`skin-${skin.id}.md`, skinPage(data, skin, report.palettes, report.results)),
+    file('README.md', indexPage(skin, standard)),
+    file('tokens.md', tokensPage(data, skin, standard)),
+    file('pairs.md', pairsPage(pairs, standard)),
+    file(`skin-${skin.id}.md`, skinPage(data, skin, report.palettes, report.results, standard)),
   ];
 }
 

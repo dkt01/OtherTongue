@@ -26,7 +26,8 @@ describe('hsl', () => {
   });
 
   test('rounds each channel to the nearest whole number', () => {
-    // Step 1 of the light theme for the main hue 338: 255 × 0.972 = 247.86, and 249.9.
+    // Step 1 of the light theme for the main hue 338. Red is 255. Green is 255 × 0.972 = 247.86,
+    // which goes up to 248 (F8). Blue is 255 × 0.98227 = 250.48, which goes down to 250 (FA).
     expect(hsl(338, 100, 98.6)).toBe('#FFF8FA');
   });
 });

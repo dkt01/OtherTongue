@@ -120,7 +120,7 @@ In version 1, the 4 decoration colors are constants. They are the same in each s
 
 CI checks each rule for each skin.
 
-1. `h1` is 25 degrees or more from each meaning hue: 3 (wrong), 40 (draft) and 150 (right). The distance is the shorter way around the circle.
+1. `h1` is 25 degrees or more from each meaning hue: 3 (wrong), 40 (draft) and 150 (right). The distance is the shorter way around the circle. `h1` is also not in the band from 65 to 125 degrees, with its 2 ends ([Color](README.md#rules-for-the-colors-of-a-skin), rule 3). Thus `h1` is from 175 to 338 degrees.
 2. `h2` is 60 degrees or more from `h1`. New in this standard: the 5 mockup skins obey it.
 3. `h2` is 15 degrees or more from each meaning hue. New in this standard: the 5 mockup skins obey it. Reason: `--s-color-second` is a text color, and it must not look like an error or a draft.
 4. The recipe does not fail: each `first` search finds a value.
@@ -175,12 +175,14 @@ Each value of the mockup palette is in `design/OtherTongue-cdta.1/option-b.html`
 
 The tests of `packages/design-tokens` are these tests ([building.md](../../building.md#design-token-data)).
 
-1. The code gives each value of [the 4 sample palettes](../skins/outlines.md#palettes) and of [the Telugu palette](../skins/telugu.md#palette) again. This proves that the code is this recipe. The test compares the code with a file of expected values in git. That file is a copy of these tables, and no generator writes it ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).
-2. Each rule of [Rules for the inputs](#rules-for-the-inputs), for each skin that the app ships.
+1. The code gives each value of [the 4 sample palettes](../skins/outlines.md#palettes) and of [the Telugu palette](../skins/telugu.md#palette) again. The test compares the code with a file of expected values in git. That file is a copy of these tables, and no generator writes it ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).
+2. The 5 palettes do not decide each number of this recipe. Example: a search whose test needs 4.6 and not 4.7 can give the same 5 palettes. Thus the test also compares the palettes of 9 more sets of inputs. For each set, a lightness of a search has a ratio near the ratio that its test needs. A second file in git has the expected values of these palettes. A second program, written from this file and not from the code, made that file one time, and no command of the repository writes it.
+3. Items 1 and 2 show that the code gives the results of this recipe for 14 sets of inputs. They are not a proof for each input. Some tests of a search change no palette of the inputs that were tried, so items 1 and 2 do not check them. Examples are the tests of steps 12, 13 and 14 of the dark theme: each one passes at the start value of its search. The comment at the top of the recipe test lists them.
+4. Each rule of [Rules for the inputs](#rules-for-the-inputs), for each skin that the app ships.
 
 ## How to change the recipe
 
 1. A change of a constant, a search range or a test is a new version of the recipe. It is a change of the standard ([chapter 16](../changing-the-standard.md)).
-2. A new version changes each recipe palette. The PR changes the file of expected values and the palette tables of the skin chapters by hand ([What the build must test](#what-the-build-must-test)). It also runs the generator (`npm run tokens:generate`). The generated files are in the repository, so the PR shows each changed value.
+2. A new version changes each recipe palette. The PR changes the 2 files of expected values and the palette tables of the skin chapters by hand ([What the build must test](#what-the-build-must-test)). For the second file, the PR finds sets of inputs that are near the ratios of the new tests, and a program that is not the code of the recipe gives their values. It also runs the generator (`npm run tokens:generate`). The generated files are in the repository, so the PR shows each changed value.
 3. Do not correct one palette by hand. If a palette fails a pair, change the inputs of the skin, or change the recipe for each skin.
 4. A person looks at each changed palette in the 2 themes before the merge. The check of CI finds a low ratio. It does not find an ugly color.

@@ -188,8 +188,9 @@ describe('the file of the Telugu skin', () => {
 });
 
 /**
- * The count of the ids, of the classes, attributes and pseudo-classes, and of the type selectors
- * of a simple selector of the token files. `:not()` counts as its argument.
+ * The count of the attribute selectors and the pseudo-classes of a selector of the token files:
+ * the middle number of its specificity. A selector of these files has no id, no class and no type
+ * selector, so this count is enough to compare 2 of them. `:not()` counts as its argument.
  */
 function specificity(selector: string): number {
   const inner = selector.replace(/:not\(([^)]*)\)/g, '$1');

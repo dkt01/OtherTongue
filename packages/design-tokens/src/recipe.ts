@@ -279,6 +279,13 @@ export function recipe(inputs: RecipeInputs): Palettes {
 /** The meaning hues, in degrees: wrong, draft and right. */
 export const MEANING_HUES = { wrong: 3, draft: 40, right: 150 } as const;
 
+/**
+ * The band of hues that a main hue does not use (docs/design-standard/color/README.md, "Rules for
+ * the colors of a skin", rule 3). To the eye it is near the green of "right". The 2 ends are in
+ * the band.
+ */
+export const UNUSED_MAIN_HUES = { from: 65, to: 125 } as const;
+
 /** The distance of 2 hues, in degrees: the shorter way around the circle. */
 export function hueDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;
@@ -307,6 +314,11 @@ export function inputProblems({ h1, h2, sL, sD }: RecipeInputs): string[] {
         `Rule 1: h1 (${h1}) is ${hueDistance(h1, hue)} degrees from the hue of "${meaning}" (${hue}). The least distance is 25.`,
       );
     }
+  }
+  if (h1 >= UNUSED_MAIN_HUES.from && h1 <= UNUSED_MAIN_HUES.to) {
+    problems.push(
+      `Rule 1: h1 (${h1}) is in the band from ${UNUSED_MAIN_HUES.from} to ${UNUSED_MAIN_HUES.to} degrees. A main hue does not use this band.`,
+    );
   }
   if (hueDistance(h1, h2) < 60) {
     problems.push(

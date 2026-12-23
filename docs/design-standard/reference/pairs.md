@@ -2,6 +2,8 @@
 
 <!-- Generated file. Do not edit it. Run `npm run tokens:generate` (docs/building.md, "Design token data"). -->
 
+- **Version of the design standard:** 3 (2026-12-23). [Change log](../changing-the-standard.md#change-log).
+
 This file lists each pair that the pair check computes, for each skin and each theme. The source is `packages/design-tokens/tokens/pairs.json`. The rules are in [Pairs](../color/pairs.md).
 
 | No. | Text or mark | Surface | Use | Kind | Least ratio | Source |
