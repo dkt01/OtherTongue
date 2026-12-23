@@ -30,6 +30,7 @@ Rules:
 7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format").
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
 9. **`onboarding.done` and `feature.unlocked`.** The chosen design of the tour and the notices is option C ([design/OtherTongue-6l7.36](../../design/OtherTongue-6l7.36/README.md), 2026-12-12). It keeps these two payloads, and `feature` has the value `dictionary` only. A later design that changes a payload updates this spec before a build writes it.
+10. **Review session.** A session outside lessons writes `srs.reviewed` only, never a `lesson.*` event. So it changes skill counts and the review schedule, and no lesson entry ([spaced repetition, section 6](spaced-repetition.md#review-session)).
 
 ## 2. Payload schemas
 
