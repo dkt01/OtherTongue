@@ -4,7 +4,7 @@
 
 **State: draft.** No name, greeting, note, word or date in this file is native-verified. No agent can make it so. Nothing in this file was sent to the native speaker. This file is not a review batch and not a date table. Do not copy a date from this file into a record: read the source first (section 4).
 
-**The answers of the human, 2026-12-23.** The human accepted the list of groups A and B, with the kind and the name of each festival, and added New Year's Day to group A. The human also answered the questions of the spec (the spec, section 16). Bead OtherTongue-cdta.40 put the answers into this file. The agent of that bead, not the linguist, wrote each text about New Year's Day: row A8 and its notes in 1.1, part 2.9, its row in 3.1, and rows F-37a and F-38 to F-41 in section 7. Those texts hold only what this file already had about that day, and 3 page titles (section 8). They add no new statement about the Telugu language or about a Telugu custom from the knowledge of an agent.
+**The answers of the human, 2026-12-23.** The human accepted the list of groups A and B, with the kind and the name of each festival. The human also added New Year's Day to group A, and answered the questions of the spec (the spec, section 16). Bead OtherTongue-cdta.40 put the answers into this file. The agent of that bead, not the linguist, wrote each text about New Year's Day. These texts are row A8 and its notes in 1.1, part 2.9, and the row of that day in 3.1. In section 7, they are rows F-37a and F-38 to F-42. Those texts hold what this file already had about that day, and 3 page titles (section 8). They have 1 new statement about the Telugu language from the knowledge of an agent: the everyday greeting of 2.9, which is not verified. They have no new statement about a Telugu custom from the knowledge of an agent.
 
 This file is the input of the festival spec ([docs/specs/festivals.md](../../docs/specs/festivals.md), "the spec"). "I" in this file is the linguist agent. "The standard" is the [design standard](../../docs/design-standard/festivals.md). A "rule of respect" is a rule of its part [Rules of respect](../../docs/design-standard/festivals.md#rules-of-respect). In the tables of sections 1, 2 and 6, "rule 1", "rule 4" and "rule 8" are rules of respect. D12 and D15 are open decisions of the standard.
 
@@ -27,7 +27,7 @@ Contents:
 
 ## 1. Proposed festival list
 
-The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidates that I do not propose). The human owns the list. On 2026-12-23 the human accepted groups A and B as I proposed them (A1 to A7, B1 to B8), with the kind and the name of each festival, and added New Year's Day to group A (row A8). Each name, greeting, note and date is still a draft. A confirming reader confirms each item.
+The list has 3 groups: A (kind `decorate`), B (kind `note-only`) and C (candidates that I do not propose). The human owns the list. On 2026-12-23 the human accepted groups A and B as I proposed them (A1 to A7, B1 to B8). The answer accepts the kind and the name of each festival of the 2 groups. The human also added New Year's Day to group A (row A8). Each name, greeting, note and date is still a draft. A confirming reader confirms each item.
 
 **Balance of group A (8 festivals):**
 
@@ -70,12 +70,12 @@ Notes on the names. The column "Casual forms" has no search-only spelling: `rama
 - **దీపావళి.** `diwali` is the Hindi and English form. It is another word, not a spelling of దీపావళి. Search-only.
 - **ఉగాది.** An older and formal variant is యుగాది (yugādi). Register: old-fashioned or formal. Not verified.
 - **బతుకమ్మ.** The 2027 Telangana list writes "Bathukamma" in English. Related word: బతుకు ("life"). The bookish form is బ్రతుకు.
-- **New Year's Day (A8). The name is open.** The festival record has 1 name (the spec, section 3, rule 12), and this file has 3 drafts. The human did not accept one of them: the answer of 2026-12-23 accepted the names of A1 to A7 and B1 to B8. Row F-38 asks a reader. Then the human accepts the name.
+- **New Year's Day (A8). The name is open.** The festival record has 1 name (the spec, section 3, rule 12), and this file has 3 drafts. The human did not accept one of them: the answer of 2026-12-23 accepted the names of A1 to A7 and B1 to B8. Row F-38 asks a reader. Then the human accepts the name. The register of each of the 3 drafts is not verified.
   - నూతన సంవత్సరం and కొత్త సంవత్సరం are the 2 drafts of the linguist, from the candidate row of this day. The first is the form in the greeting నూతన సంవత్సర శుభాకాంక్షలు.
   - నూతన సంవత్సర రోజు is the title of the Telugu Wikipedia page that the English Wikipedia page "New Year's Day" links to.
   - Telugu Wikipedia also has a page with the title కొత్త సంవత్సరం, and నూతన సంవత్సరం redirects to it. Only the titles and the redirects were read (section 8), not the text of a page. Thus it is not known if that page is about 1 January.
   - The word list of Ugadi (2.2) also has కొత్త సంవత్సరం ("new year"). Ugadi is the Telugu New Year.
-  - The casual forms of నూతన (`noothana`, `nutana`) are made from the unit table of romanization.md (4.3). The casual forms of రోజు are from its record (`te-roju`). The linguist did not check the casual forms of this row.
+  - The casual forms of నూతన (`noothana`, `nutana`) are made from the unit table of romanization.md (4.3). The casual forms of రోజు are from its record (`te-roju`). The casual forms of సంవత్సరం are those of the word list in 2.2. That list does not have `samvathsaram`, and the unit table (4.3) puts `th` first for త. The content bead decides if the record gets that form. The linguist did not check the casual forms of this row.
 - **"A state festival of Telangana"** for Bathukamma (A4) and Bonalu (B1) is from my knowledge. I did not read a source for it. The Telugu spellings of the names in 1.1 and 1.2 have one source: the page titles of Telugu Wikipedia. Exceptions with no source: శుభ శుక్రవారం, మేడారం జాతర and సమ్మక్క సారలమ్మ జాతర (Telugu Wikipedia has no page with these 2 last titles; the second is the name in the box of the English Wikipedia page).
 
 ### 1.2 Group B: kind `note-only`
@@ -288,12 +288,13 @@ The app teaches the greeting as something that people say. It does not say "Happ
 The agent of bead OtherTongue-cdta.40 wrote this part on 2026-12-23, after the human put the day into group A. The linguist did not write it and did not check it. The part comes after 2.8, so that the numbers 2.1 to 2.8 did not change.
 
 - **What it is (draft):** 1 January, the first day of the year of the Gregorian calendar. The date is the same in each year. The linguist wrote about this candidate that it is not a Telugu festival, that all communities say its greeting, and that it has no faith (no source read).
-- **What people do:** no draft. This file has no fact about what Telugu families do on this day. The content bead (the spec, section 15, F5) writes the draft with its sources. Row F-40 asks a confirming reader.
+- **What people do:** no draft. This file has no fact about what Telugu families do on this day. The content bead (the spec, section 15, F5) writes the draft with its sources. Row F-40 asks a confirming reader in a later batch, after that draft, and the answer corrects the draft (section 7).
 - **Not Ugadi.** Ugadi is the Telugu New Year (2.2). The note of New Year's Day must say which new year it is about, so that a learner does not think that the 2 days are one.
 - **Name:** open. See the notes on the names in 1.1, and row F-38.
 - **Greeting (draft):** నూతన సంవత్సర శుభాకాంక్షలు (nūtana saṁvatsara śubhākāṁkṣalu; noothana samvatsara shubhakankshalu). It is the greeting in the candidate row of the linguist (no source read). Row F-39 asks.
+- **Everyday greeting (draft, not verified):** హ్యాపీ న్యూ ఇయర్ (hyāpī nyū iyar; happy new year). It has the pattern "Casual chat" of the table of greeting patterns in this section: an English loan, colloquial. The `linguist` agent gave this form on 2026-12-23, in its review of the pull request of bead OtherTongue-cdta.40. That the form is common is from the knowledge of that agent. No source was read. Row F-42 asks.
 - **Notice sentence:** no draft. The sentence names the drawing, and this file proposes no drawing.
-- **Decoration idea:** none. The design bead (the spec, section 15, F6) proposes the drawings, and row F-41 asks a confirming reader. The rules of respect apply: things from the door, the street and the table (rule 1), and no fireworks effect (rule 8).
+- **Decoration idea:** none. No answer of a reader comes before the design bead (the spec, section 15, F6). Thus that bead proposes the drawings from its own sources, and row F-41 then checks the finished drawing with a confirming reader. The rules of respect apply: things from the door, the street and the table (rule 1), and no fireworks effect (rule 8).
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
@@ -450,7 +451,7 @@ No file of the standard is changed. The spec names these points in its section 1
 
 **When the batch is sent.** The human decided on 2026-12-23 that no festival batch goes to the native speaker before release 0.1.0-alpha.3 is out (the spec, section 15, rule 4). The drafts and the batch file can be written before that release.
 
-Parts 2 to 4 are in order of doubt. Batch 1 has 35 rows, about 37 minutes of work. The other 18 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list. The numbers F-36 and F-37 are in part 1, and F-38 is in part 2. The number F-31 is not in use: the human answered that question (2.1).
+Parts 2 to 4 are in order of doubt. Batch 1 has 35 rows, about 37 minutes of work. That is more than the 30 minutes of one batch. The writer of the real batch file trims it (see "Trim batch 1" below). The other 19 rows are deferred to a second batch. The numbers F-11, F-12 and F-15 are in the deferred list. The numbers F-36 and F-37a are in part 1, and F-38 is in part 2. The number F-31 is not in use: the human answered that question (2.1).
 
 ### Batch 1: the list, the names and the greetings
 
@@ -481,13 +482,13 @@ Part 1 has one row for each of the 16 festivals of groups A and B, in the order 
 
 | # | Question | Category | Choices | Your answer |
 |---|---|---|---|---|
+| F-38 | Which Telugu name do people use for New Year's Day, 1 January? | alt-word | | |
 | F-03 | Which Telugu spelling of "Christmas" do you see most often? | script | క్రిస్మస్; క్రిస్టమస్ | |
 | F-04 | When people type రంజాన్ in English letters, which spelling do you see most often? | main-spelling | ramzan; ramjan; ramadan; ranjan | |
 | F-05 | When people type the Telugu word for "Christmas" in English letters, which spelling do you see most often? | main-spelling | christmas; krismas; xmas | |
 | F-06 | When people type బతుకమ్మ in English letters, which spelling do you see most often? | main-spelling | bathukamma; batukamma | |
 | F-07 | Which word do you say for "festival" when you talk at home? | forms | పండుగ; పండగ | |
 | F-08 | Which name do people use more for the festival at the end of the fasting month? | alt-word | | |
-| F-38 | Which Telugu name do people use more for New Year's Day, 1 January? | alt-word | | |
 
 **Part 3. Sankranti.**
 
@@ -509,13 +510,13 @@ Part 1 has one row for each of the 16 festivals of groups A and B, in the order 
 | F-19 | Is this a natural and common greeting at Ugadi? (ఉగాది శుభాకాంక్షలు) | phrase | yes; no | |
 | F-20 | At Ramzan, which greeting do you hear more from Telugu speakers? | phrase | ఈద్ ముబారక్; రంజాన్ శుభాకాంక్షలు | |
 | F-21 | Do people send a greeting on Maha Shivaratri (మహాశివరాత్రి), a day of fasting? | open-question | | |
-| F-22 | Is there a festival that you think must be in the app, and that is not in this list: Sankranti, Ugadi, Ramzan, Bathukamma, Dasara, Deepavali, Christmas, New Year's Day? | open-question | | |
+| F-22 | Is there a festival that you think must be in the app, and that is not in this list: Sankranti, Ugadi, Ramzan, Bathukamma, Dasara, Deepavali, Christmas, New Year's Day (1 January)? | open-question | | |
 
 ### For the team
 
 **Row map (draft).** Each row points to a record that does not exist yet, except F-18 (`te-shubhakankshalu`, register neutral). The content bead makes the records first, then the batch file.
 
-**Not asked in batch 1: 18 rows, deferred to batch 2.** Each is doubtful. None is high-confidence: no item in this file has 2 independent sources.
+**Not asked in batch 1: 19 rows, deferred to batch 2.** Each is doubtful. None is high-confidence: no item in this file has 2 independent sources.
 
 | ID | Draft question | Category | Why deferred |
 |---|---|---|---|
@@ -535,10 +536,13 @@ Part 1 has one row for each of the 16 festivals of groups A and B, in the order 
 | F-34 | Is Dasara or Sankranti the larger festival in Telangana? | open-question | For the note |
 | F-35 | Do people say జాగరణ or జాగారం for staying awake on the night of Shivaratri? | forms | For a note of group B |
 | F-39 | Is this a natural and common greeting on New Year's Day, 1 January? (నూతన సంవత్సర శుభాకాంక్షలు) | phrase | Depends on the answer of part 1 for New Year's Day, and on F-38 |
-| F-40 | What do Telugu families do on New Year's Day, 1 January? | open-question | Depends on the answer of part 1 for New Year's Day. For the note: this file has no draft facts for it (2.9) |
-| F-41 | If the app shows one small drawing for New Year's Day, which one fits families from the most regions? | open-question | The same. For the drawings: this file has no decoration idea for the day (2.9) |
+| F-40 | What do Telugu families do on New Year's Day, 1 January? | open-question | Depends on the answer of part 1 for New Year's Day. For the note: this file has no draft facts for it (2.9). Batch 1 has no room for the row. Thus the content bead writes the draft of the note from its sources first, and the answer to this row corrects that draft |
+| F-41 | Does this drawing fit New Year's Day, 1 January, for Telugu families from many regions? (the drawing that the design bead proposes) | open-question | Depends on the answer of part 1 for New Year's Day. The row is a check of the finished drawing. It is not a request for an idea. This file has no decoration idea for the day, and no answer of a reader comes before the design bead (2.9). How a row shows a drawing is open (the spec, section 3, rule 10) |
+| F-42 | Do people write హ్యాపీ న్యూ ఇయర్ ("Happy New Year") in chat messages on New Year's Day, 1 January? | phrase | Depends on the answer of part 1 for New Year's Day. The greeting is a draft from the knowledge of an agent, and no source was read (2.9) |
 
-**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01, F-02 and F-36 are groups of 5 items, the limit of `confirm-list`. Their order is the English alphabet, so a group shows no axis of the list. F-37 is a group of 1 item, because New Year's Day came into the list on 2026-12-23. Its row is at its place in the order of the English alphabet. The writer of the real batch makes the groups again: 16 items need 4 groups. F-37a has no Telugu name, because F-38 asks for the name. F-38 has no choices, on purpose: this file has 3 drafts, and a choice list would give a guess. F-01d has no Telugu name, because F-03 asks for the spelling. F-02b has no Telugu name, because the note has 2 days with 2 names. F-02e has one name: the name of the record (the spec, section 3, rule 12).
+**Row rules that the writer must still apply.** F-08, F-09a, F-09b, F-10, F-21 and F-22 are open questions with no choices, on purpose: a choice list would give my guess. F-20 is a `phrase` row with 2 named choices. If the validator needs `yes; no` for `phrase`, split it in 2 rows. F-01, F-02 and F-36 are groups of 5 items, the limit of `confirm-list`. Their order is the English alphabet, so a group shows no axis of the list. F-37a is a group of 1 item, because New Year's Day came into the list on 2026-12-23. Its row is at its place in the order of the English alphabet. The writer of the real batch makes the groups again: 16 items need 4 groups. F-37a has no Telugu name, because F-38 asks for the name. F-38 has no choices, on purpose: this file has 3 drafts, and a choice list would give a guess. F-01d has no Telugu name, because F-03 asks for the spelling. F-02b has no Telugu name, because the note has 2 days with 2 names. F-02e has one name: the name of the record (the spec, section 3, rule 12).
+
+**Trim batch 1.** Batch 1 is about 37 minutes, and a batch is about 30 minutes (the `content-batch` skill, steps 1 and 5). The writer of the real batch moves the least doubtful rows of parts 2 to 4 to batch 2. The writer stops when batch 1 is about 30 minutes. The rows of part 1 stay in batch 1, because they come first for each reader (the spec, section 2, rule 3).
 
 **Questions for the human, not for the speaker.** The spec asked these in its section 16, and the human answered them on 2026-12-23:
 
