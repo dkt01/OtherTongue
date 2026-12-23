@@ -18,7 +18,7 @@ Facts of the app on 2026-12-23:
 
 1. `apps/web/src/app.css` has 22 global custom properties with short names (`--bg`, `--accent`, `--te`, `--radius`). About 350 `var()` calls read them, in 6 style files, 25 components and 3 TypeScript files. The review portal (`/review`) is a part of `apps/web` and reads the same names.
 2. The dark values are in `app.css` 2 times. A unit test checks that the 2 lists are equal.
-3. Some components have private properties with no prefix (`KeyboardPanel.svelte` has about 20). Some components set a private property with a Svelte `style:` directive.
+3. Some components have private properties with no prefix. `KeyboardPanel.svelte` has 26: its style rules declare 21, and a Svelte `style:` directive sets each of the other 5.
 4. The server sends `default-src 'self'`. Thus an inline `<style>` element and a `style` attribute in markup do not work.
 5. No document lists the oldest browsers that the app supports ([D20](../design-standard/changing-the-standard.md#open-decisions)).
 
@@ -33,7 +33,7 @@ The human answered these points. This ADR applies them.
 
 | Date | Answer |
 |---|---|
-| 2026-12-23 (beads OtherTongue-cdta.1 and OtherTongue-cdta.5) | Option B, with the 3 rules: a recipe in code makes the palette and CI checks each pair; each language gives the count of tile columns; the token split is stage 0. |
+| 2026-12-23 (beads OtherTongue-cdta.1 and OtherTongue-cdta.5) | Option B, with the 3 rules. A recipe in code makes the palette, and CI checks each pair. Each language gives the count of tile columns. The token split is stage 0. |
 | 2026-12-23 (bead OtherTongue-cdta.6, question 2) | Question: use the Telugu colors of the mockups as fixed values, and code the recipe later? Selected: "Recipe output instead". The text of that choice: "Telugu colors will differ from the mockups and the recipe must be built first. Alpha.3 very likely misses today." |
 | 2026-12-23 (bead OtherTongue-cdta.6, question 3) | Question: can stage 0 start when the decision record is accepted, while the ADR text follows? Selected: "Yes, start on record (Recommended)". |
 
@@ -47,8 +47,8 @@ Each design token has one owner layer. The letter in its name says which files c
 
 1. **Name.** A token name is `--<c|s|f>-<group>-<role>[-<variant>]`.
    - It has only lowercase ASCII letters, digits and hyphens.
-   - It has at most 4 parts after the letter. The group is the first of these parts.
-   - The group is one of the 12 groups of the standard ([Tokens](../design-standard/tokens.md#names)).
+   - A part is the text between 2 hyphens. The group is 1 part, the role is 1 part, and the variant is 1 part or 2 parts. Thus a name has at most 4 parts after the letter.
+   - The group is one of the 12 groups of the standard ([Tokens](../design-standard/tokens.md#names)). The standard keeps the fourth part for a state, and version 1 has no state token.
    - Examples: `--c-space-4`, `--s-color-deco-2`, `--c-shape-radius-card`, `--f-color-1`.
 2. **Owner.** Only a file of the owner sets a token. This applies in the light theme, in the dark theme and with forced colors. Thus the layers have no override order, the style files have no `@layer` for tokens, and the name check has no exception.
 3. **Theme.** A theme owns no token. It selects 1 of the values that the owner gave.
@@ -56,7 +56,7 @@ Each design token has one owner layer. The letter in its name says which files c
 5. **Settings.** A setting changes root attributes only. No setting writes a token value.
 6. **Components.** A component reads tokens. It sets only private properties, and their names start with `--_` (`--_panel`). The standard says where a private property gets its value ([Components](../design-standard/components/README.md#rules-for-each-component), rule 1). An old private name with no prefix stays until a bead restyles its component (section 4, case (d)).
 7. **Rename.** A rename has no alias. The PR that renames a token changes each use.
-8. **Festival.** In the standard, a festival skin sets only `--f-color-1` to `--f-color-3`, and it changes no `c` color and no `s` color ([Festivals](../design-standard/festivals.md#what-a-festival-skin-has); the state of that chapter is "proposal"). Thus a festival renames no token. If a later change of the standard lets a festival change a `c` or `s` color, that token changes its owner, and thus its name. The rename with no alias is then an accepted cost.
+8. **Festival.** In the standard, a festival skin sets only `--f-color-1` to `--f-color-3`. It changes no `c` color and no `s` color ([Festivals](../design-standard/festivals.md#what-a-festival-skin-has)). The state of that chapter is "proposal". Thus a festival renames no token. A later change of the standard can let a festival change a `c` or `s` color. That token then changes its owner, and thus its name. The rename with no alias is then an accepted cost.
 
 The group `motif` is the id of a drawing file, not a custom property ([Tokens](../design-standard/tokens.md#names), rule 7). Thus the token files hold names of the other 11 groups.
 
@@ -82,10 +82,12 @@ Bead OtherTongue-cdta.10 writes the 2 files by hand. They hold each `c` token an
 
 Rules:
 
-1. Thus each color that a rule reads in stage 0 has the value that the same rule has on `main`. A page of stage 1 that merges before bead OtherTongue-cdta.11 keeps the colors of today.
+1. Thus each color that a rule reads in stage 0 has the value that the same rule has on `main`. A page of stage 1 that merges before bead OtherTongue-cdta.11 keeps the colors of today. Rule 6 gives the one exception.
 2. The 16 new skin colors are `--s-color-card`, `-line-soft`, `-accent-text`, `-track`, `-second`, `-second-soft`, `-deco`, `-deco-2`, `-deco-line`, `-deco-soft`, `-key-fn`, `-accent-faint`, `-second-faint`, `-shadow`, `-shadow-2` and `-shadow-3`. The PR of bead OtherTongue-cdta.10 lists the value of each one.
-3. Four old names have 2 or more roles: `--bg`, `--accent`, `--line` and `--radius`. Bead OtherTongue-cdta.10 selects the role of each use and gives the map in its PR.
-4. The reason for all the names in stage 0: the beads of stage 1 (OtherTongue-cdta.12, OtherTongue-cdta.13, OtherTongue-cdta.15, OtherTongue-cdta.17) read each token group, and they must not edit the token files.
+3. Four old names have 2 or more roles: `--bg`, `--accent`, `--line` and `--radius`. Bead OtherTongue-cdta.10 selects the role of each use and gives the map in its PR. Rule 5 decides the focus rings.
+4. Stage 0 has all the names for this reason. The beads of stage 1 (OtherTongue-cdta.12, OtherTongue-cdta.13, OtherTongue-cdta.15, OtherTongue-cdta.17) read each token group, and they must not edit the token files.
+5. **Focus rings.** A focus ring reads `--accent` today. In stage 0 it reads `--s-color-accent`, so its color does not change. The keyboard has a private `--focus` with its own value. That name stays in the list of old names (section 4, case (d)). The bead that restyles a component moves its ring to `--c-color-focus` (section 6).
+6. **Exception to rule 1: the focus color and the scrim.** `--c-color-focus` and `--c-color-scrim` are new core tokens, so they have the values of the standard. No rule reads them in stage 0: each sheet of today writes its scrim color as a number. A rule of stage 1 that reads one of them shows the color of the standard, not the color of today.
 
 **The name map of stage 0.** The standard has the same map with the names of the mockups ([Tokens](../design-standard/tokens.md#names-of-the-mockups-and-of-the-app-today)). If that chapter and this table differ, the chapter is correct. "By role" names a second role that a use of the old name can have. Bead OtherTongue-cdta.10 decides each use (rule 3).
 
@@ -96,7 +98,7 @@ Rules:
 | `--muted` | `--s-color-text-muted` |
 | `--surface` | `--s-color-surface` |
 | `--line` | `--s-color-line`. By role: `--s-color-line-soft` |
-| `--accent` | `--s-color-accent`. By role: `--s-color-accent-text` |
+| `--accent` | `--s-color-accent`. By role: `--s-color-accent-text`. A focus ring: `--s-color-accent` (rule 5) |
 | `--on-accent` | `--s-color-on-accent` |
 | `--selected` | `--s-color-accent-soft` |
 | `--ok`, `--ok-bg` | `--c-color-ok`, `--c-color-ok-fill` |
@@ -124,15 +126,16 @@ Rules:
 
 3. `packages/design-tokens` is a build tool. No code of it runs in the app.
 4. **Hex only.** A color value is a hex color with 6 or 8 digits. The one other color value is a system color in a forced-colors block. The files do not use `light-dark()`, `color-mix()` or `oklch()`, because the browser list is open (D20).
-5. From the merge of bead OtherTongue-cdta.21, the token data is the source of each value of the standard, and a build generates the tables of the standard in `docs/design-standard/reference/`. Until then, the tables in the chapters are the source.
+5. From the merge of bead OtherTongue-cdta.21, the token data is the source of each value of the standard. A build then generates the tables of the standard in `docs/design-standard/reference/`. Until that merge, the tables in the chapters are the source. A generated table is not a proof of the recipe (section 5, item 5).
 
 ### 2.4 Forced colors
 
-1. **Core decides the value.** The core data gives the forced-colors value of each token that has one in the standard: a system color for a color token ([Color](../design-standard/color/README.md#color-tokens), column "Forced colors"), and `none` for the 2 elevation tokens. A skin has no input for it.
+1. **Core decides the value.** The core data gives the forced-colors value of each token that has one in the standard. A color token gets a system color ([Color](../design-standard/color/README.md#color-tokens), column "Forced colors"). The 2 elevation tokens get `none`. A skin has no input for it. Item 6 gives the value of the scrim.
 2. **The file of the owner holds the value.** The generator writes it into `core.css` for a `c` token and into `skin-te.css` for an `s` token. In each file, the block `@media (forced-colors: active)` is the last block.
 3. Reason: a `:root` rule of core cannot replace a value that `:root[data-skin='te']` sets, because the skin selector is more specific.
 4. For the same reason, the selector of a forced-colors block must win against each theme block of its file. The forced-colors test of bead OtherTongue-cdta.11 (Playwright with `forcedColors: 'active'`) runs in the light and the dark theme.
 5. Stage 0 adds no forced-colors block for tokens: the app has none today. Bead OtherTongue-cdta.11 adds the 2 blocks.
+6. **The scrim.** The standard gives `--c-color-scrim` the forced-colors value "Canvas, at 70% opacity". That value is not one system color, and section 2.3, item 4 permits no `color-mix()`. Thus the forced-colors value of the token is `Canvas`, with no opacity. The sheet component gives its scrim layer an opacity of 70% in its own forced-colors rule. The bead that moves a sheet to `--c-color-scrim` adds that rule and a test for it (section 6).
 
 ## 3. `data-skin` and how each layer applies
 
@@ -149,7 +152,7 @@ Rules:
 
 1. **Fixed text.** The `html` element of `index.html` has `data-skin="te"` as fixed text. No code sets the attribute while the app has one language.
 2. **Light and dark apply as today:** `data-theme`, `prefers-color-scheme` and the `otTheme` copy of ADR-0002. Stage 0 does not change this mechanism.
-3. **The script tokens have 2 selectors.** `:lang(te)` gives each Telugu text the Telugu values, also on a page of another language ([Layers](../design-standard/layers.md#how-each-layer-applies), rule 2). `:root[data-skin='te']` is necessary, because rules of today read the script font and the script size on elements with no `lang`: a text field and a key.
+3. **The script tokens have 2 selectors.** `:lang(te)` gives each Telugu text the Telugu values, also on a page of another language ([Layers](../design-standard/layers.md#how-each-layer-applies), rule 2). `:root[data-skin='te']` is also necessary. Reason: rules of today read the script font and the script size on elements with no `lang` (a text field and a key).
 4. **The name is not `data-lang`.** The `lang` attribute is the language of a text, and a screen reader uses it. The skin attribute must not look like it.
 5. **`data-festival` is not in alpha.3** (section 6).
 
@@ -192,9 +195,15 @@ Examples:
 
 1. **Bead OtherTongue-cdta.10 has no pair check.** Reason: section 2.2, rule 1. The axe test and `theme.spec.ts` stay.
 2. **Bead OtherTongue-cdta.21 adds a Vitest test** in `packages/design-tokens`. It runs in the CI job `Web tests`. It needs no browser.
-3. The test computes each pair of `pairs.json` from the hex values, for the Telugu skin and the 4 sample skins, in the 2 themes. Version 1 of the standard has 47 pairs ([Pairs](../design-standard/color/pairs.md#the-list)). The least ratio is 4.5 for text and 3 for a mark. The test does not round a ratio before it compares.
-4. The test also checks the [rules for the recipe inputs](../design-standard/color/recipe.md#rules-for-the-inputs). It also checks that the recipe gives each value of the palette tables of the standard again: [the Telugu palette](../design-standard/skins/telugu.md#palette) and [the 4 sample palettes](../design-standard/skins/outlines.md#palettes).
-5. **Bead OtherTongue-cdta.11 adds no second pair test.** After it runs the generator, the test of item 2 covers the colors that ship.
+3. The test computes each pair of `pairs.json` from the hex values, for the Telugu skin and the 4 sample skins, in the 2 themes. Version 1 of the standard has 47 pairs ([Pairs](../design-standard/color/pairs.md#the-list)). The least ratio is 4.5 for text and 3 for a mark. The test does not round a ratio before it compares. The 4 recipe inputs of each sample skin are in `packages/design-tokens/test/sample-skins.json` ([Recipe](../design-standard/color/recipe.md#inputs-and-results-of-the-5-palettes)). That file is test data: the generator writes no style file from it.
+4. The test also checks the [rules for the recipe inputs](../design-standard/color/recipe.md#rules-for-the-inputs).
+5. **The recipe test compares with a fixture that is in git.** `packages/design-tokens/test/expected-palettes.json` holds each expected color of the 5 palettes, in the 2 themes. The test fails if the recipe gives a value that is not equal to the fixture.
+   - Bead OtherTongue-cdta.21 copies the values one time from the chapter tables of the standard: [the Telugu palette](../design-standard/skins/telugu.md#palette) and [the 4 sample palettes](../design-standard/skins/outlines.md#palettes).
+   - No generator, build step or test writes the fixture. The test has no update mode. Thus it does not use a Vitest snapshot.
+   - Reason: a build generates the tables in `reference/` from the recipe (section 2.3, item 5). A comparison with those tables passes also when a constant of the recipe is wrong.
+   - A new version of the recipe is a change of the standard ([Recipe](../design-standard/color/recipe.md#how-to-change-the-recipe)). The PR of that change edits the fixture, and its diff shows each changed expected value.
+6. **A test proves that the pair check fails.** One case has a text pair below 4.5. One case has a mark pair below 3. The 2 cases use test colors, not a palette that ships. Bead OtherTongue-cdta.21 adds them.
+7. **Bead OtherTongue-cdta.11 adds no second pair test.** After it runs the generator, the test of item 2 covers the colors that ship.
 
 ## 6. What alpha.3 builds, and what it leaves out
 
@@ -203,8 +212,10 @@ The order is OtherTongue-cdta.10, then OtherTongue-cdta.21, then OtherTongue-cdt
 | Part | Bead |
 |---|---|
 | The rename of the 22 names. The 2 token files, by hand. `data-skin`. The name check | OtherTongue-cdta.10 |
-| `packages/design-tokens` (token data, pair list, recipe, generator, pair test). `skin.json`. The generated tables in `docs/design-standard/reference/`, with a drift check. This bead changes no file of `apps/web` | OtherTongue-cdta.21 |
+| `packages/design-tokens` (token data, pair list, recipe, generator, pair test, the 2 test data files of section 5). `skin.json`. The generated tables in `docs/design-standard/reference/`, with a drift check. The CI rule below. This bead changes no file of `apps/web` | OtherTongue-cdta.21 |
 | The generator output in the 2 token files. The 2 forced-colors blocks. The copies of the page color (`public/theme.js`, `index.html`, the manifest colors in `vite.config.ts`) | OtherTongue-cdta.11 |
+
+**CI rule for the generated tables.** `scripts/ci-changes.mjs` gives no CI job to a PR that changes only `.md` files in `docs/`. Thus a PR that changes only a generated table does not run the drift check. Bead OtherTongue-cdta.21 adds a rule: a change in `docs/design-standard/reference/` runs the job that has the drift check. It also adds a case to `scripts/ci-changes.test.mjs`, and `docs/building.md` names the rule.
 
 Alpha.3 leaves out these parts:
 
@@ -212,22 +223,33 @@ Alpha.3 leaves out these parts:
 |---|---|
 | The festival files, `data-festival` and the file contract for drawings. Also: which file declares the `--f-*` tokens, and if they need a value while no festival is active. The standard gives no such value: a festival drawing shows only with `data-festival` | No bead yet. Bead OtherTongue-cdta.4 (festival spec, not started) makes the build beads |
 | The check of `@media` widths. The app has old widths until beads OtherTongue-cdta.12 and OtherTongue-cdta.15 merge | No bead yet |
-| Skin data that is not a token (helpers, script place, keyboard kind), and the skin at the first paint with 2 languages (open decisions A3 and A4 of the standard) | No bead yet |
+| Skin data that is not a token (helpers, script place, keyboard kind). The skin at the first paint with 2 languages. These are the open decisions A3 and A4 of the standard | No bead yet |
 | `--_` names for the old private names | Each bead that restyles the component |
+| The focus ring in `--c-color-focus` (section 2.2, rule 5). The scrim in `--c-color-scrim`, with its opacity for forced colors (section 2.4, item 6) | Each bead that restyles the component |
+
+Rows 1 to 3 have no build bead. The human decides if each part gets a bead, and when. No agent builds these parts before that decision.
 
 The architect also cut 2 parts of the first layout proposal: a file `recipe.json`, and a separate folder for generated style files. [Layers](../design-standard/layers.md#for-stage-0) names that folder (`apps/web/src/generated/tokens.css`), and that text gets a correction (see "Consequences").
 
 ## 7. Where this text differs from the decision record
 
-The human accepted revision 2 of the record. The record did not change after that. This text differs from it in these points. The human decides on each one in the review of this ADR.
+The human accepted revision 2 of the record. The record did not change after that. This text differs from it in these points. The human decides on each one in the review of this ADR. Rows 6 to 13 come from review panel run 1 of PR 491.
 
 | Record | This ADR | Reason |
 |---|---|---|
 | Rule 5: the test computes "the 43 pairs" | Each pair of `pairs.json`: 47 pairs in version 1 (section 5, item 3) | The standard got pairs 44 to 47 after the record was written |
-| Rule 2: the core data gives "the system color of each color token" | The forced-colors value of each token that has one: a system color for a color token, `none` for the 2 elevation tokens (section 2.4, item 1) | The standard gives no system color to the 3 shadow colors and the 3 festival colors. It gives `none` to the 2 elevation tokens |
+| Rule 2: the core data gives "the system color of each color token" | The forced-colors value of each token that has one. A color token gets a system color, and the 2 elevation tokens get `none` (section 2.4, item 1) | The standard gives no system color to the 3 shadow colors and the 3 festival colors. It gives `none` to the 2 elevation tokens |
 | Rule 2: a new shadow color is "transparent" in stage 0 | Transparent, written as `#00000000` (section 2.2) | The same rule says that colors are hex only |
 | Rule 2 has no rule for the selector of a forced-colors block | The selector must win against each theme block of its file (section 2.4, item 4) | Without it, a dark block that is more specific replaces the system color |
 | Options not chosen: "a mechanical diff of 400 uses" | About 350 uses, in 6 style files, 25 components and 3 TypeScript files | A count of the 22 names in `apps/web/src` on 2026-12-23 |
+| Rule 2: the core data gives "the system color of each color token" | For `--c-color-scrim`, the token value is `Canvas`, and the sheet component sets the opacity of 70% (section 2.4, item 6) | The value of the standard, "Canvas, at 70% opacity", is not one system color. The files permit no `color-mix()` |
+| Rule 5: the test checks "that the recipe gives the palette tables of the standard again" | The test compares the recipe with a fixture in git that no generator writes (section 5, item 5) | A build generates the tables from the recipe. A comparison with them passes also when a constant is wrong |
+| Rule 5 names no test that proves a failure of the pair check | Bead OtherTongue-cdta.21 adds 2 cases: a text pair and a mark pair (section 5, item 6) | No bead had this test for the pair check that ships |
+| Rule 2 names no file for the inputs of the 4 sample skins | `packages/design-tokens/test/sample-skins.json`, as test data (section 5, item 3) | The pair test needs the inputs, and the app ships no sample skin |
+| Rule 2: bead OtherTongue-cdta.10 "selects the role of each use" of `--accent` | Each focus ring stays on `--s-color-accent` in stage 0 (section 2.2, rule 5) | The value of `--c-color-focus` is not the value of `--accent`. The learner must see no change |
+| Skeptic section, cut 1: a stage 1 page that merges before bead OtherTongue-cdta.11 "keeps the colors of today" | Exception: a rule that reads `--c-color-focus` or `--c-color-scrim` shows the color of the standard (section 2.2, rule 6) | The 2 tokens are new core tokens. Rule 2 of the record gives them the value of the standard |
+| Rule 1: the pattern has 3 fields, and a name has "at most 4 parts after the letter" | The variant has 1 part or 2 parts (section 1, rule 1) | Without this, the pattern and the limit do not agree |
+| The table: the row of bead OtherTongue-cdta.21 names no CI rule | The bead adds a rule to `scripts/ci-changes.mjs` (section 6) | A PR that changes only a generated table runs no CI job today |
 
 ## Options considered
 
@@ -253,12 +275,14 @@ The human accepted revision 2 of the record. The record did not change after tha
   - A token name that changes in the review of the standard after bead OtherTongue-cdta.10 merges costs a second rename.
   - From bead OtherTongue-cdta.10 to bead OtherTongue-cdta.11, the 2 files are written by hand, and 16 skin colors have temporary values.
   - Each file has its dark values 2 times, and from bead OtherTongue-cdta.11 its own forced-colors block. Case (e) and the generator keep them correct.
-  - A change of a core color can change each skin palette, because the recipe tests the edge color and the accent text against core fills ([Recipe](../design-standard/color/recipe.md), steps 13 and 15).
+  - A change of a core color can change each skin palette. Reason: the recipe tests the edge color and the accent text against core fills ([Recipe](../design-standard/color/recipe.md), steps 13 and 15).
+  - Until each component is restyled, the app has 2 ring colors: `--s-color-accent` on an old component and `--c-color-focus` on a restyled one.
   - The 2 files add about 140 declarations to the initial CSS, and each color token is there 3 times (4 times from bead OtherTongue-cdta.11). The CSS budget of 20 KiB (gzip) applies.
 - **Follow-up:**
   - Bead OtherTongue-cdta.3 corrects the standard: [Layers](../design-standard/layers.md) (rule 3, the row "Theme: forced colors", the row "Language skin: script type", and the paths in "For stage 0") and [Color](../design-standard/color/README.md#forced-colors) (rule 1). The new words: core decides the forced-colors value, the file of the owner holds it, and a skin has no input.
+  - Bead OtherTongue-cdta.3 also corrects the scrim in 3 places (section 2.4, item 6). The places are the row `--c-color-scrim` of [the token table](../design-standard/color/README.md#color-tokens), rule 7 of [Forced colors](../design-standard/color/README.md#forced-colors), and rule 5 of [Sheet and side panel](../design-standard/components/feedback.md#sheet-and-side-panel). The new words: the token is `Canvas`, and the sheet sets the opacity of its scrim layer.
   - Bead OtherTongue-cdta.4 makes the build beads for the festival skin. They decide the open points of section 6 (the first row of the second table).
-  - No bead exists yet for the check of `@media` widths and for the skin data that is not a token.
+  - No bead exists yet for the check of `@media` widths and for the skin data that is not a token. The human decides if each part gets a bead (section 6).
 
 ## Revisit when
 
