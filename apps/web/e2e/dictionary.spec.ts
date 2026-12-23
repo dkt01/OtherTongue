@@ -51,8 +51,8 @@ const status = (page: Page) => page.locator('main [role="status"]');
 const searchLink = (page: Page) => page.getByRole('link', { name: 'Search the dictionary' });
 /**
  * Opens the search soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
- * Playwright click, then no `click` event fires (microsoft/playwright#44265). The tap has its own
- * test.
+ * Playwright click, then no `click` event fires (microsoft/playwright#44265). Other tests in this
+ * file still click the link.
  */
 const openSearchAfterReload = (page: Page) => searchLink(page).press('Enter');
 const results = (page: Page) => page.locator('.results a');
