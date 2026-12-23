@@ -143,7 +143,7 @@ The harness serves a course and saved progress to the phone (bead OtherTongue-df
 
 `phone.serve` sets the course and the saved progress for one test.
 
-v1 has no review session of its own ([spaced repetition, section 6](../specs/spaced-repetition.md#6-due-reviews-in-a-lesson)). The review test opens a lesson that starts with due reviews.
+This spike does not cover the review session outside lessons ([spaced repetition, section 6](../specs/spaced-repetition.md#review-session)). The review test opens a lesson that starts with due reviews.
 
 In the review test, TalkBack first reads the buttons of the letter-names dialog of the fixture lesson. The test answers it, then finds a choice of a due review.
 

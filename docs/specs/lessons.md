@@ -473,6 +473,7 @@ Rules for the caller:
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.
 2. A missing lesson ref, in a step or in `new_items`: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows the heading "We could not load this lesson." and the text "This lesson needs a content update" with the buttons "Try again" and "Back to the path", and logs the IDs.
 3. A missing due-review ref: drop that step with `resolvableDueReviews` before `startLesson`.
+4. A review session appends only the `review` records. It drops `lesson.started` and `lesson.completed`, and the `lessonId` of each record is the lesson of the copied step ([spaced repetition, section 6](spaced-repetition.md#review-session)).
 
 ## 10. Test cases for the answer-conflict pool
 

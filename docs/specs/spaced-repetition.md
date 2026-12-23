@@ -42,6 +42,7 @@ These constants are at the top of the module (ADR-0011 section 2, rule 5). A cha
 | `INTERVAL_DAYS`     | 1, 3, 7, 14, 30, 60, 120 | Days until the next review, for box 1 to box 7. One day is 86,400,000 ms.              |
 | `GRACE_MS`          | 43,200,000 (12 hours)    | `GRACE` of the ADR. A card is due, and a `correct` is on time, this long before `due`. |
 | `MAX_DUE_IN_LESSON` | 10                       | The most due reviews that a lesson starts with (section 6).                            |
+| `MAX_DUE_IN_SESSION` | 10                      | The most items of a review session (section 6, "Review session").                      |
 
 ## 3. Transitions
 
@@ -175,7 +176,7 @@ The engine gives no intent for a skipped step, so no event has a `skipped` grade
 
 ## 6. Due reviews in a lesson
 
-`apps/web/src/lib/srs/due.ts` does these steps for its callers, the lesson player and the due count of the home screen (ADR-0011 section 5). v1 has no review session. The scheduler module does none of them, except `dueCards`.
+`apps/web/src/lib/srs/due.ts` does these steps for its callers, the lesson player and the due count of the home screen (ADR-0011 section 5). The review session uses the same steps (below; bead OtherTongue-6l7.266 builds it). The scheduler module does none of them, except `dueCards`.
 
 When a lesson starts:
 
@@ -210,6 +211,25 @@ Other rules:
 6. **Draft banner.** The current lesson decides if the banner shows ([ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2). The source lesson of a due review does not change this.
    - A draft lesson shows the banner on each step. This includes a due review from a lesson that is not a draft.
    - A lesson that is not a draft shows no banner. So it gets no due review from a draft lesson (step 4).
+
+### Review session
+
+ADR-0011 section 5 ("Review session") gives the rules. When a session opens:
+
+1. Read `now` once. Read the events. Do steps 2, 4 and 5 on the due cards, `dueCards(cards, now)`, with no current lesson.
+2. If no due card passes, do steps 2, 4 and 5 on all cards, `dueCards(cards, Number.POSITIVE_INFINITY)`. The order is `due`, then `itemRef`. The set of completed lessons is necessary here too, also when no card is due.
+3. Take the first `MAX_DUE_IN_SESSION` cards. Copy the picked step of each.
+4. If there is no card, there is no session.
+
+Rules:
+
+1. **Events.** Append only the review records of the engine. Drop its `lesson.started` and `lesson.completed` intents.
+2. **`lessonId`.** The `lessonId` of each record is the ID of the lesson of the copied step. Bead OtherTongue-6l7.266 keeps that ID with the step.
+3. **Fixed at start.** As rule 5 above. A change of the "Sound" switch before the start chooses again, with the same events and the same `now`.
+4. **Skip and leave.** As in a lesson. There is no resume.
+5. **Another session.** Save the answers, then read the events and `now` again. If the app cannot save the answers, it starts no session.
+6. **Errors.** If the app cannot read the events, show an error state, not an empty session.
+7. **Draft banner.** A step copied from a draft lesson shows the banner. The screens before and after the steps do not.
 
 **Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
 
@@ -249,6 +269,20 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | An `audio` answer, and a choice that the device cannot play                        | The step is not a source step                                            | 6l7.66 |
 | The due count in an alpha pack, a card with only draft-lesson steps                | The card is counted                                                      | 6l7.66 |
 | Events rejected or synced while a lesson runs                                      | The lesson keeps the due reviews that it started with                    | 6l7.66 |
+| A session with 14 due cards                                                        | The 10 most overdue                                                      | 6l7.266 |
+| A session with 2 due cards and 20 cards that are not due                           | The 2 due cards only                                                     | 6l7.266 |
+| A session with no due card and 20 cards                                            | The 10 with the earliest `due`                                           | 6l7.266 |
+| The only due cards have only audio steps, "Sound steps" off                        | The 10 earliest offerable cards that are not due                         | 6l7.266 |
+| An early `correct`, and an early `wrong`, in a session                             | No change of box or due time, and box 1                                  | 6l7.266 |
+| A session with no card that passes steps 2, 4 and 5                                | No session                                                               | 6l7.266 |
+| A session from start to end                                                        | `srs.reviewed` events only, each with the lesson of its step             | 6l7.266 |
+| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step shows the banner                                       | 6l7.266 |
+| "Sound steps" changes before the start                                             | Chosen again with the same events and `now`                              | 6l7.266 |
+| Events rejected or synced while a session runs                                     | The session keeps its steps                                              | 6l7.266 |
+| A skipped item                                                                     | No event. The card is as before                                          | 6l7.266 |
+| The learner leaves after 3 answers, then opens a session                           | 3 events stay. A new choice, no resume                                   | 6l7.266 |
+| Another session after the end, and the answers cannot be saved                     | No new session                                                           | 6l7.266 |
+| The events cannot be read                                                          | Error state                                                              | 6l7.266 |
 | Audio choices: the learner picks a choice that they did not hear                   | It is not yet the answer. Other choices need not be heard                | 6l7.56 |
 | A `matching` step: the learner did not play an audio-only tile                     | They cannot select it                                                    | 6l7.60 |
 

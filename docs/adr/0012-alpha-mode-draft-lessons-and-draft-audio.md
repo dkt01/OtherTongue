@@ -94,7 +94,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 ## 5. Banner and labels in the app
 
 1. **Banner.** The text is exactly "Draft lesson, not yet checked by a native speaker". It is English text in the UI message catalog (ADR-0010 section 3, rule 2), not content.
-2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner.
+2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner. A review session shows it on each step copied from a draft lesson ([ADR-0011](0011-spaced-repetition-scheduler.md) section 5, "Review session"; 2026-12-22).
 3. The banner is plain text before the first content of each step. It stays in the reading order on every step. It has no `alert` role and no live region. It does not move the focus.
 4. The banner is visible text. It does not use color alone, and it is not only a tooltip or a `title` attribute ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 rule 6). Its text has a contrast of 4.5:1 or more in both themes. It has an icon and a border, and both stay visible in forced-colors mode.
 5. **Draft audio label.** The text is exactly "Draft audio". It is visible text next to each play control that uses the device voice (section 6, rule 2). It is also in the accessible description of the control. The device voice is never reviewed (ADR-0006 D9 rule 6).
