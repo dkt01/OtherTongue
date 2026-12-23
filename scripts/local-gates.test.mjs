@@ -17,11 +17,11 @@ const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url),
 );
 
 const commands = (items) => items.map((item) => item.command);
-const RUST = 'cargo test --locked';
+const RUST = 'node scripts/gate.mjs cargo test --locked';
 const WEB = 'npm test';
 const E2E = 'npm run test:e2e';
 const CONTENT = 'npm run content:validate -- --base <base>';
-const PRE_COMMIT = 'pre-commit run --all-files';
+const PRE_COMMIT = 'node scripts/gate.mjs pre-commit run --all-files';
 
 /** The gates that `files` must run and must skip. */
 function assertPlan(files, { runs = [], skips = [] }) {

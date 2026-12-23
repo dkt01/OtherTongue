@@ -21,8 +21,13 @@ const CADDY =
 // change of the script changes the digest, so check the gate again. The test prints the new one.
 export const GATES = [
   [['rust-check'], 'cargo fmt --all -- --check'],
-  [['rust-check'], 'cargo clippy --all-targets --locked -- -D warnings'],
-  [['rust-test'], 'cargo test --locked'],
+  // Through gate.mjs, so that each takes a heavy gate slot. The CI step is the bare command.
+  [
+    ['rust-check'],
+    'node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings',
+    'cargo clippy --all-targets --locked -- -D warnings',
+  ],
+  [['rust-test'], 'node scripts/gate.mjs cargo test --locked', 'cargo test --locked'],
   [
     ['rust-check'],
     'sqlx migrate run --source apps/api/migrations && sqlx migrate revert --source apps/api/migrations --target-version 0 && sqlx migrate run --source apps/api/migrations # deletes the data of the DATABASE_URL database',
@@ -173,7 +178,7 @@ export function plan(files, base = '<base>') {
   }
   const prefix = hooks.length > 0 ? `SKIP=${hooks.join(',')} ` : '';
   run.push({
-    command: `${prefix}pre-commit run --all-files`,
+    command: `${prefix}node scripts/gate.mjs pre-commit run --all-files`,
     reason: 'always needed; no CI job runs it',
   });
   const ciOnly = CI_ONLY.filter(([job]) => needed(job)).map(([job, step, reason]) => ({

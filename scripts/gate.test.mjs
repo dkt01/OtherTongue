@@ -19,12 +19,19 @@ import { shorten, withoutPassing } from './gate.mjs';
 const temp = mkdtempSync(join(tmpdir(), 'ot-gate-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
 
+/** Copies the gate and the module that it imports. */
+function copyGate(folder) {
+  for (const file of ['gate.mjs', 'gate-slots.mjs']) {
+    copyFileSync(new URL(file, import.meta.url), join(folder, file));
+  }
+}
+
 /** A copy of the gate in a folder of its own, so that its logs go there. */
 function install() {
   const root = mkdtempSync(join(temp, 'repo-'));
   mkdirSync(join(root, 'scripts'));
   const path = join(root, 'scripts', 'gate.mjs');
-  copyFileSync(new URL('gate.mjs', import.meta.url), path);
+  copyGate(join(root, 'scripts'));
   return { path, folder: join(root, 'scratchpad', 'gate-logs') };
 }
 
@@ -272,7 +279,7 @@ test('a command that cannot start fails and says so', () => {
 function npmRun(tool, args, options) {
   const project = mkdtempSync(join(temp, 'project-'));
   mkdirSync(join(project, 'scripts'));
-  copyFileSync(new URL('gate.mjs', import.meta.url), join(project, 'scripts', 'gate.mjs'));
+  copyGate(join(project, 'scripts'));
   writeFileSync(join(project, 'echo.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
   const scripts = { gated: 'node scripts/gate.mjs npm run tool --', tool };
   writeFileSync(
