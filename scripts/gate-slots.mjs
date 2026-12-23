@@ -9,7 +9,7 @@ import { connect, createServer } from 'node:net';
 
 const DEFAULT_LIMIT = 3;
 // The port of slot 1 is the next one. On Windows the number is only a part of the pipe name.
-// Above the random ports of the e2e tests (20000 to 30000), and below the ports that Linux, macOS
+// Above the random OT_E2E_PORT values that agents pick (20000 to 30000), and below the ports that Linux, macOS
 // and Windows give to other programs.
 const DEFAULT_SPACE = 31_300;
 const MAX_SPACE = 65_535 - 99; // the port of the last possible slot is still a port

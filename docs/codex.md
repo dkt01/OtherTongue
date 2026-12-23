@@ -36,14 +36,16 @@ standalone PowerShell command, for example:
 
 ```powershell
 $gateLog = Join-Path $env:TEMP "ot-precommit-$([guid]::NewGuid()).log"
-pre-commit run --all-files *> $gateLog
+node scripts/gate.mjs pre-commit run --all-files *> $gateLog
 $gateExit = $LASTEXITCODE
 Get-Content $gateLog
 exit $gateExit
 ```
 
 Wait for the command to finish before reading its final result. While it is
-running, the file can show partial progress. Do not use an old pre-commit log
+running, the file shows only the lines of `gate.mjs`: the path of the full log
+and any wait for a [heavy gate slot](building.md#heavy-gate-slots). The full
+log can show partial progress. Do not use an old pre-commit log
 as evidence of the current run.
 
 ## Windows sandbox failures

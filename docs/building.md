@@ -347,7 +347,7 @@ The exit code is the one of the tool. To give an option to Playwright, put it af
 
 A command that does not run through the script prints all its output, for example `npm test -w apps/web`. In `package.json`, each gate command gives the script an `npm run` command, so that npm finds the tools. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
 
-`pre-commit` needs no script for a short output: on a pass it prints one line for each hook. It needs the script only to take a [heavy gate slot](#heavy-gate-slots).
+On a pass, `pre-commit` prints one line for each hook. Put `node scripts/gate.mjs` before it only to take a [heavy gate slot](#heavy-gate-slots).
 
 ### Heavy gate slots
 
@@ -356,7 +356,7 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 - `npm test`, `npm run test:e2e`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
 - For Rust and pre-commit, put `node scripts/gate.mjs` before the command, as in [Check and test](#check-and-test).
 - A command that does not run through the script takes no slot. A plain `git commit` and a bare `pre-commit run` take no slot.
-- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool. If a tool timeout stops a command that waits, a subagent runs the same command again.
+- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
 - The operating system frees the slot when the gate process ends, also when it is killed. A killed gate can leave its command running, so more than 3 can run for that time.
 - [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. A wrong value gives 3 and a message. Use the same value in all sessions.
 

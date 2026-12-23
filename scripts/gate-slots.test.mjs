@@ -11,8 +11,8 @@ const gate = fileURLToPath(new URL('gate.mjs', import.meta.url));
 
 // Each test has slots of its own, so it never takes a slot of the gate that runs the tests. The
 // numbers stay above the real slots (31301 to 31303) and below the ports that the system gives out.
-let next = 31_400 + Math.floor(Math.random() * 100) * 10;
-const newSpace = () => (next += 10);
+let next = 31_400 + Math.floor(Math.random() * 300) * 4;
+const newSpace = () => (next += 4); // no test uses more than 3 slots
 
 /** The environment of an agent shell: no CI and no outer gate. */
 function env(space, extra) {
