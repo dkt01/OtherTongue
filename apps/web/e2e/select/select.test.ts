@@ -1,0 +1,99 @@
+// @vitest-environment node
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { parseArgs } from './args';
+import { ALL, MAP, SMOKE } from './map';
+import { select, TIMING } from './select';
+
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const specs = readdirSync(join(root, 'apps/web/e2e')).filter((f) => f.endsWith('.spec.ts'));
+const lib = readdirSync(join(root, 'apps/web/src/lib'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `apps/web/src/lib/${entry.name}/`);
+const mapped = Object.values(MAP).flatMap((names) => (names === ALL ? [] : names));
+
+describe('the map', () => {
+  test('has every folder of src/lib', () => {
+    expect(lib.filter((folder) => !(folder in MAP))).toEqual([]);
+  });
+
+  test('has every spec', () => {
+    expect(specs.filter((spec) => !SMOKE.includes(spec) && !mapped.includes(spec))).toEqual([]);
+  });
+
+  test('names only paths and specs that exist', () => {
+    expect(Object.keys(MAP).filter((path) => !existsSync(join(root, path)))).toEqual([]);
+    expect([...mapped, ...SMOKE].filter((spec) => !specs.includes(spec))).toEqual([]);
+  });
+});
+
+describe('the selection', () => {
+  const chromium = (...files: string[]) => select(files, specs).chromium;
+  const every = specs.filter((s) => !SMOKE.includes(s) && !TIMING.includes(s)).sort();
+
+  test('always has the smoke set, and no timing test by default', () => {
+    expect(select([], specs)).toEqual({ smoke: SMOKE, chromium: [], timing: [], reasons: [] });
+    expect(select(['apps/web/src/App.svelte'], specs).timing).toEqual([]);
+  });
+
+  test('has a changed spec and the specs of a changed folder', () => {
+    expect(chromium('apps/web/e2e/theme.spec.ts', 'apps/web/src/lib/dictionary/search.ts')).toEqual(
+      ['dictionary-entry.spec.ts', 'dictionary.spec.ts', 'theme.spec.ts'],
+    );
+  });
+
+  test('does not repeat a smoke spec in Chromium', () => {
+    expect(chromium('apps/web/e2e/smoke.spec.ts')).toEqual([]);
+  });
+
+  test.each([
+    'apps/web/src/App.svelte',
+    'apps/web/src/lib/telugu.ts',
+    'apps/web/src/lib/new-folder/a.ts',
+    'apps/web/src/lib/i18n/en.ts',
+    'apps/web/src/test/lesson-fixtures.ts',
+    'apps/web/e2e/lib/course.ts',
+    'apps/web/playwright.config.ts',
+    'packages/lang-te/src/index.ts',
+    'package-lock.json',
+  ])('selects all Chromium specs for %s', (file) => {
+    expect(chromium(file)).toEqual(every);
+  });
+
+  test.each([
+    'docs/no-such-note.md',
+    'apps/api/src/main.rs',
+    'scripts/gate.mjs',
+    'apps/web/src/lib/path/routes.test.ts',
+    'apps/web/voice-check/README.md',
+    'apps/web/e2e/api/auth.spec.ts',
+    'apps/web/screenreader/nvda/a.ts',
+  ])('selects nothing for %s', (file) => {
+    expect(chromium(file)).toEqual([]);
+  });
+
+  test('has the privacy spec for the privacy note', () => {
+    expect(chromium('docs/legal/alpha-1-privacy-note.md')).toEqual(['privacy.spec.ts']);
+  });
+
+  test('runs a timing test when its spec or code changes', () => {
+    expect(select(['apps/web/e2e/tti.spec.ts'], specs).timing).toEqual(['tti.spec.ts']);
+    expect(select(['apps/web/e2e/lib/tti.ts'], specs).timing).toEqual(TIMING);
+  });
+
+  test('has no deleted spec', () => {
+    expect(chromium('apps/web/e2e/gone.spec.ts')).toEqual([]);
+  });
+});
+
+test('the options of the command', () => {
+  expect(parseArgs(['--base', 'bead/x', '--print', '--workers=2'])).toEqual({
+    base: 'bead/x',
+    print: true,
+    rest: ['--workers=2'],
+  });
+  expect(parseArgs([]).base).toBe('origin/main');
+  expect(() => parseArgs(['--base'])).toThrow();
+});

@@ -425,6 +425,24 @@ All three Playwright configurations get their default time limits from `apps/web
 
 The `firefox` project starts Firefox without the `-silent` argument that Playwright adds. With `-silent`, Firefox can open a window before its session store watches that window. Then `context.close()` fails with a `_maybeDontRestoreTabs` error ([microsoft/playwright#43413](https://github.com/microsoft/playwright/issues/43413), closed as not planned). Without `-silent`, each Firefox launch takes a few seconds more. This change covers only the race at startup. A `newPage` call that stalls during a run can still cause the same error.
 
+#### Selected end-to-end tests
+
+A full local run takes a long time. `npm run test:e2e:select` runs only the tests that the changes of a branch select. CI still runs every test.
+
+```bash
+npm run test:e2e:select                             # changes since origin/main
+npm run test:e2e:select -- --print                  # print the selection only
+npm run test:e2e:select -- --base bead/<parent>     # a stacked branch
+```
+
+The command compares the work tree with the point where the branch left the base, so it includes files that are not committed. It prints each reason and then runs:
+
+- the smoke set (`smoke.spec.ts` and `pack-signature.spec.ts`) in Chromium, Firefox and WebKit (CI also runs both specs in all three);
+- each changed spec, and the specs that the map gives for each changed file, in Chromium;
+- `tti.spec.ts` or `fold-time.spec.ts` only when the spec or `e2e/lib/tti.ts` changes.
+
+The map is `apps/web/e2e/select/map.ts`. A file of the app with no entry selects all Chromium specs. A new spec or a new folder in `src/lib` needs an entry. If it has none, `npm test` fails. The command does not run `e2e/api/` or `e2e/stack/`. Other options go to Playwright. `OT_E2E_PORT` moves the ports, as for the full run.
+
 #### Run in two worktrees at the same time
 
 By default, the tests use 3 ports in a row, 4174 to 4176. The tests against the real API use the first 2. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
