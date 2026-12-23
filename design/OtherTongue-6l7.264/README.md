@@ -8,7 +8,7 @@
 | | [A: Start card](option-a.html) | [B: Straight in](option-b.html) | [C: Practice tab](option-c.html) |
 |---|---|---|---|
 | Way in | Button in the due box, then a start screen | Button in the due box, then item 1 | Due box links to a new tab with the start button |
-| Item screen | Full screen, like a lesson | Full screen, 10 segments | No tabs; an item list (desktop) |
+| Item screen | Full screen, like a lesson | Full screen, 10 segments | Tabs hidden, with an item list on desktop |
 | Leave | Close button and a dialog | "Done for now", no dialog | "Back to Practice" or a tab, no dialog |
 | End | Separate end screen with a table | Counts only | Counts on top of the Practice tab |
 | Page name | Quick review | Short review | Practice |
@@ -17,7 +17,7 @@ No option uses the word "Review" as a page name, because the native speaker port
 
 ## How to open
 
-Open a file in a browser. Each screen has 4 frames: phone light, phone dark, desktop light and desktop dark. A desktop frame scrolls sideways inside its box on a narrow window. The screens have the same numbers in the 3 files. Controls do nothing.
+Open a file in a browser. Each screen has 4 frames: phone light, phone dark, desktop light and desktop dark. A desktop frame scrolls sideways inside its box on a narrow window. The screens have the same numbers in the 3 files. Controls do nothing. Only the screen links at the top and the "Open Practice" links in C move the page.
 
 | # | Screen |
 |---|---|
@@ -29,13 +29,15 @@ Open a file in a browser. Each screen has 4 frames: phone light, phone dark, des
 | 6, 7 | A review item: before the answer (draft lesson, with the banner) and after it (not a draft, no banner) |
 | 8 | Leaving |
 | 9, 10 | The end: more items ready, and no item due |
-| 11 | The start with no items due |
+| 11 | No items due: the start screen (A), item 1 (B) or the Practice tab (C) |
 | 12 | Nothing for this device to review |
 | 13 | Answers cannot be saved |
 | 14 | The device cannot read its data |
 | 15 | Sound off: the due box |
 | 16 | The start with Sound off |
 | 17 | The end with Sound off and no item ready |
+| 18 | No Telugu voice: the due box |
+| 19 | No Telugu voice: nothing for this device to review |
 
 The mockups do not draw the loading state. It is the status text "Loading…", as in the lesson player. Offline has no screen of its own: the session uses data on the device. An item with no playable sound behaves as in a lesson.
 
@@ -43,10 +45,15 @@ Telugu words and romanizations come from `content/te/lexemes`. They are drafts. 
 
 ## Due box text
 
-- `N` is the number of due items that this device can review with the current Sound setting.
-- `S` is the number of due items that need sound while Sound is off. "The sound line" is "S items need sound. Sound is off." For one item: "1 item needs sound. Sound is off."
+- `N` is the number of due items that this device can review now. It depends on the Sound setting, and on the Telugu voice and the clips that the device has.
+- `S` is the number of items that are not ready now and that become ready when Sound is turned on. `S` is 0 while Sound is on.
+- `V` is the number of items that need sound and have no clip, on a device with no Telugu voice. A voice check answer "No" counts as no voice. Turning Sound on does not make these items ready.
+- `S` and `V` count due items. When no item is due, they count all items.
+- "The sound line" is "S items need sound. Sound is off." For one item: "1 item needs sound. Sound is off."
+- "The voice line" is "V items need sound. There is no Telugu voice on this device." For one item: "1 item needs sound. There is no Telugu voice on this device." It uses the words of the lesson reading version.
+- A box shows each line only when its number is above 0. With both, the sound line is first.
 - `M` is the number that the next session has: the smaller of `N` and 10. Use "1 item is due" for one item.
-- The rows with "Sound off" are screen 15. The other rows are for `S` = 0.
+- The rows with "Sound off" are screen 15. The rows with "No voice" are screen 18. The other rows are for `S` = 0 and `V` = 0.
 
 ### A: Quick review
 
@@ -61,19 +68,25 @@ The button has one text in each state: "Start a quick review".
 | No items due | No items are due for review. | You can still do a quick review of up to 10 items. | Start a quick review |
 | Sound off, N above 0 | N items are due for review. | The sound line. One quick review has up to 10 items. | Start a quick review |
 | Sound off, no due item ready, others ready | No items are due for review. | The sound line. You can still do a quick review of up to 10 items. | Start a quick review |
-| Sound off, no item ready | No items are ready for review. | The sound line. | Turn Sound on |
+| Sound off, no item ready, S above 0 | No items are ready for review. | The sound line. | Turn Sound on |
+| No voice, N above 0 | N items are due for review. | The voice line. One quick review has up to 10 items. | Start a quick review |
+| No voice, no due item ready, others ready | No items are due for review. | The voice line. You can still do a quick review of up to 10 items. | Start a quick review |
+| No item ready, S is 0, V above 0 | No items are ready for review. | The voice line. | No button |
 
 ### B: Short review
 
 | State | First line | Second line | Button |
 |---|---|---|---|
-| Next lesson, N above 10 | N items due | 10 in a short review. Starts at once. Your next lesson also takes up to 10. | Review 10 items now |
-| Next lesson, N from 1 to 10 | N items due | Starts at once. Your next lesson also takes up to 10. | Review M items now |
-| No next lesson | N items due | Starts at once. A lesson that you open also takes up to 10. | Review M items now |
+| Next lesson, N above 10 | N items due | A short review has 10 of them and starts at once. Your next lesson also takes up to 10. | Review 10 items now |
+| Next lesson, N from 1 to 10 | N items due | It starts at once. Your next lesson also takes up to 10. | Review M items now |
+| No next lesson | N items due | It starts at once. A lesson that you open also takes up to 10. | Review M items now |
 | No items due | No items due | You can still do a short review of up to 10 items. | Start a short review |
-| Sound off, N above 0 | N items due | The sound line. 10 in a short review. (For N from 1 to 10: "Starts at once.") | Review M items now |
+| Sound off, N above 0 | N items due | The sound line. A short review has 10 of them. (For N from 1 to 10: "It starts at once.") | Review M items now |
 | Sound off, no due item ready, others ready | No items due | The sound line. You can still do a short review of up to 10 items. | Start a short review |
-| Sound off, no item ready | No items ready | The sound line. | Turn Sound on |
+| Sound off, no item ready, S above 0 | No items ready | The sound line. | Turn Sound on |
+| No voice, N above 0 | N items due | The voice line. A short review has 10 of them. (For N from 1 to 10: "It starts at once.") | Review M items now |
+| No voice, no due item ready, others ready | No items due | The voice line. You can still do a short review of up to 10 items. | Start a short review |
+| No item ready, S is 0, V above 0 | No items ready | The voice line. | No button |
 
 For one item, the button is "Review 1 item now".
 
@@ -85,10 +98,13 @@ The box is plain text with a short "Open Practice" link.
 |---|---|---|---|
 | Next lesson | N items are due for review. | Your next lesson also starts with up to 10 of them. | Open Practice |
 | No next lesson | N items are due for review. | A lesson that you open also starts with up to 10 of them. | Open Practice |
-| No items due | No items are due for review. | A short session is still there. | Open Practice |
+| No items due | No items are due for review. | You can still practice up to 10 items. | Open Practice |
 | Sound off, N above 0 | N items are due for review. | The sound line. | Open Practice |
-| Sound off, no due item ready, others ready | No items are due for review. | The sound line. A short session is still there. | Open Practice |
-| Sound off, no item ready | No items are ready for review. | The sound line. | Turn Sound on |
+| Sound off, no due item ready, others ready | No items are due for review. | The sound line. You can still practice up to 10 items. | Open Practice |
+| Sound off, no item ready, S above 0 | No items are ready for review. | The sound line. | Turn Sound on |
+| No voice, N above 0 | N items are due for review. | The voice line. | Open Practice |
+| No voice, no due item ready, others ready | No items are due for review. | The voice line. You can still practice up to 10 items. | Open Practice |
+| No item ready, S is 0, V above 0 | No items are ready for review. | The voice line. | Open Practice |
 
 ### All options
 
@@ -99,13 +115,15 @@ The box is plain text with a short "Open Practice" link.
 - After a session: "N more items are ready when you want them." For one item: "1 more item is ready when you want it." With no due item: "No items are due now."
 - When no item is ready, there is no "Review more" button and no other session.
 - "No item ready" means that no card can be offered, due or not. If all due items need sound but other items are ready, a session holds up to 10 of the other items.
+- "Turn Sound on" shows only when it makes at least one item ready (`S` above 0). This applies to the due box, screen 12 and the end screen.
+- The start screen (A, C) and the end screen use the same sound line and voice line. Screens 16 and 17 show the sound line.
 
 ## Text that replaces "no review session"
 
 [design/OtherTongue-6l7.32](../OtherTongue-6l7.32/README.md) says "There is no review session and no review button". This design replaces that line with: "The due box starts a review session of at most 10 items, also when nothing is due." The builder of 6l7.67 also changes:
 
 - `dueNote` in `apps/web/src/lib/path/view.ts`: the texts above. "Reviews come inside lessons" goes away.
-- `Welcome.svelte`: "Words you answer come back later, inside new lessons and in short review sessions."
+- `Welcome.svelte`: "Words you answer come back later, inside new lessons and in sessions that you can start from the home screen."
 
 ## Rules from bead 6l7.263
 
@@ -116,7 +134,7 @@ Bead 6l7.263 puts these rules in an amendment of ADR-0011: [draft PR #479](https
 3. A session is possible only when a card can be offered. A learner with no completed lesson has none, so there is no button.
 4. The count `M` is known before the session starts, also when nothing is due.
 5. An item copied from a draft lesson shows the draft banner. Other items in the same session show none. A start screen (A start, C Practice tab) shows it if any item is a draft. The end screen shows none. The text is the exact ADR-0012 text, which says "lesson".
-6. The items are chosen once, when the screen opens. A change of the Sound switch before the start chooses again (A and C). B has no start screen, and no new rule: a change on item 1 only skips the sound items, as in a lesson.
+6. The items are chosen once, when the screen opens. A change of the Sound switch before the start chooses again (A and C). B has no start screen, and it needs no new rule. A change on item 1 does not choose the items again. As in a lesson (ADR-0012 section 6), each sound item then shows as a reading version: the word, its romanization and its meaning, the heading "Reading version: sound is off" and "Continue". It is not scored, and it counts as skipped.
 7. There is no resume. Saved answers stay. A skipped item stays as it was.
 8. While answers are not saved, the learner cannot start another session.
 9. If the app cannot read the events, the session shows the error state of screen 14.
@@ -160,7 +178,7 @@ The amendment does not give these. The design assumes them:
 
 **Weaknesses**
 
-1. The Sound switch is on item 1. A learner who turns it off there gets fewer items than the number shows.
+1. The Sound switch is on item 1. A learner who turns it off there gets reading versions for the sound items. These items are not scored, so fewer answers count than the number shows.
 2. To fit a small phone, the switches are apart: Sound next to Play, Romanization and English below the choices. This differs from the lesson player. At 320 by 568, Play and the first choice show at once, but not all 4 choices.
 3. The due box comes before the next lesson, so reviews compete with new lessons.
 
@@ -180,7 +198,7 @@ The amendment does not give these. The design assumes them:
 
 1. It changes the selected home design: a fourth tab, and a tight tab bar at large text sizes.
 2. It is the largest build. The tabs hide during a session, so it needs a second shell state.
-3. A first review from the Lessons tab takes 2 taps. "Practice" is close to "Practice again" on a lesson, and the Progress tab uses "practice" for speaking and tracing, which the app does not count.
+3. A first review from the Lessons tab takes 2 taps. The name "Practice" has other meanings in the app: "Practice again" on a lesson, and the speaking and tracing practice on the Progress tab.
 
 **Who it suits:** a learner who makes review a habit of its own.
 
@@ -188,7 +206,7 @@ The amendment does not give these. The design assumes them:
 
 **Option A.** It needs no new navigation and no new session rule. The start screen gives a clear place for the count, the Sound switch and the draft banner. It reuses parts that already have tests and accessibility work, which helps the G3 date. The accessibility review also ranked A first.
 
-If the extra tap is a problem, A can later take the "Done for now" button of B. Do not take the direct start of B before 6l7.263 allows a Sound change on item 1.
+If the extra tap is a problem, A can later take the "Done for now" button of B. B's direct start needs no new rule. Its cost is that the learner cannot change Sound before the items are chosen.
 
 ## Page titles and paths
 
@@ -198,7 +216,7 @@ If the extra tap is a problem, A can later take the "Done for now" button of B. 
 | B | Short review - Other Tongue | `/short-review` |
 | C | Practice - Other Tongue | `/practice` |
 
-With no due item, the path shows the start of screen 11. With no item to review, it shows screen 12.
+With no due item, the path shows screen 11. With no item to review, it shows screen 12, or screen 19 when only a Telugu voice is missing.
 
 ## Focus order (for the builder)
 
@@ -212,6 +230,12 @@ With no due item, the path shows the start of screen 11. With no item to review,
 5. Save failure: the message uses `role="alert"`, as in a lesson.
 6. Load error: focus on the error heading.
 7. C: after a session, focus on the `h1` "Session complete". "Next session" is an `h2` below it. After "Back to Practice", the text "You left the session" goes into a status region that is already in the page.
+8. "Turn Sound on": the setting changes, and the box or the page counts again. The button goes away, so the focus must not stay on it.
+   - Due box: focus goes to the new control of the box ("Start a quick review", "Start a short review", "Review M items now" or "Open Practice").
+   - Screen 12: the page changes to the start screen (A, C) or to item 1 (B). Focus goes to its `h1`, as in rule 1.
+   - End screen: focus goes to "Review more". In C, it goes to the start button.
+   - In each case, a polite status region that is already in the page says "Sound is on. N items are ready."
+9. Each play control that uses the device voice shows "Draft audio" and has it in its description (ADR-0012 section 5, rule 5).
 
 A problem report from this screen uses the screen value `other`.
 
@@ -223,13 +247,13 @@ Automated checks of the static files in Edge (Chromium), 2026-12-22, after the a
 - Each button, link and choice label in the frames is 44 by 44 CSS px or more.
 - At 360 px, and at 320 px with a doubled root font size: no sideways page scroll, and nothing goes past a phone frame. With WCAG text spacing at 320 px: no sideways page scroll.
 - Each `aria-describedby` points to an element, and no id repeats.
-- B at 320 by 568: the Play button ends at 369 to 413 px (before the fix: 518 to 594 px). The first choice ends at 439 to 483 px.
+- B at 320 by 568: the Play button ends at 369 to 413 px (before the fix: 518 to 594 px). The first choice ends at 460 to 504 px, with the "Draft audio" line above it.
 
 **Not tested:** real phones, screen readers, keyboard use, Firefox and landscape.
 
 ## Accessibility notes
 
-Reviewed by the `accessibility` agent, 2026-12-22. The review was of the first version of the mockups. No blockers. Ranking: A, B, C. Changes needed before the fix: A small, B medium, C large. The agent checked in Edge: no sideways scroll at 320 px, 200% text or text spacing; right and wrong stay clear in forced-colors. **The agent did not review the changed mockups.**
+Reviewed by the `accessibility` agent, 2026-12-22. The review was of the first version of the mockups. No blockers. Ranking: A, B, C. Changes needed before the fix: A small, B medium, C large. The agent checked in Edge: no sideways scroll at 320 px, 200% text or text spacing; right and wrong stay clear in forced-colors. In review panel run 1, the agent checked the changed mockups (commit 8fe23efe): the 4 earlier majors are fixed. It did not check the changes after that run: the "Draft audio" label, screens 18 and 19, the new copy and focus rule 8.
 
 ### Majors: found and fixed in the mockups
 
@@ -244,7 +268,7 @@ Reviewed by the `accessibility` agent, 2026-12-22. The review was of the first v
 
 - **All:** the question is the `h1` of an item, with the position and the banner (draft item) as its description. "N items are still due" is now "N more items are ready when you want them".
 - **A:** one name, "Quick review". "There is no resume" is now "You can start a new session at any time". The result table has row headers and shows "With a hint".
-- **B:** less height above Play at 320 by 568. A Sound change on item 1 only skips items. The segment bar is hidden from a screen reader, and done segments are filled in forced-colors. "Short review" and "Start a short review" replace "Refresh" and "Review anyway". No summary after 0 answers. "Saved" replaces "Stopped".
+- **B:** less height above Play at 320 by 568. A Sound change on item 1 shows sound items as reading versions. The segment bar is hidden from a screen reader, and done segments are filled in forced-colors. "Short review" and "Start a short review" replace "Refresh" and "Review anyway". No summary after 0 answers. "Saved" replaces "Stopped".
 - **C:** no running score. Empty list rows are hidden from a screen reader. "You left the session" is in a status region. The tabs and Settings are hidden during a session. The due box is plain text with an "Open Practice" link.
 
 ### Open for the builder (6l7.67)
@@ -256,9 +280,8 @@ Reviewed by the `accessibility` agent, 2026-12-22. The review was of the first v
 
 ### Changes after the review, to agree with draft PR #479
 
-The banner now shows only on draft items and on start screens, not on the A end screen (rule 5). Screen 15 has a third box: no due item ready, other items ready. The agent did not review these changes.
+The banner now shows only on draft items and on start screens, not on the A end screen (rule 5). Screen 15 has a third box: no due item ready, other items ready.
 
 ### Open for 6l7.263
 
-- **The text of draft PR #479 and its design record do not agree about start screens.** ADR-0011 section 5, rule 10 and the spec say that the screens before the steps show no banner. The design record of 6l7.263 says that a start screen shows it. The mockups follow the design record.
 - Rules 13 to 15 are not in the amendment.
