@@ -38,6 +38,7 @@ const HOME = [
   'progress.spec.ts',
   'redo.spec.ts',
   'style.spec.ts',
+  'word-path.spec.ts',
 ];
 
 const DICTIONARY = ['dictionary.spec.ts', 'dictionary-entry.spec.ts'];

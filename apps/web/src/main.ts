@@ -65,6 +65,8 @@ if (import.meta.env.MODE === 'e2e') {
   // Fields with the on-screen keyboard. No screen of the app has one yet.
   window.otKeyboardHarness = () =>
     import('./lib/keyboard/e2e-harness').then((m) => m.mountKeyboardHarness());
+  // The unit headers and the path of word tiles. No screen of the app has them yet.
+  window.otPathHarness = () => import('./lib/path/e2e-harness').then((m) => m.mountPathHarness());
   // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
   Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.

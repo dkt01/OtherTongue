@@ -104,7 +104,6 @@ The mockups were checked with scripts and by the `accessibility` agent, in 3 rev
 | Part | State |
 | --- | --- |
 | A palette variant for `prefers-contrast: more` | Not in this version: the standard adds no palette variant. The palette has 4.5:1 or more for text, and forced colors gives a high-contrast look. The rule that the keys have today stays: with `prefers-contrast: more`, the edge of a key is 2 px ([keyboard spec](../specs/keyboard.md), section 7.4). Decision of the designer: [R2](changing-the-standard.md#open-decisions) |
-| A script word that is wider than its box in a link or a button, at 200% text | Open: [L6](changing-the-standard.md#open-decisions). The box of the word cannot take the focus there, so a keyboard user cannot scroll it ([Type](type.md#the-wrap-rule)) |
 | "Next word" at 200% text | Open: [L4](changing-the-standard.md#open-decisions). The word card and the action bar do not fit in one screen, so the new word can be above the view |
 | The button "Helpers" for large text | Not drawn: [L4](changing-the-standard.md#open-decisions) |
 | 320 px with 200% text | Some boxes scroll sideways ([Layout](layout-navigation.md#small-windows-and-large-text)) |
