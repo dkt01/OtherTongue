@@ -309,6 +309,13 @@
   padding-top: 1.25rem;
 }
 
+/* The list is taller than the screen. Until it is there, the page is as tall as the screen, so that
+   the controls after it (the tabs of a phone) do not move on the screen (`tall` in Home.svelte). */
+.path .page.tall,
+.path .panes.tall {
+  min-height: 100dvh;
+}
+
 .path .panes {
   flex: 1;
   display: grid;

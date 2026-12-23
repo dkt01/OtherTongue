@@ -10,6 +10,7 @@ import {
   installLatestPack,
   installPack,
   readActivePack,
+  READ_PART,
   readPackFont,
   recoverPacks,
 } from './packs';
@@ -828,6 +829,59 @@ describe('pack signature', () => {
     await expect(installLatestPack('te-core', '/packs/', trust)).rejects.toThrow('refused');
     expect((await readActivePack('te-core'))?.[0]?.text).toBe('v1');
   });
+
+  // The check of a signature costs much CPU time on a slow phone, so a later start skips it for
+  // the manifest of the active version.
+  const latest = () => installLatestPack('te-core', '/packs/', trust);
+  const signatureRequests = () =>
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('manifest.sig')).length;
+
+  it('checks no signature again for the manifest of the active version', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 2, undefined, { sign: signed });
+    await expect(latest()).resolves.toBe('already-installed');
+    expect(signatureRequests()).toBe(0);
+  });
+
+  it('records the manifest of an install that has no record yet', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    const db = await openContentDb();
+    await db.activePacks.update('te-core', { manifestSha256: undefined });
+    db.close();
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    expect(signatureRequests()).toBe(1);
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    expect(signatureRequests()).toBe(0);
+  });
+
+  it('writes nothing to the version row at a later start', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 2, undefined, { sign: signed });
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    await latest();
+    expect(put).not.toHaveBeenCalled();
+    put.mockRestore();
+  });
+
+  it('refuses the installed version after the app raises its minimum', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 2, undefined, { sign: signed });
+    const raised = { ...trust, minVersions: { 'te-core': 2 } };
+    await expect(installLatestPack('te-core', '/packs/', raised)).rejects.toThrow('older');
+  });
+
+  it('checks the signature of a manifest that differs from the active one', async () => {
+    await serve(1, 2, undefined, { sign: signed });
+    await latest();
+    await serve(1, 3, undefined, { sign: (m) => flip(signed(m), 0) });
+    await expect(latest()).rejects.toThrow('signature refused');
+  });
 });
 
 function flip<T extends Uint8Array>(bytes: T, index: number): T {
@@ -1067,5 +1121,15 @@ describe('pack clips', () => {
     );
     await installLatestPack('te-core');
     expect((await readActivePack('te-core'))![0]).toMatchObject({ clip: { synthetic: false } });
+  });
+});
+
+describe('reading a large pack', () => {
+  // More than one part, a part that ends on the limit, and one row more.
+  it.each([READ_PART * 2, READ_PART * 2 + 1])('gives each of %i rows once', async (count) => {
+    await serve(1, count);
+    await installLatestPack('te-core', '/packs/');
+    const ids = (await readActivePack('te-core'))!.map((record) => record.id);
+    expect(ids).toEqual(Array.from({ length: count }, (_, i) => `item-${i}`).sort());
   });
 });

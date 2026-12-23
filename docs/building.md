@@ -634,7 +634,20 @@ Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Ligh
 
 The lesson row is for the start screen only. The runs did not load a step, a quiz, the keyboard or an audio control. The dictionary search was empty.
 
-The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary), OtherTongue-6l7.253 (first visit) and OtherTongue-6l7.256 (lesson).
+The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary), OtherTongue-6l7.253 (first visit) and OtherTongue-6l7.256 (lesson). The home row is from before OtherTongue-6l7.251, which changed that screen.
+
+The runs for OtherTongue-6l7.251 are also from 2026-12-22, with the same phone, method and Lighthouse 13.9.1. They used content pack `te-core` version 40.
+
+| Home screen build | Performance (5 runs) | Median | Accessibility | Total blocking time | Layout shift |
+|---|---|---|---|---|---|
+| Before the change, commit `acda6e2b` | 78, 74, 76, 75, 74 | **75, missed** | 100 | 519 ms | 0.217 |
+| Earlier build of the change, first set | 93, 88, 91, 94, 89 | **91** | 100 | 356 ms | 0.018 |
+| Earlier build of the change, second set | 89, 90, 90, 95, 95 | **90** | 100 | 372 ms | 0.018 |
+| Change with review fixes, commit `19ecdf21` | 97, 89, 95, 87, 93 | **93** | 100 | 304 ms | 0.018 |
+
+The first table gives 83 for the home screen at commit `b5378c48` with pack version 39. The build at `acda6e2b` gave 75. The cause of this difference is not known. The commits between the two include the "Report a problem" control below the list (OtherTongue-6l7.80), but no run measured its effect.
+
+The margin to the target is small. In the set for `19ecdf21`, 2 of the 5 runs were below 90. Bead OtherTongue-6l7.259 is to split the main JavaScript chunk.
 
 The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
 
@@ -1273,6 +1286,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 1. The app fetches `manifest.json` and `manifest.sig`. It checks the signature over the raw bytes with each listed key, before it parses the manifest.
 2. Then it checks `packId` and `version`, and the minimum version of the pack (`minVersions` in `signature.ts`). Raise a minimum to stop the install of an old, signed pack that has a known error.
 3. If a check fails, the app writes nothing and keeps the installed version.
+4. At each later start, the app fetches `manifest.json` again. The app keeps the SHA-256 of the last verified manifest of the installed version (`manifestSha256`). If the new bytes have the same SHA-256, the app does not fetch or check the signature. These bytes passed the check already, and the check costs much CPU time on a slow phone. Steps 2 and 3 still apply. Each other manifest gets the full check.
 
 The app asks for no signature in these cases:
 

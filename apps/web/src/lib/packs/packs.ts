@@ -1,4 +1,11 @@
-import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
+import {
+  openContentDb,
+  type Asset,
+  type ContentDb,
+  type ItemRow,
+  type Manifest,
+  type PackRow,
+} from './db';
 import { version as appVersion } from '../../../package.json';
 import { supportsApp } from './version';
 import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
@@ -315,8 +322,12 @@ async function install(
         throw new Error('Pack downgrade refused');
       const root = new URL(`${packId}/`, new URL(base, location.href));
       const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
-      // Verify the raw bytes before the app parses them.
-      if (trust.keys.length > 0) {
+      const signed = trust.keys.length > 0;
+      const manifestSha256 = signed ? await sha256Hex(manifestBytes.bytes) : undefined;
+      // Verify the raw bytes before the app parses them. The signature of the last verified
+      // manifest of the active version passed already, and the check costs much CPU time on a slow
+      // phone, so the same bytes do not get it again.
+      if (signed && active?.manifestSha256 !== manifestSha256) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
           throw new Error('Pack signature refused');
@@ -331,6 +342,9 @@ async function install(
       if (active?.version === version) {
         // The server offers the installed version, so an interrupted newer one was withdrawn.
         await dropStaging(db, packId);
+        // An install from before this field, or the same version with a new manifest.
+        if (manifestSha256 !== active.manifestSha256)
+          await db.activePacks.update(packId, { manifestSha256 });
         return 'already-installed';
       }
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
@@ -410,6 +424,7 @@ async function install(
             packId,
             version,
             highestVersion: Math.max(previous?.highestVersion ?? 0, version),
+            manifestSha256,
           });
         });
       } catch (error) {
@@ -599,6 +614,28 @@ function addClip(record: Record<string, unknown>, folder: string, files: Map<str
     for (const form of record.forms as Record<string, unknown>[]) addClip(form, folder, files);
 }
 
+/** The most item rows that one request of `readActivePack` gives. */
+export const READ_PART = 150;
+
+/**
+ * The item rows of one version, in the order of their IDs. In parts: the browser unpacks the rows
+ * of one request in one task, and a task of the whole pack blocks a slow phone.
+ */
+async function readRows(db: ContentDb, [packId, version]: [string, number]): Promise<ItemRow[]> {
+  const rows: ItemRow[] = [];
+  let part: ItemRow[];
+  do {
+    part = await db.packItems
+      .where('[packId+version+itemId]')
+      // An item ID is ASCII (`validId`), so it sorts before U+FFFF.
+      .between([packId, version, rows.at(-1)?.itemId ?? ''], [packId, version, '\uffff'], false)
+      .limit(READ_PART)
+      .toArray();
+    rows.push(...part);
+  } while (part.length === READ_PART);
+  return rows;
+}
+
 /**
  * A single transaction pins the pointer and all items to one snapshot. An item or a form with a
  * clip in the pack has a `clip` field (`Clip`).
@@ -614,7 +651,7 @@ export async function readActivePack(
       const key: [string, number] = [packId, active.version];
       const files = new Map((await db.packs.get(key))?.files.map((file) => [file.path, file]));
       const folder = `${PACKS_BASE}${packId}/${active.version}/`;
-      const rows = await db.packItems.where('[packId+version]').equals(key).toArray();
+      const rows = await readRows(db, key);
       return rows.map(({ data }) => {
         addClip(data, folder, files);
         return data;
