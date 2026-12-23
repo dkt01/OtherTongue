@@ -310,6 +310,16 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 The dictionary CI timing guard measures thread CPU time. The reference-phone checks measure elapsed time. See [dictionary budgets](specs/dictionary.md#9-budgets).
 
+### Local gates for the changed files
+
+`npm run gates` prints which local gates the changes of the worktree need, and which they do not need. It runs no gate. Each line has its reason. It uses the [CI rules](#jobs-that-a-pull-request-skips) of `scripts/ci-changes.mjs`, so a gate is skipped only when CI also skips all the jobs that run it. A file that no rule names needs all gates. A gate of a job that CI never skips is always needed.
+
+The changed files are the ones that differ from the merge base with `origin/main`: committed, staged, not staged and untracked files. Ignored files do not count. For a stacked branch, give the parent branch: `npm run gates -- --base <branch>`. Run `git fetch origin` first. The command fails if it finds no merge base.
+
+The list ends with `pre-commit run --all-files`. Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. The prefix is Git Bash syntax. In PowerShell, set `$env:SKIP` first.
+
+The list has no line for `cargo deny`, which runs only as a GitHub action. To add a gate, add it to `GATES` in `scripts/local-gates.mjs`. `npm run test:scripts` fails if a CI job that can be skipped has no gate.
+
 ### Gate output
 
 `npm run format`, `format:check`, `lint`, `check`, `test`, `build` and `test:e2e` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
