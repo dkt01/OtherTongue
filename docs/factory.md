@@ -268,9 +268,9 @@ Each agent in `.claude/agents/` names its model, so the session model does not c
 
 ### Model line of a bead
 
-The human can choose the model for the work of one bead. The description or the notes of the bead then have the text `Model: <name>, by human instruction <date>`. It can be a part of a longer line. An agent adds this text only on an instruction of the human. If two such texts name different models, use the one with the latest date. If the dates are equal, ask the human.
+The human can choose the model for the work of one bead. The description or the notes of the bead then have the text `Model: <name>, by human instruction <date>`. Write `<date>` as YYYY-MM-DD. The text can be alone on a line or inside a longer line. An agent adds this text only on an instruction of the human. When `pm` splits a bead that has this text, it copies the text to each new bead. This copy is not a new instruction. If two such texts name different models, use the one with the latest date. If the dates are equal, ask the human.
 
-1. The caller of a subagent that does the work of the bead passes `model: <name>` to the Agent tool. The work is design, ADR, spec, implementation, fix rounds and QA of the bead. The value replaces the model in the agent file. Do not use a fork, because a fork ignores the value.
+1. The caller of a subagent that does the work of the bead passes `model: <name>` to the Agent tool. The work is design, ADR, spec, implementation, content, fix rounds and QA of the bead. The value replaces the model in the agent file. Do not use a fork, because a fork ignores the value.
 2. If a skill tells the session to do the work itself (for example a docs-only bead), the session starts a `general-purpose` subagent with that model to do the work.
 3. The model line does not change the bead session. It keeps `--model sonnet --effort medium`.
 4. The model line does not change the model of a reviewer. This includes each agent of the review panel, `skeptic` on a decision record, `accessibility` on design options and `round-extender`.
