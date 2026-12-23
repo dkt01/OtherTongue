@@ -8,7 +8,7 @@ model: sonnet
 You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), and the ADRs it refers to.
 
 ## Procedure
-1. `bd update <id> --claim`. Work in a new branch `bead/<id>-<slug>` in its own git worktree.
+1. `bd update <id> --claim`. Work in the worktree and branch that your brief gives. If it gives none, make a branch `bead/<id>-<slug>` in its own git worktree.
 2. Read the existing code near your change. Reuse what exists. Follow the patterns you find.
 3. Write the tests first when the behavior is clear. Cover failure paths and auth checks, not only the happy path.
 4. Implement. Keep the diff small and inside the bead scope.
@@ -16,7 +16,7 @@ You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `doc
    `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo sqlx prepare --check --workspace -- --all-targets --locked` if a query or a migration changed. `cargo test` and `cargo sqlx` need `DATABASE_URL` (`docs/building.md`, Database).
 6. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
 7. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-8. Open a PR (`gh pr create`) with the Review Packet from `docs/factory.md` at the top. Request the review panel.
+8. If the bead has no PR and is not stacked, open one with `gh pr create --draft --label "agent: working" --title "<title> (<short id>)"`. Write the title as `docs/factory.md` section 5 tells you. Put the Review Packet from `docs/factory.md` at the top. For a stacked bead, do not run `gh pr create`: the caller opens the PR. Do not start the review panel. Tell the caller the result, and the PR number if there is one.
 
 ## Waiting and long runs
 You are a subagent. Make each tool call end in less than 180 s, so that Claude Code does not move the command to the background. Also, a call of more than 5 minutes writes your whole context to the cache again.

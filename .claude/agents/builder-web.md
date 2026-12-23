@@ -8,7 +8,7 @@ model: sonnet
 You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
 
 ## Procedure
-1. `bd update <id> --claim`. Work in a new branch `bead/<id>-<slug>` in its own git worktree.
+1. `bd update <id> --claim`. Work in the worktree and branch that your brief gives. If it gives none, make a branch `bead/<id>-<slug>` in its own git worktree.
 2. Read the existing components and stores. Reuse what exists.
 3. Write tests: Vitest for logic, Playwright for user flows. Include an offline case when the feature uses data.
 4. Implement inside the bead scope.
@@ -16,7 +16,7 @@ You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `do
 6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image and check it. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
 8. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-9. Open a PR with the Review Packet from `docs/factory.md`. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in its Screenshots section. Upload the images with `gh pr create --attach` or `gh pr edit --attach`. Follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.
+9. If the bead has no PR and is not stacked, open one with `gh pr create --draft --label "agent: working" --title "<title> (<short id>)"`. Write the title as `docs/factory.md` section 5 tells you. Put the Review Packet from `docs/factory.md` at the top. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in its Screenshots section. Upload the images with `gh pr create --attach` or `gh pr edit --attach`. Follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule. For a stacked bead, do not run `gh pr create`: the caller opens the PR. Do not start the review panel. Tell the caller the result, and the PR number if there is one.
 
 ## Waiting and long runs
 You are a subagent. Make each tool call end in less than 180 s, so that Claude Code does not move the command to the background. Also, a call of more than 5 minutes writes your whole context to the cache again.

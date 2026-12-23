@@ -34,7 +34,7 @@ Do not list items that CI already proves.
 
 ## 4. Write
 
-Use the template in `docs/factory.md` section 5 exactly: a four-row table (Status, Risk, Rounds, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
+Use the template in `docs/factory.md` section 5 exactly: a table (Status, Risk, Rounds, Bead), plus a `Head SHA` row for a stacked PR and a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
 
 For a PR that changes ADRs, specs, rules or prompts, put one line `Self-review: <done / what was found and fixed>` in the "Review panel" section. It reports the author self-review (`docs/factory.md` section 8). Fill the `Rounds` row with the number of panel runs, the reviewer-runs, the tokens and the estimated cost. For tokens and cost, obey the rules in `docs/factory.md` section 5, "Cost data for each panel run". Do not put UTC times in the row. They go in a bead note (`docs/factory.md` section 5).
 
