@@ -293,6 +293,7 @@ the installed workspace dependencies.
 | `node scripts/check-playground-absent.mjs [dist] [--expect-present]` | Fails if the web build contains the [keyboard playground](#keyboard-playground) (it looks for the marker text of `Playground.svelte` in every `.js`, `.css`, `.html`, `.map`, `.json` and `.webmanifest` file of `apps/web/dist`). `--expect-present` is the opposite check, for a build made with `VITE_PLAYGROUND=true`. Run after `npm run build`. CI runs it. `npm run test:scripts` tests it. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
+| `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -1575,6 +1576,16 @@ The build and the tests use the committed files. They do not need Python or the 
 
 `node scripts/check-font-glyphs.mjs` reads the character map of the subset. CI runs it. It fails if the subset has no glyph for U+25CC, U+200C or U+200D. To require another character, add it to `REQUIRED` in that script.
 
+### Font checks
+
+`node scripts/check-font-files.mjs` checks the primary subset and the five lesson font subsets. CI runs it. These are checks 4, 5 and 6 of [ADR-0003](adr/0003-telugu-fonts.md), "CI checks":
+
+- Size: the primary subset is at most 83,793 bytes (the measured 76,176 bytes plus 10 %). Each lesson font subset is at most 180,000 bytes.
+- Name records: each subset keeps the records 0 (copyright), 13 (licence description) and 14 (licence URL). It keeps record 7 (trademark) if its source font has it. The primary font always keeps record 7. Four lesson source fonts have no record 7, so their subsets have none.
+- Source: the script downloads each source font from the pinned `google/fonts` commit. It fails if the SHA-256 differs from the record. It tries each download 5 times. It waits 4, 8, 16 and 32 seconds between the attempts.
+
+The budgets are in the script. If a subset is over budget, make it smaller. To change a budget, the project owner must change the decision in ADR-0003, Q4. A new folder in `packages/content-tools/assets/lesson-fonts/` needs a record in `sources.json`.
+
 ### What the subset contains
 
 - Characters: Basic Latin, Latin-1 punctuation, danda and double danda, the Telugu block, General Punctuation (with ZWNJ and ZWJ), the rupee sign and the dotted circle. The list is in the script. A character that is not in the list shows in a fallback font.
@@ -1650,6 +1661,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
+| Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test also in WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
