@@ -108,7 +108,8 @@ Check the session cap (step 6) before you show the table, so that the table has 
 | Bead | Title | Agent role | Why | Collision risk | Needs the human |
 |---|---|---|---|---|---|
 
-- `Agent role` is the builder from `/build-bead` section 3.
+- `Agent role` is the builder from `/build-bead` section 3. If the bead has a `Model:` line, add the model, for example `builder-web (fable)`.
+- A bead with a `Model:` line starts only as a Claude session ([Model line of a bead](../../../docs/factory.md#model-line-of-a-bead)). With a `codex=N` split, give such a bead to Claude. If the request names it for Codex, do not launch it, and say why. The launch flags of step 7 do not change.
 - `Why` names the ranking items (a) to (e) that apply.
 - `Needs the human` names each step that only the human can do, or `no`.
 

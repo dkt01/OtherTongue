@@ -266,6 +266,16 @@ The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude
 
 Each agent in `.claude/agents/` names its model, so the session model does not change it. An agent with no model of its own, for example `general-purpose`, takes the session model. A session that you start by hand takes your user default.
 
+### Model line of a bead
+
+The human can choose the model for the work of one bead. The description or the notes of the bead then have the text `Model: <name>, by human instruction <date>`. It can be a part of a longer line. An agent adds this text only on an instruction of the human. If two such texts name different models, use the one with the latest date. If the dates are equal, ask the human.
+
+1. The caller of a subagent that does the work of the bead passes `model: <name>` to the Agent tool. The work is design, ADR, spec, implementation, fix rounds and QA of the bead. The value replaces the model in the agent file. Do not use a fork, because a fork ignores the value.
+2. If a skill tells the session to do the work itself (for example a docs-only bead), the session starts a `general-purpose` subagent with that model to do the work.
+3. The model line does not change the bead session. It keeps `--model sonnet --effort medium`.
+4. The model line does not change the model of a reviewer. This includes each agent of the review panel, `skeptic` on a decision record, `accessibility` on design options and `round-extender`.
+5. A session that cannot use the model does not do the work with a different model. It tells the human, adds a bead note with the reason and stops. A Codex session cannot use a Claude model, so [`/dispatch`](../.claude/skills/dispatch/SKILL.md) does not start a Codex session for such a bead.
+
 ## 7. ADR workflow
 
 Hard rule 13 points to this section. It applies to every ADR.

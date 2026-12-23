@@ -6,6 +6,8 @@ These rules are for the main session that starts, resumes or hands off bead work
 
 When the human assigns a bead for implementation, use the `build-bead` skill. Do this even if the request says "begin implementation" or does not name the skill. Read the bead and check blockers. Claim new work before you edit. For existing work, follow the resume path of the skill. If a request limits the work to a partial investigation or a draft, keep that limit.
 
+A bead can have a `Model:` line. Then obey [Model line of a bead](factory.md#model-line-of-a-bead) when you start subagents.
+
 Before you change project files, create a dedicated worktree for the bead, as the skill says. A branch alone is not isolation. If the session already has its own managed worktree for this bead, use it. Create or switch to the expected bead branch there. For a declared stack, use its dedicated stack worktree. Do not switch the shared checkout to the bead branch. Do not edit the files of another bead. If sandbox permissions prevent the worktree, request the access or report the exact blocker. Do not continue in the shared checkout.
 
 In a Claude Code background session, never call `EnterWorktree`. It prompts for a path outside `.claude/worktrees/`, and the session stalls. Use `git worktree add` with an absolute path, then `cd` or `git -C`.
