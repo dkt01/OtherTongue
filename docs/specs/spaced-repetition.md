@@ -2,6 +2,7 @@
 
 - **Status:** Complete (bead OtherTongue-6l7.63).
 - **Built:** the scheduler and its payload read check (sections 1 to 4), the payload writer (bead OtherTongue-6l7.64), the due reviews of section 6 (bead OtherTongue-6l7.66) and the server schema check (bead OtherTongue-1k8).
+- **Not built:** the review session of section 6 (bead OtherTongue-6l7.266).
 - **Audio:** the player rules for audio choices (bead OtherTongue-6l7.56) and for audio-only `matching` tiles (bead OtherTongue-6l7.60) are built. The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
@@ -212,28 +213,28 @@ Other rules:
    - A draft lesson shows the banner on each step. This includes a due review from a lesson that is not a draft.
    - A lesson that is not a draft shows no banner. So it gets no due review from a draft lesson (step 4).
 
+**Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
+
+**Audio tiles in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.60). In a `matching` step, the learner must listen to an audio-only tile before they can select it. A due review is never a `matching` step.
+
 ### Review session
 
 ADR-0011 section 5 ("Review session") gives the rules. When a session opens:
 
-1. Read `now` once. Read the events. Do steps 2, 4 and 5 on the due cards, `dueCards(cards, now)`, with no current lesson.
-2. If no due card passes, do steps 2, 4 and 5 on all cards, `dueCards(cards, Number.POSITIVE_INFINITY)`. The order is `due`, then `itemRef`. The set of completed lessons is necessary here too, also when no card is due.
+1. Read `now` once. Read the events. Do steps 2, 4 and 5 on the due cards, `dueCards(schedule(events), now)`, with no current lesson.
+2. If no due card passes, do steps 2, 4 and 5 on all cards, `dueCards(schedule(events), Number.MAX_SAFE_INTEGER)`. The order is `due`, then `itemRef`. Step 4 still needs the completed lessons, also when no card is due.
 3. Take the first `MAX_DUE_IN_SESSION` cards. Copy the picked step of each.
 4. If there is no card, there is no session.
 
 Rules:
 
-1. **Events.** Append only the review records of the engine. Drop its `lesson.started` and `lesson.completed` intents.
+1. **Events.** A session appends only the review records of the engine. No `lesson.*` event is stored.
 2. **`lessonId`.** The `lessonId` of each record is the ID of the lesson of the copied step. Bead OtherTongue-6l7.266 keeps that ID with the step.
 3. **Fixed at start.** As rule 5 above. A change of the "Sound" switch before the start chooses again, with the same events and the same `now`.
 4. **Skip and leave.** As in a lesson. There is no resume.
-5. **Another session.** Save the answers, then read the events and `now` again. If the app cannot save the answers, it starts no session.
+5. **Another session.** Save the answers, then read the events and `now` again. If the app cannot save the answers, it starts no session. The number of items, the number still due and the offer of another session use steps 2, 4 and 5 with the present sound state. If no card passes, the app does not offer another session.
 6. **Errors.** If the app cannot read the events, show an error state, not an empty session.
-7. **Draft banner.** A step copied from a draft lesson shows the banner. The screens before and after the steps do not.
-
-**Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
-
-**Audio tiles in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.60). In a `matching` step, the learner must listen to an audio-only tile before they can select it. A due review is never a `matching` step.
+7. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen shows it if any step of the session does. The end screen shows none.
 
 ## 7. Test cases
 
@@ -272,15 +273,17 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | A session with 14 due cards                                                        | The 10 most overdue                                                      | 6l7.266 |
 | A session with 2 due cards and 20 cards that are not due                           | The 2 due cards only                                                     | 6l7.266 |
 | A session with no due card and 20 cards                                            | The 10 with the earliest `due`                                           | 6l7.266 |
-| The only due cards have only audio steps, "Sound steps" off                        | The 10 earliest offerable cards that are not due                         | 6l7.266 |
+| The only due cards have only audio steps, "Sound steps" off                        | The 10 cards with the earliest `due` that pass steps 2, 4 and 5                         | 6l7.266 |
 | An early `correct`, and an early `wrong`, in a session                             | No change of box or due time, and box 1                                  | 6l7.266 |
 | A session with no card that passes steps 2, 4 and 5                                | No session                                                               | 6l7.266 |
 | A session from start to end                                                        | `srs.reviewed` events only, each with the lesson of its step             | 6l7.266 |
-| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step shows the banner                                       | 6l7.266 |
+| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step and a start screen show the banner. The end screen does not                                       | 6l7.266 |
 | "Sound steps" changes before the start                                             | Chosen again with the same events and `now`                              | 6l7.266 |
 | Events rejected or synced while a session runs                                     | The session keeps its steps                                              | 6l7.266 |
 | A skipped item                                                                     | No event. The card is as before                                          | 6l7.266 |
 | The learner leaves after 3 answers, then opens a session                           | 3 events stay. A new choice, no resume                                   | 6l7.266 |
+| One due card, skipped, then another session | That card only, no early cards | 6l7.266 |
+| "Sound steps" off, the only due cards have only audio steps, and no other card passes steps 2, 4 and 5 | 0 items, 0 still due, and no offer of another session | 6l7.266 |
 | Another session after the end, and the answers cannot be saved                     | No new session                                                           | 6l7.266 |
 | The events cannot be read                                                          | Error state                                                              | 6l7.266 |
 | Audio choices: the learner picks a choice that they did not hear                   | It is not yet the answer. Other choices need not be heard                | 6l7.56 |

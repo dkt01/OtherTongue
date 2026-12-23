@@ -47,7 +47,7 @@ v1 uses a Leitner scheduler with 7 boxes and fixed intervals in whole days. It k
 | D3  | Leitner boxes 1 to 7 with intervals of 1, 3, 7, 14, 30, 60 and 120 days.                                                      | 2       |
 | D4  | `schedule(events)` is pure. It reads no clock, no time zone, no content pack and no random source. It uses no floating point. | 3       |
 | D5  | The `srs.reviewed` v1 payload has IDs and enum values only.                                                                   | 4       |
-| D6  | A lesson starts with at most 10 due reviews. A review session has at most 10 items. No daily limit.                                       | 5, 6    |
+| D6  | A lesson starts with at most 10 due reviews. A review session has at most `MAX_DUE_IN_SESSION` (10) items. No daily limit.                                       | 5, 6    |
 
 ## Amendments
 
@@ -221,17 +221,17 @@ Rules for lessons:
 3. **Nothing due.** If no due card passes, the caller applies steps 2, 4 and 5 to all cards, in the order of `dueCards` (earliest `due` first). It takes the first `MAX_DUE_IN_SESSION`.
 4. **Early answers** follow the table of section 2. An early `correct` changes no box and no due time. A `hint` or `wrong` applies. So repeated early sessions can give the same items.
 5. **Nothing to offer.** If no card passes steps 2, 4 and 5, there is no session. A learner with no card is such a case.
-6. **Events.** A session writes `srs.reviewed` events only. It writes no `lesson.started` and no `lesson.completed`, so it does not change the progress of a lesson. The `lessonId` of an event is the lesson of the copied step. The log therefore does not show that an answer came from a session.
+6. **Events.** A session appends `srs.reviewed` events only. No `lesson.*` event is stored, so a session does not change the progress of a lesson. The `lessonId` of an event is the lesson of the copied step. The log therefore does not show that an answer came from a session.
 7. **Same as a lesson.** Rules 2, 3 and 8 for lessons apply: each card once, a skipped item stays as it was, and the steps are fixed at start. A change of "Sound steps" before the start chooses again. A learner who leaves keeps the saved answers, and there is no resume ([ADR-0010](0010-lesson-and-quiz-format.md) section 10, rule 4).
-8. **Another session.** After the end, the learner can start another one. It is a new start, so the app first saves the answers of the last session. If it cannot save them, it starts no session.
+8. **Another session.** After the end, the learner can start another one. It is a new start, so the app first saves the answers of the last session. If it cannot save them, it starts no session. The number of items, the number still due and the offer of another session use steps 2, 4 and 5 with the present sound state. If no card passes, the app does not offer another session.
 9. **Events that cannot be read.** A lesson then starts with no reviews. A session has nothing to show, so it shows an error state.
-10. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. Other steps, and the screens before and after the steps, show no banner.
+10. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen shows it if any step of the session does. The end screen shows none.
 
 ## 6. No daily limit, and long breaks
 
 1. **No daily limit.** A "day" needs the local time zone of the device. The time zone is not in the events, and it can change. So v1 has no daily limit. The limits for each lesson and each session (section 5) keep each one short.
 2. **No limit on new cards.** New cards come only from lessons. The learner chooses when to start a lesson. Curriculum A15 limits the new items of each lesson.
-3. **Long break.** After a long break, 50 or more cards can be overdue. Each lesson takes the 10 most overdue cards. The backlog drains over several lessons.
+3. **Long break.** After a long break, 50 or more cards can be overdue. Each lesson and each review session takes the 10 most overdue cards. The backlog drains over several lessons and sessions.
 4. **No bonus and no reset.** An on-time `correct` after a long break moves the card up one box only. A `wrong` answer moves it to box 1. The scheduler gives no bonus and does not reset cards after a break.
 
 ## 7. Offline and Alpha 0
@@ -281,6 +281,7 @@ Each question has a recommended default. The ADR text uses the default.
   - An item that only `matching` steps quiz is never offered as a due review (section 5, rule 5).
   - A superseded item loses its review history in v1 (section 5, step 2).
   - Fixed intervals do not adapt to each learner.
+  - An early `wrong` answer in a session with nothing due moves a card to box 1 (section 5, "Review session", rule 4).
 - **Amendments that other documents need:**
   - [curriculum.md](../curriculum.md) section 3, rule 4 and [pedagogy.md](../pedagogy.md) section 9, principle 8: an item enters the review schedule at its first scored quiz answer (section 1). It does not enter when it is met. pm adds this change to the curriculum amendment bead of ADR-0010 (not created yet).
   - [ADR-0010](0010-lesson-and-quiz-format.md) section 7, rule 2: a due-review step is copied only from a lesson that the learner completed. If no step matches the facets, any source step for the ref is used (section 5, steps 4 and 5). The facets are those of the latest review of any quiz type (section 2, rule 3). A pointer line is under the rule.
