@@ -28,8 +28,8 @@ export default defineConfig({
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**', '**/e2e/stack/**'],
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
-    // the privacy note, the links to and from /review, the color choice of Settings, and the
-    // on-screen keyboard, also run in Firefox.
+    // the privacy note, the links to and from /review, the color choice of Settings, the on-screen
+    // keyboard, and the helper for pinned parts, also run in Firefox.
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
@@ -54,13 +54,15 @@ export default defineConfig({
         '**/keyboard-a11y.spec.ts',
         '**/e2e/dictionary.spec.ts',
         '**/pack-signature.spec.ts',
+        '**/pinned-parts.spec.ts',
       ],
     },
-    // The signature check of the content packs runs on all three engines.
+    // The signature check of the content packs and the helper for pinned parts (its scroll and focus
+    // rules) run on all three engines.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['**/pack-signature.spec.ts'],
+      testMatch: ['**/pack-signature.spec.ts', '**/pinned-parts.spec.ts'],
     },
     // Group 14 of the keyboard spec (section 12.3): the keys do not move when the sign row changes.
     {
