@@ -173,7 +173,7 @@ Each value of the mockup palette is in `design/OtherTongue-cdta.1/option-b.html`
 
 ## What the build must test
 
-Later work, after stage 0, builds these tests.
+The tests of `packages/design-tokens` are these tests ([building.md](../../building.md#design-token-data)).
 
 1. The code gives each value of [the 4 sample palettes](../skins/outlines.md#palettes) and of [the Telugu palette](../skins/telugu.md#palette) again. This proves that the code is this recipe. The test compares the code with a file of expected values in git. That file is a copy of these tables, and no generator writes it ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).
 2. Each rule of [Rules for the inputs](#rules-for-the-inputs), for each skin that the app ships.
@@ -181,6 +181,6 @@ Later work, after stage 0, builds these tests.
 ## How to change the recipe
 
 1. A change of a constant, a search range or a test is a new version of the recipe. It is a change of the standard ([chapter 16](../changing-the-standard.md)).
-2. A new version changes each recipe palette. Later work, after stage 0, adds the generator. From then, the generated files are in the repository, so the PR shows each changed value.
+2. A new version changes each recipe palette. The PR changes the file of expected values and the palette tables of the skin chapters by hand ([What the build must test](#what-the-build-must-test)). It also runs the generator (`npm run tokens:generate`). The generated files are in the repository, so the PR shows each changed value.
 3. Do not correct one palette by hand. If a palette fails a pair, change the inputs of the skin, or change the recipe for each skin.
 4. A person looks at each changed palette in the 2 themes before the merge. The check of CI finds a low ratio. It does not find an ugly color.

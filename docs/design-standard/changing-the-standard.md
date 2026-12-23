@@ -25,7 +25,7 @@ This chapter says how the standard changes, and it holds the change log and the 
 Rules:
 
 1. One file owns each rule and each value ([Where each value is](README.md#where-each-value-is)). A change edits the owner file. The other files link.
-2. A change of a value changes one table. Later work, after stage 0, adds the token data. From then, a change of a value changes the data, and a build generates the table.
+2. A change of a value changes the token data ([Where each value is](README.md#where-each-value-is)) and the one table of its chapter. A build generates the tables of [`reference/`](reference/README.md) from the data. A test fails if the table of the chapter and the data differ.
 3. A change of the recipe or of a core color lists each palette that changes ([Recipe](color/recipe.md#how-to-change-the-recipe)).
 4. A rename of a token has no alias. The PR that renames it changes each use.
 5. A change that removes an accessibility rule needs the `accessibility` agent and the human.

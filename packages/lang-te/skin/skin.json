@@ -1,0 +1,13 @@
+{
+  "id": "te",
+  "lang": "te",
+  "recipe": { "h1": 338, "h2": 185, "sL": 82, "sD": 100 },
+  "values": {
+    "--s-script-font": "'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif",
+    "--s-script-scale": "1",
+    "--s-script-size-min": "1.375rem",
+    "--s-script-leading": "1.8",
+    "--s-script-cluster": "1.3",
+    "--s-layout-path-columns": "2"
+  }
+}

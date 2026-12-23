@@ -50,7 +50,7 @@ Core owns each motion token. A language skin and a festival skin cannot change m
 | `--c-ease-fade` | `linear` | A change of opacity only |
 | `--c-ease-both` | `cubic-bezier(.42, 0, .58, 1)` | The beat of a loading block |
 
-The mockups have these tokens with the names `--mo-*` and `--ease-*`. The values are the same. From stage 0, the motion tokens are in the token file of core (`apps/web/src/tokens/core.css`), not in `apps/web/src/app.css`. Later work, after stage 0, puts them in the token data (`packages/design-tokens`).
+The mockups have these tokens with the names `--mo-*` and `--ease-*`. The values are the same. From stage 0, the motion tokens are in the token file of core (`apps/web/src/tokens/core.css`), not in `apps/web/src/app.css`. The token data (`packages/design-tokens/tokens/tokens.json`) is the source of their values.
 
 ### Keyframes
 

@@ -52,7 +52,7 @@ Units:
 
 ## Value tables
 
-The mockups have these values in their rules, with no names. This chapter gives the names. Later work, after stage 0, adds the token data. Until then, these tables are the source of the values.
+The mockups have these values in their rules, with no names. This chapter gives the names. The token data (`packages/design-tokens/tokens/tokens.json`) is the source of the values. A test fails if a table of this chapter and the data differ ([Where each value is](README.md#where-each-value-is)).
 
 ### Space
 

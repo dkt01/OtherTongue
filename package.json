@@ -39,6 +39,7 @@
     "dev:site": "npm run dev -w apps/site",
     "doctor": "node scripts/doctor.mjs",
     "gates": "node scripts/local-gates.mjs",
+    "tokens:generate": "node packages/design-tokens/src/generate.ts",
     "content:validate": "node packages/content-tools/src/cli.ts",
     "content:pack": "node packages/content-tools/src/pack/cli.ts",
     "content:audio-coverage": "node packages/content-tools/src/pack/coverage-cli.ts",

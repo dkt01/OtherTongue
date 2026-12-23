@@ -53,7 +53,7 @@ Skins:
 | [Telugu](skins/telugu.md) | The first skin, complete: palette, script type, helpers, script page, keyboard, motif, festivals | Complete. Not native-verified |
 | [Outlines](skins/outlines.md) | Worked outlines for Hindi, Tamil, Japanese and Spanish | Placeholders. Not native-verified |
 
-`reference/` is not there. Later work, after stage 0, adds it: the tables that a build generates from the token data.
+[`reference/`](reference/README.md) holds the tables that a build generates from the token data. Do not edit a file of that folder.
 
 ## Views
 
@@ -79,7 +79,7 @@ Each value is in one table only. The other chapters give the token name.
 | Space, size, shape, elevation, layout, icons | [Tokens](tokens.md#value-tables) |
 | Motion and easing | [Motion](motion.md#motion-tokens) |
 
-Later work, after stage 0, moves each table into the token data (`packages/design-tokens`). From then, the data is the source, and a build generates the tables.
+The token data is the source of each value of these tables ([ADR-0021](../adr/0021-design-token-architecture.md), section 2.3). The data is `packages/design-tokens` (the core values, the pair list and the recipe) and `packages/lang-te/skin/skin.json` (the inputs of the Telugu skin). The one exception is the colors of a festival skin: the table of the skin chapter is their source. A build generates the tables of [`reference/`](reference/README.md) from the data. The tables of the chapters stay for the reader. A test fails if a table of a chapter and the data differ ([building.md](../building.md#design-token-data)).
 
 ## Sources
 

@@ -1,0 +1,380 @@
+{
+  "pairs": [
+    {
+      "no": 1,
+      "text": "--s-color-text",
+      "surface": "--s-color-bg",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on the page"
+    },
+    {
+      "no": 2,
+      "text": "--s-color-text",
+      "surface": "--s-color-surface",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a side surface"
+    },
+    {
+      "no": 3,
+      "text": "--s-color-text",
+      "surface": "--s-color-card",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a card"
+    },
+    {
+      "no": 4,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-bg",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on the page"
+    },
+    {
+      "no": 5,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-surface",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on a side surface"
+    },
+    {
+      "no": 6,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-card",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on a card"
+    },
+    {
+      "no": 7,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-accent-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on a done tile"
+    },
+    {
+      "no": 8,
+      "text": "--s-color-accent-text",
+      "surface": "--s-color-bg",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Accent text on the page"
+    },
+    {
+      "no": 9,
+      "text": "--s-color-accent-text",
+      "surface": "--s-color-card",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Accent text on a card"
+    },
+    {
+      "no": 10,
+      "text": "--s-color-accent-text",
+      "surface": "--s-color-accent-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Accent text on selected"
+    },
+    {
+      "no": 11,
+      "text": "--s-color-on-accent",
+      "surface": "--s-color-accent",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on the main button and the next-lesson card"
+    },
+    {
+      "no": 12,
+      "text": "--s-color-text",
+      "surface": "--s-color-accent-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a done tile and on selected"
+    },
+    {
+      "no": 13,
+      "text": "--s-color-text",
+      "surface": "--s-color-second-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a unit header with the second soft fill"
+    },
+    {
+      "no": 14,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-second-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on a unit header with the second soft fill"
+    },
+    {
+      "no": 15,
+      "text": "--s-color-text",
+      "surface": "--s-color-deco-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a unit header with the decoration soft fill"
+    },
+    {
+      "no": 16,
+      "text": "--s-color-text-muted",
+      "surface": "--s-color-deco-soft",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Muted text on a unit header with the decoration soft fill"
+    },
+    {
+      "no": 17,
+      "text": "--s-color-second",
+      "surface": "--s-color-bg",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text in the second color on the page"
+    },
+    {
+      "no": 18,
+      "text": "--s-color-second",
+      "surface": "--s-color-card",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text in the second color on a card"
+    },
+    {
+      "no": 19,
+      "text": "--s-color-bg",
+      "surface": "--s-color-second",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on the next-lesson card of the Script place"
+    },
+    {
+      "no": 20,
+      "text": "--s-color-text",
+      "surface": "--s-color-key-fn",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Text on a function key"
+    },
+    {
+      "no": 21,
+      "text": "--c-color-ok",
+      "surface": "--c-color-ok-fill",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Right answer"
+    },
+    {
+      "no": 22,
+      "text": "--c-color-wrong",
+      "surface": "--c-color-wrong-fill",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Wrong answer"
+    },
+    {
+      "no": 23,
+      "text": "--s-color-accent-text",
+      "surface": "--c-color-ok-fill",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Link on the right-answer bar"
+    },
+    {
+      "no": 24,
+      "text": "--c-color-draft",
+      "surface": "--c-color-draft-fill",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Draft banner"
+    },
+    {
+      "no": 25,
+      "text": "--c-color-wrong-text",
+      "surface": "--s-color-bg",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Error text on the page"
+    },
+    {
+      "no": 26,
+      "text": "--c-color-wrong-text",
+      "surface": "--s-color-card",
+      "kind": "text",
+      "source": "mockup",
+      "use": "Error text on a card"
+    },
+    {
+      "no": 27,
+      "text": "--s-color-line",
+      "surface": "--s-color-bg",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Edge of a control and path line on the page"
+    },
+    {
+      "no": 28,
+      "text": "--s-color-line",
+      "surface": "--s-color-card",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Edge of a control on a card"
+    },
+    {
+      "no": 29,
+      "text": "--s-color-accent",
+      "surface": "--s-color-bg",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Done path line, edge of a selected item"
+    },
+    {
+      "no": 30,
+      "text": "--s-color-accent",
+      "surface": "--s-color-track",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Progress fill on its track"
+    },
+    {
+      "no": 31,
+      "text": "--c-color-focus",
+      "surface": "--s-color-bg",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Focus ring on the page"
+    },
+    {
+      "no": 32,
+      "text": "--c-color-focus",
+      "surface": "--s-color-card",
+      "kind": "mark",
+      "source": "mockup",
+      "use": "Focus ring on a card"
+    },
+    {
+      "no": 33,
+      "text": "--c-color-focus",
+      "surface": "--s-color-surface",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on a side surface"
+    },
+    {
+      "no": 34,
+      "text": "--c-color-focus",
+      "surface": "--s-color-accent-soft",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on a selected fill"
+    },
+    {
+      "no": 35,
+      "text": "--c-color-focus",
+      "surface": "--s-color-second-soft",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on a second soft fill"
+    },
+    {
+      "no": 36,
+      "text": "--c-color-focus",
+      "surface": "--s-color-deco-soft",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on a decoration soft fill"
+    },
+    {
+      "no": 37,
+      "text": "--c-color-focus",
+      "surface": "--c-color-ok-fill",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on the bar of a right answer"
+    },
+    {
+      "no": 38,
+      "text": "--c-color-focus",
+      "surface": "--c-color-wrong-fill",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on the bar of a wrong answer"
+    },
+    {
+      "no": 39,
+      "text": "--c-color-focus",
+      "surface": "--c-color-draft-fill",
+      "kind": "mark",
+      "source": "added",
+      "use": "Focus ring on a draft fill"
+    },
+    {
+      "no": 40,
+      "text": "--s-color-accent-text",
+      "surface": "--s-color-surface",
+      "kind": "text",
+      "source": "added",
+      "use": "Accent text on a side surface"
+    },
+    {
+      "no": 41,
+      "text": "--s-color-line",
+      "surface": "--s-color-surface",
+      "kind": "mark",
+      "source": "added",
+      "use": "Key edge on the keyboard panel"
+    },
+    {
+      "no": 42,
+      "text": "--s-color-on-accent",
+      "surface": "--s-color-accent-faint",
+      "kind": "text",
+      "source": "added",
+      "use": "Text on the drawing of the next-lesson card"
+    },
+    {
+      "no": 43,
+      "text": "--s-color-bg",
+      "surface": "--s-color-second-faint",
+      "kind": "text",
+      "source": "added",
+      "use": "Text on the drawing of the next-lesson card of the Script place"
+    },
+    {
+      "no": 44,
+      "text": "--s-color-line",
+      "surface": "--c-color-ok-fill",
+      "kind": "mark",
+      "source": "added",
+      "use": "Edge of a control on the bar of a right answer"
+    },
+    {
+      "no": 45,
+      "text": "--s-color-line",
+      "surface": "--c-color-wrong-fill",
+      "kind": "mark",
+      "source": "added",
+      "use": "Edge of a control on the bar of a wrong answer"
+    },
+    {
+      "no": 46,
+      "text": "--s-color-line",
+      "surface": "--s-color-accent-soft",
+      "kind": "mark",
+      "source": "added",
+      "use": "Edge of a control on a notice and on a selected fill"
+    },
+    {
+      "no": 47,
+      "text": "--s-color-accent",
+      "surface": "--s-color-card",
+      "kind": "mark",
+      "source": "added",
+      "use": "Edge of a selected item on a card"
+    }
+  ]
+}
