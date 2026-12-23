@@ -34,6 +34,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
+  "questions": ["B96-15a", "B96-16a", "B96-16b"],
   "note": "Core entry list WRD-13. Seen 14 times as a separate word in five Eemaata stories of December 2026. Common changed forms are ఇంటికి (to the house) and ఇంట్లో (in the house); the stories use both.",
   "verification": {
     "state": "agent-checked",
@@ -42,5 +43,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

@@ -30,6 +30,7 @@
       "supports": ["existence", "form"]
     }
   ],
+  "questions": ["B96-06"],
   "note": "Core entry list WRD-16. Seen 6 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
     "state": "agent-checked",
@@ -38,5 +39,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

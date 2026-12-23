@@ -19,7 +19,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["pending-phr-time-question"],
+  "questions": ["B97-01", "B97-02"],
   "note": "Core entry list PHR-19. Draft. Alone, the phrase can also mean 'how many hours'. Only one weak source gives the time meaning. Other read pages ask the time with టైం ఎంత.",
   "verification": {
     "state": "draft",
@@ -28,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

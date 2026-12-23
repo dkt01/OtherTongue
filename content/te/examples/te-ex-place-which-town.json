@@ -17,7 +17,7 @@
       "note": "For the words for your and which. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-les-place-ooru-edi"],
+  "questions": ["B97-04"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

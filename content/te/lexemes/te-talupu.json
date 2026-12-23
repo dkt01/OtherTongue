@@ -35,6 +35,7 @@
       "note": "In a phrase that asks to open the door."
     }
   ],
+  "questions": ["B96-13", "B96-15c"],
   "note": "Core entry list WRD-15. Seen 6 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
     "state": "agent-checked",
@@ -43,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

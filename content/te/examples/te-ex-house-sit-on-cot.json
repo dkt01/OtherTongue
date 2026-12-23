@@ -21,7 +21,7 @@
       "note": "For the word for on and the polite word for sit. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-les-house-cot-seat"],
+  "questions": ["B96-03", "B96-14", "B96-17b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -29,5 +29,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

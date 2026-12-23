@@ -17,7 +17,7 @@
       "note": "For the words. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-les-time-unnaru-past"],
+  "questions": ["B97-16"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -17,6 +17,7 @@
       "note": "For the verb come and the ending for he. The sentence is agent-written."
     }
   ],
+  "questions": ["B97-25"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
