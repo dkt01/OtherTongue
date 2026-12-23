@@ -139,6 +139,71 @@ describe('the state', () => {
     expect(state.pinned).toBe(false);
     expect(changes).toEqual([true, false]);
   });
+
+  it('starts in the state `initial`, with no pinned layout before it', () => {
+    const applied: boolean[] = [];
+    const state = createPinnedState({
+      initial: false,
+      measure: () => ({ viewport: 553, parts: 300 }),
+      apply: (pinned) => applied.push(pinned),
+    });
+    expect(state.pinned).toBe(false);
+    state.update();
+    expect(state.pinned).toBe(false);
+    expect(applied).toEqual([false]);
+  });
+});
+
+describe('keep', () => {
+  /** A layout where the parts are 300 px high when pinned and 250 px when not. It logs each call. */
+  function logged(viewport: number) {
+    const sizes = { viewport };
+    const calls: string[] = [];
+    let pinnedLayout = true;
+    const state = createPinnedState({
+      measure: () => ({ viewport: sizes.viewport, parts: pinnedLayout ? 300 : 250 }),
+      apply: (pinned) => {
+        pinnedLayout = pinned;
+        calls.push(`apply ${pinned}`);
+      },
+      keep: () => {
+        calls.push('keep');
+        return () => calls.push('restore');
+      },
+      onChange: (pinned) => calls.push(`change ${pinned}`),
+    });
+    return { sizes, state, calls };
+  }
+
+  it('is not called when the layout does not change', () => {
+    const { state, calls } = logged(700);
+    for (let i = 0; i < 3; i += 1) state.update();
+    expect(calls).toEqual(['apply true', 'change true']);
+  });
+
+  it('is around the change of the layout, before `onChange`', () => {
+    const { sizes, state, calls } = logged(700);
+    state.update();
+    calls.length = 0;
+    sizes.viewport = 553;
+    state.update();
+    expect(calls).toEqual(['keep', 'apply false', 'restore', 'change false']);
+    sizes.viewport = 700;
+    state.update();
+    expect(calls.slice(4)).toEqual(['keep', 'apply true', 'restore', 'change true']);
+  });
+
+  it('is one time around a try of the pinned layout that fails', () => {
+    const { sizes, state, calls } = logged(553);
+    state.update();
+    calls.length = 0;
+    // 300 px of 560 px is more than 50% in the pinned layout: the state stays "not pinned".
+    sizes.viewport = 560;
+    state.update();
+    expect(calls).toEqual(['keep', 'apply true', 'apply false', 'restore']);
+    state.update();
+    expect(calls).toHaveLength(4);
+  });
 });
 
 describe('no loop', () => {
@@ -185,8 +250,8 @@ describe('no loop', () => {
     expect(changes).toEqual([false, true]);
   });
 
-  it('parts that fit only when they are pinned keep each state', () => {
-    // Pinned: 250 px. Not pinned: 300 px.
+  it('parts that are higher when not pinned: each state stays until the viewport changes', () => {
+    // Pinned: 250 px. Not pinned: 300 px. At 553 px, the two states are stable.
     const { sizes, state, applied, changes } = layout(553, 250, 300);
     state.update();
     for (let i = 0; i < 10; i += 1) state.update();
@@ -230,7 +295,9 @@ describe('no loop', () => {
 /** Fake browser parts for `pinnedParts`: the viewport, the frames and the resize observer. */
 function browser(viewportHeight: number | null, innerHeight = 800) {
   const view =
-    viewportHeight === null ? null : Object.assign(new EventTarget(), { height: viewportHeight });
+    viewportHeight === null
+      ? null
+      : Object.assign(new EventTarget(), { height: viewportHeight, scale: 1 });
   vi.stubGlobal('visualViewport', view);
   vi.stubGlobal('innerHeight', innerHeight);
 
@@ -278,6 +345,32 @@ function browser(viewportHeight: number | null, innerHeight = 800) {
       for (const observer of observers) if (observer.live) observer.callback();
     },
   };
+}
+
+/** True for the element that the helper adds to read `100svh`. */
+const isProbe = (element: HTMLElement): boolean => element.style.position === 'fixed';
+
+/**
+ * Gives the small viewport (`100svh`) a height. Without this call its height is 0, as in a browser
+ * that does not know `svh`.
+ */
+function smallViewport(height: number): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return new DOMRect(0, 0, 0, isProbe(this) ? height : 0);
+  });
+}
+
+/** Each value that the helper writes to `data-pinned` of the element, from this call on. */
+function writesOf(root: HTMLElement): string[] {
+  const writes: string[] = [];
+  const write = root.setAttribute.bind(root);
+  root.setAttribute = (name: string, value: string) => {
+    if (name === PINNED_ATTRIBUTE) writes.push(value);
+    write(name, value);
+  };
+  return writes;
 }
 
 /** An element with a height that the test can change. `measured` counts the reads. */
@@ -440,6 +533,142 @@ describe('the attachment', () => {
     expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
   });
 
+  it('a pinch zoom does not change the state', () => {
+    const { view, frame } = browser(553);
+    const root = document.createElement('div');
+    attach(root, () => [part(216).element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    const writes = writesOf(root);
+    // At a zoom of 2, the visual viewport shows 276.5 CSS px of the layout. The text size did not
+    // change: 216 px is still 39% of the 553 px.
+    Object.assign(view!, { height: 276.5, scale: 2 });
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    expect(writes).toEqual([]);
+  });
+
+  it('a pinch zoom keeps parts of exactly 50% pinned', () => {
+    const { view, frame } = browser(553);
+    const root = document.createElement('div');
+    attach(root, () => [part(276.5).element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    // A browser can keep the height with less precision. Then the product is not exactly 553, for
+    // example 552.99999 at a zoom of 1.1.
+    for (const scale of [1.1, 1.37, 2.6, 3.3, 4.9]) {
+      const height = Math.fround(553 / scale);
+      expect(height * scale).not.toBe(553);
+      Object.assign(view!, { height, scale });
+      view!.dispatchEvent(new Event('resize'));
+      frame();
+      expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    }
+    // A zoom on a viewport that is too short stays "not pinned".
+    Object.assign(view!, { height: 552 / 2, scale: 2 });
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+  });
+
+  it('settles when the URL bar of a phone follows the state', () => {
+    // The small viewport (URL bar in view) is 553 px high, and the parts are 277 px: 50.1%.
+    smallViewport(553);
+    const { view, frame } = browser(553);
+    const root = document.createElement('div');
+    const writes = writesOf(root);
+    const changes: boolean[] = [];
+    attach(root, () => [part(277).element], { onChange: (pinned) => changes.push(pinned) });
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    // Not pinned: the document scrolls, the URL bar hides, and the viewport is 609 px (277 px is
+    // 45%). Pinned: the document does not scroll, the bar shows, and the viewport is 553 px.
+    for (let i = 0; i < 10; i += 1) {
+      view!.height = root.getAttribute(PINNED_ATTRIBUTE) === 'true' ? 553 : 609;
+      view!.dispatchEvent(new Event('resize'));
+      frame();
+      expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    }
+    expect(writes).toEqual(['true', 'false']);
+    expect(changes).toEqual([false]);
+  });
+
+  it('the height is the small viewport at most, and the system keyboard makes it smaller', () => {
+    smallViewport(553);
+    // The URL bar is hidden: 609 px. 300 px is 49% of that, but 54% of the small viewport.
+    const { view, frame } = browser(609);
+    const root = document.createElement('div');
+    const bar = part(300);
+    attach(root, () => [bar.element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    bar.box.height = 276.5;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    // The system keyboard leaves 300 px: 276.5 px is 92%.
+    view!.height = 300;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+  });
+
+  it('without `svh` in the browser, the height is the visible viewport', () => {
+    // The probe has no height here.
+    browser(609);
+    const root = document.createElement('div');
+    attach(root, () => [part(300).element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+  });
+
+  it('adds one element to read the small viewport, and removes it at the stop', () => {
+    browser(553);
+    const before = document.body.childElementCount;
+    const stop = attach(document.createElement('div'), () => [part(200).element]);
+    expect(document.body.childElementCount).toBe(before + 1);
+    const probe = document.body.lastElementChild as HTMLElement;
+    expect(isProbe(probe)).toBe(true);
+    expect(probe.style.visibility).toBe('hidden');
+    expect(probe.style.pointerEvents).toBe('none');
+    stop();
+    expect(document.body.childElementCount).toBe(before);
+  });
+
+  it('a new start on the same element starts from the last state', () => {
+    const { frame, notify } = browser(553);
+    const root = document.createElement('div');
+    const bar = part(300);
+    const stop = attach(root, () => [bar.element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    stop();
+    expect(root.hasAttribute(PINNED_ATTRIBUTE)).toBe(false);
+
+    // The pinned layout must not come back, not even for one write: it would move the scroll.
+    const writes = writesOf(root);
+    const changes: boolean[] = [];
+    const other = part(100);
+    const stopSecond = attach(root, () => [bar.element, other.element], {
+      onChange: (pinned) => changes.push(pinned),
+    });
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    expect(writes).toEqual(['false']);
+    // The new start reports its first state.
+    expect(changes).toEqual([false]);
+
+    // It still follows the parts.
+    bar.box.height = 100;
+    notify();
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    stopSecond();
+    writes.length = 0;
+    attach(root, () => [bar.element, other.element]);
+    expect(writes).toEqual(['true']);
+
+    // Another element starts pinned.
+    const fresh = document.createElement('div');
+    const freshWrites = writesOf(fresh);
+    attach(fresh, () => [part(300).element]);
+    expect(freshWrites).toEqual(['true', 'false']);
+  });
+
   it('parts that fit only when they are not pinned stay not pinned, with no more writes', () => {
     const { frame, notify } = browser(553);
     const root = document.createElement('div');
@@ -466,36 +695,130 @@ describe('the attachment', () => {
   });
 });
 
+describe('the scroll position at a change of the state', () => {
+  /**
+   * A fake page: a header (the pinned part), and a frame around `main`, which holds the content.
+   * Pinned: `main` scrolls. Not pinned: the document scrolls. As in a browser, a box that can no
+   * longer scroll goes back to its top. A hit test gives the frame for the first 16 px, and then
+   * the content. The frame is 100 px below the top of the document, and the content 150 px.
+   */
+  function fakePage() {
+    const root = document.createElement('div');
+    const header = part(100);
+    const frame = document.createElement('div');
+    const main = document.createElement('main');
+    const content = document.createElement('p');
+    main.append(content);
+    frame.append(main);
+    root.append(header.element, frame);
+    document.body.append(root);
+
+    const scroll = { document: 0, main: 0 };
+    const pinned = () => root.getAttribute(PINNED_ATTRIBUTE) !== 'false';
+    const write = root.setAttribute.bind(root);
+    root.setAttribute = (name: string, value: string) => {
+      write(name, value);
+      scroll[pinned() ? 'document' : 'main'] = 0;
+    };
+    const scrolls = (element: Element, key: keyof typeof scroll, can: () => boolean) => {
+      Object.defineProperty(element, 'scrollTop', { configurable: true, get: () => scroll[key] });
+      element.scrollTo = ((to: ScrollToOptions) => {
+        expect(to.behavior).toBe('instant');
+        if (can()) scroll[key] = Math.max(0, to.top ?? 0);
+      }) as Element['scrollTo'];
+    };
+    const html = document.documentElement;
+    scrolls(html, 'document', () => !pinned());
+    scrolls(main, 'main', pinned);
+    stops.push(() => {
+      Reflect.deleteProperty(html, 'scrollTop');
+      Reflect.deleteProperty(html, 'scrollTo');
+    });
+    frame.getBoundingClientRect = () => new DOMRect(0, 100 - scroll.document, 360, 400);
+    content.getBoundingClientRect = () =>
+      new DOMRect(0, 150 - scroll.document - scroll.main, 360, 2000);
+    vi.spyOn(document, 'elementFromPoint').mockImplementation((_x, y) =>
+      y < 16 ? frame : content,
+    );
+    return { root, header, scroll };
+  }
+
+  it('goes from the part that scrolls to the document, and back', () => {
+    const { view, frame } = browser(553);
+    const { root, header, scroll } = fakePage();
+    attach(root, () => [header.element]);
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    scroll.main = 400;
+
+    // 100 px of 150 px is 67%. The frame does not move in this change, so it does not show the
+    // place: the content does.
+    view!.height = 150;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    expect(scroll).toEqual({ document: 400, main: 0 });
+
+    // Back. Now the frame moves, but no box around it can scroll: the content is used again.
+    view!.height = 553;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
+    expect(scroll).toEqual({ document: 0, main: 400 });
+  });
+
+  it('does not scroll when the page was at its top', () => {
+    const { view, frame } = browser(553);
+    const { root, header, scroll } = fakePage();
+    attach(root, () => [header.element]);
+    view!.height = 150;
+    view!.dispatchEvent(new Event('resize'));
+    frame();
+    expect(root.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
+    expect(scroll).toEqual({ document: 0, main: 0 });
+  });
+});
+
 describe('in a component', () => {
   it('starts again when a part comes or goes, and stops with the component', () => {
     const { view, frame, observers } = browser(553);
-    // The header is 100 px high, and the place bar 300 px: 400 px of 553 px is 72%.
+    // The header is 100 px high, and the place bar 300 px: 400 px of 553 px is 72%. The small
+    // viewport is 553 px high.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
-      return new DOMRect(0, 0, 360, this.tagName === 'NAV' ? 300 : 100);
+      const heights: Record<string, number> = { HEADER: 100, NAV: 300 };
+      return new DOMRect(0, 0, 360, isProbe(this) ? 553 : (heights[this.tagName] ?? 0));
     });
     const component = mount(PinnedHarness, { target: document.body });
     flushSync();
     const shell = document.querySelector('[data-testid="shell"]')!;
     const output = document.querySelector('output')!;
+    const changes = document.querySelector('data')!;
     const observed = () =>
       observers.filter((observer) => observer.live).map((o) => [...o.observed.keys()]);
     expect(shell.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
     expect(output.textContent).toBe('pinned');
     expect(observed()).toEqual([[document.querySelector('header')]]);
+    // `onChange` reads a state of the component. That did not start the attachment again.
+    expect(changes.textContent).toBe('1');
+    expect(observers).toHaveLength(1);
 
     document.querySelector('button')!.click();
     flushSync();
     expect(shell.getAttribute(PINNED_ATTRIBUTE)).toBe('false');
     expect(output.textContent).toBe('not pinned');
     expect(observed()).toEqual([[document.querySelector('header'), document.querySelector('nav')]]);
+    expect(changes.textContent).toBe('2');
+    expect(observers).toHaveLength(2);
 
     document.querySelector('button')!.click();
     flushSync();
     expect(shell.getAttribute(PINNED_ATTRIBUTE)).toBe('true');
     expect(output.textContent).toBe('pinned');
     expect(observed()).toEqual([[document.querySelector('header')]]);
+    // This start was "not pinned" at first, from the last state, and then it measured.
+    expect(changes.textContent).toBe('3');
+    expect(observers).toHaveLength(3);
 
     void unmount(component);
     flushSync();
