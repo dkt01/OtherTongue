@@ -936,7 +936,7 @@ describe('pack signature', () => {
   it('refuses an unsigned manifest for a version with no checked signature', async () => {
     await installUnsigned();
     await serve(1, 2, undefined, { files });
-    await expect(latest()).rejects.toThrow();
+    await expect(latest()).rejects.toThrow('Pack fetch failed: 404');
     expect(await reads(trust)).toEqual([undefined, undefined, undefined]);
   });
 

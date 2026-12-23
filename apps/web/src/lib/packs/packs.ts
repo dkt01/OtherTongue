@@ -399,6 +399,8 @@ async function install(
       try {
         await db.transaction('rw', db.packs, db.packItems, async () => {
           await db.packItems.where('[packId+version]').equals(key).delete();
+          // This row can replace the active version when that one has no checked signature.
+          // Readers ignore it until the final transaction sets `signed`.
           await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
         });
         for (let i = 0; i < records.length; i += 500) {
