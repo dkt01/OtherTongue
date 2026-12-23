@@ -14,6 +14,8 @@
   import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
+  import PageShell from './lib/path/PageShell.svelte';
+  import { placePath, type Place, type ShellNav } from './lib/path/places';
   import {
     DICTIONARY_PATH,
     EMAIL_PATH,
@@ -22,6 +24,7 @@
     homePath,
     isPrivacyPath,
     isReviewPath,
+    isYouPath,
     lessonPath,
     NEW_CODES_PATH,
     parseHomePath,
@@ -32,11 +35,9 @@
     VERIFY_EMAIL_PATH,
     WELCOME_PATH,
     type HomeRoute,
-    type Tab,
   } from './lib/path/routes';
   import { setSignInOpener } from './lib/report/sign-in';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
-  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -98,8 +99,8 @@
     if (path !== HELP_PATH && path !== WELCOME_PATH) helpRefocus = false;
   });
 
-  // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
-  // link can render the field in its tap.
+  // The dictionary screens are a lazy chunk. It loads at idle time, so that the place "Dictionary"
+  // can render the field in its tap.
   let dictionary = $state.raw<typeof import('./lib/dictionary/screen')>();
   let dictionaryFailed = $state(false);
   const loadDictionaryScreen = () =>
@@ -153,11 +154,11 @@
   }
 
   /**
-   * The masthead search link. iOS opens the keyboard only for a focus in the handler of the tap,
-   * so the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
+   * The place "Dictionary". iOS opens the keyboard only for a focus in the handler of the tap, so
+   * the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
    */
   function openSearch() {
-    history.pushState(null, '', DICTIONARY_PATH);
+    if (location.pathname !== DICTIONARY_PATH) history.pushState(null, '', DICTIONARY_PATH);
     returned = true;
     path = DICTIONARY_PATH;
     lessonId = null;
@@ -171,8 +172,16 @@
     replace(homePath(route));
   }
 
-  function openTab(tab: Tab) {
-    navigate({ tab, selected: null });
+  const focusTitle = () => document.querySelector<HTMLElement>('main h1')?.focus();
+
+  /** A place of the bar or the rail. On the page of the place, only the focus moves: to its title. */
+  function openPlace(place: Place) {
+    if (place === 'dictionary') return openSearch();
+    const to = placePath(place);
+    if (location.pathname === to) return focusTitle();
+    if (place === 'you') return go(to);
+    navigate({ tab: place === 'script' ? 'script' : 'lessons', selected: null });
+    lessonId = null;
     returned = true;
   }
 
@@ -234,9 +243,12 @@
   }
 
   function openHelp() {
+    if (path === HELP_PATH) return focusTitle();
     helpRefocus = false;
     go(HELP_PATH);
   }
+
+  const shellNav: ShellNav = { place: openPlace, help: openHelp };
 
   /** The welcome page opened from Help: "Close" goes back in the history. */
   function openWelcome() {
@@ -295,6 +307,7 @@
     path = location.pathname;
     if (
       isUserPage(path) ||
+      isYouPath(path) ||
       isAccountPath(path) ||
       isReviewPath(path) ||
       isPrivacyPath(path) ||
@@ -340,6 +353,13 @@
       <button type="button" onclick={onback}>Back to the path</button>
     </div>
   </main>
+{/snippet}
+
+<!-- A main page that loads: the place navigation stays. -->
+{#snippet loading(place: Place | null)}
+  <PageShell {place} nav={shellNav} help={path === HELP_PATH}>
+    <div class="page"><p role="status">Loading…</p></div>
+  </PageShell>
 {/snippet}
 
 {#if auth.status === 'loading'}
@@ -424,26 +444,32 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <SettingsScreen
-    focusOnShow={returned}
-    onnavigate={go}
-    ontab={openTab}
-    onsignout={() => (returned = true)}
-    onsearch={openSearch}
-    onhelp={openHelp}
-  />
+  <!-- Settings and "You" load on demand, so that the first screen stays small. -->
+  {#await import('./lib/settings/SettingsScreen.svelte')}
+    {@render loading('you')}
+  {:then { default: SettingsScreen }}
+    <SettingsScreen
+      focusOnShow={returned}
+      onnavigate={go}
+      nav={shellNav}
+      onsignout={() => (returned = true)}
+    />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
+{:else if isYouPath(path)}
+  {#await import('./lib/path/YouPage.svelte')}
+    {@render loading('you')}
+  {:then { default: YouPage }}
+    <YouPage focusOnShow={returned} nav={shellNav} onnavigate={go} />
+  {:catch}
+    {@render loadError('page', goHome)}
+  {/await}
 {:else if path === HELP_PATH}
   {#await import('./lib/onboarding/Help.svelte')}
-    <main class="fallback"><p role="status">Loading…</p></main>
+    {@render loading(null)}
   {:then { default: Help }}
-    <Help
-      focusOnShow={returned}
-      refocus={helpRefocus}
-      onwelcome={openWelcome}
-      onsettings={() => go(SETTINGS_PATH)}
-      onsearch={openSearch}
-      ontab={openTab}
-    />
+    <Help focusOnShow={returned} refocus={helpRefocus} onwelcome={openWelcome} nav={shellNav} />
   {:catch}
     {@render loadError('page', goHome)}
   {/await}
@@ -457,24 +483,21 @@
   {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
-    <dictionary.Page
-      arrived={returned}
-      onsettings={() => go(SETTINGS_PATH)}
-      onhelp={openHelp}
-      ontab={openTab}
-    />
+    <dictionary.Page arrived={returned} nav={shellNav} />
   {:else}
-    <main class="fallback">
-      <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
-      {#if dictionaryFailed}
-        <p role="alert">Search did not start. Connect to the internet, then try again.</p>
-        <div class="actions">
-          <button type="button" onclick={() => location.reload()}>Try again</button>
-        </div>
-      {:else}
-        <p>Loading the dictionary…</p>
-      {/if}
-    </main>
+    <PageShell place="dictionary" nav={shellNav}>
+      <div class="page">
+        <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
+        {#if dictionaryFailed}
+          <p role="alert">Search did not start. Connect to the internet, then try again.</p>
+          <div class="actions">
+            <button type="button" onclick={() => location.reload()}>Try again</button>
+          </div>
+        {:else}
+          <p>Loading the dictionary…</p>
+        {/if}
+      </div>
+    </PageShell>
   {/if}
 {:else if isReviewPath(path)}
   <!-- The review portal is online only. A learner never downloads it. -->
@@ -519,10 +542,8 @@
     onnavigate={navigate}
     onback={backToList}
     onopen={openLesson}
-    onsettings={() => go(SETTINGS_PATH)}
-    onsearch={openSearch}
+    nav={shellNav}
     onemail={() => go(EMAIL_PATH)}
-    onhelp={openHelp}
     ontour={(firstLesson) => (tour = { firstLesson })}
   />
 {/if}

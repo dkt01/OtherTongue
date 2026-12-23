@@ -72,10 +72,15 @@ export async function capture(
           ? page.getByRole('searchbox', { name: 'Search words' })
           : route.startsWith('/dictionary/')
             ? page.locator('h1.headword')
-            : route === '/progress'
-              ? page.getByRole('heading', { level: 2, name: 'Lessons by unit' })
+            : route === '/you' || route.startsWith('/progress')
+              ? page.getByRole('heading', { name: 'Lessons by unit' })
               : page.getByRole('button', {
-                  name: route === '/settings' ? 'Sign out' : 'Romanization',
+                  name:
+                    route === '/settings'
+                      ? 'Sign out'
+                      : route === '/help'
+                        ? 'Show the welcome page again'
+                        : 'Romanization',
                 });
       // After the first sync, the next load of any page of the app shows the first-run tour. End it.
       const skip = page.getByRole('button', { name: 'Skip to lessons' });

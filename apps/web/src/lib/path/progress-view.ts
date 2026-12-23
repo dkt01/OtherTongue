@@ -1,6 +1,6 @@
 /**
- * The words of the Progress tab (design/OtherTongue-6l7.32, option B, screen 5). Counts only: no
- * level, duration, percentage, score or streak.
+ * The words of the progress on the page "You" (design/OtherTongue-6l7.32, option B, screen 5).
+ * Counts only: no level, duration, percentage, score or streak.
  */
 import type { AnswerCounts, Progress } from '../events/progress';
 import type { Course } from './course';

@@ -48,10 +48,11 @@ const sequence = (events: Row[] | undefined) => {
   return numbers.map((n) => n - numbers[0]! + 1);
 };
 
-const settings = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Settings/ });
+const you = (page: Page) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^You/ });
 const event = (type: string) => ({ type, payload: { lessonId: 'te-lesson-1' } });
 const synced = (page: Page) =>
-  expect(settings(page)).toHaveAccessibleName('Settings, Synced', {
+  expect(you(page)).toHaveAccessibleName('You, Synced', {
     timeout: 20_000,
   });
 
@@ -87,7 +88,7 @@ test('events made offline reach the server and come back with serverSeq', async 
 
   await context.setOffline(true);
   await addEvents(page, [event('lesson.started'), event('lesson.completed')]);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Offline');
+  await expect(you(page)).toHaveAccessibleName('You, Offline');
   const offline = await stored(page, user.userId);
   expect(offline?.outbox).toHaveLength(2);
   expect(offline?.events.map((e) => e.serverSeq)).toEqual([undefined, undefined]);
@@ -109,7 +110,7 @@ test('events made offline reach the server and come back with serverSeq', async 
   await second.goto('/');
   await synced(second);
   // The home page reads the pulled progress: lesson 1 is done, so it is not the first run.
-  await expect(h1(second)).toHaveText('Lessons');
+  await expect(h1(second)).toHaveText('Learn');
   expect(sequence((await stored(second, user.userId))!.events)).toEqual([1, 2]);
   await device.close();
 });
@@ -135,12 +136,13 @@ test('a second user on the device never sees the events of the first one, whose 
   expect(unsent).toHaveLength(1);
   await context.clearCookies();
   await context.setOffline(false);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Sign in', { timeout: 20_000 });
+  await expect(you(page)).toHaveAccessibleName('You, Sign in', { timeout: 20_000 });
   expect((await stored(page, asha.userId))!.outbox.map((r) => r.id)).toEqual(
     unsent.map((r) => r.id),
   );
 
-  await settings(page).click();
+  await you(page).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('region', { name: 'Sync' }).getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Username').fill(ravi.username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

@@ -1,7 +1,7 @@
 // The first-run tour and Help (design/OtherTongue-6l7.36, option C; bead 6l7.76).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { DESKTOP, h1, link, openHome, PHONE, serveCourse, tab } from './lib/course';
+import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -34,17 +34,18 @@ test.describe('the first run', () => {
     await expect(page).toHaveTitle('Welcome - Other Tongue');
     // The first load moves no focus.
     await expect(page.locator('body')).toBeFocused();
-    await expect(page.locator('[lang="te"]').first()).toHaveText('నమస్కారం');
+    // The logo tile of the top bar also has a letter of the script.
+    await expect(page.getByRole('main').locator('[lang="te"]').first()).toHaveText('నమస్కారం');
     await expect(page.locator('[lang="te-Latn"]').first()).toHaveText('namaskaaram');
 
     await button(page, 'Skip to lessons').click();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
     await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('"Start lesson 1" opens the first lesson and ends the tour', async ({ page }) => {
@@ -54,7 +55,7 @@ test.describe('the first run', () => {
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('the keyboard alone ends the tour', async ({ page }) => {
@@ -66,7 +67,7 @@ test.describe('the first run', () => {
     }
     await expect(button(page, 'Skip to lessons')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
   });
 
@@ -90,10 +91,10 @@ test.describe('the first run', () => {
     await page.reload();
     await expect(h1(page)).toHaveText('Before you start');
     await button(page, 'Skip to lessons').click();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await page.reload();
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('shows no tour before the data of the account is there', async ({ page }) => {
@@ -124,7 +125,7 @@ test.describe('the first run', () => {
         return request;
       };
     });
-    await tab(page, 'Lessons').click();
+    await place(page, 'Learn').click();
     await expect(h1(page)).toHaveText('Welcome');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
     // The patch ran: the first sync has ended now.
@@ -188,11 +189,11 @@ test.describe('Help', () => {
     await expect(h1(page)).toBeFocused();
   });
 
-  test('goes to the lessons by the tabs', async ({ page }) => {
+  test('goes to the lessons by the places', async ({ page }) => {
     await openHome(page);
     await link(page, 'Help').click();
     await expect(h1(page)).toHaveText('Help');
-    await tab(page, 'Lessons').click();
+    await place(page, 'Learn').click();
     await expect(page).toHaveURL('/');
     await expect(h1(page)).toHaveText('Welcome');
   });
@@ -237,14 +238,14 @@ test.describe('on a wide screen', () => {
         );
       expect(await scan()).toEqual([]);
       await button(page, 'Skip to lessons').click();
-      await expect(h1(page)).toHaveText('Lessons');
+      await expect(h1(page)).toHaveText('Learn');
       await link(page, 'Help').click();
       await expect(h1(page)).toHaveText('Help');
-      // The tabs are above the page here.
-      await expect(tab(page, 'Lessons')).toBeVisible();
+      // The places are in the rail here.
+      await expect(place(page, 'Learn')).toBeVisible();
       expect(await scan()).toEqual([]);
-      await tab(page, 'Lessons').click();
-      await expect(h1(page)).toHaveText('Lessons');
+      await place(page, 'Learn').click();
+      await expect(h1(page)).toHaveText('Learn');
     });
   }
 });

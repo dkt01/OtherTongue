@@ -331,6 +331,7 @@ test.describe('sign-out', () => {
   const events = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }];
 
   async function openSettings(page: Page) {
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(h1(page)).toHaveText('Settings');
     await expect(h1(page)).toBeFocused();

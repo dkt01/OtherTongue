@@ -5,32 +5,25 @@
 <script lang="ts">
   import ReportEntry from '../report/ReportEntry.svelte';
   import { flushSync, onMount, tick } from 'svelte';
-  import Masthead from '../path/Masthead.svelte';
-  import '../path/path.css';
-  import { plainClick } from '../path/plain-click';
-  import { DICTIONARY_PATH, type Tab } from '../path/routes';
-  import Tabs from '../path/Tabs.svelte';
-  import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
-  import UpdateNotice from '../pwa/UpdateNotice.svelte';
-  import { updateNeeded } from '../pwa/update-needed.svelte';
+  import PageShell from '../path/PageShell.svelte';
+  import type { ShellNav } from '../path/places';
+  import { DICTIONARY_PATH } from '../path/routes';
   import DictionaryEntry from './DictionaryEntry.svelte';
   import DictionaryList from './DictionaryList.svelte';
   import { entryId as idInPath, entryPath, FROM_ENTRY, FROM_RESULTS, type Visit } from './view';
 
   let {
     arrived,
-    onsettings,
-    onhelp,
-    ontab,
+    nav,
   }: {
     /** False on the first load, which moves no focus. */
     arrived: boolean;
-    onsettings: () => void;
-    onhelp: () => void;
-    ontab: (tab: Tab) => void;
+    nav: ShellNav;
   } = $props();
 
-  const media = window.matchMedia('(min-width: 48rem)');
+  // The rail takes 14rem of a desktop window, so the 2 panes start at 60rem
+  // (docs/design-standard/layout-navigation.md, "Widths between a phone and a desktop").
+  const media = window.matchMedia('(min-width: 60rem)');
   let wide = $state(media.matches);
   let visit = $state.raw<Visit>({
     entryId: idInPath(location.pathname),
@@ -44,7 +37,7 @@
 
   const entryId = $derived(visit.entryId);
   /** The title of the page. On an entry page, it is the heading of the entry. */
-  const title = () => root.querySelector<HTMLElement>('main h1');
+  const title = () => root.querySelector<HTMLElement>('h1');
   /** Counts "Try again". The list and the entry beside it both try again. */
   let retries = $state(0);
   const retry = () => retries++;
@@ -57,13 +50,23 @@
     visit = { entryId: idInPath(location.pathname), how };
   }
 
-  /** The masthead link on an entry page. The field takes the focus in the tap, as in App.svelte. */
+  /**
+   * The place "Dictionary", pressed on a dictionary page. The field takes the focus in the tap, as
+   * in App.svelte. An entry page of a phone has no field: then the search page comes first.
+   */
   function openSearch() {
-    history.pushState(null, '', DICTIONARY_PATH);
-    show('link');
-    flushSync();
+    if (entryId) {
+      history.pushState(null, '', DICTIONARY_PATH);
+      show('link');
+      flushSync();
+    }
     (document.getElementById('dictionary-search') ?? title())?.focus();
   }
+
+  const places: ShellNav = {
+    place: (to) => (to === 'dictionary' ? openSearch() : nav.place(to)),
+    help: () => nav.help(),
+  };
 
   function openEntry(id: string) {
     history.pushState({ [FROM_RESULTS]: true }, '', entryPath(id));
@@ -96,7 +99,7 @@
   }
 
   onMount(() => {
-    // The tabs move on the page, so the focused one is a new element: focus it again.
+    // A control can move on the page, so the focused one is a new element: focus it again.
     const relayout = async () => {
       const active = document.activeElement as HTMLElement | null;
       const key = active && root.contains(active) ? active.dataset.focus : undefined;
@@ -113,23 +116,8 @@
 
 <svelte:window onpopstate={followAddress} />
 
-<div class="path" class:wide bind:this={root}>
-  <a
-    class="button skip"
-    href="#content"
-    onclick={plainClick(() => document.getElementById('content')?.focus())}
-  >
-    Skip to content
-  </a>
-  <!-- A page with the search field has no second search control. -->
-  <Masthead {onsettings} {onhelp} onsearch={entryId && !wide ? openSearch : undefined} />
-  {#if wide}<Tabs tab={null} onpick={ontab} />{/if}
-  {#if updateNeeded.active}
-    <UpdateNeededNotice />
-  {:else}
-    <UpdateNotice onlater={() => title()?.focus()} />
-  {/if}
-  <main id="content" tabindex="-1">
+<PageShell place="dictionary" nav={places}>
+  <div class="contents" bind:this={root}>
     <div class={wide ? 'panes' : 'page'}>
       <div class={wide ? 'list-pane' : undefined} hidden={!wide && !!entryId}>
         {#if entryId}
@@ -161,6 +149,5 @@
       {/if}
     </div>
     <ReportEntry place={{ screen: 'dictionary' }} />
-  </main>
-  {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}
-</div>
+  </div>
+</PageShell>

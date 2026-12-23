@@ -48,7 +48,9 @@ const many = () => [
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search words' });
 const status = (page: Page) => page.locator('main [role="status"]');
-const searchLink = (page: Page) => page.getByRole('link', { name: 'Search the dictionary' });
+/** The place "Dictionary" of the bar or the rail: it gives the search field. */
+const searchLink = (page: Page) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dictionary' });
 /**
  * Opens the search soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
  * Playwright click, then no `click` event fires (microsoft/playwright#44265). Other tests in this
@@ -142,8 +144,9 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(page).toHaveURL('/dictionary');
   await expect(page).toHaveTitle('Dictionary - Other Tongue');
   await expect(field(page)).toBeFocused();
-  // A page with the field has no second search control.
-  await expect(searchLink(page)).toHaveCount(0);
+  // The place is the one way to the field. No other search control is there.
+  await expect(searchLink(page)).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: /search/i })).toHaveCount(0);
 
   for (const query of ['mother', 'amma', 'అమ్మ']) {
     await field(page).fill(query);
@@ -179,7 +182,7 @@ test('the field has the focus when the tap handler of the search link returns', 
 }) => {
   await openCourse(page);
   const focused = await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-focus="search-link"]')!.click();
+    document.querySelector<HTMLElement>('[data-focus="place-dictionary"]')!.click();
     return document.activeElement?.id;
   });
   expect(focused).toBe('dictionary-search');
@@ -276,14 +279,14 @@ for (const [layout, viewport] of [
   });
 }
 
-test('on an entry page of a phone, the search link gives the field', async ({ page }) => {
+test('on an entry page of a phone, the place "Dictionary" gives the field', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openCourse(page);
   await page.goto('/dictionary/te-akka');
   await expect(h1(page)).toHaveText('అక్క');
 
-  // By the keyboard only.
-  for (let i = 0; i < 6; i++) {
+  // By the keyboard only. The place bar comes after the page.
+  for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
     if (await searchLink(page).evaluate((link) => link === document.activeElement)) break;
   }
@@ -374,20 +377,20 @@ test('the status region keeps its text while the learner types, and empties befo
     .toEqual(['', '1 word.']);
 });
 
-test('a change to the wide layout keeps the focus of the search link', async ({ page }) => {
+test('a change to the wide layout keeps the focus of the place "Dictionary"', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openCourse(page);
   await searchLink(page).focus();
   await page.setViewportSize(DESKTOP);
   await expect(searchLink(page)).toBeFocused();
 
-  // A wide entry page has no search link: the heading takes the focus.
+  // Also on an entry page.
   await page.setViewportSize(PHONE);
   await page.goto('/dictionary/te-akka');
   await expect(h1(page)).toHaveText('అక్క');
   await searchLink(page).focus();
   await page.setViewportSize(DESKTOP);
-  await expect(h1(page)).toBeFocused();
+  await expect(searchLink(page)).toBeFocused();
 });
 
 test('on a wide screen, "Back to search" of an unknown word stays in the app', async ({ page }) => {
@@ -449,7 +452,6 @@ test('with no pack, the dictionary asks for a first download', async ({ page }) 
   await expect(status(page)).toHaveText('The dictionary needs a first download.');
   await expect(field(page)).toHaveCount(0);
   await expect(h1(page)).toBeFocused();
-  await expect(searchLink(page)).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
 
   await page.unroute('**/packs/te-core/**');

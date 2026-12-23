@@ -41,6 +41,7 @@ async function signIn(page: Page, username: string = SESSION.username) {
 }
 
 async function openForm(page: Page) {
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Make new codes' }).click();
   await expect(h1(page)).toHaveText('Make new recovery codes');
@@ -91,6 +92,7 @@ test('works with the keyboard alone', async ({ page, browserName }) => {
   test.skip(browserName === 'firefox', 'the tab order of links differs');
   await signIn(page);
   await makes(page);
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(h1(page)).toBeFocused();
   const link = page.getByRole('link', { name: 'Make new codes' });
@@ -267,14 +269,15 @@ test('stays on the page where the person was when the codes arrived', async ({ p
   await openForm(page);
   const held = await holdAnswer(page);
   await send(page);
+  // Back to Settings, then to the page "You".
   await page.goBack();
   await page.goBack();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText('You');
   held.send();
   await saved(page).check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
-  await expect(page).toHaveURL('/');
+  await expect(h1(page)).toHaveText('You');
+  await expect(page).toHaveURL('/you');
 });
 
 test('does not show codes after a sign-out', async ({ page }) => {

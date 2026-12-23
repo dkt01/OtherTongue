@@ -18,8 +18,8 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 | Combination | Browser | Layout |
 |---|---|---|
-| VoiceOver on iOS | Safari | Phone: one column, tabs at the end of the page |
-| VoiceOver on macOS | Safari | Wide: list and lesson side by side, tabs at the top |
+| VoiceOver on iOS | Safari | Phone: one column, the place bar at the end of the page |
+| VoiceOver on macOS | Safari | Wide: the rail of places at the left, then the list and the lesson side by side |
 | JAWS on Windows | Chrome | Wide |
 | Braille display | With one of the three above | Record which one |
 
@@ -70,13 +70,13 @@ These rules apply to each step. A step fails if a rule fails.
 | O6 | Activate "Close". | Help returns. The focus is on "Show the welcome page again". |
 | O7 | Read the section "Install the app", if it shows. | The install steps are a list. "Install", if it shows, is a button. |
 
-## 5. Home, Script and Progress
+## 5. Learn, Script and You
 
 | ID | Do | Expected result |
 |---|---|---|
 | H1 | Open the home screen. List the landmarks. | A banner, a navigation "Main" and a main region. The first link is "Skip to content". |
 | H2 | Activate "Skip to content". | The reader is in the main region. |
-| H3 | Read the navigation "Main". | Links "Lessons", "Script", "Progress". The open one is the current page. |
+| H3 | Read the navigation "Main". | Links "Learn", "Script", "Dictionary" and "You". "You" also gives the sync state, for example "You, Synced". The open one is the current page. |
 | H4 | Read the group "Helpers". | "Romanization" and "English" are toggle buttons with their pressed state. |
 | H5 | Turn "English" off. Read the lesson card. Turn it on. | The state changes to not pressed. The meanings of the words are not read. |
 | H6 | Read the next lesson. | A line with the unit and lesson number, the title as a heading, the draft banner text, the words and the open link. |
@@ -86,8 +86,8 @@ These rules apply to each step. A step fails if a rule fails.
 | H10 | Phone: activate "Back to list". | The focus is on the same lesson row. |
 | H11 | Wide: activate a lesson row. | The focus is on the lesson title in the second pane. The row says "Showing". |
 | H12 | Wide: activate "Back to the list". | The focus is on the same lesson row. |
-| H13 | Open the tab "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
-| H14 | Open the tab "Progress". | The heading "Progress" has the focus. Each count is read with its words, for example "0 lessons done of …". |
+| H13 | Open the place "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
+| H14 | Open the place "You". | The heading "You" has the focus. The page gives the name of the account, the links "Settings" and "Help", and the headings "Sync" and "Progress". Each count is read with its words, for example "0 lessons done of …". |
 | H15 | Read "Answers by skill" and "Lessons by unit". | Two lists. Each skill gives the counts of right, hint and wrong. Each unit gives its count of done lessons. |
 | H16 | After you finish a lesson (section 6), open that lesson. | The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
@@ -219,7 +219,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 
 | ID | Do | Expected result |
 |---|---|---|
-| D1 | On the home screen, activate "Search the dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
+| D1 | On the home screen, activate the place "Dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
 | D2 | Read "Only learned words". | A checkbox, checked. |
 | D3 | Type `a`. Wait. | "Type 2 or more letters." is read once. |
 | D4 | Type `30` in place of `a`. Wait. | The message 'Type the number as a word, for example "thirty".' is read. |
@@ -266,7 +266,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 
 | ID | Do | Expected result |
 |---|---|---|
-| G1 | Activate the link "Settings". | The heading "Settings" has the focus. Headings "Sync", "Account", "This device", "Reading". |
+| G1 | Open the place "You". Activate the link "Settings". | The heading "Settings" has the focus. The first link is "Back to You". Headings "Sync", "Account", "This device", "Reading". |
 | G2 | Read "Colors" and "Telugu keyboard". | Two radio groups with their names and hints. The chosen button is checked. |
 | G3 | Change "Colors". Then select the choice that was checked before. | Each time, the new button is checked. The focus does not move. |
 | G4 | Activate "Sign out". If all changes synced, it signs out at once. | The heading "Sign in" has the focus. |

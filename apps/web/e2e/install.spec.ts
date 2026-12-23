@@ -67,6 +67,7 @@ test.describe('with an install button', () => {
     await sendInstallEvent(page);
     // In the app, not a new load: a new load drops the event.
     await button(page, 'Back to the path').click();
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByText('Not installed', { exact: true })).toBeVisible();
     await expect(button(page, 'Install')).toBeVisible();

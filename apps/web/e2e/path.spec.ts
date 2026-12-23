@@ -11,10 +11,10 @@ import {
   link,
   openHome,
   PHONE,
+  place,
   row,
   rows,
   serveCourse,
-  tab,
 } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -39,7 +39,7 @@ for (const [layout, viewport] of [
     await finishCourseLesson(page);
 
     await expect(page).toHaveURL('/');
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
     await expect(paneHeading(page, 'First letters')).toBeVisible();
     await expect(page.getByText('Next lesson · Unit 1 · Lesson 2 · Script')).toBeVisible();
@@ -64,7 +64,7 @@ test('with no network, the home screen shows the next lesson and the lesson runs
   await finishCourseLesson(page);
   await expect(paneHeading(page, 'First letters')).toBeVisible();
 
-  await tab(page, 'Script').click();
+  await place(page, 'Script').click();
   await expect(h1(page)).toHaveText('Script');
   await expect(link(page, 'Open script lesson')).toBeVisible();
 
@@ -77,7 +77,7 @@ test('the script path lists the script lessons only, and does not need the other
   page,
 }) => {
   await openHome(page);
-  await tab(page, 'Script').click();
+  await place(page, 'Script').click();
   await expect(page).toHaveURL('/script');
   await expect(page).toHaveTitle('Script - Other Tongue');
   await expect(row(page, 'First letters')).toContainText('Next');
@@ -108,7 +108,7 @@ test('with "English" off, a letter keeps its name, also for a screen reader', as
   await expect(grid).toContainText('long a');
 
   // A word is not a letter: "English" hides its meaning.
-  await tab(page, 'Lessons').click();
+  await place(page, 'Learn').click();
   await expect(page.locator('.words')).toHaveText('అమ్మ');
 
   // The switches are saved, and the lesson player shares them.
@@ -228,7 +228,7 @@ test('with no "Next", the screen says what is left', async ({ page }) => {
   await expect(link(page, 'Skip to message')).toHaveCount(1);
 
   // The Script tab still offers the script lesson that was never done.
-  await tab(page, 'Script').click();
+  await place(page, 'Script').click();
   await expect(paneHeading(page, 'First letters')).toBeVisible();
 
   await addEvents(page, completed('te-lesson-1', 'te-lesson-2'));
@@ -236,7 +236,7 @@ test('with no "Next", the screen says what is left', async ({ page }) => {
   await expect(
     page.getByText('You did all 2 script lessons that are in the app now.'),
   ).toBeVisible();
-  await tab(page, 'Lessons').click();
+  await place(page, 'Learn').click();
   await expect(paneHeading(page, 'All lessons done')).toBeVisible();
 });
 
@@ -317,7 +317,7 @@ test('a pack with no lessons shows an empty state', async ({ page }) => {
   await page.getByRole('button', { name: 'Check again' }).click();
   await expect(page.getByRole('heading', { name: 'No lessons yet' })).toBeVisible();
   await expect(h1(page)).toBeFocused();
-  await tab(page, 'Script').click();
+  await place(page, 'Script').click();
   await expect(page.getByRole('heading', { name: 'No script lessons yet' })).toBeVisible();
 });
 
@@ -358,7 +358,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openHome(page);
       await scan(page, 'first run');
       await addEvents(page, completed('te-lesson-1'));
-      await expect(h1(page)).toHaveText('Lessons');
+      await expect(h1(page)).toHaveText('Learn');
       await scan(page, 'lessons');
       await row(page, 'Mother').click();
       await expect(link(page, 'Practice again')).toBeVisible();
@@ -367,7 +367,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('dialog')).toBeVisible();
       await scan(page, 'reset dialog');
       await page.getByRole('button', { name: 'Cancel' }).click();
-      await tab(page, 'Script').click();
+      await place(page, 'Script').click();
       await expect(h1(page)).toHaveText('Script');
       await scan(page, 'script');
       await addEvents(page, completed('te-lesson-2', 'te-lesson-3', 'te-lesson-4'));
@@ -384,9 +384,15 @@ test('no axe violations on the load error', async ({ page }) => {
   await scan(page, 'load error');
 });
 
-/** The page does not scroll sideways. */
+/** The page does not scroll sideways. While the bars are pinned, `main` is the part that scrolls. */
 const fits = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    return (
+      document.documentElement.scrollWidth <= window.innerWidth &&
+      main.scrollWidth <= main.clientWidth
+    );
+  });
 
 for (const [name, viewport] of [
   ['320 px wide', { width: 320, height: 640 }],
@@ -406,13 +412,13 @@ for (const [name, viewport] of [
     expect(await fits(page)).toBe(true);
     await row(page, 'Mother').click();
     expect(await fits(page)).toBe(true);
-    await tab(page, 'Script').click();
+    await place(page, 'Script').click();
     await expect(h1(page)).toHaveText('Script');
     expect(await fits(page)).toBe(true);
   });
 }
 
-// The bottom tabs and "Report a problem" follow the page. Where the page grows or shrinks at a
+// A place bar that is not pinned and "Report a problem" follow the page. Where the page grows or shrinks at a
 // change of state, they must not move on the first screen.
 for (const [name, path, result] of [
   ['the list arrives', '/', 'list'],
@@ -448,7 +454,9 @@ for (const [name, path, result] of [
     });
 
     await page.goto(path);
-    await expect(page.getByText('Loading your lessons…')).toBeVisible();
+    await expect(
+      page.getByText(result === 'progress' ? 'Loading your progress…' : 'Loading your lessons…'),
+    ).toBeVisible();
     await painted();
     release();
     const arrived = {

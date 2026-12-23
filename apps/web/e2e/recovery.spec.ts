@@ -156,6 +156,7 @@ test.describe('the recovery codes', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await loaded;
     await expect(h1(page)).toHaveText('Welcome');
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByText(OTHER.username)).toBeVisible();
   });
@@ -420,6 +421,7 @@ test.describe('a signed-in person', () => {
     await password(page).fill(NEW_PASSWORD);
     await submit(page).click();
     await expect(h1(page)).toHaveText('Welcome');
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByText(OTHER.username)).toBeVisible();
   });

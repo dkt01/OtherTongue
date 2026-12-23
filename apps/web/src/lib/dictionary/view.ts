@@ -127,7 +127,7 @@ export interface Saved {
 export interface Visit {
   /** Null on the search page. */
   entryId: string | null;
-  /** First load, the masthead search link, a result row, or "Back" and "Forward". */
+  /** First load, the place "Dictionary", a result row, or "Back" and "Forward". */
   how: 'load' | 'link' | 'open' | 'history';
 }
 

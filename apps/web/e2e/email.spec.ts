@@ -27,7 +27,7 @@ const verifies = (page: Page) =>
   page.route('**/api/v1/auth/email/verify', (route) => route.fulfill({ status: 204 }));
 
 /**
- * The home page of a signed-in person. Its heading is "Lessons" until the course is installed, then
+ * The home page of a signed-in person. Its heading is "Learn" until the course is installed, then
  * "Welcome". These tests do not use the course, and its install can take longer than an assertion
  * waits on a loaded machine (bead OtherTongue-ev3q).
  */
@@ -90,6 +90,7 @@ test.describe('adding an email address', () => {
   test('a Telugu address has lang="te" and is refused', async ({ page }) => {
     await signIn(page, false);
     await answer(page, 'email', 422, { error: 'invalid_email' });
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await fill(page, 'రవి@example.test');
@@ -124,6 +125,7 @@ test.describe('adding an email address', () => {
 
   test('asks for a new sign-in after the session ended, and comes back', async ({ page }) => {
     await signIn(page, false);
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await answer(page, 'email', 401, { error: 'unauthenticated' });

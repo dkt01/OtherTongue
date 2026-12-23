@@ -408,7 +408,7 @@ test.describe('with the pretend API', () => {
     await entry(page).click();
     await expect(sheet(page)).toBeVisible();
     await page.goBack();
-    // A learner with no progress. Home says "Lessons" only while it loads.
+    // A learner with no progress. Home says "Learn" only while it loads.
     await expect(heading(page)).toHaveText('Welcome');
     await expect(sheet(page)).toHaveCount(0);
     await page.goForward();
@@ -469,6 +469,7 @@ test.describe('with the pretend API', () => {
     for (const [path, screen] of [
       ['/', 'Lessons'],
       ['/script', 'Script'],
+      ['/you', 'Other'],
       ['/progress', 'Other'],
       ['/settings', 'Settings'],
       ['/help', 'Other'],

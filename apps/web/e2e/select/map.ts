@@ -35,6 +35,7 @@ const HOME = [
   'onboarding.spec.ts',
   'path.spec.ts',
   'path-focus.spec.ts',
+  'places.spec.ts',
   'progress.spec.ts',
   'redo.spec.ts',
   'style.spec.ts',
@@ -99,7 +100,9 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'recall.spec.ts',
     'typing.spec.ts',
   ],
-  'apps/web/src/lib/layout/': ['pinned-parts.spec.ts'],
+  // The frame of each main page uses the helper for pinned parts.
+  'apps/web/src/lib/layout/': ALL,
+  'apps/web/src/test/PinnedHarness.svelte': ['pinned-parts.spec.ts'],
   'apps/web/src/lib/lesson/': union(
     ...QUIZ,
     'due-reviews.spec.ts',
@@ -112,8 +115,10 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/src/lib/packs/db.ts': union(...PACKS, ...ACCOUNT),
   'apps/web/src/lib/packs/': PACKS,
   // Many screens outside path/ use these files.
+  'apps/web/src/lib/path/Brand.svelte': ALL,
   'apps/web/src/lib/path/Masthead.svelte': ALL,
-  'apps/web/src/lib/path/Tabs.svelte': ALL,
+  'apps/web/src/lib/path/PageShell.svelte': ALL,
+  'apps/web/src/lib/path/places.ts': ALL,
   'apps/web/src/lib/path/path.css': ALL,
   'apps/web/src/lib/path/plain-click.ts': ALL,
   'apps/web/src/lib/path/routes.ts': ALL,

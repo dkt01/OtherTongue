@@ -8,7 +8,6 @@ import { summarize } from './load';
 import ProgressPanel from './ProgressPanel.svelte';
 import { answerText, doneLine, progressView, reviewLine } from './progress-view';
 import { dueText } from './view';
-import Tabs from './Tabs.svelte';
 
 let n = 0;
 const event = (type: string, payload: object, v = 1) =>
@@ -127,19 +126,9 @@ describe('ProgressPanel', () => {
     expect(text).toContain('Unit 1. Family 1 of 3 done');
     expect(text).not.toMatch(/level|streak|score|%|minutes|hours/i);
     expect(target.querySelector('.due')).not.toBeNull();
-    expect([...target.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+    expect([...target.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
       'Answers by skill',
       'Lessons by unit',
     ]);
-  });
-});
-
-describe('Tabs', () => {
-  it('has the Progress tab at /progress, and marks it as current', () => {
-    const target = render(Tabs as never, { tab: 'progress', onpick: () => {} });
-    const links = [...target.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent!.trim())).toEqual(['Lessons', 'Script', 'Progress']);
-    expect(links[2]!.getAttribute('href')).toBe('/progress');
-    expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page']);
   });
 });

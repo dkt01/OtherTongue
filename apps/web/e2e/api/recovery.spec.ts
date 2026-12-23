@@ -43,13 +43,14 @@ test('a new person saves the codes and uses one to set a new password', async ({
   // An account made on this device gets the tour before home.
   await expect(h1(page)).toHaveText('Before you start');
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
-  await expect(h1(page)).toHaveText('Lessons');
+  await expect(h1(page)).toHaveText('Learn');
   await page.reload();
-  await expect(h1(page)).toHaveText('Lessons');
+  await expect(h1(page)).toHaveText('Learn');
   await expect(page.getByText(codes[0]!)).toHaveCount(0);
   // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
   await waitForEmptyOutbox(page);
 
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(h1(page)).toHaveText('Sign in');

@@ -1,4 +1,4 @@
-/** What the masthead and Settings show now. Read it in `$derived`. */
+/** What the place "You", the page "You" and Settings show now. Read it in `$derived`. */
 import { getAuth } from '../auth/auth.svelte';
 import { updateNeeded } from '../pwa/update-needed.svelte';
 import { syncStore } from './store.svelte';

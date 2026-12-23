@@ -32,7 +32,7 @@ export function syncTime(iso: string, now = new Date()): string {
 }
 
 export interface SyncWords {
-  /** The word in the masthead. */
+  /** The word under the place "You". */
   short: string;
   /** The first line in Settings. */
   line: string;
