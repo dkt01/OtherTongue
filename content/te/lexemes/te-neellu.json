@@ -32,7 +32,7 @@
       "note": "Gives water, fluid and urine, and lists the plurals నీళ్లు and నీళ్ళు."
     }
   ],
-  "questions": ["pending-food-neellu-spelling", "pending-food-neellu-neeru"],
+  "questions": ["pending-food-neellu-spelling", "pending-food-neellu-neeru", "B94-16a"],
   "note": "The main spelling is నీళ్ళు, as in the core list and in the other entries with ళ్ళ (for example కళ్ళు). The spelling నీళ్లు is the spelling of the TV9 page and the lemma of English Wiktionary, so it is accepted. Wiktionary says నీళ్లు is the plural of నీరు, used for particular amounts of water such as cups or rivers. The core list says the plural is the everyday word for water. A native speaker has not checked whether the singular నీరు is more formal or only written.",
   "verification": {
     "state": "agent-checked",
@@ -51,5 +51,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

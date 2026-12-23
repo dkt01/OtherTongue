@@ -32,7 +32,7 @@
       "note": "Has a page for the short-vowel spelling ఇడ్లి. Gives the plural ఇడ్లీలు."
     }
   ],
-  "questions": ["pending-food-idli-spelling"],
+  "questions": ["B95-08"],
   "note": "Telugu Wiktionary has pages for both ఇడ్లీ and ఇడ్లి. It says the old Telugu name ఇడ్డెనలు is now rare. The word is a breakfast food of South India.",
   "verification": {
     "state": "agent-checked",
@@ -51,5 +51,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

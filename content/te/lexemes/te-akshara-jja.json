@@ -24,7 +24,7 @@
       "supports": ["existence", "form", "meaning"]
     }
   ],
-  "questions": ["pending-scr-doubled-name", "pending-scr-sign-clip-word"],
+  "questions": ["pending-scr-doubled-name", "pending-scr-sign-clip-word", "B95-23b"],
   "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
   "verification": {
     "state": "agent-checked",
@@ -33,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

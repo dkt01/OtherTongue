@@ -19,7 +19,7 @@
       "note": "The recipe or article uses the word in the form of the entry."
     }
   ],
-  "questions": ["pending-food-mirchi-words"],
+  "questions": ["B95-12a", "B95-12b"],
   "note": "The TV9 price article uses మిర్చి in the name పచ్చి మిర్చి (green chili) and uses మిరపకాయలు (chili pods) in the body text. No dictionary page for మిర్చి was found. A native speaker should say which word people use.",
   "verification": {
     "state": "agent-checked",
@@ -33,5 +33,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

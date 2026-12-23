@@ -25,7 +25,7 @@
       "note": "Gives split pulse of any kind, and the Rayalaseema meaning."
     }
   ],
-  "questions": ["pending-food-pappu-meaning"],
+  "questions": ["B95-03"],
   "note": "The TV9 page uses పప్పు for the pulse (కందిపప్పు, toor dal). Wiktionary gives a split pulse of any kind.",
   "verification": {
     "state": "agent-checked",
@@ -39,5 +39,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

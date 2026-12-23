@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives three meanings: egg, eyeball, and (in North Andhra) coconut. The TV9 page uses the egg meaning. The plural is గుడ్లు. The core list names కోడిగుడ్డు (hen's egg) as a variant.",
+  "questions": ["B95-20d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

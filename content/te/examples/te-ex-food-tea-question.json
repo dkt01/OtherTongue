@@ -17,7 +17,7 @@
       "note": "The page shows yes/no questions that end in -ā. The pattern మీకు ... కావాలి is in the example te-ex-buy-how-many-want. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-food-ex-want-tea-question"],
+  "questions": ["B94-03"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

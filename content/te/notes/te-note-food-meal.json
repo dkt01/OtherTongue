@@ -3,7 +3,7 @@
   "type": "note",
   "id": "te-note-food-meal",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "text_en": "Annam is cooked rice, and the sources also give it the meaning food. Bhojanam is a meal. We have not yet asked a native speaker which of the two words people say in daily talk, or how formal bhojanam sounds. Listen for both.",
   "items": ["te-annam", "te-bhojanam"],
   "sources": [
@@ -39,5 +39,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["pending-food-annam-meal", "pending-food-bhojanam-register"]
+  "questions": ["B94-06", "B94-07", "B94-17d"]
 }

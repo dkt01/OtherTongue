@@ -17,7 +17,7 @@
       "note": "The page shows the pattern with a thing and ivvaṁḍi. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-food-order-list"],
+  "questions": ["B95-15"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
