@@ -24,6 +24,8 @@ export interface PackRow {
   version: number;
   state: 'staging' | 'ready' | 'retired';
   files: Asset[];
+  /** True if the signature of the manifest passed for this install (ADR-0012 section 8). */
+  signed?: boolean;
 }
 export interface ItemRow {
   packId: string;
