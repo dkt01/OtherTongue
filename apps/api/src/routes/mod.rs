@@ -5,6 +5,7 @@ mod auth_email;
 mod auth_recovery;
 mod contact;
 mod health;
+mod input;
 mod openapi;
 mod problem_reports;
 mod review;
@@ -14,6 +15,7 @@ use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::auth::role::Role;
+use crate::error::ErrorBody;
 use crate::state::AppState;
 
 /// Document header. The paths and schemas come from the routes below.
@@ -33,7 +35,7 @@ use crate::state::AppState;
             error code `update_required`. See \
             [ADR-0015](https://github.com/dkt01/OtherTongue/blob/main/docs/adr/0015-api-versioning.md)."
     ),
-    components(schemas(Role)),
+    components(schemas(Role, ErrorBody)),
     modifiers(&SessionCookie)
 )]
 struct ApiDoc;
@@ -123,8 +125,8 @@ impl utoipa::Modify for DatabaseUnavailable {
 /// entry together, from one `#[utoipa::path]` annotation.
 pub(crate) fn router() -> OpenApiRouter<AppState> {
     let mut router = routes();
-    // A modifier of `ApiDoc` runs before the routes are added, so this one
-    // runs here, on the finished document.
+    // These modifiers need the operations, which are added after ApiDoc.
+    utoipa::Modify::modify(&input::InputRejections, router.get_openapi_mut());
     utoipa::Modify::modify(&DatabaseUnavailable, router.get_openapi_mut());
     router
 }
@@ -179,6 +181,99 @@ mod tests {
             }
         }
         found
+    }
+
+    /// Take the required errors from the documented input, independent of
+    /// the input rejections named in the annotation.
+    fn missing_input_rejections(document: &Value) -> Vec<String> {
+        const JSON_ERRORS: [(&str, &str); 5] = [
+            ("400", "invalid_json"),
+            ("400", "bad_request"),
+            ("413", "payload_too_large"),
+            ("415", "unsupported_media_type"),
+            ("422", "invalid_body"),
+        ];
+
+        let mut missing = Vec::new();
+        for (name, operation) in operations(document) {
+            let (_, path) = name.split_once(' ').unwrap();
+            let item = &document["paths"][path];
+            let has_parameter = |location: &str| {
+                [&item["parameters"], &operation["parameters"]]
+                    .into_iter()
+                    .filter_map(Value::as_array)
+                    .flatten()
+                    .any(|parameter| parameter["in"] == location)
+            };
+            let json_body =
+                operation["requestBody"]["content"]
+                    .as_object()
+                    .is_some_and(|content| {
+                        content.keys().any(|media_type| {
+                            media_type == "application/json" || media_type.ends_with("+json")
+                        })
+                    });
+            let mut required = Vec::new();
+            if json_body {
+                required.extend(JSON_ERRORS);
+            }
+            if has_parameter("path") || path.contains('{') {
+                required.push(("400", "invalid_path"));
+            }
+            if has_parameter("query") {
+                required.push(("400", "invalid_query"));
+            }
+            for (status, code) in required {
+                let response = &operation["responses"][status];
+                let names_code = response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains(&format!("`{code}`")));
+                let has_schema = response["content"]["application/json"]["schema"]["$ref"]
+                    == "#/components/schemas/ErrorBody";
+                if !names_code || !has_schema {
+                    missing.push(format!("{name}: {status} {code}"));
+                }
+            }
+        }
+        missing
+    }
+
+    #[test]
+    fn every_operation_with_input_documents_its_rejections() {
+        let document = json(&router().split_for_parts().1);
+        assert_eq!(
+            document["components"]["schemas"]["ErrorBody"]["properties"]["error"]["type"],
+            "string"
+        );
+        assert_eq!(missing_input_rejections(&document), Vec::<String>::new());
+        for (name, operation) in operations(&document) {
+            assert!(operation.get(input::INPUT_REJECTIONS).is_none(), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_input_rule_finds_missing_codes_and_schemas() {
+        let mut document = json(&router().split_for_parts().1);
+        let paths = &mut document["paths"];
+        paths["/api/v1/review/answers/{client_answer_id}"]["put"]["responses"]["400"]["description"] =
+            Value::from("`update_required`, `invalid_path`, `bad_request`");
+        paths["/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio"]["get"]["responses"]
+            ["400"]["description"] = Value::from("`update_required`");
+        paths["/api/v1/auth/signup"]["post"]["responses"]["415"]["content"] = Value::Null;
+        paths["/api/v1/sync/events"]["get"]["responses"]["400"]["description"] =
+            Value::from("`update_required`");
+
+        let mut missing = missing_input_rejections(&document);
+        missing.sort();
+        assert_eq!(
+            missing,
+            [
+                "get /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio: 400 invalid_path",
+                "get /api/v1/sync/events: 400 invalid_query",
+                "post /api/v1/auth/signup: 415 unsupported_media_type",
+                "put /api/v1/review/answers/{client_answer_id}: 400 invalid_json",
+            ]
+        );
     }
 
     /// `/api/v1` operations whose `400` response does not name `update_required`

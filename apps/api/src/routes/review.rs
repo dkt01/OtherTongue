@@ -12,6 +12,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use super::auth::RATE_LIMITED_DESCRIPTION;
+use super::input::Input;
 use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::{RequireRole, Reviewer};
 use crate::auth::security_log::record_refusal;
@@ -58,19 +59,14 @@ pub(crate) struct TermsRequest {
     tag = "review",
     request_body = TermsRequest,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = NO_CONTENT, description = "The acceptance is stored"),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_terms_version`: not the current version. Or `invalid_body`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_terms_version`: not the current version", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -166,14 +162,10 @@ pub(crate) async fn review_queue(
         ("assignment_id" = String, Path, description = "A UUID, lowercase with hyphens, as the queue gives it"),
     ),
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Path]))),
     responses(
         (status = OK, description = "All items of the assignment, in position order. For an audio set, the clips are in `audio`", body = ReviewItems),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_path`: `assignment_id` is not a UUID in lowercase with hyphens",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
         (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID", body = ErrorBody),
@@ -353,22 +345,16 @@ fn saved_status(stored: Stored) -> StatusCode {
     ),
     request_body = AnswerBody,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json, Input::Path]))),
     responses(
         (status = CREATED, description = "The answer is stored", body = AnswerSaved),
         (status = OK, description = "The server had this answer already", body = AnswerSaved),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. \
-                Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role. Or `terms_required`: the user did not accept the current terms", body = ErrorBody),
         (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID, or the item is not in it", body = ErrorBody),
         (status = CONFLICT, description = "`idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_exported`", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item, or the kind does not fit a text item or a clip", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
@@ -426,14 +412,10 @@ pub(crate) struct ClipBytes(#[allow(dead_code)] Vec<u8>);
         ("item_id" = String, Path, description = "A UUID, lowercase with hyphens, as the items route gives it"),
     ),
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Path]))),
     responses(
         (status = OK, description = "The clip", body = inline(ClipBytes), content_type = "audio/webm"),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_path`: an ID is not a UUID in lowercase with hyphens",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
         (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID, or the item is not a clip of it. Or `clip_unavailable`: the server does not have the clip", body = ErrorBody),
@@ -491,22 +473,16 @@ pub(crate) async fn review_clip(
     ),
     request_body = CommentBody,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json, Input::Path]))),
     responses(
         (status = CREATED, description = "The comment is stored", body = CommentSaved),
         (status = OK, description = "The server had this comment already", body = CommentSaved),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. \
-                Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role. Or `terms_required`: the user did not accept the current terms", body = ErrorBody),
         (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID, or the item is not in it", body = ErrorBody),
         (status = CONFLICT, description = "`idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`: the item takes no more comments, or it is a clip", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: a field is missing or has the wrong type. Or `invalid_text`: the text breaks a rule", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,

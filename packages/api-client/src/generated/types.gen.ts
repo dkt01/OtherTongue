@@ -870,7 +870,7 @@ export type SetEmailData = {
 
 export type SetEmailErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -886,11 +886,11 @@ export type SetEmailErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_email` or `invalid_body`
+     * `invalid_email`. Or `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -925,7 +925,7 @@ export type VerifyEmailData = {
 
 export type VerifyEmailErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_token`: the token is wrong, used or expired, the pending address changed, or another account has the address
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_token`: the token is wrong, used or expired, the pending address changed, or another account has the address. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -937,11 +937,11 @@ export type VerifyEmailErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_body`
+     * `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -978,7 +978,7 @@ export type LoginData = {
 
 export type LoginErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -994,11 +994,11 @@ export type LoginErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_body`
+     * `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1035,7 +1035,7 @@ export type LogoutData = {
 
 export type LogoutErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1051,11 +1051,11 @@ export type LogoutErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_body`
+     * `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1088,7 +1088,7 @@ export type RecoverData = {
 
 export type RecoverErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_recovery`: the user is unknown, or the code is wrong or used
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_recovery`: the user is unknown, or the code is wrong or used. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1100,11 +1100,11 @@ export type RecoverErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `weak_password` or `invalid_body`
+     * `weak_password`. Or `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1141,7 +1141,7 @@ export type RenewRecoveryCodesData = {
 
 export type RenewRecoveryCodesErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1157,11 +1157,11 @@ export type RenewRecoveryCodesErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_body`
+     * `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1198,7 +1198,7 @@ export type ConfirmResetData = {
 
 export type ConfirmResetErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_token`: the token is wrong, used or expired, or the address of the account changed
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_token`: the token is wrong, used or expired, or the address of the account changed. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1210,11 +1210,11 @@ export type ConfirmResetErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `weak_password` or `invalid_body`
+     * `weak_password`. Or `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1251,7 +1251,7 @@ export type RequestResetData = {
 
 export type RequestResetErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1263,11 +1263,11 @@ export type RequestResetErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_body`: also when the body has both fields or neither
+     * `invalid_body`: the JSON has the wrong shape, or it has both fields or neither
      */
     422: ErrorBody;
     /**
@@ -1339,7 +1339,7 @@ export type SignupData = {
 
 export type SignupErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1355,11 +1355,11 @@ export type SignupErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_username`, `weak_password`, `invalid_email` or `invalid_body`
+     * `invalid_username`, `weak_password`, `invalid_email`. Or `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1421,7 +1421,7 @@ export type CreateProblemReportData = {
 
 export type CreateProblemReportErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1441,7 +1441,7 @@ export type CreateProblemReportErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
@@ -1487,7 +1487,7 @@ export type SaveAnswerData = {
 
 export type SaveAnswerErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read. Or `invalid_path`: a path parameter is invalid
      */
     400: ErrorBody;
     /**
@@ -1511,7 +1511,7 @@ export type SaveAnswerErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
@@ -1561,7 +1561,7 @@ export type ReviewItemsData = {
 
 export type ReviewItemsErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: `assignment_id` is not a UUID in lowercase with hyphens
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: a path parameter is invalid
      */
     400: ErrorBody;
     /**
@@ -1615,7 +1615,7 @@ export type ReviewClipData = {
 
 export type ReviewClipErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: an ID is not a UUID in lowercase with hyphens
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: a path parameter is invalid
      */
     400: ErrorBody;
     /**
@@ -1673,7 +1673,7 @@ export type SaveCommentData = {
 
 export type SaveCommentErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read. Or `invalid_path`: a path parameter is invalid
      */
     400: ErrorBody;
     /**
@@ -1697,7 +1697,7 @@ export type SaveCommentErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
@@ -1783,7 +1783,7 @@ export type AcceptTermsData = {
 
 export type AcceptTermsErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1799,11 +1799,11 @@ export type AcceptTermsErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**
-     * `invalid_terms_version`: not the current version. Or `invalid_body`
+     * `invalid_terms_version`: not the current version. Or `invalid_body`: the JSON does not match the expected fields or types
      */
     422: ErrorBody;
     /**
@@ -1850,7 +1850,7 @@ export type PullEventsData = {
 
 export type PullEventsErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_query`: `after` or `limit` is not a number in range
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_query`: the query parameters are invalid
      */
     400: ErrorBody;
     /**
@@ -1891,7 +1891,7 @@ export type PushEventsData = {
 
 export type PushEventsErrors = {
     /**
-     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not valid JSON. Or `bad_request`: the body cannot be read
      */
     400: ErrorBody;
     /**
@@ -1907,7 +1907,7 @@ export type PushEventsErrors = {
      */
     413: ErrorBody;
     /**
-     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     * `unsupported_media_type`: the `Content-Type` is missing or does not specify JSON
      */
     415: ErrorBody;
     /**

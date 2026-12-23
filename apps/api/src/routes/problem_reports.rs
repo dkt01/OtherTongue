@@ -14,7 +14,9 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
+use super::input::Input;
 use crate::app_build;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::security_log::record_refusal;
 use crate::error::{ApiError, ErrorBody, log_internal_cause};
@@ -55,19 +57,14 @@ pub(crate) struct ProblemReportCreated {
     tag = "problem reports",
     request_body = ProblemReport,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = CREATED, description = "The issue exists", body = ProblemReportCreated),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = CONFLICT, description = "`report_pending`: a request with this submission ID still runs", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: a body larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (
             status = UNPROCESSABLE_ENTITY,
             description = "`invalid_body`: a field is missing or not valid. Or `private_report_text`: the text has a detail that cannot be public",

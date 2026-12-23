@@ -12,6 +12,8 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use super::auth::{Cookies, PasswordReset, RATE_LIMITED_DESCRIPTION, SessionInfo, reset_password};
+use super::input::Input;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::password::NewPassword;
 use crate::auth::rate_limits::Route;
@@ -65,6 +67,7 @@ pub(crate) struct RecoverRequest {
     path = "/api/v1/auth/recover",
     tag = "auth",
     request_body = RecoverRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (
             status = OK,
@@ -75,14 +78,12 @@ pub(crate) struct RecoverRequest {
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. \
                 Or `invalid_recovery`: the user is unknown, or the code is wrong or used",
             body = ErrorBody
         ),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`weak_password` or `invalid_body`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`weak_password`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -188,19 +189,13 @@ pub(crate) struct RecoveryCodes {
     tag = "auth",
     request_body = RecoveryCodesRequest,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = OK, description = "The new codes", body = RecoveryCodes),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `step_up_failed`: the current password is wrong", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
