@@ -20,7 +20,7 @@ Work moves through these stations in this sequence:
 
 1. **Intake** — a bead exists with a description and acceptance criteria.
 2. **Spec** — `pm` and an architect write the spec into the bead (`--design`). For an ADR, the architect first writes the one-page decision record (section 7).
-3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one.
+3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one. Exception: if the [design standard](design-standard/README.md) answers the design question, `ux-designer` applies that answer and makes no options for it. The human gave this goal for the standard on 2026-12-23: "The end goal is to generate a comprehensive design standard future ux designers will draw from and expand upon using a common design language".
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
 6. **Verify** — CI must pass.

@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
 
-You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
+You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), the ADRs it refers to, the selected design in `design/<bead-id>/` if one exists, and the design standard (`docs/design-standard/README.md`) for a UI bead.
 
 ## Procedure
 1. `bd update <id> --claim`. Work in the worktree and branch that your brief gives. If it gives none, make a branch `bead/<id>-<slug>` in its own git worktree.

@@ -1,0 +1,64 @@
+# 1. Principles
+
+Each screen, each component and each later design bead obeys these principles. If a rule in a later chapter conflicts with a principle, the principle is correct, and the rule is a defect.
+
+## The 8 principles
+
+1. **For adults.** The app is friendly and warm. It is not childish. It has no mascot, no character and no animal.
+2. **The language comes first.** Each main screen shows words of the language, not numbers about the learner. The home page teaches before a lesson starts: each tile shows a word.
+3. **One task on each screen.** A lesson step shows one task. The buttons are in the same place on each step.
+4. **Nothing is locked.** Each lesson is open. The app marks one lesson as "Next". It does not force an order.
+5. **Helpers that the learner can hide.** Romanization, English and sound help the learner. The learner can hide each helper, and the choice applies on each screen.
+6. **No pressure.** See [The "no pressure" rule](#the-no-pressure-rule).
+7. **No text on a decoration.** A drawing never carries meaning alone, and text is never on a festival color. The one declared case is in [Festivals](festivals.md#the-declared-case).
+8. **Color, motion and shape never carry meaning alone.** Each state also has words, an icon or a state for a screen reader.
+
+## The "no pressure" rule
+
+The app never makes the learner feel a loss or a debt.
+
+| The app never shows | Reason |
+| --- | --- |
+| A count of days in a row | The number falls after a missed day, and the learner sees the loss |
+| A message about missed days, a countdown or a loss message | These blame the learner |
+| Points, hearts, gems, leagues or levels | These reward the count, not the language |
+| A score, a pass mark or a timer in a lesson | A result is "Right" or "Not quite". It is not a grade |
+| A locked lesson | Principle 4 |
+| A motivation element with a zero or an empty ring for a new learner | A zero looks like a debt. A day count or a goal shows only when it is 1 or more. A fact of the path ("0 of 3 done") is not a motivation element |
+| A reminder or a notification | The app sends none |
+| A level, a duration or a percentage of the language | The app claims only what it measures. Each number is a count of events |
+| A sound effect | A result has words and an icon |
+| A shake, a flash or a red screen for a wrong answer | A right answer and a wrong answer get the same respect |
+
+More rules:
+
+1. A count never goes down because the learner did not practice.
+2. Each motivation element says what the learner did. It does not say what the learner did not do.
+3. A commercial tone is not permitted: no offer, no count of days, no "do not miss".
+4. An Easter egg gives no points, no progress and no count ([Easter eggs](patterns/easter-eggs.md)).
+
+The motivation elements and their data are in [Motivation](patterns/motivation.md).
+
+The mockups of option B obey each row of the table. One row is also a question that the human did not answer: the human can ask for a count of days in a row ([D3](changing-the-standard.md#open-decisions)). The designer and the `accessibility` agent advise against it.
+
+## Own identity
+
+The identity comes from the script of the language and from an everyday craft of its speakers. For Telugu, the parts are word tiles, the letter అ and a marigold.
+
+1. Do not copy the trade dress of another product.
+2. The main color is never the green of "right". The main hue is 25 degrees or more from that green (hue 150), and the band from 65 to 125 degrees is not used ([Color](color/README.md#rules-for-the-colors-of-a-skin)). That green shows only for a right answer.
+3. Each stop of the path is a word tile: a card with a word, its helper lines and the lesson title. It is not a round icon button.
+4. "Back" is in the action bar, left of the main button.
+
+The comparison of the mockups with other products is done. The report is in the notes of bead OtherTongue-cdta.9, and the human accepted it on 2026-12-23: [D22](changing-the-standard.md#answered-decisions).
+
+## How to use the principles in a review
+
+For each new screen, answer these questions. Each answer must be "yes".
+
+1. Does the screen show the language before it shows a number?
+2. Can the learner do the task with each helper off?
+3. Does no count go down after missed days, and does no motivation element show a zero?
+4. Does each state have words or an icon in addition to its color?
+5. Is each control in the same place with the festival skin on and off, when the festival notice is closed?
+6. Is the screen correct with reduced motion, with forced colors and at 200% text?

@@ -1,0 +1,97 @@
+# 12. Words in the interface
+
+This chapter is the guide for the text that a learner reads in the app. The guide for project documents is [writing-guide.md](../writing-guide.md). The 2 guides agree: plain words, short sentences and American spelling.
+
+The standard does not own the text of the language (a word, a meaning, a romanization, a culture note). That text is content. A native speaker verifies it.
+
+## Voice
+
+The voice is a calm adult who knows the language and respects the learner.
+
+1. **Say what is true and what to do next.** "Your progress is safe on this device. Connect to the internet, then try again."
+2. **Short sentences with plain words.** One fact in each sentence. No idiom, because many learners read English as a second language.
+3. **Speak to the learner as "you".** The app does not say "I". It says "we" only for a suggestion of the course: "the lesson that we suggest".
+4. **No exclamation mark.** The mockups have none. A right answer is "Right". A lesson end is "Lesson complete".
+5. **No praise that the app cannot know is true.** Do not write "Great job", "Perfect" or "Amazing". Say what the learner did: "3 new words are now in review".
+6. **Never blame the learner.** A wrong answer is "Not quite". An error says what occurred and what to do. The app does not say "Oops" or "Sorry".
+7. **No pressure** ([principles](principles.md#the-no-pressure-rule)): no "Do not miss", no "Only 2 left", no "You lost", no "Keep it up".
+8. **No message about what the learner did not do.** "Nothing happens when you miss it."
+9. **Say where a value is saved** when the learner changes a setting: "Saved on this device."
+10. **Say what a control hides or removes** before the learner presses it: "Sign out. Removes your data from this device."
+11. **No claim about the learner or the culture as a whole.** "Many Telugu families celebrate …", not "Telugu people celebrate …" and not "Happy Sankranti" to the learner.
+12. **No jargon.** Write "items due", not "SRS queue". Write "the keyboard of your device", not "IME".
+
+## Form
+
+1. **Sentence case** for each title, button and label: "Open next lesson", "Report a problem". A kicker is upper case through the style sheet, not in the text.
+2. **A button is a verb with its object:** "Start lesson", "Review 10 items now", "Show all words". "Back", "Check", "Continue", "Close" and "Skip" are the short forms.
+3. **A link or a way back names the page that it goes to:** "Back to the path", "About Sankranti".
+4. **Digits for each number:** "3 new words", "Step 5 of 9". The app does not write a number as a word.
+5. **Counts with their noun:** "12 items due", "4 of 4 done". A count with 1 has the singular: "1 learned word".
+6. A sentence ends with a full stop. A title, a button, a label and a tag have none.
+7. The middle dot " · " separates short facts in one line: "Unit 3 · Lesson 8 · Speech".
+8. A busy text ends with the character "…": "Sending…", "Loading your lessons…".
+9. Quotation marks around a name of a control or an answer are curly: “mother”.
+10. A text of the language in an English sentence has its `lang`, and its romanization and meaning follow it: "అవును, avunu, yes".
+11. A date in a text is a local day of the device.
+
+## Fixed terms
+
+Use each term for one thing only. Do not use a second word for the same thing. The terms are the words of the mockups and of the app today. The last column is a proposal of the designer.
+
+| Term | Meaning | Do not write |
+| --- | --- | --- |
+| Learn, Script, Dictionary, You | The 4 places | Home, Course, Alphabet, Profile, Account |
+| Help, Settings | The pages | FAQ, Preferences, Options |
+| unit, lesson, step | The parts of the course. A unit has lessons. A lesson has steps | chapter, level, module, exercise |
+| the path | The list of the tiles of a place | map, tree, journey |
+| Next | The tag of the lesson that the app suggests | Current, Up next, Locked |
+| Done, Not started | The states of a lesson | Completed, Passed, Finished, New |
+| Lesson complete, Unit complete | The titles of an end | Congratulations, You passed |
+| Right, Not quite | The 2 results of an answer | Correct, Wrong, Incorrect, Oops |
+| Check, Continue, Back, Next word | The actions of a step | Submit, Previous |
+| review, items due, in review | A word that the learner answered comes back as an item. An item is due when its time comes | flashcards, overdue, backlog, to do |
+| Short review, Done for now | The review that starts from the due card, and its way out | Practice session, Quit, Give up |
+| Romanization, English, Sound | The 3 helpers of Telugu | Transliteration, Translation, Audio |
+| Draft | A lesson that a native speaker did not check | Beta, Unreviewed |
+| Unverified | A dictionary entry or a note that a native speaker did not check | Unconfirmed, Draft (for an entry) |
+| Synthetic voice | A sound that a machine made | AI voice, TTS |
+| Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
+| Report a problem | The way to send feedback | Feedback, Contact us, Bug |
+| Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
+| days practiced | The day count of stage 2 | streak, days in a row |
+| sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
+
+The text "Draft lesson, not yet checked by a native speaker" belongs to [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). The texts of "Report a problem", of the review portal and of the sync states are the texts of the app today. A design bead does not change them.
+
+A new term enters this table in the PR that adds it.
+
+## Text budgets
+
+The interface is in English. A translated interface is not decided: **Open: [D18](changing-the-standard.md#open-decisions).** These rules make the layout ready for it, and for 200% text. The budgets are a proposal of the designer, made from the texts of the mockups.
+
+| Text | Budget | Check |
+| --- | --- | --- |
+| Place label | 1 word, 10 characters or less | The bar at 320 px with a label that is 40% longer |
+| Helper switch | 1 word | At 360 px with 200% text |
+| Tag | 1 or 2 words | It stays on one line |
+| Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width |
+| Quiet button that is a link | 1 sentence | It wraps |
+| Kicker | 5 short facts or less | It wraps |
+| Lesson title | No limit of the standard. The content gives it | It wraps. It can break inside a long word |
+| Notice, banner | 2 sentences or less | It wraps |
+| Hint of a setting | 4 sentences or less | It wraps |
+| Status line | 1 sentence | It wraps |
+
+1. A translated text can be 30% to 40% longer. A text in an Indic script is also taller.
+2. No text is cut with "…". A text wraps.
+3. No text is in an image.
+4. The mockups have 3 tight places: the place bar at 200% text (it takes 2 rows), a helper switch at 320 px with 200% text, and the button "Review 10 items now" in a narrow box.
+
+## Text for a screen reader
+
+1. A control with no words in view has a name that says what it does: "Leave lesson", "Close the Sankranti notice".
+2. A name does not have the word "button" or "link".
+3. A progress mark has a text: "Lesson progress: step 5 of 9 reached".
+4. A text for a screen reader says the same as the text in view. It does not add a fact that a sighted learner does not get.
+5. The language of each text is correct in the markup: `lang="te"` for Telugu script, `lang="te-Latn"` for romanization.

@@ -1,0 +1,114 @@
+# 13. Accessibility
+
+The target is WCAG 2.2 level AA, in the light theme, the dark theme and with forced colors. Some rules of this project are stricter than WCAG. The `accessibility` agent reviews each design bead and each build PR.
+
+This chapter collects the rules and the checks. A rule that belongs to one topic is in the chapter of that topic, and this chapter links to it.
+
+## Rules
+
+| Topic | Rule | Owner chapter |
+| --- | --- | --- |
+| Text contrast | 4.5:1 or more for each text, at each size. The standard has no exception for large text | [Color](color/README.md#contrast-rules) |
+| Contrast of marks | 3:1 or more for an edge of a control, an icon that carries meaning, a progress fill and the focus ring | [Color](color/README.md#contrast-rules) |
+| Color alone | No state has only a color. Each has words, an icon or an edge style | [Principles](principles.md) |
+| Target size | 44 by 44 CSS px or more. 48 px in the native speaker review portal (the Portal template). One exception: a key | [Components](components/README.md#rules-for-each-component), [keys](components/input.md#the-height-of-a-key) |
+| Focus ring | An outline of 3 px with a gap of 2 px, in `--c-color-focus` | [Color](color/README.md#the-focus-color-is-core) |
+| Text size | Each page works at 200% text. No sideways scroll at 320 px with 100% text, and at 360 px with 200% text | [Layout](layout-navigation.md#small-windows-and-large-text) |
+| Script text | Larger than Latin text, with more line height. A word is never split. A word at 200% text is never smaller than at 100% text | [Type](type.md#script-type) |
+| Motion | Nothing moves with reduced motion. Nothing flashes. No motion loops without end | [Motion](motion.md#reduced-motion) |
+| Forced colors | Each page is correct with a Windows contrast theme | [Color](color/README.md#forced-colors) |
+| Sound | No sound plays by itself. No sound effect. Each sound step has a skip | [Patterns](patterns/README.md#sound) |
+| Time | No task has a time limit | [Principles](principles.md#the-no-pressure-rule) |
+| Language of text | Each text of the language has its `lang`. Romanization has the `Latn` tag | [Type](type.md) |
+
+## Focus
+
+1. Each control takes the focus with the keyboard, in the DOM order. The DOM order is the visual order.
+2. The focus ring shows with `:focus-visible`. No component removes the outline.
+3. **No part covers the control that has the focus** (WCAG 2.4.11). A pinned bar is beside the part that scrolls, not on top of it. The page has a `scroll-padding-bottom` for the keyboard panel ([Pinned parts](layout-navigation.md#pinned-parts)).
+4. **After a change of page or step, the focus moves to the title of the new page or step.** The title is then fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view.
+5. **When a result shows, the focus moves to the heading of the result.** The heading is an `h2` with `tabindex="-1"`. The result is not in a live region.
+6. "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word. The page scrolls to the new word only if the button stays fully in view.
+7. When a sheet opens, the focus goes into the sheet. When it closes, the focus goes back to the control that opened it.
+8. After "Close" on the festival notice, the focus goes to the next item of the page.
+9. A press on a key of the on-screen keys does not move the focus from the text field.
+10. An Easter egg never moves the focus.
+
+## Structure for a screen reader
+
+1. Each page has one `main` landmark, one `h1` and a unique page title.
+2. The first link of each page is "Skip to main content". "Skip to places" is there when the place bar is not pinned.
+3. The place navigation is a `nav` with the name "Main". The current place has `aria-current="page"`.
+4. A list is a list. A table of words is a table, and it keeps its roles when it becomes a list of blocks.
+5. A decoration has `aria-hidden="true"`: a motif, a festival drawing, the "done" mark of a tile, the line of the path, an icon beside its words.
+6. A live region is polite (`role="status"`). A lesson has no assertive live region.
+7. A word that the learner must read is text. It is never an image and never only a name of a control.
+8. The name of a control starts with the words in view ([Words](words.md#text-for-a-screen-reader)).
+9. A script quiz can give letter names in English for a screen reader: the setting "Quiz letters as names". The standard does not change it.
+10. **A question never gives its answer to a screen reader.** In a recognition question and in a listening question, no accessible name, no alt text and no status line holds the answer. The name of an audio button in such a step is neutral: "Play audio", or "Play audio, item 4" ([Audio button](components/actions.md#audio-button)). The one exception is the letter names of the setting "Quiz letters as names" (rule 9). With that setting on, the names are the accessible text of a script quiz before the result ([ADR-0010](../adr/0010-lesson-and-quiz-format.md#5-quiz-types), section 5, rule 13). The build keeps them. If a screen reader user cannot do the question in this form, the step gives an equivalent exercise that needs no sight. Or it gives a skip with no penalty.
+
+## Checks for each component
+
+A component is complete when each answer is "yes".
+
+1. Does it use only tokens?
+2. Does each text pair of the component have a number in [the pair list](color/pairs.md#the-list)?
+3. Is each target 44 px or more, at 100% and at 200% text?
+4. Is the focus ring fully in view on each surface where the component can be?
+5. Does each state have a sign that is not a color?
+6. Is the component correct in the dark theme?
+7. Is it correct with forced colors: each edge in view, the current item marked, no text lost?
+8. Is it correct with reduced motion?
+9. Does it grow with 200% text and with the text spacing of WCAG 1.4.12, with no cut text and no script word that gets smaller?
+10. Does it hold a long script word, and a script with a line height of 2?
+11. Does a screen reader get its name, its role and its state?
+12. Does it work with the keyboard only?
+
+## Tests
+
+The build must have these tests. Not each one exists today. Tests 1 to 8 and test 11 are for CI. Tests 9 and 10 need a Windows computer and a phone ([building.md](../building.md#screen-reader-tests)). A design bead names the tests that its screens need.
+
+1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-the-build-must-test)).
+2. **Reduced motion:** a Playwright test with `reducedMotion: 'reduce'` walks the first lesson. It finds no animation that changes `transform`.
+3. **Forced colors:** Playwright with `forcedColors: 'active'`, and Chromium started with `channel: 'chromium'`.
+4. **Split words:** a check for a script word on 2 lines at 320 px, at 360 px, and at 200% text.
+5. **Sideways scroll:** no page scrolls sideways at the sizes of [Small windows and large text](layout-navigation.md#small-windows-and-large-text).
+6. **Axe:** each page has no violation of the WCAG 2.2 AA rules of axe-core.
+7. **Script word size at 200% text:** for each script word of a page, the font size at 200% text is not less than the font size at 100% text. The test runs at 320 px, 360 px and 1280 px ([Type](type.md#large-text-and-200)).
+8. **Keyboard only:** Playwright journeys with the keyboard only, in Chromium and in Firefox. Each control of the screen takes the focus and works, and the focus ring is fully in view.
+9. **NVDA:** on Windows 11, `npm run test:sr:nvda`. The tests are in `apps/web/screenreader/nvda/`.
+10. **TalkBack:** on Android 13 over ADB, `npm run test:sr:talkback`. The tests are in `apps/web/screenreader/talkback/`.
+11. **Key glyph width at 200% text:** no key glyph is wider than its key at 200% text, and no key glyph is smaller than at 100% text. The test also measures each key label that holds a word, such as "ZWNJ", "ZWJ" and "Space". It runs at 320 px and 360 px, in Chromium and in Firefox ([Input](components/input.md#rules)).
+
+### Tests for pinned parts
+
+A Playwright test runs 3 times:
+
+| Run | Text size | Viewport |
+| --- | --- | --- |
+| 1 | 100% | 360 by 553 px |
+| 2 | 130% | 360 by 740 px |
+| 3 | 200% | 360 by 740 px |
+
+1. Each run opens the home page, a quiz step, a result and a typed answer.
+2. On each page, the test measures the height that is not below a pinned or sticky part. The test fails if this height is less than 50% of the viewport height. For the typed answer the limit is 30%.
+3. In run 1, the test also fails if the place bar of the home page is not pinned.
+4. On the typed answer, the test moves the focus with Tab through each control. It fails if a part of the control that has the focus is under the keyboard panel. It checks the rectangles, and it does a hit test at the center of the control.
+
+## Not tested
+
+The mockups were checked with scripts and by the `accessibility` agent, in 3 reviews of bead OtherTongue-cdta.1 ([Accessibility notes](../../design/OtherTongue-cdta.1/README.md#accessibility-notes)). The agent reviewed this standard and its reference page in panel run 1 of PR 490 (2026-12-23). No person tested them with NVDA, TalkBack, VoiceOver, a braille display, a real phone, Firefox or Safari. The focus order of a real build is not tested. Each build PR must say which of these it tested.
+
+## Not in this version
+
+| Part | State |
+| --- | --- |
+| A palette variant for `prefers-contrast: more` | Not in this version: the standard adds no palette variant. The palette has 4.5:1 or more for text, and forced colors gives a high-contrast look. The rule that the keys have today stays: with `prefers-contrast: more`, the edge of a key is 2 px ([keyboard spec](../specs/keyboard.md), section 7.4). Decision of the designer: [R2](changing-the-standard.md#open-decisions) |
+| A script word that is wider than its box in a link or a button, at 200% text | Open: [L6](changing-the-standard.md#open-decisions). The box of the word cannot take the focus there, so a keyboard user cannot scroll it ([Type](type.md#the-wrap-rule)) |
+| "Next word" at 200% text | Open: [L4](changing-the-standard.md#open-decisions). The word card and the action bar do not fit in one screen, so the new word can be above the view |
+| The button "Helpers" for large text | Not drawn: [L4](changing-the-standard.md#open-decisions) |
+| 320 px with 200% text | Some boxes scroll sideways ([Layout](layout-navigation.md#small-windows-and-large-text)) |
+| `ruby` text (Japanese) with a screen reader | Not tested. The build must test it with NVDA, VoiceOver and TalkBack before Japanese ships |
+| Right to left | Not drawn ([Layout](layout-navigation.md#not-in-this-version)) |
+| A switch "Reduce motion" in the app | Not in this version: [D7](changing-the-standard.md#open-decisions) |
+| A test with users of the logo tile as the language button | Necessary before a second language ships |

@@ -1,0 +1,154 @@
+# 7. Components: input
+
+## Text field
+
+| Part | Value |
+| --- | --- |
+| Order | Label, hint, field, error text. Gap `--c-space-1` |
+| Label | A `label` in `--c-type-weight-strong`. Each field has a label in view. A placeholder is not a label |
+| Hint | `--c-type-size-small`, `--s-color-text-muted`. `aria-describedby` joins it to the field |
+| Field | Smallest height `--c-size-control`. Padding `--c-space-2` and `--c-space-3`. Fill `--s-color-card`. Edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-small` |
+| Text area | Smallest height 4.5 rem. Line height 1.6. The learner can make it taller |
+
+| State | Look |
+| --- | --- |
+| Empty, filled | As above |
+| Focus | The focus ring |
+| Error | Edge `--c-color-wrong-text`. Below the field: the alert icon and a text in `--c-color-wrong-text`, `--c-type-weight-emphasis`. The text says what to do |
+| Read-only | The off look ([States](README.md#states-of-a-control)) |
+
+1. A field with an error has `aria-invalid="true"`, and `aria-describedby` joins the error text to it.
+2. The error text names the problem and the next step: "That username is taken. Choose another."
+3. A field for a password has a check box "Show password".
+4. The field takes the full width of its column. It has no fixed width.
+5. **A failed submit moves the focus.** If the form has one error, move the focus to the field with that error. If the form has 2 errors or more, or an error that belongs to no field, show an error summary above the first field. The summary is a group named "There is a problem", with a link to each field that has an error. Then move the focus to the summary. The sign-in pages of the app do this today, so a screen reader announces the error at once.
+6. While a form waits for the network, the busy text ("Signing in…") is in a polite status region ([Busy](README.md#busy)).
+
+### Sign-in fields
+
+These rules apply to each field of sign in, create account and account recovery (WCAG 3.3.8).
+
+1. The learner can paste into each field. No field blocks paste.
+2. Each field has its `autocomplete` value, so that a password manager can fill it: `username` for the username, `current-password` for the password of sign in, `new-password` for a new password.
+3. No step asks the learner to solve a puzzle, to remember a text or to copy characters from a picture.
+
+### Typed answer
+
+The field of a typed answer in a lesson step is larger.
+
+1. Smallest height `--c-size-control-large`. The text is `--c-script-size-field`, with the `lang` of the language.
+2. A helper switch beside the field shows and hides the on-screen keys: "Telugu keys". The name of the switch comes from the skin.
+3. The hint below the field says: "Use the Telugu keys on the screen, or the keyboard of your device."
+4. The field has `inputmode="none"` while the on-screen keys are in view, so that the keyboard of the device does not open on top of them ([keyboard spec](../../specs/keyboard.md)).
+
+## Search field
+
+1. A text field with the search icon in its box, at the left. Its label is in view: "Search words". Its hint says what the learner can type: "Telugu, romanized or English".
+2. Below the field: the check box "Only learned words", and the button "Show all words".
+3. A polite status line says what the list shows: "1 learned word. 3 other words match."
+4. The results are below the status line ([Dictionary](content.md#dictionary-result)).
+
+## Check box and radio group
+
+| Part | Value |
+| --- | --- |
+| Row | A `label` with the control and its text. Smallest height `--c-size-target`. Gap `--c-space-2` |
+| Control | A native `input`, `--c-size-check` wide and high, with `accent-color: var(--s-color-accent)` |
+| Group | A `fieldset` with a `legend` in `--c-type-weight-strong`. A hint below the legend says what the setting changes |
+
+1. The row is the target, not only the box.
+2. A radio group for 2 to 4 short choices is one row that wraps ("Off", "10", "20", "30").
+3. A choice with more text is a box: edge of `--c-shape-line` in `--s-color-line`, `--c-shape-radius-small`. The selected box has a fill of `--s-color-accent-soft`, an edge of `--s-color-accent` and `--c-type-weight-strong`.
+4. A setting applies at once. Settings has no button "Save".
+5. With forced colors the control is the system control, and a selected box has an edge of `Highlight`.
+
+## Quiz choice
+
+A quiz choice is one answer of a question. The choices are a radio group in a `fieldset`. The task is its `legend` or its heading.
+
+| Part | Value |
+| --- | --- |
+| Box | A `label` with a radio `input`. Smallest height `--c-size-choice`. Padding `--c-space-2` and `--c-space-4`. Gap `--c-space-3` |
+| Shape | Fill `--s-color-card`. Edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-card` |
+| Type | `--c-type-size-section`, `--c-type-weight-control`. A choice in the script: `--s-script-size-min` or more |
+| List | Gap `--c-space-2`. One column |
+
+| State | Look | Words and icon |
+| --- | --- | --- |
+| Not answered | As above | |
+| Selected | Fill `--s-color-accent-soft`. Edge `--s-color-accent`, with an inner line of 1 px. The radio button is checked | The checked control |
+| Right, after "Check" | Fill `--c-color-ok-fill`. Text and edge `--c-color-ok` | The check icon and "Right answer" at the end of the row |
+| Wrong, after "Check" | Fill `--c-color-wrong-fill`. Text `--c-color-wrong`. A dashed edge of `--c-color-wrong` | The cross icon and "Your answer" at the end of the row |
+| Other, after "Check" | As "Not answered" | |
+
+Rules:
+
+1. The learner selects a choice, then presses "Check". A selection alone does not send the answer. Thus a slip of the finger costs nothing.
+2. The number keys 1 to 4 select a choice. A small key hint can show the number on desktop.
+3. "Check" with no selection gives the message "Choose an answer." ([Off](README.md#off)). The message is in a polite status region, and the focus stays on "Check".
+4. After "Check" the choices are a list, not controls. The result is in the [result bar](feedback.md#result-bar).
+5. The wrong answer has a dashed edge, and the right answer has a solid edge. Thus the 2 states differ with no color.
+6. Motion: a selected choice gets 3% larger one time. Nothing shakes ([Motion](../motion.md#named-motions)).
+7. With forced colors a selected choice has an outline of `Highlight` inside its edge.
+
+## On-screen keys
+
+The language skin owns the keys: which keys, their order and their rules. Core owns the panel and the look of a key. The Telugu keys are in [the Telugu skin](../skins/telugu.md#on-screen-keyboard).
+
+### Panel
+
+| Part | Phone | Desktop |
+| --- | --- | --- |
+| Place | At the bottom edge, below the step. Largest height: 56% of the viewport. The key area scrolls up and down if it is taller | Below the step, with a largest width of `--c-layout-width-page`, in the middle. No largest height |
+| Box | Fill `--s-color-surface`. Top edge of `--c-shape-line-thin` in `--s-color-line-soft`. Padding `--c-space-2`, so that the focus ring of a key at the edge of the panel is fully in view | The same with an edge on each side, `--c-shape-radius-card` and padding `--c-space-3` |
+| Page tabs | Pills of `--c-size-target`, with `aria-pressed`. The current tab: fill `--s-color-accent`, text `--s-color-on-accent` | The same, and a hint at the right: "Alt+Down: Telugu keys" |
+| Rows | A grid with equal columns. Gap `--c-space-1` | The same |
+
+The panel is a group with a name ("Telugu keyboard"). A key press does not move the focus away from the text field. The pinned-part rules for the panel are in [Pinned parts](../layout-navigation.md#pinned-parts).
+
+### Key
+
+| Part | Value |
+| --- | --- |
+| Element | `button` |
+| Shape | `--c-shape-radius-key`. Edge of `--c-shape-line-thin` in `--s-color-line`. Fill `--s-color-card` |
+| Script key | `--s-script-font`, `--s-script-size-min`, line height `--s-script-leading`, with the `lang`. The key width caps the size of the glyph, but the glyph is never smaller than at 100% text ([rule 7](#rules)). The mockups draw a line height of 1.2. That value is not built: see [Line height](../type.md#line-height-of-large-script-text) |
+| Key with a word | `--c-type-font`, `--c-type-size-label`, `--c-type-weight-strong`. The key width caps the size of the label in the same way ([rule 7](#rules)) |
+
+| Kind | Fill | Text |
+| --- | --- | --- |
+| Letter | `--s-color-card` | `--s-color-text` |
+| Sign (a key that changes the letter before it) | `--s-color-accent-soft` | `--s-color-text` |
+| Function (space, backspace, hide) | `--s-color-key-fn` | `--s-color-text` |
+| Enter | `--s-color-accent` | `--s-color-on-accent` |
+| Not available now | The off look, with `aria-disabled="true"`. The key stays in its place and in the tab order. With forced colors, its text and its edge are `GrayText` | `--s-color-text-muted` |
+
+### The height of a key
+
+The mockups have 2 heights. The Telugu keys are 40 px high on a phone, as in the selected keyboard design. The accent keys of the Spanish sample are 44 px high. The standard gives one rule:
+
+1. **A key is `--c-size-target` high or more (44 px).**
+2. **The exception:** on a phone, a panel that has more than 4 rows of keys can use `--c-size-key` (40 px). Each key is then 40 px wide or more, the gap between keys is `--c-space-1`, and the bottom row keeps `--c-size-target`.
+3. On desktop each key is `--c-size-target` high.
+
+Reason: a script with many letters needs many rows, and the panel must not take more than 56% of a phone. WCAG 2.2 AA asks for 24 px (success criterion 2.5.8). 44 px is the rule of this project, and the exception stays above the WCAG value. The `accessibility` agent accepted this rule in its review of 2026-12-23 ([R3](../changing-the-standard.md#decisions-of-the-designer-for-review)).
+
+### Rules
+
+1. The slot of a row that shows and hides (the sign row) keeps the height of one key row. No key moves.
+2. **Each key has an accessible name**, as section 7.1 of the [keyboard spec](../../specs/keyboard.md) says:
+   - A character key has the English name of the character, then the glyph in view: "ka క", "vowel sign i ి". The English name is hidden text before the glyph. Thus a screen reader with no voice for the script, a braille display and voice control get a name that they can use.
+   - On a sign key, the dotted circle is `aria-hidden="true"`. It is not in the name.
+   - A function key with an icon has an English name only: "Space", "Backspace", "Enter", "Hide keyboard".
+   - The language skin gives the names ([Telugu skin](../skins/telugu.md#on-screen-keyboard)).
+3. A pressed key gets smaller ([States](README.md#states-of-a-control)). No key has a pop-up above the finger.
+4. The keys never replace the keyboard of the device. The learner can use each of them.
+5. A language with no new script has a short row of the letters that an English keyboard does not have. The Spanish sample has 2 rows.
+6. A language that types through an input method of the device (Japanese) has no component in this version ([Not in this version](../layout-navigation.md#not-in-this-version)).
+7. **No glyph and no label is wider than its key**, at 100% text and at 200% text (WCAG 1.4.4). A glyph that is wider prints over the next key.
+   - The key width caps the size of the glyph. The size is `--s-script-size-min`, but never more than 64% of the key width. It is never less than the value at 100% text.
+   - The glyph is never smaller than its size at 100% text ([Large text and 200%](../type.md#large-text-and-200)). Thus a key at 200% text is not narrower than its widest glyph at 100% text.
+   - In a style sheet, with the key as the container: `max(<floor>, min(var(--s-script-size-min), 64cqi))`. Each skin uses this formula with its own floor. `<floor>` is the value of `--s-script-size-min` of the skin at 100% text, in px. It is 22 px for a skin with 1.375rem (Telugu) and 24 px for a skin with 1.5rem. The floor is in px, because a value in rem grows with the text.
+   - The 64% is a measured value. With the fonts of one Windows computer, the widest Telugu glyphs (ఝ and య) are 1.49 em wide. Each real font needs its own measure.
+   - The label of a key with a word ("ZWNJ") obeys the same rule, with `--c-type-size-label`.
+   - The build must test this rule: test 11 of [Accessibility](../accessibility.md#tests).
