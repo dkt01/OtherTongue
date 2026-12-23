@@ -33,7 +33,13 @@ export default defineConfig({
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        // With `-silent`, Firefox can open its first window before SessionStore watches it. Then
+        // `context.close()` fails with `_maybeDontRestoreTabs` (microsoft/playwright#43413, bead
+        // OtherTongue-gbae). Without it, each launch waits for Firefox to finish its startup.
+        launchOptions: { ignoreDefaultArgs: ['-silent'] },
+      },
       testMatch: [
         '**/path-focus.spec.ts',
         '**/e2e/auth.spec.ts',
