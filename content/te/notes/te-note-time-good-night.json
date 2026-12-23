@@ -14,7 +14,7 @@
       "note": "For the time question and the use of good night on parting. The family habit is agent knowledge."
     }
   ],
-  "questions": ["B97-01", "B97-06", "B97-07", "B97-08"],
+  "questions": ["B97-01", "B97-06", "B97-07", "B97-08", "B97-28"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

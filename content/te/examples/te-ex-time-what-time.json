@@ -17,7 +17,7 @@
       "note": "The page asks the time with the same two words and \"now\" before them."
     }
   ],
-  "questions": ["B97-01", "B97-11"],
+  "questions": ["B97-01", "B97-11", "B97-28"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

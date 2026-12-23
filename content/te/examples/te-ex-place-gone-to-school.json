@@ -17,7 +17,7 @@
       "note": "For \"to school\" and the verb go in the past. The sentence is agent-written."
     }
   ],
-  "questions": ["B8-06", "B97-24"],
+  "questions": ["B97-24"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
