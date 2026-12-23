@@ -22,7 +22,7 @@ Commands and CI: `docs/building.md`. Setup: `docs/dev-setup.md`. Docs index: `do
 
 ```bash
 npm install
-cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked   # needs DATABASE_URL
+cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && node scripts/gate.mjs cargo test --locked   # needs DATABASE_URL
 npm run format:check && npm run lint && npm run check && npm test && npm run build
 pre-commit run --all-files
 ```

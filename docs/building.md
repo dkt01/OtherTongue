@@ -349,6 +349,16 @@ A command that does not run through the script prints all its output, for exampl
 
 `pre-commit run --all-files` needs no script: on a pass it prints one line for each hook.
 
+### Heavy gate slots
+
+At most 3 heavy gates run at the same time on one machine, across all sessions and worktrees. A heavy gate is a command that `scripts/gate.mjs` runs for tests (`test`, `test:*`, `node --test`, `cargo test`), `cargo clippy` or `pre-commit`. CI has no limit.
+
+- `npm test` and `npm run test:e2e` take a slot with no more action. For Rust tests, run `node scripts/gate.mjs cargo test --locked`. The pre-commit hooks `cargo clippy` and `hook-tests` take a slot each.
+- A command that does not run through the script takes no slot.
+- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool.
+- The operating system frees the slot when the gate process ends, also when it is killed. A tool that the killed gate started can still run.
+- [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. Use the same value in all sessions.
+
 ### Test time and shorter runs
 
 On a Windows computer with 8 logical processors, `npm test` takes about 5 minutes. It takes longer when other work runs on the computer. That is more than the 2-minute default timeout of the Claude Code Bash tool. Give the command a timeout of 10 minutes (`600000` ms), or run it in the background.

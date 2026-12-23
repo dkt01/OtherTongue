@@ -1,0 +1,133 @@
+// Limits the heavy gates that run at the same time on one machine, across all sessions and
+// worktrees (docs/building.md, "Heavy gate slots"). scripts/gate.mjs uses it.
+//
+// A slot is a name that only one process can listen on: a named pipe on Windows, a port of
+// 127.0.0.1 elsewhere. The operating system frees it when the holder ends, also when the holder
+// is killed. So no file is left behind, and no process id is checked. A holder answers each
+// connection with who it is.
+import { connect, createServer } from 'node:net';
+
+const DEFAULT_LIMIT = 3;
+// The port of slot 1 is the next one. On Windows the number is only a part of the pipe name.
+// Below the ports that Linux, macOS and Windows give to other programs.
+const DEFAULT_SPACE = 27_300;
+const POLL_MS = 2000;
+const REPORT_MS = 60_000; // print the holders again after this time
+
+/** True for a run that loads the machine for minutes: tests, clippy, pre-commit. */
+export function isHeavy(argv) {
+  return (
+    /(^|[\\/])pre-commit(\.exe)?$/.test(argv[0]) ||
+    argv.some((arg) => /^(test(:.*)?|--test|clippy)$/.test(arg))
+  );
+}
+
+/** The number of slots. 0 turns the limit off. */
+function limitFrom(value, log) {
+  if (value === undefined || value === '') return DEFAULT_LIMIT;
+  if (/^\d{1,2}$/.test(value)) return Number(value);
+  log(`gate: OT_GATE_SLOTS must be a number from 0 to 99. The limit is ${DEFAULT_LIMIT}.`);
+  return DEFAULT_LIMIT;
+}
+
+function address(space, slot) {
+  return process.platform === 'win32'
+    ? { path: `\\\\.\\pipe\\othertongue-gate-${space}-${slot}` }
+    : { host: '127.0.0.1', port: space + slot };
+}
+
+/** Takes one slot. Resolves to the server that holds it, or to the error code. */
+function listen(space, slot, holder) {
+  return new Promise((resolve) => {
+    const server = createServer((socket) => {
+      socket.on('error', () => {});
+      socket.end(JSON.stringify(holder));
+      socket.unref();
+    });
+    server.once('error', (error) => resolve({ error: error.code }));
+    server.listen(address(space, slot), () => {
+      // The slot must not keep the process alive after its command ends.
+      server.unref();
+      resolve({ server });
+    });
+  });
+}
+
+/** Asks the holder of a slot who it is. */
+function ask(space, slot) {
+  return new Promise((resolve) => {
+    let text = '';
+    const socket = connect(address(space, slot));
+    const done = () => {
+      clearTimeout(timer);
+      socket.destroy();
+      try {
+        const { pid, command, folder, since } = JSON.parse(text);
+        // Without control characters: the text goes to a terminal.
+        const clean = (value) => String(value).replace(/\p{Cc}/gu, ' ');
+        resolve(
+          `pid ${clean(pid)}, since ${clean(since)}, "${clean(command)}" in ${clean(folder)}`,
+        );
+      } catch {
+        resolve('unknown (no answer)');
+      }
+    };
+    const timer = setTimeout(done, 1000);
+    socket.setEncoding('utf8');
+    socket.on('data', (data) => (text += data));
+    socket.on('error', done);
+    socket.on('close', done);
+  });
+}
+
+/**
+ * Waits for a free slot and takes it. The process holds it until it ends. Resolves to a function
+ * that frees it sooner. A machine that cannot make a slot runs with no limit, and says so.
+ */
+export async function takeSlot(
+  command,
+  {
+    setting = process.env.OT_GATE_SLOTS,
+    space = Number(process.env.OT_GATE_SLOT_SPACE) || DEFAULT_SPACE,
+    log = console.log,
+    poll = POLL_MS,
+  } = {},
+) {
+  const limit = limitFrom(setting, log);
+  const started = Date.now();
+  let printed = 0;
+  while (limit > 0) {
+    const holder = {
+      pid: process.pid,
+      command: command.slice(0, 200),
+      folder: process.cwd(),
+      since: new Date().toISOString(),
+    };
+    const busy = [];
+    let failure;
+    for (let slot = 1; slot <= limit; slot++) {
+      const { server, error } = await listen(space, slot, holder);
+      if (server) {
+        const waited = Math.round((Date.now() - started) / 1000);
+        if (printed) log(`gate: got heavy gate slot ${slot} after ${waited} s.`);
+        return () => new Promise((resolve) => server.close(resolve));
+      }
+      if (error === 'EADDRINUSE') busy.push(slot);
+      else failure = error;
+    }
+    if (busy.length === 0) {
+      log(`gate: cannot make a heavy gate slot (${failure}). This run has no limit.`);
+      break;
+    }
+    if (Date.now() - printed >= REPORT_MS || !printed) {
+      printed = Date.now();
+      const holders = await Promise.all(busy.map((slot) => ask(space, slot)));
+      log(
+        `gate: waits for 1 of ${limit} heavy gate slots. Held by:\n` +
+          holders.map((text, i) => `  slot ${busy[i]}: ${text}`).join('\n'),
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, poll));
+  }
+  return async () => {};
+}

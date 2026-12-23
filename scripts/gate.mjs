@@ -5,6 +5,9 @@
 // All output goes to a log file. A pass prints the log without the lines that only report a
 // passing item (PASSING). A failure prints the whole log, or, if the log is too long for an agent
 // tool (MAX_WHOLE), the log without the PASSING lines. The exit code is the one of the command.
+//
+// A heavy command (tests, clippy, pre-commit) first waits for one of the machine-wide slots of
+// gate-slots.mjs. CI does not.
 import { spawn } from 'node:child_process';
 import {
   closeSync,
@@ -18,6 +21,8 @@ import {
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
+
+import { isHeavy, takeSlot } from './gate-slots.mjs';
 
 // An agent tool cuts off a longer output, and the failure can be in the part that it cuts.
 const MAX_WHOLE = 25_000; // characters
@@ -107,7 +112,15 @@ function prune(folder, name) {
   for (const file of logs.slice(0, -(KEPT_LOGS - 1))) rmSync(join(folder, file), { force: true });
 }
 
-function run(argv) {
+async function run(argv) {
+  // A command that a heavy gate starts is a part of that gate, so it takes no second slot.
+  if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv)) {
+    // The lifecycle name is the npm script that started this gate, which tells more than argv.
+    const script = process.env.npm_lifecycle_event;
+    const command = script ? `npm run ${script}` : argv.join(' ');
+    await takeSlot(command);
+    process.env.OT_GATE_SLOT_HELD = '1';
+  }
   const [program, args] = launch(argv);
   // CI keeps the full output. A person at a terminal keeps the live output. A gate inside
   // another gate adds its output to the log of that gate. OT_GATE=off turns this script off.
