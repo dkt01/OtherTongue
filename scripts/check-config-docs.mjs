@@ -42,6 +42,7 @@ const NOT_SETTINGS = new Set([
   'GITHUB_OUTPUT', // set by GitHub Actions
   'GITHUB_EVENT_NAME', // set by GitHub Actions (scripts/ci-changes.mjs reads it)
   'OT_TEST_PANIC_CHILD', // apps/api/tests/panic_hook.rs sets it for its own child process
+  'OT_E2E_SELECT', // apps/web/e2e/select/run.ts sets it for its own Playwright run
 ]);
 
 const RUST = [
