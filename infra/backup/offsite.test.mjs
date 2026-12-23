@@ -13,6 +13,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,6 +43,7 @@ case "$*" in
 esac
 `;
 
+const posixOnly = { skip: process.platform === 'win32' && 'needs POSIX file modes' };
 const AGE = 'age-encryption.org/v1\ndata\n';
 const DAY = 864e5;
 const name = (date) =>
@@ -101,9 +103,9 @@ function job(t, { settings = {}, rc = {}, dumps = [], remote = [], config = true
   };
 }
 
-test('copies the new dump and each local dump that is at most 90 days old', (t) => {
-  const recent = daysAgo(20);
-  const old = daysAgo(100);
+test('copies the new dump and each local dump that is at most 55 days old', (t) => {
+  const recent = daysAgo(54);
+  const old = daysAgo(56);
   const j = job(t, { dumps: [recent, old] });
   const { code, out } = j.run();
   assert.equal(code, 0, out);
@@ -129,6 +131,18 @@ test('does not upload a plain file, a wrongly named file or a plain file with a 
   assert.deepEqual(j.remote(), [made]);
 });
 
+test('does not upload a link with a dump name', posixOnly, (t) => {
+  const link = daysAgo(2);
+  const j = job(t);
+  writeFileSync(join(j.dir, 'elsewhere'), AGE);
+  symlinkSync(join(j.dir, 'elsewhere'), join(j.dir, 'dumps', link));
+  const { code, out } = j.run();
+  assert.equal(code, 1, out);
+  assert.match(out, new RegExp(`${link} is a link; it was not copied`));
+  const made = out.match(/backup: wrote (\S+)/)[1];
+  assert.deepEqual(j.remote(), [made]);
+});
+
 test('a plain file with a dump name stops every off-site deletion', (t) => {
   const stale = daysAgo(120);
   const j = job(t, { dumps: [[daysAgo(3), 'plain']], remote: [stale] });
@@ -148,10 +162,10 @@ test('copies nothing after a failed backup', (t) => {
   assert.deepEqual(j.remote(), [stale]);
 });
 
-test('deletes off-site dumps over 90 days old or gone locally, and no other file', (t) => {
-  const expired = daysAgo(91);
+test('deletes off-site dumps over 55 days old or gone locally, and no other file', (t) => {
+  const expired = daysAgo(56);
   const gone = daysAgo(10);
-  const kept = daysAgo(89);
+  const kept = daysAgo(54);
   const j = job(t, {
     dumps: [expired, kept],
     remote: [expired, gone, kept, 'notes.txt'],

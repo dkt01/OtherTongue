@@ -115,7 +115,7 @@ The app host is the passkey origin for every user. Whoever controls its DNS can 
 | Encryption | The script encrypts each dump with `age` before it writes the file. The encryption key is not on the NAS. Only the public recipient key is. | Proposed |
 | Location | A NAS folder that is not shared on the network. | Proposed |
 | Retention | 7 daily, 4 weekly and 6 monthly dumps. A deleted account therefore stays in backups for up to 6 months. `legal-privacy` reviews this before G2. The API deletes inactive accounts after 18 months (ADR-0004 D8), so their data stays in backups for up to 6 more months. | Proposed; Decided (inactive accounts) |
-| Second copy | Copy each encrypted dump off the NAS. For now, the copy goes to the owner's personal Dropbox account and stays 90 days ([deploy.md](../deploy.md#4-set-up-the-off-site-copy)). This account has no data processing agreement, and the copy may be outside the United States. | Temporary exception (human, 2026-12-22). Q5. |
+| Second copy | Copy each encrypted dump off the NAS. For now, the copy goes to the owner's personal Dropbox account and stays 55 days ([deploy.md](../deploy.md#4-set-up-the-off-site-copy)). This account has no data processing agreement, and the copy may be outside the United States. | Temporary exception (human, 2026-12-22). Q5. |
 | Failure report | If the script fails, it exits with an error. The NAS scheduler then sends a notice to the owner. | Proposed |
 | Restore test | Before G2, restore the newest dump into a scratch database. Check that the newest dump is less than 26 hours old. Do the full drill at G6 (OtherTongue-tqm.1). | D6; Proposed (G2 test) |
 | `caddy_data` | Back it up too, encrypted with `age`, because it holds private keys. | Proposed |

@@ -87,7 +87,7 @@ If a private key that signs content packs leaked, or may have leaked, revoke it 
 
 ## Database backups
 
-[Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy. The off-site dumps are in the Dropbox app folder, under `Apps`, in `dumps`.
+[Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy. The off-site dumps are in Dropbox, in the folder `Apps/<app name>/dumps`.
 
 ### Run the restore test
 
@@ -114,6 +114,7 @@ You need Docker, a POSIX shell (Git Bash on Windows) and a copy of the repositor
    ```
 
 5. Delete the key file: `rm ~/.othertongue/backup.key`. Keep the two copies in their safe places.
+6. Delete the folder with the downloaded dumps, and empty the recycle bin. No job deletes these copies.
 
 The test must print `restore-test: passed`. It fails in these cases:
 
@@ -150,7 +151,7 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
    docker pull "$(sed -n 's/^image=${OT_OFFSITE_RCLONE_IMAGE:-\(.*\)}$/\1/p' infra/backup/offsite.sh)"
    ```
 
-3. Run the job once: `"$JOB/offsite.sh"`. It must print `backup: wrote` and a file name, then `offsite: the off-site copy has`. Without an off-site copy, run `"$JOB/backup.sh"`.
+3. Run the job once: `"$JOB/offsite.sh"`. It must print `backup: wrote` and a file name, then `offsite: the off-site copy has`. If you did not set up the off-site copy yet, run `"$JOB/backup.sh"` in place of `"$JOB/offsite.sh"`.
 
 ### Backup errors
 
@@ -185,11 +186,25 @@ A line that starts with `backup: error:` comes from `backup.sh`: use the table a
 | `the backup failed; nothing was copied` | Read the `backup: error:` line before it. |
 | `rclone.conf is missing` or `... is a link, has another owner ...` | Check the folder `rclone` and its file. Root must own them. Remove write access for their group and for others. |
 | `there is no encrypted dump to copy` | Check the backup folder and the host clock. |
-| `is not an age file; it was not copied` and `a file with a dump name is not encrypted` | A file in the backup folder is damaged or is not a dump. Find where it came from. Move it out of the backup folder. |
-| `the copy failed` | Read the rclone lines. `No such image`: pull the image again. `invalid_grant` or `expired_access_token`: get a new token ([steps 2, 3 and 5](deploy.md#off-site-copy-steps)). `insufficient_space`: free space in Dropbox. `immutable`: an off-site file differs from the local file with the same name. Do not replace it; find out why. |
+| `is not an age file; it was not copied` | A file in the backup folder is damaged or is not a dump. Find where it came from. Move it out of the backup folder. |
+| `is a link; it was not copied` | The job copies no link. Find where the link came from. Remove it from the backup folder. |
+| `a file with a dump name is a link or is not encrypted` | Read the line before it that names the file. |
+| `OT_OFFSITE_REMOTE must be an rclone remote and folder` | Set `OT_OFFSITE_REMOTE` in `backup.env` to a remote and a folder, or remove the line. |
+| `OT_OFFSITE_MAX_DELETE must be a whole number` | Set a whole number in `backup.env`, or remove the line. |
+| `cannot read the host clock` | Check the host clock and the date command. |
+| `the copy failed` | Read the rclone lines. `No such image`: pull the image again. `invalid_grant` or `expired_access_token`: get a new token ([steps 2, 3 and 5](deploy.md#off-site-copy-steps)). `insufficient_space`: free space in Dropbox. `invalid_scope`: correct the permissions of the Dropbox app, select **Submit**, and get a new token. `immutable`: an off-site file differs from the local file with the same name. Do not replace it; find out why. |
 | `cannot list the off-site copy` and `cannot delete ... off-site` | Read the rclone lines. Check the network, the token and the app permissions. |
 | `is not in the off-site copy` | Run the job again. If it fails again, look in the app folder. |
 | `more than the limit` | Nothing was deleted. This occurs after the job did not run for a long time, or if the backup folder is new or lost files. Compare the backup folder with the app folder. If the deletions are right, add `OT_OFFSITE_MAX_DELETE=<that number>` to `backup.env`, run the job once, and remove the line. If the backup folder lost files, copy them back first. |
+
+### A leaked rclone.conf
+
+A person who has `rclone.conf` can read, change and delete the app folder. The dumps stay encrypted.
+
+1. In the Dropbox [App Console](https://www.dropbox.com/developers/apps), delete the app, or disconnect it in the settings of your Dropbox account.
+2. Compare the dumps in the app folder with the dumps in the backup folder. Do not restore an off-site dump that differs, or that you cannot match: it can be false.
+3. Make a new app and a new token ([steps 1, 2, 3 and 5](deploy.md#off-site-copy-steps)). Run the job once. It copies the dumps to the new app folder.
+4. Delete the dumps in the old app folder, then use **Delete permanently** in **Deleted files**.
 
 ## Certificate monitor
 

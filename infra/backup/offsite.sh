@@ -6,7 +6,7 @@
 #
 # 1. Runs backup.sh. If that fails, nothing is copied and nothing off-site changes.
 # 2. Copies to Dropbox, with rclone, each dump that has a dump name, has an age header and is at
-#    most 90 days old. No other file leaves the host.
+#    most 55 days old. No other file leaves the host.
 # 3. Deletes the off-site dumps that are not in that set. If they are more than the limit, it
 #    deletes none of them and fails.
 #
@@ -22,9 +22,10 @@ export PATH
 unset OT_BACKUP_DIR OT_BACKUP_DOCKER OT_OFFSITE_REMOTE OT_OFFSITE_RCLONE_IMAGE \
   OT_OFFSITE_RCLONE_DIR OT_OFFSITE_MAX_DELETE DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG
 
-# Off-site dumps stay for 90 days. Dropbox Plus then keeps a deleted file for 30 more days, so
-# no copy is older than the 183-day limit of backup.sh.
-max_age_days=90
+# Off-site dumps stay for up to 56 days. Dropbox Plus can then recover a deleted file for 30
+# days, and removes it within 90 more days. The sum, 176 days, is below the 183-day limit of
+# backup.sh (docs/deploy.md).
+max_age_days=55
 
 fail() {
   printf 'offsite: error: %s\n' "$1" >&2
@@ -65,7 +66,8 @@ require_private "$0"
 . "$dir/backup.env"
 
 docker=${OT_BACKUP_DOCKER:-/usr/bin/docker}
-# Update the tag and the digest together (docs/dependencies.md).
+# Update the tag and the digest together (docs/dependencies.md). docs/deploy.md,
+# docs/operations.md and test.sh read the next line with sed, so keep its form.
 image=${OT_OFFSITE_RCLONE_IMAGE:-rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134}
 remote=${OT_OFFSITE_REMOTE:-otdropbox:dumps}
 config=${OT_OFFSITE_RCLONE_DIR:-$dir/rclone}
@@ -100,8 +102,12 @@ bad=''
 for name in $(list_dumps "$OT_BACKUP_DIR"); do
   read_dump_name "$name"
   [ $((now - epoch)) -le $((max_age_days * 86400)) ] || continue
-  if [ -L "$OT_BACKUP_DIR/$name" ] ||
-    [ "$(head -n 1 "$OT_BACKUP_DIR/$name")" != age-encryption.org/v1 ]; then
+  if [ -L "$OT_BACKUP_DIR/$name" ]; then
+    printf 'offsite: error: %s is a link; it was not copied\n' "$name" >&2
+    bad=yes
+    continue
+  fi
+  if [ "$(head -n 1 "$OT_BACKUP_DIR/$name")" != age-encryption.org/v1 ]; then
     printf 'offsite: error: %s is not an age file; it was not copied\n' "$name" >&2
     bad=yes
     continue
@@ -125,7 +131,7 @@ printf '%s\n' "$listing" | {
 } || fail "the newest dump ($newest) is not in the off-site copy; nothing was deleted off-site"
 echo "offsite: the off-site copy has $newest"
 
-[ -z "$bad" ] || fail 'a file with a dump name is not encrypted; nothing was deleted off-site'
+[ -z "$bad" ] || fail 'a file with a dump name is a link or is not encrypted; nothing was deleted off-site'
 
 # Only files with a dump name are candidates. The script never deletes another file.
 stale=$(printf '%s\n' "$listing" | while IFS= read -r name; do

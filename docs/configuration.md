@@ -217,7 +217,7 @@ These are the settings of `infra/backup/backup.sh` and `offsite.sh` ([Database b
 | `OT_OFFSITE_RCLONE_IMAGE` | The rclone image. `offsite.sh` never pulls it. | The pinned reference in `offsite.sh` | `rclone/rclone:<version>@sha256:<digest>` | No |
 | `OT_OFFSITE_MAX_DELETE` | The most off-site dumps that one run can delete. If more are due, it deletes none and fails. | `5` | `20` | No |
 
-The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. The 90-day limit of the off-site copy is fixed in `offsite.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
+The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. The 55-day limit of the off-site copy is fixed in `offsite.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
 
 ## Development and tests
 

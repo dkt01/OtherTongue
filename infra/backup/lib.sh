@@ -2,9 +2,9 @@
 # The callers read the variables that this file sets, and the date method needs whole-number
 # division.
 # shellcheck disable=SC2034,SC2017
-# Shared by backup.sh and restore-test.sh. POSIX sh, also BusyBox.
+# Shared by backup.sh, offsite.sh and restore-test.sh. POSIX sh, also BusyBox.
 #
-# A dump is named othertongue-YYYYMMDDTHHMMSSZ.dump.age. The time is UTC. Both scripts take
+# A dump is named othertongue-YYYYMMDDTHHMMSSZ.dump.age. The time is UTC. The scripts take
 # the date from the name, not from the file system, because a copy can change the file time.
 
 is_dump_name() {

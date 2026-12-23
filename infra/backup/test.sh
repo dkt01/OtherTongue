@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs the backup, the off-site copy and the restore test with the postgres service of
 # infra/compose.yaml, the real age and the real rclone. An rclone alias remote in a local
-# folder stands in for Dropbox. It makes a throwaway key pair, and removes the containers, the volume, the image
-# and the key at the end. Needs Docker with Compose and a POSIX shell.
+# folder stands in for Dropbox. It makes a throwaway key pair, and removes the containers, the
+# volume, the age image and the key at the end. Needs Docker with Compose and a POSIX shell.
 # Run from the repository root: sh infra/backup/test.sh
 # BACKUP_TEST_PREFIX sets the start of the names of the containers, the volume and the image
 # (default ot-backup-test).
@@ -142,7 +142,8 @@ dump=$(echo "$tmp"/dumps/*)
 cmp "$dump" "$copy/${dump##*/}" || fail 'the off-site dump differs'
 echo '--- restore test from the off-site copy'
 OT_BACKUP_AGE_IMAGE=$image sh "$repo/infra/backup/restore-test.sh" "$copy" "$tmp/key"
-# A second run with the same dumps changes nothing that it must not.
+# A second run makes a new dump and prunes the earlier one of the day. The off-site copy must
+# follow.
 sleep 1
 sh "$tmp/job/offsite.sh"
 dump=$(echo "$tmp"/dumps/*)
