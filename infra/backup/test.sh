@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs the backup and the restore test with the postgres service of infra/compose.yaml and the
-# real age. It makes a throwaway key pair, and removes the containers, the volume, the image
+# Runs the backup, the off-site copy and the restore test with the postgres service of
+# infra/compose.yaml, the real age and the real rclone. An rclone alias remote in a local
+# folder stands in for Dropbox. It makes a throwaway key pair, and removes the containers, the volume, the image
 # and the key at the end. Needs Docker with Compose and a POSIX shell.
 # Run from the repository root: sh infra/backup/test.sh
 # BACKUP_TEST_PREFIX sets the start of the names of the containers, the volume and the image
@@ -117,6 +118,36 @@ case "$out" in
   *) fail 'the restore test failed, but not because of the wrong key' ;;
 esac
 
+echo '--- off-site copy'
+# The alias remote is in the config folder, which the container can write.
+mkdir "$tmp/job/rclone"
+printf '[otdropbox]\ntype = alias\nremote = /config/rclone/remote\n' >"$tmp/job/rclone/rclone.conf"
+cp infra/backup/offsite.sh "$tmp/job/"
+chmod 700 "$tmp/job/rclone"
+chmod 600 "$tmp/job/rclone/rclone.conf" "$tmp/job/offsite.sh"
+echo "OT_OFFSITE_RCLONE_DIR=\"$host/job/rclone\"" >>"$tmp/job/backup.env"
+rclone_image=$(sed -n 's/^image=${OT_OFFSITE_RCLONE_IMAGE:-\(.*\)}$/\1/p' infra/backup/offsite.sh)
+docker pull -q "$rclone_image"
+copy="$tmp/job/rclone/remote/dumps"
+# A dump name from 2000 is due for deletion off-site. A plain file never leaves the host.
+mkdir -p "$copy"
+echo old >"$copy/othertongue-20000101T000000Z.dump.age"
+echo plain >"$tmp/dumps/othertongue.sql"
+# The job prunes the first dump of the day, so wait for a new dump name.
+sleep 1
+sh "$tmp/job/offsite.sh"
+rm "$tmp/dumps/othertongue.sql"
+dump=$(echo "$tmp"/dumps/*)
+[ "$(ls -A "$copy")" = "${dump##*/}" ] || fail 'the off-site copy does not hold exactly the dump'
+cmp "$dump" "$copy/${dump##*/}" || fail 'the off-site dump differs'
+echo '--- restore test from the off-site copy'
+OT_BACKUP_AGE_IMAGE=$image sh "$repo/infra/backup/restore-test.sh" "$copy" "$tmp/key"
+# A second run with the same dumps changes nothing that it must not.
+sleep 1
+sh "$tmp/job/offsite.sh"
+dump=$(echo "$tmp"/dumps/*)
+[ "$(ls -A "$copy")" = "${dump##*/}" ] || fail 'the second copy does not hold exactly the dump'
+
 echo '--- a stopped database'
 compose stop postgres
 if sh "$tmp/job/backup.sh"; then
@@ -124,6 +155,10 @@ if sh "$tmp/job/backup.sh"; then
 fi
 [ "$(ls -A "$tmp/dumps")" = "${dump##*/}" ] ||
   fail 'the failed backup changed the backup folder'
+if sh "$tmp/job/offsite.sh"; then
+  fail 'the off-site copy of a stopped database passed'
+fi
+[ "$(ls -A "$copy")" = "${dump##*/}" ] || fail 'the failed backup changed the off-site copy'
 
 if [ -n "$(docker ps -aq --filter "name=$SCRATCH_PREFIX-restore")" ]; then
   fail 'a scratch container is left'

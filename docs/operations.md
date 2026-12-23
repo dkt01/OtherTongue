@@ -87,7 +87,7 @@ If a private key that signs content packs leaked, or may have leaked, revoke it 
 
 ## Database backups
 
-[Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy.
+[Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy. The off-site dumps are in the Dropbox app folder, under `Apps`, in `dumps`.
 
 ### Run the restore test
 
@@ -99,7 +99,7 @@ Do this on your own computer, **not on the host**, because it needs the private 
 
 You need Docker, a POSIX shell (Git Bash on Windows) and a copy of the repository.
 
-1. Copy the newest dump into an empty folder. Take it from the off-site copy, so that you test that copy too.
+1. Copy the newest dump into an empty folder. Take it from the off-site copy, so that you test that copy too ([step 8 of the off-site setup](deploy.md#off-site-copy-steps)).
 2. In the copy of the repository, build the `age` image:
 
    ```sh
@@ -145,10 +145,12 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
    ```sh
    install -o root -g root -m 0700 infra/backup/backup.sh "$JOB/backup.sh"
    install -o root -g root -m 0600 infra/backup/lib.sh "$JOB/lib.sh"
+   install -o root -g root -m 0700 infra/backup/offsite.sh "$JOB/offsite.sh"
    docker build -t othertongue-backup-age:local infra/backup
+   docker pull "$(sed -n 's/^image=${OT_OFFSITE_RCLONE_IMAGE:-\(.*\)}$/\1/p' infra/backup/offsite.sh)"
    ```
 
-3. Run the job once: `"$JOB/backup.sh"`. It must print `backup: wrote` and a file name.
+3. Run the job once: `"$JOB/offsite.sh"`. It must print `backup: wrote` and a file name, then `offsite: the off-site copy has`. Without an off-site copy, run `"$JOB/backup.sh"`.
 
 ### Backup errors
 
@@ -173,6 +175,21 @@ After a change in `infra/backup/`, do these steps on the host as root. Use a cop
 | `the output is not an age file` | Check the age image and its output. |
 | `cannot apply the 183-day limit` | Check the preceding error and the backup folder. |
 | `cannot apply the retention rule` | Check the preceding error and the backup folder. |
+
+### Off-site copy errors
+
+A line that starts with `backup: error:` comes from `backup.sh`: use the table above.
+
+| Error | What to do |
+|---|---|
+| `the backup failed; nothing was copied` | Read the `backup: error:` line before it. |
+| `rclone.conf is missing` or `... is a link, has another owner ...` | Check the folder `rclone` and its file. Root must own them. Remove write access for their group and for others. |
+| `there is no encrypted dump to copy` | Check the backup folder and the host clock. |
+| `is not an age file; it was not copied` and `a file with a dump name is not encrypted` | A file in the backup folder is damaged or is not a dump. Find where it came from. Move it out of the backup folder. |
+| `the copy failed` | Read the rclone lines. `No such image`: pull the image again. `invalid_grant` or `expired_access_token`: get a new token ([steps 2, 3 and 5](deploy.md#off-site-copy-steps)). `insufficient_space`: free space in Dropbox. `immutable`: an off-site file differs from the local file with the same name. Do not replace it; find out why. |
+| `cannot list the off-site copy` and `cannot delete ... off-site` | Read the rclone lines. Check the network, the token and the app permissions. |
+| `is not in the off-site copy` | Run the job again. If it fails again, look in the app folder. |
+| `more than the limit` | Nothing was deleted. This occurs after the job did not run for a long time, or if the backup folder is new or lost files. Compare the backup folder with the app folder. If the deletions are right, add `OT_OFFSITE_MAX_DELETE=<that number>` to `backup.env`, run the job once, and remove the line. If the backup folder lost files, copy them back first. |
 
 ## Certificate monitor
 
