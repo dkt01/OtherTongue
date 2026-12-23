@@ -49,6 +49,12 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search words' });
 const status = (page: Page) => page.locator('main [role="status"]');
 const searchLink = (page: Page) => page.getByRole('link', { name: 'Search the dictionary' });
+/**
+ * Opens the search soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
+ * Playwright click, then no `click` event fires (microsoft/playwright#44265). The tap has its own
+ * test.
+ */
+const openSearchAfterReload = (page: Page) => searchLink(page).press('Enter');
 const results = (page: Page) => page.locator('.results a');
 const result = (page: Page, script: string) => results(page).filter({ hasText: script });
 
@@ -132,7 +138,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await page.reload();
   await waitForDictionaryPreload(page);
 
-  await searchLink(page).click();
+  await openSearchAfterReload(page);
   await expect(page).toHaveURL('/dictionary');
   await expect(page).toHaveTitle('Dictionary - Other Tongue');
   await expect(field(page)).toBeFocused();
@@ -517,7 +523,7 @@ test.describe('only learned words', () => {
     await page.reload();
     await waitForDictionaryPreload(page);
 
-    await searchLink(page).click();
+    await openSearchAfterReload(page);
     await expect(onlyLearned(page)).toBeChecked();
     await field(page).fill('son');
     await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
@@ -618,7 +624,7 @@ test.describe('only learned words', () => {
   test('an akshara never shows, also when it is learned', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await addEvents(page, [answered('te-a'), answered('te-amma')]);
-    await searchLink(page).click();
+    await openSearchAfterReload(page);
     for (const filter of [true, false]) {
       if ((await onlyLearned(page).isChecked()) !== filter) {
         await onlyLearned(page).setChecked(filter);
@@ -671,7 +677,7 @@ test.describe('only learned words', () => {
         await page.setViewportSize(viewport);
         await openCourse(page, words(), '/', true);
         await addEvents(page, [answered('te-amma')]);
-        await searchLink(page).click();
+        await openSearchAfterReload(page);
         await waitForField(page, log, pending);
         await field(page).fill('brother');
         await expect(showAll(page)).toBeVisible();
