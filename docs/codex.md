@@ -116,6 +116,8 @@ Bead yu77 proposed this exception on 2026-12-18. The human approves it by the me
 
 On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. One of these runs was a main session with no subagent. It had high reasoning effort and a written rule to finish. A builder with the full history of the main session stopped early. A builder with no history of that session also stopped early. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. We did not check the quality of those changes. Test a model on a real bead before you give it this work.
 
+A bead can name a Claude model for its work ([Model line of a bead](factory.md#model-line-of-a-bead)). Codex cannot use that model. A Codex session does not build such a bead with a different model. It tells the human, adds a bead note and stops.
+
 ## Run the factory
 
 The [factory status report](building.md#factory-status) lists Codex sessions
