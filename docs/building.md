@@ -272,9 +272,10 @@ the installed workspace dependencies.
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground) and the job condition of `.github/workflows/claude.yml` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips), the [local gate list](#local-gates-for-the-changed-files), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground) and the job condition of `.github/workflows/claude.yml` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The pack signature test and the test of the helper for pinned parts (`pinned-parts.spec.ts`) run in Chromium, Firefox and WebKit. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The pack signature test and the test of the helper for pinned parts (`pinned-parts.spec.ts`) run in Chromium, Firefox and WebKit. The smoke set (`smoke.spec.ts`) also runs in all three. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e:select` | Runs only the end-to-end tests that the changes of a branch select. CI does not use it. See [Selected end-to-end tests](#selected-end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app checks that signature. Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
@@ -310,9 +311,26 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 The dictionary CI timing guard measures thread CPU time. The reference-phone checks measure elapsed time. See [dictionary budgets](specs/dictionary.md#9-budgets).
 
+### Local gates for the changed files
+
+`npm run gates` prints which local gates the changes of the worktree need, and which they do not need. It runs no gate. Each line has its reason. It uses the [CI rules](#jobs-that-a-pull-request-skips) of `scripts/ci-changes.mjs`, so a gate is skipped only when CI also skips all the jobs that run it. A file that no rule names needs all gates. A gate of a job that CI never skips is always needed.
+
+The changed files are the ones that differ from the merge base with `origin/main`: committed, staged, not staged and untracked files. Ignored files do not count. For a stacked branch, give the parent branch: `npm run gates -- --base <branch>`. Run `git fetch origin` first. The command fails if it finds no merge base.
+
+The commands are Git Bash syntax. Run them from the repository root, in the listed order. Some need tools, a database or the network, as the table above and the sections of this file say.
+
+- The migration gate reverts all migrations, so it deletes the data of the `DATABASE_URL` database. Use a database that you can lose.
+- Before the `curl` gate, start the API ([API client](#api-client)).
+
+The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
+
+The last part of the output names the checks of CI that have no local gate, for the jobs that the changes can affect. A pass of the gates does not cover them.
+
+Each `run:` step of a pull request job in `ci.yml` must be in `GATES`, `CI_ONLY` or `SETUP` in `scripts/local-gates.mjs`. `SETUP` holds the steps that only install, set up or join results. `npm run test:scripts` fails if a step is in none of them, or if a longer script changes.
+
 ### Gate output
 
-`npm run format`, `format:check`, `lint`, `check`, `test`, `build`, `test:e2e`, `test:e2e:api` and `test:e2e:stack` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
+`npm run format`, `format:check`, `lint`, `check`, `test`, `build`, `test:e2e`, `test:e2e:select`, `test:e2e:api` and `test:e2e:stack` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
 
 | Result | What the command prints |
 |---|---|
@@ -345,15 +363,15 @@ The command prints the output of the tool with nothing left out, and writes no l
 
 The exit code is the one of the tool. To give an option to Playwright, put it after `--`, for example `npm run test:e2e -- --project=tti --no-deps`. Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
 
-A command that does not run through the script prints all its output, for example `npm test -w apps/web`. In `package.json`, each gate command gives the script an `npm run` command, so that npm finds the tools. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
+A command that does not run through the script prints all its output, for example `npm test -w apps/web`. In `package.json`, each gate command except `test:e2e:select` gives the script an `npm run` command, so that npm finds the tools. `test:e2e:select` gives it `node`. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
 
 On a pass, `pre-commit` prints one line for each hook. Put `node scripts/gate.mjs` before it only to take a [heavy gate slot](#heavy-gate-slots).
 
 ### Heavy gate slots
 
-At most 3 heavy gates run at the same time on one machine, across all sessions and worktrees. A heavy gate is a run through `scripts/gate.mjs` of tests (`test`, `test:*`, `node --test`, `cargo test`), `cargo clippy` or `pre-commit`. CI has no limit.
+At most 3 heavy gates run at the same time on one machine, across all sessions and worktrees. A heavy gate is a run through `scripts/gate.mjs` of tests (`test`, `test:*`, `node --test`, `cargo test`), `cargo clippy` or `pre-commit`. A run from an npm script `test` or `test:*` is also heavy, but not with `--print`, which only prints the selection of `test:e2e:select`. CI has no limit.
 
-- `npm test`, `npm run test:e2e`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
+- `npm test`, `npm run test:e2e`, `test:e2e:select`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
 - For Rust and pre-commit, put `node scripts/gate.mjs` before the command, as in [Check and test](#check-and-test).
 - A command that does not run through the script takes no slot. A plain `git commit` and a bare `pre-commit run` take no slot.
 - While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
@@ -435,6 +453,24 @@ To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti -
 All three Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. A test of the `firefox` project has 3 minutes, set by `FIREFOX_TEST_TIMEOUT_MS` in `timeouts.ts`. Firefox needs much more CPU time to make each browser context. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
 
 The `firefox` project starts Firefox without the `-silent` argument that Playwright adds. With `-silent`, Firefox can open a window before its session store watches that window. Then `context.close()` fails with a `_maybeDontRestoreTabs` error ([microsoft/playwright#43413](https://github.com/microsoft/playwright/issues/43413), closed as not planned). Without `-silent`, each Firefox launch takes a few seconds more. This change covers only the race at startup. A `newPage` call that stalls during a run can still cause the same error.
+
+#### Selected end-to-end tests
+
+A full local run takes a long time. `npm run test:e2e:select` runs only the tests that the changes of a branch select. CI still runs every test.
+
+```bash
+npm run test:e2e:select                             # changes since origin/main
+npm run test:e2e:select -- --print                  # print the selection only
+npm run test:e2e:select -- --base bead/<parent>     # a stacked branch
+```
+
+The command compares the work tree with the point where the branch left the base, so it includes files that are not committed. It prints each reason and then runs:
+
+- the smoke set (`smoke.spec.ts` and `pack-signature.spec.ts`) in Chromium, Firefox and WebKit (CI also runs both specs in all three);
+- each changed spec, and the specs that the map gives for each changed file, in Chromium;
+- a timing test only for a timing change. A change of `tti.spec.ts` or `fold-time.spec.ts` selects that test. A change of `e2e/lib/tti.ts` selects both.
+
+The map is `apps/web/e2e/select/map.ts`. A file of the app with no entry selects all Chromium specs. A new spec or a new folder in `src/lib` needs an entry. If it has none, `npm test` fails. The command does not run `e2e/api/` or `e2e/stack/`. Other options go to Playwright. `OT_E2E_PORT` moves the ports, as for the full run. The base ref must exist in your local repository (`git fetch origin`). Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
 
 #### Run in two worktrees at the same time
 
@@ -1684,7 +1720,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test and pinned parts test in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
 | [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |

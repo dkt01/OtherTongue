@@ -114,9 +114,9 @@ function prune(folder, name) {
 
 async function run(argv) {
   // A command that a heavy gate starts is a part of that gate, so it takes no second slot.
-  if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv)) {
-    // The lifecycle name is the npm script that started this gate, which tells more than argv.
-    const script = process.env.npm_lifecycle_event;
+  // The lifecycle name is the npm script that started this gate, which tells more than argv.
+  const script = process.env.npm_lifecycle_event;
+  if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv, script)) {
     // Under npm exec the name is "npx", which is not a script.
     const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
     await takeSlot(command);

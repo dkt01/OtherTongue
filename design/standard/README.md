@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.3.
 - **File:** [index.html](index.html). One file, made by hand.
-- **Status:** the page shows version 1 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
+- **Status:** the page shows version 2 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
 - **Not verified by a native speaker:** each Telugu word, the festival list and the culture notes on the page. The words of the 4 sample skins are sample text.
 
 ## The standard wins
@@ -71,7 +71,7 @@ The Telugu colors on the page are the colors of the standard. They are the outpu
 
 1. **Tokens.** Each token of the standard is a CSS custom property with the name of the standard. The style sheet sets the tokens in the order of [Layers](../../docs/design-standard/layers.md): core, language skin, festival skin, theme, forced colors. The page has one style sheet, not the 2 token files of the app. Thus one block holds each forced-colors value, with `!important`. The page gives the 5 script values with `:lang()` only, because each script text of the page has a `lang`.
 2. **One definition for each component.** The style sheet defines a component one time. The markup shows the states. No screen is copied for a theme or for a skin.
-3. **No color as a number in a component.** A hex color is only in a layer rule.
+3. **No color as a number in a component.** A hex color is only in a layer rule. The one exception is the fallback value of the scrim in `::backdrop`.
 4. **Private properties.** A name that starts with `--_` is private to one rule of the page. It is not a token.
 5. **No `style` attribute.** The script gives a value to the style sheet with `element.style.setProperty()`, as the app does.
 6. **The lists show the values of the style sheet.** The script reads each value from the style sheet and writes it into the list. The script also computes the ratio of each pair. Thus a list cannot show a value that the page does not use.
@@ -138,7 +138,7 @@ It compares:
 - each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
 - each script text of the page with the chapters and the mockups.
 
-It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number, in `%` or in `em`, in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text. It finds a side padding with no `min()` in these 7 rules: `.tile`, `.nextcard`, `.wordcard`, `.wordcard.large`, `.card`, `.dres` and `.pbody`.
+It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number, in `%` or in `em`, in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text. In the 7 rules `.tile`, `.nextcard`, `.wordcard`, `.wordcard.large`, `.card`, `.dres` and `.pbody`, it finds a side padding that does not have the form `min(<space token>, <px>)`. There it also finds `padding-inline`, `padding-left` and `padding-right`. The one hex color that it permits outside a layer rule is the fallback value of the scrim, and only in a `::backdrop` rule. It also finds a `::backdrop` rule that reads `--c-color-scrim` with no fallback value.
 
 ### The browser checks
 
@@ -161,11 +161,11 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 
 ### Results
 
-The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page was 313,697 bytes. A later correction changed 2 comments of the style sheet, and the page is now 313,852 bytes. After that correction, `check-tokens.mjs` and the check of the links ran again. The other browser checks did not.
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page is 313,909 bytes. `check-tokens.mjs` and the check of the links ran on this page. The browser checks ran on an earlier state of the page.
 
 | Check | Result |
 | --- | --- |
-| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,093 uses of `var()`, each with a token of the standard. 13 padding caps, each with the px value of its token. 7 rules of a box around a large script word, each with a side padding of that form |
+| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 568 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,094 uses of `var()`, each with a token of the standard. 13 padding caps, each with the px value of its token. 7 rules of a box around a large script word, each with a side padding of that form |
 | The ratios of the pairs, from the colors of the page (`check-tokens.mjs`) | 470 ratios (5 skins, 2 themes, 47 pairs): 0 below the least ratio. The 94 Telugu ratios are equal to the table of the Telugu skin |
 | axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | 0 violations in 10 runs: light and dark at 360 px and 1280 px, the 4 sample skins, and the open sheet in 2 runs |
 | Targets below 44 px | 0 of 318 targets (360 px) and 0 of 377 targets (1280 px). Not counted: 53 Telugu keys of the phone panel. They are 40 px high, which the standard permits ([R3](../../docs/design-standard/changing-the-standard.md#open-decisions)) |

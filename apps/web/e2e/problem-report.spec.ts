@@ -400,12 +400,16 @@ test.describe('with the pretend API', () => {
   });
 
   test('on the start screen of a lesson, "Back" leaves and ends the form', async ({ page }) => {
-    await page.goto('/');
     await openLesson(page);
+    // Go to the lesson from home inside the app, so that "Back" is not a load of another page.
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Start lesson 1' }).click();
+    await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
     await entry(page).click();
     await expect(sheet(page)).toBeVisible();
     await page.goBack();
-    await expect(heading(page)).toHaveText('Lessons');
+    // A learner with no progress. Home says "Lessons" only while it loads.
+    await expect(heading(page)).toHaveText('Welcome');
     await expect(sheet(page)).toHaveCount(0);
     await page.goForward();
     await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);

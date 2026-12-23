@@ -44,7 +44,7 @@ One row for each token. A core color has its values here. A skin color has its v
 | `--c-color-draft` | Core | `#6B4300` | `#FFE49A` | `CanvasText` | Text, icon and dashed edge of "draft" and "take care" |
 | `--c-color-draft-fill` | Core | `#FFF1CC` | `#4A3508` | `Canvas` | The fill of "draft" |
 | `--c-color-focus` | Core | `#0B6B74` | `#FFCB52` | `CanvasText` | The focus ring |
-| `--c-color-scrim` | Core | `#0000008C` | `#0000008C` | Canvas, at 70% opacity | The layer between a sheet and the page |
+| `--c-color-scrim` | Core | `#0000008C` | `#0000008C` | `Canvas` | The layer between a sheet and the page |
 | `--f-color-1` | Festival | Festival skin | Festival skin | Not used: the drawing is hidden | Festival decoration only |
 | `--f-color-2` | Festival | Festival skin | Festival skin | Not used: the drawing is hidden | Festival decoration only |
 | `--f-color-3` | Festival | Festival skin | Festival skin | Not used: the drawing is hidden | Festival decoration only |
@@ -127,13 +127,13 @@ CI checks these rules for each skin ([Recipe](recipe.md#rules-for-the-inputs)).
 
 Forced colors is the state `forced-colors: active` (Windows contrast themes). The user has selected the colors. The app obeys.
 
-1. Core decides the forced-colors value of each token that has one. The token file of the owner holds the value, in its own block for forced colors. That block is the last block of the file. A skin has no input for the value ([Layers](../layers.md#how-each-layer-applies), rule 3).
-2. Each color token has one system color: see the column "Forced colors" of the token table.
+1. Core decides the forced-colors value of each token that has one. The token file of the owner holds the value, in its own block for forced colors. That block is the last block of the file. Its selector must win against each theme block of the file. A skin has no input for the value ([Layers](../layers.md#how-each-layer-applies), rule 3).
+2. The column "Forced colors" of the token table gives the value of each color token that has one. 30 of the 36 color tokens have one system color. The 3 shadow colors and the 3 festival colors have none.
 3. **A fill that shows progress uses `Highlight`:** the fill of a progress bar, a done step dot, a done review segment. An empty track or dot is `Canvas` with an edge of `CanvasText`. The current dot also has an outline.
 4. **The current item uses `Highlight` with `HighlightText`, and an underline of 3 px.** The current item is the current place, the current view of a segmented control, or the current keyboard page. Only the current item has these marks.
 5. **A selected item has an edge of `Highlight`:** a switch that is on, a selected letter, the "Next" tile, the open portal card. A selected quiz choice has an inner outline of 3 px.
 6. A box that has only a fill in the usual themes gets an edge of 1 px in `CanvasText`: the next-lesson card, a unit header, the prompt box, a tip box.
-7. A sheet has an edge of 2 px in `CanvasText`. The scrim is `Canvas` at 70% opacity.
+7. A sheet has an edge of 2 px in `CanvasText`. The scrim token is `Canvas`, and the sheet sets an opacity of 70% on its scrim layer ([Sheet and side panel](../components/feedback.md#sheet-and-side-panel), rule 5).
 8. Shadows are removed. An icon takes the color of its text.
 9. Each festival drawing is hidden. The festival notice stays and has an edge.
 10. The lesson-end drawing and the logo letter stay. The drawing shows as outlines: its fills are `Canvas` and its lines are `CanvasText`. This rule is not drawn in the mockups.

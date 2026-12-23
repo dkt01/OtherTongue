@@ -1,0 +1,214 @@
+// Which end-to-end specs a change selects (docs/building.md, "Selected end-to-end tests"). The
+// test select.test.ts fails if a spec or a folder of src/lib is missing here, or if a path does
+// not exist. CI runs every spec, so a gap here costs a slower red build, not a missed failure.
+
+/** The specs that always run, in Chromium, Firefox and WebKit. */
+export const SMOKE = ['smoke.spec.ts', 'pack-signature.spec.ts'];
+
+/** A change in this place can break any screen. */
+export const ALL = 'all';
+
+const ACCOUNT = [
+  'auth.spec.ts',
+  'email.spec.ts',
+  'new-codes.spec.ts',
+  'privacy.spec.ts',
+  'problem-report.spec.ts',
+  'recovery.spec.ts',
+  'review.spec.ts',
+  'review-links.spec.ts',
+  'sync.spec.ts',
+];
+
+const QUIZ = [
+  'lesson.spec.ts',
+  'listening.spec.ts',
+  'matching.spec.ts',
+  'recall.spec.ts',
+  'recognition.spec.ts',
+  'tracing.spec.ts',
+  'typing.spec.ts',
+];
+
+const HOME = [
+  'axe.spec.ts',
+  'onboarding.spec.ts',
+  'path.spec.ts',
+  'path-focus.spec.ts',
+  'progress.spec.ts',
+  'redo.spec.ts',
+  'style.spec.ts',
+];
+
+const DICTIONARY = ['dictionary.spec.ts', 'dictionary-entry.spec.ts'];
+
+const PACKS = [
+  'audio-player.spec.ts',
+  ...DICTIONARY,
+  'lesson.spec.ts',
+  'lesson-fonts.spec.ts',
+  'lesson-install.spec.ts',
+  'offline.spec.ts',
+  'onboarding.spec.ts',
+  'pack-signature.spec.ts',
+  'path.spec.ts',
+  'update.spec.ts',
+];
+
+const union = (...names: string[]) => [...new Set(names)];
+
+/**
+ * Paths from the repository root, with the specs of e2e/ that they select. A path that ends in
+ * `/` covers all files in the folder. The first key that covers a file wins, so a key for one file
+ * comes before the key of its folder. A folder selects the specs of the code that imports it too.
+ * The specs `tti.spec.ts` and `fold-time.spec.ts` are timing tests: only a change of the timing
+ * code selects them.
+ */
+export const MAP: Record<string, string[] | typeof ALL> = {
+  'apps/web/src/lib/api/': ACCOUNT,
+  'apps/web/src/lib/auth/': union(
+    ...ACCOUNT,
+    'axe.spec.ts',
+    'install.spec.ts',
+    'path.spec.ts',
+    'redo.spec.ts',
+    'update.spec.ts',
+  ),
+  'apps/web/src/lib/db/': ALL,
+  'apps/web/src/lib/dictionary/': DICTIONARY,
+  'apps/web/src/lib/events/': union(
+    ...QUIZ,
+    ...DICTIONARY,
+    'auth.spec.ts',
+    'due-reviews.spec.ts',
+    'event-log.spec.ts',
+    'install.spec.ts',
+    'path.spec.ts',
+    'problem-report.spec.ts',
+    'progress.spec.ts',
+    'redo.spec.ts',
+    'review.spec.ts',
+    'sync.spec.ts',
+    'voice-check.spec.ts',
+  ),
+  'apps/web/src/lib/i18n/': ALL,
+  'apps/web/src/lib/keyboard/': [
+    'keyboard.spec.ts',
+    'keyboard-a11y.spec.ts',
+    'recall.spec.ts',
+    'typing.spec.ts',
+  ],
+  'apps/web/src/lib/layout/': ['pinned-parts.spec.ts'],
+  'apps/web/src/lib/lesson/': union(
+    ...QUIZ,
+    'due-reviews.spec.ts',
+    'path.spec.ts',
+    'progress.spec.ts',
+    'redo.spec.ts',
+    'review.spec.ts',
+  ),
+  'apps/web/src/lib/onboarding/': ['onboarding.spec.ts', 'path.spec.ts'],
+  'apps/web/src/lib/packs/db.ts': union(...PACKS, ...ACCOUNT),
+  'apps/web/src/lib/packs/': PACKS,
+  // Many screens outside path/ use these files.
+  'apps/web/src/lib/path/Masthead.svelte': ALL,
+  'apps/web/src/lib/path/Tabs.svelte': ALL,
+  'apps/web/src/lib/path/path.css': ALL,
+  'apps/web/src/lib/path/plain-click.ts': ALL,
+  'apps/web/src/lib/path/routes.ts': ALL,
+  'apps/web/src/lib/path/': [...HOME, 'offline.spec.ts'],
+  'apps/web/src/lib/player/Icon.svelte': ALL,
+  'apps/web/src/lib/player/': union(
+    ...QUIZ,
+    ...DICTIONARY,
+    'audio-player.spec.ts',
+    'device-voice.spec.ts',
+    'draft-banner.spec.ts',
+    'due-reviews.spec.ts',
+    'lesson-fonts.spec.ts',
+    'letter-names.spec.ts',
+    'path.spec.ts',
+    'progress.spec.ts',
+    'redo.spec.ts',
+    'voice-check.spec.ts',
+  ),
+  'apps/web/src/lib/privacy/': ['privacy.spec.ts', 'review.spec.ts'],
+  'apps/web/src/lib/pwa/': union(
+    ...ACCOUNT,
+    ...DICTIONARY,
+    'install.spec.ts',
+    'lesson.spec.ts',
+    'offline.spec.ts',
+    'onboarding.spec.ts',
+    'path.spec.ts',
+    'update.spec.ts',
+  ),
+  'apps/web/src/lib/report/': union(
+    ...DICTIONARY,
+    'auth.spec.ts',
+    'email.spec.ts',
+    'lesson.spec.ts',
+    'new-codes.spec.ts',
+    'onboarding.spec.ts',
+    'path.spec.ts',
+    'problem-report.spec.ts',
+  ),
+  'apps/web/src/lib/review/': ['review.spec.ts', 'review-links.spec.ts'],
+  'apps/web/src/lib/settings/': union(
+    ...ACCOUNT,
+    ...DICTIONARY,
+    'axe.spec.ts',
+    'device-voice.spec.ts',
+    'draft-banner.spec.ts',
+    'install.spec.ts',
+    'keyboard.spec.ts',
+    'keyboard-a11y.spec.ts',
+    'lesson.spec.ts',
+    'letter-names.spec.ts',
+    'path.spec.ts',
+    'recall.spec.ts',
+    'recognition.spec.ts',
+    'style.spec.ts',
+    'theme.spec.ts',
+    'typing.spec.ts',
+    'update.spec.ts',
+  ),
+  'apps/web/src/lib/srs/': union(
+    ...QUIZ,
+    ...DICTIONARY,
+    'due-reviews.spec.ts',
+    'event-log.spec.ts',
+    'path.spec.ts',
+    'progress.spec.ts',
+    'redo.spec.ts',
+    'sync.spec.ts',
+  ),
+  'apps/web/src/lib/sync/': union(
+    ...DICTIONARY,
+    'auth.spec.ts',
+    'axe.spec.ts',
+    'install.spec.ts',
+    'onboarding.spec.ts',
+    'path.spec.ts',
+    'path-focus.spec.ts',
+    'sync.spec.ts',
+  ),
+  'apps/web/voice-check/': ['voice-check.spec.ts'],
+  'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
+  'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
+  'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'tti.spec.ts'],
+  'docs/legal/alpha-1-privacy-note.md': ['privacy.spec.ts'],
+};
+
+/** A file in one of these places can change what the end-to-end tests see. */
+export const APP = ['apps/web/', 'packages/', 'package.json', 'package-lock.json', '.nvmrc'];
+
+/** Files in APP that the end-to-end tests of `npm run test:e2e` do not read. */
+export const NOT_APP = [
+  /\.md$/,
+  // Vitest tests. The other files of src/test/ are fixtures that the specs import.
+  /\.test\.ts$/,
+  // These have their own commands and configurations.
+  /^apps\/web\/(e2e\/(api|select|stack|shots)|screenreader)\//,
+  /^apps\/web\/(playwright\.(api|stack|nvda|talkback)|screenshots)\.config\.ts$/,
+];

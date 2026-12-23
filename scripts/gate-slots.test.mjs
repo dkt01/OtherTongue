@@ -62,6 +62,15 @@ test('tests, clippy and pre-commit are heavy, other commands are not', () => {
   }
 });
 
+test('a run of a test npm script is heavy, except with --print', () => {
+  const select = ['node', 'e2e/select/run.ts'];
+  for (const script of ['test', 'test:e2e:select']) assert.ok(isHeavy(select, script), script);
+  for (const script of [undefined, 'npx', 'lint', 'testing', 'pretest']) {
+    assert.ok(!isHeavy(select, script), String(script));
+  }
+  assert.ok(!isHeavy([...select, '--print'], 'test:e2e:select'));
+});
+
 test('a run waits for a slot, names the holders and starts after a release', async () => {
   const space = newSpace();
   const first = await take('first gate', space, 2).slot;
@@ -192,6 +201,31 @@ for (const [script, held] of [
     }
   });
 }
+
+test('the gate takes a slot for a test npm script, but not with --print', async () => {
+  const space = newSpace();
+  const release = await take('holder', space, 1).slot;
+  const extra = { OT_GATE_SLOTS: '1', OT_GATE: 'off', npm_lifecycle_event: 'test:e2e:select' };
+  const args = [gate, process.execPath, '-e', "console.log('ran')", '--'];
+  const printed = spawnSync(process.execPath, [...args, '--print'], {
+    encoding: 'utf8',
+    env: env(space, extra),
+    timeout: 30_000,
+  });
+  const run = spawn(process.execPath, args, { env: env(space, extra) });
+  const closed = once(run, 'close');
+  let stdout = '';
+  run.stdout.on('data', (data) => (stdout += data));
+  try {
+    await until(() => stdout.includes('"holder"'));
+    assert.doesNotMatch(stdout, /^ran$/m);
+  } finally {
+    await release();
+    await closed;
+  }
+  assert.match(stdout, /^ran$/m);
+  assert.equal(printed.stdout, 'ran\n');
+});
 
 test('the gate starts a heavy command only when a slot is free', async () => {
   const { release, closed, stdout } = await gateWithFullSlots({});

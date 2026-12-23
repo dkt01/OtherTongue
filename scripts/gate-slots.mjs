@@ -16,9 +16,14 @@ const MAX_SPACE = 65_535 - 99; // the port of the last possible slot is still a 
 const POLL_MS = 2000;
 const REPORT_MS = 60_000; // print the holders again after this time
 
-/** True for a run that loads the machine for minutes: tests, clippy, pre-commit. */
-export function isHeavy(argv) {
+/**
+ * True for a run that loads the machine for minutes: tests, clippy, pre-commit. `script` is the
+ * npm script that started the run. A test script is heavy also when its command does not show it,
+ * except with --print, which only prints a selection of tests.
+ */
+export function isHeavy(argv, script = '') {
   return (
+    (/^test(:|$)/.test(script) && !argv.includes('--print')) ||
     /(^|[\\/])pre-commit(\.exe)?$/.test(argv[0]) ||
     argv.some((arg) => /^(test(:.*)?|--test|clippy)$/.test(arg))
   );
