@@ -17,7 +17,7 @@ A **chip** is a pill with a label: a helper switch, a tag, a page tab of the key
 
 ## Rules for each component
 
-1. **Tokens only.** A component has no color, radius, shadow, duration or easing as a number. A private property (`--_name`) gets its value from tokens. The one exception is a measure that only one component has, and that this chapter gives as a number: the offset of the path line, the size of a drawing. It is a private property of that component. When a second component needs the measure, it becomes a token.
+1. **Tokens only.** A component has no color, radius, shadow, duration or easing as a number. A private property (`--_name`) gets its value from tokens. One exception is the fallback value of the scrim in a `::backdrop` rule ([Sheet and side panel](feedback.md#sheet-and-side-panel), rule 7). The other exception is a measure that only one component has, and that this chapter gives as a number: the offset of the path line, the size of a drawing. It is a private property of that component. When a second component needs the measure, it becomes a token.
 2. **Height from content.** A box that holds text has no fixed height and does not hide its overflow. It has a smallest height. Thus it grows with 200% text and with a tall script.
 3. **Targets.** Each control is `--c-size-target` wide and high or more (44 px at 100%). In the review portal it is `--c-size-target-portal` (48 px). The one exception is a key ([On-screen keys](input.md#on-screen-keys)).
 4. **Native elements first.** A button is a `button`. A link is an `a`. A choice is an `input` with a `label`. A component adds ARIA only where HTML has no element for the job.

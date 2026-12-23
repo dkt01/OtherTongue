@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Other Tongue design standard: the static reference page. A view of docs/design-standard/ (version 1, 2026-12-23).
+  Other Tongue design standard: the static reference page. A view of docs/design-standard/ (version 2, 2026-12-23).
   The chapters are the source. If this page and a chapter differ, the chapter is correct.
   Edit this file by hand. It has no build step. Read design/standard/README.md before you change it.
   One file: inline CSS, inline SVG, inline script. No outside file, no network request, no web font.
@@ -9,7 +9,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Other Tongue design standard: reference page (version 1)</title>
+<title>Other Tongue design standard: reference page (version 2)</title>
 <style>
 /* ==========================================================================
    TOKENS. Each value comes from a table of the standard. design/standard/check-tokens.mjs
@@ -1171,7 +1171,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 
 /* ---- Sheet and side panel (components/feedback.md#sheet-and-side-panel). A native modal dialog. ---- */
 .sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 94vh; margin: 0; padding: 0; border: 0; border-top: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-card) var(--c-shape-radius-card) 0 0; background: var(--s-color-bg); color: var(--s-color-text); overflow: auto; scroll-padding-top: var(--_bar, var(--c-size-control-large)); --_from: translateY(100%); --_to: translateY(100%); }
-.sheet::backdrop { background: var(--c-color-scrim); }
+.sheet::backdrop { background: var(--c-color-scrim, #0000008C); }
 .sheet[open] { --_o: 1; animation: from var(--c-motion-sheet) var(--c-ease-enter) both; }
 .sheet[open]::backdrop { animation: fade var(--c-motion-sheet) var(--c-ease-fade) both; }
 .sheet.closing { animation: to var(--c-motion-leave-sheet) var(--c-ease-exit) both; }
@@ -1380,11 +1380,12 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
     --c-color-draft: CanvasText !important;
     --c-color-draft-fill: Canvas !important;
     --c-color-focus: CanvasText !important;
+    --c-color-scrim: Canvas !important;
     --c-elev-card: none !important;
     --c-elev-action: none !important;
   }
   .ic.fl { color: CanvasText; }
-  .sheet::backdrop { background: Canvas; opacity: 0.7; }
+  .sheet::backdrop { background: var(--c-color-scrim, Canvas); opacity: 0.7; }
   .sheet { border: var(--c-shape-line) solid CanvasText; }
   /* A fill that carries a count keeps its color: Highlight */
   .bar, .segs i, .dots i { border: var(--c-shape-line-thin) solid CanvasText; background: Canvas; }
@@ -1546,7 +1547,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <header class="pg-head">
 <p class="kicker">Other Tongue · A view of the design standard</p>
 <h1 id="top-h" tabindex="-1">Design standard: reference page</h1>
-<p class="pg-ver">This page shows version 1 of the standard, of 2026-12-23.</p>
+<p class="pg-ver">This page shows version 2 of the standard, of 2026-12-23.</p>
 <p>The standard is the set of chapters in <code>docs/design-standard/</code>. This page is a view of those chapters. <strong>If this page and a chapter differ, the chapter is correct.</strong> Each part of the page has a link to its chapter.</p>
 <p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span><strong>Not verified by a native speaker:</strong> each Telugu word, the festival list and the culture notes on this page. The words of the 4 sample skins are sample text.</span></p>
 <p>The Telugu colors on this page are the colors of the standard: the output of the palette recipe. The Telugu colors of the cdta.1 mockups differ from them.</p>
@@ -1648,7 +1649,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <li data-token="--c-color-draft"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--c-color-draft</code><span class="own">Owner: Core</span></span><span class="use">Text, icon and dashed edge of "draft" and "take care"</span><span class="ld"><span><i data-th="light"></i>Light <code data-th="light"></code></span><span><i data-th="dark"></i>Dark <code data-th="dark"></code></span><span>Forced colors: CanvasText</span></span></li>
 <li data-token="--c-color-draft-fill"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--c-color-draft-fill</code><span class="own">Owner: Core</span></span><span class="use">The fill of "draft"</span><span class="ld"><span><i data-th="light"></i>Light <code data-th="light"></code></span><span><i data-th="dark"></i>Dark <code data-th="dark"></code></span><span>Forced colors: Canvas</span></span></li>
 <li data-token="--c-color-focus"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--c-color-focus</code><span class="own">Owner: Core</span></span><span class="use">The focus ring</span><span class="ld"><span><i data-th="light"></i>Light <code data-th="light"></code></span><span><i data-th="dark"></i>Dark <code data-th="dark"></code></span><span>Forced colors: CanvasText</span></span></li>
-<li data-token="--c-color-scrim"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--c-color-scrim</code><span class="own">Owner: Core</span></span><span class="use">The layer between a sheet and the page</span><span class="ld"><span><i data-th="light"></i>Light <code data-th="light"></code></span><span><i data-th="dark"></i>Dark <code data-th="dark"></code></span><span>Forced colors: Canvas, at 70% opacity</span></span></li>
+<li data-token="--c-color-scrim"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--c-color-scrim</code><span class="own">Owner: Core</span></span><span class="use">The layer between a sheet and the page</span><span class="ld"><span><i data-th="light"></i>Light <code data-th="light"></code></span><span><i data-th="dark"></i>Dark <code data-th="dark"></code></span><span>Forced colors: Canvas</span></span></li>
 <li data-token="--f-color-1"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--f-color-1</code><span class="own">Owner: Festival</span></span><span class="use">Festival decoration only</span><span class="ld"><span><i data-th="now"></i><span>Light and dark: the festival skin gives them</span></span><span>Forced colors: Not used: the drawing is hidden</span></span></li>
 <li data-token="--f-color-2"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--f-color-2</code><span class="own">Owner: Festival</span></span><span class="use">Festival decoration only</span><span class="ld"><span><i data-th="now"></i><span>Light and dark: the festival skin gives them</span></span><span>Forced colors: Not used: the drawing is hidden</span></span></li>
 <li data-token="--f-color-3"><span class="smp" aria-hidden="true"></span><span class="nm"><code>--f-color-3</code><span class="own">Owner: Festival</span></span><span class="use">Festival decoration only</span><span class="ld"><span><i data-th="now"></i><span>Light and dark: the festival skin gives them</span></span><span>Forced colors: Not used: the drawing is hidden</span></span></li>
@@ -2731,7 +2732,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 </section>
 </main>
 <footer class="pg-head">
-<p class="note">Other Tongue design standard, version 1, 2026-12-23. This page is a view. The chapters in <code>docs/design-standard/</code> are the source.</p>
+<p class="note">Other Tongue design standard, version 2, 2026-12-23. This page is a view. The chapters in <code>docs/design-standard/</code> are the source.</p>
 </footer>
 </div>
 

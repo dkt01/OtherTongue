@@ -134,7 +134,8 @@ An overlay for a short task that belongs to the page below: "Report a problem", 
 2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it.
 3. The Escape key and the button "Close" close it.
 4. Motion: the sheet moves in from its edge, and the scrim fades in ([Motion](../motion.md#named-motions)).
-5. With forced colors the sheet has an edge of `CanvasText`, and the scrim is `Canvas` at 70%.
+5. With forced colors the sheet has an edge of `CanvasText`. The token `--c-color-scrim` is then `Canvas`. The sheet sets an opacity of 70% on its scrim layer, in its own forced-colors rule.
 6. The bar must not cover the control that has the focus (WCAG 2.4.11). The bar stays at the top only while it takes 25% or less of the height of the sheet. The sheet then has a `scroll-padding-top` of the height of the bar or more. A taller bar (large text on a short phone) scrolls with the body.
+7. In an older browser, `::backdrop` does not inherit a custom property from the root element, and the scrim is then transparent. Thus each `var()` that reads `--c-color-scrim` in a `::backdrop` rule has a fallback value: `var(--c-color-scrim, #0000008C)`. In the forced-colors rule of the sheet, it is `var(--c-color-scrim, Canvas)`. This applies until the human decides the browser list ([D20](../changing-the-standard.md#open-decisions)).
 
 The leave dialog of a lesson is **not in this version** ([Layout](../layout-navigation.md#not-in-this-version)).
