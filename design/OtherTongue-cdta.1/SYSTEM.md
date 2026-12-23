@@ -1,7 +1,7 @@
 # The 3 options as a design system: festivals, other languages, and the outline of a standard (2026-12-23)
 
 - **Bead:** OtherTongue-cdta.1. This file is the "system round". It adds to [README.md](README.md). It does not replace it.
-- **Status:** a proposal. No choice yet. Review panel run 1 looked at this file and the 3 system files. The `accessibility` agent found 0 blockers, 0 majors and 5 minors in the system files. Fix round 1 (2026-12-23) changed the files for these findings. The panel has not checked fix round 1. See [Accessibility notes, panel run 1](README.md#accessibility-notes-panel-run-1) in the README.
+- **Status:** a proposal. No choice yet. Review panel run 1 looked at this file and the 3 system files. The `accessibility` agent found 0 blockers, 0 majors and 5 minors in the system files. Panel fix round 1 (2026-12-23) changed the files for these findings. Review panel run 2 looked at panel fix round 1. The `accessibility` agent found 1 major in the 6 HTML files: at 200% text, the pinned keyboard hid the control that had the focus. In the system files, this is the typed answer of frame L1d. Panel fix round 2 (2026-12-23) changed the files for this major and for the minors of run 2. The `accessibility` agent has not checked panel fix round 2. See [Accessibility notes, panel run 2](README.md#accessibility-notes-panel-run-2) in the README.
 - **Why:** the human said: "I like the idea of festival decorations for major festivals as it helps immerse the learner in the culture. I would like some way to help the learner discover more instead of being confused about why the app looks different. Also, think ahead to how each of these designs would adapt to new languages like Hindi, Tamil, Japanese, or Spanish. The end goal is to generate a comprehensive design standard future ux designers will draw from and expand upon using a common design language".
 - **Language text:** each Telugu greeting, festival name and note text in the new files is a draft. A native speaker has not checked it. The Hindi, Tamil, Japanese and Spanish words are sample text. No native speaker checked them.
 
@@ -173,7 +173,9 @@ Candidates that the designer did not put in the list, for the native speaker to 
 | Slots in the layout                                                                              | Small | Medium | Small |
 | Drawings for each festival                                                                       | 2     | 3      | 2     |
 | Contrast work for each festival                                                                  | None  | For each palette: the card drawing | None |
-| Total for the option                                                                             | Small | Medium | Small |
+| Work for this option, without the shared part                                                    | Small | Medium | Small |
+
+The last row does not hold the shared part. The total for an option is the shared part plus the last row. So no total is smaller than "Medium".
 
 ## Part 2: other languages
 
@@ -243,7 +245,7 @@ Each language module gives 5 values. The components read only these values, so a
 **Japanese: 3 scripts.** The helpers become "Furigana", "Romaji", "English" and "Sound". Furigana is above the kanji (`ruby`). It is a helper, so the learner can hide it, and it is the first helper to hide when the learner knows the kana.
 
 - Japanese has no spaces. The content must mark the words, and a line breaks only between marked words. The mockups do this with a word element.
-- The glyphs are dense. The smallest size is 24 px. The furigana is half of the size of its kanji, and it is never below 14 px.
+- The glyphs are dense. The smallest size is 24 px. The furigana is 14 px or more. With kanji of 24 px it is 14 px, not half of the kanji size. It is half of the kanji size only when the kanji is larger than 28 px.
 - `ruby` is not tested with a screen reader. Some screen readers say the kanji and the furigana, and some say only one of them. The build must test `ruby` with NVDA, VoiceOver and TalkBack before Japanese ships.
 - The line height is 2, because the furigana needs room above the line. A tile or a row is taller than in Telugu.
 - The script place is "Writing". It has 3 parts (hiragana, katakana, kanji), so it needs a second level that Telugu does not need.
@@ -292,7 +294,7 @@ Each language module gives 5 values. The components read only these values, so a
 ### A learner with 2 languages
 
 - **The active language is always named in words.** A: a chip in row 2 of the masthead, beside the search. B: the logo tile shows a letter of the language and opens the switcher. The name of the language is below the tile, and the card line also names the language. C: a chip beside the page title.
-- **The switcher** is the sheet "Your languages" (L2): a bottom sheet on a phone, a side panel on desktop. Each row has the name in English, the name in its own script, and a plain count of the items due. A row is a radio button, and a radio only chooses. The button "Switch language" makes the change, so the arrow keys change nothing.
+- **The switcher** is the sheet "Your languages" (L2): a bottom sheet on a phone, a side panel on desktop. Each row has the name in English, the name in its own script, and a plain count of the items due. A row is a radio button. Arrow keys move the selection only. The button "Switch language" changes the language.
 - **When the language changes:** the skin, the helper list, the places and the home data change together. The theme, the festival switch and the account stay. A festival skin belongs to the active language only.
 - **Progress** is for each language. The progress log has no language id on an event, only the lesson id. The app gets the language from the content pack. This works, and the standard need not change the log.
 - **With 1 language**, the chip is not drawn in A and C, and the logo tile of B is not a button. So a learner with 1 language sees no extra control.
@@ -443,7 +445,7 @@ This is the one table that compares the 3 options in this file.
 | ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Festival: how visible         | High. The band is across the page                         | High. The card drawing and the tile                                          | Low. The notice and the greeting do most of the work         |
 | Festival: how much it teaches | Medium                                                    | High. The festival is a word                                                 | High. The greeting is the first line of the page             |
-| Festival: build               | Small                                                     | Medium                                                                       | Small                                                        |
+| Festival: build, without the shared part | Small                                          | Medium                                                                       | Small                                                        |
 | Culture that the learner sees | Low, but the festival idea is the truest to the custom    | High                                                                         | Medium                                                       |
 | Hindi                         | Good                                                      | Good                                                                         | Good                                                         |
 | Tamil                         | Good. 2 lines in a row                                    | Fair. 1 column on a phone                                                    | Good. 2 lines in a row                                       |
@@ -468,7 +470,7 @@ This is the one table that compares the 3 options in this file.
 
 **This file and the README answer different questions.** The README asks: which design is the nearest to the request of the native speaker? Its answer is B, in stages. This file asks: which design is the best base for a standard and for more languages? Its answer is C. The human must weigh the 2 answers.
 
-**The designer supports B as the choice for the app only with 3 rules.** With these rules, the recommendation of the README stays. The reason for B has not changed: it is the friendly design that the native speaker asked for, and the festival as a word tile is the best answer to "help the learner discover more". The tests of this round show that the system problems of B have solutions:
+**The designer supports B as the choice for the app only with 3 rules.** With these rules, the recommendation of the README stays. The reason for B has not changed. It is the friendly design that the native speaker asked for. The festival as a word tile is also the best answer to "help the learner discover more". The tests of this round show that the system problems of B have solutions:
 
 1. **The palette is code.** A recipe makes each language palette from 2 hues, and CI checks the 32 pairs in the 2 themes. The 4 sample palettes pass, with a lowest ratio of 4.75:1. No palette is made by hand.
 2. **The column rule.** The language module gives the count of tile columns on a phone. Tamil and Japanese get 1. The standard says that the winding path is not a promise for each language.
@@ -495,7 +497,7 @@ In order of how much each answer changes the work.
 
 ## Checks
 
-The designer ran these checks on the 3 system files on 2026-12-23, after the last change of fix round 1, with Playwright (Chromium) and axe-core. Each file has 11 screens and 40 frames. The methods are the methods of the README: see [Checks](README.md#checks). This table has only the results for the system files.
+The designer ran these checks on the 3 system files on 2026-12-23, after the last change of panel fix round 2, with Playwright (Chromium) and axe-core. Each file has 11 screens and 40 frames. The methods are the methods of the README: see [Checks](README.md#checks). This table has only the results for the system files.
 
 | Check                                                                 | A                 | B                 | C                 |
 | --------------------------------------------------------------------- | ----------------- | ----------------- | ----------------- |
@@ -512,22 +514,25 @@ The designer ran these checks on the 3 system files on 2026-12-23, after the las
 | Ids used 2 times, references with no target                           | 0                 | 0                 | 0                 |
 | Script errors, outside requests                                       | 0                 | 0                 | 0                 |
 | Smallest Telugu text, and smallest ruby text (furigana)               | 22 px, 14 px      | 22 px, 14 px      | 22 px, 14 px      |
-| File size                                                             | 291 KB            | 287 KB            | 245 KB            |
+| File size                                                             | 292 KB            | 290 KB            | 246 KB            |
 
 - **Language palettes of B:** the generator checks the 32 text pairs of option B for each sample palette in the 2 themes. Lowest ratios: Hindi 4.75:1, Tamil 4.78:1, Japanese 5.05:1, Spanish 4.81:1.
 - **Language skins of C:** the 29 pairs pass. The lowest ratio is 5.97:1, a core pair.
 - **The declared case in B:** the festival drawing on the next-lesson card is behind text. It is the text color at 16% opacity. The generator computes the worst case, as if the full drawing is behind the text: 5.23:1 in light and 6.18:1 in dark.
-- **The festival notice on a phone (F1a, F1b):** the frame is 738 px high. In A, the part that scrolls is 559 px high. The notice is 125 px high, and the next-lesson card starts at 464 px. Before fix round 1 the notice was 281 px high, and the card started at 619 px, below the first screen. In C, the part that scrolls is 615 px high. The notice is 133 px high, and the plan starts at 364 px. Before, the notice was 284 px high, and the plan started at 515 px. The tile of B did not change: the next-lesson card starts at 325 px of 596 px, and its button ends at 560 px.
+- **The festival notice on a phone (F1a, F1b).** Each value is at 100% text, in a phone frame 738 px high. The "first screen" is the part of the page that the phone shows before the learner scrolls. Its height is the height of the part that scrolls: the frame less the pinned bars. A start value is the distance from the top of that part.
+  - A: the first screen is 559 px high. The notice is 125 px high, and the next-lesson card starts at 464 px. Before panel fix round 1 the notice was 281 px high, and the card started at 619 px, below the first screen.
+  - C: the first screen is 615 px high. The notice is 133 px high, and the plan starts at 364 px. Before panel fix round 1 the notice was 284 px high, and the plan started at 515 px.
+  - B: the first screen is 596 px high. This is the frame of 738 px less the top bar and the place bar. The notice tile of B did not change. The next-lesson card starts at 325 px, and its button ends at 560 px.
 - **Contrast that axe did not decide:** 8 nodes in A, 9 in B and 6 in C. They are text below an open sheet, text at the edge of a frame that scrolls, and the large letter of the card in B, which is a decoration.
-- **Forced colors:** the designer looked at pictures of F1a for each option with forced colors on. The decorations are hidden in A and B. The notice has an edge. In C the band stays, in the system text color. In fix round 1, a script counted the festival drawings that still draw with forced colors: 0 in each file, in a light and a dark contrast theme.
-- **Pinned bars:** the system files have the same rule for pinned bars as the option files (README, "For the build").
+- **Forced colors:** the designer looked at pictures of F1a for each option with forced colors on. The decorations are hidden in A and B. The notice has an edge. In C the band stays, in the system text color. In panel fix round 1, a script counted the festival drawings that still draw with forced colors: 0 in each file, in a light and a dark contrast theme.
+- **Pinned parts:** the system files have the same rule for pinned parts as the option files. See [For the build](README.md#for-the-build) in the README. In panel fix round 2, a Tab walk of the typed answer (L1d) finds 0 hidden controls at 100%, 130%, 150% and 200% text in each file. Before the round it found 2 or 3 at 150% and at 200% text. In B, the link "Skip to places" is the first link of each main page when no bar is pinned.
 - **Pictures:** the designer looked at the frames. The device fonts drew real glyphs for Devanagari, Tamil, kana, kanji with furigana, and the Spanish accents. The designer saw no empty box.
 
 **Not checked, or known limits:**
 
-- At 320 px with 200% text, the new files have overflow. In B and C, a helper switch is wider than the screen in the culture note (2 frames each). In A, the check reports the same 23 cases as before fix round 1, for example the button "Review 10 items now" in the due box. The brief asked for 360 px.
+- At 320 px with 200% text, the new files have overflow. In B and C, a helper switch is wider than the screen in the culture note (2 frames each). In A, 15 frames have overflow, for example the button "Review 10 items now" in the due box. They are the same 15 frames as before panel fix round 1. The brief asked for 360 px.
 - At 360 px with 200% text, the place bar of B takes 2 rows. This is a property of option B, not of the new files.
 - The designer measured with the fonts of one Windows computer. Android, iOS and macOS draw other fonts for Hindi, Tamil and Japanese.
 - No screen reader test: this includes `ruby` text. No test with users.
-- The `accessibility` agent checked these files in panel run 1. It has not checked the changes of fix round 1.
+- The `accessibility` agent checked these files in panel run 1 and in panel run 2. It has not checked the changes of panel fix round 2.
 - No native speaker checked any text of this round.

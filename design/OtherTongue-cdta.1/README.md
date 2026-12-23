@@ -1,7 +1,12 @@
 # Full app redesign, friendlier look: 3 options (2026-12-23)
 
 - **Bead:** OtherTongue-cdta.1. The orchestrator makes the bead in which the human selects.
-- **Status:** 3 options are ready. No choice yet. The `accessibility` agent reviewed the first version: 0 blockers and 6 majors. The designer reports that revision round 1 fixed them, and the agent confirmed this in review panel run 1. The motion round (2026-12-23) added the home of a new learner, the motion, a demo that you can use, and the Easter eggs. Review panel run 1 (skeptic, `accessibility` and docs-proofreader) looked at revision round 1, the motion round and the system round: 0 blockers and 7 majors. Fix round 1 (2026-12-23) changed the files for each major. The panel has not checked fix round 1. See [Accessibility notes, panel run 1](#accessibility-notes-panel-run-1).
+- **Status:** 3 options are ready. No choice yet. The rounds, in order:
+  - The `accessibility` agent reviewed the first version: 0 blockers and 6 majors. Revision round 1 fixed them, and the agent confirmed this in review panel run 1.
+  - The motion round (2026-12-23) added the home of a new learner, the motion, a demo that you can use, and the Easter eggs.
+  - Review panel run 1 (skeptic, `accessibility` and docs-proofreader) looked at revision round 1, the motion round and the system round. The panel found 0 blockers and 7 majors in total. The skeptic found 4 of them, the `accessibility` agent found 2, and the docs-proofreader found 1. Panel fix round 1 (2026-12-23) changed the files for each major.
+  - Review panel run 2 looked at panel fix round 1. The 7 majors are fixed. The panel found 0 blockers and 1 new major: the `accessibility` agent found it. Panel fix round 2 (2026-12-23) changed the files for this major and for the minors of run 2.
+  - The panel and the `accessibility` agent have not checked panel fix round 2. See [Accessibility notes, panel run 2](#accessibility-notes-panel-run-2).
 - **Why:** the native speaker said that the app is "too engineery" and asked for it to be "more like duolingo". The human asked for 3 distinct designs of the full app, each "user friendly and functional given the original goals of this project".
 - **What the native speaker saw:** she saw the home screen of a new learner and the first lesson. The orchestrator reads her feedback as feedback on these 2 parts. This is a reading, not a quotation. Screen 2n and screen 17 of each file show these 2 parts. Start there.
 - **The system round:** the festival decorations, other languages and the outline of a design standard are in [SYSTEM.md](SYSTEM.md) and the `option-*-system.html` files. A different agent made them. This file does not describe them. [Recommendation](#recommendation) says how the recommendation of that file and the recommendation of this file go together. The motion tokens of this file are the motion group of that outline.
@@ -32,7 +37,9 @@ The build sizes do not hold the festival and language work of SYSTEM.md. See [Re
 
 The human decides these points. Each point is in [Open questions for the human](#open-questions-for-the-human), under the numbers in brackets. Each decision is written only in that list.
 
-1. **Which option:** A, B, C or a mix (5). This bead has 2 recommendations, and they answer different questions. See [Recommendation](#recommendation).
+[SYSTEM.md](SYSTEM.md#open-questions-for-the-human) has 10 more questions, on the festivals, the languages and the standard. Its first question changes option B the most: is the main color the brand, or a part of the language skin?
+
+1. **Which option:** A, B, C or a mix (5). For B: the 3 rules of SYSTEM.md (16). This bead has 2 recommendations, and they answer different questions. See [Recommendation](#recommendation).
 2. **A day count or not:** any count of days (14), a count of days in a row (1), and what a day is after a change of time zone (6).
 3. **The navigation:** B and C change the places that bead uei.43 selected (3).
 4. **The size of the build:** which stage of B the drawings show (13), the daily goal (2), and the festival and language work that adds to each size (15).
@@ -71,7 +78,7 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 | 16  | Review portal of the native speaker. 16a: the Queue, with one open card. 16b: "My answers"                          |
 | 17  | "Try it": the first lesson of a new learner, as a demo that you can use. 2 frames, with real transitions            |
 
-**Sample data of a new learner (screens 2n and 17).** Lesson 1 is the real first lesson of the course: unit 1, "Greetings and my name", lesson 1, "Greetings: what is your name?". It is a speech lesson with 12 steps and 5 new words and phrases. Its first step teaches నమస్కారం (namaskaaram, "hello (respectful)"), అవును (avunu, "yes") and థాంక్స్ (thanks, "thanks"). Its second step is a quiz. The content gives that quiz a romanization prompt, "namaskaaram", so the demo shows the same. The demo draws steps 1 and 2, and then the end. The text is from `content/te`, with the casual romanization. It is a draft: a native speaker has not checked it. In the app today, lesson 1 has the banner "Draft lesson, not yet checked by a native speaker" until that check is done. Each lesson is a draft today. So each option draws the banner where the app shows it: on the lesson card of home (2n, and the home of 17), at the lesson start (4a and 14d, which are the same screen), on the word step (5) and on each step of the demo (17). The lesson end has no banner. Screens 2, 3, 6, 7 and 9 do not draw it. See [Still open](#still-open).
+**Sample data of a new learner (screens 2n and 17).** Lesson 1 is the real first lesson of the course: unit 1, "Greetings and my name", lesson 1, "Greetings: what is your name?". It is a speech lesson with 12 steps and 5 new words and phrases. Its first step teaches నమస్కారం (namaskaaram, "hello (respectful)"), అవును (avunu, "yes") and థాంక్స్ (thanks, "thanks"). Its second step is a quiz. The content gives that quiz a romanization prompt, "namaskaaram", so the demo shows the same. The demo draws steps 1 and 2, and then the end. The text is from `content/te`, with the casual romanization. It is a draft: a native speaker has not checked it. In the app today, a draft lesson has the banner "Draft lesson, not yet checked by a native speaker". Each lesson is a draft today. The mockups draw the banner on these screens: the home card (2n), the lesson start (4a and 14d, which are the same screen), the word step (5), the lesson end (8) and each step of the demo (17). The build shows the banner on each lesson step (ADR-0012). Screens 6, 7 and 9 do not draw it. See [Still open](#still-open).
 
 **Sample data of the other screens.** The course has 13 units and 113 lessons. Units 1 and 2 are done: 4 lessons each. Unit 3 has 7 of 10 lessons done. So 15 of 113 lessons are done. "Next" is lesson 8 of unit 3, "Mother, father, older brother" (అమ్మ, నాన్న, అన్న). 12 items are due. The Telugu text is from `content/te`. It is a draft: a native speaker has not checked it. The mockups draw the first 6 units in A and C, and the first 5 units in B. The items of screen 16 are invented samples. Their IDs start with `SAMPLE-`, and the screen has no data of a real reviewer.
 
@@ -81,7 +88,7 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 
 - Every lesson is open. Nothing is locked. "Next" marks one lesson, by the rule of [6l7.32](../OtherTongue-6l7.32/README.md#the-next-rule).
 - The helper switches "Romanization", "English" and "Sound" keep their names and their behavior. The choice of the learner applies on each screen. The switches are on the screens where the learner studies or answers: home, Script, the lesson start, a done lesson, each lesson step with its result, the review item and the dictionary entry. These screens show a helper line and have no switch: the lesson end (8), the dictionary search (10a), the welcome page (11a), the sign-in pages (12), "My answers" of the review portal (16b), and "Update ready" (14e) in B and C.
-- The banner text "Draft lesson, not yet checked by a native speaker" does not change (ADR-0012). The banner is on the lesson card of home, at the lesson start and on each step, as in the app today. In each option it is a box with an icon, the text and a dashed edge. Its text has a contrast of 7.70:1 in the light theme and 9.32:1 in the dark theme.
+- The banner text "Draft lesson, not yet checked by a native speaker" does not change (ADR-0012). The mockups draw the banner on the home card (2n), the lesson start (4a, 14d), the word step (5), the lesson end (8) and each step of the demo (17). The build shows it on each lesson step. Screens 6, 7 and 9 do not draw it. In each option it is a box with an icon, the text and a dashed edge. With large text in a narrow frame, the icon is in the first line of the text. Its text has a contrast of 7.70:1 in the light theme and 9.32:1 in the dark theme.
 - "Back" is left of the main button. The line "Back before you answer counts as a hint." stays.
 - The result titles are "Right" and "Not quite". There is no score, no pass mark, no points, no hearts, no level and no timer.
 - No sound effects. A motion plays one time. When the device asks for reduced motion, nothing moves: a new page, a new step and a sheet get one short fade, and each other change shows at once. See [Motion](#motion).
@@ -113,7 +120,7 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 
 **Home of a new learner (2n):** the line "Welcome. Your first lesson is ready." Then one card, "Start here", with the title of lesson 1, "5 new words and phrases, in 12 steps", the button "Open lesson 1" and the first 3 words. The card has the draft banner. The due box is not there, because nothing is due. In its place, one quiet line says that the words come back for review. A small card shows a sentence that unit 1 teaches: "నమస్కారం! మీ పేరు ఏంటి?". The list of units has unit 1 open. A unit that is not started shows "4 lessons", not "0 of 4 done". After lesson 1, a line at the top says "Lesson 1 is done. 1 of 4 lessons in unit 1."
 
-**Build size: small to medium.** The earlier text said "small". That word left out the home screen.
+**Build size: small to medium.**
 
 - Style only: screens 3 to 16. The work is new color and shape tokens in `apps/web/src/app.css`, the kolam and logo drawings, and the kolam on the lesson end.
 - New parts on home (2): the ring on a unit row, and the 2 counts "15 of 113 lessons done" and "44 items in review". The done lessons of the open unit are closed, and "Show 7 done lessons" opens them.
@@ -135,7 +142,7 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 
 **Weaknesses**
 
-1. The largest build. The home screen, the navigation and the layout of each lesson step change.
+1. The largest build. The home screen, the navigation and the layout of each lesson step change. B also has the most pinned parts: a top bar, a place bar, an action bar and a result bar. The mockup shows the rule for pinned parts with a container query of 35em. So a frame less than 560 px high draws no pinned bar at 100% text. In the build, a short phone at 100% text must keep its place bar. See [For the build](#for-the-build).
 2. It has the most motivation elements: the days practiced and a daily goal. The day number does not go down after missed days, and the app shows no count of days in a row. But a daily goal can become pressure for some learners. The learner can turn both off, and the daily goal is Off by default. See [Open questions](#open-questions-for-the-human).
 3. A path of tiles is longer than a list. The learner scrolls more to see a full unit. Closed units help.
 
@@ -146,11 +153,11 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 **Build size: large, in 3 stages.**
 
 - **Stage 0** comes from [SYSTEM.md](SYSTEM.md#recommendation-for-this-part). It is the split of the tokens into core, language skin and festival skin, and the script type tokens. It comes before stage 1. The 2 other rules of SYSTEM.md for B are also work: the palette of a language is a recipe that CI checks, and each language gives the count of tile columns.
-- **Stage 1** is the look, the navigation, the path and the lesson layout. It needs no new data.
+- **Stage 1** is the look, the navigation, the path and the lesson layout. The path also needs 2 pieces of new logic: the unit stamp, and the first new word of each lesson. Both read data that the app has now: the derived state and the content pack. So stage 1 needs no new data.
 - **Stage 2** is the days practiced and the daily goal.
 - Structure changes: 2 and 2n (home), 3 (script), 4a, 4b, 5, 6, 7, 8, 9 (the action bar, the result bar, one word on each screen), 13 (Settings moves under "You", new group "Motivation") and the navigation of each main page.
 - Style only: 10, 11, 12, 14, 15 and 16. "Report a problem" gets a new place in a lesson: the end of the step, in the part that scrolls, above the action bar.
-- New logic: the count of the days practiced, the daily goal, the unit stamp, and the first new word of each lesson from the content pack.
+- New logic in stage 1: the unit stamp, and the first new word of each lesson from the content pack. New logic in stage 2: the count of the days practiced and the daily goal.
 - The lesson engine does not change. The 3 words of a "new words" step stay one step, and the player pages through them. "Back" goes to the word before.
 - **Which screens show which stage.** These parts are stage 2:
   - The 2 chips at the top of screens 2, 3, 4b and 14e.
@@ -180,9 +187,9 @@ Each file has 18 screen numbers: 1 to 17, and 2n. A screen number has the same c
 
 **Who it suits:** an adult who learns in short sessions and does not want a game.
 
-**Home of a new learner (2n):** the title "Today" with the greeting నమస్కారం. The plan is "Your first day" and it has 2 steps, not 3: there is no review step, because nothing is due. Step 1 is the first lesson, with its first 3 words and the button "Open lesson 1". Step 2 is the first script lesson, "Vowel letters: a, i and u". Each of the 2 steps has the draft banner. A line below the plan says that step 2 can wait. The week does not show yet. "Your words" shows the 3 words that lesson 1 brings, with a dashed edge. They are a preview, not an empty box. After lesson 1, step 1 has its check mark, the week comes in with the note "New: this week" and a mark on today, and the 3 words are solid tiles.
+**Home of a new learner (2n):** the title "Today" with the greeting నమస్కారం. The plan is "Your first day" and it has 2 steps, not 3: there is no review step, because nothing is due. Step 1 is the first lesson, with the button "Open lesson 1" and then its first 3 words. The button comes first, so that it is in the first screen of a phone at 100% text. Step 2 is the first script lesson, "Vowel letters: a, i and u". Each of the 2 steps has the draft banner. A line below the plan says that step 2 can wait. The week does not show yet. "Your words" shows the 3 words that lesson 1 brings, with a dashed edge. They are a preview, not an empty box. After lesson 1, step 1 has its check mark, the week comes in with the note "New: this week" and a mark on today, and the 3 words are solid tiles.
 
-**Build size: medium to large.** The earlier text said "medium". That word left out the desktop lesson and screen 2n.
+**Build size: medium to large.**
 
 - Structure changes: 2 (Today), 2b (Course, a new page), 2c (the page of a unit, a new page) and 3 (Script becomes a part of Course).
 - A new state of home (2n): the plan "Your first day" with 2 steps, the week that shows after the first day with practice, and the preview of "Your words".
@@ -368,7 +375,7 @@ The festival decorations are a related feature, but they are not an Easter egg i
 | [fx8t.9](../OtherTongue-fx8t.9/README.md) option B: review portal, queue list                      | Keeps all. New look. The entry stays in Settings                                          | Keeps all. New look. The page has no place bar. The entry is in Settings, under "You"                                                        | Keeps all. New look, with the ikat band on the open card. The entry stays in Settings                                                            |
 | [kd8s.1](../OtherTongue-kd8s.1/README.md) option B: audio card of the review portal                | Not drawn. It takes the style                                                             | Not drawn. It takes the style                                                                                                                | Not drawn. It takes the style                                                                                                                    |
 
-In each option, the "Report a problem" button stays out of the row of "Back", "Check" and "Continue", and no fixed bar covers it. In B, the action bar and the place bar are not on top of the page: the page scrolls in the space above them. When the frame is less than 35em high, no bar is pinned in any option, and each bar scrolls with the page. See [For the build](#for-the-build).
+In each option, the "Report a problem" button stays out of the row of "Back", "Check" and "Continue", and no fixed bar covers it. In B, the action bar and the place bar are not on top of the page: the page scrolls in the space above them. In the mockups, when the viewport is less than 35em high, no bar is pinned in any option, and each bar scrolls with the page. The build rule is written by its effect, not by 35em. See [For the build](#for-the-build).
 
 ## Not a copy of another product
 
@@ -377,7 +384,7 @@ The task said: do not copy the trade dress of Duolingo or of another product. Ea
 - No mascot, no character and no animal. The motifs are a kolam (A), a marigold and word tiles (B), and an ikat band (C).
 - No green main color. Green shows only for a right answer, as in the app today.
 - No points, hearts, gems, leagues, levels or locked lessons. No sounds. No count of days in a row.
-- Option B uses 4 patterns that many learning apps share, and it uses them together: a path on the home screen, a place bar at the bottom, a result bar that comes up from the bottom edge with "Continue", and a ring for a daily goal. This combination is the nearest point to Duolingo in this bead. The human must look at it.
+- Option B uses 4 patterns that many learning apps share, and it uses them together. The patterns are a path on the home screen, a place bar at the bottom, a result bar and a ring for a daily goal. The result bar comes up from the bottom edge with "Continue". This combination is the nearest point to Duolingo in this bead. The human must look at it.
 - What is different in B: the main color is kumkum pink, not green. Each stop of the path is a word tile: a card with a Telugu word, its helper lines and the lesson title. It is not a round icon button. All tiles are open: nothing is locked, and the app forces no order. There is no mascot and no character. "Back" is in the result bar, left of "Continue". The result has no sound, no points and no hearts. The goal ring is Off by default, and it has no flame and no count of days in a row.
 - **How this was checked:** the designer and the reviewers of panel run 1 looked at the mockups by eye. Nobody put the mockups beside pictures of another product, and no record of a comparison exists. A legal check of trade dress was not done. If the human selects B, a person or the `legal-privacy` agent can make that comparison before the build.
 
@@ -403,11 +410,49 @@ Questions from review panel run 1 (the skeptic):
 
 13. **The drawings of B show stage 2.** The recommendation is to build stage 1 of B before the day count and the daily goal. But screens 2, 3, 4b, 8, 13 and 14e of B draw these stage 2 parts. [Option B](#option-b-word-path) lists them under "Which screens show which stage". To judge stage 1, look at screens 2n, 4a, 5, 6, 7 and 17, and think of screen 2 with no chip at the top. Is that sufficient, or do you want a drawing of screen 2 for stage 1?
 14. **Any day count?** The home design of bead [6l7.32](../OtherTongue-6l7.32/README.md) showed no streak. "12 days practiced" (B), "This week" (C) and the Easter egg "Your cloth" (C) are not counts of days in a row, but each one shows days. Is a count of this kind inside the earlier decision, or do you want no day count at all? With no day count, stage 2 of B is only the daily goal, and C has no week.
-15. **The festival and language work adds to each build size.** The sizes in this file do not hold the work of [SYSTEM.md](SYSTEM.md). That work is the festival feature (small for A and C, medium for B), stage 0, and a skin with a native speaker check for each new language. Do you want the festival feature in the first build, or later?
+15. **The festival and language work adds to each build size.** The sizes in this file do not hold the work of [SYSTEM.md](SYSTEM.md). That work is the festival feature, stage 0, and a skin with a native speaker check for each new language. The festival feature has a shared part of medium size in each option. The work for the option adds to it: small for A and C, medium for B. Do you want the festival feature in the first build, or later?
+
+Question from review panel run 2 (the skeptic):
+
+16. **The 3 rules for option B.** Do you accept the 3 rules of SYSTEM.md for option B (the palette as a recipe that CI checks, a tile column rule for each language, the token split as stage 0)? [Recommendation](#recommendation) gives the rules. If you do not accept them, the recommendation is option C.
 
 ## Accessibility notes
 
-The `accessibility` agent reviewed this bead 2 times: the first version of the 3 option files, and then the full bead in review panel run 1.
+The `accessibility` agent reviewed this bead 3 times: the first version of the 3 option files, the full bead in review panel run 1, and panel fix round 1 in review panel run 2.
+
+### Accessibility notes, panel run 2
+
+The agent checked panel fix round 1 at head f2f2bd6b. The result: 0 blockers and 1 major.
+
+**The 2 majors of run 1 are fixed**
+
+- Text at 150% to 200% has the full frame for the content.
+- The words in B are plain text, and "Letter blocks" is a separate button.
+
+**New major, all options.** At 200% text, the pinned Telugu keyboard hid the control that had the focus on the typed answer step (screen 7). This fails WCAG 2.4.11. The cause was panel fix round 1: it pinned the keyboard on top of the page that scrolls.
+
+**Ranking of the agent, no change:** A, then C, then B. B is close to C.
+
+**The findings of run 2, and their state after panel fix round 2 (2026-12-23).** The designer made the fixes. The agent has not checked them.
+
+| Finding of the agent | Where | State |
+| --- | --- | --- |
+| Major: at 200% text, the pinned keyboard hid the answer field, "Telugu keys", "Check" and "Report a problem". "Back" showed 12 px | All: 7. System files: L1d | Fixed in panel fix round 2. When the keyboard is pinned, the page that scrolls has a `scroll-padding-bottom` as high as the largest keyboard. A Tab walk finds 0 hidden controls at 100%, 130%, 150% and 200% text in the 6 files. The rule and its test are in [For the build](#for-the-build). The numbers are in [Checks](#checks) |
+| Minor: the test for pinned bars ran only at 200% text, where nothing is pinned | For the build | Fixed in panel fix round 2. The test runs at 100% text on a viewport 553 px high, at 130% text and at 200% text |
+| Minor: the banner and the 3 word previews pushed "Open lesson 1" below the place bar on a phone | C: 2n | Fixed in panel fix round 2. The button is before the 3 words. It ends at 553 px, and the place bar starts at 680 px |
+| Minor: at 200% text, the element that had the focus was outside the frame after a change of step | All: 17 | Fixed in panel fix round 2. After each change, the title that has the focus is fully in view. In B, "Next word" scrolls to the new word only if the button stays in view. Still open: at 200% text the new word of B is then above the view |
+| Minor: at 200% text, the helper switches and the draft banner fill the first screen of a lesson | All: 4a, 17 | Fixed in part in panel fix round 2. In a narrow frame the banner has less side padding and is shorter: 217 px in A and B (before: 260 px), 260 px in C (before: 346 px). The helper switches did not change: see [Still open](#still-open) |
+| Minor: without a pinned place bar, B needs a short way to the 4 places | B: each main page | Fixed in panel fix round 2. The first link of the page is "Skip to places". It shows when it has the focus |
+
+The other minors of run 2 came from the skeptic and the docs-proofreader. Panel fix round 2 made a change for each of them:
+
+- The rule for pinned parts is written by its effect.
+- The lesson end has the draft banner.
+- "Decide here" has question 16.
+- The festival sizes agree in the 2 files.
+- Each round has one name.
+
+**Not tested by the agent:** NVDA, TalkBack, VoiceOver, a braille display, a real phone and Safari.
 
 ### Accessibility notes, panel run 1
 
@@ -430,23 +475,23 @@ The agent reviewed revision round 1, the motion round and the system round at he
 - Each script sample has its `lang`.
 - The target sizes.
 
-**The findings, and their state after fix round 1 (2026-12-23).** The designer made the fixes. The agent has not checked them.
+**The findings, and their state after panel fix round 1 (2026-12-23).** The designer made the fixes. The agent checked them in panel run 2: the 2 majors are fixed. The fix for the first major caused the new major of run 2.
 
 | Finding of the agent | Where | State |
 | --- | --- | --- |
-| Major: at 200% text on a phone, the pinned header and the pinned bottom bar left 28 px (quiz), 0 px (result) and 144 px (Learn) for the content | B: 2, 6, 6b | Fixed in this round, in the 3 options. A bar is pinned only when the frame is 35em high or more. The rule and its test are in [For the build](#for-the-build). The numbers are in [Checks](#checks) |
-| Major: the "Letter blocks" egg made the new word a button. A screen reader read the egg instruction for each word, and the focus landed on it | B: 5, 17 | Fixed in this round. The word is plain text. The egg is a quiet button after the meaning. In 17, "Next word" keeps the focus, and a polite status line says the new word |
-| The daily goal must be Off by default | B | Fixed in this round, in the text of Settings (13) and in the build rules. Still open: screens 2, 3, 4b, 8, 13 and 14e draw a learner who chose 20 answers |
-| The festival notice pushed the next lesson or the plan below the first screen of a phone | A and C system files: F1a, F1b | Fixed in this round. The notice is one compact row. See [SYSTEM.md](SYSTEM.md#rules-for-each-option) |
-| "Turn off" opened Settings | System files: F1c | Fixed in this round. The link is "Festival settings" |
-| The language radios changed the language with no button | System files: L2 | Fixed in this round. The button "Switch language" makes the change |
-| The language switcher had no name in view | B system file: L1, L2 | Fixed in this round. The name of the language is below the app sign |
-| The list of the "days" egg was before its button in the page order | C: 2n, 17 | Fixed in this round. The list is after the button. The egg is now only on 17, because 2n has no week |
-| The kolam corner was behind the large Telugu word at 200% text | A: 6 | Fixed in this round. The corner does not show when the frame is narrower than 21em |
-| Move the focus to a heading of the result. Do not also say the result in a live region | All: 6b, 6c, 17 | Fixed in this round. "Right" and "Not quite" are headings that take the focus. The build note is corrected |
-| Furigana was about 12 px, and `ruby` is not tested with a screen reader | System files: L1c | The size is fixed in this round: 14 px or more. Still open: the test with a screen reader. See SYSTEM.md |
-| The radio group of screen 17 had the name of the group of screen 15, so 15 showed no filled radio | All: 15 | Fixed in this round |
-| Some Telugu text was 20 px | B: 5, 10b | Fixed in this round: 22 px |
+| Major: at 200% text on a phone, the pinned header and the pinned bottom bar left 28 px (quiz), 0 px (result) and 144 px (Learn) for the content | B: 2, 6, 6b | Fixed in panel fix round 1, in the 3 options. In the mockups, a bar is pinned only when the frame is 35em high or more. The build rule and its test are in [For the build](#for-the-build). The numbers are in [Checks](#checks) |
+| Major: the "Letter blocks" egg made the new word a button. A screen reader read the egg instruction for each word, and the focus landed on it | B: 5, 17 | Fixed in panel fix round 1. The word is plain text. The egg is a quiet button after the meaning. In 17, "Next word" keeps the focus, and a polite status line says the new word |
+| The daily goal must be Off by default | B | Fixed in panel fix round 1, in the text of Settings (13) and in the build rules. Still open: screens 2, 3, 4b, 8, 13 and 14e draw a learner who chose 20 answers |
+| The festival notice pushed the next lesson or the plan below the first screen of a phone | A and C system files: F1a, F1b | Fixed in panel fix round 1. The notice is one compact row. See [SYSTEM.md](SYSTEM.md#rules-for-each-option) |
+| "Turn off" opened Settings | System files: F1c | Fixed in panel fix round 1. The link is "Festival settings" |
+| The language radios changed the language with no button | System files: L2 | Fixed in panel fix round 1. The button "Switch language" makes the change |
+| The language switcher had no name in view | B system file: L1, L2 | Fixed in panel fix round 1. The name of the language is below the app sign |
+| The list of the "days" egg was before its button in the page order | C: 2n, 17 | Fixed in panel fix round 1. The list is after the button. The egg is now only on 17, because 2n has no week |
+| The kolam corner was behind the large Telugu word at 200% text | A: 6 | Fixed in panel fix round 1. The corner does not show when the frame is narrower than 21em |
+| Move the focus to a heading of the result. Do not also say the result in a live region | All: 6b, 6c, 17 | Fixed in panel fix round 1. "Right" and "Not quite" are headings that take the focus. The build note is corrected |
+| Furigana was about 12 px, and `ruby` is not tested with a screen reader | System files: L1c | The size is fixed in panel fix round 1: 14 px or more. Still open: the test with a screen reader. See SYSTEM.md |
+| The radio group of screen 17 had the name of the group of screen 15, so 15 showed no filled radio | All: 15 | Fixed in panel fix round 1 |
+| Some Telugu text was 20 px | B: 5, 10b | Fixed in panel fix round 1: 22 px |
 
 **Not tested by the agent:** NVDA, TalkBack, VoiceOver, a braille display, a real phone, Firefox and Safari.
 
@@ -483,9 +528,14 @@ The agent reviewed the first version of the 3 files: 0 blockers and 6 majors. It
   - All options: screen 16, by 25 px. "romanization" in the chip "Show romanization" is one long word.
   - Option A: screens 1, 2, 2n, 3, 8 and 17, by 30 px or less. "Review 10 items now" is cut. Screens 2n and 17 have the same cause as screens 2 and 3.
   - Option B: screen 1, by 3 px.
-- **No pinned bar at large text.** When no bar is pinned, the place bar is at the end of the page, and the learner scrolls to it. The action bar of a lesson step is after the content of the step. This is the price of the room for the content. The `accessibility` agent has not seen this behavior.
-- **The Telugu keyboard stays pinned.** It is at the bottom edge with at most 56% of the height. On screen 7 at 200% text, the content keeps 325 px of 738 px (44%). Before this round it kept 131 px (A), 212 px (B) and 253 px (C).
-- **The draft marks are not on each screen.** Screens 2, 3, 6, 7 and 9 do not draw the draft banner. The lesson rows and the tiles do not draw the "Draft" tag that the lesson list of the app has today. Reason: fix round 1 changed only what the findings need, and these screens were reviewed as they are. The build follows ADR-0012 on each screen.
+- **No pinned bar at large text.** When no bar is pinned, the place bar is at the end of the page, and the learner scrolls to it. The action bar of a lesson step is after the content of the step. This is the price of the room for the content. In B, the link "Skip to places" is then the first link of each main page. The `accessibility` agent saw this behavior in panel run 2 and asked for that link.
+- **The mockup shows the rule for pinned parts with a container query of 35em.** That query is not the build rule. A frame less than 560 px high is below 35em at 100% text, so it draws no pinned bar. In the mockups, these are the frames of screens 14a, 14b and 14c in each option, and of 9b in A. A short phone at 100% text, with a visible viewport of about 553 px, is in the same state. In the build, such a phone must keep its place bar. Text scaling on a phone often does not change the `em` of a media query, so the build measures the pinned parts. See [For the build](#for-the-build).
+  - The build rule changes 2 states of the result "Not quite" of B. At 130% text in a frame of 738 px, the mockup pins the bars, and the content keeps 47%. On a viewport 553 px high at 100% text, the pinned parts of that result are 277 px high (50.1%). In the 2 states, the build does not pin the bars.
+  - The designer calculated the values for 553 px from the frames of 738 px. No mockup shows a viewport of 553 px with pinned bars.
+- **The helper switches at large text.** At 200% text on a phone, 3 parts fill most of the first screen of a lesson (4a, 17). The parts are the header, the helper switches and the draft banner. On screen 4a, the title starts at 524 px (A), 504 px (B) and 607 px (C) of 738 px. The build can put the helpers behind one button, "Helpers", at large text. This bead does not redesign the header.
+- **"Next word" of B at large text.** At 200% text, the word card and the action bar of B do not fit in one screen. After "Next word", the button that has the focus stays in view, so the new word is above the view. A screen reader says the new word from the status line. A learner who looks at the screen must scroll up to see the word. The build must decide this case. For example, it can move the focus to the new word when no bar is pinned.
+- **The Telugu keyboard stays pinned.** It is at the bottom edge with at most 56% of the height. On screen 7 at 200% text, the content keeps 325 px of 738 px (44%). Before panel fix round 1 it kept 131 px (A), 212 px (B) and 253 px (C). After panel fix round 2, a control that gets the focus stops above the keyboard.
+- **The draft marks are not on each screen.** Screens 6, 7 and 9 do not draw the draft banner. The next-lesson card of screens 2 and 3 has no banner. The lesson rows and the tiles do not draw the "Draft" tag that the lesson list of the app has today. Reason: the fix rounds changed only what the findings need, and these screens were reviewed as they are. The build follows ADR-0012 on each lesson step.
 - **The daily goal in the drawings of B.** Screens 2, 3, 4b, 8, 13 and 14e draw a learner who chose 20 answers. The default is Off. Reason: the human must see the goal to judge it (open questions 2 and 13).
 - C: in the light theme, the focus ring and the selected segment have the same color. A gap of 3 px separates them, and 3 sides of the ring are on the page color. The dark theme has a ring of a different color.
 - B: the first lesson end after missed days says "Welcome back." It is the one text that depends on missed days. It is not a loss message. The human or the `accessibility` agent can remove it.
@@ -495,24 +545,31 @@ The agent reviewed the first version of the 3 files: 0 blockers and 6 majors. It
 
 **Still open from the motion round**
 
-- **One more stop on each word card of B.** The quiet button "Letter blocks" is on each word card. A keyboard user and a screen reader user get one more stop for each word. Its result is text in a polite status line, which speaks only after a press. The `accessibility` agent has not seen the new control.
+- **One more stop on each word card of B.** The quiet button "Letter blocks" is on each word card. A keyboard user and a screen reader user get one more stop for each word. Its result is text in a polite status line, which speaks only after a press. The `accessibility` agent checked the control in panel run 2: the major of run 1 is fixed.
 - **The quiz prompt at 200% text.** On a 360 px window, the romanization prompt "namaskaaram" stops at the width of the frame, so it grows to about 140%, not 200%. This is the same rule as for a large Telugu word. A play button with a long word uses 2 lines.
-- **Focus in the demo.** After a change of page or step, the focus is on the title of the new page or step. After "Check", it is on the heading of the result. After "Next word" in B, it stays on the button. After the sheet closes, it is back on "Report a problem". A script checks this with the keyboard only. A person has not checked it with a screen reader.
+- **Focus in the demo.** After a change of page or step, the focus is on the title of the new page or step, and the title is fully in view. After "Check", it is on the heading of the result. After "Next word" in B, it stays on the button. After the sheet closes, it is back on "Report a problem". A script checks this with the keyboard only. A person has not checked it with a screen reader.
 
 ### For the build
 
 - Put the motion tokens in `apps/web/src/app.css`. Do not write a duration or an easing in a component.
 - Animate only `opacity` and `transform`. Add a Playwright test with `reducedMotion: 'reduce'` that walks the first lesson and finds no animation that changes `transform`.
-- After a change of page or step, move the focus to the title of the new page or step.
+- After a change of page or step, move the focus to the title of the new page or step. The element that has the focus must then be fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view.
 - An Easter egg is a `button` with a name. Its text result is in a `role="status"` region. It never uses an assertive live region, and it never moves the focus. The button comes after the content that it belongs to, and the result comes after the button in the DOM. An egg never makes lesson content a control.
-- **Pinned bars.** Pin the header, the place bar, the action bar and the result only when the viewport is 35em high or more. Use a height media query in `em`, for example `@media (min-height: 35em)`. Below that height, nothing is pinned: these parts scroll with the page, in the order of the DOM. The mockups do this with a container query on the frame. The one exception is the Telugu keyboard. It stays at the bottom edge, and its height is 56% of the viewport or less. Reason: at 200% text, the pinned bars of B left 0 px to 144 px for the content.
-- **The test for pinned bars.** A Playwright test uses a viewport of 360 by 740 px and 200% text. It opens home, a quiz step, a result and a typed answer. On each page it measures the height that is not below a pinned or sticky part. The test fails if this height is less than half of the viewport height. For the typed answer the limit is 40%. If the text size setting of a platform does not change the `em` of a media query, the build must measure the bars with a script.
+- **Pinned parts.** Pinned parts (header, place bar, action bar, result) stay pinned only while they take 50% or less of the visible viewport height at the current text size. When they take more, nothing is pinned: these parts scroll with the page, in the order of the DOM. The build measures this, for example with a script that compares the heights, or with container units. An `em` media query is not sufficient, because it does not follow the text size setting of each phone. Reason for the rule: at 200% text, the pinned bars of B left 0 px to 144 px for the content.
+- The mockups show this rule with a container query of 35em on the frame. That query also removes the pinned bars of a short phone at 100% text. In the build, a short phone at 100% text keeps its place bar.
+- **The Telugu keyboard.** The keyboard is the one exception. It stays at the bottom edge, and its height is 56% of the viewport or less. On a step with the keyboard, the other pinned parts stay pinned only while the content keeps 30% of the viewport height or more.
+- **No control under the keyboard.** A pinned keyboard is on top of the page that scrolls. That page then has a `scroll-padding-bottom` of the keyboard height or more. This applies to each step that has a keyboard. The mockups use `calc(56cqh + 8px)`, the largest height of the keyboard. So a control that gets the focus stops above the keyboard (WCAG 2.4.11).
+- **The test for pinned parts.** A Playwright test runs 3 times. Run 1 is at 100% text on a viewport of 360 by 553 px. Run 2 is at 130% text on a viewport of 360 by 740 px. Run 3 is at 200% text on the same viewport. Each run opens home, a quiz step, a result and a typed answer. On each page it measures the height that is not below a pinned or sticky part. The test fails if this height is less than half of the viewport height. In run 1, the test also fails if the place bar of home is not pinned.
+- For the typed answer the limit is 30%, because the keyboard takes up to 56%. The limit comes from the real keyboard height: in the mockups, the content of the typed answer keeps 37% (A), 40% (B) and 40% (C) at 100% text. At 130% text it keeps 31%, 39% and 38%. At 200% text it keeps 44% in each option.
+- **The test for the keyboard.** On the typed answer, in each of the 3 runs, the test moves the focus with Tab through each control. For each control that has the focus, the test fails if a part of the control is under the keyboard. It checks the rectangles, and it does a hit test at the center of the control.
 - In B, the daily goal is Off by default.
-- The draft banner is on the lesson card of home, at the lesson start and on each step (ADR-0012).
+- The draft banner is on each lesson step (ADR-0012): the lesson start, each step and the lesson end. It is also on the lesson card of home. The mockups draw it on the home card (2n), the lesson start (4a, 14d), the word step (5), the lesson end (8) and each step of the demo (17). Screens 6, 7 and 9 do not draw it.
+- With large text, the helper switches can go behind one button, "Helpers". Then the content of a lesson step starts in the first screen. The mockups do not draw this button.
+- In B, when the place bar is not pinned, the first link of each main page is "Skip to places". The link shows when it has the focus, and it moves the focus to the first place of the bar.
 
 - Each page has one `main` landmark and one `h1`. Each page has a skip link to `main` and a unique page title.
 - When the result shows, the lesson player moves the focus to the heading of the result: "Right" or "Not quite". The heading is an `h2` with `tabindex="-1"`. The result is not in a live region, so a screen reader says it one time. In B, the heading is in the action bar.
-- In B, "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word, for example "Word 2 of 3: అవును, avunu, yes". The romanization is in the line only when its switch is on, and the same is true for the English. The word on the page is text with `lang="te"`. It is not a button.
+- In B, "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word, for example "Word 2 of 3: అవును, avunu, yes". The romanization is in the line only when its switch is on, and the same is true for the English. The word on the page is text with `lang="te"`. It is not a button. The page scrolls to the new word only if the button that has the focus stays fully in view.
 - In B, the action bar must not cover the control that has the focus (WCAG 2.4.11). The mockup has the bar below the part that scrolls, not on top of it.
 - The DOM order follows the layout. A on desktop: title, list, lesson pane. B on a phone: top bar, `main`, place bar. B on desktop: rail, top bar, `main`.
 - Add automated checks for forced colors (Playwright with `forcedColors: 'active'`, and Chromium started with `channel: 'chromium'`) and for split Telugu words at 320 px, 360 px and 200% text.
@@ -524,7 +581,7 @@ The agent reviewed the first version of the 3 files: 0 blockers and 6 majors. It
 
 ## Checks
 
-Done by the designer, with Playwright and Chromium from this repository, on the 3 files of fix round 1 (2026-12-23). Each check ran again after the last change of fix round 1:
+Done by the designer, with Playwright and Chromium from this repository, on the 3 files of panel fix round 2 (2026-12-23). Each check ran again after the last change of panel fix round 2:
 
 - **Contrast:** the script that builds each file computes each text pair (minimum 4.5:1) and each border or mark pair (minimum 3:1), in both themes. It stops if a pair is too low. Screen 1 of each file shows each ratio. All pairs pass. The draft banner is one of the pairs: 7.70:1 in the light theme and 9.32:1 in the dark theme, in each option.
 - **axe-core** (WCAG 2.0, 2.1 and 2.2, levels A and AA): 0 violations in each file, with the 4 frames of each screen in the page. For screen 17, the check also ran in each of 12 states of the demo, in the light and the dark colors: 0 violations.
@@ -532,22 +589,27 @@ Done by the designer, with Playwright and Chromium from this repository, on the 
 - **No sideways scroll** at 320 px and at 360 px window width, in the page and in each phone frame.
 - **Text at 200%** on a 360 px window: no box scrolls sideways, and no text is cut at a side. This is also true for each of the 12 states of screen 17. For 320 px at 200%, see [Still open](#still-open).
 - **Visible content height.** The measure: for the light phone frame of each screen, the height of the part that scrolls, less each pinned part, against the height of the frame. Most frames are 738 px high. The window is 360 px wide.
-  - Before fix round 1, at 200% text. A: 282 px on home (38%), 297 px on a lesson step (40%), 131 px with the keyboard. B: 144 px on home, 28 px on the quiz, 0 px on a result, 212 px with the keyboard. C: 264 px on home (36%), 262 px on a lesson step, 253 px with the keyboard. So A and C had the same problem as B, in a smaller size.
-  - After fix round 1, at 200% text. No bar is pinned, so the full frame scrolls: 738 px (100%) on each screen of A, B and C. With the keyboard (screen 7), the content keeps 325 px (44%) in each option.
+  - Before panel fix round 1, at 200% text. A: 282 px on home (38%), 297 px on a lesson step (40%), 131 px with the keyboard. B: 144 px on home, 28 px on the quiz, 0 px on a result, 212 px with the keyboard. C: 264 px on home (36%), 262 px on a lesson step, 253 px with the keyboard. So A and C had the same problem as B, in a smaller size.
+  - After panel fix round 1, at 200% text. No bar is pinned, so the full frame scrolls: 738 px (100%) on each screen of A, B and C. With the keyboard (screen 7), the content keeps 325 px (44%) in each option.
   - No bar is pinned above about 132% text in a frame of 738 px. At 130% the bars are still pinned, and the lowest values are: A 444 px (60%, home), B 348 px (47%, the result "Not quite"), C 496 px (67%, a lesson step). With the keyboard at 130%: A 228 px, B 286 px, C 278 px.
-  - At 100% text the lowest value of a frame of 738 px is 559 px (A), 461 px (B) and 615 px (C). The frames of screens 9b, 11b and 14 are shorter (478 px to 698 px), so their values are lower. The lowest is "Update ready" of A: 292 px of 598 px (49%).
+  - At 100% text the lowest value of a frame of 738 px is 559 px (A), 461 px (B) and 615 px (C). With the keyboard at 100%: A 273 px (37%), B 295 px (40%), C 297 px (40%). The frames of screens 9b, 11b and 14 are shorter (478 px to 698 px), so their values are lower. The lowest is "Update ready" of A: 292 px of 598 px (49%).
+  - At 100% text, a frame less than 560 px high is below 35em, so it has no pinned bar: the frames of 14a, 14b and 14c in each option, and of 9b in A.
+  - Panel fix round 2 did not change these values.
+- **The keyboard and the focus (screen 7).** A script moves the focus with Tab through each control of the 2 phone frames of screen 7, forward and back. For each control that is not a key, it measures the height that is in the frame and above the pinned keyboard. It also does a hit test at the center and at 4 corners of the control. A frame has 9 such controls in A, and 6 in B and C. Before panel fix round 2, 5 controls of each frame were hidden at 150% text and at 200% text. After panel fix round 2, 0 controls are hidden in each option. The text sizes of the walk were 100%, 130%, 133%, 140%, 150%, 175% and 200%. The same walk ran on the typed answer of the 3 system files (L1d). Before panel fix round 2, 2 or 3 controls of that frame were hidden at 150% text and at 200% text. After panel fix round 2, 0 controls are hidden.
+- **The first button of screen 2n** ("Open lesson 1"), at 100% text in the phone frame. The frame is 740 px high with its border. A: the button is at 496 px to 552 px, and the place bar starts at 671 px. B: 498 px to 554 px, and 657 px. C: 505 px to 553 px, and 680 px. Before panel fix round 2, the button of C ended at 702 px, below the top of the place bar. At 130% text the button is below the first screen in each option.
+- **"Skip to places" (B).** A script checked screens 2, 2n and 13 at 200% text. The link is the first Tab stop. It is 293 by 96 px when it has the focus. Enter moves the focus to "Learn" in the place bar, and "Learn" is in view. At 100% and 130% text the bars are pinned, and the link is not there.
 - **Text spacing** of WCAG 1.4.12 at 320 px: no overflow.
 - **Split Telugu words:** a scan of each Telugu word in each frame finds 0 words on 2 lines, at 1300 px, 360 px and 320 px, and at 360 px and 320 px with 200% text. With the old rule, the same scan finds split words, so the scan works.
-- **Forced colors:** a render with forced colors, in a dark and a light contrast theme. Each fill has the highlight color, each empty track or dot has an edge, and only the current place has the underline. A script reads the computed colors of each mark in each frame. The designer also looked at pictures of screens 2, 2b, 5, 6 and 9, and of 4 states of screen 17 in each option. In fix round 1 the designer looked at the draft banner with forced colors on screens 2n, 5 and 6b of B and on screens 2n and 4a of C: the banner has its dashed edge, its icon and its text. Not each screen and frame has a picture.
+- **Forced colors:** a render with forced colors, in a dark and a light contrast theme. Each fill has the highlight color, each empty track or dot has an edge, and only the current place has the underline. A script reads the computed colors of each mark in each frame. The designer also looked at pictures of screens 2, 2b, 5, 6 and 9, and of 4 states of screen 17 in each option. In panel fix round 1 the designer looked at the draft banner with forced colors on screens 2n, 5 and 6b of B and on screens 2n and 4a of C: the banner has its dashed edge, its icon and its text. In panel fix round 2 the designer looked at screen 8 of each option with forced colors: the banner is the same. The designer also looked at screen 4a at 200% text in each option, and at screen 7 of A at 200% text with the focus on "Check". Not each screen and frame has a picture.
 - **Structure:** each frame has one `main` and one `h1` in view, and no heading level is skipped. In a phone frame, the place bar is after `main` in the DOM. Each signed-in screen has one "Report a problem" button.
 - **Markup:** no duplicate id, no broken label reference, no script error and no outside request.
 - **Telugu text size:** a script reads the computed size of each Telugu text in each app frame. The smallest is 22 px in each option. No Telugu text has a wrap rule that can split a word.
-- **Draft banner:** a script finds the banner in view on screens 2n, 4a, 5, 14d and 17 of each option. **Screen 15:** each frame shows one filled radio.
-- **The demo by keyboard (screen 17):** a script walks the full path with the keyboard only, in each option: the 2 places, a helper switch, "Report a problem" open and closed with Escape, lesson 1 from the start to the end, and home. It ran in the phone frame and the desktop frame, in the light and the dark colors, with a right answer and with a wrong answer. After each change, the focus is on the title of the new page or step, on the heading of the result, or back on the control that opened the sheet. 0 script errors and 0 problems in each run. In fix round 1 the walk also ran at 200% text on a 360 px window, where no bar is pinned. The script now also checks that the draft banner is on the step and that the result is not in a live region. In B it checks that "Next word" keeps the focus, that the status line says the new word, and that the new word is plain text.
+- **Draft banner:** a script finds the banner in view on screens 2n, 4a, 5, 8, 14d and 17 of each option, and on the style sheet (1). No other screen has it. **Screen 15:** each frame shows one filled radio.
+- **The demo by keyboard (screen 17):** a script walks the full path with the keyboard only, in each option: the 2 places, a helper switch, "Report a problem" open and closed with Escape, lesson 1 from the start to the end, and home. It ran in the phone frame and the desktop frame, in the light and the dark colors, with a right answer and with a wrong answer. After each change, the focus is on the title of the new page or step, on the heading of the result, or back on the control that opened the sheet. 0 script errors and 0 problems in each run. In panel fix round 1 the walk also ran at 200% text on a 360 px window, where no bar is pinned. In panel fix round 2, a second script checked the focus after each change of page, step or word: the element that has the focus must be fully in its frame, with a hit test at its center. It ran in the 2 frames, with a right and a wrong answer: 0 of 92 changes fail at each of 100%, 130%, 150% and 200% text, and 0 of 184 with reduced motion at 130% and 200%. On the files before panel fix round 2, the same script finds 22 changes at 200% text where the focus is not fully in view. The script now also checks that the draft banner is on the step and that the result is not in a live region. In B it checks that "Next word" keeps the focus, that the status line says the new word, and that the new word is plain text.
 - **Motion properties:** in each run, the script reads each animation that runs. Only `opacity` and `transform` change. The longest motion is the lesson end: 2.1 s (A), 1.6 s (B) and 1.8 s (C). No animation and no transition in the 3 files has a duration or an easing that is not a token.
 - **Reduced motion:** the same walk with "Reduce motion" on, and with `prefers-reduced-motion: reduce` from the browser. No animation changes `transform`. The longest animation is the fade of 120 ms.
 - **Pictures of the motion:** the designer looked at frame sequences of the step change, the result, the lesson end, the Easter eggs and the return to home, in the phone frame of each option.
-- **File size:** A 345 KB, B 379 KB, C 351 KB. The limit is 500 KB.
+- **File size:** A 347 KB, B 384 KB, C 353 KB. The limit is 500 KB.
 
 Not tested:
 
@@ -556,7 +618,7 @@ Not tested:
 - Keyboard focus order by hand. The source order is the visual order. For screen 17, a script checked the focus, not a person.
 - The motion on a slow phone. The frame rate was not measured.
 - The Easter eggs with a screen reader.
-- The rule for pinned bars on a real phone, with the text size setting of the system.
+- The rule for pinned parts on a real phone, with the text size setting of the system.
 
 ## Font and license
 
@@ -572,14 +634,14 @@ Each file holds the Telugu font of the app as data: Noto Sans Telugu, the subset
 - [SYSTEM.md](SYSTEM.md#recommendation-for-this-part) asks: which design is the best base for a design standard and for more languages? Its rank is C, then B, then A.
 - SYSTEM.md supports B only with 3 rules. Rule 1: the palette of each language is a recipe in code, and CI checks each color pair. Rule 2: each language gives the count of tile columns, so the winding path is not a promise for each script. Rule 3: the tokens are split into core, language skin and festival skin before the redesign is built.
 - Rule 3 is "stage 0". It comes before stage 1. So the build of B has 3 stages: stage 0 (the token split and the script type tokens), stage 1 (the look, the navigation, the path and the lesson layout) and stage 2 (the days practiced and the daily goal).
-- The total build size of an option is the size in this file plus the festival and language work of SYSTEM.md. This file gives small to medium for A, large for B, and medium to large for C. SYSTEM.md adds the festival feature (small for A and C, medium for B) and a skin for each new language.
+- The total build size of an option is the size in this file plus the festival and language work of SYSTEM.md. This file gives small to medium for A, large for B, and medium to large for C. SYSTEM.md adds the festival feature and a skin for each new language. The festival feature has a shared part of medium size in each option. The work for the option adds to it: small for A and C, medium for B.
 
 **Why B is the nearest to the request**
 
 - The complaint is about the feel of the full app, not about its colors. Option A changes the colors and keeps the lists and panes that feel like a tool. Option B changes the parts that the learner touches most: the home screen and the lesson.
 - B stays inside the goals of the project. Each lesson is open, the app is for adults, the helpers can be hidden, and nothing blames the learner. B has no count of days in a row, and its day number does not go down after missed days.
 - The risk of B is its size and its daily goal. The stages limit both. Stage 1 gives the new look, the path and the new lesson layout, with no new data. The human can then decide on stage 2, the days practiced and the daily goal, with the real app in hand. If stage 2 is built, the daily goal is Off by default, as the `accessibility` agent requires.
-- The `accessibility` agent ranks A first and B third, in each of its 2 reviews. Its ranking is about risk: A changes least. With the fixes, the agent puts B close to C. The ranking does not change the recommendation, because the request is for a different feel, and only B and C give it.
+- The `accessibility` agent ranks A first and B third, in each of its 3 reviews. Its ranking is about risk: A changes least. In panel run 1, the agent put B close to C. Its ranking did not change in panel run 2. The ranking does not change the recommendation, because the request is for a different feel, and only B and C give it.
 - The native speaker is the person who uses the review portal (screen 16). In B, the portal gets the round, warm style of the option. Its structure, its texts and its rules do not change, so she finds each control where it is today.
 
 **The motion round does not change the recommendation. It makes the reason more exact.** The native speaker saw 2 parts: the home screen of a new learner and the first lesson. Screens 2n and 17 show how each option answers that.

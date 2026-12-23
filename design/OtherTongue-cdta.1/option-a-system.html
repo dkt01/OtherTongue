@@ -502,7 +502,12 @@ li.open .rkind{color:var(--fg);font-weight:700}
 .dev .vp{overflow:auto}
 .dev .vp :is(.scroll,.bapp,.bcol,.pmain,.under,.demo.full,.demo.full .dv){flex:1 0 auto!important;height:auto;min-height:auto!important;overflow:visible!important}
 .dev .vp .kb{position:sticky;bottom:0;z-index:2;max-height:56cqh}
+/* The pinned keyboard is on top of the page. A control that gets the focus stops above it (WCAG 2.4.11). 56cqh is the largest height of the keyboard. */
+.dev .vp:has(.kb){scroll-padding-bottom:calc(56cqh + 8px)}
 }
+/* With large text in a narrow frame, the draft banner has less side padding, and its icon is in the first line of the text.
+   So the text has more room, and the banner is shorter. */
+@container dev (max-width:18em){.dev .vp .banner{display:flow-root;padding-inline:.5rem}.dev .vp .banner>.ic{float:left;margin:.05em .375rem 0 0}}
 /* ---- the compact festival notice of options A and C: one row, then the 2 actions ---- */
 .fn-text{display:grid;gap:0;min-width:0}
 .fn-text h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem}
@@ -762,7 +767,8 @@ var refs=['for','aria-labelledby','aria-describedby','aria-controls'];var n=0;
 function fix(f){var x='-f'+(n++);
 f.querySelectorAll('[id]').forEach(function(e){e.id+=x});
 refs.forEach(function(a){f.querySelectorAll('['+a+']').forEach(function(e){e.setAttribute(a,e.getAttribute(a).split(' ').map(function(v){return v+x}).join(' '))})});
-f.querySelectorAll('input[name]').forEach(function(e){e.name+=x});}
+f.querySelectorAll('input[name]').forEach(function(e){e.name+=x});
+f.querySelectorAll('a.skipnav').forEach(function(e){e.setAttribute('href',e.getAttribute('href')+x)});}
 function dress(f,kind,theme){
 f.className='frame '+(kind==='desk'?'desk':'phone');f.dataset.t=theme;
 f.querySelector('.dev').dataset.theme=theme;
@@ -778,6 +784,9 @@ var last=first;
 copies.forEach(function(f,i){fix(f);dress(f,combos[i+1][0],combos[i+1][1]);last.after(f);last=f;});
 });});
 document.querySelectorAll('.tool input').forEach(function(b){b.addEventListener('change',function(){document.body.classList.toggle('no-'+b.value,!b.checked)})});
+/* "Skip to places" (option B, when the place bar is not pinned): the focus goes to the first place of the bar. */
+document.addEventListener('click',function(e){var a=e.target.closest('a.skipnav');if(!a)return;e.preventDefault();
+var t=document.getElementById(a.getAttribute('href').slice(1)),l=t&&t.querySelector('a');if(l)l.focus()});
 function toEnd(){document.querySelectorAll('.frame.phone .dev[data-end] .scroll').forEach(function(s){s.scrollTop=s.scrollHeight})}
 toEnd();window.addEventListener('load',toEnd);
 })();</script>
