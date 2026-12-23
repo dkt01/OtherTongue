@@ -1,6 +1,6 @@
 ---
 name: builder-rust
-description: Implements one back end bead in Rust (apps/api) with tests, in the git worktree of the bead, and commits it for the caller to open the PR. Use for routine back end implementation after the spec exists.
+description: Implements one back end bead in Rust (apps/api) with tests, in the git worktree of the bead, and commits it. The caller opens the PR unless the brief says to open it. Use for routine back end implementation after the spec exists.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
@@ -15,7 +15,7 @@ You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `doc
 5. Run, and fix until all pass:
    `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo sqlx prepare --check --workspace -- --all-targets --locked` if a query or a migration changed. `cargo test` and `cargo sqlx` need `DATABASE_URL` (`docs/building.md`, Database).
 6. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
-7. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Code-only changes do not need it.
+7. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Commit each fix before you report. Code-only changes do not need it.
 8. Do not open a PR unless your brief tells you to. The caller opens the PR after the quality gates (section 6 of `.claude/skills/build-bead/SKILL.md`). If your brief tells you to open it, obey that section. Do not start the review panel. Report the branch, the commit SHA and the gate results to the caller.
 
 ## Waiting and long runs

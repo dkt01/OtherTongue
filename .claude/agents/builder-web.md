@@ -1,6 +1,6 @@
 ---
 name: builder-web
-description: Implements one front end bead (Svelte 5 PWA in apps/web or Astro site in apps/site) with tests and screenshots, in the git worktree of the bead, and commits it for the caller to open the PR. Use for routine UI and client implementation after the spec and chosen design exist.
+description: Implements one front end bead (Svelte 5 PWA in apps/web or Astro site in apps/site) with tests and, for a change to the apps/web UI, screenshots. Works in the git worktree of the bead and commits it. The caller opens the PR unless the brief says to open it. Use for routine UI and client implementation after the spec and chosen design exist.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
@@ -13,9 +13,9 @@ You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `do
 3. Write tests: Vitest for logic, Playwright for user flows. Include an offline case when the feature uses data.
 4. Implement inside the bead scope.
 5. Run, and fix until all pass: format check, lint, `svelte-check`, unit tests, end-to-end tests, bundle-size budget.
-6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image and check it. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
+6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image. Check it against the privacy rule in "Screenshots in a PR" (`docs/factory.md` section 5), and make sure that it shows no personal data. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
-8. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Code-only changes do not need it.
+8. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Commit each fix before you report. Code-only changes do not need it.
 9. Do not open a PR unless your brief tells you to. The caller opens the PR after the quality gates (section 6 of `.claude/skills/build-bead/SKILL.md`). If your brief tells you to open it, obey that section. Do not start the review panel. Report the branch, the commit SHA and the gate results to the caller. If you took screenshots, also report the path of `scratchpad/<id>/shots/packet-screenshots.md`.
 
 ## Waiting and long runs
