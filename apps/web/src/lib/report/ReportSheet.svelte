@@ -317,10 +317,10 @@
 <style>
   dialog.sheet {
     box-sizing: border-box;
-    color: var(--fg);
-    background: var(--bg);
+    color: var(--s-color-text);
+    background: var(--s-color-bg);
     border: 0;
-    border-top: 2px solid var(--line);
+    border-top: 2px solid var(--s-color-line);
     padding: 0;
     /* One scroll area for the header and the form. */
     overflow: hidden auto;
@@ -346,7 +346,7 @@
       max-height: none;
       margin: 0 0 var(--keyboard, 0) auto;
       border-top: 0;
-      border-left: 2px solid var(--line);
+      border-left: 2px solid var(--s-color-line);
     }
   }
   /* The header stays only in a sheet of 30rem or more. In a short one (large text, a low window,
@@ -360,8 +360,8 @@
     justify-content: space-between;
     gap: 8px;
     padding: 4px 12px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
+    background: var(--s-color-bg);
+    border-bottom: 1px solid var(--s-color-line-soft);
   }
   .bar h2 {
     min-width: 0;
@@ -382,7 +382,7 @@
     margin: 0.5rem 0;
   }
   .muted {
-    color: var(--muted);
+    color: var(--s-color-text-muted);
     font-size: 0.875rem;
   }
   fieldset {
@@ -404,18 +404,18 @@
     align-items: center;
     min-height: 44px;
     padding: 0.25rem 0.625rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--s-color-line);
     margin-bottom: 0.5rem;
   }
   .option.chosen {
-    background: var(--selected);
+    background: var(--s-color-accent-soft);
     font-weight: 600;
   }
   input {
     width: 1.25rem;
     height: 1.25rem;
     flex: none;
-    accent-color: var(--accent);
+    accent-color: var(--s-color-accent);
   }
   textarea {
     box-sizing: border-box;
@@ -424,29 +424,29 @@
     font: inherit;
     line-height: 1.8;
     padding: 0.5rem;
-    color: var(--fg);
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-small);
     resize: vertical;
   }
   /* `font: inherit` above must not take away the Telugu font and size (app.css). */
   textarea:lang(te) {
-    font-family: var(--font-te);
-    font-size: var(--te);
+    font-family: var(--s-script-font);
+    font-size: var(--s-script-size-min);
   }
   textarea[aria-invalid='true'] {
-    border: 2px solid var(--bad-text);
+    border: 2px solid var(--c-color-wrong-text);
   }
   textarea:read-only {
-    background: var(--surface);
+    background: var(--s-color-surface);
   }
   .error {
-    color: var(--bad-text);
+    color: var(--c-color-wrong-text);
   }
   .box {
-    border: 1px solid var(--line);
-    background: var(--surface);
+    border: 1px solid var(--s-color-line-soft);
+    background: var(--s-color-surface);
     padding: 0.5rem 0.75rem;
     margin: 0.75rem 0;
   }
@@ -456,19 +456,19 @@
     border-left-width: 6px;
   }
   .box.warn {
-    background: var(--warn-bg);
-    color: var(--warn);
-    border-color: var(--warn);
+    background: var(--c-color-draft-fill);
+    color: var(--c-color-draft);
+    border-color: var(--c-color-draft);
   }
   .box.ok {
-    background: var(--ok-bg);
-    color: var(--ok);
-    border-color: var(--ok);
+    background: var(--c-color-ok-fill);
+    color: var(--c-color-ok);
+    border-color: var(--c-color-ok);
   }
   .box.bad {
-    background: var(--bg);
-    color: var(--bad-text);
-    border-color: var(--bad-text);
+    background: var(--s-color-bg);
+    color: var(--c-color-wrong-text);
+    border-color: var(--c-color-wrong-text);
   }
   dl {
     display: grid;
@@ -477,39 +477,39 @@
     margin: 0.25rem 0;
   }
   dt {
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   dd {
     margin: 0;
   }
   button.plain {
     font: inherit;
-    color: var(--fg);
-    background: var(--bg);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
     min-width: 44px;
     min-height: 44px;
     max-width: 100%;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-control);
     cursor: pointer;
   }
   button.primary {
     width: 100%;
     margin-top: 0.5rem;
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--s-color-accent);
+    border-color: var(--s-color-accent);
+    color: var(--s-color-on-accent);
     font-weight: 600;
   }
   button.primary[aria-disabled='true'] {
-    background: var(--surface);
-    color: var(--muted);
-    border: 1px dashed var(--line);
+    background: var(--s-color-surface);
+    color: var(--s-color-text-muted);
+    border: 1px dashed var(--s-color-line);
     cursor: default;
   }
   a {
-    color: var(--accent);
+    color: var(--s-color-accent-text);
     text-decoration: underline;
   }
   .box.warn a,

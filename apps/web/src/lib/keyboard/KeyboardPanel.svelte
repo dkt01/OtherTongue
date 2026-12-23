@@ -514,7 +514,7 @@
     color: var(--key-fg);
     background: var(--key-bg);
     border: var(--key-border) solid var(--key-line);
-    border-radius: var(--radius);
+    border-radius: var(--c-shape-radius-chip);
     touch-action: manipulation;
   }
   .page {

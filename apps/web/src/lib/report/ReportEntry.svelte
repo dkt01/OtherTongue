@@ -71,17 +71,17 @@
   button {
     font: inherit;
     font-size: 0.875rem;
-    color: var(--fg);
-    background: var(--bg);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
     min-width: 44px;
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-control);
     cursor: pointer;
   }
   p {
     margin: 0;
-    color: var(--bad-text);
+    color: var(--c-color-wrong-text);
   }
 </style>

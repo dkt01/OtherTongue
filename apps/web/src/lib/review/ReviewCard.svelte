@@ -139,8 +139,8 @@
     justify-content: flex-end;
     margin-inline: -0.75rem;
     padding: 0.5rem 0.75rem;
-    background: var(--selected);
-    border-bottom: 1px solid var(--line);
+    background: var(--s-color-accent-soft);
+    border-bottom: 1px solid var(--s-color-line-soft);
   }
   .card-actions .button {
     min-height: 48px;
@@ -154,7 +154,7 @@
     }
   }
   .part + .part {
-    border-top: 2px solid var(--line);
+    border-top: 2px solid var(--s-color-line-soft);
     margin-top: 1rem;
   }
 </style>

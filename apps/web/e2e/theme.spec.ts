@@ -5,7 +5,7 @@ import { h1, openHome } from './lib/course';
 import { storedSetting } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
-/** `--bg` of each theme (src/app.css). */
+/** `--s-color-bg` of each theme (src/tokens/skin-te.css). */
 const PAGE = { light: 'rgb(255, 255, 255)', dark: 'rgb(17, 24, 39)' } as const;
 
 const group = (page: Page) => page.getByRole('group', { name: 'Colors' });
@@ -60,6 +60,32 @@ test('"System" is the default and follows the device, also while the app is open
   await page.emulateMedia({ colorScheme: 'light' });
   await expectColors(page, 'light');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark');
+});
+
+test('the root element has the Telugu skin, and the tokens of core and of the skin have values', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openHome(page);
+  // Fixed text of index.html: without it, no skin token has a value.
+  await expect(page.locator('html')).toHaveAttribute('data-skin', 'te');
+  const read = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        core: style.getPropertyValue('--c-space-4').trim(),
+        skin: style.getPropertyValue('--s-color-bg').trim(),
+        script: style.getPropertyValue('--s-script-size-min').trim(),
+      };
+    });
+  // The build can write a color in its short form.
+  expect(await read()).toEqual({
+    core: '1rem',
+    skin: expect.stringMatching(/^#fff(fff)?$/),
+    script: '1.375rem',
+  });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await read()).toEqual({ core: '1rem', skin: '#111827', script: '1.375rem' });
 });
 
 for (const [name, choice, device] of [

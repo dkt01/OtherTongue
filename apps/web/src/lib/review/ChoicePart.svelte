@@ -190,27 +190,27 @@
     min-height: 56px;
     margin: 0 0 0.5rem;
     padding: 0.375rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-small);
     cursor: pointer;
     /* The border gets wider when chosen: the padding keeps the text in place. */
     border-width: 3px;
-    border-color: var(--line);
+    border-color: var(--s-color-line);
   }
   .choice.on {
-    border-color: var(--accent);
-    background: var(--selected);
+    border-color: var(--s-color-accent);
+    background: var(--s-color-accent-soft);
     font-weight: 600;
   }
   .choice:has(input:focus-visible) {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--s-color-accent);
     outline-offset: 2px;
   }
   input {
     flex: none;
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--accent);
+    accent-color: var(--s-color-accent);
   }
   .unsaved {
     margin: 0.25rem 0;

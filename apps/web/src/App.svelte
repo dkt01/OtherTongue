@@ -539,7 +539,7 @@
     padding: 1.5rem;
   }
   p {
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   .actions {
     display: flex;
@@ -549,12 +549,12 @@
   /* Not the button style of lesson.css: that file loads with the player, which failed here. */
   button {
     font: inherit;
-    color: var(--fg);
-    background: var(--bg);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-control);
     cursor: pointer;
   }
 </style>

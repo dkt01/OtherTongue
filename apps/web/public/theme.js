@@ -10,7 +10,7 @@
 // shares it.
 (() => {
   const KEY = 'otTheme';
-  /** The page colors: `--bg` of each theme in src/app.css. */
+  /** The page colors: `--s-color-bg` of each theme in src/tokens/skin-te.css. */
   const PAGE = { light: '#ffffff', dark: '#111827' };
 
   function read() {
@@ -31,7 +31,7 @@
     }
   }
 
-  /** `data-theme` selects the colors in src/app.css. The meta tags are for the browser. */
+  /** `data-theme` selects the colors in src/tokens/. The meta tags are for the browser. */
   function show(choice) {
     const root = document.documentElement;
     if (choice === 'system') delete root.dataset.theme;

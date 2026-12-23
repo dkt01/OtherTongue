@@ -102,29 +102,29 @@
     padding: 0.625rem 0.75rem;
     font: inherit;
     /* The Telugu size, also for typed Telugu: the field has no `lang`. */
-    font-size: var(--te);
+    font-size: var(--s-script-size-min);
     line-height: 1.8;
-    color: var(--fg);
-    background: var(--bg);
-    border: 2px solid var(--fg);
-    border-radius: var(--radius);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
+    border: 2px solid var(--s-color-text);
+    border-radius: var(--c-shape-radius-small);
   }
   textarea:focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--s-color-accent);
     outline-offset: 2px;
   }
   .hint {
     font-size: 0.875rem;
   }
   .problem {
-    color: var(--bad-text);
+    color: var(--c-color-wrong-text);
     font-weight: 600;
   }
   /* Not yet possible: no accent fill. */
   :global(.path) .button.unready {
-    background: var(--surface);
-    border-color: var(--line);
-    color: var(--muted);
+    background: var(--s-color-surface);
+    border-color: var(--s-color-line);
+    color: var(--s-color-text-muted);
   }
   @media (forced-colors: active) {
     :global(.path) .button.unready {

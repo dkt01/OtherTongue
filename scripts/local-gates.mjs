@@ -59,6 +59,7 @@ export const GATES = [
   [['web-build'], 'npm audit --omit=dev --audit-level=moderate'],
   [['web-build'], 'npm run format:check'],
   [['web-build'], 'npm run lint'],
+  [['web-build'], 'node scripts/check-token-names.mjs'],
   [['web-build'], 'npm run check'],
   [['web-test'], 'npm test'],
   [['web-build'], 'npm run build'],
