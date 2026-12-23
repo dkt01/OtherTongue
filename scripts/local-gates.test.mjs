@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -7,7 +8,7 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { JOBS, skipped } from './ci-changes.mjs';
-import { GATES, localChanges, plan } from './local-gates.mjs';
+import { CI_ONLY, GATES, localChanges, plan, SETUP } from './local-gates.mjs';
 
 const script = fileURLToPath(new URL('./local-gates.mjs', import.meta.url));
 const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll(
@@ -55,7 +56,7 @@ describe('plan', () => {
     });
   });
 
-  test('a Rust change runs the Rust gates and not the web build or the stub e2e', () => {
+  test('a Rust change runs the Rust gates and not the web build or the tests with the stub API', () => {
     assertPlan(['apps/api/src/main.rs'], {
       runs: [RUST, WEB, 'npm run test:e2e:api', PRE_COMMIT],
       skips: [E2E, 'npm run build', 'npm run lint'],
@@ -97,24 +98,123 @@ describe('plan', () => {
   });
 });
 
+/** The steps of the jobs of ci.yml that run on a pull request. */
+function pullRequestSteps(yaml) {
+  const jobs = yaml.slice(yaml.indexOf('\njobs:\n'));
+  const parts = jobs.split(/^ {2}([a-z0-9-]+):$/m).slice(1);
+  const steps = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const [job, body] = [parts[i], parts[i + 1]];
+    // A job or a step that runs only in a release or a push.
+    const never =
+      /^if: (>-\s+)?(\$\{\{ )?(!cancelled\(\) && )?github\.event_name == '(release|push)'/;
+    const condition = (text, indent) =>
+      new RegExp(`^ {${indent}}(if: [\\s\\S]*)`, 'm').exec(text)?.[1] ?? '';
+    if (never.test(condition(body, 4))) continue;
+    for (const step of body.split(/^ {6}- /m).slice(1)) {
+      const text = `        ${step}`;
+      if (never.test(condition(text, 8))) continue;
+      steps.push({ job, text });
+    }
+  }
+  return steps;
+}
+
+/** The `run:` of a step, in the form of a CI step of local-gates.mjs. */
+function runOf({ text }) {
+  const run = /^ {8}run: (.*)$/m.exec(text);
+  if (!run) return undefined;
+  if (!/^[|>]/.test(run[1])) {
+    return run[1]
+      .replace('"$CONTENT_BASE"', '<base>')
+      .replace(/^DATABASE_URL="\$APP_DATABASE_URL" /, '');
+  }
+  const script = /^(?:(?: {10}.*)?\n)*/.exec(text.slice(run.index + run[0].length + 1) + '\n')[0];
+  const digest = createHash('sha256').update(script.trim()).digest('hex').slice(0, 8);
+  return `${/^ {8}name: (.*)$/m.exec(text)?.[1]} #${digest}`;
+}
+
 describe('GATES and ci.yml', () => {
-  test('each CI job has a local gate, except the job with no local command', () => {
-    const covered = new Set(GATES.flatMap(([jobs]) => jobs));
-    // cargo-deny runs as a GitHub action only.
-    assert.deepEqual(
-      JOBS.filter((job) => !covered.has(job)),
-      ['rust-deps'],
+  const steps = pullRequestSteps(ci);
+  const runs = steps.map((step) => ({ job: step.job, run: runOf(step) })).filter((s) => s.run);
+  const uncovered = (list) =>
+    list.filter(
+      ({ run }) =>
+        !SETUP.some((pattern) => pattern.test(run)) &&
+        !CI_ONLY.some(([, step]) => step === run) &&
+        !GATES.some(([, ...names]) => names.includes(run)),
     );
-    for (const job of covered) assert.ok(JOBS.includes(job), job);
+
+  test('each command of a pull request job is a gate, a CI_ONLY entry or setup', () => {
+    assert.ok(runs.length > 30, `only ${runs.length} commands found`);
+    assert.deepEqual(uncovered(runs), []);
   });
 
-  test('each script or cargo command of a gate is in ci.yml', () => {
-    for (const [, command] of GATES) {
-      const part = /(npm run [\w:-]+|cargo (fmt|clippy|test)|node \S+\.mjs|sh infra\/\S+\.sh)/.exec(
-        command,
-      )?.[0];
-      if (part) assert.ok(ci.includes(part), part);
+  test('a new command, or a changed script, is in no list', () => {
+    const added = ci.replace(
+      '      - run: npm test\n',
+      '      - run: npm test\n      - run: npm run new-check\n',
+    );
+    const changed = ci.replace('sqlx migrate run --source', 'sqlx migrate info --source');
+    for (const [text, name] of [
+      [added, /^npm run new-check$/],
+      [changed, /^Migrations apply, revert and apply again #/],
+    ]) {
+      const found = uncovered(
+        pullRequestSteps(text)
+          .map((step) => ({ job: step.job, run: runOf(step) }))
+          .filter((s) => s.run),
+      );
+      assert.equal(found.length, 1);
+      assert.match(found[0].run, name);
     }
+  });
+
+  test('each gate and each CI_ONLY entry is in ci.yml, in the jobs that it names', () => {
+    for (const [jobs, ...names] of GATES) {
+      const found = runs.filter(({ run }) => names.includes(run));
+      // cargo-deny is a GitHub action in CI, so it has no `run:`. The next test checks it.
+      if (names[0].startsWith('cargo deny ')) continue;
+      assert.ok(found.length > 0, names[0]);
+      for (const job of jobs)
+        assert.ok(
+          found.some((s) => s.job === job),
+          `${names[0]}: ${job}`,
+        );
+      for (const { job } of found) {
+        assert.ok(jobs.length ? jobs.includes(job) : !JOBS.includes(job), `${names[0]}: ${job}`);
+      }
+    }
+    for (const [job, step] of CI_ONLY) {
+      assert.ok(
+        runs.some((s) => s.job === job && s.run === step),
+        step,
+      );
+    }
+  });
+
+  test('each action of a pull request job sets up, or has a gate', () => {
+    const setup =
+      /^(actions\/(checkout|setup-node|upload-artifact|download-artifact)|Swatinem\/rust-cache|\.\/\.github\/actions\/api-build-cache)(@|$)/;
+    const other = steps.flatMap(({ job, text }) => {
+      const action = /^ {8}uses: (\S+)/m.exec(text)?.[1];
+      if (!action || setup.test(action)) return [];
+      return [`${job} ${action.split('@')[0]} ${/^ {10}command: (.*)$/m.exec(text)?.[1]}`];
+    });
+    const [jobs, command] = GATES.find(([, c]) => c.startsWith('cargo deny '));
+    assert.deepEqual(other, [
+      `${jobs[0]} EmbarkStudios/cargo-deny-action ${command.replace('cargo deny ', '')}`,
+    ]);
+  });
+
+  test('the output names the CI-only checks of the jobs that the changes can affect', () => {
+    const names = (files) => plan(files).ciOnly.map((item) => item.command.split(':')[0]);
+    assert.deepEqual(names(['docs/building.md']), []);
+    assert.deepEqual(names(['apps/web/src/a.ts']), ['caddy-image']);
+    assert.deepEqual(
+      names([]),
+      CI_ONLY.map(([job]) => job),
+    );
   });
 });
 
@@ -182,7 +282,10 @@ describe('local changes', () => {
     const result = cli('--base', 'main');
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^Changed files against merge base [0-9a-f]+: 6\n/);
-    assert.match(result.stdout, /\nSkip \(0\):\n {2}none\n$/);
+    assert.match(
+      result.stdout,
+      /\nSkip \(0\):\n {2}none\n\nCI only, not covered by a local gate \(3\):\n/,
+    );
   });
 
   test('a ref that does not exist, or an option as a ref, fails', () => {

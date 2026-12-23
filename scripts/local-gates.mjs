@@ -9,20 +9,48 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { affects } from './ci-changes.mjs';
+import { affects, changedFiles, skipped } from './ci-changes.mjs';
 
 const CADDY =
   'docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
 
-// `[CI jobs that run the command, command]`. A gate is needed when a changed file can affect one
-// of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the merge base.
+// `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
+// can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
+// merge base. A CI step is a `run:` of ci.yml that the gate stands for and that differs from the
+// command. A one-line step is its text. A longer script is `<step name> #<digest of the script>`: a
+// change of the script changes the digest, so check the gate again. The test prints the new one.
 export const GATES = [
   [['rust-check'], 'cargo fmt --all -- --check'],
   [['rust-check'], 'cargo clippy --all-targets --locked -- -D warnings'],
   [['rust-test'], 'cargo test --locked'],
-  [['rust-check'], 'cargo sqlx prepare --check --workspace -- --all-targets'],
-  [['rust-check'], 'npm run check:generated -w packages/api-client'],
+  [
+    ['rust-check'],
+    'sqlx migrate run --source apps/api/migrations && sqlx migrate revert --source apps/api/migrations --target-version 0 && sqlx migrate run --source apps/api/migrations # deletes the data of the DATABASE_URL database',
+    'Migrations apply, revert and apply again #34c99b81',
+  ],
+  [['rust-check'], 'cargo sqlx prepare --check --workspace -- --all-targets --locked'],
+  [
+    ['rust-check'],
+    'curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json # start the API first',
+    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',
+  ],
   [['rust-check'], 'npm run test:api-contract'],
+  [
+    ['rust-check'],
+    'mkdir -p scratchpad && git show <base>:packages/api-client/openapi.json > scratchpad/base-openapi.json && node scripts/api-contract.mjs scratchpad/base-openapi.json packages/api-client/openapi.json',
+    'No breaking API change inside a path prefix #75af2aa8',
+  ],
+  [
+    ['rust-check'],
+    'npm run generate -w packages/api-client && npm run check:generated -w packages/api-client',
+    'Generate and type-check the TypeScript API client #17642c07',
+  ],
+  [
+    ['rust-check'],
+    'git add --intent-to-add packages/api-client && git diff --exit-code -- packages/api-client',
+    'The committed API client matches the API #ab9c0d9c',
+  ],
+  [['rust-deps'], 'cargo deny check advisories licenses bans sources'],
   [['web-build'], 'npm audit --omit=dev --audit-level=moderate'],
   [['web-build'], 'npm run format:check'],
   [['web-build'], 'npm run lint'],
@@ -34,23 +62,72 @@ export const GATES = [
   [['web-build'], 'node scripts/check-font-glyphs.mjs'],
   [['web-build'], 'node scripts/check-font-files.mjs'],
   [['web-build'], 'node scripts/check-icons.mjs'],
-  [['web-build'], 'node scripts/check-playground-absent.mjs'],
-  [['e2e-shard', 'e2e-timing'], 'npm run test:e2e'],
+  [
+    ['e2e-shard', 'e2e-timing'],
+    'npm run test:e2e',
+    'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4',
+    'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1',
+  ],
   [['e2e-api'], 'npm run test:e2e:api'],
-  [['api-image'], 'docker build -f apps/api/Dockerfile -t othertongue-api .'],
+  [
+    ['api-image'],
+    'docker build -f apps/api/Dockerfile -t othertongue-api .',
+    'Build the API image #011581dd',
+  ],
   [
     ['caddy-image'],
     'npm run build -w apps/web && docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local . && sh infra/compose-test.sh',
+    'npm run build -w apps/web',
+    'Test the Compose stack #72eefb20',
   ],
+  // After the two web builds above: a change of the API only runs the second one.
+  [['web-build', 'caddy-image'], 'node scripts/check-playground-absent.mjs'],
   [['caddy-image'], 'npm run test:e2e:stack'],
   [['infra-tests'], 'sh infra/acme/test.sh'],
   [['infra-tests'], 'sh infra/backup/test.sh'],
   [['infra-tests'], 'sh infra/audio-mirror/test.sh'],
   [['caddy'], `${CADDY} caddy validate --config /etc/caddy/Caddyfile`],
   [['caddy'], `${CADDY} caddy fmt --diff /etc/caddy/Caddyfile`],
+  [[], 'gitleaks git --redact --verbose --exit-code 1 .', 'Run gitleaks #90a95d4b'],
   [[], 'npm run content:validate -- --base <base>'],
   [[], 'node packages/content-tools/src/pack/check-base-cli.ts <base>'],
+  [[], 'node packages/content-tools/src/audio/release-cli.ts changed <base>'],
   [[], 'python3 -m unittest discover -s tools/tts'],
+];
+
+// `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate. The
+// output prints those of the jobs that the changes can affect.
+export const CI_ONLY = [
+  [
+    'rust-check',
+    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',
+    'it counts the migrations that the API applied at start; the gates have no script for that',
+  ],
+  [
+    'api-image',
+    'Check the hardened container and health route #4c9806d6',
+    'the script uses the image, names and network of the CI run',
+  ],
+  [
+    'caddy-image',
+    'Build and test the image #ab9128e8',
+    'the checks of the hardened container are an inline script; the gates only build the image',
+  ],
+];
+
+// The one exclusion: CI steps that install, set up or join results, and check nothing themselves.
+export const SETUP = [
+  /^npm ci( |$)/,
+  /^rustup show /,
+  /^npx playwright install /,
+  /^sudo sh scripts\/ensure-apt-source\.sh$/,
+  /^cargo install sqlx-cli /,
+  /^node scripts\/ci-changes\.mjs$/, // `npm run gates` does this here
+  /^Create the application role and database #/,
+  /^Install oasdiff #/,
+  /^Start the API image build for the Compose test #/,
+  /^Choose the base commit for the change rules #/,
+  /^Every part passed, or was skipped on purpose #/,
 ];
 
 // `pre-commit run --all-files` checks every file, so it needs SKIP for the hooks that are slow
@@ -62,14 +139,15 @@ const HOOKS = [
 
 /**
  * Splits the gates into `run` and `skip` for a list of changed files. Each entry has the command
- * and its reason. An empty list of files skips nothing, as in CI.
+ * and its reason, and lists in `ciOnly` the checks of CI that no gate does. An empty list of files skips nothing, as in CI.
  */
 export function plan(files, base = '<base>') {
   const cause = new Map();
   for (const file of files) {
     for (const job of affects(file)) cause.set(job, [...(cause.get(job) ?? []), file]);
   }
-  const needed = (job) => files.length === 0 || cause.has(job);
+  const skippedJobs = new Set(skipped(files));
+  const needed = (job) => !skippedJobs.has(job);
   const because = (jobs) => {
     if (jobs.length === 0) return 'CI never skips it';
     if (files.length === 0) return 'no changed file was found';
@@ -93,8 +171,15 @@ export function plan(files, base = '<base>') {
       skip.push({ command: `pre-commit hook ${id}`, reason: unaffected([job]) });
   }
   const prefix = hooks.length > 0 ? `SKIP=${hooks.join(',')} ` : '';
-  run.push({ command: `${prefix}pre-commit run --all-files`, reason: 'CI never runs it all' });
-  return { run, skip };
+  run.push({
+    command: `${prefix}pre-commit run --all-files`,
+    reason: 'always needed; no CI job runs it',
+  });
+  const ciOnly = CI_ONLY.filter(([job]) => needed(job)).map(([job, step, reason]) => ({
+    command: `${job}: ${step.replace(/ #\w*$/, '')}`,
+    reason,
+  }));
+  return { run, skip, ciOnly };
 }
 
 function git(cwd, ...args) {
@@ -108,20 +193,20 @@ function git(cwd, ...args) {
 export function localChanges(cwd, base) {
   const root = git(cwd, 'rev-parse', '--show-toplevel').trim();
   const mergeBase = git(root, 'merge-base', base, 'HEAD').trim();
-  const diff = ['diff', '--no-renames', '--name-only', '-z'];
-  const lists = [
-    git(root, ...diff, mergeBase, 'HEAD'),
-    git(root, ...diff, '--cached'),
-    git(root, ...diff),
-    git(root, 'ls-files', '--others', '--exclude-standard', '-z'),
+  const untracked = git(root, 'ls-files', '--others', '--exclude-standard', '-z');
+  const all = [
+    ...changedFiles(root, [mergeBase, 'HEAD']),
+    ...changedFiles(root, ['--cached']),
+    ...changedFiles(root, []),
+    ...untracked.split('\0').filter(Boolean),
   ];
-  const files = [...new Set(lists.join('').split('\0').filter(Boolean))].sort();
-  return { mergeBase, files };
+  return { mergeBase, files: [...new Set(all)].sort() };
 }
 
 export function report(files, mergeBase) {
-  const { run, skip } = plan(files, mergeBase);
-  const list = (items) => items.map((item) => `  ${item.command}\n      ${item.reason}`);
+  const { run, skip, ciOnly } = plan(files, mergeBase);
+  const list = (items) =>
+    items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
   return [
     `Changed files against merge base ${mergeBase}: ${files.length}`,
     ...files.map((file) => `  ${file}`),
@@ -130,7 +215,10 @@ export function report(files, mergeBase) {
     ...list(run),
     '',
     `Skip (${skip.length}):`,
-    ...(skip.length > 0 ? list(skip) : ['  none']),
+    ...list(skip),
+    '',
+    `CI only, not covered by a local gate (${ciOnly.length}):`,
+    ...list(ciOnly),
   ].join('\n');
 }
 

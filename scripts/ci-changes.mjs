@@ -69,9 +69,10 @@ export function skipped(files) {
 /**
  * The files that the pull request changes. The checkout of a pull request is the test merge
  * commit, so its first parent is the base branch. A rename gives the old and the new path.
+ * scripts/local-gates.mjs gives other revisions.
  */
-export function changedFiles(cwd) {
-  const args = ['diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD'];
+export function changedFiles(cwd, revisions = ['HEAD^1', 'HEAD']) {
+  const args = ['diff', '--no-renames', '--name-only', '-z', ...revisions];
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0')
     .filter(Boolean);
