@@ -25,17 +25,17 @@ The design has 3 layers that own tokens, and 2 things that only select a value.
 | --- | --- | --- | --- |
 | 1 | Core | `:root` | Gives each `c` token its value |
 | 2 | Language skin: colors, tile columns | `:root[data-skin='te']` | Gives each `s` color token and each `s` layout token its value |
-| 2 | Language skin: script type | `:lang(te)`. `:lang(te-Latn)` puts the type for Latin text back | Gives the 5 `--s-script-*` values to text of that language |
+| 2 | Language skin: script type | `:root[data-skin='te']` and `:lang(te)`. `:lang(te-Latn)` puts the type for Latin text back | Gives the 5 `--s-script-*` values to text of that language (rule 2), and to an element with no `lang`, for example a text field |
 | 3 | Festival skin | `:root[data-skin='te'][data-festival='<id>']` | Gives `--f-color-1` to `--f-color-3`. Fills the motif slots |
 | 4 | Theme: light, dark | `data-theme` and `prefers-color-scheme`, as in the app today | Selects 1 of the 2 values that the owner gave to a color token |
-| 5 | Theme: forced colors | `@media (forced-colors: active)`, last in the file | Replaces each color token by a system color. Hides each festival drawing. Removes shadows |
+| 5 | Theme: forced colors | `@media (forced-colors: active)`, the last block of each token file | Selects the forced-colors value of each token that has one (rule 3). Hides each festival drawing. Removes shadows |
 | 6 | User settings | Attributes on the root element | Selects the theme. Turns the festival skin off (no `data-festival`) |
 
 Rules:
 
 1. **`data-skin`, not `data-lang`.** The `lang` attribute is the language of a text, and a screen reader uses it. The skin attribute must not look like it.
 2. **Script type follows the text, not the active language.** The sheet "Your languages" shows each language name in its own script. A Telugu name on a Hindi page gets the Telugu values, because `:lang()` selects them.
-3. **Forced colors belongs to core only.** The color chapter gives each color token one system color, also for `s` and `f` tokens. A skin cannot set it. This is the one exception to the owner rule.
+3. **Core decides the forced-colors value of each token that has one.** The value is a system color for a color token ([Color](color/README.md#color-tokens), column "Forced colors") and `none` for the 2 elevation tokens ([Tokens](tokens.md#elevation)). The token file of the owner holds the value, in its own `@media (forced-colors: active)` block ([For stage 0](#for-stage-0)). That block is the last block of the file. A skin has no input for the value. This is not an exception to the owner rule.
 4. **Reduced motion belongs to core only.** A skin and a festival cannot change a motion.
 5. **No setting writes a token value.**
 6. **A skin and a festival skin are static files of the app shell.** They work offline, and they need no inline style.
@@ -46,7 +46,7 @@ Rules:
 
 | Token group | Core | Language skin | Festival skin |
 | --- | --- | --- | --- |
-| `color` | 9 colors: 7 meaning colors, the focus color, the scrim. The forced-colors value of each color token | 24 colors: 21 UI colors and 3 shadow colors | 3 decoration colors. Never a text color |
+| `color` | 9 colors: 7 meaning colors, the focus color, the scrim. Core also decides the forced-colors value of each color token that has one ([rule 3](#how-each-layer-applies)) | 24 colors: 21 UI colors and 3 shadow colors | 3 decoration colors. Never a text color |
 | `script` | The top sizes | The 5 values | Nothing |
 | `layout` | Breakpoints, widths | The count of tile columns on a phone | Nothing |
 | `motif` | The slots: count, size, place | The letter, the lesson-end drawing | The drawing in each festival slot |
@@ -66,12 +66,13 @@ A language skin also gives data that is not a token: the helper list, the script
 
 ## For stage 0
 
-The code layout is not a part of this standard. The proposal of the architect is:
+The code layout is not a part of this standard. ADR-0021 decides it: [A1](changing-the-standard.md#open-decisions).
 
-- `packages/design-tokens`: the token data, the recipe, the generator and the contrast check.
-- `packages/lang-te/skin`: the skin data, the drawings and the festival skins of Telugu.
-- `apps/web/src/generated/tokens.css`: generated and committed.
+The token values of the app are in 2 token files: one for core and one for the Telugu skin.
 
-An ADR must decide this layout before stage 0: [A1](changing-the-standard.md#open-decisions).
+- `apps/web/src/tokens/core.css` declares only `--c-*` tokens.
+- `apps/web/src/tokens/skin-te.css` declares only `--s-*` tokens.
 
-Stage 0 changes nothing that the learner sees. It renames the 22 global custom properties of the app, with no alias. The colors of stage 0 are the colors of the app today, under the new names. The first PR of stage 1 changes to the palette of the skin. Bead OtherTongue-cdta.2 confirms this order.
+Stage 0 writes the 2 token files by hand. Later work, after stage 0, adds the token data (`packages/design-tokens`), the generator, the generated tables and the pair check. The generator then writes the 2 token files. Their paths do not change.
+
+Stage 0 changes nothing that the learner sees. It renames the 22 global custom properties of the app, with no alias. The colors of stage 0 are the colors of the app today, under the new names. The palette of the skin and the 2 forced-colors blocks come when the generator writes the 2 token files. ADR-0021 gives the order of this work.

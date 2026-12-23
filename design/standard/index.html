@@ -1343,12 +1343,13 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 :root[data-motion='reduce'] :is(:is(.btn, .switch, .key, .tab, .xbtn, .tile):active, .is-pressed) { transform: none !important; border-color: var(--s-color-text); }
 
 /* ==========================================================================
-   FORCED COLORS (color/README.md#forced-colors). This block is last. Only core writes it.
+   FORCED COLORS (color/README.md#forced-colors). This block is last. Core decides each value.
+   In the app, the token file of the owner holds the value (layers.md, rule 3). This page has one style sheet, so one block holds each value.
    A fill becomes Highlight, and the current item gets a mark that only it has.
    ========================================================================== */
 @media (forced-colors: active) {
   /* Each color token is one system color (color/README.md, column "Forced colors"). Shadows are removed (tokens.md, Elevation).
-     "!important" makes these values win over each skin, festival and theme block. Only core writes this block. */
+     "!important" makes these values win over each skin, festival and theme block. A skin has no input for these values. */
   :root {
     --s-color-bg: Canvas !important;
     --s-color-surface: Canvas !important;

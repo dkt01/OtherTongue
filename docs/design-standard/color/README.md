@@ -127,7 +127,7 @@ CI checks these rules for each skin ([Recipe](recipe.md#rules-for-the-inputs)).
 
 Forced colors is the state `forced-colors: active` (Windows contrast themes). The user has selected the colors. The app obeys.
 
-1. The block for forced colors is the last block of the style sheet. Only core writes it.
+1. Core decides the forced-colors value of each token that has one. The token file of the owner holds the value, in its own block for forced colors. That block is the last block of the file. A skin has no input for the value ([Layers](../layers.md#how-each-layer-applies), rule 3).
 2. Each color token has one system color: see the column "Forced colors" of the token table.
 3. **A fill that shows progress uses `Highlight`:** the fill of a progress bar, a done step dot, a done review segment. An empty track or dot is `Canvas` with an edge of `CanvasText`. The current dot also has an outline.
 4. **The current item uses `Highlight` with `HighlightText`, and an underline of 3 px.** The current item is the current place, the current view of a segmented control, or the current keyboard page. Only the current item has these marks.

@@ -328,7 +328,7 @@ const SCRIPT_WORD_RULE = /\.word\b|\.head\b|\[lang\b/;
 const LETTER_DRAWINGS = new Set(['.logo > [lang]']);
 for (const r of R) {
   const lineHeight = r.decl['line-height'] ?? '';
-  const parts = /^[\d.]+$/.test(lineHeight) ? r.sel.split(',').map((s) => s.trim()) : [];
+  const parts = /^[\d.]+(%|em)?$/.test(lineHeight) ? r.sel.split(',').map((s) => s.trim()) : [];
   for (const part of parts) {
     if (SCRIPT_WORD_RULE.test(part) && !LETTER_DRAWINGS.has(part)) {
       bad(`"${part}" has the line height ${lineHeight}: script text uses --s-script-leading`);
@@ -352,6 +352,23 @@ for (const m of cssNoComments.matchAll(/min\(var\((--c-space-\d+)\), ([\d.]+)px\
   tally('padding caps');
   if (parseFloat(S.core[m[1]]) * 16 !== Number(m[2])) {
     bad(`${m[0]}: ${m[1]} is ${S.core[m[1]]}, which is not ${m[2]} px at 100% text`);
+  }
+}
+// Each of these boxes holds a large script word, so its side padding must have that form.
+const CAPPED = ['.tile', '.nextcard', '.wordcard', '.wordcard.large', '.card', '.dres', '.pbody'];
+const values = (v) => v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) ?? [];
+for (const box of CAPPED) {
+  const hit = R.filter((r) => r.decl.padding && r.sel.split(',').some((s) => s.trim() === box));
+  if (!hit.length) bad(`"${box}" has no padding rule`);
+  for (const r of hit) {
+    tally('capped boxes');
+    const v = values(r.decl.padding);
+    const sides = v.length === 4 ? [v[1], v[3]] : [v[1] ?? v[0]];
+    if (!sides.every((s) => s.startsWith('min('))) {
+      bad(
+        `"${box}" has the side padding "${sides.join(' ')}": it must be min(<space token>, <px>)`,
+      );
+    }
   }
 }
 for (const m of css.matchAll(/var\((--[csf]-[a-z0-9-]+)/g)) {

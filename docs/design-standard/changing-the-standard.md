@@ -25,7 +25,7 @@ This chapter says how the standard changes, and it holds the change log and the 
 Rules:
 
 1. One file owns each rule and each value ([Where each value is](README.md#where-each-value-is)). A change edits the owner file. The other files link.
-2. A change of a value changes one table. From stage 0, it changes the token data, and a build generates the table.
+2. A change of a value changes one table. Later work, after stage 0, adds the token data. From then, a change of a value changes the data, and a build generates the table.
 3. A change of the recipe or of a core color lists each palette that changes ([Recipe](color/recipe.md#how-to-change-the-recipe)).
 4. A rename of a token has no alias. The PR that renames it changes each use.
 5. A change that removes an accessibility rule needs the `accessibility` agent and the human.
@@ -80,7 +80,7 @@ This is the one list. A chapter links here and does not repeat the question. Eac
 
 | Id | Question | Chapter |
 | --- | --- | --- |
-| A1 | The token architecture in code, before stage 0: the package `packages/design-tokens`, the owner rule, the generated files, `data-skin` and `data-festival`, the name check | [Layers](layers.md#for-stage-0) |
+| A1 | The token architecture in code, before stage 0: the package `packages/design-tokens`, the owner rule, the generated files, `data-skin` and `data-festival`, the name check. ADR-0021 decides it. That ADR leaves `data-festival` to later work. The human accepted the decision record of ADR-0021 on 2026-12-23. This row stays in the list until ADR-0021 is merged | [Layers](layers.md#for-stage-0) |
 | A2 | The `festival` record and its date table: an amendment of ADR-0008 | [Festivals](festivals.md#data) |
 | A3 | New values on the device: the switch "Show festival decorations", the "Close" flag of a notice, and a copy of the active skin for the first paint with 2 languages. An amendment of ADR-0002 | [Festivals](festivals.md#setting) |
 | A4 | Language 2 and later: a hosted font or the device font, how the cluster width is measured, and where the font and the skin load (ADR-0003, "Revisit when") | [Add a language](add-a-language.md#script-type) |
@@ -92,13 +92,13 @@ The designer made these rules in this bead. No mockup shows them, or the mockups
 
 | Id | Decision | Chapter | Review by the `accessibility` agent |
 | --- | --- | --- | --- |
-| R1 | The focus color is a core token with one light and one dark value. The sample skins lose their own focus color | [Color](color/README.md#the-focus-color-is-core) | Accepted. Pairs 31 to 39 pass. With 2 corrections: the ring on the next-lesson card has the text color of the card, and no box cuts the ring on the review portal card |
+| R1 | The focus color is a core token with one light and one dark value. The sample skins lose their own focus color | [Color](color/README.md#the-focus-color-is-core) | Accepted. Pairs 31 to 39 pass. With 2 corrections. The next-lesson ring uses the text color of the card. No box cuts the review portal ring |
 | R2 | No palette variant for `prefers-contrast: more` in version 1. The rule of the keys for `prefers-contrast: more` stays | [Accessibility](accessibility.md#not-in-this-version) | Accepted, with one change: the text says that the standard adds no palette variant and that the rule of the keys stays |
 | R3 | A key is 44 px high. The exception is 40 px for a panel with more than 4 rows of keys on a phone | [Input](components/input.md#the-height-of-a-key) | Accepted |
 | R4 | The space scale has 8 steps. A mockup value between 2 steps takes the smaller step | [Tokens](tokens.md#space) | Accepted |
 | R5 | The second hue is 60 degrees or more from the main hue and 15 degrees or more from each meaning hue. Pairs 33 to 41 are new | [Recipe](color/recipe.md#rules-for-the-inputs), [Pairs](color/pairs.md#the-list) | Accepted |
 | R6 | Interim layout for the widths from 48 rem to 60 rem: the rail and one column | [Layout](layout-navigation.md#widths-between-a-phone-and-a-desktop) | Accepted |
-| R7 | The looks of the states hover, pressed (with reduced motion), off and busy. The states "Playing" and "Audio failed" of the audio button | [Components](components/README.md#states-of-a-control), [Actions](components/actions.md#audio-button) | Accepted, with 2 changes: with forced colors the off state is `GrayText`, and a busy text and the message "Choose an answer." are in a polite status region |
+| R7 | The looks of the states hover, pressed (with reduced motion), off and busy. The states "Playing" and "Audio failed" of the audio button | [Components](components/README.md#states-of-a-control), [Actions](components/actions.md#audio-button) | Accepted, with 2 changes. With forced colors, the off state is `GrayText`. The busy text and "Choose an answer." are in a polite status region |
 | R8 | The large letter on a card is the letter of the skin, not the first letter of the word of the card | [Motifs](motifs.md#slots) | Accepted |
 | R9 | The drawing on the next-lesson card is a color token (`--s-color-accent-faint`, `--s-color-second-faint`) and not an opacity of 16%. Pairs 42 and 43 check it. For Telugu in the light theme, the drawing is then at 9% on the card of Learn and at 6% on the card of Script | [Pairs](color/pairs.md#the-declared-case) | Accepted |
 | R10 | The forced-colors value of each color token, and the lesson-end drawing as an outline with forced colors | [Color](color/README.md#forced-colors) | Accepted, with one change: with forced colors the off state is `GrayText` |

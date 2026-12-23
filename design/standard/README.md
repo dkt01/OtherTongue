@@ -69,7 +69,7 @@ The Telugu colors on the page are the colors of the standard. They are the outpu
 
 ## How the page is made
 
-1. **Tokens.** Each token of the standard is a CSS custom property with the name of the standard. The style sheet sets the tokens in the order of [Layers](../../docs/design-standard/layers.md): core, language skin, festival skin, theme, forced colors.
+1. **Tokens.** Each token of the standard is a CSS custom property with the name of the standard. The style sheet sets the tokens in the order of [Layers](../../docs/design-standard/layers.md): core, language skin, festival skin, theme, forced colors. The page has one style sheet, not the 2 token files of the app. Thus one block holds each forced-colors value, with `!important`. The page gives the 5 script values with `:lang()` only, because each script text of the page has a `lang`.
 2. **One definition for each component.** The style sheet defines a component one time. The markup shows the states. No screen is copied for a theme or for a skin.
 3. **No color as a number in a component.** A hex color is only in a layer rule.
 4. **Private properties.** A name that starts with `--_` is private to one rule of the page. It is not a token.
@@ -83,9 +83,20 @@ The count of tile columns goes from `--s-layout-path-columns` to the attribute `
 
 The other widths in a media query or a container query (`15rem`, `24.5rem`, `30rem`) are for the layout of this page only. They are not values of the standard.
 
-A side padding between the edge of the window and a large script word has the form `min(var(--c-space-4), 16px)`. It keeps its value of 100% text when the text is larger. This is rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200). These boxes have this form: the page, a sample box, a tile, a next-lesson card, a word card, a card, a dictionary result and the body of a portal card. Known limit 7 names the boxes that do not have it.
+A side padding between the edge of the window and a large script word has the form `min(var(--c-space-4), 16px)`. It keeps its value of 100% text when the text is larger. This is rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200). These boxes have this form:
 
-A key is a container (`container-type: inline-size`). The size of its glyph is `max(22px, min(var(--s-script-size-min), 64cqi))`. The size of its label is `max(13px, min(var(--c-type-size-label), 32cqi))`. Thus the key width caps the glyph, and the glyph is never smaller than at 100% text. This is rule 7 of [On-screen keys](../../docs/design-standard/components/input.md#rules).
+- the page
+- a sample box
+- a tile
+- a next-lesson card
+- a word card
+- a card
+- a dictionary result
+- the body of a portal card
+
+Known limit 7 names the boxes that do not have it.
+
+A key is a container (`container-type: inline-size`). The size of its glyph is `max(22px, min(var(--s-script-size-min), 64cqi))`. The size of its label is `max(13px, min(var(--c-type-size-label), 32cqi))`. Thus the key width caps the glyph, and the glyph is never smaller than at 100% text. This is rule 7 of [On-screen keys](../../docs/design-standard/components/input.md#rules). The 22 px is the floor of the Telugu skin. On the page, only the Telugu keys have this rule.
 
 ## Change the page when the standard changes
 
@@ -127,7 +138,7 @@ It compares:
 - each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
 - each script text of the page with the chapters and the mockups.
 
-It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text.
+It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more. It finds a line height as a number, in `%` or in `em`, in a rule for a script word (`.word`, `.head`, `[lang]`). It finds a padding of the form `min(<space token>, <px>)` with a px value that is not the value of the token at 100% text. It finds a side padding with no `min()` in these 7 rules: `.tile`, `.nextcard`, `.wordcard`, `.wordcard.large`, `.card`, `.dres` and `.pbody`.
 
 ### The browser checks
 
@@ -150,11 +161,11 @@ The designer made each browser check with scripts (Playwright with Chromium, and
 
 ### Results
 
-The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page was 313,697 bytes.
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 2 of PR 490. The page was 313,697 bytes. A later correction changed 2 comments of the style sheet, and the page is now 313,852 bytes. After that correction, `check-tokens.mjs` and the check of the links ran again. The other browser checks did not.
 
 | Check | Result |
 | --- | --- |
-| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,093 uses of `var()`, each with a token of the standard. 13 padding caps, each with the px value of its token |
+| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,093 uses of `var()`, each with a token of the standard. 13 padding caps, each with the px value of its token. 7 rules of a box around a large script word, each with a side padding of that form |
 | The ratios of the pairs, from the colors of the page (`check-tokens.mjs`) | 470 ratios (5 skins, 2 themes, 47 pairs): 0 below the least ratio. The 94 Telugu ratios are equal to the table of the Telugu skin |
 | axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | 0 violations in 10 runs: light and dark at 360 px and 1280 px, the 4 sample skins, and the open sheet in 2 runs |
 | Targets below 44 px | 0 of 318 targets (360 px) and 0 of 377 targets (1280 px). Not counted: 53 Telugu keys of the phone panel. They are 40 px high, which the standard permits ([R3](../../docs/design-standard/changing-the-standard.md#open-decisions)) |
@@ -189,6 +200,6 @@ No script test uses a screen reader. The names of the keys were read from the ma
 2. **A word box that scrolls in a tile.** A keyboard user cannot scroll a word box that is in a tile link. The standard has this as an open decision: [L6](../../docs/design-standard/changing-the-standard.md#open-decisions). On the page, the browser decides.
 3. **The keys type nothing.** The key panel shows the layout and the states only.
 4. **The cluster widths are measured values.** A different font gives a different width. See [Type](../../docs/design-standard/type.md#the-fit-rule).
-5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row. A letter glyph then keeps its size of 100% text (22 px). The 2 widest glyphs (ఝ and య) are 32.7 px wide: they are in the key, and they touch its edge of 1 px. Before the correction of panel run 2, a glyph was 44 px at 200% text. Then 34 glyphs at 320 px and 14 glyphs at 360 px were wider than their key and printed over the next key. The labels "ZWNJ" and "ZWJ" were also wider than their keys.
+5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row. A letter glyph then keeps its size of 100% text (22 px). The 2 widest glyphs (ఝ and య) are 32.7 px wide in a key of 34.3 px, so each leaves about 0.8 px at each side.
 6. **Browsers.** The size of the script words, the key glyphs, the focus rings and the sheet bar were tested in Chromium and in Firefox. Each other check was made in Chromium only. No check was made in Safari.
 7. **Some side paddings grow with the text.** Rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200) says that a side padding around a large script word does not grow. On the page, 4 kinds of box do not obey it: a letter box, the result bar, a row of the fit samples and a motion sample. No word gets smaller in these boxes.

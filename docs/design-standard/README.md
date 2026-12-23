@@ -53,7 +53,7 @@ Skins:
 | [Telugu](skins/telugu.md) | The first skin, complete: palette, script type, helpers, script page, keyboard, motif, festivals | Complete. Not native-verified |
 | [Outlines](skins/outlines.md) | Worked outlines for Hindi, Tamil, Japanese and Spanish | Placeholders. Not native-verified |
 
-`reference/` is not there. Stage 0 adds it: the tables that a build generates from the token data.
+`reference/` is not there. Later work, after stage 0, adds it: the tables that a build generates from the token data.
 
 ## Views
 
@@ -79,7 +79,7 @@ Each value is in one table only. The other chapters give the token name.
 | Space, size, shape, elevation, layout, icons | [Tokens](tokens.md#value-tables) |
 | Motion and easing | [Motion](motion.md#motion-tokens) |
 
-Stage 0 moves each table into the token data (`packages/design-tokens`). From then, the data is the source, and a build generates the tables.
+Later work, after stage 0, moves each table into the token data (`packages/design-tokens`). From then, the data is the source, and a build generates the tables.
 
 ## Sources
 

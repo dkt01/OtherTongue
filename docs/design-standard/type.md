@@ -123,10 +123,10 @@ A cluster width is a measured value. The designer measured the values of the moc
 
 ### Large text and 200%
 
-**A script word at 200% text is never smaller than the same word at 100% text** (WCAG 1.4.4). The smallest script text and each Latin text grow to 200%. A large word (30 px or more) takes its size from its box, so it can grow by less than 200%. This keeps a word whole. The one other exception is an on-screen key: the key width caps its glyph and its label, and they are never smaller than at 100% text ([Input](components/input.md#rules)).
+**A script word at 200% text is never smaller than the same word at 100% text** (WCAG 1.4.4). The smallest script text and each Latin text grow to 200%. A large word (30 px or more) takes its size from its box, so it can grow by less than 200%. This keeps a word whole. An on-screen key is the one other case with a capped size: the key width caps its glyph and its label. Each one is still never smaller than at 100% text ([Input](components/input.md#rules)).
 
 1. The top sizes and `--s-script-size-min` are in rem, so they grow with the text.
-2. The box of a large script word is not narrower at 200% text than at 100% text. So each side padding between the window edge and the word keeps its 100% value, in px. This covers the page padding, the card padding, the padding of the tile or row that holds the word, and the side padding that the fit rule subtracts. Use `min(var(--c-space-4), 16px)` for such a padding. A tile has `--c-space-3` at its sides, so it uses `min(var(--c-space-3), 12px)`. The top and bottom paddings grow with the text.
+2. The box of a large script word is not narrower at 200% text than at 100% text. So each side padding between the window edge and the word keeps its 100% value, in px. This covers these paddings: the page, the card, the tile or row that holds the word, and the side padding that the fit rule subtracts. Use `min(var(--c-space-4), 16px)` for such a padding. A tile has `--c-space-3` at its sides, so it uses `min(var(--c-space-3), 12px)`. The top and bottom paddings grow with the text.
 3. If the word then does not fit in its box, rule 4 of [the wrap rule](#the-wrap-rule) applies. The size does not go down.
 4. The build tests this rule: test 7 of [Accessibility](accessibility.md#tests).
 

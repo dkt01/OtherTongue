@@ -1,6 +1,6 @@
 # 4. Color: the pair list
 
-A pair is 2 color tokens that are in view together: a text or a mark, and the surface that it is on. CI must compute the contrast ratio of each pair, for each language skin, in the light and the dark theme. Stage 0 builds this check ([Recipe](recipe.md#what-stage-0-must-test)). The rules are in [Color](README.md#contrast-rules).
+A pair is 2 color tokens that are in view together: a text or a mark, and the surface that it is on. CI must compute the contrast ratio of each pair, for each language skin, in the light and the dark theme. Later work, after stage 0, builds this check ([Recipe](recipe.md#what-the-build-must-test)). The rules are in [Color](README.md#contrast-rules).
 
 ## How to compute a ratio
 
@@ -112,4 +112,4 @@ Rules:
 2. If the list has the pair, the design needs no change of the list.
 3. If the list does not have the pair, add a row with the next number. Do not change the number of an old pair.
 4. Run the check for each skin. If a recipe palette fails, the design changes, or the recipe changes ([Recipe](recipe.md#how-to-change-the-recipe)). Do not change one palette by hand.
-5. From stage 0, the list is the file `pairs.json` of the token data, and a build generates this table.
+5. Later work, after stage 0, adds the token data. From then, the list is the file `pairs.json` of the token data, and a build generates this table.

@@ -51,7 +51,7 @@ Units:
 
 ## Value tables
 
-The mockups have these values in their rules, with no names. This chapter gives the names. Until stage 0, these tables are the source of the values.
+The mockups have these values in their rules, with no names. This chapter gives the names. Later work, after stage 0, adds the token data. Until then, these tables are the source of the values.
 
 ### Space
 

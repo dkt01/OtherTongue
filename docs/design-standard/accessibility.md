@@ -68,7 +68,7 @@ A component is complete when each answer is "yes".
 
 The build must have these tests. Not each one exists today. Tests 1 to 8 and test 11 are for CI. Tests 9 and 10 need a Windows computer and a phone ([building.md](../building.md#screen-reader-tests)). A design bead names the tests that its screens need.
 
-1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-stage-0-must-test)).
+1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-the-build-must-test)).
 2. **Reduced motion:** a Playwright test with `reducedMotion: 'reduce'` walks the first lesson. It finds no animation that changes `transform`.
 3. **Forced colors:** Playwright with `forcedColors: 'active'`, and Chromium started with `channel: 'chromium'`.
 4. **Split words:** a check for a script word on 2 lines at 320 px, at 360 px, and at 200% text.
@@ -78,7 +78,7 @@ The build must have these tests. Not each one exists today. Tests 1 to 8 and tes
 8. **Keyboard only:** Playwright journeys with the keyboard only, in Chromium and in Firefox. Each control of the screen takes the focus and works, and the focus ring is fully in view.
 9. **NVDA:** on Windows 11, `npm run test:sr:nvda`. The tests are in `apps/web/screenreader/nvda/`.
 10. **TalkBack:** on Android 13 over ADB, `npm run test:sr:talkback`. The tests are in `apps/web/screenreader/talkback/`.
-11. **Key glyph width at 200% text:** no key glyph is wider than its key at 200% text, and no key glyph is smaller than at 100% text. The test also measures the label of each key with a word. It runs at 320 px and 360 px, in Chromium and in Firefox ([Input](components/input.md#rules)).
+11. **Key glyph width at 200% text:** no key glyph is wider than its key at 200% text, and no key glyph is smaller than at 100% text. The test also measures each key label that holds a word, such as "ZWNJ", "ZWJ" and "Space". It runs at 320 px and 360 px, in Chromium and in Firefox ([Input](components/input.md#rules)).
 
 ### Tests for pinned parts
 
