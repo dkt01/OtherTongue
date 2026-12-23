@@ -1,6 +1,6 @@
 ---
 name: builder-web
-description: Implements one front end bead (Svelte 5 PWA in apps/web or Astro site in apps/site) with tests, in its own git worktree, and opens a PR with a Review Packet and screenshots. Use for routine UI and client implementation after the spec and chosen design exist.
+description: Implements one front end bead (Svelte 5 PWA in apps/web or Astro site in apps/site) with tests and screenshots, in the git worktree of the bead, and commits it for the caller to open the PR. Use for routine UI and client implementation after the spec and chosen design exist.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
@@ -15,8 +15,8 @@ You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `do
 5. Run, and fix until all pass: format check, lint, `svelte-check`, unit tests, end-to-end tests, bundle-size budget.
 6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image and check it. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
-8. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-9. If the bead has no PR and is not stacked, open one with `gh pr create --draft --label "agent: working" --title "<title> (<short id>)"`. Write the title as `docs/factory.md` section 5 tells you. Put the Review Packet from `docs/factory.md` at the top. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in its Screenshots section. Upload the images with `gh pr create --attach` or `gh pr edit --attach`. Follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule. For a stacked bead, do not run `gh pr create`: the caller opens the PR. Do not start the review panel. Tell the caller the result, and the PR number if there is one.
+8. If the change adds or edits ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8. Put the line `Self-review: <done / what was found and fixed>` in your report. Code-only changes do not need it.
+9. Do not open a PR unless your brief tells you to. The caller opens the PR after the quality gates (section 6 of `.claude/skills/build-bead/SKILL.md`). If your brief tells you to open it, obey that section. Do not start the review panel. Report the branch, the commit SHA and the gate results to the caller. If you took screenshots, also report the path of `scratchpad/<id>/shots/packet-screenshots.md`.
 
 ## Waiting and long runs
 You are a subagent. Make each tool call end in less than 180 s, so that Claude Code does not move the command to the background. Also, a call of more than 5 minutes writes your whole context to the cache again.

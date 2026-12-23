@@ -23,7 +23,7 @@ Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (W
 - **The site blocks AI crawlers.** You may read a single archived page (step 2, Wayback), one page for each fact. Copy no text. Do not use WebFetch, curl, Playwright or Chrome on the live site. If there is no archived page, go to step 5.
 - **The site returns 403 but does not block AI crawlers.** Use the steps below as usual, including the fallbacks.
 - **Omniglot.** Add no new Omniglot fetch and no new Omniglot citation. Keep the existing Omniglot citations.
-- **Ling (ling-app.com).** Do not fetch a Ling page or its `robots.txt`, with any tool or route, also not from an archive. Add no new Ling citation. Keep the existing citations (`docs/adr/0007-content-licence-and-source-use.md` section 4 item 5d). This rule is stronger than step 0 and all other steps.
+- **Ling (ling-app.com).** Do not fetch a Ling page or its `robots.txt`, with any tool or route, also not from an archive. Add no new Ling citation. A new source record, a new entry or reference that cites a Ling record, and a new `supports` value are each a new citation. Keep the existing citations (`docs/adr/0007-content-licence-and-source-use.md` section 4 item 5d). This rule is stronger than step 0 and all other steps.
 
 ## Steps
 

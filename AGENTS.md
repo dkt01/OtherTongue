@@ -2,11 +2,11 @@
 
 This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
 
-> **Architecture in one line:** Issues live in a local Dolt database
+> **Architecture:** Issues live in a local Dolt database
 > (`.beads/dolt/`). Beads data stays on this computer: do not push it (see
-> the end of this file). `.beads/issues.jsonl` is a passive export. Do not
-> use it as the source of truth, and do not run `bd import` during normal
-> operation.
+> the end of this file). Do not use third-party Dolt hosting.
+> `.beads/issues.jsonl` is a passive export. Do not use it as the source of
+> truth. Do not run `bd import` during normal operation.
 
 ## Project and Software Factory
 
