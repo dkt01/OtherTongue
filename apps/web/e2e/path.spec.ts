@@ -261,7 +261,9 @@ test('a lesson that is not "Next" shows its state and opens', async ({ page }) =
   await expect(paneHeading(page, 'Mother')).toBeFocused();
   await expect(page.getByText(/^Done · 1 time · last activity /)).toBeVisible();
   await expect(row(page, 'Mother')).toContainText('Showing');
-  await link(page, 'Open lesson').click();
+  await expect(row(page, 'Mother')).toContainText('Redo options');
+  await expect(link(page, 'Open lesson')).toHaveCount(0);
+  await link(page, 'Practice again').click();
   await expect(page).toHaveURL('/lesson/te-lesson-1');
 });
 
@@ -359,8 +361,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(h1(page)).toHaveText('Lessons');
       await scan(page, 'lessons');
       await row(page, 'Mother').click();
-      await expect(link(page, 'Open lesson')).toBeVisible();
+      await expect(link(page, 'Practice again')).toBeVisible();
       await scan(page, 'one lesson');
+      await page.getByRole('button', { name: 'Start again from scratch' }).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await scan(page, 'reset dialog');
+      await page.getByRole('button', { name: 'Cancel' }).click();
       await tab(page, 'Script').click();
       await expect(h1(page)).toHaveText('Script');
       await scan(page, 'script');

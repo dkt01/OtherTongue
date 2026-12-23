@@ -50,6 +50,7 @@
     }
   ],
   "note": "Batch 1 D4 confirmed the meanings.",
+  "questions": ["B9-03a", "B10-07"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -76,5 +77,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 5
 }

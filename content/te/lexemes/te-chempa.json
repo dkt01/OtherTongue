@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chempa",
+  "language": "te",
+  "script": "చెంప",
+  "romanization_iso15919": "ceṁpa",
+  "romanization_casual": ["chempa"],
+  "gloss_en": ["cheek"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-chempa-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చెంపలు",
+      "romanization_iso15919": "ceṁpalu",
+      "romanization_casual": ["chempalu"],
+      "gloss_en": ["cheeks"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-bugga"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-chempa",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Cheek. The page gives the plural చెంపలు and the synonym కపోలము."
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the plural చెంపల మీదుగా (over the cheeks), about a drop running down."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the plural చెంపలు, about a character's cheeks."
+    }
+  ],
+  "questions": ["B91-08a", "B91-08b"],
+  "note": "Core entry list BOD-10. The seed word బుగ్గ also means cheek. A native speaker should say which one is more common and whether they differ (for example చెంప for a slap).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-chempa"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 3
+}

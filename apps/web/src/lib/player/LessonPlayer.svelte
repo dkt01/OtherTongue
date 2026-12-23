@@ -42,6 +42,7 @@
   import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
 
   let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
 
@@ -83,6 +84,7 @@
   let feedbackKey = $state(0);
   let announcement = $state('');
   let root: HTMLElement;
+  let report = $state<ReportEntry>();
   /** Gives the lesson with the due reviews of this start, for one sound state. */
   let lessonFor: (sound: run.Sound) => LoadedLesson;
   let restarting = false;
@@ -101,7 +103,11 @@
   const offered = $derived(
     session && offeredAt === session.view ? presentedItems(session.engine) : [],
   );
-  const sound = $derived<run.Sound>({ on: settings.get('soundSteps'), voice: voice.hasVoice });
+  const sound = $derived<run.Sound>({
+    on: settings.get('soundSteps'),
+    voice: voice.hasVoice,
+    clip: (ref) => !!lesson?.items.item(ref).clip,
+  });
   const helpers = $derived<Helpers>({
     romanization: settings.get('showRomanization'),
     english: settings.get('showEnglish'),
@@ -110,8 +116,11 @@
 
   const history = createLessonHistory(window.history, {
     onLesson: () => window.location.pathname.replace(/\/$/, '') === `/lesson/${lessonId}`,
-    dialogOpen: () => leaveOpen || voice.checking,
+    // The report form too. On the start screen (depth 0), "Back" leaves the lesson and ends the
+    // form, as on each other screen of the app.
+    dialogOpen: () => leaveOpen || voice.checking || !!report?.isOpen(),
     closeDialog: () => {
+      void report?.close();
       leaveOpen = false;
       void closeVoiceCheck();
     },
@@ -374,7 +383,7 @@
     const reason = session.reading[position];
     announcement =
       step && reason && session !== before && session.view === position
-        ? heading(step, reason)
+        ? heading(step, lesson!.items, reason)
         : '';
   }
 
@@ -539,5 +548,11 @@
       leaveOpen = false;
       history.leave();
     }}
+  />
+  <ReportEntry
+    bind:this={report}
+    place={lesson
+      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
+      : { screen: 'lesson' }}
   />
 </main>

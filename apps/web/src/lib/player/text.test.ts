@@ -49,7 +49,7 @@ describe('messages', () => {
     const seen: string[] = [];
     while (current.engine.step) {
       const { step, position } = current.engine;
-      seen.push(heading(step, current.reading[position]));
+      seen.push(heading(step, createItems(records), current.reading[position]));
       if (step.kind === 'choice' || step.kind === 'recall' || step.kind === 'matching') {
         if (!current.reading[position]) {
           current = {
@@ -67,7 +67,7 @@ describe('messages', () => {
       'Reading version: sound is off',
       'Match the pairs',
       'Type the word',
-      'Trace the letter',
+      'Trace the letter a',
     ]);
     expect(summary(current)).toBe('0 right, 5 to review, 1 step read, not scored (sound off).');
   });

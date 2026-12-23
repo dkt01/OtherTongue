@@ -13,6 +13,7 @@
   import { installNow } from '../pwa/install-now';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
 
   let {
@@ -82,6 +83,7 @@
         </section>
       {/if}
     </div>
+    <ReportEntry place={{ screen: 'other' }} />
   </main>
   {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}
 </div>

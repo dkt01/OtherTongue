@@ -44,10 +44,10 @@
     }
   ],
   "note": "Not in the seed list, which has ఒక్కటి (te-okkati). Batch 1 C1: the two differ only by personal preference or pronunciation. Register is the default, not from the speaker. It is annotated with the seed numerals because batch 1 C1 pairs it with ఒక్కటి.",
-  "questions": ["pending-other-before-noun"],
+  "questions": ["pending-other-before-noun", "pending-num-1-count"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [
       {
@@ -71,5 +71,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

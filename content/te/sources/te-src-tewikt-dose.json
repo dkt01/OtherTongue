@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewikt-dose",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Telugu Wiktionary: దోసె",
+  "url": "https://te.wiktionary.org/w/index.php?title=%E0%B0%A6%E0%B1%8B%E0%B0%B8%E0%B1%86&oldid=876689",
+  "accessed": "2026-12-21",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the page revision through the Wiktionary API on 2026-12-21. No quotation or usage example is imported."
+}

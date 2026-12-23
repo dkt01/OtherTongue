@@ -49,11 +49,7 @@
       "note": "Synonyms for a girl. No plural is given."
     }
   ],
-  "questions": [
-    "pending-te-ammayi-abbayi-meaning",
-    "pending-other-plural-boy-girl",
-    "pending-other-call-boy-girl"
-  ],
+  "questions": ["B6-23", "B7-13", "B8-20", "B10-04"],
   "note": "Question: is the word also used for \"young woman\", \"daughter\" and as a call word for a girl? The gloss may be too narrow.",
   "verification": {
     "state": "draft",
@@ -73,5 +69,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 4
 }

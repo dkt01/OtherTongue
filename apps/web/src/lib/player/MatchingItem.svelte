@@ -78,7 +78,7 @@
   {@const { quiz, left, right } = step}
   {@const noun = sideNouns(quiz, left.map(items.item)).right}
   {#if quiz.left === 'audio' || quiz.right === 'audio'}
-    <VoiceNote />
+    <VoiceNote items={quiz.pairs.map(items.item)} />
   {/if}
   {#if quiz.right === 'audio'}
     <ul class="sounds" aria-label="Sounds">

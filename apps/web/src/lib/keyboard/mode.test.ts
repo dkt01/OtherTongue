@@ -71,6 +71,7 @@ async function setup({ coarse = false, mode, hidden, hintSeen, settings }: Optio
     settings: () => use,
     pointer: query,
   });
+  cleanups.push(() => controller.destroy());
   return { controller, query, settings: use };
 }
 
@@ -98,6 +99,8 @@ async function focus(controller: KeyboardController, input: HTMLInputElement) {
 const key = (id: string) => document.querySelector<HTMLButtonElement>(`[data-key-id="te-${id}"]`)!;
 const press = (el: Element, type = 'pointerdown') =>
   el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));
+/** End a press at once, so that a later focus-out is not held back until the press ends. */
+const endPress = () => document.dispatchEvent(new Event('pointercancel'));
 
 describe('the first table of section 5.1', () => {
   it('auto on a touch device: the panel shows and the field has inputmode none', async () => {
@@ -242,6 +245,7 @@ describe('the second table of section 5.1', () => {
       const { input, button } = await field(controller);
       await focus(controller, input);
       press(button);
+      endPress();
       flushSync();
       expect(controller.open).toBe(true);
       expect(input.inputMode).toBe('none');

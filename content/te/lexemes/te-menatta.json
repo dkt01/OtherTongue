@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-menatta",
+  "language": "te",
+  "script": "మేనత్త",
+  "romanization_iso15919": "mēnatta",
+  "romanization_casual": ["menatta", "menattha"],
+  "gloss_en": ["father's sister", "paternal aunt"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Used in a family memoir."
+    },
+    {
+      "source": "te-src-wikt-menatta",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives father's sister and also the wife of a maternal uncle."
+    }
+  ],
+  "questions": ["pending-fam-menatta-meanings"],
+  "note": "Wiktionary also lists the maternal uncle's wife. A native speaker should say whether learners need that meaning. The spoken form is అత్తయ్య (seed).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

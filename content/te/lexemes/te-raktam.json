@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-raktam",
+  "language": "te",
+  "script": "రక్తం",
+  "romanization_iso15919": "raktaṁ",
+  "romanization_casual": ["raktam", "raktham"],
+  "gloss_en": ["blood"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-netturu"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-raktam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marked as an alternative form of రక్తము. It gives no meaning of its own."
+    },
+    {
+      "source": "te-src-wikt-raktamu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives blood; also redness. Lists నెత్తురు as a synonym."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about blood from scratched hands (రక్తం కారుతుంటే)."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about blood running (రక్తం కారుతున్నా)."
+    }
+  ],
+  "questions": ["B91-02a", "B91-02c"],
+  "note": "Core entry list BOD-18. The word నెత్తురు is a separate entry.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-raktam"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 3
+}

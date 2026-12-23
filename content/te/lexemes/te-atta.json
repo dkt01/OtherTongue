@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-atta",
+  "language": "te",
+  "script": "అత్త",
+  "romanization_iso15919": "atta",
+  "romanization_casual": ["atta", "attha"],
+  "gloss_en": ["mother-in-law", "father's sister", "maternal uncle's wife"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-athayya"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A character is called by this word in a family scene with a daughter-in-law."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a mother-in-law in a family memoir."
+    },
+    {
+      "source": "te-src-wikt-atta",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mother-in-law, paternal aunt (father's sister) and maternal uncle's wife."
+    }
+  ],
+  "questions": ["B2-19"],
+  "note": "Separate lexeme from అత్తయ్య, linked as a synonym. ADR-0008 (two words, or one word with two forms) makes two full words two lexemes. The call word అత్తయ్య has its own entry. The exact kin paths are in docs/specs/kinship.md, not here.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

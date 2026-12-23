@@ -3,6 +3,7 @@
  * It is test data, not course content.
  */
 import { createHash } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { Lesson } from '../../src/lib/lesson/types';
@@ -48,6 +49,31 @@ const packLesson = ({ id, strand, title_en, new_items, steps }: Lesson, draft: b
   draft,
 });
 
+/** A pack as the server has it. `files` are base64, because a script of a page takes only JSON. */
+interface ServedPack {
+  version: number;
+  manifest: string;
+  pack: string;
+  files: Record<string, string>;
+}
+
+/**
+ * Runs in the page: `fetch` answers the pack requests itself. A route of Playwright does not do
+ * this job. In WebKit it does not see the requests of a page that a service worker controls, and
+ * the worker of the app takes control at any time of a first visit (bead OtherTongue-gm6r).
+ */
+function servePack({ version, manifest, pack, files }: ServedPack) {
+  const network = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (!url.pathname.startsWith('/packs/te-core/')) return network(input, init);
+    const file = Object.keys(files).find((path) => url.pathname.endsWith(`/${version}/${path}`));
+    if (!file) return new Response(url.pathname.endsWith('manifest.json') ? manifest : pack);
+    const bytes = Uint8Array.from(atob(files[file]!), (c) => c.charCodeAt(0));
+    return new Response(bytes, { headers: { 'Content-Type': 'audio/wav' } });
+  };
+}
+
 /**
  * Serves `data` as a content pack, and lets the app install it in a tab of its own. `earlier` are
  * more lessons of the pack, with the same draft flag.
@@ -56,6 +82,7 @@ async function installLesson(
   page: Page,
   { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
   earlier: Lesson[],
+  files: Record<string, Buffer>,
 ) {
   // `pack.json` has no `type` on tracks, units, lessons and notes.
   const items = records.filter((record) => record.type !== 'note');
@@ -80,14 +107,27 @@ async function installLesson(
     byteLength: Buffer.byteLength(pack),
     sha256: createHash('sha256').update(pack).digest('hex'),
     itemCount: items.length,
-    files: [],
+    files: Object.entries(files).map(([path, body]) => ({
+      path,
+      byteLength: body.length,
+      sha256: createHash('sha256').update(body).digest('hex'),
+    })),
   });
   const tab = await page.context().newPage();
-  await tab.route('**/packs/te-core/**', (route) =>
-    route.fulfill({ body: route.request().url().endsWith('manifest.json') ? manifest : pack }),
-  );
+  await tab.addInitScript(servePack, {
+    version,
+    manifest,
+    pack,
+    files: Object.fromEntries(
+      Object.entries(files).map(([path, body]) => [path, body.toString('base64')]),
+    ),
+  });
   await tab.goto('/');
-  await expect.poll(() => activeVersion(tab)).toBe(version);
+  // Wait for the installer itself, not for its result under a time limit: a failed install gives
+  // its own error here. The app tries only one time at its start, so a poll after that try could
+  // never pass. The install of the app start takes the same lock, so one of the two does the work.
+  await tab.evaluate(async () => (await window.otPacks!()).installLatestPack('te-core'));
+  expect(await activeVersion(tab)).toBe(version);
   await tab.close();
 }
 
@@ -150,7 +190,7 @@ export async function writeSettings(page: Page, settings: Record<string, unknown
 }
 
 /**
- * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
+ * Installs the fixture lesson and opens it. `files` are the pack files by path. `voice` says if the pretend device has a Telugu voice,
  * and `speech` how it speaks. `checked: false` leaves the voice check to do. `notice: true`
  * leaves the letter-names notice to answer. `data` replaces the fixture, under the same ID.
  * `earlier` adds more lessons to the pack.
@@ -164,6 +204,7 @@ export async function openLesson(
     checked = true,
     earlier = [],
     notice = false,
+    files = {},
   }: {
     voice?: boolean;
     data?: LoadedLesson;
@@ -171,9 +212,10 @@ export async function openLesson(
     checked?: boolean;
     earlier?: Lesson[];
     notice?: boolean;
+    files?: Record<string, Buffer>;
   } = {},
 ) {
-  await installLesson(page, data, earlier);
+  await installLesson(page, data, earlier, files);
   const settings = {
     ...(checked && { voiceCheck: { voiceURI: 'test', answer: 'yes' } }),
     ...(!notice && { letterNamesNoticeSeen: true }),
@@ -192,13 +234,34 @@ export async function press(page: Page, name: string) {
 
 export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
+export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+/** The result list of a pick step, and one line of it. */
+export const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });
+export const choice = (page: Page, text: string) =>
+  choices(page).getByRole('listitem').filter({ hasText: text });
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/**
+ * Fails on an axe violation. `screen` names the screen in the message. `disabled` are rules that
+ * this run does not check: the caller says why.
+ */
+export async function scan(page: Page, screen: string, disabled: string[] = []) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).disableRules(disabled).analyze();
+  const violations = results.violations.flatMap((v) =>
+    v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
+  );
+  expect(violations).toEqual([]);
+}
+
 export async function expectStep(page: Page, number: number, title: string | RegExp) {
   await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
   await expect(heading(page)).toHaveText(title);
 }
 
 /**
- * From the start screen to the end screen, with no answer controls (they are later beads).
+ * From the start screen to the end screen, with no answer given.
  * `onScreen` runs on each step and on the end screen.
  */
 export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
@@ -222,14 +285,14 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
   await step(6, 'Type the word');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await step(7, 'Trace the letter');
+  await step(7, 'Trace the letter a');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
   await onScreen();
 }
 
 /** Goes from the start screen to step `number`, by the shortest way. */
-export async function goToStep(page: Page, number: number) {
+export async function goToStep(page: Page, number: number, total = 7) {
   await press(page, 'Start lesson');
   const ways = [
     ['Continue'],
@@ -242,7 +305,7 @@ export async function goToStep(page: Page, number: number) {
   for (const names of ways.slice(0, number - 1)) {
     for (const name of names) await press(page, name);
   }
-  await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
+  await expect(page.locator('header')).toContainText(`Step ${number} of ${total}`);
 }
 
 /** The stored events, read with plain IndexedDB. */

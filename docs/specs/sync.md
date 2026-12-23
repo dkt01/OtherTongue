@@ -54,7 +54,7 @@ This list is complete for `/api/v1` (ADR-0015 section 2, rule 2). A new value ne
 | `wrong_user` | Retryable | `userId` is not the user of the session. |
 | `invalid_payload` | Permanent | `payload` breaks section 2 or its schema: a missing or extra field, a wrong type or a value out of range. |
 | `id_conflict` | Permanent | The user has an event with this `id` and other content. |
-| `unknown_type_or_version` | Retryable | The server does not know this `type` and `v`. |
+| `unknown_type_or_version` | Retryable | The server does not know this `type` and `v`. The event becomes permanent 30 days after the first `unknown_type_or_version` answer for that event (ADR-0002, "Sync protocol"). |
 
 The app removes an event with a permanent reason from the outbox. It keeps an event with a retryable reason (ADR-0002, "Rejected events").
 
@@ -87,6 +87,7 @@ These errors store nothing. The app keeps its outbox.
 | `415 unsupported_media_type` | The `Content-Type` is not `application/json`. |
 | `422 invalid_body` | There is no `events` array, or the body has another field. Or an event is not an object with a text `id`. |
 | `429 rate_limited` | Section 5. `Retry-After` gives the seconds to wait. |
+| `503 database_unavailable` | The API cannot get a database connection within 10 seconds, or a query runs longer than 5 seconds ([auth.md](auth.md) section 8). |
 | `500 internal` | The server has a fault. |
 
 ## 5. Limits

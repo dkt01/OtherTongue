@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-coffee",
+  "language": "te",
+  "script": "కాఫీ",
+  "romanization_iso15919": "kāphī",
+  "romanization_casual": ["coffee", "kaphi", "kaafi"],
+  "gloss_en": ["coffee"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-breakfast",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-coffee",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives coffee and the English source word."
+    }
+  ],
+  "note": "English loan word. Wiktionary gives coffee and the source English word. The TV9 page writes కాఫీ with the plural కాఫీలు in the same article as టీ.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-coffee"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

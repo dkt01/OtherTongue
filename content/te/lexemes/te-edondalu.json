@@ -5,7 +5,16 @@
   "language": "te",
   "script": "ఏడొందలు",
   "romanization_iso15919": "ēḍoṁdalu",
-  "romanization_casual": ["edondalu", "edondhalu", "yedondalu", "yedondhalu"],
+  "romanization_casual": [
+    "edondalu",
+    "edondhalu",
+    "yedondalu",
+    "yedondhalu",
+    "edu vandalu",
+    "edu vandhalu",
+    "yedu vandalu",
+    "yedu vandhalu"
+  ],
   "gloss_en": ["seven hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -35,8 +44,18 @@
         "aspect": "romanization",
         "targets": ["te-edondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-edondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["ఏడు వందలు"]
 }

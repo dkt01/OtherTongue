@@ -1,6 +1,11 @@
 /** Everything the home screen shows, read from the device. It needs no network. */
 import { getEventLog } from '../events/log';
-import { completedLessons, rebuildProgress, type LessonProgress } from '../events/progress';
+import {
+  completedLessons,
+  rebuildProgress,
+  type LessonProgress,
+  type Progress,
+} from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
@@ -15,6 +20,8 @@ export interface HomeData {
   /** The log has `onboarding.done`. */
   onboardingDone: boolean;
   progress: Record<string, LessonProgress>;
+  /** Answers by skill, from `rebuildProgress`. */
+  skills: Progress['skills'];
   /** Lessons that were ever completed, also before a reset. */
   completed: Set<string>;
   /** Item refs that have a review card. */
@@ -28,12 +35,13 @@ export interface HomeData {
 
 /** The course and the progress, from the pack rows and the event log. */
 export function summarize(rows: readonly object[], events: readonly UserEvent[]) {
-  const { lessons: progress, onboardingDone } = rebuildProgress(events);
+  const { lessons: progress, onboardingDone, skills } = rebuildProgress(events);
   const cards = schedule(events);
   return {
     course: buildCourse(rows),
     onboardingDone,
     progress,
+    skills,
     completed: completedLessons(progress),
     cards,
     inReview: new Set(cards.keys()),
@@ -73,8 +81,7 @@ export async function loadHome(): Promise<HomeData | null> {
     await settings.ready;
     const soundSteps = settings.get('soundSteps');
     const hasVoice = await canPlaySound(soundSteps, settings.get('voiceCheck'), findVoiceURI);
-    // No pack ships a clip yet (bead OtherTongue-6l7.53), so only the device voice plays.
-    return dueCount(events, now, rows, { soundSteps, canPlay: () => hasVoice });
+    return dueCount(events, now, rows, { soundSteps, voiceCanSay: () => hasVoice });
   };
   return { ...home, due: countDue() };
 }

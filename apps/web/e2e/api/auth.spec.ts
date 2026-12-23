@@ -2,7 +2,15 @@
 // makes 1 sign-up and 3 sign-in requests (see the limits in ../lib/real-api.ts).
 import { expect, type Page } from '@playwright/test';
 import { addEvents, h1, serveCourse } from '../lib/course';
-import { apiFetch, makeInviteCode, makeUser, newUsername, PASSWORD, test } from '../lib/real-api';
+import {
+  apiFetch,
+  makeInviteCode,
+  makeUser,
+  newUsername,
+  PASSWORD,
+  test,
+  waitForEmptyOutbox,
+} from '../lib/real-api';
 import { waitForServiceWorker } from '../lib/service-worker';
 
 const SESSION = '/api/v1/auth/session';
@@ -61,11 +69,7 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
   await expect(h1(page)).toHaveText('Lessons');
   // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: /^Settings, Synced/ }),
-  ).toBeVisible({
-    timeout: 20_000,
-  });
+  await waitForEmptyOutbox(page);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
   await expect(page.getByText('Your account has no verified email address.')).toBeVisible();
   await page.getByRole('button', { name: 'Not now' }).click();

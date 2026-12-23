@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-order-chutney-question",
+  "language": "te",
+  "script": "పచ్చడి కావాలా?",
+  "romanization_iso15919": "paccaḍi kāvālā?",
+  "romanization_casual": ["pachadi kaavaala", "pachchadi kavala"],
+  "translation_en": "Do you want chutney?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-food-order-chutney-word"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

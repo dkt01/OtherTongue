@@ -18,7 +18,8 @@
   import ReviewFrame from './ReviewFrame.svelte';
   import { getOutbox } from './store.svelte';
 
-  let { focusOnShow }: { focusOnShow: boolean } = $props();
+  let { focusOnShow, onnavigate }: { focusOnShow: boolean; onnavigate: (path: string) => void } =
+    $props();
 
   /** Part 2 has its own history entry, so "Back" comes back to the notice. */
   const PRIVACY_HASH = '#how-we-keep-your-data';
@@ -185,7 +186,7 @@
 <!-- A new connection loads like "Try again": the new heading takes the focus. -->
 <svelte:window onpopstate={followHistory} ononline={() => view?.kind === 'offline' && retry()} />
 
-<ReviewFrame onlater={() => heading?.focus()}>
+<ReviewFrame onlater={() => heading?.focus()} {onnavigate}>
   {#if outbox.lost}
     <div class="notice">
       <p role="alert">

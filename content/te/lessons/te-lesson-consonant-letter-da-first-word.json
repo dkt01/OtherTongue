@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-consonant-letter-da-first-word",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letter retroflex da and the word for head",
+  "new_items": ["te-akshara-dxa", "te-tala"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-dxa", "te-akshara-ta"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-ta-da-retroflex-first"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-dxa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-dxa",
+        "answer": "script",
+        "choices": ["te-akshara-ta", "te-akshara-na"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ta",
+        "answer": "script",
+        "choices": ["te-akshara-dxa", "te-akshara-pa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-dxa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ta", "te-akshara-ra"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ta",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-dxa", "te-akshara-la"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-ta", "te-akshara-dxa"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-tala"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tala",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

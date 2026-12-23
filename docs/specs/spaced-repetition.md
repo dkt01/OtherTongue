@@ -37,11 +37,11 @@ dueCards(cards: ReadonlyMap<ItemRef, Card>, now: number): Card[];
 
 These constants are at the top of the module (ADR-0011 section 2, rule 5). A change needs a spec PR.
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `INTERVAL_DAYS` | 1, 3, 7, 14, 30, 60, 120 | Days until the next review, for box 1 to box 7. One day is 86,400,000 ms. |
-| `GRACE_MS` | 43,200,000 (12 hours) | `GRACE` of the ADR. A card is due, and a `correct` is on time, this long before `due`. |
-| `MAX_DUE_IN_LESSON` | 10 | The most due reviews that a lesson starts with (section 6). |
+| Constant            | Value                    | Meaning                                                                                |
+| ------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
+| `INTERVAL_DAYS`     | 1, 3, 7, 14, 30, 60, 120 | Days until the next review, for box 1 to box 7. One day is 86,400,000 ms.              |
+| `GRACE_MS`          | 43,200,000 (12 hours)    | `GRACE` of the ADR. A card is due, and a `correct` is on time, this long before `due`. |
+| `MAX_DUE_IN_LESSON` | 10                       | The most due reviews that a lesson starts with (section 6).                            |
 
 ## 3. Transitions
 
@@ -54,25 +54,25 @@ These constants are at the top of the module (ADR-0011 section 2, rule 5). A cha
 
 A review at time `t` is **on time** if `t >= due - GRACE_MS`. The table is that of ADR-0011 section 2.
 
-| Review | New box | New due time |
-|---|---|---|
-| First review of the ref (any grade) | 1 | `t + interval(1)` |
-| `correct`, on time | `min(box + 1, 7)` | `t + interval(new box)` |
-| `correct`, early | No change | No change |
-| `hint` (any time) | `max(box - 1, 1)` | `t + interval(new box)` |
-| `wrong` (any time) | 1 | `t + interval(1)` |
+| Review                              | New box           | New due time            |
+| ----------------------------------- | ----------------- | ----------------------- |
+| First review of the ref (any grade) | 1                 | `t + interval(1)`       |
+| `correct`, on time                  | `min(box + 1, 7)` | `t + interval(new box)` |
+| `correct`, early                    | No change         | No change               |
+| `hint` (any time)                   | `max(box - 1, 1)` | `t + interval(new box)` |
+| `wrong` (any time)                  | 1                 | `t + interval(1)`       |
 
 Facets: each review replaces them, for every quiz type, `matching` too. An early `correct` also replaces them (ADR-0011 section 2, rule 3).
 
 Worked examples, one for each row. All times are UTC.
 
-| Row | Card before | Review | Card after |
-|---|---|---|---|
-| First review | None | `wrong` at 2026-03-01T08:00:00.000Z | Box 1, due 2026-03-02T08:00:00.000Z |
+| Row                | Card before                         | Review                                                   | Card after                          |
+| ------------------ | ----------------------------------- | -------------------------------------------------------- | ----------------------------------- |
+| First review       | None                                | `wrong` at 2026-03-01T08:00:00.000Z                      | Box 1, due 2026-03-02T08:00:00.000Z |
 | `correct`, on time | Box 3, due 2026-03-20T08:00:00.000Z | `correct` at 2026-03-19T20:00:00.000Z (`due - GRACE_MS`) | Box 4, due 2026-04-02T20:00:00.000Z |
-| `correct`, early | Box 3, due 2026-03-20T08:00:00.000Z | `correct` at 2026-03-19T19:59:59.999Z | Box 3, due 2026-03-20T08:00:00.000Z |
-| `hint` | Box 3, due 2026-03-20T08:00:00.000Z | `hint` at 2026-03-15T09:00:00.000Z | Box 2, due 2026-03-18T09:00:00.000Z |
-| `wrong` | Box 3, due 2026-03-20T08:00:00.000Z | `wrong` at 2026-03-25T09:00:00.000Z | Box 1, due 2026-03-26T09:00:00.000Z |
+| `correct`, early   | Box 3, due 2026-03-20T08:00:00.000Z | `correct` at 2026-03-19T19:59:59.999Z                    | Box 3, due 2026-03-20T08:00:00.000Z |
+| `hint`             | Box 3, due 2026-03-20T08:00:00.000Z | `hint` at 2026-03-15T09:00:00.000Z                       | Box 2, due 2026-03-18T09:00:00.000Z |
+| `wrong`            | Box 3, due 2026-03-20T08:00:00.000Z | `wrong` at 2026-03-25T09:00:00.000Z                      | Box 1, due 2026-03-26T09:00:00.000Z |
 
 At box 7, an on-time `correct` stays in box 7. The new due time is `t` plus 120 days.
 
@@ -82,10 +82,10 @@ At box 7, an on-time `correct` stays in box 7. The new due time is `t` plus 120 
 
 `occurredAt` is parsed by `parseOccurredAt` in `apps/web/src/lib/events/progress.ts` (ADR-0011 section 3). The lesson progress fold uses the same parser and the same order.
 
-| Place | Accepted form |
-|---|---|
-| Writer | `Date.prototype.toISOString()`, for example `2026-12-07T04:25:00.000Z` |
-| Client parser | `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$`, then `Date.parse` |
+| Place                          | Accepted form                                                                                                                                                              |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writer                         | `Date.prototype.toISOString()`, for example `2026-12-07T04:25:00.000Z`                                                                                                     |
+| Client parser                  | `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$`, then `Date.parse`                                                                                                   |
 | Server check of `srs.reviewed` | Only the full form: `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`, and a real UTC time ([progress.md](progress.md) section 2, server rules 1 and 2) |
 
 The parser pattern does not check the calendar. For example, V8 reads 30 February as 2 March, and another engine can differ. The writer cannot make such a value.
@@ -136,9 +136,15 @@ The scheduler checks the whole payload against this schema (section 4). To make 
   },
   "not": {
     "anyOf": [
-      { "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } } },
-      { "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } } },
-      { "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } } },
+      {
+        "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } }
+      },
+      {
+        "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } }
+      },
+      {
+        "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } }
+      },
       {
         "properties": {
           "promptFacet": { "const": "romanization" },
@@ -157,13 +163,13 @@ The scheduler checks the whole payload against this schema (section 4). To make 
 The lesson engine gives a `review` intent (ADR-0010 section 10, rule 7). The writer (bead OtherTongue-6l7.64) maps it to the payload:
 
 | Intent field | Payload field |
-|---|---|
-| `item` | `itemRef` |
-| `quizType` | `quizType` |
-| `prompt` | `promptFacet` |
-| `answer` | `answerFacet` |
-| `outcome` | `grade` |
-| `lessonId` | `lessonId` |
+| ------------ | ------------- |
+| `item`       | `itemRef`     |
+| `quizType`   | `quizType`    |
+| `prompt`     | `promptFacet` |
+| `answer`     | `answerFacet` |
+| `outcome`    | `grade`       |
+| `lessonId`   | `lessonId`    |
 
 The engine gives no intent for a skipped step, so no event has a `skipped` grade.
 
@@ -175,7 +181,7 @@ When a lesson starts:
 
 1. Read `now` once. Call `dueCards(schedule(events), now)`.
 2. Remove each card whose ref is missing from the installed pack or has `superseded_by`. In a strict pack, also remove each card whose ref is not `native-verified`. A form counts by the state of its lexeme (ADR-0010 section 6, item 1, and ADR-0008 section 4). The installer does not store the manifest `mode` yet (bead OtherTongue-wuo0). Until it does, the app takes a pack with no draft lesson as strict.
-3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item.
+3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item. A `typing` target is not a quiz target here, because a typing step reviews nothing (ADR-0010 section 5, rule 14, "Due cards"). So a due card of that item stays.
 4. Collect the **source steps**: each authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
    - A lesson is completed if its `everCompleted` value is true ([progress.md](progress.md) section 4, rule 3). `rebuildProgress` gives it. A `lesson.completed` event before a `lesson.reset` also counts. A rejected event and an unknown `v` do not count. Do not use `status` or `completions`, because a reset clears them.
    - A step with an `audio` facet (`hasAudioFacet` in the lesson engine) is a source step only if "Sound steps" is on and the device can play each item that the step can sound:
@@ -213,38 +219,38 @@ Other rules:
 
 Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`. Tests of bead OtherTongue-6l7.60 are in `apps/web/src/lib/player/matching.test.ts` and `apps/web/e2e/matching.spec.ts`. Tests of bead OtherTongue-6l7.66 are in `apps/web/src/lib/srs/due.test.ts` and `apps/web/src/lib/player/start.test.ts`.
 
-| Case | Expected | Bead |
-|---|---|---|
-| The same events in many random arrival orders (property test) | The same cards in the same key order | 6l7.63 |
-| Duplicate, rejected and unusable events added | The same cards | 6l7.63 |
-| A missing or bad `lessonId`, or an extra field | The event is skipped | 6l7.63 |
-| The same `occurredAt` on two events | The `id` in code unit order decides | 6l7.63 |
-| Each worked example of section 3 | The card of the table | 6l7.63 |
-| `correct` 2 or 3 times in the lesson that enrolls an item | Box 1 | 6l7.63 |
-| A `matching` review (`script`, `romanization`) after a `listening` review | The box moves, the facets become `script` and `romanization` | 6l7.63 |
-| An early `correct` `matching` review, and a first `matching` review | The card has the facets of that review | 6l7.63 |
-| `hint` and `wrong` at box 1 and at box 7 | `hint`: box 1 and box 6. `wrong`: box 1 | 6l7.63 |
-| `correct` at box 7 | Box 7 | 6l7.63 |
-| A review exactly at `due - GRACE_MS`, and 1 ms before it | On time, and early | 6l7.63 |
-| A matching step with 3 pairs | 3 cards | 6l7.63 |
-| A long break with 50 overdue cards | `dueCards` gives 50, most overdue first | 6l7.63 |
-| The same 50 cards in a lesson | The 10 most overdue | 6l7.66 |
-| A due review for a lesson that is not completed | No source step | 6l7.66 |
-| No source step matches the card's facets, also facets from a `matching` review | Another source step of the ref | 6l7.66 |
-| A ref that is missing from the pack, or superseded | Not offered | 6l7.66 |
-| A refresher that quizzes a due item | No due review for that item | 6l7.66 |
-| "Sound steps" off, 10 due cards with only audio steps | None offered. Other due cards take the places | 6l7.66 |
+| Case                                                                               | Expected                                                                 | Bead   |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------ |
+| The same events in many random arrival orders (property test)                      | The same cards in the same key order                                     | 6l7.63 |
+| Duplicate, rejected and unusable events added                                      | The same cards                                                           | 6l7.63 |
+| A missing or bad `lessonId`, or an extra field                                     | The event is skipped                                                     | 6l7.63 |
+| The same `occurredAt` on two events                                                | The `id` in code unit order decides                                      | 6l7.63 |
+| Each worked example of section 3                                                   | The card of the table                                                    | 6l7.63 |
+| `correct` 2 or 3 times in the lesson that enrolls an item                          | Box 1                                                                    | 6l7.63 |
+| A `matching` review (`script`, `romanization`) after a `listening` review          | The box moves, the facets become `script` and `romanization`             | 6l7.63 |
+| An early `correct` `matching` review, and a first `matching` review                | The card has the facets of that review                                   | 6l7.63 |
+| `hint` and `wrong` at box 1 and at box 7                                           | `hint`: box 1 and box 6. `wrong`: box 1                                  | 6l7.63 |
+| `correct` at box 7                                                                 | Box 7                                                                    | 6l7.63 |
+| A review exactly at `due - GRACE_MS`, and 1 ms before it                           | On time, and early                                                       | 6l7.63 |
+| A matching step with 3 pairs                                                       | 3 cards                                                                  | 6l7.63 |
+| A long break with 50 overdue cards                                                 | `dueCards` gives 50, most overdue first                                  | 6l7.63 |
+| The same 50 cards in a lesson                                                      | The 10 most overdue                                                      | 6l7.66 |
+| A due review for a lesson that is not completed                                    | No source step                                                           | 6l7.66 |
+| No source step matches the card's facets, also facets from a `matching` review     | Another source step of the ref                                           | 6l7.66 |
+| A ref that is missing from the pack, or superseded                                 | Not offered                                                              | 6l7.66 |
+| A refresher that quizzes a due item                                                | No due review for that item                                              | 6l7.66 |
+| "Sound steps" off, 10 due cards with only audio steps                              | None offered. Other due cards take the places                            | 6l7.66 |
 | "Sound steps" on, no Telugu voice (or voice check "No" for that voice) and no clip | The same result. With a shipped clip, the audio step stays a source step | 6l7.66 |
-| An item that only `matching` steps quiz | Not offered | 6l7.66 |
-| The due count with a card that has no source step | The card is not counted | 6l7.66 |
-| An alpha pack, a non-draft lesson | No step of a draft lesson is copied | 6l7.66 |
-| A lesson completed, then reset | Its steps are still source steps | 6l7.66 |
-| An `audio` prompt, and a choice that the device cannot play | The step is a source step | 6l7.66 |
-| An `audio` answer, and a choice that the device cannot play | The step is not a source step | 6l7.66 |
-| The due count in an alpha pack, a card with only draft-lesson steps | The card is counted | 6l7.66 |
-| Events rejected or synced while a lesson runs | The lesson keeps the due reviews that it started with | 6l7.66 |
-| Audio choices: the learner picks a choice that they did not hear | It is not yet the answer. Other choices need not be heard | 6l7.56 |
-| A `matching` step: the learner did not play an audio-only tile | They cannot select it | 6l7.60 |
+| An item that only `matching` steps quiz                                            | Not offered                                                              | 6l7.66 |
+| The due count with a card that has no source step                                  | The card is not counted                                                  | 6l7.66 |
+| An alpha pack, a non-draft lesson                                                  | No step of a draft lesson is copied                                      | 6l7.66 |
+| A lesson completed, then reset                                                     | Its steps are still source steps                                         | 6l7.66 |
+| An `audio` prompt, and a choice that the device cannot play                        | The step is a source step                                                | 6l7.66 |
+| An `audio` answer, and a choice that the device cannot play                        | The step is not a source step                                            | 6l7.66 |
+| The due count in an alpha pack, a card with only draft-lesson steps                | The card is counted                                                      | 6l7.66 |
+| Events rejected or synced while a lesson runs                                      | The lesson keeps the due reviews that it started with                    | 6l7.66 |
+| Audio choices: the learner picks a choice that they did not hear                   | It is not yet the answer. Other choices need not be heard                | 6l7.56 |
+| A `matching` step: the learner did not play an audio-only tile                     | They cannot select it                                                    | 6l7.60 |
 
 ## 8. Time budget
 
@@ -255,11 +261,11 @@ Method: Playwright with Chromium and a CPU throttle of 4x. Time `schedule` on ev
 Measured on 2026-12-08, on a development PC. This is not the reference phone.
 
 | `srs.reviewed` events | Median |
-|---|---|
-| 1,000 | 7 ms |
-| 5,000 | 34 ms |
-| 10,000 | 71 ms |
-| 20,000 | 131 ms |
+| --------------------- | ------ |
+| 1,000                 | 7 ms   |
+| 5,000                 | 34 ms  |
+| 10,000                | 71 ms  |
+| 20,000                | 131 ms |
 
 Runs vary: another run on the same day gave 206 ms at 20,000 events. The numbers leave out the database read and the progress fold. No automatic test checks the budget, and the measuring script is not in the repository.
 
@@ -271,12 +277,12 @@ At 20,000 events, the fold is over the budget on the development PC. A slower ph
 
 The answers came in a PR #96 review comment. ADR-0011 ("Amendments") records them.
 
-| # | Question | The human's words | What applies |
-|---|---|---|---|
-| OQ1 | ADR-0011 section 2, rule 3 needed `quizType`. Section 4, rule 2 said that the scheduler does not read it. Which rule changes? | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Every review replaces the facets (section 3). `quizType` decides nothing. |
-| OQ2 | Must the device play a choice that is never heard, and the `accepts` items? | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Only the items that the step can sound, and the player rule (section 6). Later chat answers added audio-only `matching` tiles to that rule (ADR-0010 section 5, rule 12). |
-| OQ3 | In an alpha pack, does a step of a draft lesson count in the due count? | "OQ3 - Yes, it counts" | It counts (section 6). |
-| OQ4 | How does the fold treat a bad payload, a bad `lessonId` and an extra field? | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | The fold skips each payload that does not match the schema (section 4). Due reviews are fixed at lesson start (section 6). |
+| #   | Question                                                                                                                      | The human's words                                                                                                                                  | What applies                                                                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OQ1 | ADR-0011 section 2, rule 3 needed `quizType`. Section 4, rule 2 said that the scheduler does not read it. Which rule changes? | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed"                                                               | Every review replaces the facets (section 3). `quizType` decides nothing.                                                                                                 |
+| OQ2 | Must the device play a choice that is never heard, and the `accepts` items?                                                   | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Only the items that the step can sound, and the player rule (section 6). Later chat answers added audio-only `matching` tiles to that rule (ADR-0010 section 5, rule 12). |
+| OQ3 | In an alpha pack, does a step of a draft lesson count in the due count?                                                       | "OQ3 - Yes, it counts"                                                                                                                             | It counts (section 6).                                                                                                                                                    |
+| OQ4 | How does the fold treat a bad payload, a bad `lessonId` and an extra field?                                                   | "OQ4 - It is acceptable to reject bad data. A lesson should not be updated while it's in progress"                                                 | The fold skips each payload that does not match the schema (section 4). Due reviews are fixed at lesson start (section 6).                                                |
 
 Two chat answers made OQ4 exact. The human picked an offered option for each:
 
@@ -287,16 +293,16 @@ Two chat answers made OQ4 exact. The human picked an offered option for each:
 
 The human accepted ADR-0011 with the default of each question in its section 8 (2026-12-07, "I accept ADR 0011").
 
-| Question | Answer that applies |
-|---|---|
-| Q1 | One card for each item ref. |
-| Q2 | Leitner, 7 boxes, fixed intervals. |
-| Q3 | 10 due reviews for each lesson, no daily limit. |
-| Q4 | `lesson.reset` does not change the schedule. |
-| Q5 | A refresher gets due reviews, except for the items that it quizzes. |
-| S1 | Accept a wrong device clock in Alpha 0. |
-| S2 | Accept a copied choice from a skipped lesson. |
-| S3 | Leave out audio steps that the device cannot play. |
+| Question | Answer that applies                                                 |
+| -------- | ------------------------------------------------------------------- |
+| Q1       | One card for each item ref.                                         |
+| Q2       | Leitner, 7 boxes, fixed intervals.                                  |
+| Q3       | 10 due reviews for each lesson, no daily limit.                     |
+| Q4       | `lesson.reset` does not change the schedule.                        |
+| Q5       | A refresher gets due reviews, except for the items that it quizzes. |
+| S1       | Accept a wrong device clock in Alpha 0.                             |
+| S2       | Accept a copied choice from a skipped lesson.                       |
+| S3       | Leave out audio steps that the device cannot play.                  |
 
 ## Links
 

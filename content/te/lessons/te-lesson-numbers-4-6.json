@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-4-6",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 4 to 6",
+  "new_items": ["te-nalugu", "te-aidu", "te-aaru"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-nalugu", "te-aidu", "te-aaru"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aidu",
+        "answer": "gloss",
+        "choices": ["te-nalugu", "te-aaru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nalugu",
+        "answer": "gloss",
+        "choices": ["te-aidu", "te-aaru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aaru",
+        "answer": "gloss",
+        "choices": ["te-nalugu", "te-aidu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aaru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-nalugu", "te-aidu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nalugu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aidu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aaru",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-nalugu", "te-aidu", "te-aaru"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

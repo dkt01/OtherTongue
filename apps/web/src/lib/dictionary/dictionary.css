@@ -186,3 +186,65 @@
   background: transparent;
   color: inherit;
 }
+
+/* --- The entry page (design option A, screens 5 to 7) ----------------------------------------- */
+.path .entry-list {
+  list-style: none;
+  padding: 0;
+}
+
+.path .entry-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.path .entry-list .kind {
+  font-weight: 600;
+}
+
+.path .entry-list .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+}
+
+.path section > h2 {
+  font-size: 1.125rem;
+  border-bottom: 2px solid currentColor;
+  padding-bottom: 0.25rem;
+  margin-top: 1.25rem;
+}
+
+.path .audio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.375rem 0;
+}
+
+.path .audio .button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.path .entry-list .noclip {
+  margin: 0.25rem 0;
+}
+
+.path .facts {
+  margin-top: 0.5rem;
+}
+
+.path .roman:lang(te-Latn) {
+  overflow-wrap: break-word;
+}
+
+/* Telugu in a line of small print stays at the size of the line. */
+.path .legend [lang='te'] {
+  font-size: 1rem;
+  line-height: 1.6;
+}

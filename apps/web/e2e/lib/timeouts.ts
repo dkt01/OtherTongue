@@ -8,6 +8,13 @@
  */
 export const BUILD_TIMEOUT_MS = 5 * 60_000;
 
+/**
+ * The test limit of the `firefox` project. Firefox uses much more CPU time for each new browser
+ * context than Chromium. On a loaded machine, a test that takes 5 s can take more than 60 s, and
+ * the setup of `page` counts in that time (bead OtherTongue-p7dr).
+ */
+export const FIREFOX_TEST_TIMEOUT_MS = 3 * 60_000;
+
 /** For `defineConfig`. The Playwright defaults are 5 s for an assertion and 30 s for a test. */
 export const testTimeouts = {
   expect: { timeout: 15_000 },

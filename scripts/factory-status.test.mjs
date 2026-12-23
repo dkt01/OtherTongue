@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { reportEscalatedPrs } from './check-pr-labels.mjs';
 import {
   assertReadOnly,
   beadIdForPr,
@@ -30,6 +31,44 @@ const known = new Map(
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-factory-status-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
+
+describe('PR escalation label audit', () => {
+  const pr = (number, ...names) => ({
+    number,
+    url: `https://example.test/pull/${number}`,
+    labels: names.map((name) => ({ name })),
+  });
+
+  test('lists escalated PRs and ignores ordinary draft and ready PRs', () => {
+    const lines = [];
+    const exit = reportEscalatedPrs(
+      [
+        pr(1, 'ready for human'),
+        pr(2, 'escalated: not for merge', 'needs native speaker'),
+        pr(3, 'agent: working'),
+      ],
+      (line) => lines.push(line),
+    );
+    assert.equal(exit, 0);
+    assert.deepEqual(lines, ['#2 https://example.test/pull/2 — escalated: not for merge']);
+  });
+
+  test('reports all escalation conflicts and returns a failure', () => {
+    const lines = [];
+    const exit = reportEscalatedPrs(
+      [
+        pr(1, 'ready for human', 'escalated: not for merge'),
+        pr(2, 'escalated: not for merge', 'ready for human'),
+      ],
+      (line) => lines.push(line),
+    );
+    assert.equal(exit, 1);
+    assert.deepEqual(lines, [
+      '#1 https://example.test/pull/1 — CONFLICT: also has "ready for human"',
+      '#2 https://example.test/pull/2 — CONFLICT: also has "ready for human"',
+    ]);
+  });
+});
 
 describe('bead id', () => {
   test('from a bead/<id>-<slug> branch', () => {
@@ -306,6 +345,7 @@ function fakeExec(repo, outputs = {}) {
       { id: 's2', name: 'another project', state: 'working', cwd: join(temp, 'elsewhere') },
     ]),
     processes: JSON.stringify({
+      Name: 'codex.exe',
       ProcessId: 42,
       CommandLine: 'codex exec --token=hunter2 "/build-bead ab1.2"',
     }),
@@ -464,18 +504,52 @@ describe('collect', () => {
     );
   });
 
+  test('reports Windows Codex sessions and excludes helper processes', async () => {
+    const processes = JSON.stringify([
+      { Name: 'codex-windows-sandbox-service.exe', ProcessId: 10, CommandLine: null },
+      { Name: 'codex-code-mode-host.exe', ProcessId: 11, CommandLine: 'codex-code-mode-host.exe' },
+      { Name: 'codex.exe', ProcessId: 12, CommandLine: 'codex exec "/build-bead ab1.2"' },
+      { Name: 'Codex.exe', ProcessId: 13, CommandLine: 'codex' },
+      {
+        Name: 'codex-x86_64-pc-windows-msvc.exe',
+        ProcessId: 14,
+        CommandLine: 'codex-x86_64-pc-windows-msvc.exe exec "/build-bead ab1.2"',
+      },
+      {
+        Name: 'codex-app-server-aarch64-pc-windows-msvc.exe',
+        ProcessId: 15,
+        CommandLine: 'codex-app-server-aarch64-pc-windows-msvc.exe',
+      },
+      { Name: 'codex-exec-server.exe', ProcessId: 16, CommandLine: 'codex-exec-server.exe' },
+    ]);
+    const { exec } = fakeExec(fakeRepo('codex-windows'), { processes, claude: '[]' });
+    const status = await collect({ now, exec, platform: 'win32' });
+    assert.deepEqual(status.sessions, [
+      { tool: 'codex', pid: 12, beadId: 'OtherTongue-ab1.2' },
+      { tool: 'codex', pid: 13, beadId: null },
+      { tool: 'codex', pid: 14, beadId: 'OtherTongue-ab1.2' },
+      { tool: 'codex', pid: 15, beadId: null },
+    ]);
+  });
+
   test('reads codex processes from ps on other systems', async () => {
     const repo = fakeRepo('ps');
     const processes = [
       '  11 /usr/bin/codex exec -C /x/OtherTongue-wt/ab1.2',
       '  12 node /usr/lib/node_modules/@openai/codex/bin/codex.js',
       '  13 vim codex-notes.md',
+      '  14 /usr/bin/codex-code-mode-host',
+      '  15 /opt/codex-x86_64-unknown-linux-musl exec -C /x/OtherTongue-wt/ab1.2',
+      '  16 /opt/codex-aarch64-apple-darwin',
+      '  17 /opt/codex-app-server',
+      '  18 /opt/codex-app-server-aarch64-unknown-linux-musl',
+      '  19 /opt/codex-exec-server-x86_64-unknown-linux-musl',
     ].join('\n');
     const { exec } = fakeExec(repo, { processes, claude: '[]' });
     const status = await collect({ now, exec, platform: 'linux' });
     assert.deepEqual(
       status.sessions.map((s) => s.pid),
-      [11, 12],
+      [11, 12, 15, 16, 17, 18],
     );
   });
 

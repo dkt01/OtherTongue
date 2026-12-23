@@ -105,6 +105,9 @@ export interface Source extends Base {
   source_type: string;
   url: string | null;
   author?: string;
+  byline?: string;
+  part_of?: string;
+  licence?: string;
 }
 export type Facet = 'script' | 'audio' | 'gloss' | 'romanization';
 export type Quiz =
@@ -112,7 +115,8 @@ export type Quiz =
   | { type: 'recall'; target: string; prompt: 'gloss' | 'audio'; accepts?: string[] }
   | { type: 'listening'; target: string; answer: Facet; choices: string[] }
   | { type: 'matching'; pairs: string[]; left: Facet; right: Facet }
-  | { type: 'tracing'; target: string };
+  | { type: 'tracing'; target: string }
+  | { type: 'typing'; target: string; prompt: 'gloss' | 'audio'; accepts?: string[] };
 export type Step =
   | {
       kind: 'present';

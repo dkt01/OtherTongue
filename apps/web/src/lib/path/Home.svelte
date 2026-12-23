@@ -16,6 +16,7 @@
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
   import Icon from '../player/Icon.svelte';
@@ -29,18 +30,13 @@
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
+  import ProgressPanel from './ProgressPanel.svelte';
+  import { canRedo, resetDoneText, resetLesson } from './redo';
+  import RedoOptions from './RedoOptions.svelte';
   import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
-  import {
-    cardText,
-    dueNote,
-    lessonsInTab,
-    lessonState,
-    noNextText,
-    plural,
-    unitsInTab,
-  } from './view';
+  import { cardText, dueText, lessonsInTab, lessonState, noNextText, unitsInTab } from './view';
 
   let {
     route,
@@ -81,19 +77,24 @@
   let wide = $state(media.matches);
   let phase = $state<'loading' | 'error' | 'ready'>('loading');
   let announcement = $state('');
+  /** The result of the last reset, in a status region that is already in the page. */
+  let resetNote = $state('');
   let data = $state.raw<HomeData | null>(null);
-  /** The due reviews. The count comes after the course. */
-  let due = $state(0);
+  /** The due reviews. Null until the count has loaded, and when it cannot load. */
+  let due = $state<number | null>(null);
   /** The units that the learner opened or closed. */
   let toggled = $state<Record<string, boolean>>({});
   let root: HTMLElement;
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
+  const progressTab = $derived(tab === 'progress');
   const lessons = $derived(data?.course.lessons ?? []);
   const tabLessons = $derived(lessonsInTab(lessons, tab));
   const units = $derived(unitsInTab(data?.course.units ?? [], tab));
   const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
+  /** The Progress tab says what the main "Next" offers, also when the tab is not Lessons. */
+  const mainNextLesson = $derived(data ? mainNext(lessons, data.completed) : null);
   const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
   const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
@@ -107,7 +108,13 @@
       !tabLessons.some((l) => data?.progress[l.id]),
   );
   const heading = $derived(
-    script ? 'Script' : phase === 'ready' && firstRun ? 'Welcome' : 'Lessons',
+    progressTab
+      ? 'Progress'
+      : script
+        ? 'Script'
+        : phase === 'ready' && firstRun
+          ? 'Welcome'
+          : 'Lessons',
   );
   const visible = $derived({
     romanization: settings.get('showRomanization'),
@@ -173,15 +180,36 @@
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 
+  /** True when a sync of this account ran to its end on this device. */
+  async function syncedNow(): Promise<boolean> {
+    try {
+      // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
+      const { hasSynced } = await import('../onboarding/decide');
+      return await hasSynced(await getEventLog().database());
+    } catch (error) {
+      console.warn('tour: cannot read the sync state', error);
+      return false;
+    }
+  }
+
+  /**
+   * The home data, and whether a sync ran to its end before the read. The order is important: a
+   * first sync that ends during the read has events that the data does not have. A "try again" load
+   * decides no tour, and a sign-up here needs no sync, so those do not read the sync state.
+   */
+  async function readAfterSync(again: boolean) {
+    const synced = !again && !auth.signedUpHere && (await syncedNow());
+    return { synced, found: await read() };
+  }
+
   /** True when the tour is due, once for this user in this page load. */
-  async function tourNow(found: HomeData): Promise<boolean> {
-    // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
-    const { decideTour, hasSynced } = await import('../onboarding/decide');
+  async function tourNow(found: HomeData, synced: boolean): Promise<boolean> {
+    const { decideTour } = await import('../onboarding/decide');
     return decideTour({
       userId: auth.user?.userId,
       hasLessons: found.course.lessons.length > 0,
       signedUpHere: auth.signedUpHere,
-      synced: async () => hasSynced(await getEventLog().database()),
+      synced: async () => synced,
       onboardingDone: found.onboardingDone,
       hasProgress: Object.keys(found.progress).length > 0,
       busyPage: () => updateNeeded.active || appUpdate.visible || syncStore.failed,
@@ -200,11 +228,11 @@
     announcement = 'Loading your lessons…';
     try {
       await settings.ready;
-      let found = await read();
+      let { found, synced } = await readAfterSync(again);
       if (again || !found?.course.lessons.length) {
         // The first visit, or a try again: wait for the pack.
         await updatePack({ again });
-        found = await read();
+        ({ found, synced } = await readAfterSync(again));
       } else {
         // Show the installed pack now. If a newer one arrives, show it.
         void updatePack()
@@ -216,7 +244,7 @@
       }
       if (!found) throw new Error('No content pack is installed');
       // Decided once, before the page shows, so that no tour opens over a page that is in use.
-      if (!again && (await tourNow(found))) {
+      if (!again && (await tourNow(found, synced))) {
         ontour(mainNext(found.course.lessons, found.completed)?.id ?? null);
         return;
       }
@@ -256,8 +284,10 @@
         toggled = {};
         void focus('heading');
       } else if (now.selected && now.selected !== before.selected) {
+        resetNote = '';
         void focus('lesson-heading');
       } else if (!now.selected && before.selected) {
+        resetNote = '';
         focusRow(before.selected);
       }
     });
@@ -275,6 +305,22 @@
     if (unit) toggled[unit.id] = true;
     if (route.selected === lesson.id) void focus('lesson-heading');
     else onnavigate({ tab, selected: lesson.id });
+  }
+
+  async function saveReset(lesson: CourseLesson) {
+    await resetLesson(getEventLog(), lesson.id);
+  }
+
+  /** The dialog is closed. Show the new state, say what happened and focus the lesson title. */
+  async function afterReset(lesson: CourseLesson) {
+    try {
+      const found = await read();
+      if (found) show(found);
+    } catch (error) {
+      console.warn('home: cannot show the reset', error);
+    }
+    resetNote = resetDoneText(lesson.title);
+    void focus('lesson-heading');
   }
 
   function pickTab(to: Tab) {
@@ -324,11 +370,21 @@
   {/if}
 {/snippet}
 
+{#snippet resultNote()}
+  <p class="reset-note" class:empty={!resetNote} role="status">
+    {#if resetNote}<Icon name="info" />{resetNote}{/if}
+  </p>
+{/snippet}
+
 {#snippet card(lesson: CourseLesson, level: 1 | 2)}
+  {#snippet redo()}
+    <RedoOptions {lesson} {onopen} onreset={saveReset} ondone={(l) => void afterReset(l)} />
+  {/snippet}
   {@const isNext = lesson.id === next?.id}
   {@const text = cardText(lesson, { tab, isNext, firstRun, progress: data!.progress[lesson.id] })}
   <LessonCard
     {lesson}
+    redo={canRedo(data!.progress[lesson.id]) ? redo : undefined}
     {isNext}
     {level}
     {visible}
@@ -347,12 +403,13 @@
     <h2 class="lesson-title" tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
     <p>{none.text}</p>
   {/if}
-  {#if !script && due > 0}
+  {#if !script && due !== null && due > 0}
+    {@const box = dueText(due, next !== null, notDone)}
     <p class="due">
       <Icon name="review" />
       <span>
-        <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
-        {dueNote(next !== null, notDone)}
+        <strong>{box.lead}</strong>
+        {box.note}
       </span>
     </p>
   {/if}
@@ -425,6 +482,12 @@
           </button>
         {/if}
       </div>
+    {:else if progressTab}
+      <div class="page progress">
+        <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+        {@render notice()}
+        <ProgressPanel data={data!} {due} hasNext={mainNextLesson !== null} />
+      </div>
     {:else if tabLessons.length === 0}
       <div class="page">
         {@render pageHeading()}
@@ -436,6 +499,7 @@
       </div>
     {:else if lessonPage}
       <div class="page">
+        {@render resultNote()}
         <button type="button" class="button link" data-focus="back" onclick={onback}>
           Back to list
         </button>
@@ -458,6 +522,7 @@
           {@render list()}
         </div>
         <div class="lesson-pane" id="lesson-pane">
+          {@render resultNote()}
           {#if selected && selected.id !== next?.id}
             {@render card(selected, 2)}
           {:else}
@@ -487,6 +552,9 @@
         {@render letters()}
       </div>
     {/if}
+    <ReportEntry
+      place={{ screen: progressTab ? 'other' : tab === 'script' ? 'script' : 'lessons' }}
+    />
   </main>
   {#if !wide}<Tabs {tab} onpick={pickTab} />{/if}
 </div>

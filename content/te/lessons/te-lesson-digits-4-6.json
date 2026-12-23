@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-digits-4-6",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Telugu digits 4 to 6",
+  "new_items": ["te-digit-4", "te-digit-5", "te-digit-6"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-digit-4", "te-digit-5", "te-digit-6"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-nalugu", "te-aidu", "te-aaru"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-digits-4-6"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-4",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-5", "te-digit-6"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-5",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-6", "te-digit-4"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-6",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-4", "te-digit-5"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-4",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-5", "te-digit-6"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-5",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-6", "te-digit-4"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-6",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-4", "te-digit-5"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-digit-4", "te-digit-5", "te-digit-6"],
+        "left": "script",
+        "right": "gloss"
+      }
+    }
+  ]
+}

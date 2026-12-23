@@ -36,10 +36,19 @@ Work moves through these stations in this sequence:
    - **Tool debt** is a problem in a factory tool: a skill, agent prompt, doc, script, hook, CI config, test harness or CLI use (`bd`, `gh`, `git`, an agent CLI). The tool is broken, outdated or wrong, or lacks a feature that you need. A tool that fails on files that your bead did not change also counts.
    - Record it if it forced a workaround, cost 2 or more failed attempts, blocked a gate or a bead, or was seen before. Do not record your own one-off mistake when the doc was right. Do not record a one-time outage of an outside service or a style preference. A product bug is not tool debt: make a bug bead. Never record a home-network detail.
    - To record it, run `node scripts/tool-debt.mjs file ...` (see `--help` and [building.md](building.md#factory-tool-debt)). A reviewer, or an agent that cannot write beads, reports a `[DEBT]` line instead (section 4).
+   - **Intermittent CI failures** are tool debt. Use these steps for a CI job that fails and then passes with no code change. Use them also for a job that fails on files that your bead did not change. Record each intermittent failure, also when it blocks nothing:
+     1. Get the run id from the check link. Read the failed log with `gh run view <run-id> --attempt <n> --log-failed`. `<n>` is the number of the attempt that failed. Without `--attempt`, `gh` shows only the latest attempt. Find the test file and the test name.
+     2. If the job did not run again yet, run `gh run rerun <run-id> --failed` one time.
+     3. If the rerun fails on the same test, find the cause before you record it. Record the sighting unless your PR causes the failure. A failure on the base branch without your change proves that your PR is not the cause. You do not need that proof. If your PR causes the failure, fix it in the PR. The 20-line limit below does not apply to this fix, because the PR must not merge with the failure. Do not record it as intermittent. If the rerun fails on another test, do steps 1 to 4 for that test. After the first rerun, you may run `gh run rerun <run-id> --failed` one more time for that other test.
+     4. Run `node scripts/tool-debt.mjs file ...` with the test file as `--target`. Put the test name and the CI run id in `--what`. Give `--workaround` and `--from` too. A new bead also needs `--title` and `--expected`. If a candidate is about the same test, add `--seen-again <id>`. `--seen-again` raises the count and the priority: P3, then P2, then P1 from the third sighting.
+     - Count each CI run one time. Before you add a sighting, look for the run id in the bead. Record each new run, also if the bead has an earlier run.
+     - If all candidates are about other tests, add `--new`.
+     - If the cause is a product defect, make a bug bead instead.
+     - An outage of an outside service (the network, a package registry, the CI runner service) is not an intermittent CI failure. A test timeout on a slow CI machine is one.
    - Then use the workaround and continue. Fix it in your PR only if the fix is about 20 lines or less. In addition, your bead must already change that file, or must need the fix to meet its acceptance criteria. Never bypass a guard hook.
    - If it blocks a required gate or your bead, look for a workaround or a fix within that limit. If you have neither, file it with `--blocks`, stop and report. Add the label `human` to the tool-debt bead only in 2 cases. The first case: the fix needs a human decision (permissions, harness settings, secrets, spending, a safety rule). The second case: the bead is P1, blocks 2 or more beads and no agent can fix it.
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
-5. Reviewer agents do not change files. They report findings only.
+5. Reviewer agents do not change files. They report findings only. They read a branch by its full commit SHA, not by `FETCH_HEAD` ([review-rules.md](review-rules.md)).
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
@@ -61,7 +70,7 @@ Add each new document to `docs/README.md`.
 11. Keep timestamps in UTC. This covers `bd`, git, logs and JSON fields, and full ISO times with `Z`. Do not convert them. When you write a date for a person to read, use the local date of the human. This covers docs, file names such as `content/review/<date>-...`, review sheets, PR text and bead notes. Run `date +%F` to get it. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. `bd show` prints dates in UTC. Convert them before you copy one into a document. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
 12. Review rounds have a limit. The standard limit is 2 fix rounds (panel run 3 is the last). At the limit, if a BLOCKER or MAJOR remains, the orchestrator calls `round-extender`. The human delegated this decision to that agent on 2026-12-06. The agent judges if the rounds make progress. It can authorize more fix rounds, up to 5 in total (a hard cap; panel runs then reach 6). It grants 1 round for each call and returns one verdict, `EXTEND` or `ESCALATE`:
     - `EXTEND`: do 1 more fix round. The orchestrator calls the agent again after it.
-    - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note.
+    - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note and applies the escalation state in section 5.
 
     The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. After an ESCALATE, the human's answer in chat is a chat override, so the orchestrator does not call the agent again for that PR. Log each override with the human's exact words and the local date. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead and go to the hand-off. The agent counts a trend as a fall only when the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
 
@@ -99,24 +108,27 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
 
-**Ready for human review.** Every agent PR is in one of two states. The human reviews only PRs in the second state.
+**PR states.** Every agent PR has one state label. The human reviews ready PRs and decides what to do about findings on escalated PRs.
 
 | State | GitHub | Label | Packet Status row |
 |---|---|---|---|
 | Agents still working | Draft | `agent: working` | `In progress — <what is left>` |
 | Ready for human review | Ready for review | `ready for human` | `Ready for human review` |
+| Escalated | Draft | `escalated: not for merge` | `Escalated — open BLOCKER or MAJOR findings remain` |
 
 A PR moves to "Ready for human review" only when all of these are true:
 
 1. All CI checks pass on the latest commit.
-2. The review panel is done: the panel verdict is PASS. Or `round-extender` returned ESCALATE. Or the human accepted the remaining findings in a logged override. Or the rounds that the human granted are done. Log the verdict. List the remaining findings in the packet.
+2. The latest panel verdict is PASS or the human accepted the remaining findings in a logged override. Log the verdict or override and list any accepted findings in the packet.
 3. The Review Packet is final for the latest commit.
 
-To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.
+Finalize the packet, run `gh pr ready <n>`, then swap the current state label for `ready for human` with one `gh pr edit` call.
+
+**Escalation.** If `round-extender` returns ESCALATE or the human-granted rounds end with a BLOCKER or MAJOR, keep the PR in draft, swap its state label for `escalated: not for merge`, and update the packet. List the open findings under "Review panel". Apply this state even while CI is pending or failing. Keep the escalation label during further fixes. Remove it only when a later panel passes or the human accepts the remaining findings in a logged override, and all ready conditions above hold. Run `node scripts/check-pr-labels.mjs` to list open escalated PRs and detect conflicts with `ready for human`.
 
 **Native speaker input.** Add the label `needs native speaker` only when the PR must not merge until the native speaker answers. Do not add it for questions that the native speaker can answer after the merge.
 
-- The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
+- Keep the PR's state label alongside `needs native speaker`.
 - A PR that adds or changes Telugu lesson content must not merge until a native speaker verifies it, so it needs the label (hard rule 7). Exceptions:
   - `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
   - Draft lesson content does not need it ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 9). Draft lesson content is a `track`, `unit`, `lesson` or `note` record, or an `agent-checked` record that a lesson refers to. An alpha pack shows it with the banner "Draft lesson, not yet checked by a native speaker". A strict pack leaves it out.
@@ -140,7 +152,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 | | |
 |---|---|
-| **Status** | In progress — <what is left> / Ready for human review |
+| **Status** | In progress — <what is left> / Ready for human review / Escalated — open BLOCKER or MAJOR findings remain |
 | **Risk** | low / medium / high — <reason, one line> |
 | **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens, <cost> estimated cost |
 | **Bead** | <id> — <title> |

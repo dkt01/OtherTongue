@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-idli",
+  "language": "te",
+  "script": "ఇడ్లీ",
+  "romanization_iso15919": "iḍlī",
+  "romanization_casual": ["idli", "idly"],
+  "accepted_spellings": ["ఇడ్లి"],
+  "gloss_en": ["idli"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-onion-pickle",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-tewikt-idli",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Describes the idli as a breakfast dish of South India. Gives the old name ఇడ్డెనలు, now rare."
+    },
+    {
+      "source": "te-src-tewikt-idli-short",
+      "locator": "Article page",
+      "supports": ["existence", "form"],
+      "note": "Has a page for the short-vowel spelling ఇడ్లి. Gives the plural ఇడ్లీలు."
+    }
+  ],
+  "questions": ["pending-food-idli-spelling"],
+  "note": "Telugu Wiktionary has pages for both ఇడ్లీ and ఇడ్లి. It says the old Telugu name ఇడ్డెనలు is now rare. The word is a breakfast food of South India.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-idli"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

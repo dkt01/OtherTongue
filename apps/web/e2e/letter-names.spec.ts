@@ -86,7 +86,7 @@ test('a lesson with letter names has no Telugu text before a result, and saves v
   expect(await page.locator('main').ariaSnapshot()).toMatch(TELUGU);
   await expect(page.locator('.feedback .names')).toHaveText(AMMA);
 
-  // Listening. It has no answer controls yet (bead 6l7.58).
+  // Listening: the script is the answer. It is not answered here.
   await press(page, 'Continue');
   await noTelugu(page);
   await press(page, 'Show answer');

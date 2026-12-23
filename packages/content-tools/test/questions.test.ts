@@ -338,7 +338,7 @@ describe('an evidence item with an empty covers', () => {
     const result = compare(
       (head) => {
         const file = cloneLexeme(head, 'te-bava', 'te-bava-two');
-        rec(head, file).script = 'బావగారు';
+        Object.assign(rec(head, file), { script: 'బావగారు', romanization_iso15919: 'bāvagāru' });
         evidenceOf(rec(head, file)).push(empty('B3-01', { revision: 1 }));
       },
       (base) => batch(base, rows),

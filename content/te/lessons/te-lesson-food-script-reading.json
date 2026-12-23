@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-script-reading",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading food words",
+  "new_items": ["te-akshara-ppa", "te-kaavaali"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-ppa", "te-uppu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-neellu", "te-tee", "te-paalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-perugu", "te-kaaram", "te-kaavaali"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-uppu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-neellu", "te-tee"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-paalu",
+        "answer": "script",
+        "choices": ["te-perugu", "te-kaaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-perugu",
+        "answer": "script",
+        "choices": ["te-kaaram", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kaaram",
+        "answer": "script",
+        "choices": ["te-paalu", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kaavaali",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-perugu", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-paalu",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-kaavaali", "te-kaaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-paalu", "te-perugu", "te-kaaram"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

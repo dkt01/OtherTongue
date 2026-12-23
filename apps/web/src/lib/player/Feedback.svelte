@@ -16,6 +16,7 @@
   import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
   import type { AnswerValue } from './session';
+  import { TYPING_SCRIPT_ONLY } from './typing';
 
   let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
     $props();
@@ -75,7 +76,11 @@
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'wrong-script'}
   <div class="feedback plain" id="recall-ask-again">
-    <p>Type the word in Telugu letters or English letters.</p>
+    <p>
+      {step.quiz.type === 'typing'
+        ? TYPING_SCRIPT_ONLY
+        : 'Type the word in Telugu letters or English letters.'}
+    </p>
   </div>
 {:else if step.kind === 'matching' && step.closed}
   <MatchingResult {step} {items} {draft} />

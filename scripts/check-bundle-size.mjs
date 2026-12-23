@@ -10,8 +10,9 @@
 // The keyboard chunk (the panel, its own imports and the lazy Telugu layout module) has a JS
 // budget and a CSS budget. Its files must be in the service worker precache (keyboard spec
 // section 10, rule 2).
-// The dictionary has two lazy chunks (dictionary spec section 9). Each one counts with its static
-// imports that the initial load does not have. The initial load must not hold the module.
+// The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
+// body and the audio buttons. Each one counts with its static imports that the earlier loads do
+// not have. The initial load must not hold the module.
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -20,7 +21,8 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 // Budgets in KiB, gzip. `dictionary` is the dictionary module (index, search and the Telugu
-// rules). `dictionaryScreen` is the dictionary screens.
+// rules). `dictionaryScreen` is the dictionary screens. `dictionaryBody` is the entry body chunk
+// and `dictionaryAudio` is the play and slow buttons.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
 const BUDGET = {
   js: 64,
@@ -28,6 +30,8 @@ const BUDGET = {
   review: 25,
   dictionary: 7,
   dictionaryScreen: 8,
+  dictionaryBody: 4,
+  dictionaryAudio: 2,
   keyboardJs: 12,
   keyboardCss: 3,
 };
@@ -117,30 +121,58 @@ for (const [kind, budget] of [
   );
 }
 
-// The dictionary chunks load on demand.
-for (const [key, budget, name] of [
-  ['src/lib/dictionary/engine.ts', BUDGET.dictionary, 'dictionary module'],
-  ['src/lib/dictionary/screen.ts', BUDGET.dictionaryScreen, 'dictionary screens'],
-]) {
-  if (!manifest[key]?.isDynamicEntry || seen.has(key)) {
-    console.error(`FAIL ${key} is not a lazy chunk of its own in the Vite manifest.`);
-    process.exit(1);
-  }
+// The dictionary chunks load on demand. Each one counts with the static imports that the files in
+// `skip` do not have. `keys` can be more than one entry.
+const LESSON_PLAYER = 'src/lib/player/LessonPlayer.svelte';
+const SCREEN = 'src/lib/dictionary/screen.ts';
+const ENTRY_BODY = 'src/lib/dictionary/EntryBody.svelte';
+const staticFiles = (keys, skip = new Set()) => {
   const own = new Set();
   const visit = (at, visited = new Set()) => {
-    if (seen.has(at) || visited.has(at) || !manifest[at]) return;
+    if (seen.has(at) || skip.has(at) || visited.has(at) || !manifest[at]) return;
     visited.add(at);
     own.add(manifest[at].file);
     for (const imp of manifest[at].imports ?? []) visit(imp, visited);
   };
-  visit(key);
+  for (const key of keys) visit(key);
+  return own;
+};
+const keysOf = (files) =>
+  new Set(Object.keys(manifest).filter((key) => files.has(manifest[key].file)));
+const lazy = (keys) => {
+  for (const key of keys) {
+    if (!manifest[key]?.isDynamicEntry || seen.has(key)) {
+      console.error(`FAIL ${key} is not a lazy chunk of its own in the Vite manifest.`);
+      process.exit(1);
+    }
+  }
+};
+const report = (own, budget, name) => {
   const size = gzKiB(own);
   const over = size > budget;
   failed ||= over;
   console.log(
     `${over ? 'FAIL' : 'OK  '} ${name}, lazy JS (gzip): ${size.toFixed(1)} KiB of ${budget} KiB`,
   );
-}
+};
+lazy(['src/lib/dictionary/engine.ts', SCREEN, ENTRY_BODY]);
+report(staticFiles(['src/lib/dictionary/engine.ts']), BUDGET.dictionary, 'dictionary module');
+const screenFiles = staticFiles([SCREEN]);
+report(screenFiles, BUDGET.dictionaryScreen, 'dictionary screens');
+// The entry body is a chunk of its own, with the files that the screens do not have.
+const screenKeys = keysOf(screenFiles);
+const bodyFiles = staticFiles([ENTRY_BODY], screenKeys);
+report(bodyFiles, BUDGET.dictionaryBody, 'dictionary entry body chunk');
+// The audio buttons load after the body. They share files with the lesson player, which does not
+// count here. The body chunk has its own row.
+const AUDIO = ['src/lib/dictionary/ClipButton.svelte', 'src/lib/dictionary/SlowSwitch.svelte'];
+lazy(AUDIO);
+const skipForAudio = new Set([
+  ...screenKeys,
+  ...keysOf(bodyFiles),
+  ...keysOf(staticFiles([LESSON_PLAYER])),
+]);
+report(staticFiles(AUDIO, skipForAudio), BUDGET.dictionaryAudio, 'dictionary audio chunks');
 // The manifest does not list the modules of a chunk. This outcome name of search.ts stays in the
 // minified code, so an initial chunk with it holds the module.
 if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('other-script'))) {

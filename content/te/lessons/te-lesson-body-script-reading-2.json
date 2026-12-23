@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-script-reading-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading body words, part 2",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chempa",
+        "answer": "script",
+        "choices": ["te-velu", "te-gunde"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-velu",
+        "answer": "script",
+        "choices": ["te-chempa", "te-kadupu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aracheyi",
+        "answer": "script",
+        "choices": ["te-veepu", "te-emuka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-gunde",
+        "answer": "script",
+        "choices": ["te-kadupu", "te-chempa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-veepu",
+        "answer": "script",
+        "choices": ["te-aracheyi", "te-velu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kadupu",
+        "answer": "script",
+        "choices": ["te-gunde", "te-emuka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-emuka",
+        "answer": "script",
+        "choices": ["te-aracheyi", "te-veepu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chempa",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-gunde", "te-chaati"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chempa", "te-velu", "te-gunde", "te-veepu", "te-kadupu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

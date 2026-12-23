@@ -174,7 +174,6 @@ describe('a changed aspect field reopens the aspect (change rule 4)', () => {
       FILES.kannu,
       (k) => {
         Object.assign(k, {
-          romanization_iso15919: 'kannū',
           search_spellings: ['kanu', 'kanoo'],
           regions: ['telangana'],
           region_notes: 'A note.',

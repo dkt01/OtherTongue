@@ -18,6 +18,7 @@
     visible,
     onopen,
     afterTitle,
+    redo,
   }: {
     lesson: CourseLesson;
     /** The small line above the title. */
@@ -31,6 +32,8 @@
     visible: Visible;
     onopen: (id: string) => void;
     afterTitle?: Snippet;
+    /** On a done lesson, the redo actions take the place of the open button. */
+    redo?: Snippet;
   } = $props();
 </script>
 
@@ -52,11 +55,15 @@
 {/if}
 {#if status}<p>{status}</p>{/if}
 <WordList words={lesson.words} {visible} />
-<a
-  class="button primary"
-  data-focus="open"
-  href={lessonPath(lesson.id)}
-  onclick={plainClick(() => onopen(lesson.id))}
->
-  {openLabel}
-</a>
+{#if redo}
+  {@render redo()}
+{:else}
+  <a
+    class="button primary"
+    data-focus="open"
+    href={lessonPath(lesson.id)}
+    onclick={plainClick(() => onopen(lesson.id))}
+  >
+    {openLabel}
+  </a>
+{/if}

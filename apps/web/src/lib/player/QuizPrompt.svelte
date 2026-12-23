@@ -17,12 +17,14 @@
   let {
     step,
     items,
+    earlier = false,
     number,
     onplayed,
     onfail,
   }: {
     step: QuizStepState;
     items: Items;
+    earlier?: boolean;
     number: number;
     onplayed: () => void;
     onfail: () => void;
@@ -32,18 +34,22 @@
   const quiz = $derived(step.quiz);
   const prompt = $derived.by((): Facet | null => {
     if (quiz.type === 'listening') return 'audio';
-    if (quiz.type === 'recognition' || quiz.type === 'recall') return quiz.prompt;
-    return quiz.type === 'tracing' ? 'script' : null;
+    if (quiz.type === 'recognition' || quiz.type === 'recall' || quiz.type === 'typing')
+      return quiz.prompt;
+    return null;
   });
 </script>
 
 {#if quiz.type === 'matching'}
   <p>{instruction(quiz, quiz.pairs.map(items.item))}</p>
+{:else if quiz.type === 'tracing'}
+  <!-- The guide letter is in the answer pane (TracingItem.svelte). It has no letter names. -->
+  {#if !earlier}<p>You can press Done with no tracing.</p>{/if}
 {:else}
   {@const target = items.item(quiz.target)}
   {#if prompt === 'audio'}
     <PlayControl quiz={{ number, item: target }} {onplayed} {onfail} />
-    <VoiceNote />
+    <VoiceNote items={[target]} />
   {:else if prompt === 'script'}
     {@const names = isScriptQuiz(quiz) ? naming(target.script) : null}
     <p
@@ -54,14 +60,11 @@
     >
       {target.script}
     </p>
-    <!-- A tracing step is not scored and has no names. With the setting on, it says what to do. -->
     {#if names}
       <p>
         {Array.from(target.script).length === 1 ? 'Letter name' : 'The letters, in order'}:
         <strong lang="en">{names}</strong>
       </p>
-    {:else if quiz.type === 'tracing' && naming(target.script) !== null}
-      <p>Tracing step. Press Done.</p>
     {/if}
   {:else if prompt === 'gloss'}
     <!-- The ids describe the answer field of a recall step. -->

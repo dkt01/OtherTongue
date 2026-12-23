@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-meal-order",
+  "language": "te",
+  "title_en": "Ordering a meal",
+  "lessons": [
+    "te-lesson-food-sugar-oil-dal",
+    "te-lesson-food-curry-vegetables",
+    "te-lesson-food-flatbread-idli-biryani",
+    "te-lesson-food-pickles",
+    "te-lesson-food-dialogue-order"
+  ]
+}

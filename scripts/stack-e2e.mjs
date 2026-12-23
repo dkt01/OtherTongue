@@ -2,16 +2,25 @@
 // (docs/building.md). Needs Docker, the web build in apps/web/dist and the image of that build.
 // OT_STACK_IMAGE names the image (default: othertongue-caddy).
 //
-// The signature key is new on each run and stays in memory. The signed packs are a copy that the
-// container mounts over /srv/packs, so the build and the image keep their own files. The key list of
-// the app (signing-keys.json) is not read or changed.
+// The signature key is new on each run and stays in memory. The app trusts only the keys in
+// signing-keys.json, so the script puts the new public key in the place of the first listed key, in a
+// copy of the built JavaScript file that holds the list. The container mounts that copy and the signed
+// copy of the packs over its own files. So the build, the image and the key list do not change.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { attachSignatures, signPacks } from './pack-signature.mjs';
+import { attachSignatures, rawPublicKey, readKeys, signPacks } from './pack-signature.mjs';
 
 const web = fileURLToPath(new URL('../apps/web/', import.meta.url));
 const image = process.env.OT_STACK_IMAGE ?? 'othertongue-caddy';
@@ -34,6 +43,28 @@ try {
   signPacks({ manifests: packs, out: signatures, mode, pem, keys });
   // Replaces the signature of a release build in the copy.
   attachSignatures({ signatures, packs, mode, keys });
+  const runKey = rawPublicKey(publicKey);
+  const [currentKey] = readKeys();
+  if (!currentKey) {
+    throw new Error('signing-keys.json has no key: the app build then asks for no signature');
+  }
+  const listedKey = rawPublicKey(currentKey);
+  const assets = join(web, 'dist', 'assets');
+  const chunks = readdirSync(assets).filter(
+    (name) => name.endsWith('.js') && readFileSync(join(assets, name), 'utf8').includes(listedKey),
+  );
+  if (chunks.length === 0) {
+    throw new Error(
+      'No script in apps/web/dist/assets has the listed key: build the web app again',
+    );
+  }
+  const mounts = chunks.map((name) => {
+    const copy = join(temp, name);
+    writeFileSync(copy, readFileSync(join(assets, name), 'utf8').replaceAll(listedKey, runKey));
+    chmodSync(copy, 0o644);
+    return `--volume=${copy}:/srv/assets/${name}:ro`;
+  });
+
   // The container runs as another user, and mkdtemp makes a private folder.
   chmodSync(temp, 0o755);
 
@@ -45,6 +76,7 @@ try {
     '--security-opt=no-new-privileges',
     '--publish=127.0.0.1::8081',
     `--volume=${packs}:/srv/packs:ro`,
+    ...mounts,
     image,
   );
   const port = docker('port', container, '8081/tcp').split('\n')[0].split(':').pop();
@@ -69,10 +101,7 @@ try {
       env: {
         ...process.env,
         OT_STACK_URL: url,
-        OT_STACK_PUBLIC_KEY: Buffer.from(
-          publicKey.export({ format: 'jwk' }).x,
-          'base64url',
-        ).toString('base64'),
+        OT_STACK_PUBLIC_KEY: runKey,
       },
     },
   );

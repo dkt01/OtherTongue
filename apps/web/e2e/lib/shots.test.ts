@@ -55,17 +55,24 @@ describe('normalizeRoute', () => {
     'lessons/te-lesson-1',
     'script/',
     'script/te-lesson-2',
+    'progress',
+    '/progress',
     'privacy',
   ])('accepts %s', (route) => {
     expect(() => normalizeRoute(route)).not.toThrow();
   });
 
-  it.each(['scipt', 'lesson', 'lessons/a/b', 'script/A', 'settings/x', 'home/script'])(
-    'fails for the mistyped route %s',
-    (route) => {
-      expect(() => normalizeRoute(route)).toThrow('Not a route of the app');
-    },
-  );
+  it.each([
+    'scipt',
+    'lesson',
+    'lessons/a/b',
+    'script/A',
+    'settings/x',
+    'progress/x',
+    'home/script',
+  ])('fails for the mistyped route %s', (route) => {
+    expect(() => normalizeRoute(route)).toThrow('Not a route of the app');
+  });
 });
 
 describe('assertKnownLesson', () => {

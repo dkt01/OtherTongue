@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-rotte",
+  "language": "te",
+  "script": "రొట్టె",
+  "romanization_iso15919": "roṭṭe",
+  "romanization_casual": ["rotte"],
+  "gloss_en": ["flatbread", "bread"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-food-roti",
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-tewikt-rotte",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives bread and loaf, the plural రొట్టెలు and the synonym రొట్టియ."
+    }
+  ],
+  "questions": ["pending-food-rotte-meaning"],
+  "note": "The TV9 page uses the word in జొన్న రొట్టె (jowar flatbread). Telugu Wiktionary gives the English translations bread and loaf, and the synonym రొట్టియ. English Wiktionary has no page for it. The spelling రోటీ (roti) is a different word and is not an entry here.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-rotte"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

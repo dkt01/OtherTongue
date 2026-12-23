@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ooragaya",
+  "language": "te",
+  "script": "ఊరగాయ",
+  "romanization_iso15919": "ūragāya",
+  "romanization_casual": ["ooragaya"],
+  "gloss_en": ["pickle"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-onion-pickle",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-ooragaya",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives pickled fruit and pickle. It lists ఊరగాయ as an alternative form."
+    }
+  ],
+  "note": "Wiktionary lists the word as an alternative form of ఊఱుగాయ, which uses the old letter ఱ. This course does not use ఱ. The word means a pickle of fruit or vegetables. The core list says ఆవకాయ is the mango pickle. The TV9 page names an onion pickle as ఉల్లిపాయ ఊరగాయ.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

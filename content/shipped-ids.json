@@ -42,6 +42,20 @@
     }
   },
   {
+    "id": "te-aaru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-adadi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-adi",
     "first_pack": {
       "packId": "te-core",
@@ -63,10 +77,38 @@
     }
   },
   {
+    "id": "te-aidu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-aiduguru",
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-akka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-akka-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-akka-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
     }
   },
   {
@@ -112,6 +154,13 @@
     }
   },
   {
+    "id": "te-akshara-bha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-akshara-ca",
     "first_pack": {
       "packId": "te-core",
@@ -119,10 +168,45 @@
     }
   },
   {
+    "id": "te-akshara-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-akshara-da",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-dha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-dxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-dxdxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-dxha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -147,6 +231,20 @@
     }
   },
   {
+    "id": "te-akshara-gha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-ha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
     "id": "te-akshara-i",
     "first_pack": {
       "packId": "te-core",
@@ -161,10 +259,38 @@
     }
   },
   {
+    "id": "te-akshara-ja",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-jha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-jja",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-akshara-ka",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-kha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -175,10 +301,80 @@
     }
   },
   {
+    "id": "te-akshara-la",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-akshara-lla",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-lxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-lxlxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-ma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-mma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-akshara-na",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-nfa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-nna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-akshara-nxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-nza",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -193,6 +389,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-pa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-pha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-ppa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-ra",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-rw",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-sa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -266,6 +504,13 @@
     }
   },
   {
+    "id": "te-akshara-sign-rw",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-akshara-sign-u",
     "first_pack": {
       "packId": "te-core",
@@ -277,6 +522,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-akshara-sqa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-sxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-ta",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-txa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-txha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-txtxa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -308,6 +595,62 @@
     }
   },
   {
+    "id": "te-akshara-ya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-akshara-yya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-amma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-amma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-amma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-ammamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-ammamma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-ammamma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-ammu",
     "first_pack": {
       "packId": "te-core",
@@ -322,10 +665,87 @@
     }
   },
   {
+    "id": "te-anna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-anna-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-anna-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-annam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-aracheyi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-aracheyi-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-aracheyi-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-aratipandu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-aravai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-arthamayindi",
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-atta",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-attagaru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -350,6 +770,13 @@
     }
   },
   {
+    "id": "te-babu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-badi",
     "first_pack": {
       "packId": "te-core",
@@ -371,10 +798,73 @@
     }
   },
   {
+    "id": "te-bamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-bandhuvulu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-bangaladumpa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-bhojanam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-biryani",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-bugga",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-bugga-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-chaala",
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-chaaru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-chaati",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
     }
   },
   {
@@ -392,6 +882,48 @@
     }
   },
   {
+    "id": "te-chelli",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-chelli-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-chelli-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-chempa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-chempa-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-chepa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-cheppu",
     "first_pack": {
       "packId": "te-core",
@@ -399,10 +931,31 @@
     }
   },
   {
+    "id": "te-chevi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-chevi-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-cheyu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-chicken",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -420,6 +973,13 @@
     }
   },
   {
+    "id": "te-coffee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-dabbu",
     "first_pack": {
       "packId": "te-core",
@@ -434,10 +994,101 @@
     }
   },
   {
+    "id": "te-debai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-dhanyavadalu",
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-digit-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-5",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-6",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-7",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-8",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-digit-9",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-doctor",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-dosha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-dostu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -459,6 +1110,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-eedhu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -494,6 +1152,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-emuka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-emuka-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
     }
   },
   {
@@ -707,6 +1379,125 @@
     }
   },
   {
+    "id": "te-ex-body-back-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-blood-coming",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-ear-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-finger-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-head-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-here-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-nothing-happened",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-open-mouth",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-stomach-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-wash-face",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-where-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-body-whisper-ear",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-ex-buy-give-three",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-how-many-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-one-flower-price",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-ten-rupees",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-buy-want-two",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
     "id": "te-ex-fine-casual",
     "first_pack": {
       "packId": "te-core",
@@ -718,6 +1509,118 @@
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-food-milk-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-coffee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-milk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-no-spice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-order-a-little",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-buttermilk-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-chutney-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-enough",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-rice-dal-curry",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-order-what-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-ex-food-tea-question",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-dosa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-rice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-want-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-ex-food-yes-tea",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -907,6 +1810,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 13
+    }
+  },
+  {
+    "id": "te-ex-num-five-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-four-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-how-many-flowers",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-how-many-people",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-three-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-ex-num-two-came",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
     }
   },
   {
@@ -1176,6 +2121,20 @@
     }
   },
   {
+    "id": "te-friend",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-gaddam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-gadi",
     "first_pack": {
       "packId": "te-core",
@@ -1187,6 +2146,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-guddu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-gunde",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-gunde-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
     }
   },
   {
@@ -1218,6 +2198,13 @@
     }
   },
   {
+    "id": "te-idli",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-ikkada",
     "first_pack": {
       "packId": "te-core",
@@ -1236,6 +2223,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-iravai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
     }
   },
   {
@@ -1288,6 +2282,13 @@
     }
   },
   {
+    "id": "te-kaaram",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-kaavaali",
     "first_pack": {
       "packId": "te-core",
@@ -1302,6 +2303,27 @@
     }
   },
   {
+    "id": "te-kadupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-kanubomma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-kanubomma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-konchem",
     "first_pack": {
       "packId": "te-core",
@@ -1313,6 +2335,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-koora",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-kooragayalu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -1334,6 +2370,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-kutumbam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -1414,10 +2457,108 @@
     }
   },
   {
+    "id": "te-lesson-body-blood",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-cheeks",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-chest-back-stomach",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-chin-moustache-eyebrow",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-dialogue-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-ear-mouth-tongue",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-game",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-hand",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-head-face",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-heart-bone",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-lesson-body-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-body-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-body-what-happened",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
     "id": "te-lesson-bye-for-now",
     "first_pack": {
       "packId": "te-core",
       "version": 9
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letter-da-first-word",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -1435,10 +2576,192 @@
     }
   },
   {
+    "id": "te-lesson-consonant-letters-na-pa-ra",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-consonant-letters-ta-la-ma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-digits-1-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-lesson-digits-4-6",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-lesson-digits-7-9",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
     "id": "te-lesson-doubled-consonants",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-lesson-doubled-mma-nna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-family-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-family-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-lesson-family-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-lesson-family-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-family-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-lesson-fonts-body",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
+    }
+  },
+  {
+    "id": "te-lesson-fonts-home-family",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
+    }
+  },
+  {
+    "id": "te-lesson-food-curd-buttermilk-ghee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-curry-vegetables",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-dialogue-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-dialogue-water-tea",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-flatbread-idli-biryani",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-meat-tea-coffee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-pickles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-rice-water-milk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-salt-chili-dosa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-lesson-food-script-reading",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-food-sugar-oil-dal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-lesson-food-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -1498,6 +2821,69 @@
     }
   },
   {
+    "id": "te-lesson-letter-ha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-lesson-letter-ja-buttermilk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letter-retroflex-la-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letter-retroflex-na",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letter-ya-ghee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letters-kha-cha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letters-retroflex-sha-dha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letters-retroflex-ta-pha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-letters-sha-bha-sa-food",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-lesson-more-greetings",
     "first_pack": {
       "packId": "te-core",
@@ -1512,10 +2898,171 @@
     }
   },
   {
+    "id": "te-lesson-numbers-1-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-10-12",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-13-15",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
+    "id": "te-lesson-numbers-16-18",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
+    "id": "te-lesson-numbers-19-20",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 26
+    }
+  },
+  {
+    "id": "te-lesson-numbers-200-400",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-30-50",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-4-6",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-500-700",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-60-80",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-7-9",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-lesson-numbers-800-1000",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-90-100",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-buy-things",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-numbers-people-2-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-numbers-people-5-how-many",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-people-script-reading-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-lesson-places",
     "first_pack": {
       "packId": "te-core",
       "version": 19
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-rare-letters-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -1638,10 +3185,38 @@
     }
   },
   {
+    "id": "te-maamsam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-maatlaadu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-magavadu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-mahila",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-majjiga",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -1656,6 +3231,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-mamagaru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-mamidipandu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -1680,6 +3269,13 @@
     }
   },
   {
+    "id": "te-manishi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-mee-peru-enti",
     "first_pack": {
       "packId": "te-core",
@@ -1694,10 +3290,52 @@
     }
   },
   {
+    "id": "te-meesam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-memu",
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-menakodalu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-menalludu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-menamama",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-menatta",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-mirchi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -1708,10 +3346,38 @@
     }
   },
   {
+    "id": "te-moodu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-mugguru",
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-mukham",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-mukham-colloquial",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-mupai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
     }
   },
   {
@@ -1764,6 +3430,20 @@
     }
   },
   {
+    "id": "te-naaluka",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-naaluka-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-nacchu",
     "first_pack": {
       "packId": "te-core",
@@ -1778,10 +3458,24 @@
     }
   },
   {
+    "id": "te-nalabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-nalugondalu",
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-nalugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -1813,10 +3507,59 @@
     }
   },
   {
+    "id": "te-nanamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-nanamma-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-nanamma-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-nanna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-nanna-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
+    "id": "te-nanna-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 36
+    }
+  },
+  {
     "id": "te-navvu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-neellu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -1841,6 +3584,20 @@
     }
   },
   {
+    "id": "te-netturu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-neyyi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-nidrapovu",
     "first_pack": {
       "packId": "te-core",
@@ -1862,6 +3619,27 @@
     }
   },
   {
+    "id": "te-noone",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-nooru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-nooru-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-noota-padi",
     "first_pack": {
       "packId": "te-core",
@@ -1873,6 +3651,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-noru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-noru-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
     }
   },
   {
@@ -1911,6 +3703,34 @@
     }
   },
   {
+    "id": "te-note-body-blood",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-note-body-cheeks",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-note-body-face",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-note-body-hurts",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
     "id": "te-note-consonant-inherent-a",
     "first_pack": {
       "packId": "te-core",
@@ -1918,10 +3738,87 @@
     }
   },
   {
+    "id": "te-note-dental-retroflex",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
+    "id": "te-note-digits-1-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-note-digits-4-6",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
+    "id": "te-note-digits-7-9",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 31
+    }
+  },
+  {
     "id": "te-note-doubled-consonants",
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-note-font-styles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 37
+    }
+  },
+  {
+    "id": "te-note-food-dishes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-note-food-meal",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-note-food-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-note-food-pickles",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-note-food-want",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
+    "id": "te-note-food-water",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
     }
   },
   {
@@ -1967,6 +3864,13 @@
     }
   },
   {
+    "id": "te-note-la-retroflex-la",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-note-long-vowel",
     "first_pack": {
       "packId": "te-core",
@@ -1981,6 +3885,20 @@
     }
   },
   {
+    "id": "te-note-numbers-hundred",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-note-rare-letters",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
+    }
+  },
+  {
     "id": "te-note-request-imperative",
     "first_pack": {
       "packId": "te-core",
@@ -1992,6 +3910,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-note-ta-da-retroflex-first",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -2072,10 +3997,59 @@
     }
   },
   {
+    "id": "te-nuduru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-nuduru-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-nuvvu",
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-okati",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-okati-short",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-okkati",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-okkati-short",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-ooragaya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -2093,6 +4067,13 @@
     }
   },
   {
+    "id": "te-paalu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-paatha",
     "first_pack": {
       "packId": "te-core",
@@ -2107,10 +4088,24 @@
     }
   },
   {
+    "id": "te-pachchadi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-padahaaru",
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-padakondu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -2125,6 +4120,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-padhi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -2156,6 +4158,13 @@
     }
   },
   {
+    "id": "te-panchadara",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-pandommidi",
     "first_pack": {
       "packId": "te-core",
@@ -2163,10 +4172,38 @@
     }
   },
   {
+    "id": "te-pandu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-pani",
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-pannendu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-papa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-pappu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -2205,10 +4242,45 @@
     }
   },
   {
+    "id": "te-pellam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-pelli",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-perugu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-pettu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-pillalu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-pillavadu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -2240,10 +4312,24 @@
     }
   },
   {
+    "id": "te-raktam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-rendondalu",
     "first_pack": {
       "packId": "te-core",
       "version": 24
+    }
+  },
+  {
+    "id": "te-rendu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   },
   {
@@ -2258,6 +4344,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-rotte",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -2317,10 +4410,31 @@
     }
   },
   {
+    "id": "te-snehitudu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-snehituralu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-sorry",
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-stri",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -2338,6 +4452,27 @@
     }
   },
   {
+    "id": "te-tala",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-tala-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-talli",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-talupu",
     "first_pack": {
       "packId": "te-core",
@@ -2345,10 +4480,31 @@
     }
   },
   {
+    "id": "te-tamata",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
+    "id": "te-tandri",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
     "id": "te-tecchu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-tee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
     }
   },
   {
@@ -2380,6 +4536,34 @@
     }
   },
   {
+    "id": "te-thammudu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thammudu-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
     "id": "te-thanks",
     "first_pack": {
       "packId": "te-core",
@@ -2387,10 +4571,59 @@
     }
   },
   {
+    "id": "te-thathayya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thathayya-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thathayya-vocative",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 29
+    }
+  },
+  {
+    "id": "te-thombai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-thommidhi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
     "id": "te-tinu",
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-tobuttuvu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
+    }
+  },
+  {
+    "id": "te-todalludu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 28
     }
   },
   {
@@ -2422,6 +4655,13 @@
     }
   },
   {
+    "id": "te-ullipaya",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-undu",
     "first_pack": {
       "packId": "te-core",
@@ -2436,6 +4676,27 @@
     }
   },
   {
+    "id": "te-unit-big-numbers",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-unit-body",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 32
+    }
+  },
+  {
+    "id": "te-unit-food",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 34
+    }
+  },
+  {
     "id": "te-unit-goodbyes",
     "first_pack": {
       "packId": "te-core",
@@ -2447,6 +4708,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-meal-order",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 39
+    }
+  },
+  {
+    "id": "te-unit-numbers",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
+    }
+  },
+  {
+    "id": "te-unit-people-script",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 35
     }
   },
   {
@@ -2485,6 +4767,13 @@
     }
   },
   {
+    "id": "te-uppu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 33
+    }
+  },
+  {
     "id": "te-vaadu",
     "first_pack": {
       "packId": "te-core",
@@ -2506,6 +4795,20 @@
     }
   },
   {
+    "id": "te-vanda",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-vanda-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
     "id": "te-vandu",
     "first_pack": {
       "packId": "te-core",
@@ -2517,6 +4820,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 16
+    }
+  },
+  {
+    "id": "te-veepu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
     }
   },
   {
@@ -2541,6 +4851,27 @@
     }
   },
   {
+    "id": "te-velu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-velu-oblique",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
+    "id": "te-velu-plural",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 30
+    }
+  },
+  {
     "id": "te-veyyi",
     "first_pack": {
       "packId": "te-core",
@@ -2552,6 +4883,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 21
+    }
+  },
+  {
+    "id": "te-yaabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-yanabai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 38
+    }
+  },
+  {
+    "id": "te-yenimidhi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 25
     }
   }
 ]

@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT state, issue_number,\n                  (reserved_at <= clock_timestamp() - make_interval(secs => $3)) AS \"overdue!\"\n           FROM report_receipts\n           WHERE user_id = $1 AND submission_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "report_receipts",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "issue_number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "report_receipts",
+            "name": "issue_number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "overdue!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "dd7592c5fbeba1c09aea04b116c08a3771a735bed1f2585e4c0c0b91fb8baecb"
+}

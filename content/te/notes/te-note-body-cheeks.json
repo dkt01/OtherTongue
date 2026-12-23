@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-cheeks",
+  "language": "te",
+  "revision": 2,
+  "text_en": "Bugga and chempa both mean cheek. We are still checking how they differ. Listen for both.",
+  "items": ["te-bugga", "te-chempa"],
+  "sources": [
+    {
+      "source": "te-src-wikt-bugga",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives బుగ్గ as cheek."
+    },
+    {
+      "source": "te-src-wikt-chempa",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives చెంప as cheek."
+    }
+  ],
+  "questions": ["B91-08a", "B91-08b"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

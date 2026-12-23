@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-paalu",
+  "language": "te",
+  "script": "పాలు",
+  "romanization_iso15919": "pālu",
+  "romanization_casual": ["paalu"],
+  "gloss_en": ["milk"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-tea-sugar",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-paalu",
+      "locator": "Telugu section, first word",
+      "supports": ["meaning", "form"],
+      "note": "Gives milk."
+    }
+  ],
+  "note": "Wiktionary gives milk. The TV9 page uses the milk meaning for the milk in tea.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-chin-moustache-eyebrow",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Chin, moustache and eyebrow",
+  "new_items": ["te-gaddam", "te-meesam", "te-kanubomma"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-gaddam", "te-meesam", "te-kanubomma"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-gaddam",
+        "answer": "gloss",
+        "choices": ["te-meesam", "te-kanubomma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-meesam",
+        "answer": "gloss",
+        "choices": ["te-gaddam", "te-kanubomma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kanubomma",
+        "answer": "gloss",
+        "choices": ["te-gaddam", "te-meesam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-gaddam",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-meesam", "te-kanubomma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-meesam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-kanubomma", "te-gaddam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-kanubomma",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-gaddam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-gaddam", "te-meesam", "te-kanubomma", "te-nuduru"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

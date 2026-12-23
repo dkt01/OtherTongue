@@ -2,11 +2,13 @@
  * Helpers for the home screen tests. The pack goes through the real installer. It is the test
  * course of src/test/course-fixtures.ts, not course content.
  */
-import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { PACK_ID } from '../../src/lib/packs/id';
 import { courseRows } from '../../src/test/course-fixtures';
 import { press } from './lesson';
+import { buildPack, type Clips } from './pack';
+
+export type { Clips };
 
 export type Row = Record<string, unknown> & { id: string };
 
@@ -18,35 +20,18 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
   });
 }
 
-/** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
-const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
-
-/**
- * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
- * examples in `items`, and the course records in their own lists, with no `type`.
- */
-export async function serveCourse(page: Page, records: Row[] = rows()) {
-  const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
-  const lists = Object.entries(LISTS).map(([type, list]) => [
-    list,
-    records.filter((r) => r.type === type).map((record) => ({ ...record, type: undefined })),
-  ]);
-  const identity = { packId: PACK_ID, version: 1, schemaVersion: 1 };
-  const pack = JSON.stringify({ ...identity, items, ...Object.fromEntries(lists) });
-  const manifest = JSON.stringify({
-    ...identity,
-    minAppVersion: '0.1.0',
-    byteLength: Buffer.byteLength(pack),
-    sha256: createHash('sha256').update(pack).digest('hex'),
-    itemCount: items.length,
-    files: [],
+/** Serves one pack version to the installer (pack.ts). */
+export async function serveCourse(page: Page, records: Row[] = rows(), files: Clips = {}) {
+  const { manifest, pack } = buildPack(records, 1, files);
+  await page.route(`**/packs/${PACK_ID}/**`, (route) => {
+    const url = route.request().url();
+    const path = Object.keys(files).find((name) => url.endsWith(`/1/${name}`));
+    if (path) {
+      const file = files[path]!;
+      return route.fulfill({ body: 'body' in file ? file.body : file, contentType: 'audio/wav' });
+    }
+    return route.fulfill({ status: 200, body: url.endsWith('manifest.json') ? manifest : pack });
   });
-  await page.route(`**/packs/${PACK_ID}/**`, (route) =>
-    route.fulfill({
-      status: 200,
-      body: route.request().url().endsWith('manifest.json') ? manifest : pack,
-    }),
-  );
 }
 
 export const PHONE = { width: 360, height: 740 };
@@ -55,7 +40,7 @@ export const DESKTOP = { width: 1280, height: 800 };
 export const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 export const row = (page: Page, title: string) =>
   page.getByRole('link', { name: new RegExp(`\\d\\. ${title} `) });
-export const tab = (page: Page, name: 'Lessons' | 'Script') =>
+export const tab = (page: Page, name: 'Lessons' | 'Script' | 'Progress') =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
 export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 
@@ -66,14 +51,15 @@ export const link = (page: Page, name: string) => page.getByRole('link', { name,
 export async function settleHome(page: Page) {
   const romanization = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  await expect(romanization.or(skip)).toBeVisible();
+  // Installing the course can take longer on a busy Firefox worker.
+  await expect(romanization.or(skip)).toBeVisible({ timeout: 30_000 });
   if (await skip.isVisible()) await skip.click();
-  await expect(romanization).toBeVisible();
+  await expect(romanization).toBeVisible({ timeout: 30_000 });
 }
 
 /** Opens the home screen with the test course and waits for the list. */
-export async function openHome(page: Page, path = '/', items?: Row[]) {
-  await serveCourse(page, items);
+export async function openHome(page: Page, path = '/', items?: Row[], files?: Clips) {
+  await serveCourse(page, items, files);
   await page.goto(path);
   await settleHome(page);
 }

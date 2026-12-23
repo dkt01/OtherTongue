@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-pha",
+  "language": "te",
+  "script": "ఫ",
+  "romanization_iso15919": "pha",
+  "romanization_casual": ["pha", "fa"],
+  "gloss_en": ["the letter pha"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "consonant",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Consonants, U+0C2B",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants: the letter pha",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-consonant-name", "pending-scr-consonant-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. The sound is often f in loan words such as the word for coffee.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

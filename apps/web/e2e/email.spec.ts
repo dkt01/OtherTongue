@@ -26,6 +26,16 @@ const accept = (page: Page) =>
 const verifies = (page: Page) =>
   page.route('**/api/v1/auth/email/verify', (route) => route.fulfill({ status: 204 }));
 
+/**
+ * The home page of a signed-in person. Its heading is "Lessons" until the course is installed, then
+ * "Welcome". These tests do not use the course, and its install can take longer than an assertion
+ * waits on a loaded machine (bead OtherTongue-ev3q).
+ */
+async function expectHome(page: Page) {
+  await expect(page).toHaveURL('/');
+  await expect(h1(page)).toHaveText(/^(Lessons|Welcome)$/);
+}
+
 async function signIn(page: Page, deletionNotice: boolean) {
   await serveCourse(page);
   await answer(page, 'login', 200, { ...SESSION, deletion_notice: deletionNotice });
@@ -34,7 +44,7 @@ async function signIn(page: Page, deletionNotice: boolean) {
   await page.getByLabel('Username').fill(SESSION.username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expectHome(page);
 }
 
 test.use({ serviceWorkers: 'block' });
@@ -73,7 +83,7 @@ test.describe('adding an email address', () => {
     await expect(password(page)).toHaveValue('');
 
     await page.getByRole('link', { name: 'Back to the app' }).click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await expectHome(page);
   });
 
   // The server takes only ASCII addresses (docs/specs/auth.md section 3.3).
@@ -151,7 +161,7 @@ test.describe('adding an email address', () => {
     await tabTo(page, 'Send again or change the address');
     await tabTo(page, 'Back to the app');
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expectHome(page);
   });
 
   test('says when there is no network', async ({ page, context }) => {

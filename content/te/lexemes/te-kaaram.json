@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kaaram",
+  "language": "te",
+  "script": "కారం",
+  "romanization_iso15919": "kāraṁ",
+  "romanization_casual": ["kaaram"],
+  "accepted_spellings": ["కారము"],
+  "gloss_en": ["chili powder", "spiciness"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-paneer-biryani",
+      "locator": "Ingredients and preparation",
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-kaaram",
+      "locator": "Telugu section, first noun",
+      "supports": ["meaning", "form"],
+      "note": "Gives pungent taste, spiciness and spice. Gives the adjective sense spicy."
+    }
+  ],
+  "questions": ["pending-food-kaaram-powder"],
+  "note": "The recipe page uses the word for the chili powder of a marinade. Wiktionary gives pungent taste, spiciness and spice, and marks కారం as an alternative form of కారము. As an adjective the word means pungent or spicy.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

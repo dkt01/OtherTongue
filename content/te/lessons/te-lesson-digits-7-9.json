@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-digits-7-9",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Telugu digits 7 to 9",
+  "new_items": ["te-digit-7", "te-digit-8", "te-digit-9"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-digit-7", "te-digit-8", "te-digit-9"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-eedhu", "te-yenimidhi", "te-thommidhi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-digits-7-9"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-7",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-8", "te-digit-9"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-8",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-9", "te-digit-7"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-9",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-digit-7", "te-digit-8"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-7",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-8", "te-digit-9"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-8",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-9", "te-digit-7"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-digit-9",
+        "prompt": "gloss",
+        "answer": "script",
+        "choices": ["te-digit-7", "te-digit-8"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-digit-7", "te-digit-8", "te-digit-9"],
+        "left": "script",
+        "right": "gloss"
+      }
+    }
+  ]
+}

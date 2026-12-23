@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-consonant-letters-ta-la-ma",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Consonant letters: ta, la and ma",
+  "new_items": ["te-akshara-ta", "te-akshara-la", "te-akshara-ma"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-ta", "te-akshara-la", "te-akshara-ma"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ta"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-la"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ma"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ta",
+        "answer": "script",
+        "choices": ["te-akshara-la", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-la",
+        "answer": "script",
+        "choices": ["te-akshara-ta", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ma",
+        "answer": "script",
+        "choices": ["te-akshara-ta", "te-akshara-la"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ta",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-la", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-la",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ta", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ma",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ta", "te-akshara-la"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-ta", "te-akshara-la", "te-akshara-ma"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

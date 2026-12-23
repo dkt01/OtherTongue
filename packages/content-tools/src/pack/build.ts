@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { holdersOf } from '../audio/holders.ts';
 import type { Manifest } from '../audio/manifest.ts';
 import { lessonStates } from '../lesson-states.ts';
@@ -172,7 +173,7 @@ export interface LeftOut {
 export class PackError extends Error {}
 
 /** Code unit order. `localeCompare` depends on the machine, so it would break equal builds. */
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function pick(source: object, fields: readonly string[]): Record<string, unknown> {
   const from = source as Record<string, unknown>;
@@ -207,11 +208,15 @@ export function assertNoDraft(mode: PackMode, lessons: Pick<PackLesson, 'id' | '
   }
 }
 
-/** ADR-0006 D6 rule 4. */
-const MAX_NO_AUDIO_SHARE = 0.05;
+/** ADR-0006 D6 rule 4: at most 1 in this many lesson items has no audio (5 %). */
+export const NO_AUDIO_ONE_IN = 20;
+
+/** True when the count is above the limit. Integer math, so exactly 5 % is not above it. */
+export const aboveNoAudioLimit = ({ missing, total }: NoAudio): boolean =>
+  missing * NO_AUDIO_ONE_IN > total;
 
 /** The items of a pack that have an audio slot, and their forms: ID to clip path. */
-function audioSlots(items: PackItem[]) {
+export function audioSlots(items: PackItem[]) {
   const slots = new Map<string, { type: string; audio?: string; dictionary: boolean }>();
   for (const item of items) {
     if (item.type === 'example') {
@@ -232,7 +237,11 @@ function countNoAudio(list: { audio?: string }[]): NoAudio {
 }
 
 /** The items and forms of the pack that kept lessons use, in ID order. */
-function lessonSlots(corpus: Corpus, slots: ReturnType<typeof audioSlots>, lessons: PackLesson[]) {
+export function lessonSlots(
+  corpus: Corpus,
+  slots: ReturnType<typeof audioSlots>,
+  lessons: PackLesson[],
+) {
   const used = new Set(lessons.flatMap((lesson) => [...lessonRefs(corpus, lesson)]));
   return [...used].sort(compare).flatMap((id) => {
     const slot = slots.get(id);
@@ -280,7 +289,7 @@ function assertShipLimits(
       `strict pack has a dialogue line with no audio: ${lines.map((s) => s.id).join(', ')}`,
     );
   }
-  if (!allowGap && silent.length > inLessons.length * MAX_NO_AUDIO_SHARE) {
+  if (!allowGap && aboveNoAudioLimit({ missing: silent.length, total: inLessons.length })) {
     throw new PackError(
       `strict pack has ${silent.length} of ${inLessons.length} lesson items with no audio, above 5 %: ${silent.map((s) => s.id).join(', ')}`,
     );
@@ -499,9 +508,35 @@ function audioAssets(clips: ReadonlyMap<string, PackClip>, audio?: PackAudio): P
   return assets.length > 0 ? [...assets, { path: CREDITS_PATH, bytes: creditsFile() }] : assets;
 }
 
+const LESSON_FONT_IDS = new Set(['ntr', 'timmana', 'suravaram', 'lakki-reddy', 'chathura']);
+const LESSON_FONT_DIR = new URL('../../assets/lesson-fonts/', import.meta.url);
+
+/** Include a font and its license once, based on the lessons that ship in this mode. */
+function fontAssets(lessons: PackLesson[]): PackAsset[] {
+  const ids = new Set<string>();
+  for (const lesson of lessons) {
+    for (const step of lesson.steps) {
+      if (step.kind !== 'present') continue;
+      for (const id of step.fonts ?? []) {
+        if (!LESSON_FONT_IDS.has(id)) throw new PackError(`unknown lesson font: "${id}"`);
+        ids.add(id);
+      }
+    }
+  }
+
+  return [...ids].flatMap((id) => {
+    const font = `${id}.woff2`;
+    const license = 'OFL.txt';
+    return [font, license].map((file) => ({
+      path: `fonts/${id}/${file.toLowerCase()}`,
+      bytes: readFileSync(new URL(`${id}/${file}`, LESSON_FONT_DIR)),
+    }));
+  });
+}
+
 /**
- * Build the pack and the manifest of one language. The result depends only on the input: no clock,
- * no locale and no file order.
+ * Build the pack and the manifest of one language. The result depends only on the input and the
+ * vendored font files: no clock, no locale and no file order.
  */
 export function buildPack({
   corpus,
@@ -557,7 +592,9 @@ export function buildPack({
       `pack "${packId}" is ${packBytes.byteLength} bytes; it must be below ${MAX_PACK_BYTES} (2 MiB). Split the pack (ADR-0002 "Content packs" item 16).`,
     );
   }
-  const sorted = [...assets, ...audioAssets(clips, audio)].sort((a, b) => compare(a.path, b.path));
+  const sorted = [...assets, ...audioAssets(clips, audio), ...fontAssets(lessons)].sort((a, b) =>
+    compare(a.path, b.path),
+  );
   const files = fileList(sorted);
   assertAssetLimits(packId, files);
   const contentSha256 = sha256(

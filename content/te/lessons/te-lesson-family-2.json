@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-family-2",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Older sister and younger siblings",
+  "new_items": ["te-akka", "te-thammudu", "te-chelli"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akka", "te-thammudu", "te-chelli"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akka",
+        "answer": "script",
+        "choices": ["te-thammudu", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thammudu",
+        "answer": "script",
+        "choices": ["te-akka", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chelli",
+        "answer": "script",
+        "choices": ["te-akka", "te-thammudu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akka",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-thammudu", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-thammudu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-akka", "te-chelli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akka", "te-thammudu", "te-chelli"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-akka",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-thammudu",
+        "prompt": "gloss"
+      }
+    }
+  ]
+}

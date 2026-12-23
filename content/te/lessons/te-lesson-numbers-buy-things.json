@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-buy-things",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Buying two or three things",
+  "new_items": ["te-okati-short"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-okati-short"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-buy-one-flower-price",
+        "te-ex-buy-ten-rupees",
+        "te-ex-buy-how-many-want",
+        "te-ex-buy-want-two",
+        "te-ex-buy-give-three"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-buy-how-many-want",
+        "answer": "gloss",
+        "choices": ["te-ex-buy-want-two", "te-ex-buy-give-three"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-buy-want-two",
+        "answer": "gloss",
+        "choices": ["te-ex-buy-how-many-want", "te-ex-buy-give-three"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-buy-give-three",
+        "answer": "gloss",
+        "choices": ["te-ex-buy-how-many-want", "te-ex-buy-want-two"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-buy-one-flower-price",
+        "answer": "gloss",
+        "choices": ["te-ex-buy-ten-rupees", "te-ex-buy-want-two"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-buy-want-two",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-buy-give-three", "te-ex-buy-how-many-want"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-okati-short",
+        "prompt": "gloss",
+        "accepts": ["te-okati", "te-okkati"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-ex-buy-how-many-want", "te-ex-buy-want-two", "te-ex-buy-give-three"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

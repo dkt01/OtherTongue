@@ -20,8 +20,8 @@
       "supports": ["existence"]
     }
   ],
-  "questions": [],
-  "note": "P6: a man calls his sister's daughter కోడలు (D13 confirmed). Seed spelling కోడులు; the usual spelling is కోడలు. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "questions": ["B7-20"],
+  "note": "P6: a man calls his sister's daughter కోడలు (D13 confirmed). Seed spelling కోడులు; the usual spelling is కోడలు. The use value of each term is a working value: B7-20 asks about it. It has no answer yet, so no evidence covers kin-use.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -38,5 +38,5 @@
     ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

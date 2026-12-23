@@ -5,7 +5,16 @@
   "language": "te",
   "script": "ఆరొందలు",
   "romanization_iso15919": "āroṁdalu",
-  "romanization_casual": ["aarondalu", "aarondhalu", "arondalu", "arondhalu"],
+  "romanization_casual": [
+    "aarondalu",
+    "aarondhalu",
+    "arondalu",
+    "arondhalu",
+    "aaru vandalu",
+    "aaru vandhalu",
+    "aru vandalu",
+    "aru vandhalu"
+  ],
   "gloss_en": ["six hundred"],
   "part_of_speech": "numeral",
   "register": "colloquial",
@@ -35,8 +44,18 @@
         "aspect": "romanization",
         "targets": ["te-aarondalu"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-aarondalu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "accepted_spellings": ["ఆరు వందలు"]
 }

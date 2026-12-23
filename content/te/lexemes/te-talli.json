@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-talli",
+  "language": "te",
+  "script": "తల్లి",
+  "romanization_iso15919": "talli",
+  "romanization_casual": ["talli", "thalli"],
+  "gloss_en": ["mother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-amma"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a mother in a story about a village family."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a mother in a family memoir."
+    },
+    {
+      "source": "te-src-wikt-talli",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives mother."
+    }
+  ],
+  "questions": ["pending-fam-talli-tandri-register"],
+  "note": "The core list marks this as the written or formal word, with అమ్మ as the spoken word. The pages show it in narration. A native speaker has not checked the register.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

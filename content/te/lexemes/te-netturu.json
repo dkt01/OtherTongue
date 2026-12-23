@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-netturu",
+  "language": "te",
+  "script": "నెత్తురు",
+  "romanization_iso15919": "netturu",
+  "romanization_casual": ["netturu", "netthuru"],
+  "accepted_spellings": ["నెత్రు"],
+  "gloss_en": ["blood"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-raktam"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-netturu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Blood. Alternative form నెత్రు; synonym రక్తము."
+    }
+  ],
+  "questions": ["B91-02a", "B91-02b"],
+  "note": "Core entry list BOD-18. The list says this word is still used in speech. No article in the cited stories uses it, so the only source is a dictionary page. A native speaker should say which register it has. A source with real use is still needed.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-netturu"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 3
+}

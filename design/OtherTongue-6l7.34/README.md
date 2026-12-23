@@ -169,6 +169,10 @@ All on 2026-12-13, in the chat and on bead 6l7.34. The spec records them as H15 
 
 **About question 4.** Rule 7 moves the focus to the `h1` of a new route. The exception moves it to the search field when the learner comes from the masthead link. So a screen reader user starts at the field, not at the heading. iOS opens the keyboard only for a focus that comes from a tap. So the app must focus the field in the tap itself, and a builder must test this on a real iPhone. Bead 6l7.72 chooses how, within the initial JS budget (spec section 11.3, rule 7). The exception does not change the look of the link.
 
+### Change after selection: place of "Show all words"
+
+On 2026-12-20 the human accepted a new order (bead 7br0, PR #397). The "Show all words" button is now **above** the status message. The message arrives 1 s after the learner stops typing. When the button was below it, the message moved the button and a click could be lost. This replaces the order in the mockups, in "What the 3 options share" and in the builder note below.
+
 ## Notes for builders
 
 - Keep one `role="status"` region for the count and the outcome messages (spec section 5.1). The mockups draw it as a line above the list. It holds the count, and the number of words that the filter removed. The "Show all words" button follows it and is not part of the region.

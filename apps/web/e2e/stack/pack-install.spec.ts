@@ -1,6 +1,6 @@
 // The PWA installs a signed pack from Caddy (docs/deploy.md, "Content pack files"). Nothing is
-// stubbed: the app, the headers and the pack files come from the Caddy image. The app does not
-// check the signature yet (bead OtherTongue-uei.31), so this shows only that it is served.
+// stubbed: the app and the headers come from the Caddy image. The app checks the signature with the
+// key of this run, which scripts/stack-e2e.mjs puts in the key list of the app build.
 import { createPublicKey, verify } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -48,7 +48,7 @@ test('the PWA installs a signed pack that Caddy serves', async ({ page, request 
     files: { path: string }[];
   };
 
-  // The signature that the app will check: over these manifest bytes, with the key of this run.
+  // The signature that the app checks: over these manifest bytes, with the key of this run.
   const signature = await request.get(`${PACK}/manifest.sig`);
   expect(signature.status()).toBe(200);
   expect(signature.headers()['cache-control']).toBe('no-store');
@@ -81,5 +81,6 @@ test('the PWA installs a signed pack that Caddy serves', async ({ page, request 
     });
   expect(last.state?.records).toBeGreaterThanOrEqual(manifest.itemCount);
   expect(seen).toContainEqual([`${PACK}/manifest.json`, 200, 'no-store']);
+  expect(seen).toContainEqual([`${PACK}/manifest.sig`, 200, 'no-store']);
   expect(seen).toContainEqual([`${PACK}/${manifest.version}/pack.json`, 200, IMMUTABLE]);
 });

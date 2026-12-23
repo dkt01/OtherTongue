@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-dialogue-water-tea",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Asking for a drink",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-food-want-water",
+        "te-ex-food-tea-question",
+        "te-ex-food-yes-tea",
+        "te-ex-food-milk-question",
+        "te-ex-food-no-milk"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-want-water",
+        "answer": "gloss",
+        "choices": ["te-ex-food-yes-tea", "te-ex-food-no-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-tea-question",
+        "answer": "gloss",
+        "choices": ["te-ex-food-milk-question", "te-ex-food-yes-tea"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-yes-tea",
+        "answer": "gloss",
+        "choices": ["te-ex-food-tea-question", "te-ex-food-no-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-milk-question",
+        "answer": "gloss",
+        "choices": ["te-ex-food-tea-question", "te-ex-food-want-water"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-food-no-milk",
+        "answer": "gloss",
+        "choices": ["te-ex-food-yes-tea", "te-ex-food-want-water"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-tea-question",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-milk-question", "te-ex-food-want-water"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-no-milk",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-yes-tea", "te-ex-food-want-water"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-food-want-water",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-food-yes-tea", "te-ex-food-no-milk"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-food-want-water",
+          "te-ex-food-tea-question",
+          "te-ex-food-yes-tea",
+          "te-ex-food-no-milk"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

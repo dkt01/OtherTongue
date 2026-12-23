@@ -17,6 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  controller.destroy();
   cleanups.forEach((cleanup) => cleanup());
   cleanups = [];
   document.body.replaceChildren();

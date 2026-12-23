@@ -1,8 +1,9 @@
 /** What the player shows for one ref. */
 import { entryId } from '../lesson/answers';
 import { indexRecords } from '../lesson/refs';
+import type { Clip } from '../packs/clip';
 import { disambiguator, type KinRule } from './disambiguator';
-import type { EnglishFields, PlayerRecord } from './types';
+import type { EnglishFields, PackFields, PlayerRecord } from './types';
 
 export interface ItemView {
   ref: string;
@@ -18,6 +19,8 @@ export interface ItemView {
   akshara: boolean;
   /** The register and kin path, beside an English prompt. Can be empty. */
   about: string;
+  /** The clip of the installed pack. With no clip, only the device voice can say the item. */
+  clip?: Clip;
 }
 
 export interface Items {
@@ -48,6 +51,7 @@ export function createItems(
         meaning: meaningOf(spellings as EnglishFields) ?? meaningOf(parent) ?? '',
         akshara: found.kind !== 'example' && found.lexeme.part_of_speech === 'akshara',
         about: disambiguator(entryId(found), register, kinRules),
+        clip: (spellings as PackFields).clip,
       };
     },
     note(id) {

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-num-three-came",
+  "language": "te",
+  "script": "ముగ్గురు వచ్చారు.",
+  "romanization_iso15919": "mugguru vaccāru.",
+  "romanization_casual": ["mugguru vachaaru", "mugguru vaccharu"],
+  "translation_en": "Three people came.",
+  "register": "neutral",
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikibooks-telugu-numbers",
+      "locator": "Numbers referring to people",
+      "supports": ["existence"],
+      "note": "For the number words only. The sentence is agent-written. Source read on 2026-12-19."
+    }
+  ],
+  "questions": ["pending-num-people-examples"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

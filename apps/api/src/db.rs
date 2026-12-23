@@ -21,6 +21,22 @@ const MAX_CONNECTIONS: u32 = 5;
 /// How long to wait for a connection, at start-up and for each request.
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// How long one statement of the server can run. PostgreSQL then cancels it.
+/// The admin commands have no such limit.
+const STATEMENT_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// True when the database is too busy: the pool cannot get a connection within
+/// 10 seconds, or a query runs longer than 5 seconds. The API answers `503`.
+pub(crate) fn is_overload(error: &sqlx::Error) -> bool {
+    matches!(error, sqlx::Error::PoolTimedOut)
+        // `query_canceled` of PostgreSQL.
+        || error
+            .as_database_error()
+            .and_then(|db| db.code())
+            .as_deref()
+            == Some("57014")
+}
+
 /// True when the database has no such table: no server has applied the
 /// migrations. An admin command runs none.
 pub(crate) fn is_missing_table(error: &sqlx::Error) -> bool {
@@ -55,23 +71,48 @@ pub enum DbError {
 /// Connect, check the server version and apply the pending migrations
 /// (ADR-0005 section 5: the API runs migrations at start).
 pub async fn connect_and_migrate(url: &DatabaseUrl) -> Result<PgPool, DbError> {
-    let pool = connect(url).await?;
-    MIGRATOR.run(&pool).await.map_err(DbError::Migrate)?;
+    let pool = connect_with(url, true).await?;
+    // A migration can take longer than a request, so it runs with no limit.
+    let mut conn = pool.acquire().await.map_err(DbError::Connect)?;
+    sqlx::query("SET statement_timeout = 0")
+        .execute(&mut *conn)
+        .await
+        .map_err(DbError::Connect)?;
+    let migrated = MIGRATOR.run(&mut *conn).await;
+    // A failed reset must not hide the migration error, so check that first.
+    let reset = sqlx::query("RESET statement_timeout")
+        .execute(&mut *conn)
+        .await;
+    drop(conn);
+    migrated.map_err(DbError::Migrate)?;
+    reset.map_err(DbError::Connect)?;
     Ok(pool)
 }
 
 /// Connect and check the server version, with no change to the schema. For the
-/// admin commands: only the server applies migrations.
+/// admin commands: only the server applies migrations. A statement has no time
+/// limit here, because an export or a purge can run long.
 pub async fn connect(url: &DatabaseUrl) -> Result<PgPool, DbError> {
-    connect_with_timeout(url, ACQUIRE_TIMEOUT).await
+    connect_with(url, false).await
 }
 
-/// [`connect`] with a chosen wait, so a test does not take the full one.
+async fn connect_with(url: &DatabaseUrl, statement_limit: bool) -> Result<PgPool, DbError> {
+    connect_with_timeout(url, ACQUIRE_TIMEOUT, statement_limit).await
+}
+
+/// [`connect_with`] with a chosen wait, so a test does not take the full one.
 async fn connect_with_timeout(
     url: &DatabaseUrl,
     acquire_timeout: Duration,
+    statement_limit: bool,
 ) -> Result<PgPool, DbError> {
-    let options = PgConnectOptions::from_str(url.expose()).map_err(|_| DbError::InvalidUrl)?;
+    let mut options = PgConnectOptions::from_str(url.expose()).map_err(|_| DbError::InvalidUrl)?;
+    if statement_limit {
+        options = options.options([(
+            "statement_timeout",
+            STATEMENT_TIMEOUT.as_millis().to_string(),
+        )]);
+    }
     let pool = PgPoolOptions::new()
         .max_connections(MAX_CONNECTIONS)
         .acquire_timeout(acquire_timeout)
@@ -156,6 +197,36 @@ mod tests {
         assert!(check_version(160_000).is_ok());
     }
 
+    #[sqlx::test(migrations = false)]
+    async fn a_slow_statement_is_cancelled_and_is_an_overload(pool: PgPool) {
+        // The test pool has no timeout, so set the one that `connect` sets.
+        let mut conn = pool.acquire().await.unwrap();
+        sqlx::query("SET statement_timeout = 100")
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+        let error = sqlx::query("SELECT pg_sleep(5)")
+            .execute(&mut *conn)
+            .await
+            .unwrap_err();
+        assert!(is_overload(&error));
+        assert!(is_overload(&sqlx::Error::PoolTimedOut));
+        assert!(!is_overload(&sqlx::Error::RowNotFound));
+    }
+
+    #[tokio::test]
+    async fn the_server_pool_has_a_statement_timeout_and_the_admin_pool_has_none() {
+        let url = DatabaseUrl::new(std::env::var("DATABASE_URL").unwrap());
+        let show = |pool: PgPool| async move {
+            sqlx::query_scalar::<_, String>("SHOW statement_timeout")
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        };
+        assert_eq!(show(connect_with(&url, true).await.unwrap()).await, "5s");
+        assert_eq!(show(connect(&url).await.unwrap()).await, "0");
+    }
+
     #[tokio::test]
     async fn a_bad_url_is_refused_without_quoting_it() {
         let url = DatabaseUrl::new("postgres://app:s3cretpw@localhost:notaport/db".into());
@@ -168,7 +239,7 @@ mod tests {
     async fn an_unreachable_server_is_an_error_without_the_password() {
         // Nothing listens on port 1.
         let url = DatabaseUrl::new("postgres://app:s3cretpw@127.0.0.1:1/db".into());
-        let error = connect_with_timeout(&url, Duration::from_millis(500))
+        let error = connect_with_timeout(&url, Duration::from_millis(500), false)
             .await
             .unwrap_err();
         assert!(matches!(error, DbError::Connect(_)));

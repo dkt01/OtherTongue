@@ -21,6 +21,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-pellam"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -38,7 +39,7 @@
       "note": "Gives wife and the plural భార్యలు."
     }
   ],
-  "questions": ["pending-kin-call-no-form", "pending-kin-bh-b"],
+  "questions": ["pending-kin-call-no-form", "B6-16", "B8-02"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -57,5 +58,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 4
 }

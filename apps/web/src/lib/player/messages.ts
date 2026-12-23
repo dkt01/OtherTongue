@@ -1,6 +1,7 @@
 /** The UI message catalog of the lesson player (ADR-0010 section 3, rule 2). */
 import { hasAudioFacet, scoreOf } from '../lesson/engine';
 import type { Facet, Outcome, StepState } from '../lesson/types';
+import type { Items, ItemView } from './items';
 import type { ReadingReason, Session } from './session';
 
 export const READING_HEADING: Record<ReadingReason, string> = {
@@ -30,24 +31,41 @@ export const NOUN: Record<Facet, string> = {
   audio: 'sound',
 };
 
+/** The noun of a facet. A script facet is a "letter" when all of these items are akshara. */
+export function nounFor(facet: Facet, items: readonly ItemView[]): string {
+  return facet === 'script' && items.every((item) => item.akshara) ? 'letter' : NOUN[facet];
+}
+
+/**
+ * What the task line of a tracing step calls its target. The meaning of the record tells apart
+ * letters that have one romanization ("the letter o" and "the letter long o"). The romanization
+ * follows when the meaning does not have it.
+ */
+function tracingName({ akshara, meaning, romanization }: ItemView): string {
+  if (!akshara || !meaning) return `the letter ${romanization}`;
+  return meaning.split(/\W+/).includes(romanization) ? meaning : `${meaning}, ${romanization}`;
+}
+
 /** The task line, which is the `h1` of the step. */
-export function heading(step: StepState, reading?: ReadingReason): string {
+export function heading(step: StepState, items: Items, reading?: ReadingReason): string {
   if (reading) return READING_HEADING[reading];
   switch (step.kind) {
     case 'present':
       return 'New words';
     case 'note':
       return 'Note';
-    case 'choice':
+    case 'choice': {
+      const noun = nounFor(step.quiz.answer, step.options.map(items.item));
       return step.quiz.type === 'listening'
-        ? `Listen, then choose the ${NOUN[step.quiz.answer]}`
-        : `Choose the ${NOUN[step.quiz.answer]}`;
+        ? `Listen, then choose the ${noun}`
+        : `Choose the ${noun}`;
+    }
     case 'recall':
-      return 'Type the word';
+      return step.quiz.type === 'typing' ? 'Type the word in Telugu' : 'Type the word';
     case 'matching':
       return 'Match the pairs';
     case 'tracing':
-      return 'Trace the letter';
+      return `Trace ${tracingName(items.item(step.quiz.target))}`;
   }
 }
 
@@ -74,9 +92,14 @@ export const DRAFT_AUDIO = 'Draft audio';
 export const VOICE_KIND = 'device voice (synthetic)';
 /** One step is on screen at a time, so one ID is enough. */
 export const DRAFT_AUDIO_ID = 'draft-audio';
+/** The labels of pack clips (ADR-0006 D10 rule 6). */
+export const SYNTHETIC_VOICE = 'Synthetic voice';
+export const RECORDED_VOICE = 'Recorded by a native speaker';
+export const SYNTHETIC_VOICE_ID = 'synthetic-clip';
+export const RECORDED_VOICE_ID = 'recorded-clip';
 /** After the voice check answer "No" (ADR-0006 D9, rule 3: "say why"). */
 export const VOICE_REJECTED =
-  'The device voice did not speak Telugu, so the play buttons are hidden. To check again, turn Sound off. Then turn Sound on.';
+  'The device voice did not speak Telugu, so the play buttons for the device voice are hidden. To check again, turn Sound off. Then turn Sound on.';
 export const NO_AUDIO = 'No audio for this word';
 /** "Check" on an audio choice that the learner has not listened to. */
 export const LISTEN_FIRST = 'Play the answer you chose before you check it.';
@@ -116,12 +139,24 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function summary(session: Session): string {
   const { results } = session.engine;
   const score = scoreOf(session.engine);
-  const parts = [`${score.correct} right`, `${score.wrong + score.hint} to review`];
+  // A typing step has no result entry (ADR-0010 section 5, rule 14), so it is counted here: as
+  // read when it shows as a reading version, and as typed otherwise. A lesson with no scored step
+  // has no score line.
+  const typingSteps = session.engine.steps.flatMap((s, i) =>
+    s.kind === 'quiz' && s.quiz.type === 'typing' ? [i] : [],
+  );
+  const typingRead = typingSteps.filter((i) => session.reading[i]);
+  const typed = typingSteps.length - typingRead.length;
+  const parts =
+    results.length === 0 && typingSteps.length > 0
+      ? []
+      : [`${score.correct} right`, `${score.wrong + score.hint} to review`];
+  if (typed > 0) parts.push(`${plural(typed, 'step')} typed, not scored`);
   const skippedSteps = new Set(results.filter((r) => r.outcome === 'skipped').map((r) => r.step));
   const reasons = new Set<ReadingReason>();
   let read = 0;
   let skipped = 0;
-  for (const step of skippedSteps) {
+  for (const step of new Set([...skippedSteps, ...typingRead])) {
     const reason = session.reading[step];
     if (reason) {
       read += 1;

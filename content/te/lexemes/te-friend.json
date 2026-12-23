@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-friend",
+  "language": "te",
+  "script": "ఫ్రెండ్",
+  "romanization_iso15919": "phreṁḍ",
+  "romanization_casual": ["friend", "frend", "phrend"],
+  "gloss_en": ["friend (English loan)"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-bhaddarrao",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in dialogue."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used in dialogue; the plural ఫ్రెండ్స్ is also there."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "The plural ఫ్రెండ్స్ appears in narration."
+    }
+  ],
+  "note": "English loan word. No dictionary page was found for this form. The plural ఫ్రెండ్స్ is common in the pages.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-friend"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

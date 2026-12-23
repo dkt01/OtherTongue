@@ -47,7 +47,7 @@
       "note": "Middle; waist. Plural నడుములు. The page does not give the short form నడుం."
     }
   ],
-  "questions": ["pending-other-nadumu-short", "B3-25"],
+  "questions": ["B3-25", "B6-31"],
   "note": "Question: does నడుము mean the lower back, the waist, or both?",
   "verification": {
     "state": "draft",
@@ -71,5 +71,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

@@ -43,6 +43,7 @@ export function hasAudioFacet(quiz: Quiz): boolean {
     case 'recognition':
       return quiz.prompt === 'audio' || quiz.answer === 'audio';
     case 'recall':
+    case 'typing':
       return quiz.prompt === 'audio';
     case 'listening':
       return true;
@@ -126,6 +127,7 @@ function enterStep(step: Step, seed: number, position: number): StepState {
         outcome: null,
       };
     case 'recall':
+    case 'typing':
       return {
         kind: 'recall',
         quiz,
@@ -222,6 +224,7 @@ export function quizFacets(quiz: Exclude<Quiz, { type: 'tracing' }>): {
     case 'recognition':
       return { prompt: quiz.prompt, answer: quiz.answer };
     case 'recall':
+    case 'typing':
       // The typed form (section 10, rule 7).
       return { prompt: quiz.prompt, answer: 'script' };
     case 'listening':
@@ -237,6 +240,10 @@ function settle(
   step: Extract<StepState, { kind: 'choice' | 'recall' | 'matching' }>,
   outcomes: { item: string; outcome: Outcome }[],
 ): EngineResult {
+  // A typing step has an outcome, but no result entry and no review record (ADR-0010 section 5,
+  // rule 14). So it is not in the score, the end summary or the progress counts.
+  const quiz = step.quiz;
+  if (quiz.type === 'typing') return { state: { ...state, step }, events: [] };
   const results: StepResult[] = outcomes.map((o) => ({ step: state.position, ...o }));
   const events: ReviewEvent[] = [];
   for (const { item, outcome } of outcomes) {
@@ -245,8 +252,8 @@ function settle(
       type: 'review',
       lessonId: state.lessonId,
       item,
-      quizType: step.quiz.type,
-      ...quizFacets(step.quiz),
+      quizType: quiz.type,
+      ...quizFacets(quiz),
       outcome,
     });
   }

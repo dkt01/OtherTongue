@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-pickles",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Chutney and pickle",
+  "new_items": ["te-pachchadi", "te-ooragaya"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pachchadi", "te-ooragaya"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-pickles"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pachchadi",
+        "answer": "gloss",
+        "choices": ["te-idli", "te-panchadara"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ooragaya",
+        "answer": "gloss",
+        "choices": ["te-rotte", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pachchadi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-koora", "te-idli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ooragaya",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-chaaru", "te-rotte"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-idli",
+        "answer": "gloss",
+        "choices": ["te-pachchadi", "te-biryani"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kooragayalu",
+        "answer": "gloss",
+        "choices": ["te-ooragaya", "te-noone"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pachchadi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ooragaya",
+        "prompt": "gloss",
+        "accepts": ["te-pachchadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pachchadi", "te-idli", "te-rotte", "te-koora"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-ooragaya", "te-biryani", "te-pappu", "te-annam"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

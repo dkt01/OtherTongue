@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pappu",
+  "language": "te",
+  "script": "పప్పు",
+  "romanization_iso15919": "pappu",
+  "romanization_casual": ["pappu"],
+  "gloss_en": ["dal", "lentils", "split pulses"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": "Wiktionary says that in Rayalaseema the plural పప్పులు means roasted chickpea dal by default. A native speaker has not checked this.",
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-pappu-charu",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-pappu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form", "region"],
+      "note": "Gives split pulse of any kind, and the Rayalaseema meaning."
+    }
+  ],
+  "questions": ["pending-food-pappu-meaning"],
+  "note": "The TV9 page uses పప్పు for the pulse (కందిపప్పు, toor dal). Wiktionary gives a split pulse of any kind.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 3
+}

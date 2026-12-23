@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mukham",
+  "language": "te",
+  "script": "ముఖం",
+  "romanization_iso15919": "mukhaṁ",
+  "romanization_casual": ["mukham", "mukam"],
+  "gloss_en": ["face"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mukham-colloquial",
+      "kind": "colloquial",
+      "script": "మొహం",
+      "romanization_iso15919": "mohaṁ",
+      "romanization_casual": ["moham"],
+      "register": "colloquial"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-mukham",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marked as an alternative form of ముఖము. It gives no meaning of its own."
+    },
+    {
+      "source": "te-src-wikt-mukhamu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives face, mouth, countenance, front and commencement. Lists ముఖం and మొహం as alternative forms."
+    },
+    {
+      "source": "te-src-eemaata-memories",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a phrase about a blow on the face (ముఖం మీద)."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used in a description of a round face (గుండ్రటి ముఖంలో)."
+    },
+    {
+      "source": "te-src-wikt-moham",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Marked as an alternative form of ముఖము."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "The spoken form మొహం is used for a face that brightens."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "The spoken form మొహం is used in a phrase with a smile (నవ్వు మొహంతో)."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "The spoken form మొహం is used when people look at each other."
+    }
+  ],
+  "questions": ["B91-01a", "B91-01b"],
+  "note": "Core entry list BOD-02. The colloquial variant మొహం is a form of this entry. The stories use మొహం more often than ముఖం in narration and speech. A native speaker should confirm which is more common. A native speaker should also say if మొహం should be the headword instead.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-mukham", "te-mukham-colloquial"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 3
+}

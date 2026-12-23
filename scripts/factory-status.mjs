@@ -37,9 +37,15 @@ const POWERSHELL_PROCESSES = [
   '-NonInteractive',
   '-Command',
   "Get-CimInstance Win32_Process -Filter 'Name LIKE ''codex%''' -ErrorAction Stop | " +
-    'Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress',
+    'Select-Object Name,ProcessId,CommandLine | ConvertTo-Json -Compress',
 ];
 const PS_PROCESSES = ['-eo', 'pid=,args='];
+
+// Direct downloads include the target platform in the executable name.
+const WINDOWS_CODEX = /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
+const POSIX_CODEX =
+  /^(?:\S*\/)?codex(?:-app-server)?(?:-(?:aarch64|x86_64)-(?:apple-darwin|unknown-linux-musl))?(?:\s|$)/;
+const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
 
 /** The only commands that the script can run. Each entry is a required start of the arguments. */
 const ALLOWED = {
@@ -704,19 +710,15 @@ async function codexSessions({ exec, read, warn, platform, known }) {
     platform === 'win32'
       ? await read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) => {
           const parsed = out.trim() ? JSON.parse(out) : [];
-          return (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
-            pid: p.ProcessId,
-            commandLine: p.CommandLine,
-          }));
+          return (Array.isArray(parsed) ? parsed : [parsed])
+            .filter((p) => WINDOWS_CODEX.test(p.Name))
+            .map((p) => ({ pid: p.ProcessId, commandLine: p.CommandLine }));
         })
       : await read('codex processes', 'ps', PS_PROCESSES, (out) =>
           out
             .split('\n')
             .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
-            // The program is codex, or node runs a codex script.
-            .filter(
-              (m) => m && /^(?:\S*\/)?(?:codex|node\s+\S*\/codex)(?:[-.]\S*)?(?:\s|$)/.test(m[2]),
-            )
+            .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
             .map((m) => ({ pid: Number(m[1]), commandLine: m[2] })),
         );
   if (!processes?.length) {

@@ -6,6 +6,7 @@
   "script": "వెయ్యి",
   "romanization_iso15919": "veyyi",
   "romanization_casual": ["veyyi", "veyi"],
+  "search_spellings": ["వేయి"],
   "gloss_en": ["one thousand"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -30,7 +31,8 @@
       "note": "The guide lists వెయ్యి for 1000 and వేయి as an older or literary form."
     }
   ],
-  "questions": ["pending-num-1000-veyi"],
+  "questions": ["pending-num-1000-veyi", "B91-07b"],
+  "note": "The spelling వేయి occurs in literary writing.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,7 +40,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2,
-  "note": "The spelling వేయి occurs in literary writing.",
-  "search_spellings": ["వేయి"]
+  "revision": 4
 }

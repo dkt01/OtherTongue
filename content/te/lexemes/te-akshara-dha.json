@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-dha",
+  "language": "te",
+  "script": "ధ",
+  "romanization_iso15919": "dha",
+  "romanization_casual": ["dha", "da"],
+  "gloss_en": ["the letter dha"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "consonant",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Consonants, U+0C27",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Consonants: the letter dha",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-consonant-name", "pending-scr-consonant-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

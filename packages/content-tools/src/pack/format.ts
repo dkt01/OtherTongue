@@ -25,7 +25,7 @@ export const ITEM_ID = /^[a-z0-9-]{1,64}$/;
 export const PACK_LICENSE = 'CC-BY-SA-4.0';
 /** The credit text of `content/NOTICE.md`. A test keeps the two equal. */
 export const PACK_ATTRIBUTION =
-  '"Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named.';
+  '"Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers, who are not named.';
 
 /** `draft` items never ship (ADR-0008 section 10, "What ships"). */
 export type ShippedState = 'agent-checked' | 'native-verified';

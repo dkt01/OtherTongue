@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-flatbread-idli-biryani",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Flatbread and more dishes",
+  "new_items": ["te-rotte", "te-idli", "te-biryani"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-rotte", "te-idli", "te-biryani"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-rotte",
+        "answer": "gloss",
+        "choices": ["te-idli", "te-biryani"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-idli",
+        "answer": "gloss",
+        "choices": ["te-biryani", "te-rotte"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-biryani",
+        "answer": "gloss",
+        "choices": ["te-rotte", "te-idli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-rotte",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-biryani", "te-dosha"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-idli",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-rotte", "te-koora"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-biryani",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-dosha", "te-idli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-dosha",
+        "answer": "gloss",
+        "choices": ["te-rotte", "te-biryani"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-rotte",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-idli",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-biryani",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-rotte", "te-idli", "te-biryani", "te-koora"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

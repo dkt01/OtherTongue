@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-letter-retroflex-na",
+  "language": "te",
+  "strand": "script",
+  "title_en": "The letter retroflex na",
+  "new_items": ["te-akshara-nxa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-nxa", "te-akshara-na"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-nxa"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-nxa",
+        "answer": "script",
+        "choices": ["te-akshara-na", "te-akshara-lxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-na",
+        "answer": "script",
+        "choices": ["te-akshara-nxa", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-nxa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-na", "te-akshara-lxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-na",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-nxa", "te-akshara-ma"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-nxa", "te-akshara-na"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

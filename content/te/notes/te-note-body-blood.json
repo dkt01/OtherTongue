@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-blood",
+  "language": "te",
+  "revision": 2,
+  "text_en": "Raktam and netturu both mean blood. We have not yet confirmed the register of netturu with a native speaker, so listen for both words.",
+  "items": ["te-raktam", "te-netturu"],
+  "sources": [
+    {
+      "source": "te-src-wikt-raktam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Gives రక్తం as a word for blood. The register is agent-set."
+    },
+    {
+      "source": "te-src-wikt-netturu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives నెత్తురు as a word for blood. The page gives no register."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B91-02a", "B91-02b", "B91-02c"]
+}

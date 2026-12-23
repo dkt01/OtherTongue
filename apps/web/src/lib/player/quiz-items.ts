@@ -12,8 +12,9 @@ import type { QuizType, StepState } from '../lesson/types';
 import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
 import MatchingItem from './MatchingItem.svelte';
-import QuizItemPlaceholder from './QuizItemPlaceholder.svelte';
 import RecallItem from './RecallItem.svelte';
+import TracingItem from './TracingItem.svelte';
+import TypingItem from './TypingItem.svelte';
 import type { AnswerValue } from './session';
 
 export type QuizStepState = Extract<StepState, { quiz: unknown }>;
@@ -43,12 +44,16 @@ export interface QuizItemProps {
   onfail: () => void;
 }
 
-export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
+/** Each quiz type has a line, so that `svelte-check` fails for a new type with none. */
+export const quizItems: Record<QuizType, Component<QuizItemProps>> = {
   recognition: ChoiceItem,
   recall: RecallItem,
+  typing: TypingItem,
+  listening: ChoiceItem,
   matching: MatchingItem,
+  tracing: TracingItem,
 };
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {
-  return quizItems[type] ?? QuizItemPlaceholder;
+  return quizItems[type];
 }

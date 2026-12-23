@@ -37,7 +37,7 @@
     }
   ],
   "note": "Core entry list WRD-02. Seen 13 times as a separate word in five Eemaata stories of December 2026. Use మీరు for politeness.",
-  "questions": ["B88-22b"],
+  "questions": ["B88-22b", "B6-12"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -45,5 +45,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 3
+  "revision": 4
 }

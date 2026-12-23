@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-todalludu",
+  "language": "te",
+  "script": "తోడల్లుడు",
+  "romanization_iso15919": "tōḍalluḍu",
+  "romanization_casual": ["todalludu"],
+  "gloss_en": ["fellow son-in-law"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-wikt-todalludu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives fellow son-in-law."
+    }
+  ],
+  "questions": ["B2-15a", "B2-15b"],
+  "note": "No real-world page with this word was found. The core list says it means the husband of the wife's sister, but no source states that path. A native speaker should confirm the meaning.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

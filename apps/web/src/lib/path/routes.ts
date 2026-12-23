@@ -1,18 +1,20 @@
-/** The addresses of the home screen: two tabs, each with an optional chosen lesson. */
-export type Tab = 'lessons' | 'script';
+/** The addresses of the home screen: three tabs. Lessons and Script have an optional chosen lesson. */
+export type Tab = 'lessons' | 'script' | 'progress';
 
 export interface HomeRoute {
   tab: Tab;
   selected: string | null;
 }
 
-const PATH = /^\/(lessons|script)(?:\/([a-z0-9-]{1,64}))?\/?$/;
+const PATH = /^\/(lessons|script|progress)(?:\/([a-z0-9-]{1,64}))?\/?$/;
 
 /** Any other path shows the lesson list. */
 export function parseHomePath(pathname: string): HomeRoute {
   const match = PATH.exec(pathname);
   if (!match) return { tab: 'lessons', selected: null };
-  return { tab: match[1] as Tab, selected: match[2] ?? null };
+  const tab = match[1] as Tab;
+  // The Progress tab has no chosen lesson.
+  return { tab, selected: tab === 'progress' ? null : (match[2] ?? null) };
 }
 
 export const SIGN_IN_PATH = '/sign-in';
@@ -53,5 +55,6 @@ export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 
 export function homePath({ tab, selected }: HomeRoute): string {
   if (selected) return `/${tab}/${selected}`;
+  if (tab === 'progress') return '/progress';
   return tab === 'script' ? '/script' : '/';
 }

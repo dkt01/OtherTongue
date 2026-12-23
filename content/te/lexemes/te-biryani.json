@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-biryani",
+  "language": "te",
+  "script": "బిర్యానీ",
+  "romanization_iso15919": "biryānī",
+  "romanization_casual": ["biryani", "biriyani"],
+  "accepted_spellings": ["బిర్యాని"],
+  "gloss_en": ["biryani"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-paneer-biryani",
+      "locator": "Ingredients and preparation",
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-tewikt-biryani",
+      "locator": "Article page",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the short-vowel spelling బిర్యాని and describes a dish made with rice."
+    }
+  ],
+  "questions": ["pending-food-biryani-spelling"],
+  "note": "The TV9 page writes బిర్యానీ with a long final vowel. Telugu Wiktionary writes బిర్యాని with a short final vowel. Both spellings are accepted. The dish is a spiced rice dish. The TV9 recipe is for paneer biryani.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-biryani"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

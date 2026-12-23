@@ -21,6 +21,7 @@
     }
   ],
   "note": "Core entry list PHR-18. The cited story has both ఏమైంది and ఏమయింది, asked with worry.",
+  "questions": ["B91-03a", "B91-03b", "B91-03c", "B91-03d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -28,5 +29,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

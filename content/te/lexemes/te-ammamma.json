@@ -49,9 +49,10 @@
       "note": "Gives mother's mother and the plural అమ్మమ్మలు."
     }
   ],
+  "questions": ["B9-02a", "B9-08e"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -67,5 +68,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

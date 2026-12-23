@@ -12,12 +12,24 @@ const fontRecord = fileURLToPath(new URL('./fonts/noto-sans-telugu.source.json',
 
 const PANEL = 'src/lib/keyboard/KeyboardPanel.svelte';
 const LAYOUT = '../../packages/lang-te/src/keyboard.ts';
+const BODY = 'src/lib/dictionary/EntryBody.svelte';
+const CLIP = 'src/lib/dictionary/ClipButton.svelte';
+const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
 
 // A small build that passes. `options` change one thing to make a case fail.
-function build({ panelJs = 4, layoutJs = 2, panelCss = 1, precache = true } = {}) {
+function build({
+  panelJs = 4,
+  layoutJs = 2,
+  panelCss = 1,
+  precache = true,
+  bodyJs = 2,
+  clipJs = 0.5,
+  sharedJs = 0.5,
+  bodyLazy = true,
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
   mkdirSync(join(dist, '.vite'), { recursive: true });
@@ -32,6 +44,11 @@ function build({ panelJs = 4, layoutJs = 2, panelCss = 1, precache = true } = {}
     'assets/keyboard.js': bytes(layoutJs),
     'assets/engine.js': '1',
     'assets/screen.js': '1',
+    'assets/EntryBody.js': bytes(bodyJs),
+    'assets/ClipButton.js': bytes(clipJs),
+    'assets/SlowSwitch.js': '1',
+    'assets/shared.js': bytes(sharedJs),
+    'assets/LessonPlayer.js': '1',
     'assets/review-abc.js': '1',
     'assets/review-abc.css': '1',
   };
@@ -53,6 +70,14 @@ function build({ panelJs = 4, layoutJs = 2, panelCss = 1, precache = true } = {}
     [LAYOUT]: { file: 'assets/keyboard.js', isDynamicEntry: true },
     'src/lib/dictionary/engine.ts': { file: 'assets/engine.js', isDynamicEntry: true },
     'src/lib/dictionary/screen.ts': { file: 'assets/screen.js', isDynamicEntry: true },
+    [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
+    [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
+    [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
+    '_shared.js': { file: 'assets/shared.js' },
+    'src/lib/player/LessonPlayer.svelte': {
+      file: 'assets/LessonPlayer.js',
+      isDynamicEntry: true,
+    },
   };
   writeFileSync(join(dist, '.vite', 'manifest.json'), JSON.stringify(manifest));
   const record = JSON.parse(readFileSync(fontRecord, 'utf8'));
@@ -112,5 +137,34 @@ test('a keyboard chunk that is not in the precache fails', () => {
     assert.equal(status, 1);
     assert.match(err, /keyboard chunk is not in the service worker precache/);
     assert.match(err, /KeyboardPanel\.js/);
+  });
+});
+
+test('the entry body and audio chunks within their budgets pass and print their sizes', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}dictionary entry body chunk, lazy JS \(gzip\): [\d.]+ KiB of 4 KiB/);
+    assert.match(out, /OK {3}dictionary audio chunks, lazy JS \(gzip\): [\d.]+ KiB of 2 KiB/);
+  });
+});
+
+test('an entry body chunk over 4 KiB fails', () => {
+  check({ bodyJs: 5 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL dictionary entry body chunk/);
+  });
+});
+
+test('audio chunks over 2 KiB fail', () => {
+  check({ sharedJs: 3 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL dictionary audio chunks/);
+  });
+});
+
+test('an entry body that is not a lazy chunk of its own fails', () => {
+  check({ bodyLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /EntryBody\.svelte is not a lazy chunk of its own/);
   });
 });

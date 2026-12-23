@@ -2,10 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
 import { previewServer } from './e2e/lib/preview';
 import { signedIn } from './e2e/lib/signed-in';
-import { BUILD_TIMEOUT_MS, testTimeouts } from './e2e/lib/timeouts';
+import { BUILD_TIMEOUT_MS, FIREFOX_TEST_TIMEOUT_MS, testTimeouts } from './e2e/lib/timeouts';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
+const preview = previewServer(PORT, `http://127.0.0.1:${API_PORT}`, '127.0.0.1');
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   reporter: 'list',
   ...testTimeouts,
   // Most tests start signed in: the app shows the sign-in page to anyone else.
-  use: { baseURL: `http://localhost:${PORT}`, storageState: signedIn(`http://localhost:${PORT}`) },
+  use: { baseURL: preview.url, storageState: signedIn(preview.url) },
   projects: [
     {
       name: 'chromium',
@@ -27,9 +28,11 @@ export default defineConfig({
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**', '**/e2e/stack/**'],
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
-    // the privacy note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
+    // the privacy note, the links to and from /review, the color choice of Settings, and the
+    // on-screen keyboard, also run in Firefox.
     {
       name: 'firefox',
+      timeout: FIREFOX_TEST_TIMEOUT_MS,
       use: { ...devices['Desktop Firefox'] },
       testMatch: [
         '**/path-focus.spec.ts',
@@ -39,6 +42,7 @@ export default defineConfig({
         '**/new-codes.spec.ts',
         '**/theme.spec.ts',
         '**/e2e/review.spec.ts',
+        '**/review-links.spec.ts',
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
         '**/keyboard-a11y.spec.ts',
@@ -81,7 +85,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     // The preview server forwards /api to the stub, not to a real API.
-    previewServer(PORT, `http://127.0.0.1:${API_PORT}`),
+    preview,
     // The device voice check page (voice-check/), a separate static site.
     {
       command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,

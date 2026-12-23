@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mahila",
+  "language": "te",
+  "script": "మహిళ",
+  "romanization_iso15919": "mahiḷa",
+  "romanization_casual": ["mahila", "mahilaa"],
+  "gloss_en": ["woman", "lady"],
+  "part_of_speech": "noun",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-council-2026",
+      "locator": "News text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A news report on a bill uses the stem మహిళ in the plural and in the compound మహిళా రిజర్వేషన్."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a woman in a story."
+    },
+    {
+      "source": "te-src-wikt-mahila",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives woman."
+    }
+  ],
+  "questions": ["pending-fam-mahila-register"],
+  "note": "In news the word often shows as the stem మహిళా before another noun. The core list marks the register as news and formal; a native speaker has not checked it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

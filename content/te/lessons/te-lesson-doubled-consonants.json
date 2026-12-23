@@ -60,6 +60,42 @@
         "answer": "gloss",
         "choices": ["te-illu", "te-ikkada"]
       }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akka",
+        "answer": "script",
+        "choices": ["te-ikkada", "te-nuvvu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-illu",
+        "answer": "script",
+        "choices": ["te-akkada", "te-nuvvu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akkada",
+        "answer": "script",
+        "choices": ["te-ikkada", "te-illu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akka", "te-illu", "te-akkada"],
+        "left": "audio",
+        "right": "script"
+      }
     }
   ]
 }

@@ -34,6 +34,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-talli"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -53,9 +54,10 @@
     }
   ],
   "questions": ["pending-kin-address-nonrelative"],
+  "note": "Agent-checked on 2026-12-21 (6l7.220) against the cited Wiktionary page: mother, also madam, lady and woman. The gloss keeps the main meaning. The speaker must confirm the address use for a woman who is not a relative.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -71,6 +73,6 @@
       }
     ]
   },
-  "revision": 3,
+  "revision": 5,
   "audio": ["61ccf186bb7083e800b594a9adc86d27aaf07aa1010b20b226b7b771b14ab768"]
 }

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-rare-letters-3",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Rare letters: nga and nya",
+  "new_items": ["te-akshara-nza", "te-akshara-nfa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-nza", "te-akshara-nfa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-nza",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-na", "te-akshara-nxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-nfa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-na", "te-akshara-nza"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-nza",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-na", "te-akshara-nxa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-nfa",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-akshara-na", "te-akshara-nza"]
+      }
+    }
+  ]
+}

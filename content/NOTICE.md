@@ -6,7 +6,7 @@ The language content in this folder uses the Creative Commons Attribution-ShareA
 
 Use this credit text when you reuse the content:
 
-> "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named.
+> "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers, who are not named.
 
 When you reuse the audio that Indic Parler-TTS generated, also use this line:
 
@@ -23,3 +23,4 @@ The license does not cover personal data about the speakers (CC BY-SA 4.0 sectio
 | JSON Schemas in `content/schema/` | BSD-3-Clause, the license in the root `LICENSE` file |
 | Imported open data | Its own license, recorded in the entry |
 | Audio generated with Indic Parler-TTS | CC BY-SA 4.0 for the project's rights. The approved credit line is in the credit text above. A content pack with audio holds it in `credits.txt` ([ADR-0007](../docs/adr/0007-content-licence-and-source-use.md) section 6). |
+| Lesson fonts in a content pack (`fonts/<id>/`) | SIL Open Font License 1.1, in the `ofl.txt` next to each font |

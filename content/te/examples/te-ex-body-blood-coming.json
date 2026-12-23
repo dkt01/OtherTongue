@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-blood-coming",
+  "language": "te",
+  "script": "రక్తం వస్తోంది.",
+  "romanization_iso15919": "raktaṁ vastōṁdi.",
+  "romanization_casual": ["raktam vasthondi", "raktam vastondi", "raktham vasthondi"],
+  "translation_en": "It is bleeding. (Blood is coming.)",
+  "register": "neutral",
+  "tags": ["body"],
+  "sources": [],
+  "questions": ["B91-18"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

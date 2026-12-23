@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bamma",
+  "language": "te",
+  "script": "బామ్మ",
+  "romanization_iso15919": "bāmma",
+  "romanization_casual": ["bamma", "baamma"],
+  "gloss_en": ["grandmother"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A writer uses it for his own grandmother in a family memoir."
+    },
+    {
+      "source": "te-src-wikt-bamma",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives paternal grandmother."
+    }
+  ],
+  "questions": ["B2-18", "pending-fam-bamma-side"],
+  "note": "Wiktionary gives the father's mother. The seed has నానమ్మ and అమ్మమ్మ for the two sides. A native speaker should say which side బామ్మ means and where it is used.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

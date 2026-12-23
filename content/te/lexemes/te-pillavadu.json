@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pillavadu",
+  "language": "te",
+  "script": "పిల్లవాడు",
+  "romanization_iso15919": "pillavāḍu",
+  "romanization_casual": ["pillavadu", "pillavaadu"],
+  "gloss_en": ["boy", "male child"],
+  "part_of_speech": "noun",
+  "accepted_spellings": ["పిల్లాడు"],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-pillavadu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives male child, boy. Lists పిల్లాడు and పిల్లడు as alternative forms."
+    },
+    {
+      "source": "te-src-eemaata-bhaddarrao",
+      "locator": "Story text",
+      "supports": ["form"],
+      "note": "The story uses the short form పిల్లాడు for a small boy, not this exact spelling."
+    }
+  ],
+  "questions": ["pending-fam-pillavadu-form"],
+  "note": "The collector found only a dictionary page for this exact form. The short form పిల్లాడు is in a story and is stored as an accepted spelling. Question for a native speaker: which form do people use, and does the short form differ in register?",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

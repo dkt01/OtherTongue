@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naaluka",
+  "language": "te",
+  "script": "నాలుక",
+  "romanization_iso15919": "nāluka",
+  "romanization_casual": ["naaluka", "naluka"],
+  "accepted_spellings": ["నాల్క"],
+  "gloss_en": ["tongue"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-naaluka-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "నాలుకలు",
+      "romanization_iso15919": "nālukalu",
+      "romanization_casual": ["nalukalu", "naalukalu"],
+      "gloss_en": ["tongues"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-naaluka",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Tongue; also a tongue of flame. Alternative form నాల్క. The page gives the plural నాలుకలు."
+    }
+  ],
+  "questions": ["B91-12"],
+  "note": "Core entry list BOD-05. No article in the cited stories uses this word, so the only source is a dictionary page. A source with real use is still needed.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 3
+}

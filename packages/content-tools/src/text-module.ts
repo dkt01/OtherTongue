@@ -1,3 +1,4 @@
+import { toIso15919 } from '@othertongue/lang-te/akshara';
 import * as te from '@othertongue/lang-te/text';
 
 /** What a text field holds: a word, a sentence or phrase, or a synthesis text (ADR-0008 section 12, rule 5). */
@@ -15,6 +16,10 @@ export interface TextModule {
   describeChar(ch: string): string;
   isCasualRomanization(s: string): boolean;
   normalizeLatin(s: string): string;
+  /** The canonical romanization (ISO 15919) that the rules give for a script text. */
+  toCanonical(s: string): string;
+  /** True for digits only. A digit item reads as a number word, so its ISO form is not a transliteration. */
+  isDigits(s: string): boolean;
 }
 
 /** Text modules by language code. A language with no module is an error (ADR-0008 section 12). */
@@ -30,5 +35,7 @@ export const TEXT_MODULES: Record<string, TextModule> = {
     describeChar: te.describeChar,
     isCasualRomanization: te.isCasualRomanization,
     normalizeLatin: te.normalizeLatin,
+    toCanonical: toIso15919,
+    isDigits: (s) => /^[\u0c66-\u0c6f]+$/u.test(s),
   },
 };

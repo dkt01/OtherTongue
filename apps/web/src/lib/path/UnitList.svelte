@@ -77,6 +77,7 @@
                   <span class="state"><Icon name={ICONS[state]} /> {STATE_WORDS[state]}</span>
                 {/if}
                 {#if lesson.draft}<span class="tag">Draft</span>{/if}
+                {#if state === 'done'}<span class="opts"> Redo options </span>{/if}
                 {#if showingId === lesson.id}<strong>Showing</strong>{/if}
               </span>
             </span>

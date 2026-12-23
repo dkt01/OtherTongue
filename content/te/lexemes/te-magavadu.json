@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-magavadu",
+  "language": "te",
+  "script": "మగవాడు",
+  "romanization_iso15919": "magavāḍu",
+  "romanization_casual": ["magavadu", "magavaadu"],
+  "gloss_en": ["man", "adult male"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form మగవాడి (for a man) in narration."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "form"],
+      "note": "Appears in the form మగవాడి in dialogue."
+    },
+    {
+      "source": "te-src-wikt-magavadu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives man."
+    }
+  ],
+  "note": "The pages show the form మగవాడి, which is the stem form before a case ending. This record keeps the base form only.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

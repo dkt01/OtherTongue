@@ -2,7 +2,8 @@
  * Service worker rules (ADR-0002, "Service worker caching"). `vite.config.ts` gives them to
  * vite-plugin-pwa. The rules name no runtime cache and no expiry plugin: the service worker
  * writes only the precache. App code owns the pack caches (prefix `ot-pack-`), and an expiry
- * plugin there would delete audio that a learner needs offline.
+ * plugin there would delete audio that a learner needs offline. The service worker only reads
+ * the pack audio.
  */
 import type { VitePWAOptions } from 'vite-plugin-pwa';
 
@@ -33,6 +34,39 @@ export const workboxOptions = {
       // so it must not use anything from outside its body.
       urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/api(\/|$)/.test(url.pathname),
       handler: 'NetworkOnly',
+    },
+    {
+      // Pack audio: cache first, from the cache of the version in the URL. Only the requests of an
+      // audio element: the pack installer must get its files from the network. A clip that the
+      // cache does not hold comes from the network, and only the installer writes it.
+      // Workbox's RangeRequestsPlugin needs one fixed cache name, so this handler answers the
+      // `Range` header of a media element itself (Safari needs a 206). Both functions are copied
+      // into sw.js as text.
+      urlPattern: ({ request, sameOrigin, url }) =>
+        sameOrigin &&
+        request.destination === 'audio' &&
+        /^\/packs\/[a-z0-9-]+\/\d+\/audio\//.test(url.pathname),
+      handler: async ({ request, url }) => {
+        const [, , pack, version] = url.pathname.split('/');
+        const hit = await caches.match(url.href, { cacheName: `ot-pack-${pack}-v${version}` });
+        if (!hit) return fetch(request);
+        const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
+        if (!range || (!range[1] && !range[2])) return hit;
+        const blob = await hit.blob();
+        // `bytes=-n` is the last n bytes.
+        const start = range[1] ? Number(range[1]) : Math.max(blob.size - Number(range[2]), 0);
+        const end =
+          range[1] && range[2] ? Math.min(Number(range[2]), blob.size - 1) : blob.size - 1;
+        const headers = new Headers(hit.headers);
+        if (start > end) {
+          headers.set('Content-Range', `bytes */${blob.size}`);
+          headers.set('Content-Length', '0');
+          return new Response(null, { status: 416, headers });
+        }
+        headers.set('Content-Range', `bytes ${start}-${end}/${blob.size}`);
+        headers.set('Content-Length', String(end - start + 1));
+        return new Response(blob.slice(start, end + 1), { status: 206, headers });
+      },
     },
   ],
 } satisfies VitePWAOptions['workbox'];

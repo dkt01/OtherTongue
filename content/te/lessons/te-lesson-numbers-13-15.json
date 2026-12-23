@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-13-15",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 13 to 15",
+  "new_items": ["te-padamoodu", "te-padnaalugu", "te-padihenu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-padamoodu", "te-padnaalugu", "te-padihenu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-padnaalugu",
+        "answer": "gloss",
+        "choices": ["te-padamoodu", "te-padihenu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-padamoodu",
+        "answer": "gloss",
+        "choices": ["te-padnaalugu", "te-padihenu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-padihenu",
+        "answer": "gloss",
+        "choices": ["te-padamoodu", "te-padnaalugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-padihenu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-padamoodu", "te-padnaalugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-padamoodu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-padnaalugu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-padihenu",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-padamoodu", "te-padnaalugu", "te-padihenu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

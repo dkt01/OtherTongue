@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO report_attempts (reserved_at) VALUES (clock_timestamp())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "ccd8e001b1658537e76309124f0bddd5b6c000edad6ab3186a7b5c6156b16624"
+}

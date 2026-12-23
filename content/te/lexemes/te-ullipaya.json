@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ullipaya",
+  "language": "te",
+  "script": "ఉల్లిపాయ",
+  "romanization_iso15919": "ullipāya",
+  "romanization_casual": ["ullipaya"],
+  "gloss_en": ["onion"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tv9-paneer-biryani",
+      "locator": "Ingredients and preparation",
+      "supports": ["existence", "form"],
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-ullipaya",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives onion bulb and onion."
+    }
+  ],
+  "note": "Wiktionary explains the word as ఉల్లి (onion) plus పాయ, and gives onion bulb and onion. The recipe page uses the word in the ingredient list.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

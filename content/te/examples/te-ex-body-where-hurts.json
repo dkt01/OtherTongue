@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-body-where-hurts",
+  "language": "te",
+  "script": "ఎక్కడ నొప్పిగా ఉంది?",
+  "romanization_iso15919": "ekkaḍa noppigā uṁdi?",
+  "romanization_casual": ["ekkada noppiga undi"],
+  "translation_en": "Where does it hurt?",
+  "register": "neutral",
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows ఎక్కడ (\"where\") in its question words. The -gā undi pattern is in \"Possession and \\\"I have\\\"\" (నాకు ఆకలిగా ఉంది). The page shows no word for pain. The sentence is agent-written."
+    }
+  ],
+  "questions": ["B91-24"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

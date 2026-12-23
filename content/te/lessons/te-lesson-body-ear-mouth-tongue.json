@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-ear-mouth-tongue",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Ear, mouth and tongue",
+  "new_items": ["te-chevi", "te-noru", "te-naaluka"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-chevi", "te-noru", "te-naaluka"],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-body-ear-hurts", "te-ex-body-open-mouth", "te-ex-body-whisper-ear"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chevi",
+        "answer": "gloss",
+        "choices": ["te-noru", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-noru",
+        "answer": "gloss",
+        "choices": ["te-chevi", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-naaluka",
+        "answer": "gloss",
+        "choices": ["te-chevi", "te-noru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chevi",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-noru", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaluka", "te-chevi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-naaluka",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chevi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-open-mouth",
+        "answer": "gloss",
+        "choices": ["te-ex-body-ear-hurts", "te-ex-body-whisper-ear"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-whisper-ear",
+        "answer": "gloss",
+        "choices": ["te-ex-body-ear-hurts", "te-ex-body-open-mouth"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chevi", "te-noru", "te-naaluka", "te-tala"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

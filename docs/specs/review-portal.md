@@ -197,7 +197,7 @@ The table has no user ID, no answer text and no comment text (ADR-0016 section 8
 | `POST /api/v1/review/terms` | `{"terms_version": string}` | `204` | `401`, `422 invalid_terms_version`, `429 rate_limited` | fx8t.17 |
 | `GET /api/v1/review/assignments/{assignment_id}/items/{item_id}/audio` | none | `200`, the clip | Section 13.7 | fx8t.32 |
 
-Every route can return `400 update_required`. Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
+Every route can return `400 update_required` and `503 database_unavailable` ([auth spec](auth.md) section 8). Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
 
 ### 2.3 `GET /api/v1/review/queue`
 
@@ -894,7 +894,7 @@ Account deletion is bead OtherTongue-uei.26 (ADR-0004 D8). One `DELETE FROM user
 | `security_events` | `user_id` becomes null (auth spec section 4.6) |
 | `review_exports`, `review_audit_events` | No user column. No change. |
 
-Until bead uei.26 exists, the guide of bead OtherTongue-fx8t.27 gives this one statement to the admin, to run with `psql` in the database container.
+Until bead uei.26 exists, the [review portal guide](../review-portal.md#requests-from-a-reviewer) gives this one statement to the admin, to run with `psql` in the database container.
 
 ### 10.5 Deletion before publication
 
@@ -916,7 +916,7 @@ For each export, the admin first checks the answers PR. If its answers are alrea
 
 ### 10.6 Copy for the reviewer
 
-These are the read-only queries for the right "Copy" (ADR-0016 section 10, rule 7). `$1` is the role ID. The admin runs them in one read-only transaction and puts the output in one file.
+These are the read-only queries for the right "Copy" (ADR-0016 section 10, rule 7, and the [reviewer notice](../legal/reviewer-notice.md), which also promises the list of question groups). `$1` is the role ID. The admin runs them in one read-only transaction and puts the output in one file.
 
 ```sql
 SELECT u.username_display, u.email, u.created_at, u.last_sign_in_at
@@ -928,7 +928,16 @@ WHERE p.role_id = $1 ORDER BY t.accepted_at;
 
 SELECT r.batch_number, s.created_at
 FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
-WHERE s.role_id = $1 ORDER BY r.batch_number;
+WHERE s.role_id = $1 ORDER BY ltrim(r.batch_number, 'A')::int, r.batch_number;
+
+-- The admin's work on the question groups of this account. The time limit keeps out the
+-- rows of an earlier account with the same role ID (`reviewer grant --rebind`).
+SELECT e.event, e.batch_number, e.created_at
+FROM review_audit_events e
+JOIN reviewer_profiles p ON p.role_id = e.role_id
+JOIN users u ON u.id = p.user_id
+WHERE e.role_id = $1 AND e.created_at >= u.created_at
+ORDER BY e.created_at;
 
 -- An open audio set gives the clip number, not the row ID, so the reviewer stays blind.
 SELECT r.batch_number, i.position,
@@ -939,24 +948,28 @@ FROM review_answers a
 JOIN review_assignments s ON s.id = a.assignment_id
 JOIN review_sets r ON r.id = s.set_id
 JOIN review_items i ON i.id = a.item_id
-WHERE s.role_id = $1 ORDER BY r.batch_number, i.position, a.seq;
+WHERE s.role_id = $1 ORDER BY ltrim(r.batch_number, 'A')::int, r.batch_number, i.position, a.seq;
 
 SELECT r.batch_number, i.row_id, c.text, c.created_at, c.export_id
 FROM review_comments c
 JOIN review_assignments s ON s.id = c.assignment_id
 JOIN review_sets r ON r.id = s.set_id
 JOIN review_items i ON i.id = c.item_id
-WHERE s.role_id = $1 ORDER BY r.batch_number, i.position, c.seq;
+WHERE s.role_id = $1 ORDER BY ltrim(r.batch_number, 'A')::int, r.batch_number, i.position, c.seq;
 
 SELECT r.batch_number, i.row_id, m.export_id
 FROM review_exported_marks m
 JOIN review_assignments s ON s.id = m.assignment_id
 JOIN review_sets r ON r.id = s.set_id
 JOIN review_items i ON i.id = m.item_id
-WHERE s.role_id = $1 ORDER BY r.batch_number, i.position;
+WHERE s.role_id = $1 ORDER BY ltrim(r.batch_number, 'A')::int, r.batch_number, i.position;
+
+SELECT e.event, e.limit_name, e.created_at
+FROM security_events e JOIN reviewer_profiles p ON p.user_id = e.user_id
+WHERE p.role_id = $1 ORDER BY e.created_at;
 ```
 
-The other account data (sessions, invite use, security log) follows the auth spec. The guide of bead OtherTongue-fx8t.27 gives the `psql` command.
+The other account data (sessions, invite use) follows the auth spec. For progress and problem report receipts, see "Copy of your data" (point 5) of the [Alpha 1 privacy note](../legal/alpha-1-privacy-note.md). The [review portal guide](../review-portal.md#requests-from-a-reviewer) gives the `psql` command.
 
 ## 11. Build order and bead map
 

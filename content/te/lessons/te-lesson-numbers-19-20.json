@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-19-20",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 19 and 20",
+  "new_items": ["te-pandommidi", "te-iravai"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pandommidi", "te-iravai"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pandommidi",
+        "answer": "gloss",
+        "choices": ["te-paddenimidi", "te-iravai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-iravai",
+        "answer": "gloss",
+        "choices": ["te-paddenimidi", "te-pandommidi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pandommidi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-paddenimidi", "te-iravai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pandommidi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-iravai",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-paddenimidi", "te-pandommidi", "te-iravai"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

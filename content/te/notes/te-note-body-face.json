@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-body-face",
+  "language": "te",
+  "revision": 2,
+  "text_en": "Mukham is the neutral word for face. Moham is a casual form with the same meaning. Learn both and use the one you hear around you.",
+  "items": ["te-mukham", "te-mukham-colloquial"],
+  "sources": [
+    {
+      "source": "te-src-wikt-mukham",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Gives ముఖం and marks it as an alternative form of ముఖము."
+    },
+    {
+      "source": "te-src-wikt-mukhamu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Lists ముఖం and మొహం as alternative forms of the word for face. The page gives no register; the register of మొహం is agent-set."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B91-01a", "B91-01b"]
+}

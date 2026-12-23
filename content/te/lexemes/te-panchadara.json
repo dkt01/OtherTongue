@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-panchadara",
+  "language": "te",
+  "script": "పంచదార",
+  "romanization_iso15919": "paṁcadāra",
+  "romanization_casual": ["panchadara"],
+  "gloss_en": ["sugar"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-tea-sugar",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-panchadara",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives sugar and the synonyms శర్కర and చక్కెర."
+    }
+  ],
+  "note": "Wiktionary gives sugar and lists శర్కర and చక్కెర as other words. It labels some of the synonyms as colloquial or dialect words. The TV9 page uses పంచదార for the sugar in tea.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

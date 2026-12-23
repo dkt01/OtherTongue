@@ -45,7 +45,7 @@
       "note": "Belly. Plural పొట్టలు."
     }
   ],
-  "questions": ["pending-potta-kadupu"],
+  "questions": ["B8-05", "B8-14"],
   "note": "Question: is పొట్ట the stomach or belly, and when do people say కడుపు instead?",
   "verification": {
     "state": "draft",
@@ -69,5 +69,6 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 4,
+  "synonyms": ["te-kadupu"]
 }

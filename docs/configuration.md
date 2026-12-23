@@ -66,6 +66,8 @@ Sign-in and sessions have no other settings. The lifetimes of sessions and cooki
 
 Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the mail variables in this table. With it, `OT_MAIL_FROM` is required. `OT_PUBLIC_ORIGIN` is always required ([API](#api)). A blank value counts as not set. In the Compose stack, set these variables in the stack environment, except `OT_SMTP_PASSWORD_FILE` ([Compose stack](#compose-stack)). The API never logs these values, and it logs no address and no token from a mail.
 
+The provider is Zoho ZeptoMail. Data center: US ([deploy.md, Email DNS](deploy.md#email-dns); legal check in [legal/zeptomail-us-check.md](legal/zeptomail-us-check.md)).
+
 The mail limits are not settings. See [Mail limits and operations](building.md#mail-limits-and-operations). The DNS records for mail are in [deploy.md](deploy.md).
 
 | Variable | Meaning | Default | Example | Secret |
@@ -79,6 +81,16 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
 
+## Problem reports
+
+A [problem report](specs/problem-report.md) becomes a public issue in `dkt01/OtherTongue`, which a GitHub App creates. The repository and the host `https://api.github.com` are fixed in the code. With none of these three variables, reports are off and the route returns `503 report_unavailable`. With only a part of them, the API does not start. A blank value counts as not set. In the Compose stack, set the first two in the stack environment. In place of `OT_GITHUB_APP_KEY_FILE`, set `OT_GITHUB_APP_KEY_SECRET_PATH` there ([Compose stack](#compose-stack)). The steps are in [Turn on problem reports](deploy.md#turn-on-problem-reports).
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_GITHUB_APP_ID` | Client ID of the GitHub App. The app ID works too. | none (reports off) | `Iv23liEXAMPLE` | No |
+| `OT_GITHUB_APP_INSTALLATION_ID` | Number of the installation of the App on the repository. | none (reports off) | `12345678` | No |
+| `OT_GITHUB_APP_KEY_FILE` | Path of a file that holds the private key of the App, in PEM form as GitHub gives it. No variable holds the key. A file that the API cannot read, or that holds no RSA key, stops the start. | none (reports off) | `/run/secrets/github_app_key` | No (the file is secret) |
+
 ## Planned settings
 
 A spec names these settings, but no code reads them yet. Do not set them: the API ignores them. The build bead moves each one into the table of its part and adds it to the example file. Until then, the first column of this table is the build bead, not the name: `scripts/check-config-docs.mjs` refuses a normal row for a setting that no code reads.
@@ -91,7 +103,7 @@ The production builds of the web app and the landing site read no environment va
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
-| `OT_API_URL` | The web dev server and `vite preview` send `/api` to this URL. The end-to-end tests set it to use a stub API (`apps/web/e2e/lib/api-stub.mjs`). | `http://127.0.0.1:8080` | `http://127.0.0.1:9000` | No |
+| `OT_API_URL` | The web dev server and `vite preview` send `/api` to this URL. The TalkBack tests also send `/packs` to it (`apps/web/screenreader/talkback/preview.config.ts`). The end-to-end tests set it to use a stub API (`apps/web/e2e/lib/api-stub.mjs`). | `http://127.0.0.1:8080` | `http://127.0.0.1:9000` | No |
 | `VITE_PLAYGROUND` | `true` shows the keyboard playground at `/#/dev/keyboard`. Any other value, or none, leaves it out of the build. A production build must not set it (`scripts/check-playground-absent.mjs`). See [Keyboard playground](building.md#keyboard-playground). | none | `true` | No |
 
 ## DNS updater
@@ -134,13 +146,15 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
 | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
 | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it when you set `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
+| `OT_GITHUB_APP_KEY_SECRET_PATH` | Absolute path of the file with the private key of the GitHub App on the Docker host. Compose mounts it as `/run/secrets/github_app_key`. Set it together with the other two [problem report](#problem-reports) variables. | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/github-app-key.pem` | No (the file is secret) |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
-The Compose file also uses these variables for the API. Their rows are in [API](#api), [Mail](#mail) and [Audio mirror](#audio-mirror):
+The Compose file also uses these variables for the API. Their rows are in [API](#api), [Mail](#mail), [Problem reports](#problem-reports) and [Audio mirror](#audio-mirror):
 
 - `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
 - `OT_CONTACT_EMAIL` (in [API](#api)). It is optional.
+- `OT_GITHUB_APP_ID` and `OT_GITHUB_APP_INSTALLATION_ID` (in [Problem reports](#problem-reports)). They are optional.
 - `OT_AUDIO_MIRROR_DIR` (in [Audio mirror](#audio-mirror)). It is optional for the stack.
 - `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with an empty value. See [Minimum app build](deploy.md#minimum-app-build).
 
@@ -149,6 +163,7 @@ The Compose file sets these variables of the services itself, so do not set them
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
 - API: `OT_AUDIO_DIR=/audio`, the mount of `OT_AUDIO_MIRROR_DIR` ([API](#api)).
 - API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_PASSWORD_SECRET_PATH` is set.
+- API: `OT_GITHUB_APP_KEY_FILE=/run/secrets/github_app_key`, only when `OT_GITHUB_APP_KEY_SECRET_PATH` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default) ([API](#api)).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
 
@@ -215,8 +230,11 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_STACK_IMAGE` | The Caddy image that `npm run test:e2e:stack` runs ([Tests against the Caddy image](building.md#tests-against-the-caddy-image)). | `othertongue-caddy` | `caddy-test` | No |
 | `OT_STACK_URL` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the address of the Caddy container. Do not set it. | none | (set by the script) | No |
 | `OT_STACK_PUBLIC_KEY` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the public key of the throwaway signature. Do not set it. | none | (set by the script) | No |
+| `ADB` | The `adb` program of the [TalkBack tests](building.md#talkback). Set it when `adb` is not on the `PATH`. | `adb` | `C:/platform-tools/adb.exe` | No |
+| `ANDROID_SERIAL` | The phone of the [TalkBack tests](building.md#talkback), when more than one device is connected. `adb` reads it. Do not put the value in a file of the repository, a log or a pull request. | none (the one connected device) | (the serial that `adb devices` shows) | No |
 | `OT_GATE` | `off` makes the [gate commands](building.md#gate-output), such as `npm test`, print the output of the tool as it is, with no log file. Any other value has no effect. The gate sets `off` for the commands that it starts. | none | `off` | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
 | `OT_HOOK_PLATFORM` | Tests only. Platform name that the [agent hooks](../.claude/hooks/README.md) use in place of the real one. `win32` turns on the Windows rules. The hooks read it only when `NODE_ENV` is `test`. | none | `win32` | No |
 | `GITHUB_TOKEN` | Token for the [audio release checks](building.md#audio-release-checks) (`release-cli.ts`). It only raises the rate limit of the public reads. CI passes the token of the job. | none | (set by GitHub Actions) | Yes |
+| `CERTSPOTTER_API_KEY` | API key of the certificate search for the [certificate monitor](operations.md#certificate-monitor). It only raises the request limit. The workflow takes it from the repository secret of the same name. | none | (from SSLMate) | Yes |
 | `GITHUB_REPOSITORY` | `owner/name` of the repository whose releases `release-cli.ts` and the [pack build](building.md#pack-audio) (`npm run content:pack`, and the `dev` and `build` scripts of `apps/web`) read. GitHub Actions sets it. | `dkt01/OtherTongue` | `owner/name` | No |

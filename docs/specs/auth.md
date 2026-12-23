@@ -170,7 +170,8 @@ One background task runs at API start and then each hour (bead OtherTongue-uei.3
 - sessions with `expires_at <= now()` or `last_seen_at <= now() - interval '30 days'`;
 - known devices with `last_sign_in_at <= now() - interval '30 days'`;
 - email tokens with `expires_at <= now()` (bead OtherTongue-uei.41 adds this statement);
-- security events with `created_at <= now() - interval '90 days'` (bead OtherTongue-uei.17). The security log is kept 90 days ([reviewer notice](../legal/reviewer-notice.md), open point 6).
+- security events with `created_at <= now() - interval '90 days'` (bead OtherTongue-uei.17). The security log is kept 90 days ([reviewer notice](../legal/reviewer-notice.md), open point 6);
+- problem report receipts that are 24 hours old and whose submission ID is more than 24 hours old, and report attempts that are 24 hours old ([problem report](problem-report.md#2-limits-and-duplicate-prevention)).
 
 It keeps invites, because sign-up reads `used_by` to answer a repeat (section 5.2, step 3). A failure goes to the log at `error`. The task tries again at the next hour.
 
@@ -411,6 +412,7 @@ Each refusal is `429 rate_limited` with `Retry-After`: whole seconds until a req
 | New recovery-code sets | User ID | 5 each day (ADR-0004 section 3, row "Security notice limits") | recovery-codes |
 | Failed sign-ins, global | none | More than 1,000 in one hour: log an alert at `error`, once each hour. No refusal. | login |
 | Review writes | User ID | 120 requests each minute, all routes together ([review portal spec](review-portal.md#29-rate-limit)) | review/terms, review/answers, review/comments |
+| Problem reports | User ID | 12 requests each minute. The hourly and daily limits of new reports are in the database ([problem report](problem-report.md#2-limits-and-duplicate-prevention)). | problem-reports |
 
 A key that is a username uses the submitted value, whether or not the account exists (ADR-0004 section 6, row "Account key"). A successful sign-in clears the sign-in delay of its pair. A correct current password clears the step-up delay of its user.
 
@@ -480,6 +482,7 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | `weak_password` | 422 | Section 3.2 | uei.36 |
 | `invalid_email` | 422 | Section 3.3 | uei.36 |
 | `busy` | 503 | Hash queue full (section 6.3) | uei.36 |
+| `database_unavailable` | 503 | The API cannot get a database connection within 10 seconds, or a query runs longer than 5 seconds (`statement_timeout`) | uei.60 |
 | `rate_limited` | 429 | Section 6.2 | uei.39 |
 | `step_up_failed` | 403 | Wrong `current_password` | uei.40 |
 | `invalid_recovery` | 400 | Section 5.6 | uei.40 |

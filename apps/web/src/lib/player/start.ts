@@ -29,8 +29,7 @@ export async function prepareLesson(
       lessonDueReviews(
         history,
         rows,
-        // No pack ships a clip yet (bead OtherTongue-6l7.53), so only the device voice plays.
-        { soundSteps: sound.on, canPlay: () => sound.voice },
+        { soundSteps: sound.on, voiceCanSay: () => sound.voice },
         current,
       ),
     );

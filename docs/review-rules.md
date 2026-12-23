@@ -3,6 +3,7 @@
 This file holds the parts of [factory.md](factory.md) that reviewer and specialist agents need. Read this file, not all of `factory.md`. When a review brief names section 4 of `factory.md`, the "Finding format" part below is that section. `factory.md` is the source: if the two differ, it wins.
 
 - When you review, do not change files, commit, push or merge. Report only.
+- Read a branch by its full commit SHA, for example `git show <sha>:<path>`. Do not use `FETCH_HEAD`: all agents in the repository share it, and another fetch changes it. When your brief gives the head SHA, do not run `git fetch`.
 - When your agent file tells you to write, follow your agent file. First read sections 3 and 10 of `factory.md`.
 
 ## Finding format

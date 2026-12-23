@@ -9,6 +9,7 @@
   import type { Result } from './api';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
+  import ReportEntry from '../report/ReportEntry.svelte';
   import AuthLayout from './AuthLayout.svelte';
   import BackLink from './BackLink.svelte';
   import HiddenUsername from './HiddenUsername.svelte';
@@ -73,4 +74,5 @@
   <p class="links">
     <BackLink {onnavigate} />
   </p>
+  <ReportEntry place={{ screen: 'other' }} />
 </AuthLayout>

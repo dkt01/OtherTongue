@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-script-reading-1",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Reading body words, part 1",
+  "new_items": ["te-akshara-dxdxa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-dxdxa", "te-gaddam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-gaddam",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tala", "te-mukham"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chevi",
+        "answer": "script",
+        "choices": ["te-noru", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-noru",
+        "answer": "script",
+        "choices": ["te-chevi", "te-meesam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-naaluka",
+        "answer": "script",
+        "choices": ["te-meesam", "te-chevi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-meesam",
+        "answer": "script",
+        "choices": ["te-naaluka", "te-nuduru"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nuduru",
+        "answer": "script",
+        "choices": ["te-noru", "te-naaluka"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chevi",
+        "prompt": "audio",
+        "answer": "script",
+        "choices": ["te-naaluka", "te-gaddam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-chevi", "te-noru", "te-naaluka", "te-meesam", "te-nuduru"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

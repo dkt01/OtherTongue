@@ -456,7 +456,7 @@ describe('report', () => {
     }),
   ];
 
-  test('gives the 5 measures', () => {
+  test('gives the measures', () => {
     assert.deepEqual(buildReport(fixture, since), {
       since: since.toISOString(),
       newItems: ['dupreason', 'duplink', 'new', 'p1a', 'p1b']
@@ -475,7 +475,40 @@ describe('report', () => {
           { id: 'OtherTongue-p1b', days: 1 },
         ],
       },
+      wrongData: [{ id: 'OtherTongue-older', problems: ['P3, should be P2'] }],
     });
+  });
+
+  test('finds intermittent and repeated items with wrong data', () => {
+    const note = 'seen again 2026-12-02 from OtherTongue-work: run 1.';
+    const beads = [
+      bead('count', { notes: `first\n${note}`, metadata: { seen: 1 }, priority: 2 }),
+      bead('low', { notes: `${note}\n${note}`, metadata: { seen: 3 }, priority: 2 }),
+      bead('hand', { title: 'Flaky: a test', labels: ['web'], notes: note }),
+      bead('good', { title: 'A test fails at random', metadata: { seen: 2 }, priority: 1 }),
+      bead('plain'),
+      bead('unset', { notes: note, priority: 2 }),
+      bead('product', { labels: ['web'], notes: note }),
+      bead('old', closed({ title: 'Flaky: fixed', labels: [] })),
+    ];
+    assert.deepEqual(buildReport(beads, since).wrongData, [
+      { id: 'OtherTongue-count', problems: ['seen 1, notes show 2'] },
+      {
+        id: 'OtherTongue-hand',
+        problems: [
+          'no tool-debt label',
+          'no seen count',
+          'seen 1, notes show 2',
+          'P3, should be P2',
+        ],
+      },
+      { id: 'OtherTongue-low', problems: ['P2, should be P1'] },
+      { id: 'OtherTongue-unset', problems: ['seen 1, notes show 2'] },
+    ]);
+    assert.match(
+      formatReport(buildReport(beads, since)),
+      /^Items with a wrong count, label or priority: 4 \(OtherTongue-count: seen 1, /m,
+    );
   });
 
   test('prints them as text and as JSON', () => {

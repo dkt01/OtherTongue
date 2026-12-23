@@ -11,6 +11,7 @@ import {
   signIn,
   signInDevice,
   test,
+  waitForEmptyOutbox,
   waitForMail,
 } from '../lib/real-api';
 
@@ -46,6 +47,8 @@ test('a new person saves the codes and uses one to set a new password', async ({
   await page.reload();
   await expect(h1(page)).toHaveText('Lessons');
   await expect(page.getByText(codes[0]!)).toHaveCount(0);
+  // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
+  await waitForEmptyOutbox(page);
 
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();

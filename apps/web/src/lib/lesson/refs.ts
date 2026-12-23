@@ -52,6 +52,7 @@ export function stepItemRefs(step: Step): string[] {
     case 'listening':
       return [quiz.target, ...quiz.choices];
     case 'recall':
+    case 'typing':
       return [quiz.target, ...(quiz.accepts ?? [])];
     case 'matching':
       return quiz.pairs;

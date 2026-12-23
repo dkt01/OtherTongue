@@ -49,7 +49,7 @@
     }
   ],
   "note": "Batch 1 D5 confirmed the meanings.",
-  "questions": ["pending-kin-plural-babai", "pending-kin-call-babai", "B3-05"],
+  "questions": ["B3-05", "B6-10", "B6-22", "B7-08", "B10-05"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -76,5 +76,5 @@
       }
     ]
   },
-  "revision": 4
+  "revision": 6
 }

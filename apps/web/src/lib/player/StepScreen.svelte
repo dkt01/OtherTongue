@@ -25,6 +25,7 @@
     needsSound,
     showsHint,
     stepOnScreen,
+    usesVoice,
     type AnswerValue,
     type Session,
     type Sound,
@@ -151,10 +152,11 @@
 
   const voice = getDeviceVoice();
   const rejectedShown = afterFocus(() =>
-    voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))
-      ? messages.VOICE_REJECTED
-      : '',
+    voice.rejected && sound.on && usesVoice(step, sound) ? messages.VOICE_REJECTED : '',
   );
+
+  /** Counts the presses of "Clear" on a tracing step. Each one makes a new canvas. */
+  let clears = $state(0);
 
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
@@ -207,14 +209,19 @@
     {#if earlier}
       <p class="notice">
         <Icon name="info" />
-        <span><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span>
+        <span>
+          <strong>Earlier step. Read only.</strong>
+          <!-- A tracing step has no answer and no score. -->
+          {#if step.kind !== 'tracing'}Your answer stays as scored.{/if}
+        </span>
       </p>
     {/if}
+    {#if step.kind === 'tracing'}<p class="muted">Practice · not scored</p>{/if}
     <!-- A new node for each step. A screen reader says nothing if the focus is already on it. -->
     {#key view}
       <h1 tabindex="-1">
         {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
-        {messages.heading(step, reading)}
+        {messages.heading(step, items, reading)}
       </h1>
     {/key}
     <p class="hint" role="status">
@@ -255,7 +262,7 @@
           large
         />
       {:else}
-        <QuizPrompt {step} {items} number={view + 1} onplayed={worked} onfail={fail} />
+        <QuizPrompt {step} {items} {earlier} number={view + 1} onplayed={worked} onfail={fail} />
       {/if}
     {/key}
     <p class="muted" role="status">{rejectedShown()}</p>
@@ -277,6 +284,7 @@
             romanization={helpers.romanization}
             english={helpers.english}
             sayAloud={step.sayAloud}
+            fonts={step.fonts}
             {sound}
           />
         {/key}
@@ -293,20 +301,23 @@
         </p>
       {:else if !cannotAnswer && !isSkipped(step)}
         {@const QuizItem = quizItemFor(step.quiz.type)}
-        <QuizItem
-          {step}
-          {items}
-          readOnly={earlier || !isOpen(step)}
-          {earlier}
-          draft={session.drafts[view] ?? []}
-          {ondraft}
-          onsubmit={() => mainElement?.click()}
-          focusMain={() => mainElement?.focus()}
-          number={view + 1}
-          played={session.played[view] ?? []}
-          onplayed={playedChoice}
-          onfail={() => void failChoice()}
-        />
+        <!-- "Clear" changes the key: the new canvas is empty. -->
+        {#key clears}
+          <QuizItem
+            {step}
+            {items}
+            readOnly={earlier || !isOpen(step)}
+            {earlier}
+            draft={session.drafts[view] ?? []}
+            {ondraft}
+            onsubmit={() => mainElement?.click()}
+            focusMain={() => mainElement?.focus()}
+            number={view + 1}
+            played={session.played[view] ?? []}
+            onplayed={playedChoice}
+            onfail={() => void failChoice()}
+          />
+        {/key}
       {/if}
     {/key}
     {#if 'quiz' in step && isScriptQuiz(step.quiz) && open}
@@ -372,6 +383,12 @@
           {/if}
         {/each}
       </div>
+      <!-- A tracing step is never "open". "Clear" is here, so "Done" stays the first control. -->
+      {#if step.kind === 'tracing' && !earlier}
+        <div class="links">
+          <button type="button" class="btn link" onclick={() => (clears += 1)}>Clear</button>
+        </div>
+      {/if}
       {#if open}
         {#if needsSound(step) && !cannotAnswer}
           <p class="warn muted">This step needs sound. Skip it, or turn sound steps off.</p>

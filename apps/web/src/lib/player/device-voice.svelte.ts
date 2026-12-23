@@ -5,6 +5,7 @@
 import { getContext, setContext } from 'svelte';
 import type { VoiceCheck } from '../settings/definitions';
 import type { SettingsStore } from '../settings/settings.svelte';
+import type { ItemView } from './items';
 import { playItem, type Playback } from './playback';
 import { needsVoiceCheck, pickTeluguVoice, usableVoice, voiceRejected } from './voice';
 
@@ -71,9 +72,13 @@ export function createDeviceVoice(settings: SettingsStore) {
     get rejected() {
       return rejected();
     },
-    /** Play buttons show. */
+    /** Device voice controls show. */
     get available() {
       return settings.get('soundSteps') && hasVoice();
+    },
+    /** A play button for this item shows: sound is on, and it has a clip or the voice can speak. */
+    canPlay(item: Pick<ItemView, 'clip'>): boolean {
+      return settings.get('soundSteps') && (!!item.clip || hasVoice());
     },
     get slow() {
       return slow;

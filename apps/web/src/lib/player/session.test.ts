@@ -167,6 +167,32 @@ describe('reading version', () => {
   });
 });
 
+describe('reading version with pack clips', () => {
+  const withClips = (...refs: string[]): Sound => ({
+    ...noVoice,
+    clip: (ref) => refs.includes(ref),
+  });
+
+  it('does not show if the prompt has a clip', () => {
+    expect(start([listening], withClips('te-akka')).reading).toEqual({});
+  });
+
+  it('shows if the item that sounds has no clip', () => {
+    expect(start([listening], withClips('te-amma')).reading[0]).toBe('no-voice');
+  });
+
+  it('needs a clip for every audio choice', () => {
+    const choices: Quiz = { ...recognition, prompt: 'gloss', answer: 'audio' };
+    expect(start([choices], withClips('te-amma', 'te-akka')).reading[0]).toBe('no-voice');
+    expect(start([choices], withClips('te-amma', 'te-akka', 'te-anna')).reading).toEqual({});
+  });
+
+  it('still shows with sound off', () => {
+    const sound: Sound = { ...withClips('te-akka'), on: false };
+    expect(start([listening], sound).reading[0]).toBe('sound-off');
+  });
+});
+
 describe('playback failure', () => {
   it('offers the skip, and the reading version', () => {
     const failed = playbackFailed(start([listening]));
@@ -185,6 +211,7 @@ describe('leaveStep', () => {
     const result = leaveStep(engine, session, on);
     expect(result.session.engine.step).toBeNull();
     expect(grades(result.events)).toEqual([]);
+    expect(result.session.engine.results).toEqual([]);
   });
 });
 

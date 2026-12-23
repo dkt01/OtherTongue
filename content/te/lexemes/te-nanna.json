@@ -34,6 +34,7 @@
     }
   ],
   "register": "neutral",
+  "synonyms": ["te-tandri"],
   "regions": [],
   "region_notes": null,
   "tags": ["family"],
@@ -52,8 +53,8 @@
     }
   ],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": [
@@ -69,6 +70,6 @@
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "audio": ["927798a90cf4d61508b02b8bb1f5a7710b0abd3e290fc26b1411fe0514c5f5de"]
 }

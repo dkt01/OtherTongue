@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mamagaru",
+  "language": "te",
+  "script": "మామగారు",
+  "romanization_iso15919": "māmagāru",
+  "romanization_casual": ["mamagaru", "maamagaaru"],
+  "gloss_en": ["father-in-law (respectful)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Used for a father-in-law in dialogue and in narration."
+    }
+  ],
+  "questions": ["pending-fam-mamagaru-use", "B2-16c"],
+  "note": "The core list treats it as the respectful form of మామయ్య. No dictionary page was found. A native speaker should confirm the register and the meaning.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

@@ -6,6 +6,7 @@ mod auth_recovery;
 mod contact;
 mod health;
 mod openapi;
+mod problem_reports;
 mod review;
 mod sync;
 
@@ -59,16 +60,82 @@ impl utoipa::Modify for SessionCookie {
     }
 }
 
-/// All routes of the API, with their full paths. The state is not set yet.
+/// Adds the `503 database_unavailable` response to each `/api/v1/` operation
+/// that lists a `500`: those touch the database, so they can wait for a
+/// connection or run into the statement timeout (`db::is_overload`). An
+/// operation with its own `503` keeps it, and its description gets the extra
+/// code.
+struct DatabaseUnavailable;
+
+const DATABASE_UNAVAILABLE_DESCRIPTION: &str = "`database_unavailable`: no database connection came free in time, or a query took too long. Try again later";
+
+impl utoipa::Modify for DatabaseUnavailable {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::{ContentBuilder, Ref, RefOr, ResponseBuilder};
+        for (path, item) in openapi.paths.paths.iter_mut() {
+            if !path.starts_with("/api/v1/") {
+                continue;
+            }
+            let operations = [
+                &mut item.get,
+                &mut item.put,
+                &mut item.post,
+                &mut item.delete,
+                &mut item.patch,
+            ];
+            for operation in operations.into_iter().flatten() {
+                if !operation.responses.responses.contains_key("500") {
+                    continue;
+                }
+                match operation.responses.responses.get_mut("503") {
+                    Some(RefOr::T(response)) => {
+                        response.description = format!(
+                            "{}. Or {DATABASE_UNAVAILABLE_DESCRIPTION}",
+                            response.description.trim_end_matches('.')
+                        );
+                    }
+                    Some(RefOr::Ref(_)) => {}
+                    None => {
+                        let response = ResponseBuilder::new()
+                            .description(DATABASE_UNAVAILABLE_DESCRIPTION)
+                            .content(
+                                "application/json",
+                                ContentBuilder::new()
+                                    .schema(Some(Ref::from_schema_name("ErrorBody")))
+                                    .build(),
+                            )
+                            .build();
+                        operation
+                            .responses
+                            .responses
+                            .insert("503".to_string(), RefOr::T(response));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// All routes of the API, with their full paths. `app()` sets the state with
+/// `with_state`.
 ///
 /// Register each handler with `routes!`. It adds the route and its OpenAPI
 /// entry together, from one `#[utoipa::path]` annotation.
 pub(crate) fn router() -> OpenApiRouter<AppState> {
+    let mut router = routes();
+    // A modifier of `ApiDoc` runs before the routes are added, so this one
+    // runs here, on the finished document.
+    utoipa::Modify::modify(&DatabaseUnavailable, router.get_openapi_mut());
+    router
+}
+
+fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
         .routes(routes!(contact::contact))
         .merge(auth::router())
+        .merge(problem_reports::router())
         .merge(review::router())
         .merge(sync::router())
 }
@@ -141,6 +208,42 @@ mod tests {
             document["components"]["schemas"]["Role"]["enum"],
             serde_json::json!(["student", "teacher", "admin", "reviewer"])
         );
+    }
+
+    /// Every `/api/v1/` operation that lists a `500` has a `503` with an
+    /// `ErrorBody` that names `database_unavailable`. The contact route does
+    /// not touch the database, and has neither.
+    #[test]
+    fn every_versioned_operation_lists_database_unavailable() {
+        let document = json(&router().split_for_parts().1);
+        for (name, operation) in operations(&document) {
+            if !name.contains(" /api/v1/") {
+                continue;
+            }
+            if operation["responses"].get("500").is_none() {
+                assert!(operation["responses"].get("503").is_none(), "{name}");
+                continue;
+            }
+            let response = &operation["responses"]["503"];
+            assert!(
+                response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("database_unavailable")),
+                "{name}"
+            );
+            assert_eq!(
+                response["content"]["application/json"]["schema"]["$ref"],
+                "#/components/schemas/ErrorBody",
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_contact_route_has_no_503() {
+        let document = json(&router().split_for_parts().1);
+        let operation = &document["paths"]["/api/v1/contact"]["get"];
+        assert!(operation["responses"].get("503").is_none());
     }
 
     #[test]

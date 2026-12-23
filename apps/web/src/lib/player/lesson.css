@@ -77,6 +77,36 @@
   margin: 0.25rem 0;
 }
 
+/* Lesson examples in real-world fonts (LessonExamples.svelte). The font family is set inline. */
+.lesson .examples-heading {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+.lesson .examples {
+  align-self: stretch;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  text-align: center;
+}
+
+.lesson .examples p {
+  margin: 0;
+}
+
+/*
+ * `fitWord` makes a long example smaller, to 20px at the least. With its `size-adjust` of 150 %,
+ * Chathura then renders at 30px. That is above its 1.5rem minimum (ADR-0003, "Chathura size").
+ */
+.lesson .example:lang(te) {
+  min-width: 0;
+  font-size: 3rem;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
 /* `:lang(te)` in app.css also matches romanized text. Only Telugu script is larger. */
 .lesson :lang(te-Latn) {
   font-size: inherit;
@@ -139,6 +169,13 @@
 .lesson .play {
   border: 2px solid var(--accent);
   min-height: 56px;
+}
+
+/* The play button of a question (design option C, screen 8). */
+.lesson .play.big {
+  min-height: 64px;
+  width: 100%;
+  justify-content: center;
 }
 
 .lesson .chip {
@@ -487,10 +524,44 @@
   font-size: 0.875rem;
 }
 
-.lesson .placeholder {
+/* --- Tracing: the guide letter as text, with a transparent canvas over it ------------------- */
+
+.lesson .trace {
+  position: relative;
+  flex: none;
+  width: min(15rem, 100%);
+  aspect-ratio: 1;
+  margin: 0.625rem auto;
+  container-type: inline-size;
   border: 2px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 0.75rem;
+  border-radius: 14px;
+}
+
+.lesson .trace .guide {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  /* The second size keeps the letter in the square with large text. */
+  font-size: min(9rem, 61cqi);
+  line-height: 1.6;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--line);
+  user-select: none;
+}
+
+/* `color` is the pen color and `caret-color` is the color of its halo (tracing.ts). A drag with
+   one finger draws and does not scroll the page. Two fingers can still zoom. */
+.lesson .trace canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  caret-color: var(--bg);
+  touch-action: pinch-zoom;
+  cursor: crosshair;
 }
 
 .lesson .tip {
@@ -685,6 +756,14 @@
   }
   .lesson .tag {
     border-color: CanvasText;
+  }
+  /* The guide and the pen stay two different colors. */
+  .lesson .trace .guide {
+    color: GrayText;
+  }
+  .lesson .trace canvas {
+    color: CanvasText;
+    caret-color: Canvas;
   }
   .lesson .chip[aria-pressed='true'],
   .lesson .choice[aria-pressed='true'],

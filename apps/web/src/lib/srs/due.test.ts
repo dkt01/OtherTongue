@@ -7,7 +7,7 @@ import type { DueReviewStep, Facet, LexemeRecord, Step } from '../lesson/types';
 import { dueCount, dueHistory, lessonDueReviews, type CurrentLesson, type DueSound } from './due';
 
 const NOW = Date.parse('2026-03-20T08:00:00.000Z');
-const SOUND: DueSound = { soundSteps: true, canPlay: () => true };
+const SOUND: DueSound = { soundSteps: true, voiceCanSay: () => true };
 
 function word(id: string, more: object = {}) {
   return {
@@ -210,6 +210,23 @@ describe('the due reviews of a lesson', () => {
     expect(dueCount(events, NOW, rows, SOUND)).toBe(2);
   });
 
+  it('does not use a typing step as a source step', () => {
+    const typed: Step = { kind: 'quiz', quiz: { type: 'typing', target: A, prompt: 'gloss' } };
+    const rows = pack([lesson('te-old', [typed, recognition(B)])]);
+    const events = [done('te-old'), reviewed(A), reviewed(B)];
+
+    expect(targets(choose(events, rows))).toEqual([B]);
+    expect(dueCount(events, NOW, rows, SOUND)).toBe(1);
+  });
+
+  it('keeps a due card whose item is only the target of a typing step of the current lesson', () => {
+    const rows = pack([lesson('te-old', [recognition(A), recognition(B)])]);
+    const events = [done('te-old'), reviewed(A), reviewed(B)];
+    const typed: Step = { kind: 'quiz', quiz: { type: 'typing', target: A, prompt: 'audio' } };
+
+    expect(targets(choose(events, rows, { now: current({ steps: [typed] }) }))).toEqual([A, B]);
+  });
+
   it('does not leave out an item that the current lesson only offers as a choice', () => {
     const rows = pack([lesson('te-old', [recognition('te-w58')])]);
     const events = [done('te-old'), reviewed('te-w58')];
@@ -231,20 +248,38 @@ describe('audio due reviews', () => {
   ];
 
   it.each<[string, DueSound]>([
-    ['"Sound steps" is off', { soundSteps: false, canPlay: () => true }],
-    ['the device cannot play them', { soundSteps: true, canPlay: () => false }],
+    ['"Sound steps" is off', { soundSteps: false, voiceCanSay: () => true }],
+    ['the device cannot play them', { soundSteps: true, voiceCanSay: () => false }],
   ])('are not offered when %s, and other cards take the places', (_name, sound) => {
     expect(targets(choose(events, rows, { sound }))).toEqual(['te-w20']);
     expect(dueCount(events, NOW, rows, sound)).toBe(1);
   });
 
-  it('are offered when the item has a clip', () => {
-    const clip: DueSound = { soundSteps: true, canPlay: (ref) => ref === A || ref === 'te-w58' };
+  it('are offered with no device voice when the pack has a clip of the item', () => {
+    const clipped = pack(
+      [
+        lesson(
+          'te-old',
+          audio.map((target) => listening(target)),
+        ),
+      ],
+      REFS.map((r) => word(r, r === A ? { clip: { url: 'a', synthetic: true } } : {})),
+    );
+    const silent: DueSound = { soundSteps: true, voiceCanSay: () => false };
+    expect(targets(choose(events, clipped, { sound: silent }))).toContain(A);
+    expect(dueCount(events, NOW, clipped, silent)).toBe(1);
+  });
+
+  it('are offered when the voice can say the item', () => {
+    const clip: DueSound = {
+      soundSteps: true,
+      voiceCanSay: (ref) => ref === A || ref === 'te-w58',
+    };
     expect(targets(choose(events, rows, { sound: clip }))).toEqual([A, 'te-w20']);
   });
 
   it('need no audio for a choice of an audio prompt, which the learner cannot play', () => {
-    const only: DueSound = { soundSteps: true, canPlay: (ref) => ref === B };
+    const only: DueSound = { soundSteps: true, voiceCanSay: (ref) => ref === B };
     const step = recognition(B, 'audio', 'script');
     const own = [done('te-old'), reviewed(B)];
 
@@ -252,7 +287,7 @@ describe('audio due reviews', () => {
   });
 
   it('need audio for each choice of an audio answer', () => {
-    const only: DueSound = { soundSteps: true, canPlay: (ref) => ref === B };
+    const only: DueSound = { soundSteps: true, voiceCanSay: (ref) => ref === B };
     const step = recognition(B, 'script', 'audio');
     const own = [done('te-old'), reviewed(B)];
     const one = pack([lesson('te-old', [step])]);
@@ -262,7 +297,7 @@ describe('audio due reviews', () => {
   });
 
   it('need no audio for the accepted refs of a recall step', () => {
-    const only: DueSound = { soundSteps: true, canPlay: (ref) => ref === B };
+    const only: DueSound = { soundSteps: true, voiceCanSay: (ref) => ref === B };
     const step: DueReviewStep = {
       kind: 'quiz',
       quiz: { type: 'recall', target: B, prompt: 'audio', accepts: [C] },

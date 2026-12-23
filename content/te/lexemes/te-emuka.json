@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-emuka",
+  "language": "te",
+  "script": "ఎముక",
+  "romanization_iso15919": "emuka",
+  "romanization_casual": ["emuka"],
+  "gloss_en": ["bone"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-emuka-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ఎముకలు",
+      "romanization_iso15919": "emukalu",
+      "romanization_casual": ["emukalu"],
+      "gloss_en": ["bones"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-emuka",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Bone (anatomy). The page gives the synonyms బొక్క and అస్థి."
+    },
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the plural ఎముకలు (animal bones) in a description of a place."
+    }
+  ],
+  "note": "Core entry list BOD-17. The plural ఎముకలు is the form seen in the story.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

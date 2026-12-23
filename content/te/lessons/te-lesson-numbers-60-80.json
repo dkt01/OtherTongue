@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-60-80",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 60, 70 and 80",
+  "new_items": ["te-aravai", "te-debai", "te-yanabai"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-aravai", "te-debai", "te-yanabai"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-debai",
+        "answer": "gloss",
+        "choices": ["te-aravai", "te-yanabai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-yanabai",
+        "answer": "gloss",
+        "choices": ["te-aravai", "te-debai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aravai",
+        "answer": "gloss",
+        "choices": ["te-debai", "te-yanabai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aravai",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-debai", "te-yanabai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aravai",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-debai",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-yanabai",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-yaabai", "te-aravai", "te-debai", "te-yanabai"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

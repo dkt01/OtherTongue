@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-body-dialogue-hurts",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Where does it hurt?",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": [
+        "te-emayindi",
+        "te-ex-body-head-hurts",
+        "te-ex-body-where-hurts",
+        "te-ex-body-here-hurts"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-where-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-here-hurts", "te-emayindi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-here-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-where-hurts", "te-ex-body-head-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-body-head-hurts",
+        "answer": "gloss",
+        "choices": ["te-ex-body-where-hurts", "te-ex-body-nothing-happened"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-body-where-hurts",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-body-here-hurts", "te-ex-body-nothing-happened"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-body-here-hurts",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-body-where-hurts", "te-ex-body-head-hurts"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-emayindi",
+          "te-ex-body-where-hurts",
+          "te-ex-body-here-hurts",
+          "te-ex-body-nothing-happened"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

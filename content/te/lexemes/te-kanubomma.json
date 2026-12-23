@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kanubomma",
+  "language": "te",
+  "script": "కనుబొమ్మ",
+  "romanization_iso15919": "kanubomma",
+  "romanization_casual": ["kanubomma"],
+  "accepted_spellings": ["కనుబొమ"],
+  "gloss_en": ["eyebrow"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kanubomma-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కనుబొమ్మలు",
+      "romanization_iso15919": "kanubommalu",
+      "romanization_casual": ["kanubommalu"],
+      "gloss_en": ["eyebrows"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-wikt-kanubomma",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Eyebrow. Alternative form కనుబొమ; synonym బొమ్మ. The page gives no plural."
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Appears in the plural కనుబొమ్మలు, about a person who does not move the eyebrows."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Used for a raised eyebrow (కనుబొమ్మ పైకి లేచింది)."
+    }
+  ],
+  "note": "Core entry list BOD-09. Pair of the seed word కనురెప్ప (eyelash).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

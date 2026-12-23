@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mamidipandu",
+  "language": "te",
+  "script": "మామిడిపండు",
+  "romanization_iso15919": "māmiḍipaṁḍu",
+  "romanization_casual": ["mamidipandu"],
+  "gloss_en": ["mango"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-mango",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-mamidipandu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"],
+      "note": "Gives mango fruit."
+    }
+  ],
+  "note": "Wiktionary gives mango fruit, and explains the word as మామిడి (mango tree) plus పండు (fruit). The word మామిడికాయ is the green mango.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

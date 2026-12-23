@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tee",
+  "language": "te",
+  "script": "టీ",
+  "romanization_iso15919": "ṭī",
+  "romanization_casual": ["tea", "tee"],
+  "gloss_en": ["tea"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "locator": "Article text",
+      "supports": ["existence", "form"],
+      "source": "te-src-tv9-breakfast",
+      "note": "The recipe or article uses the word in the form of the entry."
+    },
+    {
+      "source": "te-src-wikt-tee",
+      "locator": "Telugu section, second etymology",
+      "supports": ["meaning", "form"],
+      "note": "Gives tea, the plural టీలు and the synonym తేనీరు."
+    }
+  ],
+  "note": "English loan word. Wiktionary gives tea, the plural టీలు and the synonym తేనీరు. The TV9 page uses the word టీ.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-tee"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

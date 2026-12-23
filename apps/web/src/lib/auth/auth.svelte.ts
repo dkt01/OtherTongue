@@ -58,6 +58,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let user = $state.raw<CurrentUser | null>(null);
   let expired = $state(false);
   let deletionNotice = $state(false);
+  /** In memory only: from the last session answer of the user. With no answer, it is false. */
+  let reviewer = $state(false);
   /** In memory only, until the learner leaves the screen of the recovery codes. */
   let newAccount = $state.raw<NewAccount | null>(null);
   /** The account was made on this device in this page load, so it has nothing to pull. */
@@ -76,6 +78,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let wait = RETRY_MS;
   /** One clean-up of earlier users at a time. */
   let cleaning = Promise.resolve();
+
+  const isReviewer = (session: SessionInfo) => session.roles?.includes('reviewer') === true;
 
   function retryLater() {
     clearTimeout(retry);
@@ -176,28 +180,30 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /** Asks the server about the session of the current user. With no answer, nothing changes. */
-  async function refresh(): Promise<void> {
+  async function refresh(): Promise<boolean> {
     const asked = user;
-    if (!asked) return;
+    if (!asked) return false;
     const result = await api.session();
-    if (user !== asked) return;
+    if (user !== asked) return false;
     if (!result.ok) {
       if (result.failure.code === 'unauthenticated') expired = true;
-      return;
+      return false;
     }
     // Unsent review answers never go out with the session of another user.
     heldReview()?.seeUser(result.value.user_id);
     // A session of another user is not a session of this one (ADR-0002, rule 3).
     const ended = expired;
     expired = result.value.user_id !== asked.userId;
-    if (expired) return;
+    if (expired) return true;
     // Only after an ended session: a `401` with a good session must not send again and again.
     if (ended) heldReview()?.resume();
     // A verified address ends the notice. Only a sign-in shows it.
     if (result.value.deletion_notice === false) deletionNotice = false;
-    if (result.value.username === asked.username) return;
+    reviewer = isReviewer(result.value);
+    if (result.value.username === asked.username) return true;
     user = { userId: asked.userId, username: result.value.username };
     await users.saveUsername(asked.userId, result.value.username).catch(() => undefined);
+    return true;
   }
 
   /** `prepare` runs first. Only the end-to-end build uses it. */
@@ -265,6 +271,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     expired = false;
     heldReview()?.resume();
     deletionNotice = session.deletion_notice === true;
+    reviewer = isReviewer(session);
     // With the status, so that no other page shows first.
     newAccount = made;
     status = 'signedIn';
@@ -373,6 +380,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     user = null;
     expired = false;
     deletionNotice = false;
+    reviewer = false;
     newAccount = null;
     signedUpHere = false;
     renewFailure = undefined;
@@ -459,6 +467,10 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     /** The server has no session for the current user. */
     get expired() {
       return expired;
+    },
+    /** The session of the current user has the role `reviewer`. The API checks each request. */
+    get reviewer() {
+      return reviewer;
     },
     /** True after a sign-in of an account with no verified email address (ADR-0004 section 9). */
     get deletionNotice() {

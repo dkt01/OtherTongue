@@ -60,7 +60,10 @@ mkdir -p -m 700 ~/.othertongue
 export OT_DATABASE_URL_FILE="$HOME/.othertongue/database-url"   # for cargo run
 export OT_PUBLIC_ORIGIN="http://localhost:5173"   # for cargo run: the origin of the web app in the browser
 export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
+export SQLX_OFFLINE=true   # for the SQLx query macros at compile time
 ```
+
+The server sets a `statement_timeout` of 5 seconds on each of its database connections, except while the migrations run. The admin commands (`review load`, `export`, `purge`) have no such limit. A request that cannot get a connection within 10 seconds, or whose query runs longer than 5 seconds, gets `503 database_unavailable`.
 
 These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-postgres` removes the database and its data.
 
@@ -68,7 +71,9 @@ This development URL uses the PostgreSQL superuser. CI uses a role that owns its
 
 `DATABASE_URL` and `SQLX_OFFLINE` are in [configuration.md](configuration.md#development-and-tests). The running API does not read them.
 
-With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
+Keep `SQLX_OFFLINE=true` when you run `cargo clippy` or `cargo test` against a new database. The SQLx query macros read the checked-in query data in `.sqlx/` at compile time. At run time, `cargo test` still needs `DATABASE_URL` so each `#[sqlx::test]` test can create and migrate its own database.
+
+With neither variable set, `cargo build` and `cargo clippy` use `.sqlx/`. If you set `DATABASE_URL` and leave `SQLX_OFFLINE` unset, apply the current migrations before you compile. The query macros check the live schema in that case.
 
 ### Migrations and query data
 
@@ -259,18 +264,18 @@ the installed workspace dependencies.
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground) and the job condition of `.github/workflows/claude.yml` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The pack signature test runs in Chromium, Firefox and WebKit. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
-| `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app does not check the signature yet (bead uei.31). Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
+| `npm run test:e2e:stack` | Playwright test of the PWA against the Caddy image (`apps/web/e2e/stack/`): it installs a content pack that it signs with a temporary key. The app checks that signature. Needs Docker, the web build, its image and the Chromium browser. CI runs it in `Caddy image (amd64)`. See [Tests against the Caddy image](#tests-against-the-caddy-image). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
-| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers, the [cache headers of the content packs](deploy.md#content-pack-files) and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, that the minimum app build (`OT_MIN_APP_BUILD`) reaches the API and refuses an older build, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. You can set `API_BUILD_CACHE` (a local build cache folder) and `APP_OPT_LEVEL` for the API image build, as CI does ([API image build cache](#api-image-build-cache)). Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
+| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers, the [cache headers of the content packs](deploy.md#content-pack-files) and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, the problem report settings with reports off and on, that the minimum app build (`OT_MIN_APP_BUILD`) reaches the API and refuses an older build, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. You can set `API_BUILD_CACHE` (a local build cache folder) and `APP_OPT_LEVEL` for the API image build, as CI does ([API image build cache](#api-image-build-cache)). Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:set -- <batch file>` | Makes the review set JSON of the review portal ([portal spec](specs/review-portal.md) section 3). It reads the open rows of a committed batch file and the records that name them. For an audio batch (`**Batch:** A<n>`), for example `npm run review:set -- content/review/<date>-audio-batch-<n>.md`, it makes the audio set ([portal spec](specs/review-portal.md#134-the-audio-set-file) section 13.4) from the audio entries. Each run gives a new random order. It writes `review-email-out/<batch>-set.json` (git ignores that folder) for `review load`. It exits 2 and writes nothing in the cases of spec section 3.5, for example uncommitted changes, vulgar audio or no open row. A warning goes to standard error. Needs `git`. Not part of CI. |
@@ -278,6 +283,7 @@ the installed workspace dependencies.
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--allow-audio-gap] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
+| `npm run content:audio-coverage [-- [--mode strict\|alpha] [--items] [--root <folder>]]` | Prints the audio counts of the pack as `content:pack` does, and the share of lesson items with no audio in each unit (information only). Only `--items` also lists each item with its lesson and clip state (`approved`, the manifest status, `no entry` or `no key`). Default mode: `alpha`; default folder: `content/`. It downloads the approved clips of the pack from the public release assets of `GITHUB_REPOSITORY` (default `dkt01/OtherTongue`), so it needs the network. It writes no file. Exit 1: the content has errors, or in strict mode the lesson items of the whole pack are above the 5 % no-audio limit, or a dialogue line or audio quiz has no clip (the release check rule, ADR-0006 D6 rule 4); alpha mode has no limit. Exit 2: a bad argument or no content folder. |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `npm run tts -- <download\|convert\|plan\|render\|screen-only\|add-rendition> ...` | Renders and screens audio on a local machine. See [Audio render](#audio-render). |
 | `npm run content:audio-import -- <check\|compare\|published\|apply\|restore> ...` | Checks a render output and puts it in the repository. Not part of CI. See [Audio import](#audio-import). |
@@ -357,7 +363,9 @@ Each part of `npm test` writes its output to `scratchpad/gate-logs/part-<part>.l
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log of the signed-in user on `window.otEventLog`, so that a test can add events. With no user, or before the app read who is signed in, it throws. So after a load, a test waits for the page heading before it uses the log. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. On `/review`, `window.otReviewOutbox` holds the outbox of the page. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
+The stub-backed app uses `127.0.0.1` for its preview server and browser origin. This gives both the same IPv4 address when `localhost` also resolves to IPv6.
+
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log of the signed-in user on `window.otEventLog`, so that a test can add events. With no user, or before the app read who is signed in, it throws. So after a load, a test waits for the page heading before it uses the log. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. On `/review`, `window.otReviewOutbox` holds the outbox of the page. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The end-to-end build has no content packs. An earlier `npm run build` or `npm run dev:web` leaves packs in `apps/web/public/packs/`, and the build copies `public/`. So the end-to-end build removes only the `packs/` folder from its output, `dist-e2e/` (`e2e/lib/no-local-packs.ts`). It does not change `apps/web/public/`. A test serves each pack that it needs. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
@@ -372,12 +380,15 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `dictionary.spec.ts` | [Dictionary search](specs/dictionary.md): a Telugu, a romanized and an English query with no network; the entry page and "Back"; the focus from the masthead search link; keyboard-only use on both layouts; no akshara; the messages; no pack; axe in both themes. It runs in Chromium and Firefox. |
 | `keyboard-a11y.spec.ts` | Accessibility of the on-screen keyboard ([keyboard spec](specs/keyboard.md) section 7, groups 6, 10, 12, 13, 14 and 16 of section 12.3): accessible names with the glyph and `lang="te"`, the roving focus grid, page buttons, Escape and the focus after hide, the announcements, the colour pairs in light and dark, forced colors, `prefers-contrast: more`, reduced motion, key borders, the key size, and that the keys do not move when the sign row shows or hides. It runs in Chromium and Firefox. Group 14 also runs in WebKit (Playwright project `webkit-keyboard`). |
 | `pack-signature.spec.ts` | The [signature check of content packs](#the-check-in-the-app): the current key and the next key install; a bad signature, one changed byte or a wrong `packId` writes nothing. It runs in Chromium, Firefox and WebKit (Playwright project `webkit`). |
+| `progress.spec.ts` | The Progress tab ([design](../design/OtherTongue-6l7.32/README.md)): counts from the event log on both layouts and in both themes, keyboard use, the empty state, the due box with a due card, no network, and axe with the `lang="te"` check. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `style.spec.ts` | The [overall style and navigation](../design/OtherTongue-uei.42/README.md). On both layouts, it checks the masthead and "Skip to content". In forced colors, only the current tab and the chosen lesson row show a bar. Also in forced colors, a line separates the 2 lesson panes, and the progress bar has a border. The viewport allows pinch zoom. At 320 px with 200% text, a long word and a long phrase stay inside their box. Wide words in the home word list stay on one line. The reading version with 3 words does not scroll sideways. At 320 px, a long word of the reading version stays inside its box. A word that is too long for 20 px text scrolls inside its box. The large word grows again when the window gets wider. |
 | `theme.spec.ts` | The "Colors" choice in Settings ([design](../design/OtherTongue-uei.42/README.md)): System, Light and Dark, also against the device colors; the choice after a reload, with no network and after sign-out; the colors before the app code runs; keyboard-only use; axe; and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the no-network test, which also covers sign-out. |
 | `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice stands in for the device voice. |
 | `device-voice.spec.ts` | The device voice: the play button speaks the Telugu text, also with no network; "Slow"; a second press and the next step stop the voice; no Telugu voice; the "Did you hear Telugu?" check; and axe in both themes. It does not test a real voice. To test one, use the [voice check page](../apps/web/voice-check/README.md). |
+| `audio-player.spec.ts` | Pack clips: with no network and no Telugu voice, the service worker plays them in a lesson; "Synthetic voice"; an item with no clip; a second press; a clip that cannot load; and axe in both themes. |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
+| `listening.spec.ts` | The listening quiz item: right and wrong answers, also with no network; the replay control, also in the earlier view; a meaning as the answer; a word that does not play; keyboard-only use; and axe in both themes. |
 | `matching.spec.ts` | The matching quiz item: right and wrong pairs, also with no network; "Show answer"; audio tiles, which the learner cannot select before they play them; a sound that does not play; the meaning of a missed sound; picks that stay after "Back"; a skipped step; keyboard-only use, also with audio tiles; long text on a 320 px screen, also with 200% text; and axe in both themes. |
 | `due-reviews.spec.ts` | [Due reviews](specs/spaced-repetition.md) at the start of a lesson: 10 of 12 due cards come first, also with no network; an answer saves `srs.reviewed`; "Do the lesson again" chooses again, also in a lesson with no new words; if the answers cannot be saved, the next run does not repeat them; and with sound off, no review needs sound. |
 | `draft-banner.spec.ts` | The [draft lesson banner](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md): a draft fixture lesson shows it on every screen, another lesson never does, both also with no network. A new pack that clears the flag removes it. The axe scan of `lesson.spec.ts` covers the banner. |
@@ -387,6 +398,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `update.spec.ts` | The ["Update ready" notice](#a-new-version-of-the-app). Each test deploys a second build. It checks that only "Reload" loads the new version, "Reload" right after the start, "Later", keyboard-only use, no notice in a lesson, no network, a second tab, axe in both themes, and 320 px with 200% text. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `review.spec.ts` | The `/review` page ([portal spec](specs/review-portal.md) section 8) with a pretend API: the guard, the first-visit notice, errors, no network, keyboard-only use, 320 px and axe in both themes. Also the unsent answers: Retry, the close prompt, the sign-out question and the notices (section 8, rules 4 to 9 and 13). The tests of the unsent answers make them with the outbox of the page (`window.otReviewOutbox`, only in a `--mode e2e` build). The tests of the queue and the item cards use a made-up set (`e2e/lib/review-set.ts`) at 360x800: the taps, the keyboard and the focus, Undo, read-only sets, the load states and axe. They also cover the send states and Retry, a lost connection, progress, "My answers", comments and a second browser. It also checks, with the real service worker, that the app downloads no `/review` file before a visit. It runs in Chromium and in Firefox. Firefox skips the service worker test. |
+| `problem-report.spec.ts` | The [problem report form](specs/problem-report.md) with a pretend API: a report from a lesson, each API answer, no network, keyboard-only use, no entry when signed out, a sign-out in another tab, "Back" in a lesson, short screens with large text, and axe. |
 | `screenshots.spec.ts` | The capture of `npm run screenshots` ([PR screenshots](#pr-screenshots)): the image shows the page only, and the light and dark themes differ. It does not run the command. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
@@ -399,7 +411,7 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
-Both Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
+All three Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. A test of the `firefox` project has 3 minutes, set by `FIREFOX_TEST_TIMEOUT_MS` in `timeouts.ts`. Firefox needs much more CPU time to make each browser context. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
 
 #### Run in two worktrees at the same time
 
@@ -438,7 +450,7 @@ docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-cad
 npm run test:e2e:stack
 ```
 
-The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. It mounts the copy over `/srv/packs` of a new container. So the build and the image do not change, and no private key is written. The script does not read or change the key list of the app (`signing-keys.json`). The test checks the cache headers. It checks the signature over the served manifest with the public half of that key. Then it waits until the app has installed the pack. The app does not check the signature yet (bead OtherTongue-uei.31). The key is temporary. The key list of the app does not contain it. So once the app checks signatures, the test needs an app build that accepts that key. Beads OtherTongue-f4dr and OtherTongue-uei.31 must land first. Set `OT_STACK_IMAGE` to test an image with another tag.
+The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built JavaScript files in `apps/web/dist/assets` that hold the current key. In each copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs`. It mounts each copy of a JavaScript file over the same file in `/srv/assets`. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
 
 #### Tests against the real API
 
@@ -504,9 +516,10 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 | Navigation to another app path | Answers with `index.html`, also with no network. |
 | `/api` and below | Network only. A navigation there never gets `index.html`. |
 | JS and CSS of `/review` | Not in the precache (`globIgnores`). The browser loads them from the network when the page opens. |
-| Content packs (`packs/`) | No rule. App code fetches them. It keeps the items in IndexedDB and the files (audio and fonts) in `ot-pack-` caches. They are not in the precache. |
+| Audio of a content pack (`packs/<id>/<version>/audio/`) | Only for a request of an audio element. It answers from the cache `ot-pack-<id>-v<version>`. A byte `Range` request gets those bytes (status 206). A range that the worker cannot meet gets status 416. A clip that the cache does not hold comes from the network. The worker does not write it. |
+| Other content pack files (`packs/`) | No rule. App code fetches them. It keeps the items in IndexedDB and the files (audio and fonts) in `ot-pack-` caches. They are not in the precache. |
 
-The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
+The precache is the only cache that the service worker writes. The names of pack caches start with `ot-pack-`, and app code owns them. The audio rule does not use the Workbox `RangeRequestsPlugin`. That plugin needs one fixed cache name, but each pack version has its own cache. So the rule has its own handler. Lesson fonts have no service worker rule. The app reads them from `ot-pack-fonts` and adds them with the `FontFace` API (see [lessons.md](specs/lessons.md) section 4).
 
 #### Privacy note
 
@@ -552,7 +565,7 @@ The home screen shows the notice "Update needed" in place of "Update ready" (`Up
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
-The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. This build installs no content pack, because it refuses the unsigned packs of a local build ([The check in the app](#the-check-in-the-app)). To try content, use the dev server. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
 
 ### TTI budget
 
@@ -586,15 +599,106 @@ How the test stays stable and honest:
 - It has no retry.
 - It fails if the network throttle is not active. It has no such check for the CPU throttle.
 
-The budget does not measure memory, a repeat visit, or the service worker download. It runs the `e2e` build in Chromium on a desktop, not on a phone.
+The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
 
 If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
+
+### Lighthouse on the reference phone
+
+Gate G3 ([plan](plan.md) section 4, Phase 3) needs Lighthouse targets on a low-end Android phone. This phone is the reference phone of [ADR-0002](adr/0002-offline-storage-and-sync.md). This check is manual. CI does not run it.
+
+#### Targets
+
+The human set these targets on 2026-12-22.
+
+| Check | Target |
+|---|---|
+| Performance score | 90 or higher |
+| Accessibility score | 100 |
+| PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
+
+The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the lesson list, a lesson and the dictionary. The last three are signed-in repeat visits.
+
+#### Results on 2026-12-22
+
+Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Lighthouse 13.9.1 for the scores, 11.7.1 for PWA. The Lighthouse benchmark index of the phone was between 219 and 384. The build was commit `b5378c48` with content pack `te-core` version 39 in alpha mode. The lesson was `te-lesson-apology`.
+
+| Page | Performance (5 runs) | Median | Accessibility | Total blocking time | Largest contentful paint | Layout shift |
+|---|---|---|---|---|---|---|
+| First visit | 77, 79, 79, 78, 79 | **79, missed** | 100 | 700 ms | 2.7 s | 0 |
+| Home | 84, 84, 81, 83, 82 | **83, missed** | 100 | 472 ms | 1.1 s | 0.124 |
+| Lesson (start screen) | 84, 86, 82, 87, 82 | **84, missed** | 100 | 560 ms | 0.3 s | 0 |
+| Dictionary (empty search) | 80, 78, 77, 79, 77 | **78, missed** | 100 | 899 ms | 0.8 s | 0.056 |
+
+The lesson row is for the start screen only. The runs did not load a step, a quiz, the keyboard or an audio control. The dictionary search was empty.
+
+The performance misses are beads OtherTongue-6l7.251 (home), OtherTongue-6l7.252 (dictionary), OtherTongue-6l7.253 (first visit) and OtherTongue-6l7.256 (lesson).
+
+The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
+
+The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
+
+#### How to measure
+
+Use a production build. The dev server and the end-to-end build are not the same as production.
+
+1. Use a signed pack. With keys in the list, a production build refuses unsigned packs. An empty list removes the signature check, so do not use one. Use a temporary key, not a release key ([Pack signature](#pack-signature)):
+   1. Make the key outside the repository: `node scripts/pack-signature.mjs keygen <key file>`.
+   2. For this build only, set `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) to the public key that the command prints.
+   3. Build, sign and attach the signature. Then restore the key list:
+
+      ```sh
+      npm run build -w apps/web -- --mode alpha
+      OT_PACK_SIGNING_KEY="$(cat <key file>)" MODE=alpha node scripts/pack-signature.mjs sign apps/web/dist/packs <signatures folder>
+      MODE=alpha node scripts/pack-signature.mjs attach <signatures folder> apps/web/dist/packs
+      git checkout apps/web/src/lib/packs/signing-keys.json
+      ```
+
+   4. Never commit the temporary key.
+2. Serve `apps/web/dist` with the image and the [Caddyfile](../infra/caddy/Caddyfile) of the [Caddy image](deploy.md#caddy-image). Then compression and cache headers are as in production.
+3. Run the API with a test database ([Database](#database)). The app needs a sign-in. In a copy of the Caddyfile, point `/api` at your API. Set `OT_PUBLIC_ORIGIN` to the address that the phone opens.
+4. Connect the phone with USB debugging. `adb reverse tcp:<port> tcp:<port>` lets the phone open `http://localhost:<port>`. `adb forward tcp:9222 localabstract:chrome_devtools_remote` lets Lighthouse control Chrome on the phone.
+5. Run Lighthouse with `--port=9222 --form-factor=mobile --screenEmulation.disabled --no-emulatedUserAgent --throttling.cpuSlowdownMultiplier=1`. The phone is slow enough, so Lighthouse must not slow the CPU more. Keep the default simulated network.
+
+Check the final screenshot of each report. A wrong page can have a good score. Obey these rules:
+
+- **First visit.** Lighthouse does not clear IndexedDB or cookies between runs. Use an address with no stored data for each run, for example a new port for each run. Do this also for the PWA run.
+- **Signed-in pages.** Sign in, then press "Skip to lessons" on the welcome page. Close each tab of the app. Run with `--disable-storage-reset`.
+- **PWA.** On this phone, the command line of Lighthouse 11.7.1 did not finish. Call Lighthouse 11.7.1 from a Node script instead. Give it a page from a current `puppeteer-core`, as the fourth argument of `lighthouse()`:
+
+  ```js
+  import lighthouse from 'lighthouse'; // 11.7.1
+  import puppeteer from 'puppeteer-core'; // current version
+
+  const url = process.argv[2];
+  const browser = await puppeteer.connect({
+    browserURL: 'http://127.0.0.1:9222',
+    defaultViewport: null, // keep the viewport of the phone
+  });
+  const page = await browser.newPage();
+  const result = await lighthouse(
+    url,
+    {
+      onlyCategories: ['pwa'],
+      formFactor: 'mobile',
+      screenEmulation: { disabled: true },
+      emulatedUserAgent: false,
+      output: 'json',
+      disableStorageReset: true,
+    },
+    undefined,
+    page,
+  );
+  console.log(result.report);
+  await page.close();
+  await browser.disconnect();
+  ```
 
 ### Content validator
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017). Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017).
 
 Checks on each file (JSON Schema and layout):
 
@@ -610,12 +714,12 @@ Checks across all files:
 Cross-entry checks (they run on the files that passed the checks on each file):
 
 - IDs: pattern, language and type prefix, form ID prefix, and unique across records and forms.
-- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A superseded record is frozen, so its own links are not checked.
-- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. A language with no text module is an error.
+- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `part_of` (a source of the same language, one level of parents), `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A citation must not name a parent source. A superseded record is frozen, so its own links are not checked.
+- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. `romanization_iso15919` must equal the ISO 15919 form that `toIso15919` makes from `script` (romanization spec section 2). A digit-only script is exempt, because its form is the number word. A language with no text module is an error.
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Portal tables: the `Category` and `Choices` columns of a text batch file. See [Portal tables](#portal-tables).
-- Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+- Sources and regions: author (also the author that a child source inherits from its parent), `byline`, `url` and deny list, region claims and `region_notes`. A child `licence` that differs from the parent `licence` is a warning.
 - Question IDs: a batch or spec ID in `questions` names something that exists. The schema checks the form of the ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 
@@ -920,10 +1024,6 @@ Notes:
 - `release-cli.ts` checks the releases and the audio files of the `stores/` files (CI only, [Audio release checks](#audio-release-checks)).
 - The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
 
-#### Not done yet
-
-- The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
-
 #### Audio release checks
 
 `node packages/content-tools/src/audio/release-cli.ts changed <base commit>` runs rule 4.8.8 ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 4). For each new or changed live `stores/` file, the release with that tag is published and immutable, and its assets have the names, sizes and `sha256:` digests of the file. For each new one, it also downloads each asset and runs the [format check](#audio-format-check). CI runs it in `Content (schema, validate)`, with the `GITHUB_TOKEN` of the job.
@@ -1008,9 +1108,11 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
-Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). Fonts are not in packs yet. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
+Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). For each font ID that a kept lesson uses, the list holds `fonts/<id>/<id>.woff2` and `fonts/<id>/ofl.txt`. Each entry includes the byte length and SHA-256 of the file. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
+The pack build reads the lesson font subsets and their licenses from `packages/content-tools/assets/lesson-fonts/`. In that folder, `sources.json` records the pinned Google Fonts inputs. The pack build needs no font tools or downloads.
+
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. This is also true after a file with a wrong size or hash. The app removes the incomplete version if it has no stored file or if a later try cannot use it. If the device has no room, the app removes all incomplete versions and their files. At startup, the app removes retired versions and the items of incomplete versions. It also removes each incomplete version that a later try cannot use. No production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
 
 The pack build fails if a pack passes a size limit, because the app refuses such a pack. The limits are in `packages/content-tools/src/pack/format.ts` and `apps/web/src/lib/packs/limits.ts`. A content tool test keeps the two equal.
 
@@ -1021,7 +1123,17 @@ The pack build fails if a pack passes a size limit, because the app refuses such
 | Entries in `files` | At most 4,096 |
 | Total size of the files in `files` | At most 64 MiB |
 
-The app downloads and checks one file at a time, and puts it in the cache of the new version. It does not download a file that has the same SHA-256 as a file of the active version: it copies that file from the cache. A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
+The app downloads at most 4 files at a time. Each request holds one file in memory, checks it, and puts it in the cache of the new version.
+
+Before the downloads, the app looks for each file on the device:
+
+- It keeps a file that an earlier try of the same version stored.
+- It does not download a font that is in the font cache.
+- For another file, it copies a file with the same SHA-256 from the active version or an incomplete version.
+
+The app checks the size and the hash of each such file again. It downloads a file that fails this check.
+
+A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. For a pack file, the app multiplies the part for the size by the number of parallel downloads, because they share the connection. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
 
 #### What goes into a pack
 
@@ -1135,7 +1247,7 @@ A release signs each pack manifest with Ed25519 ([ADR-0002](adr/0002-offline-sto
 
 - **Signature file.** `<packId>/manifest.sig`, next to `manifest.json`. It holds the 64 bytes of the signature, with no text encoding.
 - **Signed bytes.** The ASCII text `othertongue-pack-manifest-v1`, then one zero byte, then the bytes of `manifest.json`.
-- **Public keys.** The list `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) holds the current key and the next key. Each entry is a raw 32-byte Ed25519 public key in base64.
+- **Public keys.** The list `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) holds the current key and then the next key. Each entry is a raw 32-byte Ed25519 public key in base64.
 
 The script [`scripts/pack-signature.mjs`](../scripts/pack-signature.mjs) imports only Node.js built-in modules. A release runs it like this:
 
@@ -1150,7 +1262,7 @@ What a release does depends on the key list:
 | Empty | The packs have no signature. The run log and the run summary show a warning. | Fails in `Sign content packs`. |
 | Has keys | Each pack is signed. Fails if the secret is missing or is not an Ed25519 private key, or if its public key is not in the list. | The same. |
 
-**Each release needs two approvals**, also while the list is empty: first `Sign content packs`, then the push jobs.
+**Each release needs two approvals**: first `Sign content packs`, then the push jobs.
 
 ##### The check in the app
 
@@ -1162,7 +1274,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 
 The app asks for no signature in these cases:
 
-- The key list is empty. No release is signed yet.
+- The key list is empty. The key list in the repository is not empty, so this case applies only to a copy with an empty list.
 - The dev server and the end-to-end build. Their packs are unsigned.
 
 **With keys in the list, a production build refuses unsigned packs.** This includes a local build and an image from a pull request or a push. Such an app installs no pack.
@@ -1355,10 +1467,10 @@ For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They sho
 
 | Rule | Detail |
 |---|---|
-| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `lesson/<id>`, `dictionary`, `dictionary/<word id>`, `sign-in`, `sign-up`, `privacy` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. `<word id>` is a word of that course, for example `te-amma`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `progress`, `lesson/<id>`, `dictionary`, `dictionary/<word id>`, `sign-in`, `sign-up`, `privacy` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. `<word id>` is a word of that course, for example `te-amma`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
 | Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
 | Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
-| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, `dictionary` the search field, a `dictionary/<word id>` route the word, `sign-in` and `sign-up` the Username field, and `privacy` the title of the note. The sign-in, sign-up and privacy images have nobody signed in. The other images have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, `progress` the heading "Lessons by unit", `dictionary` the search field, a `dictionary/<word id>` route the word, `sign-in` and `sign-up` the Username field, and `privacy` the title of the note. The sign-in, sign-up and privacy images have nobody signed in. The other images have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
 
 To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
 
@@ -1373,6 +1485,67 @@ The playground is a page with fields that use the on-screen Telugu keyboard (`ap
 3. Open `http://localhost:5173/#/dev/keyboard`.
 
 `VITE_PLAYGROUND` is set in `apps/web/vite.config.ts` from the environment of the command. Only the value `true` turns it on, and the e2e build turns it on too. Without it, `main.ts` drops the branch that loads the playground, so a production build holds no playground code. `node scripts/check-playground-absent.mjs` checks the build output for the marker text of the playground and fails if it finds it. CI runs it after `npm run build`. For a manual check of the opposite case, build with `VITE_PLAYGROUND=true` and run the script with `--expect-present`.
+
+## Screen reader tests
+
+These tests check what NVDA and TalkBack say in the app. How they work, and their limits: [spike 0007](spikes/0007-screen-reader-tests.md). The files are in `apps/web/screenreader/`, with the names `*.sr.ts`. So `npm test` and `npm run test:e2e` do not run them.
+
+### NVDA
+
+In CI, the workflow `Screen reader tests` (`.github/workflows/screen-reader.yml`) runs them on `windows-2025` and `windows-11-arm`. It runs on a pull request or a push to `main` that changes the web app or its packages, and when a person starts it (**Actions** tab, **Run workflow**). It is not a required check.
+
+The job changes these items on its runner:
+
+- it unpacks the portable NVDA and installs the Chromium of Playwright;
+- it adds the firewall rule for `nvda.exe`;
+- it turns off the firewall notifications, and the firewall stays on;
+- it stops processes of Windows whose windows can hold the front.
+
+On a Windows machine (not verified on a local Windows 11 machine):
+
+**Warning:** the portable NVDA starts a remote control server on port 6837 of all network interfaces. Its key is public. A person on your network who can connect to it can send keys to your computer. The tests need the server, so block it in the firewall first (step 4).
+
+1. Run `npm install`.
+2. Get the portable NVDA: `node apps/web/screenreader/nvda/install.mjs`. It downloads one file, checks its SHA-256 and unpacks it in `%LOCALAPPDATA%\guidepup`. It changes no Windows setting.
+3. Run `npx playwright install chromium`.
+4. Make sure that the Windows firewall is on. Then run the command that step 2 prints, in PowerShell as administrator. It adds the inbound block rule `OtherTongue NVDA tests` for `nvda.exe`. The rule does not block the tests, which connect from the same computer. After an update of NVDA, remove the old rule and add the new one.
+5. Save and close your work. NVDA takes the keyboard and the focus while the tests run.
+6. Run `npm run test:sr:nvda`. It stops before NVDA starts if the rule is not there or the firewall is off.
+
+To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests'`. Keep it while the folder `%LOCALAPPDATA%\guidepup` holds NVDA.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
+
+- Import `nvdaTest` from `@guidepup/playwright`.
+- Open each page with `openWithNvda` from `open.ts`. It logs the window that is in front. If the Search window of Windows is in front, it clicks the tab bar of the browser to close it (`front.ts`).
+- To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
+- To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
+
+### TalkBack
+
+These tests run on your machine only. You need:
+
+- an Android 13 phone with TalkBack and Chrome, in English;
+- USB debugging on, and `adb` from the Android platform tools;
+- the phone unlocked, with the screen on for the whole run. Do not touch it.
+
+1. Run `npm install`.
+2. Put `adb` on the `PATH`, or set `ADB` to the path of the program. If more than one device is connected, set `ANDROID_SERIAL` ([configuration.md](configuration.md#development-and-tests)).
+3. Run `npm run test:sr:talkback`. It builds the app and serves it on ports 47830 and 47831. It opens the app on the phone through `adb reverse`.
+
+A run opens one tab in Chrome, and closes it at the end. The pages stay in the history of Chrome. If the test tab is not in front at the end, the run types nothing: it asks you to close the tab.
+
+The run changes three settings of the phone:
+
+- it turns TalkBack on and off;
+- it sets TalkBack's "Log output level" to "VERBOSE";
+- it stops TalkBack's question for the notification permission.
+
+It puts these back at the end, also after a failure. If a run stops in the middle, run `npm run sr:talkback:restore -w apps/web`.
+
+**The output of a run can hold text from your phone**: the sample tests print what TalkBack said, and a failure can show more. Read the output before you copy it into an issue or a pull request.
+
+To add a test, put a `*.sr.ts` file in `apps/web/screenreader/talkback/` and import `test` from `fixtures.ts`. With its `phone`, a test opens a path of the app, presses keys and waits for speech. `phone.signIn` signs in the test user of the e2e tests. `phone.serve` serves a course and saved progress. Each test starts with no data of the app on the phone, so call `phone.signIn` and `phone.serve` in each test that needs them. `phone.serve` gives the course rows and the events to a stand-in server on the computer (`stub.ts`). The app on the phone installs the course as a content pack and pulls the events as sync data. The sample course is in `course.ts`. `phone.tabTo` presses Tab until TalkBack says a control. Give it a limit near the count of controls of the screen: after the last control, Tab goes to Chrome. Each key takes 8 s or more, so one test can take some minutes. Before each key, `phone` waits until TalkBack is quiet for 8 s. This also covers the time that TalkBack fills its speech cache ([spike 0007, section 4.1](spikes/0007-screen-reader-tests.md#41-what-works)). The tests cannot make a TalkBack swipe or double-tap ([spike 0007, section 4.2](spikes/0007-screen-reader-tests.md#42-what-does-not-work)).
 
 ## Telugu font subset
 
@@ -1427,6 +1600,22 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 
 `requirements.txt` pins `fonttools`, `brotli` and `uharfbuzz`, with hashes. All three are necessary to get the same bytes. When you change a version, replace its hashes with the SHA-256 values of the files of that release on PyPI.
 
+### Rebuild a lesson font subset
+
+Use the same virtual environment. Download the TTF and OFL files from the commit and paths in `packages/content-tools/assets/lesson-fonts/sources.json`. Compare their SHA-256 values with the record before you build. Set `ttf` to the path of the downloaded TTF. Set `id` to the font ID from the record.
+
+```bash
+~/ot-fonts-venv/bin/pyftsubset "$ttf" \
+  --output-file="packages/content-tools/assets/lesson-fonts/$id/$id.woff2" \
+  --flavor=woff2 \
+  --unicodes='U+0020-007E,U+00A0-00A1,U+00A7,U+00AB,U+00B6-00B7,U+00BB,U+00BF,U+0964-0965,U+0C00-0C7F,U+2000-206F,U+20B9,U+25CC' \
+  --layout-features='*' --name-IDs=0,1,2,3,4,5,6,7,13,14 \
+  --name-languages='*' --name-legacy --notdef-outline --no-recalc-timestamp \
+  --harfbuzz-repacker
+```
+
+Copy the downloaded license as `OFL.txt` next to the subset. Keep the bytes of the original license. If a lesson already uses the font, [update the pack version](#pack-version).
+
 ## What runs where
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
@@ -1447,6 +1636,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test also in WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
+| [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
+| [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
@@ -1483,7 +1674,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
-Two more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)).
+Five more workflows are not required checks. `Certificate monitor` (`cert-monitor.yml`) runs each day ([Certificate monitor](operations.md#certificate-monitor)). A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)). `Screen reader tests` (`screen-reader.yml`) runs NVDA when the web app changes ([Screen reader tests](#screen-reader-tests)). `Claude Code` (`claude.yml`) starts on an `@claude` request and skips the `issues` and `issue_comment` events of issues that a bot created ([problem-report.md section 4](specs/problem-report.md#4-labels-and-credential)).
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 
@@ -1662,6 +1853,11 @@ node scripts/tool-debt.mjs file --target <path or tool> --dry-run --all    # als
 node scripts/tool-debt.mjs report --since 14d [--json]
 ```
 
+`report` also lists each open item with a wrong count, label or priority. With
+`--json`, the key is `wrongData`. The command checks the `tool-debt` beads, and
+the beads with a title that says `flaky`, `intermittent` or `at random`. It
+compares the `seen` count with the `seen again` notes. It does not write.
+
 To create a bead, `file` needs `--target`, `--title`, `--what`, `--expected`,
 `--workaround` and `--from`. With `--seen-again`, it needs only `--what`,
 `--workaround` and `--from`. With `--dry-run`, it needs only `--target`.
@@ -1731,6 +1927,16 @@ script tries once more. After two timeouts it exits with code 1. It also exits
 with code 1 if it does not find an id, and with code 2 for a flag.
 [factory.md](factory.md#beads) has the rules for agents.
 
+## Dispatch candidates
+
+`node scripts/dispatch-candidates.mjs` reads `bd ready --limit 0 --json` and
+prints JSON with two lists. `candidates` holds the beads that `/dispatch` can
+rank. `removed` holds each bead that it must not launch, with its reason: empty
+or blank acceptance criteria, the label `human`, or the type `epic` or
+`milestone`. It runs `bd` read-only and changes nothing. It exits with code 1 if
+`bd` fails or prints no JSON, and with code 2 for an argument. The tests use a
+fake `bd` (`npm run test:scripts`).
+
 ## Factory usage
 
 Run this command to report the transcript usage of a bead. `<id>` is the bead
@@ -1769,11 +1975,12 @@ Claude tokens are the sum of input, cache reads, cache writes and output. Codex
 input includes cached input. The Codex total is the `total_tokens` value of the
 platform. If that value is absent, the total is input plus output.
 
-Costs are estimates from the historical Claude rate table in the script. An
-empty cost means that the model has no rate. Codex models have no rate. The
-summary line gives the priced and the unpriced tokens. The known cost covers
-only the priced tokens. An active session gives a snapshot, so run the command
-again after the review.
+Costs are estimates from the Claude rate table in the script. The source of the
+rates is [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing).
+Add a rate when a new model releases. An empty cost means that the model has no
+rate. Codex models have no rate. The summary line gives the priced and the
+unpriced tokens. The known cost covers only the priced tokens. An active session
+gives a snapshot, so run the command again after the review.
 
 CI does not run the tests of this script (bead `OtherTongue-prn`). Run them with
 this command:

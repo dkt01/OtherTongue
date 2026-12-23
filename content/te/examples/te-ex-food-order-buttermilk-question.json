@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-food-order-buttermilk-question",
+  "language": "te",
+  "script": "మజ్జిగ కావాలా?",
+  "romanization_iso15919": "majjiga kāvālā?",
+  "romanization_casual": ["majjiga kaavaala", "majjiga kavala"],
+  "translation_en": "Do you want buttermilk?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Asking questions",
+      "supports": [],
+      "note": "The page shows yes/no questions that end in -ā. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-food-order-buttermilk"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

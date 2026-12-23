@@ -1,7 +1,11 @@
 <!--
-  One play button. It speaks with the device voice (playback.ts). It shows only when the device
-  voice can speak; the step that holds it shows `VoiceNote` once, with the "Draft audio" label.
-  While it speaks, the icon is a stop sign and a press stops it. The name does not change.
+  One play button, the audio control of the whole app. It plays the clip of the pack, or speaks with
+  the device voice (playback.ts). It shows only when one of them can play; the step that holds it
+  shows `VoiceNote` once, with the labels of the audio. While it plays, the icon is a stop sign and
+  a press stops it. The name does not change.
+
+  For a text made at runtime, for example a typed text, the name is "Speak" and the text
+  (ADR-0006 D9 rule 5). With no Telugu voice, nothing shows.
 
   The name follows ADR-0006 D12 rule 5: in a quiz, "Play audio, item N", which gives no answer away.
   An audio choice is "Play audio, choice N". An audio tile of a matching step is "Play audio, sound N".
@@ -17,7 +21,12 @@
   import { createPlayPress } from './play-press';
   import { playItem } from './playback';
   import { createPressGuard, ignoreKeyRepeat } from './press';
-  import { DRAFT_AUDIO_ID, SILENT_MODE_ID } from './messages';
+  import {
+    DRAFT_AUDIO_ID,
+    RECORDED_VOICE_ID,
+    SILENT_MODE_ID,
+    SYNTHETIC_VOICE_ID,
+  } from './messages';
   import { SLOW_RATE } from './speech';
   import { isIosDevice } from './voice';
 
@@ -27,6 +36,7 @@
     quiz,
     choice,
     named,
+    text,
     describedBy,
     onplayed,
     onfail,
@@ -40,7 +50,9 @@
     choice?: { number: number; item: ItemView; noun?: 'sound' };
     /** In the list of letter names: the name is "Play" and the names, with no Telugu text. */
     named?: { item: ItemView; names: string };
-    /** Replaces the IDs of the "Draft audio" label, for a button outside a `VoiceNote`. */
+    /** A Telugu text made at runtime. It is not a pack item, so it has no clip. */
+    text?: string;
+    /** Replaces the IDs of the audio label, for a button outside a `VoiceNote`. */
     describedBy?: string;
     /** The audio played to its end. */
     onplayed?: () => void;
@@ -53,32 +65,46 @@
   const names = $derived(item ? naming(item.script) : null);
   const describe = $derived(!!item && !hint && !!item.meaning);
   const descriptionId = $props.id();
-  const labels = isIosDevice(navigator) ? `${DRAFT_AUDIO_ID} ${SILENT_MODE_ID}` : DRAFT_AUDIO_ID;
+  const deviceLabels = isIosDevice(navigator)
+    ? `${DRAFT_AUDIO_ID} ${SILENT_MODE_ID}`
+    : DRAFT_AUDIO_ID;
+  /** What the button plays. */
+  const target = $derived<Pick<ItemView, 'script' | 'clip'> | undefined>(
+    item ??
+      choice?.item ??
+      named?.item ??
+      quiz?.item ??
+      (text?.trim() ? { script: text } : undefined),
+  );
+  const labels = $derived.by(() => {
+    // A runtime text has no `VoiceNote` to point at.
+    if (text !== undefined) return undefined;
+    if (!target?.clip) return deviceLabels;
+    return target.clip.synthetic ? SYNTHETIC_VOICE_ID : RECORDED_VOICE_ID;
+  });
 
   /** A double tap or a held key must not start the audio and stop it at once. */
   const accept = createPressGuard();
   let playing = $state(false);
-  const player = createPlayPress(
-    () =>
-      playItem((item ?? choice?.item ?? named?.item ?? quiz?.item)!, voice.slow ? SLOW_RATE : 1),
-    {
-      played: () => onplayed?.(),
-      failed: () => onfail(),
-      playing: (value) => (playing = value),
-    },
-  );
+  const player = createPlayPress(() => playItem(target!, voice.slow ? SLOW_RATE : 1), {
+    played: () => onplayed?.(),
+    failed: () => onfail(),
+    playing: (value) => (playing = value),
+  });
   onDestroy(() => player.destroy());
 
   function press(event: MouseEvent) {
     if (!accept('play', event.detail)) return;
-    if (!voice.ask(event.currentTarget as HTMLElement)) player.press();
+    // The voice check is about the device voice. A clip does not use it.
+    if (target?.clip || !voice.ask(event.currentTarget as HTMLElement)) player.press();
   }
 </script>
 
-{#if voice.available}
+{#if target && voice.canPlay(target)}
   <button
     type="button"
     class="btn play"
+    class:big={!!quiz}
     aria-describedby={describedBy ?? (describe ? `${descriptionId} ${labels}` : labels)}
     data-playing={playing || undefined}
     onkeydown={ignoreKeyRepeat}
@@ -101,8 +127,10 @@
           {choice.number}
         </span>
       </span>
+    {:else if quiz}
+      Play audio, item {quiz.number}
     {:else}
-      Play audio, item {quiz?.number}
+      <span>Speak <span lang="te">{text}</span></span>
     {/if}
   </button>
   {#if item && describe}

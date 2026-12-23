@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-food-rice-water-milk",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Rice, water and milk",
+  "new_items": ["te-annam", "te-neellu", "te-paalu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-annam", "te-neellu", "te-paalu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-food-water"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-annam",
+        "answer": "gloss",
+        "choices": ["te-neellu", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-neellu",
+        "answer": "gloss",
+        "choices": ["te-paalu", "te-annam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-paalu",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-neellu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-annam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-neellu", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-neellu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-paalu", "te-annam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-paalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-neellu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-annam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-neellu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-paalu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-annam", "te-neellu", "te-paalu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}
