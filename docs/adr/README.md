@@ -36,3 +36,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0017](0017-render-audio-on-a-local-machine.md) | Render Telugu audio on a local machine and store it in GitHub releases | Accepted |
 | [0018](0018-device-voice-for-dictionary-items.md) | Device voice for dictionary items with no approved clip | Proposed (amends ADR-0006, ADR-0012 and ADR-0017) |
 | [0019](0019-blind-audio-review-in-the-portal.md) | Blind audio review in the portal | Proposed (amends ADR-0008, ADR-0009, ADR-0016 and ADR-0017) |
+| [0021](0021-design-token-architecture.md) | Design token architecture: core, language skin and festival skin | Proposed |
