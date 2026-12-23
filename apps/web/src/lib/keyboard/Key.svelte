@@ -54,7 +54,7 @@
     color: var(--key-fg);
     background: var(--key-bg);
     border: var(--key-border) solid var(--key-line);
-    border-radius: var(--radius);
+    border-radius: var(--c-shape-radius-key);
     box-shadow: 0 1px 0 var(--key-line);
     touch-action: manipulation;
     user-select: none;
@@ -71,7 +71,7 @@
     background: var(--fn-bg);
   }
   .glyph {
-    font-family: var(--font-te);
+    font-family: var(--s-script-font);
     /* The glyph follows the key height, to 1.5rem. ADR-0003 rule 4: 1.8 for Telugu text. */
     font-size: min(1.5rem, calc(var(--key-h) * 0.55));
     line-height: 1.8;

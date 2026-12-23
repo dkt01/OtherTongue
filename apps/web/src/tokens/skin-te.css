@@ -1,0 +1,121 @@
+/*
+ * The Telugu skin tokens: each `--s-*` token of the design standard, version 1. Only this file
+ * sets a `--s-*` token, and it sets no other token. `scripts/check-token-names.mjs` checks this.
+ * `index.html` has `data-skin="te"` on the root element.
+ *
+ * Stage 0 (bead OtherTongue-cdta.10): written by hand, with the colors of the app before the
+ * redesign. A token that replaces an old name of app.css has the value of that name. A new color
+ * has the value of the old color with the nearest role: the comment of each one names it.
+ */
+:root[data-skin='te'] {
+  /* They replace --bg, --fg, --muted, --surface, --line, --accent, --on-accent and --selected. */
+  --s-color-bg: #ffffff;
+  --s-color-text: #111827;
+  --s-color-text-muted: #4b5563;
+  --s-color-surface: #f3f4f6;
+  --s-color-line: #6b7280;
+  --s-color-accent: #1d4ed8;
+  --s-color-on-accent: #ffffff;
+  --s-color-accent-soft: #dbeafe;
+  /* New: the value of --bg. */
+  --s-color-card: #ffffff;
+  /* New: the value of --line. */
+  --s-color-line-soft: #6b7280;
+  --s-color-deco-line: #6b7280;
+  /* New: the value of --accent. */
+  --s-color-accent-text: #1d4ed8;
+  --s-color-second: #1d4ed8;
+  --s-color-deco: #1d4ed8;
+  --s-color-deco-2: #1d4ed8;
+  --s-color-accent-faint: #1d4ed8;
+  --s-color-second-faint: #1d4ed8;
+  /* New: the value of --surface, which is the track of the progress bar today. */
+  --s-color-track: #f3f4f6;
+  /* New: the value of --selected. */
+  --s-color-second-soft: #dbeafe;
+  --s-color-deco-soft: #dbeafe;
+  /* New: the value of the private --fn-bg of the keyboard panel. */
+  --s-color-key-fn: #d3d6dc;
+  /* New: no shadow in stage 0. */
+  --s-color-shadow: #00000000;
+  --s-color-shadow-2: #00000000;
+  --s-color-shadow-3: #00000000;
+
+  /* The count of tile columns on a phone. */
+  --s-layout-path-columns: 2;
+}
+
+/*
+ * The 5 script values. `:lang(te)` gives them to Telugu text on a page of any language. The root
+ * selector gives them to an element with no `lang` that reads them, for example a key.
+ * --s-script-font replaces --font-te, and --s-script-size-min replaces --te.
+ */
+:root[data-skin='te'],
+:lang(te) {
+  --s-script-font: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+  --s-script-scale: 1;
+  --s-script-size-min: 1.375rem;
+  --s-script-leading: 1.8;
+  --s-script-cluster: 1.3;
+}
+
+/*
+ * The dark values of the skin colors, twice: for a device that is dark, unless the learner chose
+ * "Light" in Settings, and for the choice "Dark" (public/theme.js sets `data-theme`).
+ * `scripts/check-token-names.mjs` fails if the 2 lists differ.
+ */
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='te']:not([data-theme='light']) {
+    --s-color-bg: #111827;
+    --s-color-text: #f9fafb;
+    --s-color-text-muted: #b6bdc9;
+    --s-color-surface: #1f2937;
+    --s-color-line: #8b94a3;
+    --s-color-accent: #93c5fd;
+    --s-color-on-accent: #111827;
+    --s-color-accent-soft: #1e3a5f;
+    --s-color-card: #111827;
+    --s-color-line-soft: #8b94a3;
+    --s-color-deco-line: #8b94a3;
+    --s-color-accent-text: #93c5fd;
+    --s-color-second: #93c5fd;
+    --s-color-deco: #93c5fd;
+    --s-color-deco-2: #93c5fd;
+    --s-color-accent-faint: #93c5fd;
+    --s-color-second-faint: #93c5fd;
+    --s-color-track: #1f2937;
+    --s-color-second-soft: #1e3a5f;
+    --s-color-deco-soft: #1e3a5f;
+    --s-color-key-fn: #2e2e31;
+    --s-color-shadow: #00000000;
+    --s-color-shadow-2: #00000000;
+    --s-color-shadow-3: #00000000;
+  }
+}
+
+:root[data-skin='te'][data-theme='dark'] {
+  --s-color-bg: #111827;
+  --s-color-text: #f9fafb;
+  --s-color-text-muted: #b6bdc9;
+  --s-color-surface: #1f2937;
+  --s-color-line: #8b94a3;
+  --s-color-accent: #93c5fd;
+  --s-color-on-accent: #111827;
+  --s-color-accent-soft: #1e3a5f;
+  --s-color-card: #111827;
+  --s-color-line-soft: #8b94a3;
+  --s-color-deco-line: #8b94a3;
+  --s-color-accent-text: #93c5fd;
+  --s-color-second: #93c5fd;
+  --s-color-deco: #93c5fd;
+  --s-color-deco-2: #93c5fd;
+  --s-color-accent-faint: #93c5fd;
+  --s-color-second-faint: #93c5fd;
+  --s-color-track: #1f2937;
+  --s-color-second-soft: #1e3a5f;
+  --s-color-deco-soft: #1e3a5f;
+  --s-color-key-fn: #2e2e31;
+  --s-color-shadow: #00000000;
+  --s-color-shadow-2: #00000000;
+  --s-color-shadow-3: #00000000;
+}

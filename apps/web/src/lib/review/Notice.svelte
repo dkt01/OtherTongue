@@ -105,9 +105,9 @@
   /* Not yet possible: no accent fill. Its text keeps the contrast of muted text. `.path` makes
      these rules stronger than the primary button of path.css. */
   :global(.path) .agree.unready {
-    background: var(--surface);
-    border-color: var(--line);
-    color: var(--muted);
+    background: var(--s-color-surface);
+    border-color: var(--s-color-line);
+    color: var(--s-color-text-muted);
     cursor: default;
   }
   @media (forced-colors: active) {

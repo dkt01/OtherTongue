@@ -485,15 +485,15 @@
   }
   .sets [aria-current='true'],
   .views [aria-current='page'] {
-    background: var(--selected);
+    background: var(--s-color-accent-soft);
     border-width: 3px;
-    border-color: var(--accent);
+    border-color: var(--s-color-accent);
     font-weight: 600;
   }
   .progress progress {
     display: block;
     width: 100%;
-    accent-color: var(--accent);
+    accent-color: var(--s-color-accent);
   }
   .progress p {
     margin: 0.25rem 0;
@@ -507,18 +507,18 @@
     padding: 0;
   }
   li {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--s-color-line-soft);
   }
   li.open {
-    border: 3px solid var(--accent);
-    border-radius: var(--radius);
+    border: 3px solid var(--s-color-accent);
+    border-radius: var(--c-shape-radius-card);
     margin: 0.5rem 0;
   }
   li.open > :global(.head) {
-    background: var(--selected);
+    background: var(--s-color-accent-soft);
   }
   li.open :global(.kind) {
-    color: var(--fg);
+    color: var(--s-color-text);
     font-weight: 600;
   }
   .body {

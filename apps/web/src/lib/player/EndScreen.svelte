@@ -72,8 +72,8 @@
 
 <style>
   .install-box {
-    border: 2px solid var(--line);
-    border-radius: var(--radius);
+    border: 2px solid var(--s-color-line-soft);
+    border-radius: var(--c-shape-radius-card);
     padding: 0.5rem 0.75rem;
     margin: 0.75rem 0;
   }

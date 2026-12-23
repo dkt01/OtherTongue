@@ -1,5 +1,8 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
+// The token values first: app.css and each component read them.
+import './tokens/core.css';
+import './tokens/skin-te.css';
 import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';

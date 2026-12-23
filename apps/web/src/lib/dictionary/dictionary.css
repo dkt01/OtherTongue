@@ -15,7 +15,7 @@
 .path .search-field .hint {
   display: block;
   font-size: 0.875rem;
-  color: var(--muted);
+  color: var(--s-color-text-muted);
 }
 
 .path .search-field .box {
@@ -25,12 +25,12 @@
   gap: 0.5rem;
   min-height: 48px;
   padding: 0 0.75rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--s-color-line);
+  background: var(--s-color-surface);
 }
 
 .path .search-field .box:focus-within {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--s-color-accent);
   outline-offset: 2px;
 }
 
@@ -46,8 +46,8 @@
 }
 
 .path .search-field input:lang(te) {
-  font-family: var(--font-te);
-  font-size: var(--te);
+  font-family: var(--s-script-font);
+  font-size: var(--s-script-size-min);
   line-height: 1.8;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .path .results li {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--s-color-line-soft);
 }
 
 .path .result {
@@ -75,16 +75,17 @@
 }
 
 .path .result:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--s-color-accent);
   outline-offset: -3px;
 }
 
 .path .result[aria-current='true'] {
-  border-left: 8px solid var(--accent);
+  border-left: 8px solid var(--s-color-accent);
   padding-left: 0.5rem;
-  background: var(--selected);
-  /* The gray text does not have enough contrast on the fill. */
-  --muted: var(--fg);
+  background: var(--s-color-accent-soft);
+  /* The gray text does not have enough contrast on the fill. `.path .muted` of path.css reads
+     this property. */
+  --_muted: var(--s-color-text);
 }
 
 .path .result .grow > span {
@@ -117,7 +118,7 @@
 }
 
 .path .matched .small:lang(te) {
-  font-size: var(--te);
+  font-size: var(--s-script-size-min);
 }
 
 /* `:lang(te)` in app.css also matches the parts of a marked word. They keep the size of the word. */
@@ -129,8 +130,8 @@
 /* A fill and a thick line: the mark is not color alone. */
 .path mark {
   color: inherit;
-  background: var(--selected);
-  border-bottom: 4px solid var(--accent);
+  background: var(--s-color-accent-soft);
+  border-bottom: 4px solid var(--s-color-accent);
 }
 
 .path .results + .more {
@@ -173,7 +174,7 @@
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--s-color-accent);
 }
 
 .path .show-all {
@@ -182,7 +183,7 @@
 
 /* The state is a check mark and a word, not color alone. */
 .path .tag.learned {
-  border-color: var(--line);
+  border-color: var(--s-color-line);
   background: transparent;
   color: inherit;
 }
@@ -198,7 +199,7 @@
   flex-direction: column;
   gap: 0.125rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--s-color-line-soft);
 }
 
 .path .entry-list .kind {

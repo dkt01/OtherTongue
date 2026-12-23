@@ -136,9 +136,9 @@
     padding: 0.375rem 0.875rem;
     font: inherit;
     color: inherit;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    background: var(--s-color-card);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-small);
   }
 
   /* `:lang(te)` also matches romanized text, so it is stronger than the `te-Latn` rule of lesson.css. */
@@ -149,21 +149,21 @@
 
   /* Telugu script. `font: inherit` above also replaces the Telugu font of app.css. */
   input:lang(te):not(:lang(te-Latn)) {
-    font-family: var(--font-te);
+    font-family: var(--s-script-font);
     line-height: 1.8;
   }
 
   input:focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--s-color-accent);
     outline-offset: 2px;
   }
 
   input.ok {
-    border: 3px solid var(--ok);
+    border: 3px solid var(--c-color-ok);
   }
 
   input.bad {
-    border: 3px dashed var(--bad);
+    border: 3px dashed var(--c-color-wrong);
   }
 
   p {

@@ -99,22 +99,22 @@
     height: 44px;
     padding: 0;
     color: inherit;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    background: var(--s-color-surface);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-chip);
     touch-action: manipulation;
     cursor: pointer;
   }
   button[aria-expanded='true'] {
-    background: var(--selected);
-    border-color: var(--accent);
+    background: var(--s-color-accent-soft);
+    border-color: var(--s-color-accent);
   }
   button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--s-color-accent);
     outline-offset: 2px;
   }
   .hint {
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
 </style>
