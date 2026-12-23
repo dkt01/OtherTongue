@@ -202,7 +202,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 6. [Make the key pair](#1-make-the-key-pair) on your own computer, not on the host.
 7. [Set up the job on the host](#2-set-up-the-job-on-the-host). The first run must print `backup: wrote` and a file name.
 8. [Schedule the daily backup](#3-schedule-the-daily-backup), with the notice for a failed run turned on.
-9. Set up the [off-site copy](#4-choose-the-off-site-copy). The [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tells users that this copy exists.
+9. Set up the [off-site copy](#4-set-up-the-off-site-copy). It changes the command of the daily task. The [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tells users that this copy exists.
 10. [Run the restore test](operations.md#run-the-restore-test) on your own computer, with the newest dump from the off-site copy. It must print `restore-test: passed`.
 
 ### Accounts
@@ -1217,7 +1217,7 @@ A script on the host dumps the database once each day and encrypts the dump with
 
 | Item | Value |
 |---|---|
-| Files in the repository | `infra/backup/backup.sh` (the daily job), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
+| Files in the repository | `infra/backup/backup.sh` (the dump job), `offsite.sh` (the daily job with the [off-site copy](#4-set-up-the-off-site-copy)), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
 | Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
 | File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
 | Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
@@ -1226,10 +1226,10 @@ A script on the host dumps the database once each day and encrypts the dump with
 | Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
 | Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
 | Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
-| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh` and `backup.env`. |
+| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh`, `backup.env` and, for the off-site copy, `offsite.sh` and the folder `rclone`. |
 | Backup folder | Owned by root. Only root can write it. The script checks this. |
 
-The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
+The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sed`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
 
 The backup holds the database only. Do not back up the ACME account key or the certificate key: after a loss, make new ones ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1 and 4). The Caddy data volume holds no key. You can make the [database secret files](#database-secret-files) and the DNS tokens again.
 
@@ -1306,18 +1306,99 @@ Add one task to the host task scheduler:
 
 A task that is deleted or turned off gives no notice. Then no run makes a dump, and no run deletes an old dump. After each system update of the host, check that the task exists and is turned on.
 
-### 4. Choose the off-site copy
+### 4. Set up the off-site copy
 
-A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Use a bucket of a cloud storage service in a region in the United States. The [reviewer notice](legal/reviewer-notice.md) and the [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tell users this. Set up the copy before the first user or reviewer. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
+A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). `infra/backup/offsite.sh` runs `backup.sh` and then copies the dumps to an app folder of a Dropbox account, with [rclone](https://rclone.org/dropbox/) in a pinned image. Set it up before the first user or reviewer.
+
+**Temporary exception (human, 2026-12-22).** The copy goes to the owner's personal Dropbox account, on the Plus plan.
+
+- A provider that processes personal data for you should give you a data processing agreement. A personal Dropbox account has none.
+- Dropbox can store the files in the United States or in other countries. The [reviewer notice](legal/reviewer-notice.md) and the [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tell users this.
+- Only encrypted dumps go there. Dropbox has no key that can read them.
+- Where they apply, the GDPR and UK GDPR (Article 28(3)) and India's Digital Personal Data Protection Act 2023 (section 8(2)) require a contract with such a provider.
+- The exception ends when the copy moves to a provider that gives a data processing agreement. Look at it again before gate G6.
+- After a move, delete the dumps in Dropbox permanently, delete the Dropbox app, and update the two notices.
+
+What `offsite.sh` does:
+
+| Item | Value |
+|---|---|
+| Order | It runs `backup.sh` first. If that fails, it copies nothing and deletes nothing off-site. |
+| What it copies | Only a file that has a dump name, has the `age` header and is at most 55 days old, by the date in its name. |
+| What it deletes off-site | A file with a dump name that is more than 55 days old, or that is not in the backup folder. It does not delete other files. |
+| Delete limit | If more than 5 files are due for deletion, it deletes none of them and fails. It copies the new dump first. |
+| A plain file or a link with a dump name | It does not copy the file, deletes nothing off-site and fails. |
+| Failure | The script prints an `offsite: error:` line and exits with an error. |
+| Private key | Not needed on the host. |
 
 The copy must follow these rules:
 
-- Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
-- The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
-- No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
-- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. If you change the country, also change the reviewer notice and the Alpha 1 privacy note.
+- Only you and this job may write the app folder. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
+- Do not share the app folder.
+- Protect the Dropbox account with a unique password and two-step verification.
+- A copy must not stay longer than 183 days. While the job runs, the longest time is 176 days:
+  - 56 days in the app folder. The daily run deletes a dump after it is 55 days old.
+  - 30 days in which Dropbox Plus can recover a deleted file.
+  - Up to 90 more days until Dropbox removes the file ([Dropbox help: deleted files](https://help.dropbox.com/delete-restore/deleted-files)).
+- Before you change the plan, check the two Dropbox times. The sum of 56 days and these two times must stay below 183 days. Do not use a plan or add-on that keeps deleted files more than 30 days.
+- If the job stops or fails, no run deletes an old dump off-site. Then act on the notice.
+- The Dropbox desktop app can copy the app folder to your computer. In its settings, turn off the sync of the `Apps` folder. Never put the private key in Dropbox.
+- No snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
 
-If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
+**If you lose the backup folder,** act before the scheduled task runs again. A run with a new folder can delete off-site dumps, up to the delete limit.
+
+1. Turn off the scheduled task.
+2. Copy the off-site dumps back into the backup folder.
+3. Then turn on the task again, with `offsite.sh`.
+
+**If you lose the host,** no job deletes the off-site dumps. Do this each week until the job runs again:
+
+1. Delete by hand each dump in the app folder that is more than 55 days old. Keep the newest dump until a restore succeeds.
+2. In Dropbox, open **Deleted files**. Select those dumps, then **Delete permanently**.
+
+#### Off-site copy steps
+
+Steps 1 to 3 are on your own computer. It needs a web browser and [rclone](https://rclone.org/downloads/). On Windows, you can use `winget install Rclone.Rclone`.
+
+1. Make a Dropbox app. It limits the token to one folder.
+   1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps/create).
+   2. Select **Scoped access**, then **App folder**. Give the app a name that no other app has. Select **Create app**.
+   3. On the **Permissions** tab, select `account_info.read`, `files.metadata.read`, `files.metadata.write`, `files.content.read`, `files.content.write` and `sharing.write`. Dropbox then also selects `sharing.read`. rclone always asks for `sharing.write`, although the job does not use it. The app folder still limits the token. Select **Submit**.
+   4. On the **Settings** tab, add the redirect URI `http://localhost:53682/`. Keep the **App key** and the **App secret** for step 2.
+2. Get the token. Run:
+
+   ```sh
+   mkdir -p ~/.othertongue
+   rclone --config ~/.othertongue/rclone.conf config
+   ```
+
+   Select `n` (new remote). Name it `otdropbox`. Select the storage type `dropbox`. Give the App key as `client_id` and the App secret as `client_secret`. Keep the other defaults. The browser opens: sign in and allow the app. Then quit rclone config.
+3. The file `~/.othertongue/rclone.conf` now holds the App secret and the token. Do not put it in the repository or in Dropbox. Copy it to the host in a safe way, for example with `scp`. Keep your copy for restore tests; only you may read it.
+4. On the host, as root, from a copy of the repository at the version that you deploy, install the script and get the rclone image. Use the job folder of [step 2 of the job setup](#2-set-up-the-job-on-the-host). The last command reads the image reference from the script:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/backup-job
+   install -o root -g root -m 0700 infra/backup/offsite.sh "$JOB/offsite.sh"
+   install -d -o root -g root -m 0700 "$JOB/rclone"
+   docker pull "$(sed -n 's/^image=${OT_OFFSITE_RCLONE_IMAGE:-\(.*\)}$/\1/p' infra/backup/offsite.sh)"
+   ```
+
+5. Move the file from step 3 into the job folder. Replace the first path:
+
+   ```sh
+   install -o root -g root -m 0600 /replace/with/path/of/copied/rclone.conf "$JOB/rclone/rclone.conf"
+   rm /replace/with/path/of/copied/rclone.conf
+   ```
+
+6. Run the job once: `"$JOB/offsite.sh"`. It must print `backup: wrote`, then `offsite: the off-site copy has` and the same file name.
+7. In the host task scheduler, change the command of the [daily task](#3-schedule-the-daily-backup) from `backup.sh` to `offsite.sh`, with its absolute path. Keep the notice for a failed run. Run the task once from the scheduler, and check that it succeeds.
+8. Test a restore from the off-site copy. On your own computer, copy the dumps into an empty folder:
+
+   ```sh
+   rclone --config ~/.othertongue/rclone.conf copy otdropbox:dumps /path/to/empty-folder
+   ```
+
+   Then do the [restore test](operations.md#run-the-restore-test) with that folder. After the test, delete the folder with the downloaded dumps, and empty the recycle bin. No job deletes these copies.
 
 ### 5. Run the restore test
 
@@ -1646,7 +1727,7 @@ Do these steps as root, from a copy of the repository at the version that you de
 
 ### Off-host copy of the mirror
 
-A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-choose-the-off-site-copy):
+A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-set-up-the-off-site-copy):
 
 - The copy must only add files with new names. It must never overwrite a file that it has: a damaged file on the host must not replace the good copy.
 - It must never delete a file because the mirror folder does not have it. An empty folder after a disk loss would then empty the copy.

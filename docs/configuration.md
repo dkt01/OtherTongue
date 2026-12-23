@@ -203,7 +203,7 @@ The GitHub repository, the branch (`main`), the size limit of one file (20 MiB) 
 
 ## Database backup
 
-These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
+These are the settings of `infra/backup/backup.sh` and `offsite.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh` or `offsite.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -212,8 +212,12 @@ These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md
 | `OT_BACKUP_CONTAINER` | Name of the PostgreSQL container of the stack. | none (required) | `replace-with-postgres-container-name` | No |
 | `OT_BACKUP_AGE_IMAGE` | Name of the local `age` image that you build from `infra/backup/Dockerfile`. The scripts never pull it. | `othertongue-backup-age:local` | `othertongue-backup-age:local` | No |
 | `OT_BACKUP_DOCKER` | The `docker` program. For `backup.sh`, an absolute path. | `/usr/bin/docker` (`backup.sh`), `docker` (`restore-test.sh`) | `/usr/local/bin/docker` | No |
+| `OT_OFFSITE_REMOTE` | rclone remote and folder of the off-site copy. It needs a folder after the colon. | `otdropbox:dumps` | `otdropbox:dumps` | No |
+| `OT_OFFSITE_RCLONE_DIR` | Absolute path of the folder with `rclone.conf`. Only root may write them. rclone saves the token there. | `rclone` in the job folder | `/replace/with/absolute/path/to/backup-job/rclone` | No (the file in it is secret) |
+| `OT_OFFSITE_RCLONE_IMAGE` | The rclone image. `offsite.sh` never pulls it. | The pinned reference in `offsite.sh` | `rclone/rclone:<version>@sha256:<digest>` | No |
+| `OT_OFFSITE_MAX_DELETE` | The most off-site dumps that one run can delete. If more are due, it deletes none and fails. | `5` | `20` | No |
 
-The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
+The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. The 55-day limit of the off-site copy is fixed in `offsite.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
 
 ## Development and tests
 
