@@ -118,7 +118,7 @@ Licence rules for the project:
 5. Keep all OpenType layout features (`--layout-features='*'`). If a feature is dropped, conjuncts break. Never drop `pres`, `blws`, `abvs`, `psts`, `half`, `vatu`, `akhn`, `rphf` or `locl`.
    - Note of 2026-12-07 (bead OtherTongue-uei.12): the Noto Sans Telugu subset has no `locl`, `ccmp` or `mkmk` feature. The build requests all features. In the source font, each lookup of these three needs a glyph that is not in the subset: U+015E or U+015F, or a combining mark in U+0300-0328. So the shaping of the kept characters does not change. This is not permission to drop a feature that acts on a kept character.
 6. Keep the name records 0 (copyright), 7 (trademark), 13 (licence description) and 14 (licence URL). Also keep the family and style names (records 1 to 6). With `pyftsubset`, use `--name-IDs=0,1,2,3,4,5,6,7,13,14`.
-   - Note of 2026-12-22 (bead OtherTongue-od1): a lesson font needs name record 7 only if its source font has it. The source fonts of Lakki Reddy, NTR, Suravaram and Timmana have no record 7, so their subsets have none. The primary font always needs record 7. This also applies to "CI checks", rule 4.
+   - Note of 2026-12-22 (bead OtherTongue-od1): PR 482 proposes this note, and the merge of that PR by the project owner accepts it. A lesson font needs name record 7 only if its source font has it. The source fonts of Lakki Reddy, NTR, Suravaram and Timmana have no record 7, so their subsets have none. The primary font always needs record 7. It also applies to rule 4 of the "CI checks" section.
 7. For the variable font, also keep the name records that the `fvar` and `STAT` tables use (256 and higher). The subsetter keeps these names even though they are not in the `--name-IDs` list (`scripts/fonts/subset-noto-sans-telugu.py`). `scripts/fonts/requirements.txt` pins `fonttools`, so the output bytes stay the same.
 8. Output WOFF2.
 9. Do the same steps for each real-world font.
@@ -141,7 +141,7 @@ Fonts do not change string rules. Never split a Telugu string by code unit. Use 
 1. Render the test words with the subset and with the full font. Compare them. This finds lost conjuncts.
 2. Read the character map of the primary subset. Fail if U+25CC, U+200C or U+200D is missing (bead OtherTongue-6l7.13).
 3. Compare the rendered height of Chathura with Noto Sans Telugu (see "Chathura size").
-4. Check that each subset keeps name records 0, 7, 13 and 14.
+4. Check that each subset keeps name records 0, 13 and 14, and record 7 when its source font has it (note under "Subsetting" rule 6, 2026-12-22).
 5. Check that the SHA-256 of each source font matches the recorded value.
 6. Check the WOFF2 size of each subset against a budget (see Q4).
 
