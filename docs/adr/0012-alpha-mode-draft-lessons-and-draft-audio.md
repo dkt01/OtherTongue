@@ -151,7 +151,7 @@ Question from the bead: can Alpha 0 ship content packs with no Ed25519 signature
 2. **Why this is safe.** The signature protects against a changed mirror, CDN or separate pack store (ADR-0002 "Signature", item 5). It does not protect against a compromised app server, because that server also sends the app shell. Alpha 0 serves the pack from the app shell origin, over HTTPS (section 7, rule 1).
 3. The Alpha 0 app keeps the other checks of ADR-0002 content packs, rule 4. It checks `packId` and `version`. Then it checks the size and the SHA-256 of the pack file. It keeps rules 5 to 14 and the rollback rule ("Signature", item 4).
 4. If a pack comes from another origin, a CDN or a separate store, it needs a signature. This section then does not apply to that pack.
-5. Alpha 1 is the first build that signs packs. From Alpha 1, the app refuses a manifest with no valid signature. No setting turns the check off.
+5. Alpha 1 is the first build that signs packs. From Alpha 1, the app refuses a manifest with no valid signature. No setting turns the check off. [ADR-0002](0002-offline-storage-and-sync.md) Content packs rule 4 gives the exception for an unchanged manifest.
 6. **Unsigned packs on a device.** From Alpha 1, the app stores `signed: true` on each pack version that passed the signature check. At start, it treats a pack version with no such value as not installed. It installs the current signed pack before it shows content.
 7. **Alpha packs after G3.** At start, the G3 app treats an installed pack whose manifest `mode` is `alpha` as not installed. It installs the current strict pack.
 8. The ADR-0002 Q2 key custody must exist before Alpha 1.
