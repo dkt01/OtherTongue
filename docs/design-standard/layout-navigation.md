@@ -1,0 +1,147 @@
+# 6. Layout and navigation
+
+## Places
+
+The app has 4 places. This is the navigation of option B, and the human decided it.
+
+| Place | Content | Icon |
+| --- | --- | --- |
+| **Learn** | The home page: the next-lesson card, the due card and the path of word tiles. A done lesson with redo | The path icon |
+| **Script** | The path of the script lessons, and the letters ([Telugu skin](skins/telugu.md#script-page)) | A letter of the script, not a drawing |
+| **Dictionary** | 2 views: "Words" (search and entries) and "Culture notes" | The search icon |
+| **You** | Settings, the account and the sync state. The page "You" is not drawn: see [Not in this version](#not-in-this-version) | The person icon |
+
+Rules:
+
+1. **A language has 3 or 4 places.** Learn, Dictionary and You are in each language. The language skin says if the Script place is there, and gives its name ("Script", "Writing"). A language with no new script has 3 places.
+2. A place label is 1 word. The bar passes the check at 320 px with a label that is 40% longer ([Words](words.md#text-budgets)).
+3. The current place has `aria-current="page"`. Its look is a fill of `--s-color-accent` with text of `--s-color-on-accent`.
+4. The sync state is the second line of the label "You": "Synced" or "Offline". It is the same words as in Settings.
+5. "Help" is a button at the top of each main page. "Settings" is in the place "You".
+6. The review portal is not a place. The way in is "You", then Settings, then "Review queue". It shows only for a reviewer.
+7. A lesson, a review, a sign-in page and the review portal have no place navigation.
+8. A new part of the app does not add a fifth place. It is a view in a place (a segmented control), a card on a page, or a page below "You". A fifth place is a change of the standard.
+
+## Navigation on a phone and on desktop
+
+| Part | Phone (below 48 rem) | Desktop (48 rem and more) |
+| --- | --- | --- |
+| Places | A bar at the bottom edge. 4 buttons of equal width, each with an icon above its label | A rail at the left edge, `--c-layout-width-rail` wide. Each button has its icon beside its label |
+| Top bar | The logo tile, the chips of stage 2 if they are on, and "Help" | The chips and "Help", at the right. The logo tile and the app name are at the top of the rail |
+| App name | Not in view. A screen reader reads it | In view, beside the logo tile |
+| DOM order | Top bar, `main`, place bar | Rail, top bar, `main` |
+| Skip links | "Skip to main content". "Skip to places", if the place bar is not pinned | "Skip to main content" |
+
+The build renders each layout with one DOM order. It does not put the navigation in the markup 2 times.
+
+### The active language
+
+1. With 1 language, the logo tile is not a button, and the app draws no language control.
+2. With 2 languages or more, the logo tile is the button that opens the sheet "Your languages". The name of the active language is in view below the tile, with a small arrow mark. The name of the button for a screen reader is "Language: Telugu. Change language".
+3. The kicker of the next-lesson card also names the language ("Telugu · Next lesson · Unit 3 · Lesson 8").
+4. **The active language is always named in words.** The skin is never the one sign.
+
+The sheet is in [Components](components/navigation.md#sheet-your-languages). A test with users of the logo tile as a button is necessary before a second language ships.
+
+## Page templates
+
+| Template | Pages | Parts, in DOM order | Rules |
+| --- | --- | --- | --- |
+| Home | Learn, Script | Top bar. Title (`h1`). Helper switches. Notice slot. Next-lesson card. Due card. Path. "Report a problem" | Place navigation. Decoration slots. The language control |
+| List | Dictionary (the 2 views) | Top bar. Title. View control. Search or list. "Report a problem" | Place navigation |
+| Detail | Dictionary entry, culture note, a done lesson, Settings | A way back as the first item. Title. Helper switches. Sections. "Report a problem" | Place navigation |
+| Task | Lesson start, lesson step, quiz, review item | Header: close button, progress, step count. Draft banner. Task. Content. Helper switches. "Report a problem". Action bar | No place navigation. No decoration. One task |
+| End | Lesson end, review end | Draft banner. The lesson-end drawing. Title. Gains. Table of words. "Report a problem". Actions | The drawing of the skin. The buttons are there from the start |
+| Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text |
+| Overlay | "Report a problem", "Your languages" | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
+| State | Loading, load error | Title. A text. One action | Place navigation stays |
+| Portal | Review portal of the native speaker | Top bar with the logo tile, "Review" and "Back to lessons". The page | No place navigation. No decoration. Targets of `--c-size-target-portal` |
+
+Rules for each template:
+
+1. Each page has one `main` landmark, one `h1` and a unique page title.
+2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note.
+3. "Report a problem" is the last item of each signed-in page. In a lesson step it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
+4. The DOM order is the visual order.
+
+### Home on a phone
+
+1. One column. The page has a padding of `--c-space-4`, and its parts have a gap of `--c-space-4`.
+2. Order: title, helper switches, notice (if there is one), next-lesson card, due card, path.
+3. The path has `--s-layout-path-columns` columns. With 2 columns, the tiles go left, right, left, and a line joins each tile to the next. With 1 column, the line is a straight line at the left.
+4. The path has 2 columns only if its box is `--c-layout-width-columns` wide or more. Below that width it has 1 column in each language.
+5. The winding path is not a promise for each language. Tamil and Japanese have 1 column on a phone.
+6. The next-lesson card and its button are in the first screen at 100% text: the button ends above the place bar.
+
+### Home on desktop
+
+1. The rail is at the left. The page has a padding of `--c-space-8`.
+2. 2 columns with a gap of `--c-space-8`: the main column, and a side column of `--c-layout-width-side`.
+3. Main column: the next-lesson card, then the path. Side column: the due card, then the "Today" card (stage 2) or the card "Good to know" (a new learner).
+4. The path has 2 columns on desktop in each language.
+5. A page with one column (Dictionary, Settings, a culture note) has a largest width of `--c-layout-width-page` and is in the middle.
+
+### Task pages
+
+1. One column with a largest width of `--c-layout-width-task`, in the middle. On desktop, the header has a largest width of `--c-layout-width-head`.
+2. The action bar is at the bottom edge. "Back" is left of the main button. The main button is in the same place on each step.
+3. The result shows in the action bar: see [Result bar](components/feedback.md#result-bar).
+4. The lesson engine does not change. The words of a "new words" step are one step, and the player shows one word on each screen.
+
+## Pinned parts
+
+A pinned part stays in view while the page scrolls. Option B has 4: the top bar or step header, the place bar, the action bar, and the result in the action bar.
+
+1. **The pinned parts stay pinned only while they take 50% or less of the visible viewport height, at the current text size.**
+2. When they take more, nothing is pinned. Each part scrolls with the page, in the DOM order. The place bar is then the last part of the page.
+3. The build measures the heights. An `em` media query is not sufficient, because it does not follow the text size setting of each phone.
+4. A short phone at 100% text (a visible viewport about 553 px high) keeps its place bar.
+5. A pinned bar is never on top of the part that scrolls. The page scrolls in the space between the bars. Thus a bar does not cover the control that has the focus.
+6. When the place bar is not pinned, the first link of each main page is "Skip to places". It shows when it has the focus. It moves the focus to the first place.
+7. **The on-screen keyboard is the one exception.** It stays at the bottom edge, with 56% of the viewport height or less. On a step with the keyboard, the other parts stay pinned only while the content keeps 30% of the viewport height or more.
+8. A pinned keyboard is on top of the page. The page then has a `scroll-padding-bottom` of the keyboard height or more. A control that gets the focus stops above the keyboard.
+
+The tests for these rules are in [Accessibility](accessibility.md#tests-for-pinned-parts).
+
+A phone on its side has a short viewport. Rule 1 applies: no bar is pinned if the bars take more than 50% of the height. No mockup shows a phone on its side.
+
+## Widths between a phone and a desktop
+
+No mockup shows a width from 600 px to 1000 px. The mockups have one breakpoint, 48 rem, and they draw a phone of 360 px and a desktop of 1120 px. These interim rules come from the widths of the mockups. They are not drawn.
+
+| Window width | Layout |
+| --- | --- |
+| Below 48 rem | The phone layout. The page column has a largest width of `--c-layout-width-page` and is in the middle. A task page keeps `--c-layout-width-task` |
+| 48 rem to below 60 rem | The desktop layout with the rail, and one page column. The due card and the side cards are above the path, in the phone order |
+| 60 rem and more | The desktop layout of the mockups, with the side column |
+
+Reason for 60 rem: the rail (14 rem), the page padding (4 rem), the side column (19 rem), the gap (2 rem) and a path of 2 columns (20 rem) need 59 rem.
+
+**Not in this version.** A later design bead must draw Learn, a lesson step and the typed answer at 600 px, 768 px and 1000 px, and on a phone on its side (740 by 360 px). That bead confirms or changes the 3 rows above and the breakpoint `wide`.
+
+## Small windows and large text
+
+Required checks: no sideways scroll at 320 px and at 360 px with 100% text, at 360 px with 200% text, and at 320 px with the text spacing of WCAG 1.4.12.
+
+Rules:
+
+1. No button, chip or label has a fixed width.
+2. The label of a button or a chip can use 2 lines.
+3. A row of controls wraps (`flex-wrap`). It does not scroll sideways.
+4. A table of words becomes a list of blocks in a narrow box. It keeps its table roles.
+5. With large text in a narrow box, the draft banner has less side padding, and its icon is in the first line of the text.
+6. Script text obeys [the wrap rule](type.md#the-wrap-rule).
+
+**Not in this version: 320 px with 200% text.** The mockups have overflow there: a helper switch with a long word is wider than the screen, and the key area of the keyboard scrolls sideways. The README of the mockups proposes one button "Helpers" that holds the switches at large text. No mockup draws it. A later design bead must draw it: [L4](changing-the-standard.md#open-decisions).
+
+## Not in this version
+
+| Part | What a later design bead must add |
+| --- | --- |
+| The page "You" | The page itself. What is known: it holds the way to Settings ("Back to You" returns), and the sync state is in the label of the place |
+| The leave dialog of a lesson | The dialog and its texts. It takes [the Overlay template](#page-templates) |
+| The sound check, the install prompt, account recovery | The pages. They take the Form template or the State template |
+| Step types: listening, matching, tracing | The task area of each type. The header and the action bar do not change |
+| Right to left | Logical properties in each style file. A mirrored path, arrows and progress bars. Script tokens for a script that slopes |
+| A second level in the Script place | Japanese needs it: 3 scripts in "Writing" ([outlines](skins/outlines.md#japanese)) |
+| The public site and e-mail | [D21](changing-the-standard.md#open-decisions) says if they follow this standard |

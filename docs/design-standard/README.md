@@ -1,0 +1,89 @@
+# Other Tongue design standard
+
+- **Version:** 1 (2026-12-23). [Change log](changing-the-standard.md#change-log).
+- **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
+- **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
+- **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. The Hindi, Tamil, Japanese and Spanish words are sample text.
+
+## What the human decided
+
+Only these points are decisions of the human (2026-12-23). Each other point in this standard is a rule of the designer or an open decision.
+
+1. The design is option B "Word path".
+2. The 3 rules for option B:
+   - A recipe in code makes the palette of a language, and CI checks each color pair.
+   - Each language gives the count of tile columns on a phone.
+   - The tokens are split into core, language skin and festival skin before the redesign is built (stage 0).
+3. The main color is a part of the language skin. The brand is the shape, the type and the name.
+4. The navigation of option B: the places Learn, Script, Dictionary and You.
+5. The standard is these markdown chapters, plus one hand-made static reference page.
+6. The Telugu palette is the output of the recipe ("Recipe output instead"). The Telugu colors of the cdta.1 mockups are a hand-made palette, and they differ from this standard ([Telugu and the mockups](color/recipe.md#telugu-and-the-mockups)).
+
+The build order of option B is stage 0, then stage 1. Stage 2 (the days practiced and the daily goal) is **not decided**. The human decides on it with the real app of stage 1.
+
+Each open decision is in one list: [Open decisions](changing-the-standard.md#open-decisions).
+
+## Chapters
+
+Read the chapters in this order. A file name has no number, so a new chapter renames no file.
+
+| No. | Chapter | Content | State |
+| --- | --- | --- | --- |
+| 1 | [Principles](principles.md) | What each screen must obey. The "no pressure" rule | Complete |
+| 2 | [Layers](layers.md) | Core, language skin, festival skin, theme, user settings | Complete |
+| 3 | [Tokens](tokens.md) | Names, owners, groups. The values for space, size, shape, elevation, layout and icons | Complete |
+| 4 | [Color](color/README.md) | Color tokens, contrast rules, light, dark and forced colors. [Pairs](color/pairs.md). [Recipe](color/recipe.md) | Complete. Open: L1, R1, R2, R5, R9, R10 |
+| 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10, L3 |
+| 6 | [Layout and navigation](layout-navigation.md) | Places, breakpoints, page templates, pinned parts | Complete for phone and desktop. Interim rules for the widths between |
+| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components |
+| 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete |
+| 9 | [Motifs and drawings](motifs.md) | Slots, drawing rules, the lesson-end drawing, rules of respect | Complete |
+| 10 | [Festivals](festivals.md) | Decoration, notice, culture note, data | Proposal. Open: D11 to D16, A2, A3 |
+| 11 | [Motion](motion.md) | Motion tokens, named motions, reduced motion | Complete |
+| 12 | [Words in the interface](words.md) | Voice, fixed terms, text budgets | Complete |
+| 13 | [Accessibility](accessibility.md) | The checks for each component and each page | Complete |
+| 14 | [Add a language](add-a-language.md) | Check list for a language skin | Complete |
+| 15 | [Add a festival](add-a-festival.md) | Check list for a festival | Complete |
+| 16 | [Change the standard](changing-the-standard.md) | Who decides, versions, change log, open decisions | Proposal for the owner |
+
+Skins:
+
+| Skin | Content | State |
+| --- | --- | --- |
+| [Telugu](skins/telugu.md) | The first skin, complete: palette, script type, helpers, script page, keyboard, motif, festivals | Complete. Not native-verified |
+| [Outlines](skins/outlines.md) | Worked outlines for Hindi, Tamil, Japanese and Spanish | Placeholders. Not native-verified |
+
+`reference/` is not there. Stage 0 adds it: the tables that a build generates from the token data.
+
+## Views
+
+A view shows the standard. It is never a source. If a view and a chapter differ, the chapter is correct.
+
+| View | Path | State |
+| --- | --- | --- |
+| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 1. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
+
+The reference page shows the version and the date of the standard that it shows.
+
+## Where each value is
+
+Each value is in one table only. The other chapters give the token name.
+
+| Value | The one table |
+| --- | --- |
+| Color tokens: owner, use, forced-colors value. Values of the core colors | [Color](color/README.md#color-tokens) |
+| Colors of a language skin | [Telugu skin](skins/telugu.md#palette), [outlines](skins/outlines.md#palettes) |
+| Colors of a festival skin | [Telugu skin](skins/telugu.md#festival-skins) |
+| Type for Latin text | [Type](type.md#type-for-latin-text) |
+| Script type of a language | The skin file. Top sizes: [Type](type.md#script-sizes) |
+| Space, size, shape, elevation, layout, icons | [Tokens](tokens.md#value-tables) |
+| Motion and easing | [Motion](motion.md#motion-tokens) |
+
+Stage 0 moves each table into the token data (`packages/design-tokens`). From then, the data is the source, and a build generates the tables.
+
+## Sources
+
+- The mockups and their documents: [README](../../design/OtherTongue-cdta.1/README.md) and [SYSTEM](../../design/OtherTongue-cdta.1/SYSTEM.md) of bead OtherTongue-cdta.1. A value in this standard comes from `option-b.html` or `option-b-system.html`, if the text does not say "not drawn". The one exception is the Telugu palette: it is recipe output, and the mockups draw other Telugu colors.
+- Binding decisions: [ADR-0003](../adr/0003-telugu-fonts.md) (Telugu font and line height), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (values on the device), [ADR-0008](../adr/0008-content-schema.md) (content records), [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) (draft banner).
+- The server sends `default-src 'self'`. Thus the app has no inline style, no `style` attribute in markup and no `data:` image.
+- The guide for project documents is [writing-guide.md](../writing-guide.md). The guide for the words in the app is [chapter 12](words.md).

@@ -1,0 +1,114 @@
+# 11. Motion
+
+The motion language of the app is "bounce and bloom". A part moves in the direction of travel: a place comes from its side of the bar, a step comes from the right, and "Back" comes from the left. A part that the learner must see ends with a small spring.
+
+Core owns each motion token. A language skin and a festival skin cannot change motion ([Layers](layers.md)).
+
+## Rules
+
+1. **Only `opacity` and `transform` change.** No motion changes the layout.
+2. **A motion plays one time.** No motion loops without end, and nothing flashes.
+3. **A motion takes 1.5 s or less.** The one exception is the lesson end: 1.6 s. The buttons of the lesson end are there from the start, so the learner does not wait.
+4. No sound.
+5. **A motion never carries meaning alone.** Each state also has words, an icon or an ARIA state.
+6. **A right answer and a wrong answer get the same respect.** Nothing shakes for a wrong answer.
+7. Each duration and each easing is a token. A component has no duration and no easing as a number. A delay is a multiple of a token.
+8. A motion does not hold back a control. A control works while a motion plays.
+9. No spinner turns without end ([Loading block](components/feedback.md#loading-block)).
+10. A festival has no motion in version 1 ([Festivals](festivals.md#rules)).
+
+## Motion tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--c-motion-press` | 110ms | A pressed control changes size |
+| `--c-motion-press-scale` | 0.94 | The size of a pressed control: 6% smaller |
+| `--c-motion-quick` | 140ms | A small change of one control: a selection, a check mark |
+| `--c-motion-tab` | 260ms | A change of place |
+| `--c-motion-open` | 340ms | A page opens or closes: a lesson from the path, the return to the path |
+| `--c-motion-leave` | 160ms | The old page fades out |
+| `--c-motion-leave-tab` | 0ms | The old place goes away at once |
+| `--c-motion-leave-step` | 160ms | The old step goes out |
+| `--c-motion-step` | 280ms | A new step or a new word card comes in |
+| `--c-motion-result` | 300ms | The result bar comes up |
+| `--c-motion-grow` | 450ms | A progress fill moves to its new length |
+| `--c-motion-sheet` | 320ms | A sheet opens |
+| `--c-motion-leave-sheet` | 200ms | A sheet closes |
+| `--c-motion-stagger` | 45ms | The unit of delay between parts of one motion |
+| `--c-motion-shift` | 48px | The distance of a step that comes in or goes out |
+| `--c-motion-pop` | 420ms | A mark grows in with a spring |
+| `--c-motion-end` | 560ms | One part of the lesson-end drawing opens |
+| `--c-motion-end-gap` | 45ms | The unit of delay between parts of the lesson-end drawing |
+| `--c-motion-load` | 480ms | One beat of a loading block |
+| `--c-motion-fade` | 120ms | The one fade of reduced motion |
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--c-ease-enter` | `cubic-bezier(.2, .8, .2, 1)` | A part comes in or changes size |
+| `--c-ease-exit` | `cubic-bezier(.4, 0, 1, 1)` | A part goes out |
+| `--c-ease-pop` | `cubic-bezier(.34, 1.56, .64, 1)` | The small spring: a part that the learner must see |
+| `--c-ease-fade` | `linear` | A change of opacity only |
+| `--c-ease-both` | `cubic-bezier(.42, 0, .58, 1)` | The beat of a loading block |
+
+The mockups have these tokens with the names `--mo-*` and `--ease-*`. The values are the same. From stage 0, the motion tokens are in the token data (`packages/design-tokens`), not in `apps/web/src/app.css`.
+
+### Keyframes
+
+The style sheet has 5 keyframe sets. A motion gives its start or end state with private properties.
+
+| Name | What it does |
+| --- | --- |
+| `from` | From a start state (`opacity`, `transform`) to the state of the element |
+| `to` | From the state of the element to an end state |
+| `pulse` | To a middle state at 50%, and back |
+| `fade` | From `opacity: 0` |
+| `breathe` | To `opacity: .45` at 50%, and back |
+
+## Named motions
+
+"Fade" in the last column is the fade of `--c-motion-fade`. "None" means that the end state shows at once.
+
+| No. | Moment | What moves | Time | Easing | With reduced motion |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Change of place | The new page comes in 24 px from the side of its place in the bar, with a fade. The mark of the current place grows from 88% | `--c-motion-tab` | `--c-ease-enter`, `--c-ease-pop` | Fade |
+| 2 | Open a lesson from the path | The path fades out in `--c-motion-leave`. The lesson grows from 92% with a spring | `--c-motion-open` | `--c-ease-pop` | Fade |
+| 3 | Change of lesson step | The old step moves `--c-motion-shift` to the left and fades out in `--c-motion-leave-step`. The new step comes in from the right. After "Back" the directions are the reverse. On a word step, the word grows from 90% | `--c-motion-step` | `--c-ease-exit`, `--c-ease-enter`, `--c-ease-pop` | Fade |
+| 4 | From word to word in a "new words" step | Only the word card changes: it comes in from the right, or from the left after "Back". The action bar does not move | `--c-motion-step` | `--c-ease-enter`, `--c-ease-pop` | Fade |
+| 5 | Choose an answer | The choice gets its edge at once. It gets 3% larger and comes back | `--c-motion-quick` | `--c-ease-pop` | None |
+| 6 | Pressed control | A button, a switch or a key gets 6% smaller. A tile gets 3% smaller | `--c-motion-press` | `--c-ease-enter` | None |
+| 7 | Result "Right" | The result bar comes up from the bottom edge. The check mark grows from 30% with a spring. The small flower turns in. The right choice gets 3% larger one time | `--c-motion-result` for the bar. 0.8 s for all | `--c-ease-enter`, `--c-ease-pop` | None |
+| 8 | Result "Not quite" | The result bar comes up in the same way. The cross fades in. Nothing shakes and nothing springs | `--c-motion-result` | `--c-ease-enter`, `--c-ease-fade` | None |
+| 9 | Growth of a progress mark | The fill of the bar moves to its new length, with a transform | `--c-motion-grow` | `--c-ease-enter` | None |
+| 10 | Lesson end | The drawing opens from its center: its rings grow and turn, one after the other, with `--c-motion-end-gap` between them. Then the 14 small pieces move out to their places. Then the lines of the list of gains rise 12 px | 1.6 s for all | `--c-ease-pop`, `--c-ease-enter` | None: the open drawing and the pieces show |
+| 11 | A sheet opens and closes | Phone: the sheet moves up from the bottom edge. Desktop: the panel moves in from the right. The scrim fades in. To close is the reverse | `--c-motion-sheet` to open, `--c-motion-leave-sheet` to close | `--c-ease-enter`, `--c-ease-exit`, `--c-ease-fade` | Fade to open. None to close |
+| 12 | A helper switch | The check mark of the switch grows from 50% with a spring. The helper lines show or hide at once | `--c-motion-quick` | `--c-ease-pop` | None |
+| 13 | Loading | 3 blocks fade to 45% and back, 3 times, 40 ms apart. Then they rest | 1.5 s for all | `--c-ease-both` | None |
+| 14 | Return to the path with new progress | The path comes in from 104%. Then the tile gets its "done" mark, the bar of the unit grows, and the tile of the next lesson gets 4% larger one time | `--c-motion-open`, then 1.1 s for the marks | `--c-ease-enter`, `--c-ease-pop` | Fade, and the marks show at once |
+
+Notes:
+
+- Motion 14 in the mockups also has 2 parts of stage 2: the chip "1 day practiced" grows in, and the note "New: days practiced" rises 8 px. Stage 1 does not have them ([Motivation](patterns/motivation.md#stage-2)).
+- The 2 drawn Easter eggs use `pulse` with `--c-motion-pop` and `--c-ease-pop`. The flower gets 12% larger and turns 22.5 degrees. Each letter block jumps 0.22 em, one after the other ([Easter eggs](patterns/easter-eggs.md)).
+- The step change needs the old step and the new step in the page at the same time for `--c-motion-leave-step`. The old step takes no pointer input, and its action bar is hidden.
+- A change of page must know its direction: to a place, into a lesson, out of a lesson, forward or back.
+
+A new named motion is a change of the standard. It gives the 6 columns of the table, and it uses the tokens of this chapter.
+
+## Reduced motion
+
+When the device asks for reduced motion (`prefers-reduced-motion: reduce`), nothing moves.
+
+1. Each animation and each transition is off.
+2. A new page, a new step, a new word card and a sheet that opens get one fade of `--c-motion-fade` with `--c-ease-fade`. Each other change shows at once, in its end state.
+3. A pressed control does not change size ([States](components/README.md#states-of-a-control)).
+4. The lesson-end drawing shows open, with its pieces in their places.
+5. The fade is the proposal of the mockups, and the `accessibility` agent accepted it. **Open: the human decides ([D6](changing-the-standard.md#open-decisions))** (the fade, or no motion at all).
+6. A switch "Reduce motion" in the settings of the app is **not in this version**. The app obeys the device. **Open: [D7](changing-the-standard.md#open-decisions).**
+
+The required test is in [Accessibility](accessibility.md#tests).
+
+## Motion and focus
+
+1. After a change of page or step, the focus moves to the title of the new page or step. The motion does not delay the focus.
+2. When a result shows, the focus moves to the heading of the result.
+3. The element that has the focus is fully in view after the motion, also at 200% text.
