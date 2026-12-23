@@ -169,62 +169,76 @@ function viewportHeight(view: VisualViewport | null, probe: HTMLElement): number
   return Math.round((small > 0 ? Math.min(visible, small) : visible) * 100) / 100;
 }
 
-/** The step in px between the points where `keepPlace` looks for content. */
-const CONTENT_STEP_PX = 8;
-
 const topOf = (element: Element): number => element.getBoundingClientRect().top;
+
+/** An element, and the top of its box in the viewport before the change. */
+interface Place {
+  element: Element;
+  top: number;
+}
 
 /**
  * Keeps the place of the reader across a change of the state. The change moves the scroll between
  * a part of the page and the document, and the browser then starts each of them at the top. Call
  * this function before the change, and the function that it gives after the change.
  *
- * It keeps the top of one element where it was in the viewport:
- * - the element that has the focus, if it is in a pinned part and in view. A bar can move far, for
- *   example to the end of the page, and the control in use must stay in view.
- * - if not, the content in view: the element with the focus if it is in view, and the elements at
- *   points down the middle of the layout. The first of these that moved and can go back is used.
- *   An element that did not move is not in the part that scrolls, so it does not show the place.
+ * It puts the top of one element back where it was in the viewport:
+ * 1. The content: each element in view that is not in a part. The element with the focus is first,
+ *    then the order of the document. The first element that moved, and that a scroll can move, is
+ *    used. If the scroll range is too short, that element goes as near as the range lets it. An
+ *    element that did not move is not in the box that scrolls (a dialog, for example), so it does
+ *    not show the place. There is no hit test: a modal dialog hides the page from a hit test.
+ * 2. Then the control with the focus in a part, if it was in view and the new state is "not
+ *    pinned". A bar can move far, for example to the end of the page. The control in use is more
+ *    important than the place in the content, so step 1 can lose to this step. In the state
+ *    "pinned" each bar is in view at each scroll position, so there is no step 2.
+ *
+ * It scrolls only the boxes that get or lose the scroll in a change of the state: each box around
+ * a part (the document is one) and, in the state "pinned", the first box below them that scrolls.
+ * A box inside that one, for example a list in the content, keeps its own scroll position.
  */
 function keepPlace(root: HTMLElement, parts: Element[]): () => void {
-  const places: { element: Element; top: number }[] = [];
-  const inPart = (element: Element): boolean => parts.some((part) => part.contains(element));
-  const add = (element: Element | null): void => {
-    if (!element || element === root || !root.contains(element)) return;
-    // A box around a part is not content.
-    if (parts.some((part) => part !== element && element.contains(part))) return;
-    if (places.some((place) => place.element === element)) return;
-    places.push({ element, top: topOf(element) });
-  };
-
+  const aroundPart = (element: Element): boolean =>
+    parts.some((part) => part !== element && element.contains(part));
   const height = window.innerHeight;
   const focus = document.activeElement;
-  if (focus) {
-    const box = focus.getBoundingClientRect();
-    if (box.bottom > 0 && box.top < height) add(focus);
-  }
-  if (!places[0] || !inPart(places[0].element)) {
-    const box = root.getBoundingClientRect();
-    const x = box.left + box.width / 2;
-    for (let y = 0; y < height; y += CONTENT_STEP_PX) {
-      const hit = document.elementFromPoint(x, y);
-      if (hit && !inPart(hit)) add(hit);
-    }
+  const content: Place[] = [];
+  let control: Place | undefined;
+  for (const element of root.querySelectorAll('*')) {
+    if (aroundPart(element)) continue;
+    const bar = parts.some((part) => part.contains(element));
+    if (bar && element !== focus) continue;
+    const box = element.getBoundingClientRect();
+    // Not in view. An element that the page does not show has a box of 0 px at 0 px.
+    if (box.bottom <= 0 || box.top >= height) continue;
+    const place = { element, top: box.top };
+    if (bar) control = place;
+    else if (element === focus) content.unshift(place);
+    else content.push(place);
   }
 
   return () => {
-    for (const place of places) {
-      const moved = (): number => topOf(place.element) - place.top;
-      if (Math.abs(moved()) < 1) continue;
-      // From the document to the parent, so that the page scrolls before a small box in it.
+    const pinned = root.getAttribute(PINNED_ATTRIBUTE) === 'true';
+    /** Moves the element back to its place. True if a scroll moved it. */
+    const back = ({ element, top }: Place): boolean => {
+      const moved = (): number => topOf(element) - top;
+      const start = moved();
+      if (Math.abs(start) < 1) return false;
+      // From the document to the parent.
       const boxes: Element[] = [];
-      for (let box = place.element.parentElement; box; box = box.parentElement) boxes.unshift(box);
+      for (let box = element.parentElement; box; box = box.parentElement) boxes.unshift(box);
       for (const box of boxes) {
+        const layout = aroundPart(box);
+        if (!layout && !pinned) break;
         // "instant": no animation, also if the CSS of the caller asks for a smooth scroll.
         box.scrollTo({ top: box.scrollTop + moved(), behavior: 'instant' });
-        if (Math.abs(moved()) < 1) return;
+        if (Math.abs(moved()) < 1) break;
+        if (!layout && /auto|scroll/.test(getComputedStyle(box).overflowY)) break;
       }
-    }
+      return moved() !== start;
+    };
+    content.some(back);
+    if (control && !pinned) back(control);
   };
 }
 
@@ -254,8 +268,12 @@ export interface PinnedPartsOptions {
  *
  * It measures again when a part changes its size (also from a change of the text size or of a
  * font) and when the visible viewport changes. A pinch zoom and the URL bar of a phone browser do
- * not change the state. The system keyboard can. When the state changes, the content in view or
- * the control with the focus stays where it was in the viewport.
+ * not change the state. The system keyboard can.
+ *
+ * When the state changes, the content in view stays where it was in the viewport. If the new state
+ * is "not pinned" and the focus is on a control in a part, that control stays where it was
+ * instead. For this, the box that scrolls while the parts are pinned must be the first box with
+ * `overflow-y: auto` or `scroll` between the layout and the content.
  *
  * It stops when the element goes away, and then removes the attribute.
  */

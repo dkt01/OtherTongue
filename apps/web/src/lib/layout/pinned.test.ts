@@ -699,8 +699,8 @@ describe('the scroll position at a change of the state', () => {
   /**
    * A fake page: a header (the pinned part), and a frame around `main`, which holds the content.
    * Pinned: `main` scrolls. Not pinned: the document scrolls. As in a browser, a box that can no
-   * longer scroll goes back to its top. A hit test gives the frame for the first 16 px, and then
-   * the content. The frame is 100 px below the top of the document, and the content 150 px.
+   * longer scroll goes back to its top. The frame is 100 px below the top of the document, and the
+   * content 150 px. The frame is before the content in the document, so the helper tries it first.
    */
   function fakePage() {
     const root = document.createElement('div');
@@ -737,9 +737,6 @@ describe('the scroll position at a change of the state', () => {
     frame.getBoundingClientRect = () => new DOMRect(0, 100 - scroll.document, 360, 400);
     content.getBoundingClientRect = () =>
       new DOMRect(0, 150 - scroll.document - scroll.main, 360, 2000);
-    vi.spyOn(document, 'elementFromPoint').mockImplementation((_x, y) =>
-      y < 16 ? frame : content,
-    );
     return { root, header, scroll };
   }
 
