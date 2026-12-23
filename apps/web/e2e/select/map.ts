@@ -21,6 +21,7 @@ const ACCOUNT = [
 ];
 
 const QUIZ = [
+  'lesson-end.spec.ts',
   'lesson.spec.ts',
   'listening.spec.ts',
   'matching.spec.ts',
