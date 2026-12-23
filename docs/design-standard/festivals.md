@@ -22,7 +22,7 @@ A decoration with no reason confuses: the learner thinks that the app has an err
 4. **A festival does not change** the theme, the text colors, the surface colors, the focus ring, the colors "ok", "wrong" and "draft", the layout, the type, the shapes, the navigation, an icon of a control, the motion, the order of the lessons, the "Next" rule or the review queue.
 5. **A task page has no decoration:** a lesson step, a quiz, a review, a form and the review portal.
 6. The decoration is on the main pages. Proposal. **Open: [D13](changing-the-standard.md#open-decisions)** (the other choice is the home page only).
-7. The notice is the one new box. It is not a dialog and it does not interrupt.
+7. The notice is the one new box. It is not a dialog and it does not interrupt. The parts below it are lower while it is open.
 8. The decoration is static in version 1. It has no sound.
 9. A festival skin belongs to the active language only.
 10. With forced colors, each festival drawing is hidden. The notice stays and has an edge.
@@ -69,6 +69,7 @@ The notice is a tile, because a tile is how the app teaches a word.
 3. **The last line of each decorated page** says: "Festival look today: **Sankranti**." with 2 links, "About Sankranti" and "Festival settings". It is plain text in `--c-type-size-small` and `--s-color-text-muted`, above "Report a problem". It is on the page on each day of the festival, also while the notice is open. Thus the reason is always on the page.
 4. The sentence says "Many Telugu families celebrate …". It does not say "Happy …" to the learner ([Rules of respect](#rules-of-respect)).
 5. For a festival whose date is "expected", the texts say "about now" in place of "today".
+6. **The notice never moves a part of a page that is in view.** The dates are on the device. If the app knows the festival before it draws a main page, the notice is in the first paint of that page. If the app knows the festival only after the first paint ([Layers](layers.md#how-each-layer-applies), rule 7), it does not add the notice to that page. The notice then shows at the next load of a main page.
 
 ## Culture notes
 
@@ -91,7 +92,7 @@ Settings has a group "Festivals".
 
 These rules are a proposal for the native speaker and the human. They apply to each language.
 
-1. **A decoration is a culture lesson and not a religious act.** Draw the things of the door, the street and the table: garlands, lamps, kites, flowers, food. Do not draw a deity, a place of worship or a ritual object.
+1. **A decoration is a culture lesson and not a religious act.** Draw things from the door, the street and the table: garlands, lamps, kites, flowers, food. Do not draw a deity, a place of worship or a ritual object.
 2. **The list has balance across regions and faiths.** A learner must not conclude that all speakers of a language have one faith or one region.
 3. **The app never assumes the faith of the learner.**
 4. A day of mourning or fasting gets a note and no decoration. The record has a kind for that: note only.

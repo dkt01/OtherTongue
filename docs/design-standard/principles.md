@@ -46,7 +46,7 @@ The mockups of option B obey each row of the table. One row is also a question t
 The identity comes from the script of the language and from an everyday craft of its speakers. For Telugu, the parts are word tiles, the letter అ and a marigold.
 
 1. Do not copy the trade dress of another product.
-2. The main color is never green. Green shows only for a right answer.
+2. The main color is never the green of "right". The main hue is 25 degrees or more from that green (hue 150), and the band from 65 to 125 degrees is not used ([Color](color/README.md#rules-for-the-colors-of-a-skin)). That green shows only for a right answer.
 3. Each stop of the path is a word tile: a card with a word, its helper lines and the lesson title. It is not a round icon button.
 4. "Back" is in the action bar, left of the main button.
 
@@ -60,5 +60,5 @@ For each new screen, answer these questions. Each answer must be "yes".
 2. Can the learner do the task with each helper off?
 3. Does no count go down after missed days, and does no motivation element show a zero?
 4. Does each state have words or an icon in addition to its color?
-5. Is each control in the same place with the festival skin on and off?
+5. Is each control in the same place with the festival skin on and off, when the festival notice is closed?
 6. Is the screen correct with reduced motion, with forced colors and at 200% text?

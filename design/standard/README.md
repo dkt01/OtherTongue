@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.3.
 - **File:** [index.html](index.html). One file, made by hand.
-- **Status:** the page shows version 1 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent did not review the page yet.
+- **Status:** the page shows version 1 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The page of this commit has the corrections of that review.
 - **Not verified by a native speaker:** each Telugu word, the festival list and the culture notes on the page. The words of the 4 sample skins are sample text.
 
 ## The standard wins
@@ -40,7 +40,7 @@ Each part has a link to its chapter. The link text is the name of the chapter.
 
 | Part of the page | Content | Chapter |
 | --- | --- | --- |
-| Color | Each color token: name, owner layer, use, light value, dark value, value with forced colors. The 43 pairs, each with its ratio in the 2 themes | [Color](../../docs/design-standard/color/README.md), [Pairs](../../docs/design-standard/color/pairs.md) |
+| Color | Each color token: name, owner layer, use, light value, dark value, value with forced colors. The 47 pairs, each with its ratio in the 2 themes | [Color](../../docs/design-standard/color/README.md), [Pairs](../../docs/design-standard/color/pairs.md) |
 | Type | The Latin scale and the script scale, with real script text. The fit rule and the wrap rule | [Type](../../docs/design-standard/type.md) |
 | Space, size and shape | Space, size, shape, elevation and layout widths | [Tokens](../../docs/design-standard/tokens.md) |
 | Icons | The 34 icons, the 4 icon sizes and the line width | [Tokens, "Icons"](../../docs/design-standard/tokens.md#icons), [Components, "Icons"](../../docs/design-standard/components/README.md#icons) |
@@ -83,6 +83,8 @@ The count of tile columns goes from `--s-layout-path-columns` to the attribute `
 
 The other widths in a media query or a container query (`15rem`, `24.5rem`, `30rem`) are for the layout of this page only. They are not values of the standard.
 
+A side padding between the edge of the window and a large script word has the form `min(var(--c-space-4), 16px)`. It keeps its value of 100% text when the text is larger. This is rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200).
+
 ## Change the page when the standard changes
 
 Change the chapter first. Then edit `index.html` by hand.
@@ -99,42 +101,89 @@ Change the chapter first. Then edit `index.html` by hand.
 
 After each change:
 
-1. Run the checks of the next section.
-2. Open the page in the 2 themes, at 360 px and at 1280 px.
-3. Update the results in this README.
+1. Run `node design/standard/check-tokens.mjs`. It must end with "PASS".
+2. Do the browser checks of the next section.
+3. Open the page in the 2 themes, at 360 px and at 1280 px.
+4. Update the results in this README.
 
 Keep these rules: no outside file, no `style` attribute, no image file, and a size below 500 KB (the limit of the pre-commit hook).
 
 ## Checks and results
 
-The designer ran each check on 2026-12-23 with Chromium (Playwright) and axe-core, on one Windows computer. The page was 302,615 bytes.
+### The check in the repository
 
-The check scripts are in `scratchpad/cdta.3/` of the worktree of bead OtherTongue-cdta.3. Git ignores that folder, so the scripts are not in the repository. CI does not run them.
+```bash
+node design/standard/check-tokens.mjs
+```
 
-| Check | Script | Result |
-| --- | --- | --- |
-| The tokens of the page against the tables of the standard | `check-tokens.mjs` | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 43 pair rows, 14 named motions and 89 script texts compared. 1,068 uses of `var()`, each with a token of the standard |
-| The ratios of the pairs, from the colors of the page | `check-tokens.mjs` | 430 ratios (5 skins, 2 themes, 43 pairs): 0 below the least ratio. The 86 Telugu ratios are equal to the table of the Telugu skin |
-| axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | `a11y.mjs axe` | 0 violations in 10 runs: light and dark at 360 px and 1280 px, the 4 sample skins, and the open sheet in 2 runs |
-| Targets below 44 px | `a11y.mjs layout` | 0 of 318 targets (360 px) and 0 of 377 targets (1280 px). Not counted: 53 Telugu keys of the phone panel. They are 40 px high, which the standard permits ([open point R3](../../docs/design-standard/changing-the-standard.md#open-decisions)) |
-| Sideways scroll at 100% text | `a11y.mjs layout` | 0 at 320 px, 360 px, 768 px and 1280 px. 0 parts past the edge, 0 boxes that scroll sideways, 0 cut texts |
-| 200% text at 360 px | `a11y.mjs layout` | The page does not scroll sideways. 0 cut texts. 1 box scrolls sideways: see the note below the table |
-| Script words on 2 lines | `a11y.mjs layout` | 0 split words of 166 (360 px) and of 217 (1280 px), at 100% and at 200% text, and with each sample skin |
-| Forced colors | `a11y.mjs forced` | 0 problems in 7 runs (Telugu, the 2 festivals, the 4 sample skins), 432 to 641 checks in each run. Each control has an edge. Each current item has the Highlight color and an underline, or an edge of 6 px. The focus ring shows on 40 of 40 tab stops |
-| Keyboard | `a11y.mjs keyboard` | 367 tab stops, in the order of the page. 0 with no focus ring, 0 not fully in view. The other 18 controls are radio buttons, which the arrow keys reach. 50 actions with the keyboard: 0 problems. 0 script errors |
-| Reduced motion | `a11y.mjs keyboard reduce` | 66 checks, 0 problems. Motions 1 to 4, 11 and 14 use the fade of `--c-motion-fade`. No other part moves. A pressed control does not change size |
-| A state by color only | `a11y.mjs state` | 27 pairs of states: 0 differ by color only |
-| Links | `page-links.mjs` | 57 links in the page, 99 links to files, 32 references to an id: each one resolves |
-| Outside requests | each run | 0 |
+Run it from the root of the repository. [check-tokens.mjs](check-tokens.mjs) reads the page and the tables of the chapters. It writes no file, and it needs no browser and no network. It ends with "PASS", or with "FAIL", the list of differences and exit code 1. CI does not run it yet.
 
-axe cannot compute the contrast of 8 texts at 360 px and of 6 texts at 1280 px (a text on a drawing, a text of one letter, a word that touches the mark of its tile). The ratio check covers these colors.
+It compares:
 
-**The box that scrolls at 200% text.** The Tamil sample word "இருக்கிறீர்கள்?" in the part "Skins" is 352 px wide at the smallest script size. Its row is 296 px wide. The page applies rule 4 of [the wrap rule](../../docs/design-standard/type.md#the-wrap-rule): the box of that word scrolls sideways, and it can get the focus. With the Tamil skin selected, 5 boxes scroll. No Telugu word is in a box that scrolls.
+- each token value of the page with its table: core, the 2 copies of the dark values, the 5 skins, the 2 festival skins and forced colors;
+- each token row, each pair row and each named motion of the page with the text of its chapter;
+- each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
+- each script text of the page with the chapters and the mockups.
+
+It also finds a token that a component rule sets, a `var()` with a name that is not a token, a hex color in a component rule, a `style` attribute, an outside file and a size of 500 KB or more.
+
+### The browser checks
+
+The designer made each browser check with scripts (Playwright with Chromium, and axe-core). Those scripts are not in the repository: they have the paths of one computer, and git ignores their folder (`scratchpad/cdta.3/` of the worktree of bead OtherTongue-cdta.3). CI does not run them. A person can do each check by hand:
+
+| Check | How to do it by hand |
+| --- | --- |
+| axe | Open the page in Chrome or Edge. Run the axe DevTools extension (WCAG 2.2 AA) in the light theme and in the dark theme, at 360 px and at 1280 px. Do it again with the sheet open (the button "Open the sheet") |
+| Targets | In DevTools, select the device toolbar and a width of 360 px. Inspect each control: its box is 44 by 44 px or more. Only the Telugu keys of the phone panel can be 40 px |
+| Sideways scroll | Set a width of 320 px, then 360 px. The page must not scroll sideways, and no text can be cut |
+| 200% text | Set the default font size of the browser to 32 px (Chrome: Settings, Appearance, "Customize fonts"). At 360 px wide, the page must not scroll sideways. A script word can be in a box that scrolls: see the note below the table of results |
+| Size of the script words | At 320 px, 360 px and 1280 px, write down the size of a tile word, of the one large word of a step and of the headword at 16 px text. Compare with 32 px text. No word can get smaller |
+| Split words | At 360 px, look at each Telugu word at 16 px text and at 32 px text. No word can be on 2 lines |
+| Forced colors | On Windows, select a contrast theme (Settings, Accessibility, Contrast themes), or in DevTools select "Rendering", then "Emulate CSS media feature forced-colors". Each control has an edge. Each current item differs by more than color. An off key and an off button are gray (`GrayText`) |
+| Keyboard and focus ring | Press Tab from the top of the page to the end. Each stop shows a full ring, in the order of the page. Look at the button on each of the 2 next-lesson cards and at the 2 heads of the review portal card. Do it in Chrome and in Firefox |
+| Sheet | At 360 by 640 px and 32 px text, open the sheet, and press Tab and Shift+Tab through it. The bar must not cover the control that has the focus |
+| Reduced motion | Select "Show reduced motion", or turn on the setting of the device. Press each "Play" button. Only a fade of 120 ms is permitted |
+| A screen reader | With NVDA or TalkBack, go to the Telugu keys. Each key has an English name, then its glyph: "ka క". No name has a dotted circle |
+
+### Results
+
+The designer ran each check on 2026-12-23 on one Windows computer, after the corrections of panel run 1 of PR 490. The page was 312,929 bytes.
+
+| Check | Result |
+| --- | --- |
+| The tokens of the page against the tables of the standard (`check-tokens.mjs`) | 0 differences. 567 values compared: core, the 2 copies of the dark values, 5 skins, 2 festivals, forced colors. 144 token rows, 47 pair rows, 14 named motions and 88 script texts compared. 1,089 uses of `var()`, each with a token of the standard |
+| The ratios of the pairs, from the colors of the page (`check-tokens.mjs`) | 470 ratios (5 skins, 2 themes, 47 pairs): 0 below the least ratio. The 94 Telugu ratios are equal to the table of the Telugu skin |
+| axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | 0 violations in 10 runs: light and dark at 360 px and 1280 px, the 4 sample skins, and the open sheet in 2 runs |
+| Targets below 44 px | 0 of 318 targets (360 px) and 0 of 377 targets (1280 px). Not counted: 53 Telugu keys of the phone panel. They are 40 px high, which the standard permits ([R3](../../docs/design-standard/changing-the-standard.md#open-decisions)) |
+| Sideways scroll at 100% text | 0 at 320 px, 360 px, 768 px and 1280 px. 0 parts past the edge, 0 boxes that scroll sideways, 0 cut texts |
+| 200% text at 360 px | The page does not scroll sideways. 0 parts past the edge, 0 cut texts. 4 boxes scroll sideways: see the note below the table |
+| Size of the script words at 100% text and at 200% text | 0 words get smaller, at 320 px, 360 px, 412 px, 768 px and 1280 px, in Chromium and in Firefox (158 Telugu words on a phone, 209 on desktop), and with each sample skin. At 320 px: the one large word of a step goes from 64 px to 84.6 px, a tile word from 30 px to 44 px or more, and the headword stays at 51.8 px |
+| Script words on 2 lines | 0 split words of 178 (360 px) and of 241 (1280 px), at 100% and at 200% text, and with each sample skin |
+| Forced colors | 0 problems in 7 runs (Telugu, the 2 festivals, the 4 sample skins), 432 to 641 checks in each run. Each control has an edge. Each current item has the Highlight color and an underline, or an edge of 6 px. The focus ring shows on 40 of 40 tab stops. The text and the edge of an off key, an off button and a read-only field are `GrayText` |
+| Keyboard | 367 tab stops, in the order of the page. 0 with no focus ring, 0 not fully in view. The other 18 controls are radio buttons, which the arrow keys reach. 50 actions with the keyboard: 0 problems. 0 script errors |
+| Focus ring on the 2 next-lesson cards | The ring has the text color of the card. 20 rings (5 skins, 2 themes, 2 cards), in Chromium and in Firefox: the lowest ratio against the fill of the card is 4.81:1. For Telugu: 4.93:1 and 5.05:1 in the light theme, 7.25:1 and 10.09:1 in the dark theme |
+| Focus ring on the review portal card and on the keys | No box cuts the ring of the closed head, of the open head, or of the first and the last key of a row (360 px and 320 px), in Chromium and in Firefox |
+| Sheet bar | The bar does not cover the control that has the focus, in 5 window sizes, in Chromium and in Firefox. At 360 by 640 px and 200% text the bar is 277 px high (46% of the sheet), so it scrolls with the body |
+| Names of the keys | 57 keys of the phone panel: each one has an English name, 0 names have a dotted circle. The names come from `packages/lang-te/src/keyboard/names.ts` |
+| Reduced motion | 66 checks, 0 problems. Motions 1 to 4, 11 and 14 use the fade of `--c-motion-fade`. No other part moves. A pressed control does not change size |
+| A state by color only | 27 pairs of states: 0 differ by color only |
+| Links | 57 links in the page, 99 links to files, 36 references to an id: each one resolves |
+| Outside requests | 0 in each run |
+
+axe cannot compute the contrast of 32 texts at 360 px and of 52 texts at 1280 px. Of these, 24 at 360 px and 48 at 1280 px are the vowel sign of a key and its dotted circle: axe does not read one mark as text. The others are a text on a drawing, a text of one letter and a word that touches the mark of its tile. The ratio check covers these colors.
+
+**The boxes that scroll at 200% text.** The page applies rule 4 of [the wrap rule](../../docs/design-standard/type.md#the-wrap-rule): a word that is wider than its box scrolls sideways, for that word only.
+
+- The Tamil sample word "இருக்கிறீர்கள்?" in the part "Skins" is 352 px wide at the smallest script size. Its row is 328 px wide. Its box can get the focus. With the Tamil skin selected, 5 boxes scroll.
+- The Telugu word "నమస్కారం" in a tile (3 samples). At 200% text the word has a size of 57.7 px and a width of 330 px, and its tile is 324 px wide. The word does not get smaller, because the rule for large text does not permit that. See known limits 1 and 2.
+
+No script test uses a screen reader. The names of the keys were read from the markup, not heard.
 
 ## Known limits
 
-1. **A tile word can be wider than the text box of its tile.** With the fonts of the test computer, 2 Telugu words in a tile of a 360 px phone use a part of the tile padding: "ధన్యవాదాలు" and "నమస్కారం". At 200% text, "ధన్యవాదాలు" goes past the edge of its tile. No text is cut. The cause is in the values of the fit rule, not in the page. The designer reported it to the orchestrator.
-2. **A word box that scrolls in a tile.** The standard does not say how a keyboard user scrolls a word box that is in a tile link. On the page, the browser decides.
+1. **A tile word can be wider than the text box of its tile.** The fit rule counts 1.3 em for each cluster of a Telugu word. With the fonts of the test computer, "నమస్కారం" has 4 clusters and a width of 5.71 em (1.43 em for each cluster), and "ధన్యవాదాలు" has 5 clusters and a width of 6.48 em. At 100% text on a 360 px phone the 2 words use a part of the tile padding. At 200% text they are wider than the tile, and their boxes scroll: "నమస్కారం" at 360 px, the 2 words at 320 px. No text is cut. The cause is in the values of the fit rule, not in the page. The designer reported it to the orchestrator.
+2. **A word box that scrolls in a tile.** A keyboard user cannot scroll a word box that is in a tile link. The standard has this as an open decision: [L6](../../docs/design-standard/changing-the-standard.md#open-decisions). On the page, the browser decides.
 3. **The keys type nothing.** The key panel shows the layout and the states only.
 4. **The cluster widths are measured values.** A different font gives a different width. See [Type](../../docs/design-standard/type.md#the-fit-rule).
-5. **The page was tested in Chromium only.**
+5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row.
+6. **Browsers.** The size of the script words, the focus rings and the sheet bar were tested in Chromium and in Firefox. Each other check was made in Chromium only. No check was made in Safari.

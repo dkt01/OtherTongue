@@ -83,7 +83,7 @@ The button plays the sound of one item.
 | Part | Value |
 | --- | --- |
 | Element | `button`. Variant "Second", with the speaker icon in `--s-color-accent-text` |
-| Label | "Play", then the word and its romanization: "Play అమ్మ (amma)". The romanization stays in the label when its helper is off, because the label is the name of the button. In a review item: "Play audio, item 4" |
+| Label | "Play", then the word and its romanization: "Play అమ్మ (amma)". The romanization stays in the label when its helper is off, because the label is the name of the button. **In a recognition question and in a listening question, the label is neutral:** "Play audio", or "Play audio, item 4" in a review item. The label never holds the answer ([Accessibility](../accessibility.md#structure-for-a-screen-reader), rule 10) |
 | On the large word card | Smallest height `--c-size-control-large`. Edge of `--c-shape-line` in `--s-color-accent` |
 | Line below | The kind of voice, in `--c-type-size-small` and `--s-color-text-muted`: "Synthetic voice". A draft clip has "Draft audio" ([ADR-0012](../../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md)) |
 
@@ -102,7 +102,7 @@ Rules:
 3. The label can use 2 lines with a long word.
 4. A page with many items can have one switch "Slow all audio on this page (0.75×)".
 
-The rules "Playing" and "Audio failed" are new in this standard. The app today writes a failed clip only to the console.
+The rules "Playing" and "Audio failed" are new in this standard. After a clip fails, the app today shows the text "Audio is not available on this device".
 
 ## Segmented control
 

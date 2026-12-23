@@ -20,7 +20,7 @@ A tile is one lesson on the path. It shows the first new word of the lesson. It 
 | Open | As above | "Not started", or no state word |
 | Done | Fill `--s-color-accent-soft`. Edge `--s-color-accent`. A round mark of `--c-size-mark` at the upper right: fill `--s-color-accent`, the check mark in `--s-color-on-accent`, an edge of `--c-shape-line` in `--s-color-bg` | "Done" |
 | Next | Edge of `--c-shape-line-strong` in `--s-color-accent`, and a ring of 5 px in `--s-color-accent-soft` around it | The tag "Next" |
-| Draft | The same box | The tag "Draft" ([ADR-0012](../../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md)). The mockups do not draw this tag on a tile. The build has it |
+| Draft | The same box | The tag "Draft" ([ADR-0012](../../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md)). The mockups do not draw this tag on a tile. The app shows it today, and the build keeps it |
 
 Rules:
 
@@ -32,6 +32,7 @@ Rules:
 6. A tile has no fixed height. In a row of 2 tiles, each tile has the height of its own content.
 7. A pressed tile gets 3% smaller ([States](README.md#states-of-a-control)).
 8. With forced colors, the "next" tile has an edge of `Highlight`.
+9. The ring of 5 px of the "next" tile and the pressed size of 97% are measures of this component only. They are private properties, not tokens ([Rules for each component](README.md#rules-for-each-component), rule 1).
 
 ## Path
 
@@ -59,7 +60,7 @@ A unit header opens and closes the path of its unit. It is a `button` with `aria
 | Line 1 | "Unit 3" as a kicker in `--s-color-text-muted` |
 | Line 2 | The title of the unit. `--c-type-size-lead`, `--c-type-weight-control` |
 | Line 3 | "3 of 6 done", in `--c-type-size-meta`, `--c-type-weight-strong`, `--s-color-text-muted` |
-| Progress | A [progress bar](#progress-bar) of `--c-size-bar-thin`, with a track of `--s-color-card`. Only in an open unit |
+| Progress | A [progress bar](#progress-bar) of `--c-size-bar-thin`, with the track of each progress bar: `--s-color-track`. Only in an open unit |
 | End | The [unit stamp](#unit-stamp), if the unit has one. Then the chevron |
 
 1. A closed unit has its 3 lines in one row that wraps.

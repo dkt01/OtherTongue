@@ -68,7 +68,7 @@ The mockups have these values in their rules, with no names. This chapter gives 
 | `--c-space-8` | 2rem | Padding of a page on desktop. Gap between 2 columns |
 | `--c-space-12` | 3rem | Padding of the sign-in panel on desktop |
 
-The mockups have distances on a grid of 0.125 rem (0.375, 0.625, 0.875, 1.125 rem). The standard has a grid of 0.25 rem. A distance of a mockup that is between 2 steps takes the smaller step. A distance of 0.125 rem takes `--c-space-1`. The largest difference to a mockup is 2 px. A component of chapter 7 gives its padding and its gap as tokens.
+The mockups have distances on a grid of 0.125 rem (0.375, 0.625, 0.875, 1.125 rem). The standard has a grid of 0.25 rem. A distance of a mockup that is between 2 steps takes the smaller step. The one exception: a distance of 0.125 rem takes `--c-space-1`, because the scale has no smaller step. The largest difference to a mockup is 2 px. A component of chapter 7 gives its padding and its gap as tokens.
 
 ### Size
 

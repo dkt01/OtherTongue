@@ -46,10 +46,11 @@ The mockups draw the states rest, focus, selected, current and error. They do no
 
 ### Off
 
-1. Do not turn a main action off to say "not yet". The action stays on, and a press gives a message. Example: "Check" with no answer gives "Choose an answer." in `--c-color-wrong-text`.
+1. Do not turn a main action off to say "not yet". The action stays on, and a press gives a message. Example: "Check" with no answer gives "Choose an answer." in `--c-color-wrong-text`. The message is in a polite status region, so a screen reader says it. The focus stays on the control.
 2. Use the off state only when an action cannot apply: a key that the composition rules do not accept, or a field that is read-only.
 3. An off control has `aria-disabled="true"`. It stays in the tab order, and a press does nothing. It does not use the `disabled` attribute, because a screen reader user then cannot find it.
 4. The off look keeps 4.5:1 for its text (pair 5).
+5. With forced colors, the text and the edge of an off control are `GrayText` ([Forced colors](../color/README.md#forced-colors), rule 13). Thus an off control does not look like a control that is on.
 
 ### Busy
 
@@ -57,7 +58,8 @@ The mockups draw the states rest, focus, selected, current and error. They do no
 2. The label names the action: "Signing in…", "Sending…". The app has these texts today.
 3. The control keeps the focus. A second press does nothing. The control has `aria-disabled="true"` while it is busy.
 4. No spinner turns without end ([Motion](../motion.md#rules)). A busy control has no motion.
-5. If the wait ends with an error, the error text shows near the control, and the control is at rest again.
+5. If the wait ends with an error, the error text shows near the control, and the control is at rest again. The focus moves as rule 5 of [Text field](input.md#text-field) says.
+6. A screen reader does not say a change of the label of the control that has the focus. Thus the busy text is also in a polite [status line](feedback.md#status-line). The sign-in form of the app does this today.
 
 ## Icons
 

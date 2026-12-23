@@ -24,18 +24,18 @@ A skin cannot change: a core token, a component, a template, the navigation mode
 
 1. **A native speaker is there for the language.** A skin cannot ship with no native speaker, because the motif, the letter, the festival list and each word need a person who can confirm them.
 2. The content plan of the language exists ([docs/plan.md](../plan.md)). The skin does not come before the content.
-3. Read the stress points of the nearest outline ([outlines](skins/outlines.md)). If the language has a property that no outline has (right to left, a script that slopes, 3 scripts), a design bead extends the standard first ([Not in this version](layout-navigation.md#not-in-this-version)).
+3. Read the stress points of the nearest outline ([outlines](skins/outlines.md)). If the language has a property that no outline has (for example: a script from right to left, a script whose baseline slopes, or 3 scripts in one language), a design bead extends the standard first ([Not in this version](layout-navigation.md#not-in-this-version)).
 
 ## Check list
 
 ### Palette
 
 1. Select the main hue `h1` and the second hue `h2`. Obey [the rules for the inputs](color/recipe.md#rules-for-the-inputs).
-2. Compare `h1` with the hue of each language that the app has. A person can tell 5 or 6 hues apart in the usable band. From the seventh language, 2 languages share a hue. **Color is not the identity of a language.** The name is.
+2. Compare `h1` with the hue of each language that the app has. A person can tell 5 or 6 hues apart in the usable band. With 7 languages or more, 2 of them have hues that a person cannot tell apart. **Color is not the identity of a language.** The name is.
 3. Do not select a hue because of a flag, a party, a faith or a sports team.
 4. Run the recipe. Tune `sL` and `sD` only if the main color looks gray or too bright.
 5. CI passes: each pair of the pair list, in the 2 themes.
-6. Look at the percent of pair 42 and pair 43 ([table](color/recipe.md#inputs-and-results-of-the-5-palettes)). The percent is 16 at most. The Telugu palette has 9% and 6% in the light theme and 16% in the dark theme. If a value is below 16, a person judges if the letter on the next-lesson card is still in view. If it is not, select other inputs, or wait for a later version of the recipe ([L1](changing-the-standard.md#open-decisions)).
+6. Look at the percent of pair 42 and of pair 43 ([table](color/recipe.md#inputs-and-results-of-the-5-palettes)). The percent is the strength of the drawing on the next-lesson card. It is 16 at most, and a lower value gives a weaker drawing. The Telugu palette has 9% and 6% in the light theme and 16% in the dark theme. If a value is below 16, a person judges if the letter on the next-lesson card is still in view. If it is not, select other inputs, or wait for a later version of the recipe ([L1](changing-the-standard.md#open-decisions)).
 7. A person looks at the home page, a quiz with its 2 results and the draft banner in the 2 themes.
 8. Do not type a color by hand. Do not correct one color of the output.
 
@@ -99,4 +99,4 @@ A skin cannot change: a core token, a component, a template, the navigation mode
 - A color that a person typed.
 - A change of a core token to make one script fit.
 - A motif with no native speaker.
-- A skin that is the one sign of the active language.
+- A page where only the skin shows the active language. The name of the language is always in words.

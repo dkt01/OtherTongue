@@ -30,7 +30,7 @@ The character of the palette: a strong pink as the main color (the color of kumk
 | Second hue `h2` | 185 | The hue of the mockup second color |
 | `sL`, `sD` | 82, 100 | The defaults |
 
-A script made this table with the recipe code of the mockup generator and these 4 inputs. Code that gives each value of this table again is the recipe.
+A script made this table with the recipe code of the mockup generator, the test of [step 13](../color/recipe.md#the-edge-color) and these 4 inputs. Code that gives each value of this table again is the recipe.
 
 | Token | Light | Dark |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ The 2 colors of the drawing on a card come from steps 17 and 18 of the recipe. I
 
 ### Ratios
 
-The ratio of each pair of [the pair list](../color/pairs.md#the-list) for this palette. Each pair passes. The lowest text ratio of pairs 1 to 41 is 4.93:1 (pair 11, light theme). In the dark theme it is 5.59:1 (pair 23). The lowest text ratio of the 43 pairs is 4.52:1 (pair 43, light theme). The lowest ratio of a mark is 3.23:1 (pair 41, light theme).
+The ratio of each pair of [the pair list](../color/pairs.md#the-list) for this palette. Each pair passes. The lowest text ratio of pairs 1 to 41 is 4.93:1 (pair 11, light theme). In the dark theme it is 5.59:1 (pair 23). The lowest text ratio of the 47 pairs is 4.52:1 (pair 43, light theme). The lowest ratio of a mark is 3.08:1 (pair 46, light theme).
 
 | No. | Use | Light | Dark |
 | --- | --- | --- | --- |
@@ -110,6 +110,10 @@ The ratio of each pair of [the pair list](../color/pairs.md#the-list) for this p
 | 41 | Key edge on the keyboard panel | 3.23:1 | 5.22:1 |
 | 42 | Text on the drawing of the next-lesson card | 4.53:1 | 5.50:1 |
 | 43 | Text on the drawing of the next-lesson card of the Script place | 4.52:1 | 7.36:1 |
+| 44 | Edge of a control on the bar of a right answer | 3.29:1 | 3.75:1 |
+| 45 | Edge of a control on the bar of a wrong answer | 3.21:1 | 4.10:1 |
+| 46 | Edge of a control on a notice and on a selected fill | 3.08:1 | 4.03:1 |
+| 47 | Edge of a selected item on a card | 4.93:1 | 6.19:1 |
 
 ## Script type
 
@@ -174,6 +178,7 @@ The layout and the rules of the keys are the selected design of [design/keyboard
 | Colors | Letter keys `--s-color-card`. Sign keys `--s-color-accent-soft`. Function keys `--s-color-key-fn`. Enter `--s-color-accent` |
 | Setting | "Telugu keyboard": "Automatic" shows the keys on the screen. "System" uses the keyboard of the device |
 | Switch at the field | "Telugu keys" |
+| Names of the keys | Each character key has an English name before its glyph: "ka క", "vowel sign i ి". A function key has an English name only. The names are in the names table of the package `lang-te` ([keyboard spec](../../specs/keyboard.md), sections 7.1 and 8.2). Each name is a draft until a native speaker verifies it |
 
 The layout is the design of this project. No person has checked it against the Telugu keyboard of a phone.
 
@@ -199,7 +204,7 @@ The layout is the design of this project. No person has checked it against the T
 
 | Festival | Telugu (draft) | Romanization | When | Why it is in the proposal | Decoration |
 | --- | --- | --- | --- | --- | --- |
-| Sankranti | సంక్రాంతి | sankranti | Middle of January | Harvest festival of most Telugu families | Drawn: kites |
+| Sankranti | సంక్రాంతి | sankranti | Middle of January | Harvest festival of many Telugu families | Drawn: kites |
 | Ugadi | ఉగాది | ugadi | March or April | Telugu New Year | Not drawn. Idea: mango leaves, neem flowers |
 | Ramzan | రంజాన్ | ramzan | The date follows the moon | Telugu-speaking Muslim families | Not drawn. Idea: a crescent and lamps |
 | Bathukamma | బతుకమ్మ | bathukamma | September or October | The flower festival of Telangana | Not drawn. Idea: a stack of flowers |

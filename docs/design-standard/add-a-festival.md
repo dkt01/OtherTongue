@@ -48,13 +48,13 @@ Only for the kind "decorate".
 
 1. Select 3 decoration colors, each with a light and a dark value: `--f-color-1` to `--f-color-3`. No text uses them.
 2. Make 3 drawings: `f-motif-card` (one color, for the next-lesson card), `f-motif-badge` (one shape, for the logo tile) and `f-motif-tile` (for the notice).
-3. Obey [Drawing rules](motifs.md#drawing-rules). Draw things of the door, the street and the table. No deity, no place of worship and no ritual object.
+3. Obey [Drawing rules](motifs.md#drawing-rules). Draw things from the door, the street and the table. No deity, no place of worship and no ritual object.
 4. Write the sentence of the notice: one fact about the festival, then why the app looks different. "Many Telugu families celebrate the harvest today. That is why the app has kites today."
 5. The skin has no motion and no sound.
 
 ### 5. The checks
 
-1. No control moves: compare the home page with the festival skin on and off. The count of controls that move must be 0.
+1. No control moves: close the notice, then compare the home page with the festival skin on and off. The count of controls that move must be 0. The notice is the one box that a festival adds, so the check is done with the notice closed ([The notice](festivals.md#the-notice), rule 6).
 2. The next-lesson card still starts in the first screen of a phone at 100% text. If it does not, shorten the sentence of the notice.
 3. No text is on a festival color.
 4. With forced colors, each drawing is hidden, and the notice has an edge.
@@ -63,7 +63,7 @@ Only for the kind "decorate".
 7. The last line of the page names the festival and has its 2 links.
 8. With "Show festival decorations" off, the page has no decoration, no notice and no last line. The note stays in the list.
 9. "Close" hides the notice for that festival in that year, and the focus goes to the next item.
-10. The day works offline.
+10. The festival works offline.
 
 ### 6. Before it ships
 

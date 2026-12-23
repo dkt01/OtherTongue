@@ -75,15 +75,15 @@ The mockup generator took the light focus color from the second hue of each skin
 Reasons:
 
 1. The focus ring is a signal with one meaning, as the meaning colors are: "you are here". A learner who uses a keyboard or has low vision learns it one time. It must not change with the language or with a festival.
-2. In the mockups, the light focus color was a copy of `--s-color-second`. So the ring had the color of the script card and of each `second` text. A color that only the ring has is easier to see.
-3. A skin author cannot make a weak ring. The recipe gives each light surface a lightness of 86.5% or more and each dark surface a lightness of 29.5% or less. So one fixed ring color has 3:1 or more against each surface of each recipe palette. CI checks this for each skin ([pairs 31 to 39](pairs.md#the-list)).
-4. The documents that the human read (SYSTEM.md, the table "Core and language skin") gave the focus ring to the core for each option.
+2. A skin author cannot make a weak ring. The recipe gives each light surface a lightness of 86.5% or more and each dark surface a lightness of 29.5% or less. So one fixed ring color has 3:1 or more against each surface of each recipe palette. CI checks this for each skin ([pairs 31 to 39](pairs.md#the-list)).
+3. The documents that the human read (SYSTEM.md, the table "Core and language skin") gave the focus ring to the core for each option.
 
 Results:
 
 - The 4 sample skins of the mockups draw a ring in their second hue in the light theme. The standard does not keep these 4 values.
 - The recipe does not make a focus color.
 - Weak point: `--c-color-focus` has a hue of 185 degrees in the light theme. A skin with a main hue near 185 (the Tamil sample: 180) has a ring near the main color. The gap of the ring separates them: see rule 2 below.
+- The same applies to the second color of the Telugu skin. The light ring color and the light `--s-color-second` have a ratio of 1.18:1, so the color does not separate them. The gap and the shape of the ring do.
 
 Rules for the ring:
 
@@ -92,7 +92,7 @@ Rules for the ring:
 3. On a fill of `--s-color-accent`, the ring is `--s-color-on-accent`. On a fill of `--s-color-second`, the ring is `--s-color-bg`. Pairs 11 and 19 give these rings 4.5:1 or more.
 4. No component removes the ring, and no box clips it. A festival and a skin cannot change it.
 
-The `accessibility` agent reviews this decision ([R1](../changing-the-standard.md#open-decisions)).
+The `accessibility` agent accepted this decision in its review of 2026-12-23 ([R1](../changing-the-standard.md#decisions-of-the-designer-for-review)).
 
 ## Contrast rules
 
@@ -112,7 +112,7 @@ CI checks these rules for each skin ([Recipe](recipe.md#rules-for-the-inputs)).
 1. No palette is made by hand. The recipe makes it from the inputs of the skin. This applies to the Telugu palette also ([D1](../changing-the-standard.md#answered-decisions)). The Telugu colors of the cdta.1 mockups are a hand-made palette, and they differ from the standard ([Telugu and the mockups](recipe.md#telugu-and-the-mockups)).
 2. The main hue is 25 degrees or more from each meaning hue: wrong (3 degrees), draft (40) and right (150). This leaves 2 bands: 65 to 125 degrees, and 175 to 338 degrees.
 3. Do not use the band from 65 to 125 degrees for a main hue. To the eye it is near the green of "right", and white text on it has a low contrast.
-4. A person can tell 5 or 6 hues apart in the band from 175 to 338 degrees. Thus **color is not the identity of a language**. The name of the language is the identity, and it is always in words ([Navigation](../layout-navigation.md#the-active-language)). From the seventh language, 2 languages share a hue.
+4. A person can tell 5 or 6 hues apart in the band from 175 to 338 degrees. Thus **color is not the identity of a language**. The name of the language is the identity, and it is always in words ([Navigation](../layout-navigation.md#the-active-language)). With 7 languages or more, 2 of them have hues that a person cannot tell apart.
 
 ## Light and dark
 
@@ -139,5 +139,6 @@ Forced colors is the state `forced-colors: active` (Windows contrast themes). Th
 10. The lesson-end drawing and the logo letter stay. The drawing shows as outlines: its fills are `Canvas` and its lines are `CanvasText`. This rule is not drawn in the mockups.
 11. The right result, the wrong result and the draft banner keep their words, their icon and their edge style: solid for right, dashed for wrong and for draft.
 12. `forced-color-adjust: none` is permitted only on a part that must show a `Highlight` fill (rules 3 and 4) and on a color sample of a style sheet page.
+13. **An off control uses `GrayText`** for its text and its edge: a key that is not available now, a read-only field ([Off](../components/README.md#off)). Thus it does not look like a control that is on.
 
-A variant for `prefers-contrast: more` is not in this version ([Accessibility](../accessibility.md#not-in-this-version)).
+A palette variant for `prefers-contrast: more` is not in this version ([Accessibility](../accessibility.md#not-in-this-version)).

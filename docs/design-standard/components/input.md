@@ -21,6 +21,16 @@
 2. The error text names the problem and the next step: "That username is taken. Choose another."
 3. A field for a password has a check box "Show password".
 4. The field takes the full width of its column. It has no fixed width.
+5. **A failed submit moves the focus.** If the form has one error, the focus goes to the field that has the error. If it has 2 errors or more, or an error that belongs to no field, the form has an error summary above its first field: a group with the name "There is a problem" and a link to each field that has an error. The focus then goes to the summary. The sign-in pages of the app do this today. Thus a screen reader says the error at once, with no live region.
+6. While a form waits for the network, the busy text ("Signing in…") is in a polite status region ([Busy](README.md#busy)).
+
+### Sign-in fields
+
+These rules apply to each field of sign in, create account and account recovery (WCAG 3.3.8).
+
+1. The learner can paste into each field. No field blocks paste.
+2. Each field has its `autocomplete` value, so that a password manager can fill it: `username` for the username, `current-password` for the password of sign in, `new-password` for a new password.
+3. No step asks the learner to solve a puzzle, to remember a text or to copy characters from a picture.
 
 ### Typed answer
 
@@ -75,7 +85,7 @@ Rules:
 
 1. The learner selects a choice, then presses "Check". A selection alone does not send the answer. Thus a slip of the finger costs nothing.
 2. The number keys 1 to 4 select a choice. A small key hint can show the number on desktop.
-3. "Check" with no selection gives the message "Choose an answer." ([Off](README.md#off)).
+3. "Check" with no selection gives the message "Choose an answer." ([Off](README.md#off)). The message is in a polite status region, and the focus stays on "Check".
 4. After "Check" the choices are a list, not controls. The result is in the [result bar](feedback.md#result-bar).
 5. The wrong answer has a dashed edge, and the right answer has a solid edge. Thus the 2 states differ with no color.
 6. Motion: a selected choice gets 3% larger one time. Nothing shakes ([Motion](../motion.md#named-motions)).
@@ -90,7 +100,7 @@ The language skin owns the keys: which keys, their order and their rules. Core o
 | Part | Phone | Desktop |
 | --- | --- | --- |
 | Place | At the bottom edge, below the step. Largest height: 56% of the viewport. The key area scrolls up and down if it is taller | Below the step, with a largest width of `--c-layout-width-page`, in the middle. No largest height |
-| Box | Fill `--s-color-surface`. Top edge of `--c-shape-line-thin` in `--s-color-line-soft`. Padding `--c-space-1` | The same with an edge on each side, `--c-shape-radius-card` and padding `--c-space-3` |
+| Box | Fill `--s-color-surface`. Top edge of `--c-shape-line-thin` in `--s-color-line-soft`. Padding `--c-space-2`, so that the focus ring of a key at the edge of the panel is fully in view | The same with an edge on each side, `--c-shape-radius-card` and padding `--c-space-3` |
 | Page tabs | Pills of `--c-size-target`, with `aria-pressed`. The current tab: fill `--s-color-accent`, text `--s-color-on-accent` | The same, and a hint at the right: "Alt+Down: Telugu keys" |
 | Rows | A grid with equal columns. Gap `--c-space-1` | The same |
 
@@ -102,7 +112,7 @@ The panel is a group with a name ("Telugu keyboard"). A key press does not move 
 | --- | --- |
 | Element | `button` |
 | Shape | `--c-shape-radius-key`. Edge of `--c-shape-line-thin` in `--s-color-line`. Fill `--s-color-card` |
-| Script key | `--s-script-font`, `--s-script-size-min`, line height 1.2, with the `lang` |
+| Script key | `--s-script-font`, `--s-script-size-min`, line height `--s-script-leading`, with the `lang`. The mockups draw a line height of 1.2. That value is not built: see [Line height](../type.md#line-height-of-large-script-text) |
 | Key with a word | `--c-type-font`, `--c-type-size-label`, `--c-type-weight-strong` |
 
 | Kind | Fill | Text |
@@ -111,7 +121,7 @@ The panel is a group with a name ("Telugu keyboard"). A key press does not move 
 | Sign (a key that changes the letter before it) | `--s-color-accent-soft` | `--s-color-text` |
 | Function (space, backspace, hide) | `--s-color-key-fn` | `--s-color-text` |
 | Enter | `--s-color-accent` | `--s-color-on-accent` |
-| Not available now | The off look, with `aria-disabled="true"`. The key stays in its place and in the tab order | `--s-color-text-muted` |
+| Not available now | The off look, with `aria-disabled="true"`. The key stays in its place and in the tab order. With forced colors, its text and its edge are `GrayText` | `--s-color-text-muted` |
 
 ### The height of a key
 
@@ -121,12 +131,16 @@ The mockups have 2 heights. The Telugu keys are 40 px high on a phone, as in the
 2. **The exception:** on a phone, a panel that has more than 4 rows of keys can use `--c-size-key` (40 px). Each key is then 40 px wide or more, the gap between keys is `--c-space-1`, and the bottom row keeps `--c-size-target`.
 3. On desktop each key is `--c-size-target` high.
 
-Reason: a script with many letters needs many rows, and the panel must not take more than 56% of a phone. WCAG 2.2 AA asks for 24 px (success criterion 2.5.8). 44 px is the rule of this project, and the exception stays above the WCAG value. The `accessibility` agent must review this rule ([R3](../changing-the-standard.md#open-decisions)).
+Reason: a script with many letters needs many rows, and the panel must not take more than 56% of a phone. WCAG 2.2 AA asks for 24 px (success criterion 2.5.8). 44 px is the rule of this project, and the exception stays above the WCAG value. The `accessibility` agent accepted this rule in its review of 2026-12-23 ([R3](../changing-the-standard.md#decisions-of-the-designer-for-review)).
 
 ### Rules
 
 1. The slot of a row that shows and hides (the sign row) keeps the height of one key row. No key moves.
-2. A key has an accessible name if its face is not a word or a letter: "Backspace", "Space", "Hide keyboard", "Enter".
+2. **Each key has an accessible name**, as section 7.1 of the [keyboard spec](../../specs/keyboard.md) says:
+   - A character key has the English name of the character, then the glyph in view: "ka క", "vowel sign i ి". The English name is hidden text before the glyph. Thus a screen reader with no voice for the script, a braille display and voice control get a name that they can use.
+   - On a sign key, the dotted circle is `aria-hidden="true"`. It is not in the name.
+   - A function key with an icon has an English name only: "Space", "Backspace", "Enter", "Hide keyboard".
+   - The language skin gives the names ([Telugu skin](../skins/telugu.md#on-screen-keyboard)).
 3. A pressed key gets smaller ([States](README.md#states-of-a-control)). No key has a pop-up above the finger.
 4. The keys never replace the keyboard of the device. The learner can use each of them.
 5. A language with no new script has a short row of the letters that an English keyboard does not have. The Spanish sample has 2 rows.

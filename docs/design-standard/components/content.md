@@ -122,3 +122,4 @@ The review portal is the page of the native speaker. It takes [the Portal templa
 
 1. The portal has no decoration, no festival skin and no motivation element.
 2. The word of an open card is 2.5 rem or 12% of the card width, the smaller of the 2.
+3. A portal card does not clip its content: it has no `overflow: hidden`. The head of the card has the round corners of the card. Thus the focus ring of the row button is fully in view ([Color](../color/README.md#the-focus-color-is-core), rule 4 for the ring).

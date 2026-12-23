@@ -8,7 +8,7 @@ Core owns each motion token. A language skin and a festival skin cannot change m
 
 1. **Only `opacity` and `transform` change.** No motion changes the layout.
 2. **A motion plays one time.** No motion loops without end, and nothing flashes.
-3. **A motion takes 1.5 s or less.** The one exception is the lesson end: 1.6 s. The buttons of the lesson end are there from the start, so the learner does not wait.
+3. **A motion takes 1.5 s or less.** The 2 exceptions are the lesson end (1.6 s) and the loading blocks (1.53 s: 3 beats of `--c-motion-load` and 2 delays of `--c-motion-stagger`). The buttons of the lesson end are there from the start, and the text of a loading page is in view all the time, so the learner does not wait for a motion.
 4. No sound.
 5. **A motion never carries meaning alone.** Each state also has words, an icon or an ARIA state.
 6. **A right answer and a wrong answer get the same respect.** Nothing shakes for a wrong answer.
@@ -82,7 +82,7 @@ The style sheet has 5 keyframe sets. A motion gives its start or end state with 
 | 10 | Lesson end | The drawing opens from its center: its rings grow and turn, one after the other, with `--c-motion-end-gap` between them. Then the 14 small pieces move out to their places. Then the lines of the list of gains rise 12 px | 1.6 s for all | `--c-ease-pop`, `--c-ease-enter` | None: the open drawing and the pieces show |
 | 11 | A sheet opens and closes | Phone: the sheet moves up from the bottom edge. Desktop: the panel moves in from the right. The scrim fades in. To close is the reverse | `--c-motion-sheet` to open, `--c-motion-leave-sheet` to close | `--c-ease-enter`, `--c-ease-exit`, `--c-ease-fade` | Fade to open. None to close |
 | 12 | A helper switch | The check mark of the switch grows from 50% with a spring. The helper lines show or hide at once | `--c-motion-quick` | `--c-ease-pop` | None |
-| 13 | Loading | 3 blocks fade to 45% and back, 3 times, 40 ms apart. Then they rest | 1.5 s for all | `--c-ease-both` | None |
+| 13 | Loading | 3 blocks fade to 45% and back, 3 times. Each block starts `--c-motion-stagger` after the block before it. Then they rest | 1.53 s for all | `--c-ease-both` | None |
 | 14 | Return to the path with new progress | The path comes in from 104%. Then the tile gets its "done" mark, the bar of the unit grows, and the tile of the next lesson gets 4% larger one time | `--c-motion-open`, then 1.1 s for the marks | `--c-ease-enter`, `--c-ease-pop` | Fade, and the marks show at once |
 
 Notes:
@@ -102,7 +102,7 @@ When the device asks for reduced motion (`prefers-reduced-motion: reduce`), noth
 2. A new page, a new step, a new word card and a sheet that opens get one fade of `--c-motion-fade` with `--c-ease-fade`. Each other change shows at once, in its end state.
 3. A pressed control does not change size ([States](components/README.md#states-of-a-control)).
 4. The lesson-end drawing shows open, with its pieces in their places.
-5. The fade is the proposal of the mockups, and the `accessibility` agent accepted it. **Open: the human decides ([D6](changing-the-standard.md#open-decisions))** (the fade, or no motion at all).
+5. The fade is the proposal of the mockups. The `accessibility` agent accepted it in its review of the mockups ([README of the mockups](../../design/OtherTongue-cdta.1/README.md#open-questions-for-the-human), question 8). **Open: the human decides ([D6](changing-the-standard.md#open-decisions))** (the fade, or no motion at all).
 6. A switch "Reduce motion" in the settings of the app is **not in this version**. The app obeys the device. **Open: [D7](changing-the-standard.md#open-decisions).**
 
 The required test is in [Accessibility](accessibility.md#tests).

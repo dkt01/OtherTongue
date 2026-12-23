@@ -1,11 +1,11 @@
 # 4. Color: the palette recipe
 
-The recipe is an algorithm. It makes the colors of a language skin from 4 numbers. This file states recipe version 1 in full, so that a builder can code it with no other source. It is the algorithm of the generator that made the sample palettes of the mockups.
+The recipe is an algorithm. It makes the colors of a language skin from 4 numbers. This file states recipe version 1 in full, so that a builder can code it with no other source. It is the algorithm of the generator that made the sample palettes of the mockups, with one change: [step 13](#the-edge-color) tests more surfaces.
 
 **Facts that a reader must know first:**
 
 1. The recipe has **4 inputs**, not 2: the 2 hues, and 2 saturation values for the main color.
-2. The recipe gives the 4 sample palettes of the mockups (Hindi, Tamil, Japanese, Spanish) again, with no difference in the 19 colors that the mockups name. [The 4 sample palettes](../skins/outlines.md#palettes) and [the Telugu palette](../skins/telugu.md#palette) are its expected output.
+2. The recipe gives the 4 sample palettes of the mockups (Hindi, Tamil, Japanese, Spanish) again, with one difference in the 19 colors that the mockups name: `--s-color-line` of the Tamil sample and of the Spanish sample is darker in the light theme ([The edge color](#the-edge-color)). [The 4 sample palettes](../skins/outlines.md#palettes) and [the Telugu palette](../skins/telugu.md#palette) are the expected output of the recipe.
 3. **The Telugu palette of this standard is an output of the recipe** (human decision, 2026-12-23). The Telugu palette of the mockups is not: a designer made it by hand, and the constants of the recipe come from it. See [Telugu and the mockups](#telugu-and-the-mockups).
 4. The recipe does not make the focus color. That color is core ([Color](README.md#the-focus-color-is-core)).
 5. 5 colors of the recipe are not names of the mockups: the 2 colors of a drawing and the 3 shadow colors. The mockups have them as rules. Steps 17 to 21 state them.
@@ -59,7 +59,7 @@ Do the steps in this order. A later step uses the result of an earlier step.
 | 10 | `--s-color-on-accent` | `#FFFFFF` |
 | 11 | `--s-color-deco`, `--s-color-deco-2`, `--s-color-deco-line`, `--s-color-deco-soft` | `#FFC233`, `#F59E0B`, `#B45309`, `#FFEDBF` |
 | 12 | `--s-color-text-muted` | `first(38, 15, l → hsl(h1, 17, l), test)`. Test: the ratio is 4.7 or more against each of `bg`, `surface`, `accent-soft`, `second-soft` and `deco-soft` |
-| 13 | `--s-color-line` | `first(54, 30, l → hsl(h1, 12, l), test)`. Test: 3.2 or more against `bg`, and 3.2 or more against `#FFFFFF` |
+| 13 | `--s-color-line` | `first(54, 30, l → hsl(h1, 12, l), test)`. Test: 3.2 or more against each of `bg`, `surface`, `#FFFFFF` (`card`), `#DDF5E6` (the light `--c-color-ok-fill`) and `#FDE8E4` (the light `--c-color-wrong-fill`) |
 | 14 | `--s-color-accent` | `first(48, 18, l → hsl(h1, sL, l), test)`. Test: `#FFFFFF` has 4.8 or more against the color, and the color has 3.2 or more against `track` |
 | 15 | `--s-color-accent-text` | `first(46, 12, l → hsl(h1, sL + 2, l), test)`. Test: 4.8 or more against `accent-soft`, and 4.7 or more against `#DDF5E6` (the light `--c-color-ok-fill`) |
 | 16 | `--s-color-second` | `first(42, 10, l → hsl(h2, 80, l), test)`. Test: 4.8 or more against `bg`, and 4.8 or more against `#FFFFFF` |
@@ -85,7 +85,7 @@ Do the steps in this order. A later step uses the result of an earlier step.
 | 10 | `--s-color-on-accent` | `hsl(h1, 76, 11.5)` |
 | 11 | `--s-color-deco`, `--s-color-deco-2`, `--s-color-deco-line`, `--s-color-deco-soft` | `#FFCB52`, `#F59E0B`, `#7A4A00`, `#4A3508` |
 | 12 | `--s-color-text-muted` | `first(80, 96, l → hsl(h1, 30, l), test)`. Test: 4.7 or more against each of `bg`, `surface`, `card`, `accent-soft`, `second-soft` and `deco-soft` |
-| 13 | `--s-color-line` | `first(60, 90, l → hsl(h1, 18, l), test)`. Test: 3.2 or more against `bg`, and 3.2 or more against `card` |
+| 13 | `--s-color-line` | `first(60, 90, l → hsl(h1, 18, l), test)`. Test: 3.2 or more against each of `bg`, `surface`, `card`, `#123F27` (the dark `--c-color-ok-fill`) and `#5C1A1A` (the dark `--c-color-wrong-fill`) |
 | 14 | `--s-color-accent` | `first(74, 94, l → hsl(h1, sD, l), test)`. Test: `on-accent` has 4.8 or more against the color, and the color has 3.2 or more against `track` |
 | 15 | `--s-color-accent-text` | `first(78, 96, l → hsl(h1, sD, l), test)`. Test: 4.8 or more against `accent-soft`, 4.8 or more against `card`, and 4.7 or more against `#123F27` (the dark `--c-color-ok-fill`) |
 | 16 | `--s-color-second` | `first(62, 92, l → hsl(h2, 62, l), test)`. Test: `bg` has 4.8 or more against the color, and the color has 4.8 or more against `card` |
@@ -98,6 +98,19 @@ Do the steps in this order. A later step uses the result of an earlier step.
 ### The 2 colors of a drawing
 
 Steps 17 and 18 give the color of the drawing on a next-lesson card. In the mockups, the drawing is the text color of the card at 16% opacity. `faint` keeps 16% where the text then has 4.5:1 on the drawing, and it takes a smaller percent where it does not ([the declared case](pairs.md#the-declared-case)).
+
+### The edge color
+
+Step 13 is the one step that differs from the mockup generator. The generator tests `--s-color-line` against `bg` and `card` only. The recipe also tests `surface`, `--c-color-ok-fill` and `--c-color-wrong-fill`, because the edge of a control is on these surfaces: a key on the keyboard panel (pair 41) and the button "Back" on the result bar (pairs 44 and 45).
+
+The change makes 2 values darker in the light theme:
+
+| Sample | `--s-color-line` of the mockups, light | `--s-color-line` of the recipe, light |
+| --- | --- | --- |
+| Tamil | `#769393` | `#698686` |
+| Spanish | `#7C8B98` | `#738391` |
+
+With the test of the generator, the Tamil sample had 2.87:1 for pair 44 and 2.80:1 for pair 45, and the Spanish sample had 2.97:1 for pair 45, in the light theme. Each is below 3:1. Pair 41 was below 3:1 in the light theme for 5 main hues of the permitted band: 185, 186, 192, 194, 195 degrees. The new test changes no value of the Telugu, Hindi and Japanese palettes, and no value of the dark theme.
 
 ### The decoration colors
 
@@ -123,22 +136,22 @@ CI checks each rule for each skin.
 | Japanese (sample) | 272 | 192 | 62 | 100 | Recipe |
 | Spanish (sample) | 208 | 18 | 80 | 92 | Recipe |
 
-The table below gives the lowest ratio of each palette, with the number of the pair. The last 2 columns give, for pair 42 and pair 43, the percent that `faint` found and the ratio at that percent. A script made the numbers from the values of the generator.
+The table below gives the lowest ratio of each palette, with the number of the pair. The last 2 columns give, for pair 42 and pair 43, the percent that `faint` found and the ratio at that percent. A script made the numbers with the recipe of this file.
 
 | Skin | Theme | Lowest text ratio, pairs 1 to 41 (pair) | Lowest mark ratio (pair) | Pair 42: percent, ratio | Pair 43: percent, ratio |
 | --- | --- | --- | --- | --- | --- |
-| Telugu | Light | 4.93:1 (11) | 3.23:1 (41) | 9%, 4.53:1 | 6%, 4.52:1 |
-| Telugu | Dark | 5.59:1 (23) | 4.09:1 (30) | 16%, 5.50:1 | 16%, 7.36:1 |
-| Hindi | Light | 4.98:1 (17) | 3.33:1 (41) | 16%, 5.72:1 | 6%, 4.50:1 |
+| Telugu | Light | 4.93:1 (11) | 3.08:1 (46) | 9%, 4.53:1 | 6%, 4.52:1 |
+| Telugu | Dark | 5.59:1 (23) | 3.75:1 (44) | 16%, 5.50:1 | 16%, 7.36:1 |
+| Hindi | Light | 4.98:1 (17) | 3.13:1 (46) | 16%, 5.72:1 | 6%, 4.50:1 |
 | Hindi | Dark | 4.75:1 (23) | 3.48:1 (30) | 16%, 4.51:1 | 16%, 5.52:1 |
-| Tamil | Light | 4.78:1 (14) | 3.07:1 (41) | 4%, 4.62:1 | 16%, 4.77:1 |
-| Tamil | Dark | 4.93:1 (18) | 4.50:1 (30) | 16%, 6.87:1 | 16%, 5.17:1 |
-| Japanese | Light | 5.06:1 (17) | 3.28:1 (41) | 16%, 4.90:1 | 6%, 4.52:1 |
-| Japanese | Dark | 5.05:1 (23) | 3.77:1 (30) | 16%, 5.00:1 | 16%, 6.63:1 |
-| Spanish | Light | 4.81:1 (17) | 3.09:1 (41) | 4%, 4.55:1 | 4%, 4.54:1 |
-| Spanish | Dark | 5.08:1 (18) | 4.58:1 (30) | 16%, 6.53:1 | 16%, 4.89:1 |
+| Tamil | Light | 4.78:1 (14) | 3.33:1 (45) | 4%, 4.62:1 | 16%, 4.77:1 |
+| Tamil | Dark | 4.93:1 (18) | 3.43:1 (46) | 16%, 6.87:1 | 16%, 5.17:1 |
+| Japanese | Light | 5.06:1 (17) | 3.11:1 (46) | 16%, 4.90:1 | 6%, 4.52:1 |
+| Japanese | Dark | 5.05:1 (23) | 3.64:1 (44) | 16%, 5.00:1 | 16%, 6.63:1 |
+| Spanish | Light | 4.81:1 (17) | 3.31:1 (45) | 4%, 4.55:1 | 4%, 4.54:1 |
+| Spanish | Dark | 5.08:1 (18) | 3.94:1 (46) | 16%, 6.53:1 | 16%, 4.89:1 |
 
-**Each palette passes the 43 pairs.** For the 32 pairs of the mockups, the lowest text ratios of the samples are 4.75:1 (Hindi), 4.78:1 (Tamil), 5.05:1 (Japanese) and 4.81:1 (Spanish). These are the numbers of SYSTEM.md.
+**Each palette passes the 47 pairs.** For the 32 pairs of the mockups, the lowest text ratios of the samples are 4.75:1 (Hindi), 4.78:1 (Tamil), 5.05:1 (Japanese) and 4.81:1 (Spanish). These are the numbers of SYSTEM.md.
 
 **The drawing is weak in each palette in the light theme.** The percent is 4 for the main card of the Tamil sample and the Spanish sample, and 4 to 6 for the script card of the Hindi, Japanese and Spanish samples. For Telugu it is 9 for the main card and 6 for the script card. At these values the letter of the skin or the festival drawing is hard to see on the card. The cause is step 14 and step 16: they take the lightest color that passes, so the text of the card has a ratio near 4.8:1 and the drawing has no room. The samples are placeholders, but Telugu is the skin that ships. A person must judge the letter on the 2 Telugu cards in the light theme before stage 1 ships. A later version of the recipe can make these 2 colors darker: [L1](../changing-the-standard.md#open-decisions).
 
@@ -166,6 +179,6 @@ Each value of the mockup palette is in `design/OtherTongue-cdta.1/option-b.html`
 ## How to change the recipe
 
 1. A change of a constant, a search range or a test is a new version of the recipe. It is a change of the standard ([chapter 16](../changing-the-standard.md)).
-2. A new version changes each recipe palette. The PR shows each changed value, because the generated files are in the repository.
+2. A new version changes each recipe palette. From stage 0, the generated files are in the repository, so the PR shows each changed value.
 3. Do not correct one palette by hand. If a palette fails a pair, change the inputs of the skin, or change the recipe for each skin.
 4. A person looks at each changed palette in the 2 themes before the merge. The check of CI finds a low ratio. It does not find an ugly color.

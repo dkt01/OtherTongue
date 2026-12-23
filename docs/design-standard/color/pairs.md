@@ -1,6 +1,6 @@
 # 4. Color: the pair list
 
-A pair is 2 color tokens that are in view together: a text or a mark, and the surface that it is on. CI computes the contrast ratio of each pair, for each language skin, in the light and the dark theme. The rules are in [Color](README.md#contrast-rules).
+A pair is 2 color tokens that are in view together: a text or a mark, and the surface that it is on. CI must compute the contrast ratio of each pair, for each language skin, in the light and the dark theme. Stage 0 builds this check ([Recipe](recipe.md#what-stage-0-must-test)). The rules are in [Color](README.md#contrast-rules).
 
 ## How to compute a ratio
 
@@ -13,7 +13,7 @@ Use the WCAG 2.x formula with the hex values of the 2 tokens.
 
 ## The list
 
-Version 1 has 43 pairs. Pairs 1 to 32 are the pairs of the mockups. Pairs 33 to 43 are new in this standard.
+Version 1 has 47 pairs. Pairs 1 to 32 are the pairs of the mockups. Pairs 33 to 47 are new in this standard.
 
 - **Kind "Text":** the least ratio is 4.5:1.
 - **Kind "Mark":** the least ratio is 3:1.
@@ -63,6 +63,10 @@ Version 1 has 43 pairs. Pairs 1 to 32 are the pairs of the mockups. Pairs 33 to 
 | 41 | `--s-color-line` | `--s-color-surface` | Key edge on the keyboard panel | Mark | 3:1 | Added |
 | 42 | `--s-color-on-accent` | `--s-color-accent-faint` | Text on the drawing of the next-lesson card | Text | 4.5:1 | Added |
 | 43 | `--s-color-bg` | `--s-color-second-faint` | Text on the drawing of the next-lesson card of the Script place | Text | 4.5:1 | Added |
+| 44 | `--s-color-line` | `--c-color-ok-fill` | Edge of a control on the bar of a right answer | Mark | 3:1 | Added |
+| 45 | `--s-color-line` | `--c-color-wrong-fill` | Edge of a control on the bar of a wrong answer | Mark | 3:1 | Added |
+| 46 | `--s-color-line` | `--s-color-accent-soft` | Edge of a control on a notice and on a selected fill | Mark | 3:1 | Added |
+| 47 | `--s-color-accent` | `--s-color-card` | Edge of a selected item on a card | Mark | 3:1 | Added |
 
 Notes:
 
@@ -71,6 +75,10 @@ Notes:
 - Pair 40 is new because a quiet button can be in a tip box.
 - Pair 41 is new because the edge of a key is the one sign of the key area on the keyboard panel.
 - Pairs 42 and 43 are [the declared case](#the-declared-case).
+- Pairs 44 and 45 are new because the button "Back" is on the result bar. It is a second button, and its edge is `--s-color-line` ([Result bar](../components/feedback.md#result-bar)).
+- Pair 46 is new because a second button can be on a [notice](../components/feedback.md#notice) and in the head of an open [portal card](../components/content.md#review-portal-card). The 2 have a fill of `--s-color-accent-soft`. Step 13 of the recipe does not test this surface. A script computed the pair for each main hue from 175 to 338 degrees: the lowest ratio is 3.07:1, at 333 degrees in the light theme.
+- Pair 47 is new because a selected box can be on a card: a choice of a setting ([Check box and radio group](../components/input.md#check-box-and-radio-group)).
+- Pair 30 applies to each progress bar. The bar of a unit header has the same track, `--s-color-track`.
 - On a fill of `--s-color-accent`, the focus ring is `--s-color-on-accent` (pair 11). On a fill of `--s-color-second`, the ring is `--s-color-bg` (pair 19).
 
 ## The declared case

@@ -21,7 +21,7 @@ Rules:
 1. **A right answer and a wrong answer get the same respect.** The 2 bars have the same size, the same place and the same actions. Nothing shakes, and the learner loses nothing.
 2. The title for a wrong answer is "Not quite". It is never "Wrong", "Incorrect" or "Oops".
 3. The wrong result always shows the right answer.
-4. When the result shows, the focus moves to the heading. The result is not in a live region, so a screen reader says it one time.
+4. When the result shows, the focus moves to the heading. The result is not in a live region, so a screen reader says it one time. The heading has `aria-describedby` with the ids of the text and of the answer. Thus a screen reader says "Right" or "Not quite", and then the answer.
 5. The solid edge and the dashed edge, the 2 icons and the 2 titles make the states different with no color.
 6. The bar must not cover the control that has the focus ([Pinned parts](../layout-navigation.md#pinned-parts)).
 7. The flower is a decoration of the skin (`aria-hidden`). A skin with no flower has none.
@@ -77,7 +77,7 @@ A status line is a text that a screen reader says with no move of the focus.
 
 1. It is a region with `role="status"` (polite). The app has no assertive live region in a lesson.
 2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump.
-3. Uses: the count of search results, the new word after "Next word", the result of an Easter egg, "Sending…", "The sound did not play. Try again."
+3. Uses: the count of search results, the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again."
 4. A result of a quiz is not a status line. The focus moves to its heading.
 
 ## Loading block
@@ -126,7 +126,7 @@ An overlay for a short task that belongs to the page below: "Report a problem", 
 | --- | --- | --- |
 | Place | At the bottom edge, the full width. Largest height: 94% of the viewport. It scrolls inside | At the right edge, `--c-layout-width-sheet` wide, the full height |
 | Box | Fill `--s-color-bg`. A top edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-card` on the 2 top corners | A left edge of `--c-shape-line` in `--s-color-line`. No radius |
-| Bar | Stays at the top of the sheet: the title (`h2`) and the button "Close" | The same |
+| Bar | Stays at the top of the sheet (see rule 6): the title (`h2`) and the button "Close" | The same |
 | Body | Padding `--c-space-2` and `--c-space-4`. Gap `--c-space-3` | The same |
 | Scrim | `--c-color-scrim` on the page below | The same |
 
@@ -135,5 +135,6 @@ An overlay for a short task that belongs to the page below: "Report a problem", 
 3. The Escape key and the button "Close" close it.
 4. Motion: the sheet moves in from its edge, and the scrim fades in ([Motion](../motion.md#named-motions)).
 5. With forced colors the sheet has an edge of `CanvasText`, and the scrim is `Canvas` at 70%.
+6. The bar must not cover the control that has the focus (WCAG 2.4.11). The bar stays at the top only while it takes 25% or less of the height of the sheet. The sheet then has a `scroll-padding-top` of the height of the bar or more. A taller bar (large text on a short phone) scrolls with the body.
 
 The leave dialog of a lesson is **not in this version** ([Layout](../layout-navigation.md#not-in-this-version)).

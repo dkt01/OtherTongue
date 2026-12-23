@@ -2,7 +2,7 @@
 
 This file works through a language skin for Hindi, Tamil, Japanese and Spanish. The purpose is to show that the standard holds for other scripts, and to show the work that a new language needs. The check list is in [Add a language](../add-a-language.md).
 
-**Each outline is a placeholder.** No native speaker checked a word, a letter, a motif or a color choice in this file. The words are sample text of the mockups. The app does not plan these 4 languages: the designer selected them because each one stresses a different part of the design.
+**Each outline is a placeholder.** No native speaker checked a word, a letter, a motif or a color choice in this file. The words are sample text of the mockups. The human has not decided on a second language ([D17](../changing-the-standard.md#open-decisions)). The designer selected these 4 languages because each one stresses a different part of the design.
 
 | Language | What it stresses |
 | --- | --- |
@@ -49,7 +49,7 @@ The designer measured the cluster widths with the device fonts of one Windows co
 
 ## Palettes
 
-The recipe made these 4 palettes from the inputs above. They are the expected output of [the recipe](../color/recipe.md): code that gives each value of this table again is the recipe. A script made the table from the mockup generator. The mockups name 19 of these colors for each palette. The 2 colors of a drawing and the 3 shadow colors come from steps 17 to 21 of the recipe.
+The recipe made these 4 palettes from the inputs above. They are the expected output of [the recipe](../color/recipe.md): code that gives each value of this table again is the recipe. A script made the table with the recipe code of the mockup generator and the test of [step 13](../color/recipe.md#the-edge-color). The mockups name 19 of these colors for each palette. They have the same values, with one difference: `--s-color-line` of Tamil and of Spanish in the light theme. The 2 colors of a drawing and the 3 shadow colors come from steps 17 to 21 of the recipe.
 
 | Token | Hindi light | Hindi dark | Tamil light | Tamil dark | Japanese light | Japanese dark | Spanish light | Spanish dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ The recipe made these 4 palettes from the inputs above. They are the expected ou
 | `--s-color-card` | `#FFFFFF` | `#1D1F3B` | `#FFFFFF` | `#1D3B3B` | `#FFFFFF` | `#2D1D3B` | `#FFFFFF` | `#1D2D3B` |
 | `--s-color-text` | `#121430` | `#F3F4FF` | `#123030` | `#F3FFFF` | `#221230` | `#F9F3FF` | `#122230` | `#F3F9FF` |
 | `--s-color-text-muted` | `#505371` | `#BDBFDB` | `#486565` | `#BDDBDB` | `#625071` | `#CDBDDB` | `#506271` | `#BDCDDB` |
-| `--s-color-line` | `#7C7E98` | `#8789AB` | `#769393` | `#87ABAB` | `#8B7C98` | `#9A87AB` | `#7C8B98` | `#879AAB` |
+| `--s-color-line` | `#7C7E98` | `#8789AB` | `#698686` | `#87ABAB` | `#8B7C98` | `#9A87AB` | `#738391` | `#879AAB` |
 | `--s-color-line-soft` | `#D2D4F1` | `#2E3055` | `#D2F1F1` | `#2E5555` | `#E3D2F1` | `#422E55` | `#D2E3F1` | `#2E4255` |
 | `--s-color-accent` | `#2F39C6` | `#7A83FF` | `#0C7D7D` | `#9ADFDF` | `#7F2FC6` | `#C17AFF` | `#1673C5` | `#80C1FA` |
 | `--s-color-on-accent` | `#FFFFFF` | `#070A34` | `#FFFFFF` | `#073434` | `#FFFFFF` | `#1F0734` | `#FFFFFF` | `#071F34` |

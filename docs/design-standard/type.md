@@ -59,7 +59,7 @@ The smallest text is 0.75 rem (12 px at 100%). Do not use it for a sentence.
 
 ### Rules
 
-1. A kicker is upper case with a letter spacing of 0.06 em. No other text is upper case.
+1. A kicker is upper case with a letter spacing of 0.06 em. No other text is upper case. The one exception to this letter spacing is the kicker of the next-lesson card: it has 0.02 em, as the mockups draw it ([Learning](components/learning.md#next-lesson-card)).
 2. The page title has a letter spacing of −0.01 em. Each other text has none.
 3. Romanization is Latin text. It is `--c-type-weight-strong` where it is the reading of a word, so that it is clear beside the meaning.
 4. Latin text in a title or a table cell can break inside a long word (`overflow-wrap: anywhere`). Script text never does.
@@ -107,7 +107,8 @@ A large word takes its size from its box.
 1. Count the clusters of the longest word of the text. A cluster is a user-perceived character (`Intl.Segmenter`, granularity `grapheme`). It is not a code point.
 2. Size = box width ÷ (count of clusters × `--s-script-cluster`).
 3. The size is never more than the top size, and never less than `--s-script-size-min`.
-4. For the word of a tile, the box width is the tile width less 2 rem.
+4. For the word of a tile, the box width is the tile width less the side paddings and the edges of the tile.
+5. If the word is wider than its box at `--s-script-size-min`, rule 4 of [the wrap rule](#the-wrap-rule) applies. For a word in a link or a button, that case is open: [L6](changing-the-standard.md#open-decisions).
 
 The component gives the count to the style sheet with `element.style.setProperty()`. It does not use a `style` attribute in markup.
 
@@ -118,11 +119,18 @@ A cluster width is a measured value. The designer measured the values of the moc
 1. A line breaks only between words. A word is never split: script text has `overflow-wrap: normal` and `word-break: normal`.
 2. A phrase goes on 2 lines of whole words before its size goes down.
 3. If a script has no spaces (Japanese), the content marks the words, and a line breaks only between marked words.
-4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. No mockup has such a word.
+4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. The box then takes the focus (`tabindex="0"`), so that a keyboard user can scroll it. No mockup has such a word at 100% text. At 200% text on a narrow phone, a long word of a tile can be such a word. A box in a link or a button cannot take the focus, so that case is open: [L6](changing-the-standard.md#open-decisions).
 
 ### Large text and 200%
 
-A large word (30 px or more) stops at the width of its box. So at 200% text on a phone it grows by 125% to 150%, not by 200%. The smallest script text and each Latin text grow to 200%. This keeps a word whole. The app does the same today for its largest word. A check of this rule against WCAG 1.4.4 by the `accessibility` agent is open: [L3](changing-the-standard.md#open-decisions).
+**A script word at 200% text is never smaller than the same word at 100% text** (WCAG 1.4.4). The smallest script text and each Latin text grow to 200%. A large word (30 px or more) takes its size from its box, so it can grow by less than 200%. This keeps a word whole.
+
+1. The top sizes and `--s-script-size-min` are in rem, so they grow with the text.
+2. The box of a large script word is not narrower at 200% text than at 100% text. Thus the side paddings between the edge of the window and a word that takes its size from its box do not grow with the text: the side padding of the page, the side padding of the card, the tile or the row that holds the word, and the side padding that the fit rule subtracts. Each one keeps the value that its space token has at 100% text, in px. In a style sheet: `min(var(--c-space-4), 16px)`. This is the one use of a px value for a padding. The paddings above and below the word grow with the text.
+3. If the word then does not fit in its box, rule 4 of [the wrap rule](#the-wrap-rule) applies. The size does not go down.
+4. The build tests this rule: test 7 of [Accessibility](accessibility.md#tests).
+
+The first form of this rule let the side paddings grow with the text. A large word then got smaller at 200% text: 64 px became 47.7 px for the one large word of a step in a window of 320 px. The `accessibility` agent did not accept that rule in panel run 1 of PR 490 (2026-12-23): [L3](changing-the-standard.md#answered-decisions).
 
 ### Line height of large script text
 
@@ -139,7 +147,7 @@ A large word (30 px or more) stops at the width of its box. So at 200% text on a
 
 The proposal: a text of 30 px or more, and a box that always has one line (a button, a key), can use `--s-script-leading` less 0.1, and not less than 1.45. A key can use 1.2. Reason: the tall vowel signs have room at these sizes, and a tile with 1.8 is taller than the mockup shows.
 
-**Until an ADR changes the rule, the build uses `--s-script-leading` for each script text.** The one exception that the app has today is a key of the keyboard panel.
+**Until an ADR changes the rule, the build uses `--s-script-leading` for each script text.** This includes a key. The app today has a line height of 1.8 for the glyph of a key ([keyboard spec](../specs/keyboard.md), section 7.5). The 1.2 of the mockups is not built.
 
 In each case, a box that holds script text has no fixed height and does not hide its overflow. A tile, a chip and a card take their height from the text plus the padding.
 

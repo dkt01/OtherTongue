@@ -12,7 +12,7 @@
 <title>Other Tongue design standard: reference page (version 1)</title>
 <style>
 /* ==========================================================================
-   TOKENS. Each value comes from a table of the standard. scratchpad/cdta.3/page/check-tokens.mjs
+   TOKENS. Each value comes from a table of the standard. design/standard/check-tokens.mjs
    compares this part with the tables. If you change a value here, change the table first.
    Layers (docs/design-standard/layers.md): one owner for each token. No @layer.
    ========================================================================== */
@@ -346,7 +346,7 @@
   --s-color-card: #FFFFFF;
   --s-color-text: #123030;
   --s-color-text-muted: #486565;
-  --s-color-line: #769393;
+  --s-color-line: #698686;
   --s-color-line-soft: #D2F1F1;
   --s-color-accent: #0C7D7D;
   --s-color-on-accent: #FFFFFF;
@@ -526,7 +526,7 @@
   --s-color-card: #FFFFFF;
   --s-color-text: #122230;
   --s-color-text-muted: #506271;
-  --s-color-line: #7C8B98;
+  --s-color-line: #738391;
   --s-color-line-soft: #D2E3F1;
   --s-color-accent: #1673C5;
   --s-color-on-accent: #FFFFFF;
@@ -678,7 +678,9 @@ rt { font-family: var(--s-script-font); font-size: max(0.875rem, 0.5em); font-we
 .sz-grid { font-size: max(var(--s-script-size-min), calc(min(var(--c-script-size-grid), 16cqi) * var(--s-script-scale))); }
 .sz-card { font-size: max(var(--s-script-size-min), calc(min(var(--c-script-size-card), 13cqi) * var(--s-script-scale))); }
 .sz-hero { font-size: max(var(--s-script-size-min), calc(min(var(--c-script-size-hero), 18cqi) * var(--s-script-scale))); }
-/* The fit rule (type.md#the-fit-rule): box width / (clusters x cluster width). The script sets --_n (the count of clusters) with style.setProperty(). */
+/* The fit rule (type.md#the-fit-rule): box width / (clusters x cluster width). The script sets --_n (the count of clusters) with style.setProperty().
+   Large text (type.md#large-text-and-200): a script word at 200% text is never smaller than at 100% text. Thus each side padding between the edge of the
+   window and a word that takes its size from its box keeps its value of 100% text: min(<space token>, <px value of the token at 100%>). */
 .fit { font-size: max(var(--s-script-size-min), min(calc(var(--_top) * var(--s-script-scale)), calc((100cqi - var(--_pad, 0rem)) / (var(--_n, 4) * var(--s-script-cluster))))); }
 
 /* Focus ring (color/README.md#the-focus-color-is-core) */
@@ -696,7 +698,7 @@ rt { font-family: var(--s-script-font); font-size: max(0.875rem, 0.5em); font-we
 /* ==========================================================================
    PAGE CHROME. The frame around the samples. It is not a part of the standard. It uses the tokens.
    ========================================================================== */
-.pg { --_view: 75rem; max-width: var(--_view); margin: 0 auto; padding: var(--c-space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--c-space-6); }
+.pg { --_view: 75rem; max-width: var(--_view); margin: 0 auto; padding: var(--c-space-4) min(var(--c-space-4), 16px); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--c-space-6); }
 .pg-head { display: grid; gap: var(--c-space-3); }
 .pg-head h1 { font-size: var(--c-type-size-title); font-weight: var(--c-type-weight-title); line-height: var(--c-type-leading-title); letter-spacing: -0.01em; }
 .pg-ver { font-size: var(--c-type-size-lead); font-weight: var(--c-type-weight-strong); }
@@ -711,13 +713,13 @@ rt { font-family: var(--s-script-font); font-size: max(0.875rem, 0.5em); font-we
 .sec p, .sec .tok .use { max-width: var(--c-layout-width-page); }
 .comp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--c-space-3); padding-top: var(--c-space-4); }
 /* A sample box. It is a size container, so that a sample follows the width of its box and not the width of the window. */
-.demo { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--c-space-3); padding: var(--c-space-4); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-small); background: var(--s-color-bg); }
+.demo { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--c-space-3); padding: var(--c-space-4) min(var(--c-space-4), 16px); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-small); background: var(--s-color-bg); }
 .demo.phone { max-width: 22.5rem; }
 /* In a small window, a sample has no box of its own: the page padding is its one margin, as on a phone. */
 @media (max-width: 30rem) { .demo:not(.flush) { padding: 0; border: 0; background: none; } }
 .demo.flush { padding: 0; overflow: hidden; }
 /* A phone sample of the key panel goes to the 2 edges of a small window, as the panel does in the app. Thus a key keeps its width. */
-@media (max-width: 24.5rem) { .demo.bleed { margin-inline: calc(var(--c-space-4) * -1); max-width: none; border-inline: 0; border-radius: 0; } }
+@media (max-width: 24.5rem) { .demo.bleed { margin-inline: calc(min(var(--c-space-4), 16px) * -1); max-width: none; border-inline: 0; border-radius: 0; } }
 /* A desktop sample that needs the width of a desktop window. The breakpoint "desktop" is 48rem. */
 @media (max-width: 47.99rem) { .wide-only { display: none; } }
 @media (min-width: 48rem) { .narrow-only { display: none; } }
@@ -918,8 +920,8 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .path > .pt::after { content: ''; position: absolute; top: 100%; left: var(--_line); height: var(--c-space-5); border-left: var(--c-shape-line-strong) dashed var(--s-color-line); }
 .path > .pt.done::after { border-left-style: solid; border-color: var(--s-color-accent); }
 .path > .pt:last-child::after { display: none; }
-.tile { position: relative; z-index: 1; display: grid; gap: var(--c-space-1); align-content: start; height: 100%; padding: var(--c-space-2) var(--c-space-3) var(--c-space-3); border: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-card); background: var(--s-color-card); color: var(--s-color-text); text-decoration: none; }
-.tile .word { --_top: var(--c-script-size-list); --_pad: 2rem; font-weight: 600; line-height: 1.5; }
+.tile { position: relative; z-index: 1; display: grid; gap: var(--c-space-1); align-content: start; height: 100%; padding: var(--c-space-2) min(var(--c-space-3), 12px) var(--c-space-3); border: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-card); background: var(--s-color-card); color: var(--s-color-text); text-decoration: none; }
+.tile .word { --_top: var(--c-script-size-list); --_pad: calc(2 * min(var(--c-space-3), 12px) + 2 * var(--c-shape-line)); font-weight: 600; line-height: var(--s-script-leading); }
 .tile .helpers { font-size: var(--c-type-size-small); font-weight: var(--c-type-weight-meta); line-height: var(--c-type-leading-dense); }
 .tile .h-en, .muted-en { color: var(--s-color-text-muted); }
 .tile .title { font-size: var(--c-type-size-body); font-weight: var(--c-type-weight-control); line-height: var(--c-type-leading-heading); }
@@ -955,7 +957,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .unit .grow { display: grid; gap: var(--c-space-1); }
 .unit .name { font-size: var(--c-type-size-lead); font-weight: var(--c-type-weight-control); }
 .unit .count { font-size: var(--c-type-size-meta); font-weight: var(--c-type-weight-strong); color: var(--s-color-text-muted); }
-.unit .bar { --_h: var(--c-size-bar-thin); --_track: var(--s-color-card); }
+.unit .bar { --_h: var(--c-size-bar-thin); }
 .unit[aria-expanded='false'] { min-height: 3.25rem; }
 .unit[aria-expanded='false'] .grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--c-space-2); }
 .unit[aria-expanded='false'] .bar { display: none; }
@@ -964,17 +966,19 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .stamp { display: inline-grid; place-items: center; flex: none; width: var(--c-size-target); height: var(--c-size-target); border: var(--c-shape-line) dashed var(--s-color-text); border-radius: 50%; transform: rotate(-10deg); }
 
 /* ---- Next-lesson card (components/learning.md#next-lesson-card). The drawing is the one drawing behind text: a flat color token, no opacity. ---- */
-.nextcard { position: relative; overflow: hidden; container-type: inline-size; display: grid; gap: var(--c-space-1); justify-items: start; padding: var(--c-space-4) var(--c-space-4) var(--c-space-5); border-radius: var(--c-shape-radius-card); background: var(--s-color-accent); color: var(--s-color-on-accent); box-shadow: var(--c-elev-card); --_faint: var(--s-color-accent-faint); }
+.nextcard { position: relative; overflow: hidden; container-type: inline-size; display: grid; gap: var(--c-space-1); justify-items: start; padding: var(--c-space-4) min(var(--c-space-4), 16px) var(--c-space-5); border-radius: var(--c-shape-radius-card); background: var(--s-color-accent); color: var(--s-color-on-accent); box-shadow: var(--c-elev-card); --_faint: var(--s-color-accent-faint); }
 .nextcard.script { background: var(--s-color-second); color: var(--s-color-bg); --_faint: var(--s-color-second-faint); }
 .nextcard > * { position: relative; }
 .nextcard .kicker { color: inherit; letter-spacing: 0.02em; }
-.nextcard .word { font-weight: 600; line-height: 1.35; }
+.nextcard .word { font-weight: 600; line-height: var(--s-script-leading); }
 .nextcard .helpers { font-size: var(--c-type-size-lead); font-weight: var(--c-type-weight-control); }
 .nextcard .h-en { font-weight: var(--c-type-weight-meta); }
 .nextcard .hd { font-size: var(--c-type-size-strong); font-weight: var(--c-type-weight-control); line-height: var(--c-type-leading-heading); }
 .nextcard .btn { margin-top: var(--c-space-2); }
 .nextcard.script .btn { --_text: var(--s-color-second); }
-.nextcard :focus-visible { outline-color: currentColor; }
+/* The focus ring on the card is the text color of the card, not of the button (color/README.md, rule 3 for the ring; pairs 11 and 19). */
+.nextcard :focus-visible { outline-color: var(--s-color-on-accent); }
+.nextcard.script :focus-visible { outline-color: var(--s-color-bg); }
 .nextcard > .letter { position: absolute; right: -0.75rem; bottom: -3.5rem; color: var(--_faint); font-size: 11rem; font-weight: 700; line-height: 1; pointer-events: none; }
 .nextcard > .fx { position: absolute; right: -0.25rem; bottom: -0.75rem; width: 9.5rem; height: 9.5rem; fill: var(--_faint); stroke: var(--_faint); }
 :root[data-skin='te'][data-festival] .nextcard:not(.script) > .letter { display: none; }
@@ -988,12 +992,12 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .tip { padding: var(--c-space-3) var(--c-space-4); border-radius: var(--c-shape-radius-small); background: var(--s-color-surface); }
 
 /* ---- Word card (components/learning.md#word-card) ---- */
-.wordcard { container-type: inline-size; display: grid; gap: var(--c-space-1); justify-items: start; padding: var(--c-space-4); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-card); background: var(--s-color-card); }
-.wordcard .word { line-height: 1.4; }
+.wordcard { container-type: inline-size; display: grid; gap: var(--c-space-1); justify-items: start; padding: var(--c-space-4) min(var(--c-space-4), 16px); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-card); background: var(--s-color-card); }
+.wordcard .word { line-height: var(--s-script-leading); }
 .wordcard .rom { font-size: var(--c-type-size-strong); font-weight: var(--c-type-weight-strong); }
 .wordcard .en { font-size: var(--c-type-size-lead); color: var(--s-color-text-muted); }
-.wordcard.large { justify-items: center; text-align: center; padding: var(--c-space-5) var(--c-space-4); border-width: var(--c-shape-line); box-shadow: var(--c-elev-card); }
-.wordcard.large .word { --_top: var(--c-script-size-hero); --_pad: 2rem; font-weight: 600; }
+.wordcard.large { justify-items: center; text-align: center; padding: var(--c-space-5) min(var(--c-space-4), 16px); border-width: var(--c-shape-line); box-shadow: var(--c-elev-card); }
+.wordcard.large .word { --_top: var(--c-script-size-hero); --_pad: min(var(--c-space-8), 32px); font-weight: 600; }
 .wordcard.large .rom { font-size: var(--c-type-size-step); font-weight: var(--c-type-weight-title); }
 .wordcard.large .en { font-size: var(--c-type-size-section); }
 .wordcard.large .audio { justify-items: center; margin-top: var(--c-space-2); }
@@ -1014,7 +1018,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 /* ---- Letter grid (components/learning.md#letter-grid) ---- */
 .letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr)); gap: var(--c-space-2); }
 .letters li { container-type: inline-size; display: grid; justify-items: center; gap: 0; padding: var(--c-space-2); border: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-small); background: var(--s-color-card); text-align: center; }
-.letters [lang] { line-height: 1.4; }
+.letters [lang] { line-height: var(--s-script-leading); }
 .letters .nm { font-size: var(--c-type-size-meta); }
 .letters .rom { font-weight: var(--c-type-weight-strong); }
 .letters .st { display: flex; align-items: center; gap: var(--c-space-1); font-size: var(--c-type-size-label); color: var(--s-color-text-muted); }
@@ -1101,7 +1105,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .askmsg { min-height: 1.5rem; color: var(--c-color-wrong-text); font-weight: var(--c-type-weight-emphasis); }
 
 /* ---- On-screen keys (components/input.md#on-screen-keys). The skin owns the keys. Core owns the panel and the look of a key. ---- */
-.keys { display: grid; gap: var(--c-space-1); padding: var(--c-space-1); border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft); background: var(--s-color-surface); --_key: var(--c-size-key); --_signs: 6; }
+.keys { display: grid; gap: var(--c-space-1); padding: var(--c-space-2); border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft); background: var(--s-color-surface); --_key: var(--c-size-key); --_signs: 6; }
 .keys.desk { --_key: var(--c-size-target); --_signs: 12; width: 100%; max-width: var(--c-layout-width-page); margin-inline: auto; padding: var(--c-space-3); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-card); }
 .keys.short { --_key: var(--c-size-target); }
 .keys.short .kr { grid-template-columns: repeat(auto-fill, minmax(var(--c-size-target), 1fr)); }
@@ -1116,7 +1120,8 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .kr.bottom { grid-template-columns: 3fr 1fr 1fr 1fr; --_key: var(--c-size-target); }
 .kr.accents { --_cols: 5; }
 .key { display: grid; place-items: center; min-width: 0; min-height: var(--_key); padding: 0; border: var(--c-shape-line-thin) solid var(--s-color-line); border-radius: var(--c-shape-radius-key); background: var(--s-color-card); color: var(--s-color-text); cursor: pointer; transition: transform var(--c-motion-press) var(--c-ease-enter); }
-.key[lang] { line-height: 1.2; }
+/* The glyph of a key has the line height of script text (--s-script-leading), as each other script text. The key keeps its height. */
+.key:has(> [lang]) { height: var(--_key); }
 .key.sign { background: var(--s-color-accent-soft); }
 .key.fn { background: var(--s-color-key-fn); }
 .key.txt { font-size: var(--c-type-size-label); font-weight: var(--c-type-weight-strong); }
@@ -1160,7 +1165,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .sync strong { display: block; }
 
 /* ---- Sheet and side panel (components/feedback.md#sheet-and-side-panel). A native modal dialog. ---- */
-.sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 94vh; margin: 0; padding: 0; border: 0; border-top: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-card) var(--c-shape-radius-card) 0 0; background: var(--s-color-bg); color: var(--s-color-text); overflow: auto; --_from: translateY(100%); --_to: translateY(100%); }
+.sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 94vh; margin: 0; padding: 0; border: 0; border-top: var(--c-shape-line) solid var(--s-color-line); border-radius: var(--c-shape-radius-card) var(--c-shape-radius-card) 0 0; background: var(--s-color-bg); color: var(--s-color-text); overflow: auto; scroll-padding-top: var(--_bar, var(--c-size-control-large)); --_from: translateY(100%); --_to: translateY(100%); }
 .sheet::backdrop { background: var(--c-color-scrim); }
 .sheet[open] { --_o: 1; animation: from var(--c-motion-sheet) var(--c-ease-enter) both; }
 .sheet[open]::backdrop { animation: fade var(--c-motion-sheet) var(--c-ease-fade) both; }
@@ -1168,6 +1173,10 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .sheet.closing::backdrop { animation: fade var(--c-motion-leave-sheet) var(--c-ease-fade) reverse both; }
 .sheetbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-2); padding: var(--c-space-2) var(--c-space-4); background: var(--s-color-bg); border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft); }
 .sheetbar h2 { flex: 1 1 8rem; font-size: var(--c-type-size-heading); font-weight: var(--c-type-weight-control); }
+/* The bar must not cover the control that has the focus (feedback.md, "Sheet and side panel", rule 6). The script measures the bar: --_bar is its height.
+   The class tall-bar is on the sheet while the bar takes more than 25% of the height of the sheet. The bar then scrolls with the body. */
+.sheet.tall-bar { scroll-padding-top: var(--c-space-2); }
+.sheet.tall-bar .sheetbar { position: static; }
 .sheetbody { display: grid; gap: var(--c-space-3); padding: var(--c-space-2) var(--c-space-4) var(--c-space-4); }
 /* The breakpoint "desktop" is 48rem (tokens.md#layout). A media query cannot read a custom property. */
 @media (min-width: 48rem) {
@@ -1178,11 +1187,11 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .results { display: grid; gap: var(--c-space-2); }
 .dres { container-type: inline-size; display: flex; align-items: center; gap: var(--c-space-3); min-height: var(--c-size-control-large); padding: var(--c-space-1) var(--c-space-3); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-card); background: var(--s-color-card); color: var(--s-color-text); text-decoration: none; }
 .dres .grow { display: grid; }
-.dres .word { line-height: 1.5; }
+.dres .word { line-height: var(--s-script-leading); }
 .dres .matched { font-size: var(--c-type-size-meta); color: var(--s-color-text-muted); }
 .dres[aria-current] { background: var(--s-color-accent-soft); border-color: var(--s-color-accent); box-shadow: inset 4px 0 0 var(--s-color-accent); }
 .entry { container-type: inline-size; display: grid; gap: var(--c-space-2); justify-items: start; }
-.entry .head { font-weight: 600; line-height: 1.4; }
+.entry .head { font-weight: 600; line-height: var(--s-script-leading); }
 .entry .rom { font-size: var(--c-type-size-heading); font-weight: var(--c-type-weight-strong); }
 .entry section { width: 100%; display: grid; gap: var(--c-space-1); padding-top: var(--c-space-3); border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft); }
 .entry ol { list-style: decimal; padding-left: var(--c-space-6); }
@@ -1220,13 +1229,14 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .portal progress::-webkit-progress-bar { background: var(--s-color-track); }
 .portal progress::-webkit-progress-value { background: var(--s-color-accent); border-radius: var(--c-shape-radius-chip); }
 .portal progress::-moz-progress-bar { background: var(--s-color-accent); border-radius: var(--c-shape-radius-chip); }
-.pcard { padding: 0; overflow: hidden; gap: 0; }
+/* No clip: the focus ring of the head is fully in view. The head has the round corners of its card. */
+.pcard { padding: 0; gap: 0; }
 .pcard.open { border: var(--c-shape-line-strong) solid var(--s-color-accent); }
-.phead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-2) var(--c-space-3); width: 100%; min-height: var(--c-size-target-portal); padding: var(--c-space-2) var(--c-space-4); border: 0; background: none; color: var(--s-color-text); text-align: left; cursor: pointer; }
-.pcard.open .phead { background: var(--s-color-accent-soft); }
+.phead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-2) var(--c-space-3); width: 100%; min-height: var(--c-size-target-portal); padding: var(--c-space-2) var(--c-space-4); border: 0; border-radius: calc(var(--c-shape-radius-card) - var(--c-shape-line-thin)); background: none; color: var(--s-color-text); text-align: left; cursor: pointer; }
+.pcard.open .phead { border-radius: calc(var(--c-shape-radius-card) - var(--c-shape-line-strong)) calc(var(--c-shape-radius-card) - var(--c-shape-line-strong)) 0 0; background: var(--s-color-accent-soft); }
 .phead .kind { font-size: var(--c-type-size-meta); font-weight: var(--c-type-weight-strong); color: var(--s-color-text-muted); }
 .pcard.open .phead .kind { color: var(--s-color-text); }
-.pbody { container-type: inline-size; display: grid; gap: var(--c-space-3); padding: var(--c-space-3) var(--c-space-4) var(--c-space-4); }
+.pbody { container-type: inline-size; display: grid; gap: var(--c-space-3); padding: var(--c-space-3) min(var(--c-space-4), 16px) var(--c-space-4); }
 .pbody .btn, .pbody .switch { min-height: var(--c-size-target-portal); }
 .pword { font-size: max(var(--s-script-size-min), min(2.5rem, 12cqi)); font-weight: 600; }
 .context { display: grid; gap: var(--c-space-2); padding: var(--c-space-3); border: var(--c-shape-line-thin) solid var(--s-color-line-soft); border-radius: var(--c-shape-radius-small); background: var(--s-color-surface); }
@@ -1305,10 +1315,10 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .play.m10 .gains li:nth-child(3) { animation-delay: calc(var(--c-motion-end-gap) * 17); }
 /* 12. A helper switch */
 .play.m12 .on-ic { --_from: scale(0.5); animation: from var(--c-motion-quick) var(--c-ease-pop) both; }
-/* 13. Loading: 3 beats, 40 ms apart, then the blocks rest */
+/* 13. Loading: 3 beats. Each block starts --c-motion-stagger after the block before it. Then the blocks rest */
 .play.m13 .loading i { animation: breathe var(--c-motion-load) var(--c-ease-both) 3; }
-.play.m13 .loading i:nth-child(2) { animation-delay: calc(var(--c-motion-load) / 12); }
-.play.m13 .loading i:nth-child(3) { animation-delay: calc(var(--c-motion-load) / 6); }
+.play.m13 .loading i:nth-child(2) { animation-delay: var(--c-motion-stagger); }
+.play.m13 .loading i:nth-child(3) { animation-delay: calc(var(--c-motion-stagger) * 2); }
 /* 14. Return to the path with new progress */
 .play.m14 .new { --_from: scale(1.04); animation: from var(--c-motion-open) var(--c-ease-enter) both; }
 .play.m14 .mark { --_from: scale(0); animation: from var(--c-motion-pop) var(--c-ease-pop) calc(var(--c-motion-stagger) * 7) both; }
@@ -1388,6 +1398,10 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
   .mark { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Canvas; }
   .result .round { forced-color-adjust: none; background: CanvasText; }
   .result .round .ic, .result.notquite .round .ic { color: Canvas; }
+  /* An off control: GrayText for its text and its edge (color/README.md#forced-colors, rule 13) */
+  .btn[aria-disabled='true'], .key[aria-disabled='true'], .field input[readonly] { color: GrayText; border-color: GrayText; }
+  /* The text color of a next-lesson card is CanvasText here, and so is the ring of its button */
+  .nextcard :focus-visible, .nextcard.script :focus-visible { outline-color: CanvasText; }
   /* A box with no edge gets an edge of CanvasText */
   .nextcard, .unit, .tip, .card, .newnote, .notice, .stage, .keys, .places, .context, .logo { border: var(--c-shape-line-thin) solid CanvasText; }
   .logo { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
@@ -1513,8 +1527,8 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <circle cx="7.55" cy="7.55" r="3.1"/>
 <circle cx="12.00" cy="5.70" r="3.1"/>
 <circle cx="16.45" cy="7.55" r="3.1"/>
+<circle cx="12" cy="12" r="3.4"/>
 </g>
-<circle cx="12" cy="12" r="3.4" fill="var(--flower-eye,currentColor)" stroke="var(--flower-ring,none)" stroke-width="1.2"/>
 </symbol>
 <symbol id="i-globe" viewBox="0 0 24 24">
 <path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>
@@ -1538,7 +1552,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <p class="no-js note">The tools need the script of this page. With no script, the page shows the Telugu skin in the colors of your device, and it shows no token value.</p>
 <fieldset class="group only-js">
 <legend>Language skin</legend>
-<p class="hint" id="skin-hint">Telugu is the skin of the standard. The 4 others are samples: placeholders that stress the design. No native speaker checked them, and the app does not plan these languages.</p>
+<p class="hint" id="skin-hint">Telugu is the skin of the standard. The 4 others are samples: placeholders that stress the design. No native speaker checked them. The human has not decided on a second language.</p>
 <div class="row" id="tool-skin">
 <label class="check"><input type="radio" name="skin" value="te" checked aria-describedby="skin-hint">Telugu</label>
 <label class="check"><input type="radio" name="skin" value="hi">Hindi (sample)</label>
@@ -1636,7 +1650,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <h3 id="color-pairs">Pairs of text and surface</h3>
 <p class="src"><a href="../../docs/design-standard/color/pairs.md#the-list">Standard: 4. Color: the pair list</a> <a href="../../docs/design-standard/skins/telugu.md#ratios">Standard: Telugu skin, "Ratios"</a></p>
 <p>The script of this page computes each ratio from the colors of the skin that is selected, for the light theme and for the dark theme. Text needs 4.5:1 or more. A mark needs 3:1 or more. Each result has the word "passes" or "fails".</p>
-<p class="status" role="status" id="pair-status"></p>
+<p class="status" id="pair-status"></p>
 <ul class="tok pairs" id="list-pairs">
 <li data-fg="--s-color-text" data-bg="--s-color-bg" data-least="4.5"><span class="no">1</span><span class="smp" aria-hidden="true">Aa</span><span class="nm"><code>--s-color-text</code><span>on <code>--s-color-bg</code></span></span><span class="use">Text on the page. Text: 4.5:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
 <li data-fg="--s-color-text" data-bg="--s-color-surface" data-least="4.5"><span class="no">2</span><span class="smp" aria-hidden="true">Aa</span><span class="nm"><code>--s-color-text</code><span>on <code>--s-color-surface</code></span></span><span class="use">Text on a side surface. Text: 4.5:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
@@ -1681,6 +1695,10 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <li data-fg="--s-color-line" data-bg="--s-color-surface" data-least="3"><span class="no">41</span><span class="smp ismark" aria-hidden="true"></span><span class="nm"><code>--s-color-line</code><span>on <code>--s-color-surface</code></span></span><span class="use">Key edge on the keyboard panel. Mark: 3:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
 <li data-fg="--s-color-on-accent" data-bg="--s-color-accent-faint" data-least="4.5"><span class="no">42</span><span class="smp" aria-hidden="true">Aa</span><span class="nm"><code>--s-color-on-accent</code><span>on <code>--s-color-accent-faint</code></span></span><span class="use">Text on the drawing of the next-lesson card. Text: 4.5:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
 <li data-fg="--s-color-bg" data-bg="--s-color-second-faint" data-least="4.5"><span class="no">43</span><span class="smp" aria-hidden="true">Aa</span><span class="nm"><code>--s-color-bg</code><span>on <code>--s-color-second-faint</code></span></span><span class="use">Text on the drawing of the next-lesson card of the Script place. Text: 4.5:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
+<li data-fg="--s-color-line" data-bg="--c-color-ok-fill" data-least="3"><span class="no">44</span><span class="smp ismark" aria-hidden="true"></span><span class="nm"><code>--s-color-line</code><span>on <code>--c-color-ok-fill</code></span></span><span class="use">Edge of a control on the bar of a right answer. Mark: 3:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
+<li data-fg="--s-color-line" data-bg="--c-color-wrong-fill" data-least="3"><span class="no">45</span><span class="smp ismark" aria-hidden="true"></span><span class="nm"><code>--s-color-line</code><span>on <code>--c-color-wrong-fill</code></span></span><span class="use">Edge of a control on the bar of a wrong answer. Mark: 3:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
+<li data-fg="--s-color-line" data-bg="--s-color-accent-soft" data-least="3"><span class="no">46</span><span class="smp ismark" aria-hidden="true"></span><span class="nm"><code>--s-color-line</code><span>on <code>--s-color-accent-soft</code></span></span><span class="use">Edge of a control on a notice and on a selected fill. Mark: 3:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
+<li data-fg="--s-color-accent" data-bg="--s-color-card" data-least="3"><span class="no">47</span><span class="smp ismark" aria-hidden="true"></span><span class="nm"><code>--s-color-accent</code><span>on <code>--s-color-card</code></span></span><span class="use">Edge of a selected item on a card. Mark: 3:1 or more</span><span class="rt"><span data-th="light">Light:</span> <span data-th="dark">Dark:</span></span></li>
 </ul>
 </section>
 
@@ -2012,7 +2030,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <div class="topbar"><span class="logo"><span lang="te" aria-hidden="true" data-letter>అ</span><svg class="fx sankranti badge" viewBox="-10 -10 20 20" aria-hidden="true"><path class="f1" d="M0 -8L6 -1L0 8L-6 -1z"/></svg><svg class="fx deepavali badge" viewBox="-10 -10 20 20" aria-hidden="true"><path class="f3" d="M-7 2h14c0 4-3 6-7 6s-7-2-7-6z"/><path class="f1" d="M0 2c3.2-3 3.2-6 0-10c-3.2 4-3.2 7 0 10z"/></svg></span><span class="vh">Other Tongue</span><a class="help" href="#c-topbar"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</a></div>
 <p class="note tip">Phone, 1 language. The tile is not a button. On a festival day of the Telugu skin, the badge of the festival is at the upper right of the tile.</p></div>
 <div class="demo phone flush">
-<div class="topbar"><button type="button" class="langbtn only-js" data-open="sheet-lang"><span class="logo"><span lang="te" aria-hidden="true" data-letter>అ</span><span class="arrow"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span><span><span class="vh">Language: </span><span data-langname>Telugu</span><span class="vh">. Change language</span></span></button><a class="help" href="#c-topbar" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</a></div>
+<div class="topbar"><button type="button" class="langbtn only-js" data-open="sheet-lang"><span class="logo"><span lang="te" aria-hidden="true" data-letter>అ</span><span class="arrow"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span><span><span data-langname>Telugu</span><span class="vh">. Change language</span></span></button><a class="help" href="#c-topbar" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</a></div>
 <p class="note tip">Phone, 2 languages or more. The tile is the button that opens the sheet "Your languages". The name of the language is in view. "Help" is the current page here.</p></div>
 <div class="demo flush">
 <div class="topbar desk"><span class="chipstat stage2"><svg class="ic fl" aria-hidden="true"><use href="#i-flower"/></svg><span>12<small>days practiced</small></span></span><span class="chipstat stage2"><svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="rt" cx="20" cy="20" r="16"/><circle class="rf" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="70 100" transform="rotate(-90 20 20)"/></svg><span>14 of 20<small>answers today</small></span></span><a class="help" href="#c-topbar"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</a></div>
@@ -2207,12 +2225,12 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <p class="src"><a href="../../docs/design-standard/components/input.md#text-field">Standard: 7. Components: input, "Text field"</a> <a href="../../docs/design-standard/components/input.md#search-field">Standard: 7. Components: input, "Search field"</a></p>
 <div class="demos">
 <div class="demo phone">
-<div class="field"><label for="f-user">Username</label><input id="f-user" type="text" autocomplete="off"><span class="cap">Empty</span></div>
+<div class="field"><label for="f-user">Username</label><input id="f-user" type="text" autocomplete="username"><span class="cap">Empty</span></div>
 <div class="field"><label for="f-inv">Invite code</label><span class="hint" id="f-inv-h">From the person who invited you.</span><input id="f-inv" type="text" value="sample-code" autocomplete="off" aria-describedby="f-inv-h"><span class="cap">Filled, with a hint</span></div>
-<div class="field"><label for="f-foc">Username</label><input id="f-foc" class="is-focus" type="text" autocomplete="off"><span class="cap">Focus</span></div>
+<div class="field"><label for="f-foc">Username</label><input id="f-foc" class="is-focus" type="text" autocomplete="username"><span class="cap">Focus</span></div>
 </div>
 <div class="demo phone">
-<div class="field"><label for="f-err">Username</label><span class="hint" id="f-err-h">3 to 32 letters or numbers, all from one alphabet.</span><input id="f-err" type="text" value="sample" autocomplete="off" aria-invalid="true" aria-describedby="f-err-h f-err-e"><span class="err" id="f-err-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>That username is taken. Choose another.</span><span class="cap">Error: an edge, the alert icon and a text that says what to do</span></div>
+<div class="field"><label for="f-err">Username</label><span class="hint" id="f-err-h">3 to 32 letters or numbers, all from one alphabet.</span><input id="f-err" type="text" value="sample" autocomplete="username" aria-invalid="true" aria-describedby="f-err-h f-err-e"><span class="err" id="f-err-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>That username is taken. Choose another.</span><span class="cap">Error: an edge, the alert icon and a text that says what to do</span></div>
 <div class="field"><label for="f-ro">Username</label><input id="f-ro" type="text" value="sample" readonly><span class="cap">Read-only: the off look (not drawn)</span></div>
 <div class="field"><label for="f-area">What happened?</label><textarea id="f-area" rows="2"></textarea><span class="cap">Text area</span></div>
 </div>
@@ -2274,11 +2292,11 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <p class="src"><a href="../../docs/design-standard/components/input.md#on-screen-keys">Standard: 7. Components: input, "On-screen keys"</a> <a href="../../docs/design-standard/skins/telugu.md#on-screen-keyboard">Standard: Telugu skin, "On-screen keyboard"</a></p>
 <div class="only-te comp">
 <div class="demo phone flush bleed">
-<div class="keys" role="group" aria-label="Telugu keyboard, phone sample"><div class="keytabs"><button type="button" class="tab" aria-pressed="true">Consonants</button><button type="button" class="tab" aria-pressed="false">Vowels</button><span class="keyhint">Alt+Down: Telugu keys</span></div><div class="keyrows"><div class="kr signs" role="group" aria-label="Vowel signs"><button type="button" class="key sign" lang="te">◌ా</button><button type="button" class="key sign" lang="te">◌ి</button><button type="button" class="key sign" lang="te">◌ీ</button><button type="button" class="key sign" lang="te">◌ు</button><button type="button" class="key sign" lang="te">◌ూ</button><button type="button" class="key sign" lang="te">◌ె</button><button type="button" class="key sign" lang="te">◌ే</button><button type="button" class="key sign" lang="te">◌ై</button><button type="button" class="key sign" lang="te">◌ొ</button><button type="button" class="key sign" lang="te">◌ో</button><button type="button" class="key sign" lang="te">◌ౌ</button><button type="button" class="key sign" lang="te">◌్</button></div><div class="kr"><button type="button" class="key" lang="te">క</button><button type="button" class="key" lang="te">ఖ</button><button type="button" class="key" lang="te">గ</button><button type="button" class="key" lang="te">ఘ</button><button type="button" class="key" lang="te">ఙ</button><button type="button" class="key" lang="te">చ</button><button type="button" class="key" lang="te">ఛ</button></div><div class="kr"><button type="button" class="key" lang="te">జ</button><button type="button" class="key" lang="te">ఝ</button><button type="button" class="key" lang="te">ఞ</button><button type="button" class="key" lang="te">ట</button><button type="button" class="key" lang="te">ఠ</button><button type="button" class="key" lang="te">డ</button><button type="button" class="key" lang="te">ఢ</button></div><div class="kr"><button type="button" class="key" lang="te">ణ</button><button type="button" class="key" lang="te">త</button><button type="button" class="key" lang="te">థ</button><button type="button" class="key" lang="te">ద</button><button type="button" class="key" lang="te">ధ</button><button type="button" class="key" lang="te">న</button><button type="button" class="key" lang="te">ప</button></div><div class="kr"><button type="button" class="key" lang="te">ఫ</button><button type="button" class="key" lang="te">బ</button><button type="button" class="key" lang="te">భ</button><button type="button" class="key" lang="te">మ</button><button type="button" class="key" lang="te">య</button><button type="button" class="key" lang="te">ర</button><button type="button" class="key" lang="te">ల</button></div><div class="kr"><button type="button" class="key" lang="te">వ</button><button type="button" class="key" lang="te">శ</button><button type="button" class="key" lang="te">ష</button><button type="button" class="key" lang="te">స</button><button type="button" class="key" lang="te">హ</button><button type="button" class="key" lang="te">ళ</button><button type="button" class="key" lang="te">ఱ</button></div><div class="kr marks"><button type="button" class="key fn" lang="te">్</button><button type="button" class="key" lang="te">ం</button><button type="button" class="key" lang="te">ః</button><button type="button" class="key" lang="te">ఁ</button><button type="button" class="key fn txt">ZWNJ</button><button type="button" class="key fn txt">ZWJ</button></div></div><div class="kr bottom"><button type="button" class="key fn txt space">Space</button><button type="button" class="key fn" aria-label="Backspace"><svg class="ic" aria-hidden="true"><use href="#i-backspace"/></svg></button><button type="button" class="key fn enter" aria-label="Enter"><svg class="ic" aria-hidden="true"><use href="#i-enter"/></svg></button><button type="button" class="key fn" aria-label="Hide keyboard"><svg class="ic" aria-hidden="true"><use href="#i-kbhide"/></svg></button></div></div>
+<div class="keys" role="group" aria-label="Telugu keyboard, phone sample"><div class="keytabs"><button type="button" class="tab" aria-pressed="true">Consonants</button><button type="button" class="tab" aria-pressed="false">Vowels</button><span class="keyhint">Alt+Down: Telugu keys</span></div><div class="keyrows"><div class="kr signs" role="group" aria-label="Vowel signs"><button type="button" class="key sign"><span class="vh">vowel sign long aa </span><span lang="te"><span aria-hidden="true">◌</span>ా</span></button><button type="button" class="key sign"><span class="vh">vowel sign i </span><span lang="te"><span aria-hidden="true">◌</span>ి</span></button><button type="button" class="key sign"><span class="vh">vowel sign long ii </span><span lang="te"><span aria-hidden="true">◌</span>ీ</span></button><button type="button" class="key sign"><span class="vh">vowel sign u </span><span lang="te"><span aria-hidden="true">◌</span>ు</span></button><button type="button" class="key sign"><span class="vh">vowel sign long uu </span><span lang="te"><span aria-hidden="true">◌</span>ూ</span></button><button type="button" class="key sign"><span class="vh">vowel sign eh </span><span lang="te"><span aria-hidden="true">◌</span>ె</span></button><button type="button" class="key sign"><span class="vh">vowel sign long eh </span><span lang="te"><span aria-hidden="true">◌</span>ే</span></button><button type="button" class="key sign"><span class="vh">vowel sign ai </span><span lang="te"><span aria-hidden="true">◌</span>ై</span></button><button type="button" class="key sign"><span class="vh">vowel sign o </span><span lang="te"><span aria-hidden="true">◌</span>ొ</span></button><button type="button" class="key sign"><span class="vh">vowel sign long o </span><span lang="te"><span aria-hidden="true">◌</span>ో</span></button><button type="button" class="key sign"><span class="vh">vowel sign au </span><span lang="te"><span aria-hidden="true">◌</span>ౌ</span></button><button type="button" class="key sign"><span class="vh">virama </span><span lang="te"><span aria-hidden="true">◌</span>్</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">ka </span><span lang="te">క</span></button><button type="button" class="key"><span class="vh">aspirated ka </span><span lang="te">ఖ</span></button><button type="button" class="key"><span class="vh">ga </span><span lang="te">గ</span></button><button type="button" class="key"><span class="vh">aspirated ga </span><span lang="te">ఘ</span></button><button type="button" class="key"><span class="vh">nga </span><span lang="te">ఙ</span></button><button type="button" class="key"><span class="vh">cha </span><span lang="te">చ</span></button><button type="button" class="key"><span class="vh">aspirated cha </span><span lang="te">ఛ</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">ja </span><span lang="te">జ</span></button><button type="button" class="key"><span class="vh">aspirated ja </span><span lang="te">ఝ</span></button><button type="button" class="key"><span class="vh">nya </span><span lang="te">ఞ</span></button><button type="button" class="key"><span class="vh">retroflex ta </span><span lang="te">ట</span></button><button type="button" class="key"><span class="vh">retroflex aspirated ta </span><span lang="te">ఠ</span></button><button type="button" class="key"><span class="vh">retroflex da </span><span lang="te">డ</span></button><button type="button" class="key"><span class="vh">retroflex aspirated da </span><span lang="te">ఢ</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">retroflex na </span><span lang="te">ణ</span></button><button type="button" class="key"><span class="vh">ta </span><span lang="te">త</span></button><button type="button" class="key"><span class="vh">aspirated ta </span><span lang="te">థ</span></button><button type="button" class="key"><span class="vh">da </span><span lang="te">ద</span></button><button type="button" class="key"><span class="vh">aspirated da </span><span lang="te">ధ</span></button><button type="button" class="key"><span class="vh">na </span><span lang="te">న</span></button><button type="button" class="key"><span class="vh">pa </span><span lang="te">ప</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">aspirated pa </span><span lang="te">ఫ</span></button><button type="button" class="key"><span class="vh">ba </span><span lang="te">బ</span></button><button type="button" class="key"><span class="vh">aspirated ba </span><span lang="te">భ</span></button><button type="button" class="key"><span class="vh">ma </span><span lang="te">మ</span></button><button type="button" class="key"><span class="vh">ya </span><span lang="te">య</span></button><button type="button" class="key"><span class="vh">ra </span><span lang="te">ర</span></button><button type="button" class="key"><span class="vh">la </span><span lang="te">ల</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">va </span><span lang="te">వ</span></button><button type="button" class="key"><span class="vh">sha </span><span lang="te">శ</span></button><button type="button" class="key"><span class="vh">retroflex sha </span><span lang="te">ష</span></button><button type="button" class="key"><span class="vh">sa </span><span lang="te">స</span></button><button type="button" class="key"><span class="vh">ha </span><span lang="te">హ</span></button><button type="button" class="key"><span class="vh">retroflex la </span><span lang="te">ళ</span></button><button type="button" class="key"><span class="vh">alveolar ra </span><span lang="te">ఱ</span></button></div><div class="kr marks"><button type="button" class="key fn"><span class="vh">virama </span><span lang="te">్</span></button><button type="button" class="key"><span class="vh">anusvara (sunna) </span><span lang="te">ం</span></button><button type="button" class="key"><span class="vh">visarga </span><span lang="te">ః</span></button><button type="button" class="key"><span class="vh">candrabindu (arasunna) </span><span lang="te">ఁ</span></button><button type="button" class="key fn txt"><span class="vh">zero width non-joiner </span>ZWNJ</button><button type="button" class="key fn txt"><span class="vh">zero width joiner </span>ZWJ</button></div></div><div class="kr bottom"><button type="button" class="key fn txt space">Space</button><button type="button" class="key fn" aria-label="Backspace"><svg class="ic" aria-hidden="true"><use href="#i-backspace"/></svg></button><button type="button" class="key fn enter" aria-label="Enter"><svg class="ic" aria-hidden="true"><use href="#i-enter"/></svg></button><button type="button" class="key fn" aria-label="Hide keyboard"><svg class="ic" aria-hidden="true"><use href="#i-kbhide"/></svg></button></div></div>
 <p class="note tip">Phone. A key is 40 px high, because the panel has more than 4 rows. The bottom row is 44 px. The standard permits this (open point R3).</p></div>
 <p class="note narrow-only">The desktop form of the key panel shows in a window of 48 rem or more.</p>
 <div class="demo flush wide-only">
-<div class="keys desk" role="group" aria-label="Telugu keyboard, desktop sample"><div class="keytabs"><button type="button" class="tab" aria-pressed="true">Consonants</button><button type="button" class="tab" aria-pressed="false">Vowels</button><span class="keyhint">Alt+Down: Telugu keys</span></div><div class="keyrows"><div class="kr signs" role="group" aria-label="Vowel signs"><button type="button" class="key sign" lang="te">◌ా</button><button type="button" class="key sign" lang="te">◌ి</button><button type="button" class="key sign" lang="te">◌ీ</button><button type="button" class="key sign" lang="te">◌ు</button><button type="button" class="key sign" lang="te">◌ూ</button><button type="button" class="key sign" lang="te">◌ె</button><button type="button" class="key sign" lang="te">◌ే</button><button type="button" class="key sign" lang="te">◌ై</button><button type="button" class="key sign" lang="te">◌ొ</button><button type="button" class="key sign" lang="te">◌ో</button><button type="button" class="key sign" lang="te">◌ౌ</button><button type="button" class="key sign" lang="te">◌్</button></div><div class="kr"><button type="button" class="key" lang="te">క</button><button type="button" class="key" lang="te">ఖ</button><button type="button" class="key" lang="te">గ</button><button type="button" class="key" lang="te">ఘ</button><button type="button" class="key" lang="te">ఙ</button><button type="button" class="key" lang="te">చ</button><button type="button" class="key" lang="te">ఛ</button></div><div class="kr"><button type="button" class="key" lang="te">జ</button><button type="button" class="key" lang="te">ఝ</button><button type="button" class="key" lang="te">ఞ</button><button type="button" class="key" lang="te">ట</button><button type="button" class="key" lang="te">ఠ</button><button type="button" class="key" lang="te">డ</button><button type="button" class="key" lang="te">ఢ</button></div><div class="kr"><button type="button" class="key" lang="te">ణ</button><button type="button" class="key" lang="te">త</button><button type="button" class="key" lang="te">థ</button><button type="button" class="key" lang="te">ద</button><button type="button" class="key" lang="te">ధ</button><button type="button" class="key" lang="te">న</button><button type="button" class="key" lang="te">ప</button></div><div class="kr"><button type="button" class="key" lang="te">ఫ</button><button type="button" class="key" lang="te">బ</button><button type="button" class="key" lang="te">భ</button><button type="button" class="key" lang="te">మ</button><button type="button" class="key" lang="te">య</button><button type="button" class="key" lang="te">ర</button><button type="button" class="key" lang="te">ల</button></div><div class="kr"><button type="button" class="key" lang="te">వ</button><button type="button" class="key" lang="te">శ</button><button type="button" class="key" lang="te">ష</button><button type="button" class="key" lang="te">స</button><button type="button" class="key" lang="te">హ</button><button type="button" class="key" lang="te">ళ</button><button type="button" class="key" lang="te">ఱ</button></div><div class="kr marks"><button type="button" class="key fn" lang="te">్</button><button type="button" class="key" lang="te">ం</button><button type="button" class="key" lang="te" aria-disabled="true">ః</button><button type="button" class="key" lang="te">ఁ</button><button type="button" class="key fn txt">ZWNJ</button><button type="button" class="key fn txt">ZWJ</button></div></div><div class="kr bottom"><button type="button" class="key fn txt space">Space</button><button type="button" class="key fn" aria-label="Backspace"><svg class="ic" aria-hidden="true"><use href="#i-backspace"/></svg></button><button type="button" class="key fn enter" aria-label="Enter"><svg class="ic" aria-hidden="true"><use href="#i-enter"/></svg></button><button type="button" class="key fn" aria-label="Hide keyboard"><svg class="ic" aria-hidden="true"><use href="#i-kbhide"/></svg></button></div></div>
+<div class="keys desk" role="group" aria-label="Telugu keyboard, desktop sample"><div class="keytabs"><button type="button" class="tab" aria-pressed="true">Consonants</button><button type="button" class="tab" aria-pressed="false">Vowels</button><span class="keyhint">Alt+Down: Telugu keys</span></div><div class="keyrows"><div class="kr signs" role="group" aria-label="Vowel signs"><button type="button" class="key sign"><span class="vh">vowel sign long aa </span><span lang="te"><span aria-hidden="true">◌</span>ా</span></button><button type="button" class="key sign"><span class="vh">vowel sign i </span><span lang="te"><span aria-hidden="true">◌</span>ి</span></button><button type="button" class="key sign"><span class="vh">vowel sign long ii </span><span lang="te"><span aria-hidden="true">◌</span>ీ</span></button><button type="button" class="key sign"><span class="vh">vowel sign u </span><span lang="te"><span aria-hidden="true">◌</span>ు</span></button><button type="button" class="key sign"><span class="vh">vowel sign long uu </span><span lang="te"><span aria-hidden="true">◌</span>ూ</span></button><button type="button" class="key sign"><span class="vh">vowel sign eh </span><span lang="te"><span aria-hidden="true">◌</span>ె</span></button><button type="button" class="key sign"><span class="vh">vowel sign long eh </span><span lang="te"><span aria-hidden="true">◌</span>ే</span></button><button type="button" class="key sign"><span class="vh">vowel sign ai </span><span lang="te"><span aria-hidden="true">◌</span>ై</span></button><button type="button" class="key sign"><span class="vh">vowel sign o </span><span lang="te"><span aria-hidden="true">◌</span>ొ</span></button><button type="button" class="key sign"><span class="vh">vowel sign long o </span><span lang="te"><span aria-hidden="true">◌</span>ో</span></button><button type="button" class="key sign"><span class="vh">vowel sign au </span><span lang="te"><span aria-hidden="true">◌</span>ౌ</span></button><button type="button" class="key sign"><span class="vh">virama </span><span lang="te"><span aria-hidden="true">◌</span>్</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">ka </span><span lang="te">క</span></button><button type="button" class="key"><span class="vh">aspirated ka </span><span lang="te">ఖ</span></button><button type="button" class="key"><span class="vh">ga </span><span lang="te">గ</span></button><button type="button" class="key"><span class="vh">aspirated ga </span><span lang="te">ఘ</span></button><button type="button" class="key"><span class="vh">nga </span><span lang="te">ఙ</span></button><button type="button" class="key"><span class="vh">cha </span><span lang="te">చ</span></button><button type="button" class="key"><span class="vh">aspirated cha </span><span lang="te">ఛ</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">ja </span><span lang="te">జ</span></button><button type="button" class="key"><span class="vh">aspirated ja </span><span lang="te">ఝ</span></button><button type="button" class="key"><span class="vh">nya </span><span lang="te">ఞ</span></button><button type="button" class="key"><span class="vh">retroflex ta </span><span lang="te">ట</span></button><button type="button" class="key"><span class="vh">retroflex aspirated ta </span><span lang="te">ఠ</span></button><button type="button" class="key"><span class="vh">retroflex da </span><span lang="te">డ</span></button><button type="button" class="key"><span class="vh">retroflex aspirated da </span><span lang="te">ఢ</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">retroflex na </span><span lang="te">ణ</span></button><button type="button" class="key"><span class="vh">ta </span><span lang="te">త</span></button><button type="button" class="key"><span class="vh">aspirated ta </span><span lang="te">థ</span></button><button type="button" class="key"><span class="vh">da </span><span lang="te">ద</span></button><button type="button" class="key"><span class="vh">aspirated da </span><span lang="te">ధ</span></button><button type="button" class="key"><span class="vh">na </span><span lang="te">న</span></button><button type="button" class="key"><span class="vh">pa </span><span lang="te">ప</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">aspirated pa </span><span lang="te">ఫ</span></button><button type="button" class="key"><span class="vh">ba </span><span lang="te">బ</span></button><button type="button" class="key"><span class="vh">aspirated ba </span><span lang="te">భ</span></button><button type="button" class="key"><span class="vh">ma </span><span lang="te">మ</span></button><button type="button" class="key"><span class="vh">ya </span><span lang="te">య</span></button><button type="button" class="key"><span class="vh">ra </span><span lang="te">ర</span></button><button type="button" class="key"><span class="vh">la </span><span lang="te">ల</span></button></div><div class="kr"><button type="button" class="key"><span class="vh">va </span><span lang="te">వ</span></button><button type="button" class="key"><span class="vh">sha </span><span lang="te">శ</span></button><button type="button" class="key"><span class="vh">retroflex sha </span><span lang="te">ష</span></button><button type="button" class="key"><span class="vh">sa </span><span lang="te">స</span></button><button type="button" class="key"><span class="vh">ha </span><span lang="te">హ</span></button><button type="button" class="key"><span class="vh">retroflex la </span><span lang="te">ళ</span></button><button type="button" class="key"><span class="vh">alveolar ra </span><span lang="te">ఱ</span></button></div><div class="kr marks"><button type="button" class="key fn"><span class="vh">virama </span><span lang="te">్</span></button><button type="button" class="key"><span class="vh">anusvara (sunna) </span><span lang="te">ం</span></button><button type="button" class="key" aria-disabled="true"><span class="vh">visarga </span><span lang="te">ః</span></button><button type="button" class="key"><span class="vh">candrabindu (arasunna) </span><span lang="te">ఁ</span></button><button type="button" class="key fn txt"><span class="vh">zero width non-joiner </span>ZWNJ</button><button type="button" class="key fn txt"><span class="vh">zero width joiner </span>ZWJ</button></div></div><div class="kr bottom"><button type="button" class="key fn txt space">Space</button><button type="button" class="key fn" aria-label="Backspace"><svg class="ic" aria-hidden="true"><use href="#i-backspace"/></svg></button><button type="button" class="key fn enter" aria-label="Enter"><svg class="ic" aria-hidden="true"><use href="#i-enter"/></svg></button><button type="button" class="key fn" aria-label="Hide keyboard"><svg class="ic" aria-hidden="true"><use href="#i-kbhide"/></svg></button></div></div>
 <p class="note tip">Desktop. Each key is 44 px high. The sign row has 12 columns. One key shows the state "not available now" (not drawn): it has <code>aria-disabled="true"</code> and it stays in its place.</p></div>
 </div>
 <p class="note only-te">The keys on this page type nothing. The page tabs "Consonants" and "Vowels" change only the mark. The page "Vowels" is not on this page. No person has checked the layout against the Telugu keyboard of a phone.</p>
@@ -2292,8 +2310,8 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <h4>Result bar</h4>
 <p class="src"><a href="../../docs/design-standard/components/feedback.md#result-bar">Standard: 7. Components: feedback, "Result bar"</a></p>
 <div class="demos">
-<div class="demo phone flush"><div class="result"><h5 class="hd"><span class="round"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>Right<svg class="ic fl only-te" aria-hidden="true"><use href="#i-flower"/></svg></h5><p>You chose the right answer:</p><p class="answer"><span lang="te" class="sz-list" data-w="hello">నమస్కారం</span><span class="rom not-es" lang="te-Latn" data-r="hello">namaskaaram</span><span data-e="hello">hello (respectful)</span></p><div class="actions"><button type="button" class="btn second large">Back</button><button type="button" class="btn main large grow">Continue</button></div></div></div>
-<div class="demo phone flush"><div class="result notquite"><h5 class="hd"><span class="round"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></span>Not quite</h5><p>You chose “<span data-e="mother">mother</span>”. The answer is:</p><p class="answer"><span lang="te" class="sz-list" data-w="hello">నమస్కారం</span><span class="rom not-es" lang="te-Latn" data-r="hello">namaskaaram</span><span data-e="hello">hello (respectful)</span></p><div class="actions"><button type="button" class="btn second large">Back</button><button type="button" class="btn main large grow">Continue</button></div></div></div>
+<div class="demo phone flush"><div class="result"><h5 class="hd" aria-describedby="res-ok-t res-ok-a"><span class="round"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>Right<svg class="ic fl only-te" aria-hidden="true"><use href="#i-flower"/></svg></h5><p id="res-ok-t">You chose the right answer:</p><p class="answer" id="res-ok-a"><span lang="te" class="sz-list" data-w="hello">నమస్కారం</span><span class="rom not-es" lang="te-Latn" data-r="hello">namaskaaram</span><span data-e="hello">hello (respectful)</span></p><div class="actions"><button type="button" class="btn second large">Back</button><button type="button" class="btn main large grow">Continue</button></div></div></div>
+<div class="demo phone flush"><div class="result notquite"><h5 class="hd" aria-describedby="res-no-t res-no-a"><span class="round"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></span>Not quite</h5><p id="res-no-t">You chose “<span data-e="mother">mother</span>”. The answer is:</p><p class="answer" id="res-no-a"><span lang="te" class="sz-list" data-w="hello">నమస్కారం</span><span class="rom not-es" lang="te-Latn" data-r="hello">namaskaaram</span><span data-e="hello">hello (respectful)</span></p><div class="actions"><button type="button" class="btn second large">Back</button><button type="button" class="btn main large grow">Continue</button></div></div></div>
 </div>
 <p class="note">The 2 bars have the same size, the same place and the same actions. A solid edge and a dashed edge, 2 icons and 2 titles make the states different with no color. The small flower is a decoration of the Telugu skin. The romanization and the meaning stay when their helpers are off.</p>
 </div>
@@ -2585,7 +2603,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <div class="stage m12" aria-hidden="true"><span class="row"><span class="switch on"><svg class="ic on-ic"><use href="#i-check"/></svg>English</span></span></div>
 <div class="row"><button type="button" class="btn second only-js" data-play="m12">Play motion 12</button></div></div>
 <div class="motion"><h4><span>13.</span> Loading</h4>
-<dl><dt>What moves</dt><dd>3 blocks fade to 45% and back, 3 times, 40 ms apart. Then they rest</dd><dt>Time</dt><dd>1.5 s for all</dd><dt>Easing</dt><dd><code>--c-ease-both</code></dd><dt>With reduced motion</dt><dd>None</dd></dl>
+<dl><dt>What moves</dt><dd>3 blocks fade to 45% and back, 3 times. Each block starts <code>--c-motion-stagger</code> after the block before it. Then they rest</dd><dt>Time</dt><dd>1.53 s for all</dd><dt>Easing</dt><dd><code>--c-ease-both</code></dd><dt>With reduced motion</dt><dd>None</dd></dl>
 <div class="stage m13" aria-hidden="true"><div class="loading"><i></i><i></i><i></i></div></div>
 <div class="row"><button type="button" class="btn second only-js" data-play="m13">Play motion 13</button></div></div>
 <div class="motion"><h4><span>14.</span> Return to the path with new progress</h4>
@@ -2600,7 +2618,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <h2 id="skins-h">Skins</h2>
 <p class="src"><a href="../../docs/design-standard/layers.md">Standard: 2. Layers</a> <a href="../../docs/design-standard/skins/telugu.md">Standard: Telugu skin</a> <a href="../../docs/design-standard/skins/outlines.md">Standard: Outlines of 4 more skins</a></p>
 <p>A language skin gives the colors, the 5 script values, the count of tile columns, the letter, the helpers, the places, the keys and the drawings. Core gives each other part. Select a skin in <a class="link" href="#tools-h">the page tools</a>: each sample of this page then takes the values and the sample words of that skin. The script of the page reads the words from this list.</p>
-<p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Hindi, Tamil, Japanese and Spanish are samples. Each is a placeholder. No native speaker checked a word, a letter or a color choice. The app does not plan these 4 languages.</span></p>
+<p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Hindi, Tamil, Japanese and Spanish are samples. Each is a placeholder. No native speaker checked a word, a letter or a color choice. The human has not decided on a second language.</span></p>
 <ul class="demos" id="words">
 <li class="demo" data-skin="te" data-name="Telugu" data-letter="అ"><h3><span lang="te">తెలుగు</span> Telugu</h3><p class="small">The skin of the standard. Not native-verified. 4 places: Learn, Script, Dictionary, You. Helpers: Romanization, English, Sound. 2 tile columns on a phone. Letter: <span lang="te">అ</span>. Lesson-end drawing: a marigold.</p><ul class="wordlist">
 <li data-slot="mother"><span lang="te">అమ్మ</span><span class="rom" lang="te-Latn">amma</span><span class="en">mother</span></li>
@@ -2678,7 +2696,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <h3 id="festival-list">Proposed list of festivals (draft)</h3>
 <p class="src"><a href="../../docs/design-standard/skins/telugu.md#proposed-list">Standard: Telugu skin, "Proposed list"</a> <a href="../../docs/design-standard/components/content.md#list-of-culture-notes">Standard: 7. Components: content, "List of culture notes"</a></p>
 <ul class="results">
-<li class="frow"><span class="grow"><span lang="te" class="word sz-list">సంక్రాంతి</span> <span class="rom" lang="te-Latn">sankranti</span> <span class="en">Sankranti. Middle of January</span><span class="matched">Harvest festival of most Telugu families. Decoration: drawn, kites</span></span></li>
+<li class="frow"><span class="grow"><span lang="te" class="word sz-list">సంక్రాంతి</span> <span class="rom" lang="te-Latn">sankranti</span> <span class="en">Sankranti. Middle of January</span><span class="matched">Harvest festival of many Telugu families. Decoration: drawn, kites</span></span></li>
 <li class="frow"><span class="grow"><span lang="te" class="word sz-list">ఉగాది</span> <span class="rom" lang="te-Latn">ugadi</span> <span class="en">Ugadi. March or April</span><span class="matched">Telugu New Year. Decoration: not drawn. Idea: mango leaves, neem flowers</span></span></li>
 <li class="frow"><span class="grow"><span lang="te" class="word sz-list">రంజాన్</span> <span class="rom" lang="te-Latn">ramzan</span> <span class="en">Ramzan. The date follows the moon</span><span class="matched">Telugu-speaking Muslim families. Decoration: not drawn. Idea: a crescent and lamps</span></span></li>
 <li class="frow"><span class="grow"><span lang="te" class="word sz-list">బతుకమ్మ</span> <span class="rom" lang="te-Latn">bathukamma</span> <span class="en">Bathukamma. September or October</span><span class="matched">The flower festival of Telangana. Decoration: not drawn. Idea: a stack of flowers</span></span></li>
@@ -2723,7 +2741,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 </div></fieldset>
 <p>Choose a language, then press “Switch language”. Nothing changes before that.</p>
 <button type="button" class="btn main" data-switch>Switch language</button>
-<p class="small muted">When you change the language, the colors, the letter on the app sign and the flower change.</p>
+<p class="small muted">A change of the language changes 3 parts: the colors, the letter on the app sign and the flower.</p>
 <p class="small muted">The path, the pages and the buttons stay the same. Each language has its own lessons, review items, dictionary and festivals. Your progress in a language stays when you change.</p>
 <p class="note">The mockup also draws a button "Add a language". The page that it opens is not in this version. On this page, the focus goes to the title of the page after "Switch language".</p>
 </div>
@@ -2796,7 +2814,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
         if (!ok) fails++;
         if (least === 4.5 && (!low || r < low.r)) low = { r, no: $('.no', li).textContent };
       }
-      facts.push(computed ? `${theme === 'light' ? 'Light' : 'Dark'} theme: ${fails} of ${pairs.length} pairs fail. The lowest text ratio is ${low.r.toFixed(2)}:1 (pair ${low.no}).` : 'With forced colors, the device gives the colors, and the page computes no ratio.');
+      facts.push(computed ? `${theme === 'light' ? 'Light' : 'Dark'} theme: ${fails} of ${pairs.length} pairs fail.${low ? ` The lowest text ratio is ${low.r.toFixed(2)}:1 (pair ${low.no}).` : ''}` : 'With forced colors, the device gives the colors, and the page computes no ratio.');
     }
     for (const dot of $$('#list-color i[data-th="now"]')) dot.style.setProperty('--_c', `var(${dot.closest('[data-token]').dataset.token})`);
     say('pair-status', [...new Set(facts)].join(' '));
@@ -2896,8 +2914,18 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
   for (const b of $$('[data-open]')) b.addEventListener('click', () => {
     for (const el of $$('input[name="lang"]')) el.checked = el.value === root.dataset.skin;
     sheet.showModal();
+    measureBar();
     $('#sheet-lang-h').focus();
   });
+  /* The bar of the sheet stays at the top only while it takes 25% or less of the height of the sheet (feedback.md, "Sheet and side panel", rule 6). */
+  function measureBar() {
+    if (!sheet.open) return;
+    sheet.classList.remove('tall-bar');
+    const height = $('.sheetbar', sheet).offsetHeight;
+    sheet.style.setProperty('--_bar', `${height}px`);
+    sheet.classList.toggle('tall-bar', height > sheet.clientHeight * 0.25);
+  }
+  window.addEventListener('resize', measureBar);
   sheet.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
   $('[data-close]', sheet).addEventListener('click', () => closeSheet());
   $('[data-switch]', sheet).addEventListener('click', () => {

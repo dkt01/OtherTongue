@@ -32,12 +32,12 @@ Rules:
 | DOM order | Top bar, `main`, place bar | Rail, top bar, `main` |
 | Skip links | "Skip to main content". "Skip to places", if the place bar is not pinned | "Skip to main content" |
 
-The build renders each layout with one DOM order. It does not put the navigation in the markup 2 times.
+The build renders the navigation one time, in the DOM order of the layout that is in use. It does not put the navigation in the markup 2 times.
 
 ### The active language
 
 1. With 1 language, the logo tile is not a button, and the app draws no language control.
-2. With 2 languages or more, the logo tile is the button that opens the sheet "Your languages". The name of the active language is in view below the tile, with a small arrow mark. The name of the button for a screen reader is "Language: Telugu. Change language".
+2. With 2 languages or more, the logo tile is the button that opens the sheet "Your languages". The name of the active language is in view below the tile, with a small arrow mark. The name of the button for a screen reader starts with the name in view: "Telugu. Change language".
 3. The kicker of the next-lesson card also names the language ("Telugu · Next lesson · Unit 3 · Lesson 8").
 4. **The active language is always named in words.** The skin is never the one sign.
 
@@ -52,7 +52,7 @@ The sheet is in [Components](components/navigation.md#sheet-your-languages). A t
 | Detail | Dictionary entry, culture note, a done lesson, Settings | A way back as the first item. Title. Helper switches. Sections. "Report a problem" | Place navigation |
 | Task | Lesson start, lesson step, quiz, review item | Header: close button, progress, step count. Draft banner. Task. Content. Helper switches. "Report a problem". Action bar | No place navigation. No decoration. One task |
 | End | Lesson end, review end | Draft banner. The lesson-end drawing. Title. Gains. Table of words. "Report a problem". Actions | The drawing of the skin. The buttons are there from the start |
-| Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text |
+| Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text. The fields obey [Sign-in fields](components/input.md#sign-in-fields) |
 | Overlay | "Report a problem", "Your languages" | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
 | State | Loading, load error | Title. A text. One action | Place navigation stays |
 | Portal | Review portal of the native speaker | Top bar with the logo tile, "Review" and "Back to lessons". The page | No place navigation. No decoration. Targets of `--c-size-target-portal` |
@@ -66,7 +66,7 @@ Rules for each template:
 
 ### Home on a phone
 
-1. One column. The page has a padding of `--c-space-4`, and its parts have a gap of `--c-space-4`.
+1. One column. The page has a padding of `--c-space-4`, and its parts have a gap of `--c-space-4`. The side padding does not grow with the text ([Type](type.md#large-text-and-200)).
 2. Order: title, helper switches, notice (if there is one), next-lesson card, due card, path.
 3. The path has `--s-layout-path-columns` columns. With 2 columns, the tiles go left, right, left, and a line joins each tile to the next. With 1 column, the line is a straight line at the left.
 4. The path has 2 columns only if its box is `--c-layout-width-columns` wide or more. Below that width it has 1 column in each language.
@@ -131,6 +131,7 @@ Rules:
 4. A table of words becomes a list of blocks in a narrow box. It keeps its table roles.
 5. With large text in a narrow box, the draft banner has less side padding, and its icon is in the first line of the text.
 6. Script text obeys [the wrap rule](type.md#the-wrap-rule).
+7. A script word at 200% text is never smaller than at 100% text. The side paddings around it do not grow with the text ([Type](type.md#large-text-and-200)).
 
 **Not in this version: 320 px with 200% text.** The mockups have overflow there: a helper switch with a long word is wider than the screen, and the key area of the keyboard scrolls sideways. The README of the mockups proposes one button "Helpers" that holds the switches at large text. No mockup draws it. A later design bead must draw it: [L4](changing-the-standard.md#open-decisions).
 
@@ -142,6 +143,6 @@ Rules:
 | The leave dialog of a lesson | The dialog and its texts. It takes [the Overlay template](#page-templates) |
 | The sound check, the install prompt, account recovery | The pages. They take the Form template or the State template |
 | Step types: listening, matching, tracing | The task area of each type. The header and the action bar do not change |
-| Right to left | Logical properties in each style file. A mirrored path, arrows and progress bars. Script tokens for a script that slopes |
+| Right to left | Logical properties in each style file. A mirrored path, arrows and progress bars. Script tokens for a script whose baseline slopes (Nastaliq) |
 | A second level in the Script place | Japanese needs it: 3 scripts in "Writing" ([outlines](skins/outlines.md#japanese)) |
 | The public site and e-mail | [D21](changing-the-standard.md#open-decisions) says if they follow this standard |

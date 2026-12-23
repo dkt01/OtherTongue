@@ -11,10 +11,10 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 | Text contrast | 4.5:1 or more for each text, at each size. The standard has no exception for large text | [Color](color/README.md#contrast-rules) |
 | Contrast of marks | 3:1 or more for an edge of a control, an icon that carries meaning, a progress fill and the focus ring | [Color](color/README.md#contrast-rules) |
 | Color alone | No state has only a color. Each has words, an icon or an edge style | [Principles](principles.md) |
-| Target size | 44 by 44 CSS px or more. 48 px in the review portal. One exception: a key | [Components](components/README.md#rules-for-each-component), [keys](components/input.md#the-height-of-a-key) |
+| Target size | 44 by 44 CSS px or more. 48 px in the native speaker review portal (the Portal template). One exception: a key | [Components](components/README.md#rules-for-each-component), [keys](components/input.md#the-height-of-a-key) |
 | Focus ring | An outline of 3 px with a gap of 2 px, in `--c-color-focus` | [Color](color/README.md#the-focus-color-is-core) |
 | Text size | Each page works at 200% text. No sideways scroll at 320 px with 100% text, and at 360 px with 200% text | [Layout](layout-navigation.md#small-windows-and-large-text) |
-| Script text | Larger than Latin text, with more line height. A word is never split | [Type](type.md#script-type) |
+| Script text | Larger than Latin text, with more line height. A word is never split. A word at 200% text is never smaller than at 100% text | [Type](type.md#script-type) |
 | Motion | Nothing moves with reduced motion. Nothing flashes. No motion loops without end | [Motion](motion.md#reduced-motion) |
 | Forced colors | Each page is correct with a Windows contrast theme | [Color](color/README.md#forced-colors) |
 | Sound | No sound plays by itself. No sound effect. Each sound step has a skip | [Patterns](patterns/README.md#sound) |
@@ -45,6 +45,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 7. A word that the learner must read is text. It is never an image and never only a name of a control.
 8. The name of a control starts with the words in view ([Words](words.md#text-for-a-screen-reader)).
 9. A script quiz can give letter names in English for a screen reader: the setting "Quiz letters as names". The standard does not change it.
+10. **A question never gives its answer to a screen reader.** In a recognition question and in a listening question, no accessible name, no alt text and no status line holds the answer. The name of an audio button in such a step is neutral: "Play audio", or "Play audio, item 4" ([Audio button](components/actions.md#audio-button)). If a screen reader user cannot do the question in this form, the step gives an equivalent exercise that needs no sight, or a skip with no penalty.
 
 ## Checks for each component
 
@@ -58,14 +59,14 @@ A component is complete when each answer is "yes".
 6. Is the component correct in the dark theme?
 7. Is it correct with forced colors: each edge in view, the current item marked, no text lost?
 8. Is it correct with reduced motion?
-9. Does it grow with 200% text and with the text spacing of WCAG 1.4.12, with no cut text?
+9. Does it grow with 200% text and with the text spacing of WCAG 1.4.12, with no cut text and no script word that gets smaller?
 10. Does it hold a long script word, and a script with a line height of 2?
 11. Does a screen reader get its name, its role and its state?
 12. Does it work with the keyboard only?
 
 ## Tests
 
-The build has these automated tests. A design bead names the tests that its screens need.
+The build must have these tests. Not each one exists today. Tests 1 to 8 are for CI. Tests 9 and 10 need a Windows computer and a phone ([building.md](../building.md#screen-reader-tests)). A design bead names the tests that its screens need.
 
 1. **Contrast:** the check of the pair list for each skin and each theme, in CI ([Recipe](color/recipe.md#what-stage-0-must-test)).
 2. **Reduced motion:** a Playwright test with `reducedMotion: 'reduce'` walks the first lesson. It finds no animation that changes `transform`.
@@ -73,6 +74,10 @@ The build has these automated tests. A design bead names the tests that its scre
 4. **Split words:** a check for a script word on 2 lines at 320 px, at 360 px, and at 200% text.
 5. **Sideways scroll:** no page scrolls sideways at the sizes of [Small windows and large text](layout-navigation.md#small-windows-and-large-text).
 6. **Axe:** each page has no violation of the WCAG 2.2 AA rules of axe-core.
+7. **Script word size at 200% text:** for each script word of a page, the font size at 200% text is not less than the font size at 100% text. The test runs at 320 px, 360 px and 1280 px ([Type](type.md#large-text-and-200)).
+8. **Keyboard only:** Playwright journeys with the keyboard only, in Chromium and in Firefox. Each control of the screen takes the focus and works, and the focus ring is fully in view.
+9. **NVDA:** on Windows 11, `npm run test:sr:nvda`. The tests are in `apps/web/screenreader/nvda/`.
+10. **TalkBack:** on Android 13 over ADB, `npm run test:sr:talkback`. The tests are in `apps/web/screenreader/talkback/`.
 
 ### Tests for pinned parts
 
@@ -91,14 +96,14 @@ A Playwright test runs 3 times:
 
 ## Not tested
 
-The mockups were checked with scripts and by the `accessibility` agent. No person tested them with NVDA, TalkBack, VoiceOver, a braille display, a real phone, Firefox or Safari. The focus order of a real build is not tested. Each build PR must say which of these it tested.
+The mockups were checked with scripts and by the `accessibility` agent, in 3 reviews of bead OtherTongue-cdta.1 ([Accessibility notes](../../design/OtherTongue-cdta.1/README.md#accessibility-notes)). The agent reviewed this standard and its reference page in panel run 1 of PR 490 (2026-12-23). No person tested them with NVDA, TalkBack, VoiceOver, a braille display, a real phone, Firefox or Safari. The focus order of a real build is not tested. Each build PR must say which of these it tested.
 
 ## Not in this version
 
 | Part | State |
 | --- | --- |
-| A variant for `prefers-contrast: more` | Not in this version. The palette has 4.5:1 or more for text, and forced colors gives a high-contrast look. Decision of the designer for review: [R2](changing-the-standard.md#open-decisions) |
-| A check of the large script text against WCAG 1.4.4 | Open: [L3](changing-the-standard.md#open-decisions). A large word grows less than 200% so that it stays whole ([Type](type.md#large-text-and-200)) |
+| A palette variant for `prefers-contrast: more` | Not in this version: the standard adds no palette variant. The palette has 4.5:1 or more for text, and forced colors gives a high-contrast look. The rule that the keys have today stays: with `prefers-contrast: more`, the edge of a key is 2 px ([keyboard spec](../specs/keyboard.md), section 7.4). Decision of the designer: [R2](changing-the-standard.md#open-decisions) |
+| A script word that is wider than its box in a link or a button, at 200% text | Open: [L6](changing-the-standard.md#open-decisions). The box of the word cannot take the focus there, so a keyboard user cannot scroll it ([Type](type.md#the-wrap-rule)) |
 | "Next word" at 200% text | Open: [L4](changing-the-standard.md#open-decisions). The word card and the action bar do not fit in one screen, so the new word can be above the view |
 | The button "Helpers" for large text | Not drawn: [L4](changing-the-standard.md#open-decisions) |
 | 320 px with 200% text | Some boxes scroll sideways ([Layout](layout-navigation.md#small-windows-and-large-text)) |

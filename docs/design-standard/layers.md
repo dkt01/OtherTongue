@@ -39,7 +39,7 @@ Rules:
 4. **Reduced motion belongs to core only.** A skin and a festival cannot change a motion.
 5. **No setting writes a token value.**
 6. **A skin and a festival skin are static files of the app shell.** They work offline, and they need no inline style.
-7. **The app sets `data-festival` after it reads the dates.** This is later than the first paint. It is safe, because a decoration adds no box ([Festivals](festivals.md#rules)).
+7. **The app sets `data-festival` after it reads the dates.** This is later than the first paint. It is safe, because a decoration adds no box ([Festivals](festivals.md#rules)). The notice is a box, so it is not added to a page that is in view ([The notice](festivals.md#the-notice), rule 6).
 8. **A task page and the review portal read no `--f-*` token and no festival motif.**
 
 ## What each layer can set
