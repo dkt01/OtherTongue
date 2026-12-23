@@ -31,7 +31,7 @@
       "note": "Backup source only."
     }
   ],
-  "questions": ["pending-wrd-ivaala-register"],
+  "questions": ["B97-09", "B97-10", "B96-20a"],
   "note": "Core entry list WRD-26. Seen 6 times as a separate word in five Eemaata stories of December 2026. The meaning today is agent inference from the story contexts. The Ling page is a backup source only. ఈ రోజు is the written equivalent (core entry list). No cited source labels the register.",
   "verification": {
     "state": "agent-checked",
@@ -40,5 +40,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

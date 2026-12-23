@@ -44,7 +44,7 @@
       "note": "The source writes two words."
     }
   ],
-  "questions": ["pending-grt-good-wishes-spoken"],
+  "questions": ["B96-19c", "B97-06", "B97-07"],
   "note": "Core entry list GRT-18. No source that was read labels the register; formal follows the core list. It is not clear that learners should say it aloud.",
   "verification": {
     "state": "agent-checked",
@@ -53,5 +53,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

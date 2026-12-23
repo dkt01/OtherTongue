@@ -34,7 +34,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["B3-14"],
+  "questions": ["B3-14", "B97-26b"],
   "note": "Core entry list WRD-22. Seen 13 times as a separate word in five Eemaata stories of December 2026. The stories also use పొద్దున and పొద్దున్నే for morning.",
   "verification": {
     "state": "agent-checked",
@@ -43,5 +43,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 3
+  "revision": 4
 }

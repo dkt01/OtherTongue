@@ -17,7 +17,7 @@
       "note": "For the question ending. The sentence is agent-written. The word for today is the lesson word."
     }
   ],
-  "questions": ["pending-wrd-ivaala-register", "pending-les-time-untaru"],
+  "questions": ["B97-10", "B97-18"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
