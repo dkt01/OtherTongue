@@ -65,7 +65,7 @@
   }
 
   // After a checked answer: "ask again" keeps the focus in the field. A result moves it to
-  // "Continue", which also closes the on-screen keyboard of a phone.
+  // the heading of the result, which also closes the on-screen keyboard of a phone.
   $effect(() => {
     if (attempts === seen) return;
     seen = attempts;

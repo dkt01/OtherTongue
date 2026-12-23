@@ -2,7 +2,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { PlayerRecord } from '../src/lib/player/types';
-import { button, fixture, heading, openLesson, PAUSE_MS, press, reviews } from './lib/lesson';
+import {
+  button,
+  fixture,
+  heading,
+  openLesson,
+  PAUSE_MS,
+  press,
+  resultHeading,
+  reviews,
+} from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
 // Test data, not course content. `kalu` is a spelling of both "kaalu" and this made-up second word.
@@ -85,9 +94,11 @@ test('the keyboard alone answers right and wrong, and each answer is scored', as
   // The main spelling needs no note.
   await expect(feedback(page)).not.toContainText('You typed');
   await expect(field(page)).toHaveAttribute('readonly', '');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect.poll(() => reviews(page)).toEqual(['recall te-anna correct']);
 
+  // The next stop is "Continue": step 1 has no "Back".
+  await page.keyboard.press('Tab');
   await enter(page);
   await expect(page.locator('header')).toContainText('Step 2 of 2');
   await page.keyboard.press('Tab');

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+
+import { createLessonEngine } from '../lesson/engine';
+import type { Quiz, Step } from '../lesson/types';
+import { fixtureInput, lesson, stubCompare } from '../../test/lesson-fixtures';
+import {
+  act,
+  check,
+  leaveStep,
+  setDraft,
+  show,
+  startSession,
+  type Session,
+  type Sound,
+} from './session';
+import { hasKeyboard, showsResult } from './task';
+
+const engine = createLessonEngine(stubCompare);
+const on: Sound = { on: true, voice: true };
+const off: Sound = { on: false, voice: true };
+
+const recognition: Quiz = {
+  type: 'recognition',
+  target: 'te-amma',
+  prompt: 'script',
+  answer: 'gloss',
+  choices: ['te-akka', 'te-anna'],
+};
+const listening: Quiz = {
+  type: 'listening',
+  target: 'te-akka',
+  answer: 'script',
+  choices: ['te-amma', 'te-anna'],
+};
+const matching: Quiz = {
+  type: 'matching',
+  pairs: ['te-amma', 'te-akka'],
+  left: 'script',
+  right: 'gloss',
+};
+const recall: Quiz = { type: 'recall', target: 'te-anna', prompt: 'gloss' };
+const typing: Quiz = { type: 'typing', target: 'te-anna', prompt: 'gloss' };
+const tracing: Quiz = { type: 'tracing', target: 'te-akshara-a' };
+
+function start(quizzes: Quiz[], sound = on) {
+  const steps: Step[] = quizzes.map((quiz) => ({ kind: 'quiz', quiz }));
+  return startSession(engine, fixtureInput({ lesson: { ...lesson, steps } }), sound).session;
+}
+
+const reveal = (session: Session) => act(engine, session, { type: 'reveal' }, on).session;
+const answer = (session: Session, value: string) =>
+  check(engine, setDraft(session, [value]), on).session;
+const next = (session: Session) => leaveStep(engine, session, on).session;
+
+describe('showsResult', () => {
+  it('is false for an open quiz step, and true after a right or a wrong answer', () => {
+    const open = start([recognition]);
+    expect(showsResult(open)).toBe(false);
+    expect(showsResult(answer(open, 'te-amma'))).toBe(true);
+    expect(showsResult(answer(open, 'te-akka'))).toBe(true);
+  });
+
+  it('is true after "Show answer", for a choice, a recall and a matching step', () => {
+    for (const quiz of [recognition, recall, matching]) {
+      const open = start([quiz]);
+      expect(showsResult(open)).toBe(false);
+      expect(showsResult(reveal(open))).toBe(true);
+    }
+  });
+
+  it('is false while a recall step asks again, and true after the second ambiguous answer', () => {
+    const unsure = createLessonEngine(() => ({
+      kind: 'ambiguous',
+      siblings: ['x'],
+      inTarget: false,
+    }));
+    const again = (session: Session) => check(unsure, setDraft(session, ['anna']), on).session;
+    const asked = again(start([recall]));
+    expect(asked.engine.step).toMatchObject({ attempts: 1, outcome: null });
+    expect(showsResult(asked)).toBe(false);
+    expect(showsResult(again(asked))).toBe(true);
+  });
+
+  it('is false for a "new words" step, a note and a tracing step', () => {
+    const session = startSession(engine, fixtureInput(), on).session;
+    expect(showsResult(session)).toBe(false);
+    expect(showsResult(next(session))).toBe(false);
+    expect(showsResult(start([tracing]))).toBe(false);
+  });
+
+  it('is false for a reading version, also as an earlier step', () => {
+    const reading = start([listening, recognition], off);
+    expect(showsResult(reading)).toBe(false);
+    const later = next(reading);
+    expect(showsResult(show(engine, later, 0, off).session)).toBe(false);
+  });
+
+  it('is true for a skipped step and for an answered earlier step', () => {
+    const answered = answer(start([recognition, listening, recall]), 'te-amma');
+    const skipped = next(next(answered));
+    expect(skipped.engine.position).toBe(2);
+    expect(showsResult(skipped)).toBe(false);
+    expect(showsResult(show(engine, skipped, 1, on).session)).toBe(true);
+    expect(showsResult(show(engine, skipped, 0, on).session)).toBe(true);
+  });
+});
+
+describe('hasKeyboard', () => {
+  it('is true only for an open typing step', () => {
+    const open = start([typing, recall]);
+    expect(hasKeyboard(open)).toBe(true);
+    const shown = reveal(open);
+    expect(hasKeyboard(shown)).toBe(false);
+    // A recall step uses the keyboard of the device.
+    expect(hasKeyboard(next(shown))).toBe(false);
+    expect(hasKeyboard(start([recognition]))).toBe(false);
+  });
+
+  it('is false while the learner looks at an earlier step', () => {
+    const second = next(reveal(start([recognition, typing])));
+    expect(hasKeyboard(second)).toBe(true);
+    expect(hasKeyboard(show(engine, second, 0, on).session)).toBe(false);
+  });
+});

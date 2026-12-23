@@ -133,6 +133,12 @@ export const OUTCOME_TITLE: Record<Outcome, string> = {
   skipped: 'You skipped this step',
 };
 
+/**
+ * The text of a result, below its heading. The heading has it as its description, so a screen
+ * reader says the title and then the answer. One step is on screen at a time, so one ID is enough.
+ */
+export const RESULT_TEXT_ID = 'result-text';
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The end screen line, for example "3 right, 3 to review, 1 step read, not scored (sound off)." */

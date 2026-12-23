@@ -12,6 +12,7 @@ import {
   openLesson,
   PAUSE_MS,
   press,
+  resultHeading,
   reviews,
   storedEvents,
   storedSetting,
@@ -357,7 +358,8 @@ test('the "Romanization" switch adds nothing to a quiz before the answer', async
   // The meanings are the answer choices. No other text gives one.
   await expect(page.locator('.stim')).not.toContainText('mother');
   await press(page, 'Show answer');
-  await expect(step).toContainText('amma');
+  // The result is in the action bar.
+  await expect(page.locator('.abar')).toContainText('amma');
 });
 
 test('the helper switches hide romanization and English in a word step', async ({ page }) => {
@@ -494,7 +496,8 @@ test('on a tracing step, "Done" is before "Back" for the keyboard and after it o
   await goToStep(page, 7);
   const done = button(page, 'Done');
   const back = button(page, 'Back');
-  await heading(page).focus();
+  // "Done" is the first control of the action bar, after the part that scrolls.
+  await button(page, 'Report a problem').focus();
   await page.keyboard.press('Tab');
   await expect(done).toBeFocused();
   await page.keyboard.press('Tab');
@@ -524,8 +527,8 @@ test('a lesson works with the keyboard only, and the focus follows', async ({ pa
   await expect(heading(page)).toBeFocused();
   await activate(page, 'Continue');
   await activate(page, 'Show answer');
-  // After "Show answer" the focus is on the main button.
-  await expect(button(page, 'Continue')).toBeFocused();
+  // After "Show answer" the focus is on the heading of the result.
+  await expect(resultHeading(page)).toBeFocused();
   await activate(page, 'Continue');
   await activate(page, 'Skip this step');
   await activate(page, 'Back');

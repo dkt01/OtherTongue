@@ -13,6 +13,7 @@ import {
   PAUSE_MS,
   press,
   radio,
+  resultHeading,
   reviews,
   scan,
 } from './lib/lesson';
@@ -109,16 +110,15 @@ test('the keyboard plays the word, picks a choice and checks it', async ({ page 
   await page.keyboard.press('2');
   await expect(radios.nth(1)).toBeChecked();
 
-  // "Use letter names", "Back", then the main button.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  // "Use letter names", "Show answer", "Skip this step", "Turn sound steps off", the 3 helper
+  // switches, "Report a problem", "Back", then the main button.
+  for (let stop = 0; stop < 10; stop += 1) await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();
   await page.waitForTimeout(PAUSE_MS);
   // The order of the choices differs from run to run.
   const picked = await radios.nth(1).inputValue();
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect(choices(page)).toContainText('Correct answer');
   const grade = picked === 'te-akka' ? 'correct' : 'wrong';
   await expect.poll(() => reviews(page)).toContain(`listening te-akka ${grade}`);

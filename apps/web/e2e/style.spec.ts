@@ -96,22 +96,18 @@ test('in forced colors, the chosen lesson row has a bar on one side only', async
   expect(widths).toEqual(['0px', '0px', '8px']);
 });
 
-for (const [name, viewport, side] of [
-  ['phone', PHONE, 'bottom'],
-  ['desktop', DESKTOP, 'right'],
+for (const [name, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
 ] as const) {
-  test(`in forced colors, a line separates the lesson panes and the progress bar shows: ${name}`, async ({
+  test(`in forced colors, a line separates the action bar of a lesson and the progress bar shows: ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ forcedColors: 'active' });
     await openLesson(page);
     await press(page, 'Start lesson');
-    const widths = await page.locator('.stim').evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { right: style.borderRightWidth, bottom: style.borderBottomWidth };
-    });
-    expect(widths).toEqual({ right: '0px', bottom: '0px', [side]: '2px' });
+    await expect(page.locator('.abar')).toHaveCSS('border-top-width', '2px');
     await expect(page.locator('progress')).toHaveCSS('border-top-width', '1px');
   });
 }

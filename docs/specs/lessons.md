@@ -495,7 +495,7 @@ For the tracing step UI bead (ADR-0010 section 5, rule 9):
 1. No drawing library. The canvas code is in the lesson route chunk, or loads when a tracing step appears, within the CI budget.
 2. The guide letter is DOM text in a `lang="te"` element, with a transparent canvas over it.
 3. The canvas is `aria-hidden`, or `role="img"` with an English label.
-4. "Done" is the first control that the keyboard reaches.
+4. "Done" is the first control of the action bar. The keyboard reaches it after the helper switches and "Report a problem", which are the last items of the part that scrolls ([design standard](../design-standard/layout-navigation.md#page-templates), template "Task"). It comes before "Back".
 5. Stroke colors work in light, dark and forced-colors modes.
 6. The task line names the target with the meaning of its record, for example "Trace the letter aa" or "Trace the letter long o". Each target then has a different task line, also where two have one romanization. If the meaning does not have the romanization, the romanization follows it: "Trace the vowel sign aa, kaa". A learner who cannot see the glyph, or has no Telugu voice, then knows which letter it is. The "Romanization" switch does not hide it. A tracing step is not scored, so this gives away no answer.
 7. "Clear" removes the strokes. It comes after "Done" in the keyboard order.
