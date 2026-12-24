@@ -15,7 +15,6 @@ import {
   lessonsInTab,
   noNextText,
   plural,
-  statusLine,
   unitsInTab,
 } from './view';
 
@@ -27,25 +26,6 @@ const progress = (change: Partial<LessonProgress>): LessonProgress => ({
   // Noon, so that the local date is the same in every time zone.
   lastActivityAt: '2026-12-03T12:00:00.000Z',
   ...change,
-});
-
-describe('statusLine', () => {
-  it('says how often a lesson was done, and when', () => {
-    expect(statusLine(progress({}))).toBe('Done · 1 time · last activity 3 December');
-    expect(statusLine(progress({ completions: 2 }))).toBe(
-      'Done · 2 times · last activity 3 December',
-    );
-  });
-
-  it('handles a lesson that is started, reset or new', () => {
-    expect(statusLine(progress({ status: 'in-progress' }))).toBe(
-      'Started, not finished · last activity 3 December',
-    );
-    expect(statusLine(progress({ status: 'not-started' }))).toBe(
-      'Not started · last activity 3 December',
-    );
-    expect(statusLine(undefined)).toBe('Not started');
-  });
 });
 
 describe('kicker and plural', () => {
@@ -83,12 +63,11 @@ describe('the lessons of a tab', () => {
 
 describe('cardText', () => {
   const lesson = buildCourse(courseRows).lessons[1]!;
-  const options = { tab: 'lessons', isNext: true, newLearner: false, progress: undefined } as const;
+  const options = { tab: 'lessons', isNext: true, newLearner: false } as const;
 
   it('words the next lesson, also for a new learner and in the place Script', () => {
     expect(cardText(lesson, options)).toEqual({
       lead: 'Next lesson · Unit 1 · Lesson 2 · Script',
-      status: undefined,
       openLabel: 'Open next lesson',
     });
     expect(cardText(lesson, { ...options, newLearner: true })).toMatchObject({
@@ -101,10 +80,9 @@ describe('cardText', () => {
     });
   });
 
-  it('gives the state of a lesson that is not "Next"', () => {
+  it('words a lesson that is not "Next"', () => {
     expect(cardText(lesson, { ...options, isNext: false })).toEqual({
       lead: 'Unit 1 · Lesson 2 · Script',
-      status: 'Not started',
       openLabel: 'Open lesson',
     });
   });

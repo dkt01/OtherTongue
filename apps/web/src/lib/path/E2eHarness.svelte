@@ -1,7 +1,8 @@
 <!--
   The unit headers and the path of word tiles, for the end-to-end tests (e2e/word-path.spec.ts). The
   places Learn and Script have these parts (Home.svelte). The harness shows each state of them
-  with test data, not course content. No production code imports this file.
+  with test data, not course content. A press on a tile makes it the current tile, as the tile of
+  the lesson beside the path is on a wide screen. No production code imports this file.
 -->
 <script lang="ts">
   import type { LessonProgress } from '../events/progress';
@@ -118,7 +119,7 @@
     {#if open[unit.id]}
       <UnitPath
         tiles={unit.lessons.map((item) =>
-          tileView(item, { progress: progress[item.id], nextId, visible }),
+          tileView(item, { progress: progress[item.id], nextId, currentId: picked, visible }),
         )}
         hrefOf={(id) => `#lesson-${id}`}
         lang="te"
