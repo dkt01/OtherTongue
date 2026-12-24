@@ -8,7 +8,7 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { JOBS, skipped } from './ci-changes.mjs';
-import { CI_ONLY, GATES, localChanges, plan, SETUP } from './local-gates.mjs';
+import { CI_ONLY, GATES, imageOf, localChanges, plan, SETUP } from './local-gates.mjs';
 
 const script = fileURLToPath(new URL('./local-gates.mjs', import.meta.url));
 const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll(
@@ -80,6 +80,23 @@ describe('plan', () => {
     }
   });
 
+  test('the stack test runs the image that an earlier gate builds', () => {
+    const list = commands(plan(['infra/caddy/Caddyfile'], 'abc', 'x:wt').run);
+    const stack = list.findIndex((command) => command.endsWith(' npm run test:e2e:stack'));
+    const image = /^OT_STACK_IMAGE=(\S+) /.exec(list[stack])?.[1];
+    assert.equal(image, 'x:wt');
+    const build = list.findIndex((command) => command.includes(` -t ${image} . `));
+    assert.ok(build >= 0 && build < stack, `a gate before the stack test builds ${image}`);
+    assert.ok(list[build].includes(` CADDY_TEST_IMAGE=${image} sh infra/compose-test.sh`));
+  });
+
+  test('each worktree has its own image tag, in the characters of a Docker tag', () => {
+    assert.equal(imageOf('/a/OtherTongue-wt/3hxo'), 'ot-compose-caddy-test:3hxo');
+    assert.equal(imageOf('/a/stack-cdta.55'), 'ot-compose-caddy-test:stack-cdta.55');
+    assert.equal(imageOf('/a/.my copy'), 'ot-compose-caddy-test:my-copy');
+    assert.equal(imageOf('/'), 'ot-compose-caddy-test:local');
+  });
+
   test('the base takes the place of <base>', () => {
     assert.ok(commands(plan([], 'abc').run).includes('npm run content:validate -- --base abc'));
     assert.ok(commands(plan([], 'abc').run).includes('npm run test:e2e:select -- --base abc'));
@@ -92,7 +109,7 @@ describe('plan', () => {
       const got = commands(plan([file]).skip).filter((c) => !c.startsWith('pre-commit hook '));
       assert.deepEqual(
         got,
-        want.map(([, command]) => command),
+        want.map(([, command]) => command.replaceAll('<image>', imageOf('local'))),
         file,
       );
     }
@@ -292,7 +309,8 @@ describe('local changes', () => {
   ];
 
   test('committed, staged, unstaged and untracked files, against the merge base', () => {
-    assert.deepEqual(localChanges(dir, 'main'), { mergeBase: base, files: expected });
+    const { mergeBase, files } = localChanges(dir, 'main');
+    assert.deepEqual({ mergeBase, files }, { mergeBase: base, files: expected });
   });
 
   test('a run in a sub folder finds the same files', () => {

@@ -332,6 +332,8 @@ The commands are Git Bash syntax. Run them from the repository root, in the list
 
 The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
 
+The Compose gate builds the Caddy image with a tag that has the folder name of the worktree, for example `ot-compose-caddy-test:3hxo`. So a parallel session does not replace the image. The `npm run test:e2e:stack` gate after it runs the same image: it sets `OT_STACK_IMAGE`. Run the Compose gate first. In PowerShell, set `CADDY_TEST_IMAGE` and `OT_STACK_IMAGE` as `$env:` variables. Remove the image with `docker image rm <tag>` when you remove the worktree.
+
 The last part of the output names the checks of CI that are not covered or only partly covered by a local gate, for the jobs that the changes can affect. A pass of the gates does not cover them fully.
 
 Each `run:` step of a pull request job in `ci.yml` must be in `GATES`, `CI_ONLY` or `SETUP` in `scripts/local-gates.mjs`. `SETUP` holds the steps that only install, set up or join results. `npm run test:scripts` fails if a step is in none of them, or if a longer script changes.
