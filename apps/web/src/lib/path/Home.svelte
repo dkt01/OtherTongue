@@ -239,12 +239,15 @@
         ontour(mainNext(found.course.lessons, found.completed)?.id ?? null);
         return;
       }
+      // The heading of the load phase goes away. If it has the focus, for example from a press on
+      // the place of this page, the new heading takes the focus.
+      const held = document.activeElement === root.querySelector('[data-focus="heading"]');
       show(found);
       phase = 'ready';
       // The card is on the page first. The list is a second task, because one long task blocks
       // the input of a slow phone for longer.
       await tick();
-      if (focusOnShow || again) void focus('heading', 'lesson-heading');
+      if (focusOnShow || again || held) void focus('heading', 'lesson-heading');
       await afterPaint();
       listShown = true;
     } catch (error) {
