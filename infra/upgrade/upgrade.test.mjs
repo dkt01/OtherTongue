@@ -33,12 +33,12 @@ case "$*" in
   ps*service=caddy*) echo stack-caddy-1 ;;
   ps*service=*) echo stack-updater-1 ;;
   *environment_file*) echo "$F_SH/stack.env" ;;
-  *config_files*) echo "$F_SH/src/${OLD}/infra/compose.yaml" ;;
+  *config_files*) v=${OLD}; [ ! -f "$F/up.done" ] || v=${NEW}; echo "$F_SH/src/$v/infra/compose.yaml" ;;
   'inspect stack-caddy-1 --format {{.Config.Image}}') cat "$F/caddy.image" 2>/dev/null || sed -n 's/^OT_CADDY_DIGEST=/caddy@sha256:/p' "$F/stack.env" ;;
   *State.Status*) cat "$F/status" 2>/dev/null || echo running ;;
   'inspect stack-api-1 --format {{.Config.Image}}') sed -n 's/^OT_API_DIGEST=/api@sha256:/p' "$F/stack.env" ;;
   compose*' pull') [ "$(rc pull)" = 0 ] || { echo 'manifest unknown' >&2; exit 1; } ;;
-  compose*' up -d') [ "$(rc up)" = 0 ] || { echo 'port is already allocated' >&2; exit 1; } ;;
+  compose*' up -d') : >"$F/up.done"; [ "$(rc up)" = 0 ] || { echo 'port is already allocated' >&2; exit 1; } ;;
   logs*stack-api-1) echo '{"message":"listening"} A record set to 203.0.113.7 for a@example.net' ;;
   logs*) cat "$F/other.log" 2>/dev/null || true ;;
 esac
@@ -128,7 +128,7 @@ function host(t, { rc = {}, newFiles = {} } = {}) {
     return { status: result.status, output: result.stdout + result.stderr };
   };
   const calls = () => (existsSync(join(dir, 'calls')) ? read('calls') : '');
-  return { dir, run, read, write, calls, exists: (path) => existsSync(join(dir, path)) };
+  return { dir, shellDir, run, read, write, calls, exists: (path) => existsSync(join(dir, path)) };
 }
 
 test('moves stack.env to the new release after a pull and a backup', (t) => {
@@ -276,6 +276,7 @@ test('takes data of clients out of the logs in the report', (t) => {
       '2026-01-02 10:11:12 UTC [7] DETAIL:  Key (name)=(private-name) exists.',
       '2026-01-02 10:11:12 UTC [7] STATEMENT:  INSERT INTO t',
       "\tVALUES ('private-value')",
+      '2026-01-02 10:11:12 UTC [7] LOG:  client:2001:db8::5 source:fe80::1 left',
       '',
     ].join('\n'),
   );
@@ -286,6 +287,7 @@ test('takes data of clients out of the logs in the report', (t) => {
     /"level":"error" "ts":1\.5 "msg":"dial tcp \[<ip>\]:8080: refused" "status":502/,
   );
   assert.match(report, /10:11:12 UTC \[7\] ERROR: {2}duplicate key in api::error from <ip> /);
+  assert.match(report, /LOG: {2}client:<ip> source:<ip> left/);
   const postgres = report.split('last log lines of postgres')[1].split('last log lines of api')[0];
   assert.doesNotMatch(postgres, /DETAIL|STATEMENT|private-/);
   const caddy = report.split('last log lines of caddy')[1].split('last log lines of updater')[0];
@@ -298,11 +300,18 @@ test('names what it does not update', (t) => {
     newFiles: {
       'infra/dns/update.sh': 'new\n',
       'infra/backup/backup.sh': 'new\n',
+      'docs/operations.md': 'new\n',
       'apps/api/migrations/2.sql': 'new\n',
     },
   });
   const { status, output } = h.run();
   assert.equal(status, 0, output);
+  assert.ok(
+    output.includes(
+      `upgrade: read "Upgrade notes" before you continue, in ${h.shellDir}/src/${NEW}/docs/operations.md\n`,
+    ),
+    output,
+  );
   assert.match(output, /infra\/dns changed/);
   assert.match(output, /infra\/backup changed/);
   assert.match(output, /database migrations/);

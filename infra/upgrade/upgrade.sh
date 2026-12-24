@@ -82,7 +82,8 @@ report() {
   echo '===== end of the untrusted log data ====='
   echo '===== end of the upgrade report ====='
 }
-# Keeps only the parts of a log that hold no data of a client.
+# Drops the parts of the Caddy and PostgreSQL logs that can hold data of a client. The api and
+# updater logs pass unchanged: only redact applies to them.
 safe_log() { # arguments: service
   case "$1" in
     # A line about a request: only the time, the level, the message and the status.
@@ -106,6 +107,7 @@ safe_log() { # arguments: service
         { skip = /(DETAIL|STATEMENT|CONTEXT|QUERY):/ }
         !skip'
       ;;
+    # api and updater: no filter here. Only redact applies.
     *) cat ;;
   esac
 }
@@ -115,6 +117,9 @@ redact() {
   sed -E \
     -e 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' \
     -e 's/([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}/<ip>/g' \
+    -e ':word' \
+    -e 's/(^|[^[:alnum:]_:])([[:alnum:]_]*[G-Zg-z_][[:alnum:]_]*:)(([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4}::(([0-9A-Fa-f]{1,4}:){0,6}(<ip>|[0-9A-Fa-f]{1,4}))?)($|[^[:alnum:]_])/\1\2<ip>\8/g' \
+    -e 't word' \
     -e ':again' \
     -e 's/(^|[^[:alnum:]_:])((([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})?::(([0-9A-Fa-f]{1,4}:){0,6}(<ip>|[0-9A-Fa-f]{1,4}))?)($|[^[:alnum:]_])/\1<ip>\8/g' \
     -e 't again' \
@@ -310,7 +315,7 @@ if changed apps/api/migrations; then
   say '"Roll back to an earlier version", first'
 fi
 if changed docs/operations.md; then
-  say "read "Upgrade notes" before you continue, in $src/docs/operations.md"
+  say "read \"Upgrade notes\" before you continue, in $src/docs/operations.md"
 fi
 step='ask to continue'
 if [ -z "$yes" ]; then

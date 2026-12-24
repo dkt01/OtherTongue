@@ -167,13 +167,13 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
 
 The script is for a stack that you started with the Compose CLI. It does not change the stack definition of Portainer.
 
-1. Do this once. On the NAS, as root, put the script outside the source folders. In the command, `vX.Y.Z-alpha.N` is the tag of a release that has the script:
+1. [Make a release](#make-a-release). From the summary of its release run, copy the Caddy digest and the API digest.
+2. On the NAS, as root, get the script again for each update. Get it from the tag of the release that you update to. That release must contain the script. Put the script outside the source folders. In the command, `vX.Y.Z-alpha.N` is that tag:
 
    ```sh
    curl -fsSL -o /path/to/upgrade.sh https://raw.githubusercontent.com/dkt01/OtherTongue/vX.Y.Z-alpha.N/infra/upgrade/upgrade.sh
    ```
 
-2. [Make a release](#make-a-release). From the summary of its release run, copy the Caddy digest and the API digest.
 3. Read the [upgrade notes](operations.md#upgrade-notes).
 4. On the NAS, as root:
 
@@ -185,12 +185,12 @@ The script is for a stack that you started with the Compose CLI. It does not cha
 
    Up to the question, the running stack and `stack.env` do not change. The script does not run without a backup job at `backup-job/backup.sh` next to `stack.env`. For another place, set `OT_UPGRADE_BACKUP` to the absolute path. If the stack has no API container, set `OT_UPGRADE_STACK_ENV` and `OT_UPGRADE_COMPOSE` to the two files.
 
-   If the run fails, it prints an upgrade report and saves it as `upgrade-report.txt` next to `stack.env`. The report has the failed step, the error, the state of the stack, the image lines of `stack.env` and the containers. It also has the output of the failed command and the last log lines. It keeps only some fields of a Caddy request line, drops the `DETAIL`, `STATEMENT`, `CONTEXT` and `QUERY` lines of PostgreSQL, and replaces IP addresses and email addresses. It can still hold text that a user of the app sent, and host paths. The log part has the mark "Untrusted log data". Read the report, then paste it into an agent session. Do not put it in an issue or the repository.
+   If the run fails, it prints an upgrade report and saves it as `upgrade-report.txt` next to `stack.env`. The report has the failed step, the error, the state of the stack, the image lines of `stack.env` and the containers. It also has the output of the failed command and the last log lines. It keeps only some fields of a Caddy request line. It drops the `DETAIL`, `STATEMENT`, `CONTEXT` and `QUERY` lines of PostgreSQL. It replaces IP addresses and email addresses. It can still hold text that a user of the app sent, and host paths. The log part has the mark "Untrusted log data". Read the report, then paste it into an agent session. Do not put it in an issue or the repository.
 
 5. Do each thing that the last lines of the output tell you. The script does not publish an updater image ([Publish the DNS updater image](#publish-the-dns-updater-image)) and does not update a job folder ([certificate job](#update-the-job), [backup job](operations.md#update-the-backup-job), [mirror job](operations.md#update-the-mirror-job)).
 6. Do deploy step 19 on a phone.
 
-To go back, first read [Roll back to an earlier version](#roll-back-to-an-earlier-version): you can have to change settings before you start the older release. Then run the command after `To go back:` in the output. It is the same script with the earlier version and digests.
+To go back, first read [Roll back to an earlier version](#roll-back-to-an-earlier-version). It can be necessary to change settings before you start the older release. Then run the command after `To go back:` in the output. It is the same script with the earlier version and digests.
 
 #### Update by hand
 
@@ -219,7 +219,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 
 1. Deploy the newest release.
    - For a new host, do all deploy steps.
-   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 backs up the user data. Skip that backup only if you have no backup job yet and the database holds no user data.
+   - For a running stack, [update to the newer release](#update-to-a-newer-release). The script backs up the user data. If you have no backup job yet, [update by hand](#update-by-hand). Then skip the backup only if the database holds no user data.
    - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
 
    After the stack starts, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. The release is not signed. Make sure that the release tag has the public keys in `signing-keys.json`. Make sure that the `release` environment has the secret ([Pack signature](building.md#pack-signature)). Then make a new release and do this step again.
@@ -381,10 +381,11 @@ The digest is part of the version only if both are true: the command succeeds, a
 
 You can use the [upgrade script](#update-to-a-newer-release) in place of this list if the database migrations did not change between the two releases:
 
-1. Do items 1 and 5 of this list: lower `OT_MIN_APP_BUILD`, and make the setting changes that the older release needs.
-2. Run the script with the earlier version and its digests. It runs a backup first.
+1. If `OT_MIN_APP_BUILD` is set, [lower it](#lower-the-minimum-before-you-roll-back).
+2. Read the [upgrade notes](operations.md#upgrade-notes). Then make the setting changes that the older release needs.
+3. Run the script with the earlier version and its digests. It runs a backup first.
 
-If the script cannot run, for example because the backup fails, use this list. Otherwise, if the migrations changed, use this list too.
+Use the list below if the database migrations changed. Use it also if the script cannot run, for example because the backup fails.
 
 The list:
 
