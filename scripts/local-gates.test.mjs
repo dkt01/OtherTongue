@@ -285,7 +285,7 @@ describe('local changes', () => {
     assert.match(result.stdout, /^Changed files against merge base [0-9a-f]+: 6\n/);
     assert.match(
       result.stdout,
-      /\nSkip \(0\):\n {2}none\n\nCI only, not covered, or only in part, by a local gate \(5\):\n/,
+      /\nSkip \(0\):\n {2}none\n\nCI only, not covered or only partly covered by a local gate \(5\):\n/,
     );
   });
 

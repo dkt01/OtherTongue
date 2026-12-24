@@ -4,7 +4,7 @@ Track all work with `bd`, not TodoWrite, TaskCreate or markdown TODO lists. Keep
 
 ## Bead work
 
-**Main session only:** implement an assigned bead with the `build-bead` skill, even if not named. Read `docs/orchestrator.md` before you start, resume or hand off bead work.
+**Main session only:** always implement an assigned bead with the `build-bead` skill. Read `docs/orchestrator.md` before you start, resume or hand off bead work.
 
 Every agent:
 

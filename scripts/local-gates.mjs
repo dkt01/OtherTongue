@@ -111,7 +111,7 @@ export const CI_ONLY = [
   [
     'e2e-shard',
     E2E_SHARD_CI,
-    'the gate runs the selected specs in Chromium, and only the smoke set in Firefox and WebKit',
+    'the gate runs the selected specs in Chromium, and only the smoke set in Firefox and WebKit, and no webkit-keyboard test',
   ],
   ['e2e-timing', E2E_TIMING_CI, 'the gate runs a timing test only for a timing change'],
   [
@@ -233,7 +233,7 @@ export function report(files, mergeBase) {
     `Skip (${skip.length}):`,
     ...list(skip),
     '',
-    `CI only, not covered, or only in part, by a local gate (${ciOnly.length}):`,
+    `CI only, not covered or only partly covered by a local gate (${ciOnly.length}):`,
     ...list(ciOnly),
   ].join('\n');
 }

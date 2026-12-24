@@ -332,7 +332,7 @@ The commands are Git Bash syntax. Run them from the repository root, in the list
 
 The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
 
-The last part of the output names the checks of CI that no local gate covers, or covers only in part, for the jobs that the changes can affect. A pass of the gates does not cover them fully.
+The last part of the output names the checks of CI that are not covered or only partly covered by a local gate, for the jobs that the changes can affect. A pass of the gates does not cover them fully.
 
 Each `run:` step of a pull request job in `ci.yml` must be in `GATES`, `CI_ONLY` or `SETUP` in `scripts/local-gates.mjs`. `SETUP` holds the steps that only install, set up or join results. `npm run test:scripts` fails if a step is in none of them, or if a longer script changes.
 
