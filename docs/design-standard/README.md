@@ -33,7 +33,7 @@ Read the chapters in this order. A file name has no number, so a new chapter ren
 | 2 | [Layers](layers.md) | Core, language skin, festival skin, theme, user settings | Complete |
 | 3 | [Tokens](tokens.md) | Names, owners, groups. The values for space, size, shape, elevation, layout and icons | Complete |
 | 4 | [Color](color/README.md) | Color tokens, contrast rules, light, dark and forced colors. [Pairs](color/pairs.md). [Recipe](color/recipe.md) | Complete. Open: L1, R1, R2, R5, R9, R10 |
-| 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10, L6 |
+| 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10 |
 | 6 | [Layout and navigation](layout-navigation.md) | Places, breakpoints, page templates, pinned parts | Complete for phone and desktop. Interim rules for the widths between |
 | 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7 |
 | 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete |

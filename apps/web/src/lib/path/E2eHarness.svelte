@@ -121,6 +121,7 @@
           tileView(item, { progress: progress[item.id], nextId, visible }),
         )}
         hrefOf={(id) => `#lesson-${id}`}
+        lang="te"
         onpick={(id) => (picked = id)}
       />
     {/if}

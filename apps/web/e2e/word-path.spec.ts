@@ -3,14 +3,29 @@
 // tests show them with `window.otPathHarness` (src/lib/path/E2eHarness.svelte). The harness has 3
 // units of test data. Unit 2 is open: its 6 tiles are done, done and draft, next and draft, a word
 // that is too long, a phrase of a started lesson, and a lesson with no word.
+//
+// The spec runs in Chromium. The groups with the tag `ENGINES` also run in Firefox and in WebKit
+// (playwright.config.ts): the layout of the path and the size of a word differ between engines.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DESKTOP, link, PHONE, serveCourse } from './lib/course';
 
 const NARROW = { width: 320, height: 740 };
 const LONG = 'నమస్కారంనమస్కారం';
-// A test sets this token on the root element. The app sets it only in its token file.
+// A test sets this token on the root element, to get the path of a skin with 1 column. The name
+// is in parts, because the token name check (scripts/check-token-names.mjs, rule c) fails for
+// each file outside the token folder that sets a token by its whole name. The check has no
+// exception for a test (bead OtherTongue-sat0).
 const COLUMNS_TOKEN = ['--s', 'layout', 'path', 'columns'].join('-');
+/** The tag of a group that runs in each engine. */
+const ENGINES = '@engines';
+
+test.beforeEach(({ browserName }, testInfo) => {
+  test.skip(
+    browserName !== 'chromium' && !testInfo.tags.includes(ENGINES),
+    'Only the layout groups run outside Chromium',
+  );
+});
 
 const harness = (page: Page) => page.getByTestId('path-harness');
 const path = (page: Page) => harness(page).getByRole('list');
@@ -60,18 +75,31 @@ const tokenColor = (page: Page, token: string) => systemColor(page, `var(${token
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
-/** The line after a stop of the path: the `::after` box of its list item. */
-const line = (stop: Locator) =>
-  stop.evaluate((element) => {
-    const style = getComputedStyle(element, '::after');
+/**
+ * The edges of a box that draws a part of the line. In 1 column, the line after a tile is the
+ * `::after` box of its list item. In 2 columns, it has 2 parts: `down` and `turn`.
+ */
+const line = (owner: Locator, part: '::after' | '::before' = '::after') =>
+  owner.evaluate((element, pseudo) => {
+    const style = getComputedStyle(element, pseudo);
     return {
-      display: style.display,
+      shown: style.display !== 'none' && style.visibility !== 'hidden',
       start: [style.borderInlineStartStyle, style.borderInlineStartColor],
       end: [style.borderInlineEndStyle, style.borderInlineEndColor],
       below: [style.borderBlockEndStyle, style.borderBlockEndColor],
       width: style.borderBlockEndWidth,
     };
-  });
+  }, part);
+/** 2 columns, part 1 of the line after a tile: it goes down, in the list item of the tile. */
+const down = (page: Page, index: number) => line(stops(page).nth(index), '::before');
+/** 2 columns, part 2 of the line after a tile: it turns, in the box of the next tile. */
+const turn = (page: Page, index: number) =>
+  line(
+    stops(page)
+      .nth(index + 1)
+      .locator('.upath-tile'),
+    '::before',
+  );
 
 test('a tile is one link, and its name has the word, the helpers, the title and the state', async ({
   page,
@@ -108,7 +136,7 @@ test('a helper that is off is not in the tile and not in its name', async ({ pag
   await expect(path(page).locator('[lang="te-Latn"]')).toHaveCount(0);
 });
 
-test.describe('the count of columns', () => {
+test.describe('the count of columns', { tag: ENGINES }, () => {
   /** The left edge and the top of the first 3 tiles. */
   const places = async (page: Page) =>
     Promise.all([0, 1, 2].map(async (index) => box(stops(page).nth(index).getByRole('link'))));
@@ -163,7 +191,7 @@ test.describe('the count of columns', () => {
   });
 });
 
-test.describe('the line of the path', () => {
+test.describe('the line of the path', { tag: ENGINES }, () => {
   test('1 column: solid after a done tile, dashed after each other tile, none after the last', async ({
     page,
   }) => {
@@ -175,42 +203,137 @@ test.describe('the line of the path', () => {
     expect((await line(stops(page).nth(1))).start).toEqual(['solid', accent]);
     expect((await line(stops(page).nth(2))).start).toEqual(['dashed', edge]);
     expect((await line(stops(page).nth(4))).start).toEqual(['dashed', edge]);
-    expect((await line(stops(page).nth(5))).display).toBe('none');
+    expect((await line(stops(page).nth(5))).shown).toBe(false);
   });
 
-  test('2 columns: the line turns to the next tile and ends at its side', async ({ page }) => {
+  test('2 columns: the line goes down and turns to the next tile', async ({ page }) => {
     await open(page);
     const accent = await tokenColor(page, '--s-color-accent');
     const edge = await tokenColor(page, '--s-color-line');
-    // Tile 1 is left: its line goes down at its middle and then to the right.
-    const first = await line(stops(page).nth(0));
+    // Tile 1 is left, and it is done: its line goes down at its middle and then to the right.
+    expect((await down(page, 0)).start).toEqual(['solid', accent]);
+    const first = await turn(page, 0);
     expect(first.start).toEqual(['solid', accent]);
     expect(first.below).toEqual(['solid', accent]);
     expect(first.end[0]).toBe('none');
     expect(first.width).toBe('3px');
-    // Tile 4 is right: its line goes to the left.
-    const fourth = await line(stops(page).nth(3));
+    // Tile 4 is right, and it is not done: its line goes to the left.
+    expect((await down(page, 3)).end).toEqual(['dashed', edge]);
+    const fourth = await turn(page, 3);
     expect(fourth.end).toEqual(['dashed', edge]);
     expect(fourth.below).toEqual(['dashed', edge]);
     expect(fourth.start[0]).toBe('none');
-    expect((await line(stops(page).nth(5))).display).toBe('none');
-    // The turn of each line is at the end of its list item. The next tile starts above that
-    // place and ends below it, also when its content is short (tile 6).
-    for (let index = 0; index < 5; index += 1) {
-      const stop = await box(stops(page).nth(index));
-      const next = await box(
-        stops(page)
-          .nth(index + 1)
-          .getByRole('link'),
-      );
-      const turn = stop.y + stop.height;
-      expect(next.y, `tile ${index + 2} starts above the line`).toBeLessThan(turn);
-      expect(next.y + next.height, `tile ${index + 2} ends below the line`).toBeGreaterThan(turn);
-    }
+    // The look of a line comes from the tile before it: tile 2 is done, and tile 3 is not.
+    expect((await turn(page, 1)).below).toEqual(['solid', accent]);
+    expect((await turn(page, 2)).below).toEqual(['dashed', edge]);
+    // No line starts at the last tile, and no line ends at the first tile.
+    expect((await down(page, 5)).shown).toBe(false);
+    expect((await turn(page, -1)).below[0]).toBe('none');
+    // The line of 1 column is not there.
+    expect((await line(stops(page).nth(0))).start[0]).toBe('none');
   });
+
+  test('2 columns: each tile has the height of its own content', async ({ page }) => {
+    await open(page);
+    await expect(path(page)).toHaveAttribute('data-columns', '2');
+    const tiles = await path(page)
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => {
+          const style = getComputedStyle(link);
+          const { bottom, height } = link.getBoundingClientRect();
+          // The facts are the last line of a tile.
+          const text = link.querySelector('.ptile-facts')!.getBoundingClientRect().bottom;
+          return {
+            height,
+            // The room below the last line, less the padding and the edge of the tile.
+            spare:
+              bottom - text - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth),
+          };
+        }),
+      );
+    expect(tiles).toHaveLength(6);
+    // A tile that fills its 2 rows has room below its last line.
+    for (const [index, item] of tiles.entries()) {
+      expect(item.spare, `tile ${index + 1}`).toBeCloseTo(0, 0);
+    }
+    // The phrase has more lines than the title of the lesson with no word.
+    expect(tiles[5]!.height).toBeLessThan(tiles[4]!.height - 20);
+  });
+
+  /**
+   * The 2 parts of the line after a stop, with the tiles around the line, in the coordinates of
+   * the window. Part 1 is the `::before` box of the list item. Part 2 is the `::before` box of the
+   * box of the next tile.
+   */
+  const joint = (stop: Locator) =>
+    stop.evaluate((item) => {
+      const next = item.nextElementSibling!;
+      const nextBox = next.querySelector('.upath-tile')!;
+      const px = (owner: Element, property: string) =>
+        parseFloat(getComputedStyle(owner, '::before').getPropertyValue(property));
+      const rect = (owner: Element | null) => {
+        if (!owner) return undefined;
+        const { top, bottom, left, right } = owner.querySelector('a')!.getBoundingClientRect();
+        return { top, bottom, left, right };
+      };
+      const downTop = item.getBoundingClientRect().top + px(item, 'margin-top');
+      const turnTop = nextBox.getBoundingClientRect().top;
+      const turnLeft = nextBox.getBoundingClientRect().left + px(nextBox, 'margin-left');
+      return {
+        tile: rect(item)!,
+        nextTile: rect(next)!,
+        // The tile after the next tile is below this tile, in the same column.
+        tileBelow: rect(next.nextElementSibling),
+        down: { top: downTop, bottom: downTop + px(item, 'height') },
+        turn: {
+          top: turnTop,
+          bottom: turnTop + px(nextBox, 'height'),
+          left: turnLeft,
+          right: turnLeft + px(nextBox, 'width'),
+        },
+      };
+    });
+
+  for (const [name, viewport, size] of [
+    ['a phone', PHONE, '100%'],
+    ['desktop with 200% text', DESKTOP, '200%'],
+  ] as const) {
+    test(`2 columns, ${name}: the line starts behind a tile and ends at the side of the next tile`, async ({
+      page,
+    }) => {
+      await open(page, viewport);
+      await setTextSize(page, size);
+      await expect(path(page)).toHaveAttribute('data-columns', '2');
+      // Tile 5 has a phrase and tile 6 has only a title, so tile 6 is much shorter than tile 5.
+      for (let index = 0; index < 5; index += 1) {
+        const { tile, nextTile, tileBelow, down, turn } = await joint(stops(page).nth(index));
+        const from = `the line after tile ${index + 1}`;
+        // Part 1 starts behind its tile, and part 2 starts where part 1 ends.
+        expect(down.top, `${from} starts below the top of the tile`).toBeGreaterThan(tile.top);
+        expect(down.top, `${from} starts above the end of the tile`).toBeLessThan(tile.bottom);
+        expect(Math.abs(down.bottom - turn.top), `${from} has no gap at its turn`).toBeLessThan(1);
+        // The line is the bottom edge of part 2. It ends at the middle of the side of the next
+        // tile, which is above the tile below this tile.
+        const side = (nextTile.top + nextTile.bottom) / 2;
+        expect(Math.abs(turn.bottom - side), `${from} ends at the next tile`).toBeLessThan(1);
+        if (tileBelow) {
+          expect(turn.bottom, `${from} is above tile ${index + 3}`).toBeLessThan(tileBelow.top - 8);
+        }
+        // Part 2 goes from the middle of this tile to behind the next tile.
+        const middle = (tile.left + tile.right) / 2;
+        expect(
+          Math.abs((index % 2 ? turn.right : turn.left) - middle),
+          `${from} is at the middle of the tile`,
+        ).toBeLessThan(1);
+        expect(turn.left, `${from} reaches the next tile`).toBeLessThan(nextTile.right);
+        expect(turn.right, `${from} reaches the next tile`).toBeGreaterThan(nextTile.left);
+      }
+    });
+  }
 });
 
-test.describe('a long word', () => {
+test.describe('a long word', { tag: ENGINES }, () => {
   /** The size, the box and the lines of each script word of the path. */
   const measure = (page: Page) =>
     path(page)
@@ -483,8 +606,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const mark = path(page).locator('.ptile-mark').first();
     await expect(mark).toHaveCSS('border-top-color', canvasText);
     await expect(mark).toHaveCSS('background-color', canvas);
-    expect((await line(stops(page).nth(0))).below).toEqual(['solid', highlight]);
-    expect((await line(stops(page).nth(2))).below[0]).toBe('dashed');
+    expect((await down(page, 0)).start).toEqual(['solid', highlight]);
+    expect((await turn(page, 0)).below).toEqual(['solid', highlight]);
+    expect((await turn(page, 2)).below[0]).toBe('dashed');
   });
 }
 

@@ -23,7 +23,13 @@
 </script>
 
 <h2 class="uhead-h">
-  <button type="button" class={['uhead', unit.fill]} aria-expanded={open} onclick={ontoggle}>
+  <button
+    type="button"
+    class={['uhead', unit.fill]}
+    data-focus="unit-{unit.id}"
+    aria-expanded={open}
+    onclick={ontoggle}
+  >
     <span class="uhead-text">
       <span class="uhead-kicker">Unit {unit.number}</span>
       <span class="uhead-title">{unit.title}</span>

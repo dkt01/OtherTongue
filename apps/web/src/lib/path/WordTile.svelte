@@ -7,18 +7,18 @@
   import PathIcon from './PathIcon.svelte';
   import { plainClick } from './plain-click';
   import type { TileView } from './tiles';
-  import { fitWord } from './word-fit';
+  import { fitTileWord } from './word-fit';
 
   let {
     tile,
     href,
-    lang = 'te',
+    lang,
     onpick,
   }: {
     tile: TileView;
     href: string;
     /** The language of the word. The romanization has the same language with `-Latn`. */
-    lang?: string;
+    lang: string;
     /** In place of a plain click on the link. */
     onpick?: () => void;
   } = $props();
@@ -26,10 +26,15 @@
   const word = $derived(tile.word);
 </script>
 
-<a class={['ptile', tile.state]} {href} onclick={onpick && plainClick(onpick)}>
+<a
+  class={['ptile', tile.state]}
+  data-focus="row-{tile.id}"
+  {href}
+  onclick={onpick && plainClick(onpick)}
+>
   {#if word}
     <span class="ptile-word">
-      <span class="ptile-script" {lang} {@attach fitWord(word.clusters)}>{word.script}</span>
+      <span class="ptile-script" {lang} {@attach fitTileWord(word.clusters)}>{word.script}</span>
     </span>
     {#if word.romanization || word.meaning}
       <span class="ptile-help">
@@ -59,7 +64,7 @@
   </span>
   {#if tile.state === 'done'}
     <!-- A decoration: the word "Done" carries the state. -->
-    <span class="ptile-mark" aria-hidden="true"><PathIcon name="check" mark /></span>
+    <span class="ptile-mark" aria-hidden="true"><PathIcon name="check" heavy /></span>
   {/if}
 </a>
 
@@ -141,9 +146,8 @@
       calc(var(--c-script-size-list) * var(--s-script-scale))
     );
     display: block;
-    font-size: var(--s-script-size-min);
     font-size: min(var(--_cap, var(--_fit)), var(--_fit));
-    font-weight: 600;
+    font-weight: var(--c-type-weight-emphasis);
     line-height: var(--s-script-leading);
     /* A line breaks only between words. A word is never split. */
     overflow-wrap: normal;

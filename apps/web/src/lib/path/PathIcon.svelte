@@ -14,15 +14,15 @@
 
   let {
     name,
-    mark = false,
+    heavy = false,
   }: {
     name: keyof typeof PATHS;
-    /** The check of the "done" mark of a tile has a line of 3 units. */
-    mark?: boolean;
+    /** A line of 3 units, as the check of the "done" mark of a tile has. */
+    heavy?: boolean;
   } = $props();
 </script>
 
-<svg class={['picon', { mark }]} viewBox="0 0 24 24" aria-hidden="true">
+<svg class={['picon', { heavy }]} viewBox="0 0 24 24" aria-hidden="true">
   <path d={PATHS[name]} />
 </svg>
 
@@ -39,7 +39,7 @@
     stroke-linejoin: round;
   }
 
-  .picon.mark {
+  .picon.heavy {
     stroke-width: 3;
   }
 </style>

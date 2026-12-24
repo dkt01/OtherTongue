@@ -5,7 +5,7 @@
 import type { Attachment } from 'svelte/attachments';
 
 /** The breakpoint `desktop` of the standard. A media query cannot read a custom property. */
-export const DESKTOP = '(min-width: 48rem)';
+const DESKTOP = '(min-width: 48rem)';
 
 export function pathColumns({
   box,

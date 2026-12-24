@@ -17,6 +17,8 @@ function render<Props extends Record<string, unknown>>(component: Component<Prop
   const app = mount(component, { target, props });
   flushSync();
   cleanup = () => {
+    // A test can call this before its end. Then the call after the test does nothing.
+    cleanup = () => {};
     void unmount(app);
     target.remove();
   };
@@ -39,7 +41,7 @@ const tile = (change: Partial<TileView> = {}): TileView => ({
 });
 
 const one = (change: Partial<TileView> = {}, onpick?: () => void) =>
-  render(WordTile, { tile: tile(change), href: '/lessons/te-lesson-1', onpick });
+  render(WordTile, { tile: tile(change), href: '/lessons/te-lesson-1', lang: 'te', onpick });
 
 describe('WordTile', () => {
   it('is one link, and its name has the word, the helpers, the title and the state', () => {
@@ -58,6 +60,16 @@ describe('WordTile', () => {
     expect(target.querySelector('[lang="te"]')!.textContent).toBe('అమ్మ');
     expect(target.querySelector('[lang="te-Latn"]')!.textContent).toBe('amma');
     expect(target.querySelectorAll('[lang]')).toHaveLength(2);
+  });
+
+  it('has the language that the page gives, with no language of its own', () => {
+    const target = render(WordTile, { tile: tile(), href: '/lessons/x', lang: 'ta' });
+    expect(target.querySelector('.ptile-script')!.getAttribute('lang')).toBe('ta');
+    expect(target.querySelector('.ptile-rom')!.getAttribute('lang')).toBe('ta-Latn');
+  });
+
+  it('has the focus key of its lesson, as a lesson row has', () => {
+    expect(one({ id: 'te-lesson-7' }).querySelector('a')!.dataset.focus).toBe('row-te-lesson-7');
   });
 
   it('says "Done" in words, and its round mark is a decoration', () => {
@@ -170,8 +182,15 @@ describe('UnitPath', () => {
 
   it('is an ordered list of the tiles, in lesson order', () => {
     const onpick = vi.fn();
-    const target = render(UnitPath, { tiles, hrefOf: (id: string) => `/lessons/${id}`, onpick });
+    const target = render(UnitPath, {
+      tiles,
+      hrefOf: (id: string) => `/lessons/${id}`,
+      lang: 'te',
+      onpick,
+    });
     const list = target.querySelector('ol')!;
+    // Safari needs the role for a list with no markers.
+    expect(list.getAttribute('role')).toBe('list');
     const items = [...list.children];
     expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
     expect(items.map((item) => item.querySelector('a')!.getAttribute('href'))).toEqual([
@@ -184,8 +203,16 @@ describe('UnitPath', () => {
   });
 
   it('marks the line after a done tile, and has 1 column before the page has a layout', () => {
-    const target = render(UnitPath, { tiles, hrefOf: (id: string) => `/lessons/${id}` });
+    const target = render(UnitPath, {
+      tiles,
+      hrefOf: (id: string) => `/lessons/${id}`,
+      lang: 'ta',
+    });
     const list = target.querySelector('ol')!;
+    // Each tile gets the language of the path.
+    expect(
+      [...list.querySelectorAll('.ptile-script')].map((word) => word.getAttribute('lang')),
+    ).toEqual(['ta', 'ta', 'ta']);
     expect([...list.children].map((item) => item.classList.contains('done'))).toEqual([
       true,
       false,
@@ -215,6 +242,8 @@ describe('UnitHeader', () => {
     const button = target.querySelector('h2 > button')!;
     expect(button.getAttribute('type')).toBe('button');
     expect(button.getAttribute('aria-expanded')).toBe('true');
+    // The focus key of the unit, as the header of a unit in the lesson list has.
+    expect((button as HTMLElement).dataset.focus).toBe('unit-te-unit-3');
     expect(words(button)).toBe('Unit 3 Vowels and help phrases 3 of 6 done');
     (button as HTMLButtonElement).click();
     expect(ontoggle).toHaveBeenCalledOnce();

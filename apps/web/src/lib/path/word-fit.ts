@@ -59,7 +59,7 @@ function fit(word: HTMLElement) {
  * Gives the count of clusters to the style sheet, and makes a word that is too wide smaller. The
  * element is a block that has only the word, and its width is the width of the box.
  */
-export function fitWord(clusters: number): Attachment<HTMLElement> {
+export function fitTileWord(clusters: number): Attachment<HTMLElement> {
   return (word) => {
     word.style.setProperty('--_clusters', String(clusters));
     const again = () => fit(word);
