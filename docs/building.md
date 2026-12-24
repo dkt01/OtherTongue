@@ -515,6 +515,41 @@ npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
 
+#### Run a spec in Linux Chromium from Windows
+
+A spec can fail in CI and pass on Windows, because text has a different layout on Linux. To find the cause, run the browser in the Playwright container. Playwright, the build and the test servers stay on Windows. You need Docker Desktop, `npm ci` and Git Bash.
+
+1. Start the browser server. The image tag and the server must have the version of the installed `@playwright/test`. Use a container name and a port that no other run uses.
+
+   ```sh
+   v=$(node -p "require('@playwright/test/package.json').version")
+   MSYS_NO_PATHCONV=1 docker run -d --rm --init --name ot-pw -p 127.0.0.1:3000:3000 \
+     --workdir /home/pwuser --user pwuser "mcr.microsoft.com/playwright:v$v-noble" \
+     /bin/sh -c "npx -y playwright@$v run-server --port 3000 --host 0.0.0.0"
+   ```
+
+   `MSYS_NO_PATHCONV=1` stops Git Bash from changing the container paths into Windows paths.
+
+2. Add the font of the CI runner. In the image, `system-ui` is WenQuanYi Zen Hei. On the CI runner, it is DejaVu Sans, which is wider: text has more lines, and a part that scrolls is higher. Without this step, a layout failure of CI can stay hidden.
+
+   ```sh
+   docker exec -u root ot-pw sh -c 'apt-get update -qq && apt-get install -y -qq fonts-dejavu-core && fc-cache -f'
+   docker exec ot-pw fc-match system-ui    # must show DejaVu Sans
+   ```
+
+3. Run `docker logs ot-pw`. Continue when it shows `Listening on`.
+
+4. Run the spec. `PW_TEST_CONNECT_EXPOSE_NETWORK` lets the browser in the container reach the test servers on your `127.0.0.1`.
+
+   ```sh
+   PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3000/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
+     npm run test:e2e -- --project=chromium e2e/<name>.spec.ts
+   ```
+
+5. Run `docker stop ot-pw`. The option `--rm` then removes the container.
+
+A layout test must not assume the height of a text: read the sizes from the page.
+
 #### Tests against the Caddy image
 
 `npm run test:e2e:stack` runs the tests in `apps/web/e2e/stack/` with `apps/web/playwright.stack.config.ts`. The app is the production build that the Caddy image serves. Nothing is stubbed. No API runs.
@@ -1972,6 +2007,7 @@ GitHub keeps at most 10 GB of caches for the repository, and removes a cache tha
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
+6. If an end-to-end spec fails in CI and passes on Windows, [run it in Linux Chromium](#run-a-spec-in-linux-chromium-from-windows).
 
 ## Factory status
 
