@@ -93,8 +93,10 @@ test('with no network, the service worker plays the clips of the pack', async ({
   await playToEnd(page, WORD);
   await expect(failure).toHaveCount(0);
 
-  // The word with no clip has no button, and says so.
-  await press(page, 'అన్న anna');
+  // The word with no clip has no button, and says so. It is word 3 of the step.
+  await press(page, 'Next word');
+  await press(page, 'Next word');
+  await expect(page.locator('.word [data-word]')).toHaveText('అన్న');
   await expect(page.getByText('No audio for this word')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Play/ })).toHaveCount(0);
 

@@ -8,6 +8,7 @@ import {
   goToStep,
   heading,
   openLesson,
+  passWords,
   press,
   storedEvents,
   storedSetting,
@@ -57,8 +58,14 @@ test('the notice comes before the first step with letters, and only once', async
   await expect(heading(page)).toHaveText('New words');
   await expect(heading(page)).toBeFocused();
   // A present step keeps the Telugu text and adds the names.
-  await expect(page.locator('ul.words').getByRole('button').first()).toContainText(`అమ్మ ${AMMA}`);
+  await expect(page.locator('.word [data-word]')).toHaveText('అమ్మ');
+  await expect(page.locator('.word .names').first()).toHaveText(AMMA);
   expect(await storedSetting(page, 'quizLetterNames')).toBe(true);
+  // The status line of the next word has the names too.
+  await press(page, 'Next word');
+  await expect(page.locator('[data-word-status]')).toHaveText(
+    'Word 2 of 3: అక్క, short a, ka, virama, ka, akka, older sister',
+  );
 
   await page.reload();
   await press(page, 'Start lesson');
@@ -71,7 +78,7 @@ test('a lesson with letter names has no Telugu text before a result, and saves v
   await openLesson(page, { notice: true, data: scriptAnswers });
   await press(page, 'Start lesson');
   await press(page, 'Use letter names');
-  await press(page, 'Continue');
+  await passWords(page);
   await press(page, 'Continue');
 
   // Recognition: the script is the prompt.

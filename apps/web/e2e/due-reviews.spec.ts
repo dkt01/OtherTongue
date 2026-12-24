@@ -2,7 +2,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Lesson, Step } from '../src/lib/lesson/types';
 import type { PlayerRecord } from '../src/lib/player/types';
-import { fixture, heading, LESSON_ID, openLesson, press, storedEvents } from './lib/lesson';
+import {
+  fixture,
+  heading,
+  LESSON_ID,
+  openLesson,
+  passWords,
+  press,
+  storedEvents,
+} from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const EARLIER_ID = 'te-lesson-earlier';
@@ -141,7 +149,7 @@ async function finish(page: Page) {
   }
   // Step 11 is step 1 of the lesson itself.
   await expect(heading(page)).toHaveText('New words');
-  await press(page, 'Continue');
+  await passWords(page);
   await press(page, 'Continue');
   await showAnswer(page);
   await press(page, 'Skip this step');

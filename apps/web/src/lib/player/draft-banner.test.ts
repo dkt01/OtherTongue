@@ -59,6 +59,7 @@ const step = (draft: boolean) =>
     message: '',
     feedbackKey: 0,
     announcement: '',
+    accept: () => true,
     ontoggle: nothing,
     onclose: nothing,
     onmain: nothing,

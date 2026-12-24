@@ -21,7 +21,8 @@ const drawing = (page: Page) => page.locator('main svg.marigold');
 
 /** The steps of the fixture lesson, and the buttons that leave each one with no answer given. */
 const STEPS: [title: string, ...buttons: string[]][] = [
-  ['New words', 'Continue'],
+  // One word on each screen: 3 words.
+  ['New words', 'Next word', 'Next word', 'Continue'],
   ['Note', 'Continue'],
   ['Choose the meaning', 'Show answer', 'Continue'],
   ['Listen, then choose the word', 'Skip this step'],

@@ -9,6 +9,7 @@ import {
   heading,
   LESSON_ID,
   openLesson,
+  passWords,
   press,
   storedEvents,
 } from './lib/lesson';
@@ -386,7 +387,7 @@ test.describe('with the pretend API', () => {
     await expect(page.getByRole('dialog', { name: 'Leave this lesson?' })).toBeVisible();
     await press(page, 'Keep learning');
 
-    await press(page, 'Continue');
+    await passWords(page);
     await press(page, 'Continue');
     await expectStep(page, 3, 'Choose the meaning');
     const events = (await storedEvents(page)).length;

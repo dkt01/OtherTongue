@@ -30,6 +30,7 @@ const QUIZ = [
   'recognition.spec.ts',
   'tracing.spec.ts',
   'typing.spec.ts',
+  'word-step.spec.ts',
 ];
 
 const HOME = [

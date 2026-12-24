@@ -1,4 +1,8 @@
-<!-- One word of a "New words" step: large script, then the helpers, then audio. -->
+<!--
+  One word of a "New words" step, as the large word card of the design standard (chapter 7, "Word
+  card"): large script, then the helpers, then audio. The word is text. It takes the focus only from
+  the step screen, after "Next word" or "Back" when no bar is pinned.
+-->
 <script lang="ts">
   import { tick } from 'svelte';
   import type { RomanizationDisplay } from '../lesson/types';
@@ -10,6 +14,7 @@
   import PlayControl from './PlayControl.svelte';
   import type { Sound } from './session';
   import VoiceNote from './VoiceNote.svelte';
+  import { showsMeaning, showsRomanization } from './word-pager';
 
   let {
     item,
@@ -38,9 +43,8 @@
   /** The number of failed presses. Each one is announced. */
   let failures = $state(0);
   let romanizationLine = $state<HTMLElement>();
-  const shown = $derived(revealed || (romanization && display === 'show'));
-  /** "English" hides the meaning of a word, not the name of a letter ("long a"). */
-  const showMeaning = $derived(english || item.akshara);
+  const shown = $derived(revealed || showsRomanization(display, romanization));
+  const showMeaning = $derived(showsMeaning(item, english));
   const hint = $derived(shown ? item.romanization : showMeaning ? item.meaning : '');
 
   /** The pressed button goes away, so the focus moves to the text that it showed. */
@@ -52,7 +56,7 @@
 </script>
 
 <div class="word">
-  <p class="huge" lang="te" use:fitWord>{item.script}</p>
+  <p class="huge" lang="te" tabindex="-1" data-word use:fitWord>{item.script}</p>
   {#if names}<p><span class="names" lang="en">{names}</span></p>{/if}
   {#if shown}
     <p class="rom" tabindex="-1" bind:this={romanizationLine}>
@@ -70,7 +74,7 @@
   {:else}
     <button type="button" class="btn link" onclick={reveal}>Show romanization</button>
   {/if}
-  {#if showMeaning}<p>{item.meaning}</p>{/if}
+  {#if showMeaning}<p class="meaning">{item.meaning}</p>{/if}
   {#if sound.on}
     {#if sound.voice || item.clip}
       <PlayControl {item} {hint} onplayed={() => (failures = 0)} onfail={() => (failures += 1)} />
@@ -84,6 +88,6 @@
       {/if}
     </p>
   {/if}
-  {#if sayAloud}<p class="muted">Say it aloud.</p>{/if}
   <LessonExamples script={item.script} {fonts} />
 </div>
+{#if sayAloud}<p class="muted">Say it aloud.</p>{/if}

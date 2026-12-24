@@ -160,7 +160,7 @@ for (const scenario of THEMES) {
       await expect(bar).toHaveCSS('border-top-width', '1px');
 
       // The main button is a system button. Its label is not a plate of one color.
-      const main = page.getByRole('button', { name: 'Continue', exact: true });
+      const main = page.getByRole('button', { name: 'Next word', exact: true });
       await expect(main).toHaveCSS('color', system.ButtonText);
       await expect(main).toHaveCSS('background-color', system.ButtonFace);
       await expect(main).toHaveCSS('border-top-color', system.ButtonBorder);
@@ -170,7 +170,23 @@ for (const scenario of THEMES) {
         LABEL_AREA,
       );
 
+      // Word 2 of 3: the dot that is done and the current dot have a fill of `Highlight`. The dot
+      // that is not done has only an edge. The current dot has an outline in addition.
+      await press(page, 'Next word');
+      const dots = page.locator('.lesson .wpager .dots i');
+      await expect(dots).toHaveCount(3);
+      expect(await painted(page, dots.nth(0), system.Highlight)).toBeGreaterThan(30);
+      expect(await painted(page, dots.nth(1), system.Highlight)).toBeGreaterThan(100);
+      expect(await painted(page, dots.nth(2), system.Highlight)).toBe(0);
+      await expect(dots.nth(2)).toHaveCSS('border-top-color', system.CanvasText);
+      await expect(dots.nth(1)).toHaveCSS('outline-style', 'solid');
+      await expect(dots.nth(1)).toHaveCSS('outline-color', system.CanvasText);
+      await expect(dots.nth(0)).toHaveCSS('outline-style', 'none');
+      // The word card has an edge in the color of the text.
+      await expect(page.locator('.lesson .word')).toHaveCSS('border-top-color', system.CanvasText);
+
       // Step 3: only the chosen answer has an edge of `Highlight`.
+      await press(page, 'Next word');
       await press(page, 'Continue');
       await press(page, 'Continue');
       await page.getByRole('radio').first().check();
