@@ -300,28 +300,54 @@ test('in the pinned layout, the scroll keys in the action bar scroll the task', 
   await expect(result(page, 'Right')).toBeFocused();
   await measured(page);
   await expect(main(page)).toHaveAttribute('data-pinned', 'true');
-  const top = () => page.locator('.panes').evaluate((panes) => Math.round(panes.scrollTop));
+  const panes = page.locator('.panes');
+  const top = () => panes.evaluate((panes) => Math.round(panes.scrollTop));
+  // The end of the scroll range, and the step of a page key: 90% of the height of the part
+  // (scrollKeyDelta in player/task.ts). The font of `system-ui` differs between computers, and a
+  // wider font gives more lines. So the range can be smaller or larger than one step: 265 px
+  // against 298 px with Segoe UI, and 317 px with DejaVu Sans (the CI runner).
+  const { end, step } = await panes.evaluate((panes) => ({
+    end: panes.scrollHeight - panes.clientHeight,
+    step: Math.round(panes.clientHeight * 0.9),
+  }));
+  expect(end).toBeGreaterThan(0);
+  expect(step).toBeGreaterThan(0);
+  /**
+   * Presses a page key until the task is at its end (`direction` 1) or at its start (-1). Each
+   * press scrolls one step, and it does not pass the end or the start.
+   */
+  const pages = async (key: string, direction: 1 | -1) => {
+    const goal = direction === 1 ? end : 0;
+    let at = await top();
+    expect(at, key).not.toBe(goal);
+    while (at !== goal) {
+      at = Math.min(Math.max(at + direction * step, 0), end);
+      await page.keyboard.press(key);
+      await expect.poll(top, { message: `${key}, to ${at} of ${end}` }).toBe(at);
+    }
+  };
 
   // The focus is on the heading of the result.
   await page.keyboard.press('End');
-  await expect.poll(top).toBeGreaterThan(0);
-  const end = await top();
+  await expect.poll(top).toBe(end);
   await page.keyboard.press('Home');
   await expect.poll(top).toBe(0);
   await page.keyboard.press('ArrowDown');
   await expect.poll(top).toBeGreaterThan(0);
   await page.keyboard.press('ArrowUp');
   await expect.poll(top).toBe(0);
-  await page.keyboard.press('Space');
-  await expect.poll(top).toBe(end);
-  await page.keyboard.press('PageUp');
-  await expect.poll(top).toBe(0);
+  await pages('Space', 1);
+  await pages('Shift+Space', -1);
+  await pages('PageDown', 1);
+  await pages('PageUp', -1);
   await expect(result(page, 'Right')).toBeFocused();
 
-  // On a button, the arrow keys scroll too. Space presses the button.
+  // On a button, the page keys and the arrow keys scroll too. Space presses the button.
   await button(page, 'Continue').focus();
-  await page.keyboard.press('PageDown');
-  await expect.poll(top).toBe(end);
+  await pages('PageDown', 1);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(top).toBeLessThan(end);
+  await expect(button(page, 'Continue')).toBeFocused();
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Space');
   await expect(heading(page)).toHaveText('Listen, then choose the word');
