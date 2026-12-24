@@ -12,13 +12,13 @@ After "Check", the action bar of the step shows the result.
 | Heading | An `h2` with `tabindex="-1"`: a round mark of 2 rem with the check icon, then "Right", then the small flower of the skin | The round mark with the cross icon, then "Not quite". No flower |
 | Text | "You chose the right answer:" | "You chose “mother”. The answer is:" |
 | Answer | The word (`--c-script-size-list`), then its romanization and its meaning | The same |
-| Actions | "Back" (second, large), then "Continue" (main, large) | The same |
+| Actions | "Back" (second, large), then "Continue" (main, large) | The same, except for the [retype exception](#retype-after-a-miss) |
 
 The heading is `--c-type-size-strong`, `--c-type-weight-control`. The content of the bar has a largest width of `--c-layout-width-task`.
 
 Rules:
 
-1. **A right answer and a wrong answer get the same respect.** The 2 bars have the same size, the same place and the same actions. Nothing shakes, and the learner loses nothing.
+1. **A right answer and a wrong answer get the same respect.** The 2 bars have the same size, the same place and the same actions. Nothing shakes, and the learner loses nothing. The one exception to the same size and actions is the [retype exception](#retype-after-a-miss).
 2. The title for a wrong answer is "Not quite". It is never "Wrong", "Incorrect" or "Oops".
 3. The wrong result always shows the right answer.
 4. When the result shows, the focus moves to the heading. The result is not in a live region, so a screen reader says it one time. The heading has `aria-describedby` with the ids of the text and of the answer. Thus a screen reader says "Right" or "Not quite", and then the answer.
@@ -28,6 +28,65 @@ Rules:
 8. The romanization and the meaning stay in the result when their helpers are off. The result is the place where the learner checks the answer.
 9. Motion: the bar comes up from the bottom edge. For "Right", the check mark grows with a spring. For "Not quite", the cross fades in ([Motion](../motion.md#named-motions)).
 10. With forced colors the bar has `Canvas`, `CanvasText` and its edge. The words and the icon carry the state.
+
+### Retype after a miss
+
+On a typed step, a result with no right answer asks the learner to type the right answer. [Lessons spec, section 9](../../specs/lessons.md#retype-after-a-miss) says when, what counts as right, and which buttons show in each state. This part gives the design. The field is in [Input](input.md#retype-field). The texts are in [Words](../words.md#retype-texts).
+
+**The retype exception** to the "same actions" rule (rule 1): while a retype is open, the bar has the field, and its main button is "Check" and not "Continue". This applies only to the typed steps (`recall` and `typing`). It is one more step after a miss, and it is not a penalty:
+
+- How the step ended (the first answer, or "Show answer") alone sets the result, the score and the review schedule. The retype changes none of them.
+- The learner can always go on: "Continue without typing" shows after one "Check" that does not match. After 3 such checks, the field closes and "Continue" shows.
+- The screen shows no count of tries. Nothing shakes, and the learner loses nothing.
+- The bar keeps its place, its look, its heading and its "Back" button.
+
+The bar has these parts in this order. The DOM order is the same.
+
+| Order | Part | Shows |
+| --- | --- | --- |
+| 1 | Heading: "Not quite", or "Counted as a hint" | Always |
+| 2 | The first typed answer, its differences and the right answer | Always |
+| 3 | The [field](input.md#retype-field), with its label | Always |
+| 4 | The status region: the text after a check | After a check |
+| 5 | The hint of the field | Always |
+| 6 | "Continue without typing", a quiet button on its own row | While the retype is open, after one "Check" with no match |
+| 7 | "Back" (second), then the main button: "Check" or "Continue" | Always |
+
+Rules:
+
+1. **The field is directly below the right answer**, because the learner copies from it. Only the label is between them.
+2. The field of the first answer leaves the step when the retype starts. The step never shows 2 answer fields. The result quotes the first answer.
+3. The heading, its `aria-describedby` and the right answer do not change during the retype. The `aria-describedby` does not include the parts 3 to 6.
+4. On a result bar, a quiet button has the text color of the bar, with its underline (pair 22 on "Not quite").
+5. The guard of the main button against a double press also applies to "Continue without typing", because that button shows after a press on "Check".
+6. The retype adds no motion.
+
+Focus and tab order:
+
+| Event | The focus goes to |
+| --- | --- |
+| The result shows | The heading (rule 4 of the result bar) |
+| Tab from the heading | A play button of the answer if there is one, then the field, the switch of the on-screen keys if the step has it, "Continue without typing" if it shows, "Back", the main button. No positive `tabindex` |
+| A check with no match, the first and the second | The field. It stays there after Enter. It moves there after a press on "Check" |
+| A right retype | The main button, "Continue" |
+| The third check with no match | The main button, "Continue" |
+| "Continue" or "Continue without typing" | The title of the next step ([Patterns](../patterns/README.md#a-lesson)) |
+
+1. The focus does not go to the field when the result shows. Thus a screen reader says the result first, and the keyboard of a phone does not open over the answer.
+2. The focus moves before the control that has it goes away or becomes read-only. The focus is never lost.
+
+Screen reader:
+
+1. The status region is a polite [status line](#status-line). It is in the bar from the start of the retype, and it is empty until the first check.
+2. After each check, move the focus first, if the table says so. Then write the text into the region. Thus a screen reader says the field or the button, and then the text, one time. Each check writes the text again, also if it is the same text.
+3. The `aria-describedby` of the field names its hint only. It does not name the status region or the answer. Thus no text is said twice.
+4. No part of the result bar is a live region, except the status region.
+
+Pinned parts and small screens:
+
+1. With a retype, the bar is often taller than the limit of [rule 1 of Pinned parts](../layout-navigation.md#pinned-parts). Then nothing is pinned. Do not make the bar scroll inside itself, and do not cut or hide a part of the answer to keep it pinned.
+2. When the bars change between pinned and not pinned, for example when the keyboard of the device opens, the field with the focus stays in view.
+3. After a check with no match, the field and the text are in view above each keyboard. The right answer is in view with them where the window has room. At 100% and 130% text on a phone of 360 px width, the answer word and the field are in view together. At 200% text, the learner can scroll to the answer while the focus stays in the field.
 
 ## Draft banner
 
