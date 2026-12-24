@@ -55,8 +55,12 @@ test.describe('adding an email address', () => {
   test('starts from the deletion notice and sends the address and password', async ({ page }) => {
     await signIn(page, true);
     await accept(page);
-    await page.getByRole('link', { name: 'Add email address' }).click();
-    await expect(page).toHaveURL('/email');
+    // The home page draws the notice again when the lessons arrive. Firefox loses a click that
+    // comes at that moment, so the test clicks again until the page opens.
+    await expect(async () => {
+      await page.getByRole('link', { name: 'Add email address' }).click({ timeout: 2000 });
+      await expect(page).toHaveURL('/email', { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
     await expect(h1(page)).toHaveText('Your email address');
     await expect(h1(page)).toBeFocused();
     await expect(page).toHaveTitle('Your email address - Other Tongue');
