@@ -77,6 +77,7 @@ function step(sound: Sound, items = plain) {
     message: '',
     feedbackKey: 0,
     announcement: '',
+    accept: () => true,
     ontoggle: () => {},
     onclose: () => {},
     onmain: () => {},

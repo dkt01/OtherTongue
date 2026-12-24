@@ -532,6 +532,7 @@
       {message}
       {feedbackKey}
       {announcement}
+      {accept}
       ontoggle={toggle}
       onclose={() => (leaveOpen = true)}
       onmain={main}

@@ -73,6 +73,11 @@ test('the examples of a lesson show in their fonts with no network', async ({ pa
   });
   expect(heights[1]! / heights[0]!).toBeGreaterThanOrEqual(0.85);
 
+  // Each word of the step has its examples.
+  await press(page, 'Next word');
+  await expect(examples(page).locator('.example')).toHaveText(IDS.map(() => 'అక్క'));
+  await press(page, 'Next word');
+
   // Quiz steps use the primary font only.
   await press(page, 'Continue');
   await press(page, 'Continue');

@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { PINNED_ATTRIBUTE } from '../layout/pinned';
   import { isOpen } from '../lesson/engine';
   import { getDeviceVoice } from './device-voice.svelte';
@@ -35,6 +35,19 @@
   } from './session';
   import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
+  import {
+    dotStates,
+    entryWord,
+    focusAfterMove,
+    showsMeaning,
+    showsRomanization,
+    UNPIN_WATCH_FRAMES,
+    wordMoves,
+    wordPlace,
+    wordStatus,
+    type WordButton,
+    type WordStatus,
+  } from './word-pager';
 
   let {
     draft,
@@ -45,6 +58,7 @@
     message,
     feedbackKey,
     announcement,
+    accept,
     ontoggle,
     onclose,
     onmain,
@@ -74,6 +88,13 @@
     /** Changes on each new result, so that a repeated result is announced again. */
     feedbackKey: number;
     announcement: string;
+    /**
+     * The press guard of the player (press.ts): true if this press of the control counts. "Next
+     * word" is on the main button, so it shares the guard of "Continue". Without that, a double
+     * press on "Continue" would also press "Next word", and a double press on the last "Next word"
+     * would also press "Continue".
+     */
+    accept: (control: WordButton, clicks?: number) => boolean;
     ontoggle: (name: keyof Helpers) => void;
     onclose: () => void;
     onmain: (event: MouseEvent) => void;
@@ -158,6 +179,10 @@
    * the text comes, so that a screen reader says the field first and then the text, one time.
    */
   function pressMain(event: MouseEvent) {
+    if (moves?.main === 'word') {
+      void turn(1, 'main', event.detail);
+      return;
+    }
     const before = feedbackKey;
     onmain(event);
     // A new key: the press checked the answer. The step keeps the keyboard: there is no result.
@@ -198,9 +223,148 @@
     scroller.scrollBy({ top: delta });
   }
 
-  /** The word that a "New words" step shows large. Starts at the first word of each step. */
-  let picked = $state({ view: 0, index: 0 });
-  const word = $derived(picked.view === view ? picked.index : 0);
+  /**
+   * A "New words" step shows one word on each screen (word-pager.ts). The engine has one step for
+   * all the words, so the place is a state of this screen: the browser history and the saved
+   * events do not know it.
+   */
+  let place = $state.raw<{ view: number; index: number }>();
+  /** What the status line says after "Next word" or "Back". Nothing when a step comes in. */
+  let said = $state.raw<WordStatus>();
+  /** True after the press guard accepted a word move on the step that the screen shows. */
+  let moved = false;
+  // Before the page changes, so that the first render of a step has its word. A move back from a
+  // later step comes in at the last word.
+  $effect.pre(() => {
+    const to = view;
+    const count = step.kind === 'present' ? step.items.length : 0;
+    untrack(() => {
+      if (place?.view === to) return;
+      place = { view: to, index: entryWord(place?.view ?? null, to, count) };
+      said = undefined;
+      moved = false;
+    });
+  });
+  /** The settings that add a part to a word card, or remove one. */
+  const cardParts = $derived(`${helpers.romanization} ${helpers.english} ${letterNames}`);
+  // After a change of one of them, the card shows other parts than the status line says. So the
+  // line becomes empty. A screen reader does not say text that goes away.
+  $effect.pre(() => {
+    void cardParts;
+    said = undefined;
+  });
+  const word = $derived(place?.view === view ? place.index : 0);
+  /** What the buttons of the action bar do on a "New words" step. */
+  const moves = $derived(
+    step.kind === 'present' ? wordMoves({ word, count: step.items.length, view, position }) : null,
+  );
+
+  /**
+   * No bar is pinned: the action bar is after the content, so the word can be out of view. The
+   * browser brings the element that gets the focus into view.
+   */
+  const focusWord = () => scroller?.querySelector<HTMLElement>('[data-word]')?.focus();
+
+  /** Ends the watch of `watchPinned`. */
+  let unwatch: (() => void) | undefined;
+  // A new step, and the end of this screen, end the watch.
+  $effect(() => {
+    void view;
+    return () => unwatch?.();
+  });
+
+  /**
+   * A new word can change the buttons, and the bars can then be too high for the pinned layout.
+   * layout/pinned.ts measures the bars in a later frame. So the bars can be pinned at the press
+   * and not pinned some frames later. If that occurs while the focus is still in the action bar,
+   * the focus moves to the new word, as after a press with no pinned bar.
+   *
+   * The watch ends after `UNPIN_WATCH_FRAMES` frames. A change that comes later is not from the
+   * press, for example a turn of the phone. The focus then stays where it is.
+   */
+  function watchPinned(page: Element) {
+    const observer = new MutationObserver(() => {
+      if (page.getAttribute(PINNED_ATTRIBUTE) === 'true') return;
+      const inBar = !!bar?.contains(document.activeElement);
+      unwatch?.();
+      if (inBar) focusWord();
+    });
+    observer.observe(page, { attributes: true, attributeFilter: [PINNED_ATTRIBUTE] });
+    const stop = () => unwatch?.();
+    bar?.addEventListener('focusout', stop);
+    let left = UNPIN_WATCH_FRAMES;
+    let frame = requestAnimationFrame(function count() {
+      left -= 1;
+      if (left <= 0) stop();
+      else frame = requestAnimationFrame(count);
+    });
+    unwatch = () => {
+      observer.disconnect();
+      bar?.removeEventListener('focusout', stop);
+      cancelAnimationFrame(frame);
+      unwatch = undefined;
+    };
+  }
+
+  /**
+   * "Next word" (`by` 1) and "Back" to the word before (`by` -1). `clicks` is `MouseEvent.detail`
+   * of the press.
+   *
+   * The first word move of a step gives the click count to the press guard. A slow double click
+   * on the button that brought the step in must not also change the word. After that move, the
+   * guard gets only the time. A learner presses the same button for each word, and a browser
+   * counts 2 presses at one place as a double click for much longer than `DOUBLE_PRESS_MS`.
+   */
+  async function turn(by: 1 | -1, pressed: WordButton, clicks: number) {
+    if (step.kind !== 'present') return;
+    if (!(moved ? accept(pressed) : accept(pressed, clicks))) return;
+    moved = true;
+    const index = word + by;
+    const item = items.item(step.items[index]!);
+    place = { view, index };
+    // The text of this moment. A helper switch that changes later makes the line empty: it does
+    // not say the word again.
+    said = wordStatus(index, step.items.length, item, {
+      names: naming(item.script),
+      romanization: showsRomanization(step.romanization, helpers.romanization),
+      meaning: showsMeaning(item, helpers.english),
+    });
+    await tick();
+    unwatch?.();
+    if (!scroller || !moves) return;
+    const page = scroller.closest(`[${PINNED_ATTRIBUTE}]`);
+    const pinned = page?.getAttribute(PINNED_ATTRIBUTE) === 'true';
+    const focus = focusAfterMove(pinned, pressed, moves);
+    if (focus === 'word') {
+      focusWord();
+      return;
+    }
+    if (focus === 'first') bar?.querySelector<HTMLElement>('.actions button')?.focus();
+    if (focus === 'main') mainElement?.focus();
+    if (page) watchPinned(page);
+    // The bars are pinned: only the content scrolls, so the button with the focus stays in view.
+    // The content scrolls only if a part of the step dots or of the new word is out of view. The
+    // scroll leaves `RING_PX` of room above the dots, because a browser can round a scroll
+    // position to a whole number of px.
+    const dots = scroller.querySelector('.wpager')?.getBoundingClientRect();
+    const shown = scroller.querySelector('[data-word]')?.getBoundingClientRect();
+    if (!dots || !shown) return;
+    const down = revealScroll(
+      { top: dots.top - RING_PX, bottom: shown.bottom },
+      scroller.getBoundingClientRect(),
+    );
+    if (down !== 0) scroller.scrollBy({ top: down });
+  }
+
+  function pressBack(event: MouseEvent) {
+    if (moves?.back === 'word') void turn(-1, 'back', event.detail);
+    else onback(event);
+  }
+
+  function pressNext(event: MouseEvent) {
+    if (moves?.next === 'word') void turn(1, 'next', event.detail);
+    else onnext(event);
+  }
 
   /** A play press on an earlier step that failed. The current step keeps this in the session. */
   let earlierFailure = $state(-1);
@@ -229,19 +393,23 @@
   const hintShown = afterFocus(() => hintLine);
 
   const buttons = $derived.by(() => {
+    // A "New words" step: "Back" and "Next word" also go from word to word.
+    if (moves) return [...(moves.back ? ['back'] : []), ...(moves.next ? ['next'] : []), 'main'];
     const back = view > 0 ? ['back'] : [];
     if (earlier) return [...back, ...(view + 1 < position ? ['next'] : []), 'main'];
     // Tracing only: "Done" comes before "Back" for the keyboard, and CSS shows "Back" to its left.
     return main === 'done' ? ['main', ...back] : [...back, 'main'];
   });
   const mainLabel = $derived(
-    {
-      check: 'Check',
-      continue: 'Continue',
-      done: 'Done',
-      skip: 'Skip this step',
-      return: `Return to step ${position + 1}`,
-    }[main],
+    moves?.main === 'word'
+      ? 'Next word'
+      : {
+          check: 'Check',
+          continue: 'Continue',
+          done: 'Done',
+          skip: 'Skip this step',
+          return: `Return to step ${position + 1}`,
+        }[main],
   );
 
   const voice = getDeviceVoice();
@@ -344,27 +512,15 @@
 
     {#key view}
       {#if step.kind === 'present'}
-        <ul class="words">
-          {#each step.items as ref, i (ref)}
-            {@const item = items.item(ref)}
-            <li>
-              <button
-                type="button"
-                class="btn choice"
-                aria-pressed={i === word}
-                onclick={() => (picked = { view, index: i })}
-              >
-                <span lang="te">{item.script}</span>
-                {#if naming(item.script)}
-                  <span class="names" lang="en">{naming(item.script)}</span>
-                {/if}
-                {#if helpers.romanization && step.romanization === 'show'}
-                  <span lang="te-Latn">{item.romanization}</span>
-                {/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
+        <!-- The step dots. The words say the place, so the dots are a decoration. -->
+        {#if step.items.length > 1}
+          <p class="wpager">
+            <span class="dots" aria-hidden="true">
+              {#each dotStates(word, step.items.length) as state, i (i)}<i class={state}></i>{/each}
+            </span>
+            {wordPlace(word, step.items.length)}
+          </p>
+        {/if}
       {:else if step.kind === 'note'}
         <p>{items.note(step.note).text}</p>
       {:else if reading}
@@ -483,6 +639,17 @@
 
 <!-- Before the action bar: after it, its 1 px would make the page higher than the window. -->
 <p class="visually-hidden" role="status">{announcement}</p>
+<!--
+  The new word after "Next word" or "Back", for example "Word 2 of 3: అవును, avunu, yes". The region
+  is in the page before it has text, so that a screen reader says the text.
+-->
+<p class="visually-hidden" role="status" data-word-status>
+  {#if said}
+    {`${said.place}: `}{#each said.parts as part, i (i)}{i > 0 ? ', ' : ''}<span lang={part.lang}>
+        {part.text}
+      </span>{/each}
+  {/if}
+</p>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the keys only scroll, as in the browser) -->
 <div class="abar" bind:this={bar} onkeydown={scrollTask}>
@@ -501,13 +668,13 @@
           class:before={main === 'done'}
           aria-describedby={warnBack ? 'back-warning' : undefined}
           onkeydown={ignoreKeyRepeat}
-          onclick={onback}
+          onclick={pressBack}
         >
           Back
         </button>
       {:else if button === 'next'}
-        <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={onnext}>
-          Next step
+        <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={pressNext}>
+          {moves?.next === 'word' ? 'Next word' : 'Next step'}
         </button>
       {:else}
         <button

@@ -1,7 +1,7 @@
 // The draft lesson banner (ADR-0012 section 5). The axe scan of a draft lesson is in
 // lesson.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { button, finishLesson, fixture, heading, openLesson, press } from './lib/lesson';
+import { button, finishLesson, fixture, heading, openLesson, passWords, press } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TEXT = 'Draft lesson, not yet checked by a native speaker';
@@ -9,7 +9,10 @@ const draft = { ...fixture, draft: true };
 
 const banner = (page: Page) => page.getByText(TEXT, { exact: true });
 
-/** Runs the whole lesson and checks each screen: the start, each of the 7 steps and the end. */
+/**
+ * Runs the whole lesson and checks each screen: the start, each of the 3 words of step 1, each of
+ * the 6 other steps and the end.
+ */
 async function checkEveryScreen(page: Page, shown: boolean) {
   let screens = 0;
   const check = async () => {
@@ -20,7 +23,7 @@ async function checkEveryScreen(page: Page, shown: boolean) {
   await expect(button(page, 'Start lesson')).toBeVisible();
   await check();
   await finishLesson(page, check);
-  expect(screens).toBe(9);
+  expect(screens).toBe(11);
 }
 
 for (const { name, data, shown } of [
@@ -51,7 +54,7 @@ test('a screen reader gets the banner at lesson start, and it takes no focus', a
   await expect(button(page, 'Romanization')).toBeFocused();
 
   await press(page, 'Start lesson');
-  await press(page, 'Continue');
+  await passWords(page);
   await press(page, 'Continue');
   await press(page, 'Back');
   await expect(heading(page)).toContainText('earlier, read only');

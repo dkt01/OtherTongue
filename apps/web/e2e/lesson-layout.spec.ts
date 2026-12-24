@@ -387,6 +387,9 @@ test('a new step starts at the top of the part that scrolls', async ({ page }) =
   await expect(heading(page)).toHaveText('New words');
   await expect(main(page)).toHaveAttribute('data-pinned', 'true');
   const top = () => page.locator('.panes').evaluate((panes) => panes.scrollTop);
+  // To the last word of the step.
+  await press(page, 'Next word');
+  await press(page, 'Next word');
   await button(page, 'Report a problem').focus();
   await expect.poll(top).toBeGreaterThan(0);
   await press(page, 'Continue');
@@ -527,6 +530,9 @@ test('"Report a problem" is the last item of the part that scrolls, on the start
 /** The names of the controls that lead from the start to the end of the fixture lesson. */
 const WAY = [
   'Start lesson',
+  // The 3 words of the "New words" step, one on each screen.
+  'Next word',
+  'Next word',
   'Continue',
   'Continue',
   'Show answer',
@@ -539,14 +545,24 @@ const WAY = [
   'Done',
 ];
 
+/** Longer than the time in which Chromium counts 2 taps at one place as a double tap. */
+const TAP_PAUSE_MS = 1000;
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
   test('a learner finishes the lesson with touch only', async ({ page }) => {
     await openLesson(page);
+    let before = '';
     for (const name of WAY) {
-      await page.waitForTimeout(PAUSE_MS);
+      // Chromium counts a second tap at one place as a double tap for much longer than the guard
+      // time, and the player ignores a double tap on a button that leaves a step. The button
+      // after "Next word" is at the place of "Next word". "Continue" of the note is at the place
+      // of "Continue" on the last word. Before such a tap, the learner reads the screen.
+      const samePlace = before === 'Next word' || (before === 'Continue' && name === 'Continue');
+      await page.waitForTimeout(samePlace ? TAP_PAUSE_MS : PAUSE_MS);
       await button(page, name).tap();
+      before = name;
     }
     await expect(heading(page)).toHaveText('Lesson complete');
   });

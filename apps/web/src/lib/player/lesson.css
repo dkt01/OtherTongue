@@ -217,6 +217,7 @@
 .lesson dialog p:focus-visible,
 .lesson summary:focus-visible,
 .lesson h1:focus-visible,
+.lesson .word .huge:focus-visible,
 .lesson .rom:focus-visible {
   outline: 3px solid var(--s-color-accent);
   outline-offset: 2px;
@@ -306,7 +307,7 @@
   justify-content: center;
   align-content: start;
   gap: var(--c-space-3);
-  padding: var(--c-space-1) var(--c-space-4) var(--c-space-5);
+  padding: var(--c-space-1) min(var(--c-space-4), 16px) var(--c-space-5);
 }
 
 /* Each part is a size container for the large word. */
@@ -448,23 +449,43 @@
 
 /* --- Content -------------------------------------------------------------------------------- */
 
-.lesson ul.words {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 0.5rem;
+/*
+ * Step dots: the place in the words of a "New words" step (docs/design-standard, chapter 7, "Step
+ * dots"). The words beside the dots say the place. The dots are a decoration.
+ */
+.lesson .wpager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--c-space-2);
+  margin: 0;
+  font-size: var(--c-type-size-small);
+  font-weight: var(--c-type-weight-control);
+  color: var(--s-color-text-muted);
 }
 
-.lesson .choice {
-  width: 100%;
-  flex-direction: column;
-  gap: 0;
+.lesson .dots {
+  /* The width of the current dot: a measure of this component only. */
+  --_dot-now: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--c-space-1);
 }
 
-.lesson .choice[aria-pressed='true'] {
-  border: 3px solid var(--s-color-accent);
-  background: var(--s-color-accent-soft);
+.lesson .dots i {
+  width: var(--c-size-bar);
+  height: var(--c-size-bar);
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--s-color-track);
+}
+
+.lesson .dots .done,
+.lesson .dots .now {
+  background: var(--s-color-accent);
+}
+
+.lesson .dots .now {
+  width: var(--_dot-now);
 }
 
 /* --- Answer choices ------------------------------------------------------------------------- */
@@ -555,14 +576,61 @@
   }
 }
 
+/*
+ * The large word card: the one word of a "New words" step (docs/design-standard, chapter 7, "Word
+ * card"). The content is in the middle. The side padding does not grow with the text, so that the
+ * word is not smaller at 200% text (chapter 5, "Large text and 200%").
+ */
 .lesson .word {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--c-space-1);
+  padding: var(--c-space-5) min(var(--c-space-4), 16px);
+  border: var(--c-shape-line) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+  box-shadow: var(--c-elev-card);
+  text-align: center;
 }
 
 .lesson .word .huge {
   align-self: stretch;
+}
+
+.lesson .word p {
+  margin: 0;
+}
+
+.lesson .word .rom {
+  font-size: var(--c-type-size-step);
+  font-weight: var(--c-type-weight-title);
+}
+
+/* The ISO form of a letter, beside its romanization. */
+.lesson .word .rom .muted {
+  font-size: var(--c-type-size-body);
+  font-weight: var(--c-type-weight-body);
+}
+
+.lesson .word .meaning {
+  font-size: var(--c-type-size-section);
+  color: var(--s-color-text-muted);
+}
+
+/*
+ * The large audio button. A long word takes a second line in the button. The side padding does not
+ * grow with the text, as for the card.
+ */
+.lesson .word .play {
+  max-width: 100%;
+  min-height: var(--c-size-control-large);
+  margin-top: var(--c-space-3);
+  padding-inline: min(var(--c-space-6), 24px);
+}
+
+.lesson .word .voice-note {
+  justify-content: center;
 }
 
 .lesson ul.items {
@@ -896,9 +964,27 @@
     caret-color: Canvas;
   }
   .lesson .chip[aria-pressed='true'],
-  .lesson .choice[aria-pressed='true'],
   .lesson .opt:has(input:checked) {
     border-width: 5px;
+  }
+  /* The fill and the shadow of the word card do not show, so its edge has a system color. */
+  .lesson .word {
+    border-color: CanvasText;
+  }
+  /* Each dot has an edge. A dot that is done has a fill, and the current dot also an outline. */
+  .lesson .dots i {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .lesson .dots .done,
+  .lesson .dots .now {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .lesson .dots .now {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
   }
 }
 

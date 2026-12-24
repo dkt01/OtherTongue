@@ -7,6 +7,7 @@ import {
   goToStep,
   heading,
   openLesson,
+  passWords,
   press,
   storedSetting,
 } from './lib/lesson';
@@ -124,7 +125,7 @@ test('with no Telugu voice, there is no play button and the step still works', a
   await expect(page.getByRole('button', { name: /^Play/ })).toHaveCount(0);
   await expect(button(page, 'Slow, 0.75×')).toHaveCount(0);
   await expect(page.locator('.panes').getByText('Draft audio')).toHaveCount(0);
-  await press(page, 'Continue');
+  await passWords(page);
   await expectStep(page, 2, 'Note');
   expect(await spoken(page)).toEqual([]);
 });
@@ -174,6 +175,9 @@ test('"No" hides the play buttons and says why, and Sound off and on asks again'
   await press(page, 'Back');
   await press(page, 'Back');
   await expectStep(page, 1, /New words/);
+  // The step comes in at its last word. The first word is 2 words before.
+  await press(page, 'Back');
+  await press(page, 'Back');
   await press(page, WORD);
   await expect(dialog(page)).toBeVisible();
 });
@@ -238,7 +242,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await press(page, 'Yes, continue');
     await press(page, 'Slow, 0.75×');
     await scan();
-    await press(page, 'Continue');
+    await passWords(page);
     await press(page, 'Continue');
     await press(page, 'Show answer');
     await press(page, 'Continue');
