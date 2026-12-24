@@ -13,7 +13,43 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DISPATCH_PIN, dispatchLine } from './doctor.mjs';
+import { checks, DISPATCH_PIN, dispatchLine } from './doctor.mjs';
+import { GATES } from './local-gates.mjs';
+
+test('doctor checks each tool that a local gate starts', () => {
+  const names = new Set(checks.map((c) => c.name));
+  // Parts of Git Bash, and npm that comes with Node.js.
+  const builtIn = new Set(['mkdir']);
+  const checkOf = {
+    cargo: 'cargo',
+    'cargo sqlx': 'sqlx-cli',
+    'cargo deny': 'cargo-deny',
+    sqlx: 'sqlx-cli',
+    node: 'Node.js',
+    npm: 'npm',
+    git: 'Git',
+    curl: 'curl',
+    docker: 'Docker',
+    sh: 'sh',
+    python3: 'python3',
+    'pre-commit': 'pre-commit',
+  };
+  const tools = GATES.flatMap(([, command]) =>
+    command
+      .replace(/ # .*$/, '')
+      .split('&&')
+      .map((part) => part.trim().split(/\s+/)),
+  ).map(([first, second]) =>
+    first === 'cargo' && ['sqlx', 'deny'].includes(second) ? `cargo ${second}` : first,
+  );
+  // The CADDY gates start with `docker`, so their first word is enough.
+  for (const tool of tools) {
+    if (builtIn.has(tool)) continue;
+    assert.ok(names.has(checkOf[tool]), `doctor has no check for ${tool}`);
+  }
+  // Started by scripts/api-contract.mjs, so no gate command names it.
+  assert.ok(names.has('oasdiff'));
+});
 
 test('the dispatch launch command passes the pinned model and effort', () => {
   const skill = readFileSync(

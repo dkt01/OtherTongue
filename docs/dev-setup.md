@@ -15,6 +15,7 @@ This guide works on Windows, macOS and Linux.
 | `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
 | GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) and the [audio import](building.md#audio-import) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
+| `cargo-deny` | optional; needed to run the Rust dependency check on your machine | `cargo install cargo-deny --locked` ([building.md](building.md)) |
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
@@ -42,7 +43,7 @@ A rebuild of the Telugu font subset is rare. It needs Python 3.11 or later and t
 node scripts/doctor.mjs
 ```
 
-Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing).
+Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing). Some optional tools are necessary for a [local gate](building.md#local-gates-for-the-changed-files). The `WARN` line of such a tool names the gate. `gitleaks` is not in the list, because pre-commit installs it.
 
 If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). On this line, `OK` shows that they are the same. `WARN` shows a difference, a variable that overrides the pinned effort, or a settings file that the script cannot read. This line never causes a failure.
 

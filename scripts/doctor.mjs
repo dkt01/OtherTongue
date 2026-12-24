@@ -75,7 +75,8 @@ function readSettings(file) {
   }
 }
 
-const checks = [
+// Each tool that a local gate needs must be here (scripts/doctor.test.mjs).
+export const checks = [
   { name: 'Git', cmd: 'git', args: ['--version'], required: true },
   { name: 'Node.js', cmd: 'node', args: ['--version'], required: true, range: nodeRange },
   { name: 'npm', cmd: 'npm', args: ['--version'], required: true },
@@ -100,6 +101,36 @@ const checks = [
     args: ['--version'],
     required: true,
     note: 'pip install pre-commit && pre-commit install',
+  },
+  // The tools that only some local gates need (scripts/local-gates.mjs). gitleaks is not one:
+  // pre-commit installs it.
+  {
+    name: 'sqlx-cli',
+    cmd: 'sqlx',
+    args: ['--version'],
+    required: false,
+    note: 'needed by the migration and query data gates',
+  },
+  {
+    name: 'cargo-deny',
+    cmd: 'cargo',
+    args: ['deny', '--version'],
+    required: false,
+    note: 'needed by the Rust dependency gate: cargo install cargo-deny --locked',
+  },
+  {
+    name: 'oasdiff',
+    cmd: 'oasdiff',
+    args: ['--version'],
+    required: false,
+    note: 'needed by the API contract gates: docs/building.md, "API contract check"',
+  },
+  {
+    name: 'python3',
+    cmd: 'python3',
+    args: ['--version'],
+    required: false,
+    note: 'needed by the TTS tool test gate',
   },
   {
     name: 'Docker',
