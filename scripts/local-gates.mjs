@@ -99,11 +99,7 @@ export const GATES = [
   [['caddy'], `${CADDY} caddy validate --config /etc/caddy/Caddyfile`],
   [['caddy'], `${CADDY} caddy fmt --diff /etc/caddy/Caddyfile`],
   // Through pre-commit, which installs gitleaks. The CI step is a script that downloads it.
-  [
-    [],
-    'pre-commit run gitleaks-history --hook-stage manual --all-files',
-    'Run gitleaks #90a95d4b',
-  ],
+  [[], 'pre-commit run gitleaks-history --hook-stage manual --all-files', 'Run gitleaks #90a95d4b'],
   [[], 'npm run content:validate -- --base <base>'],
   [[], 'node packages/content-tools/src/pack/check-base-cli.ts <base>'],
   [[], 'node packages/content-tools/src/audio/release-cli.ts changed <base>'],
