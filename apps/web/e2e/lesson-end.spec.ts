@@ -1,10 +1,11 @@
 // The lesson end (docs/design-standard, template "End"): the drawing and its motion, the list of
-// gains, the table of words on a narrow phone, and axe in both themes.
+// gains, the table of words on a phone and on a narrow phone, and axe in both themes.
 import { expect, test, type Page } from '@playwright/test';
 import {
   button,
   expectStep,
   finishLesson,
+  fixture,
   heading,
   openLesson,
   press,
@@ -12,6 +13,7 @@ import {
   storedEvents,
 } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
+import type { LoadedLesson } from '../src/lib/player/types';
 
 const gains = (page: Page) => page.getByRole('listitem').filter({ hasText: 'in review' });
 const words = (page: Page) => page.getByRole('table', { name: 'Words in this lesson' });
@@ -37,6 +39,19 @@ async function finishAgain(page: Page) {
   }
   await expect(heading(page)).toHaveText('Lesson complete');
 }
+
+/** The fixture lesson with other fields for one record. It is test data, not course content. */
+const fixtureWith = (id: string, fields: Record<string, unknown>): LoadedLesson => ({
+  ...fixture,
+  records: fixture.records.map((record) => (record.id === id ? { ...record, ...fields } : record)),
+});
+
+/** The count of lines of the text of the element. */
+const linesOf = (element: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
 
 const sidewaysScroll = (page: Page) =>
   page.evaluate(() => {
@@ -195,14 +210,11 @@ test('at 320 px, the table of words is a list of blocks, and the page does not s
     'Romanization',
     'Meaning',
   ]);
-  // A Telugu word is whole: its block is as high as one line.
-  const lines = await words(page)
-    .getByRole('cell', { name: 'అమ్మ' })
-    .evaluate((element) => {
-      const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
-      return element.getBoundingClientRect().height / lineHeight;
-    });
-  expect(lines).toBeLessThan(1.5);
+  // A Telugu word is whole: its block is as high as one line. It does not scroll, so it is not
+  // a tab stop.
+  const word = words(page).getByRole('cell', { name: 'అమ్మ' });
+  expect(await word.evaluate(linesOf)).toBe(1);
+  await expect(word).not.toHaveAttribute('tabindex');
 
   // The 2 buttons are as wide as the column.
   const path = await button(page, 'Back to the path').boundingBox();
@@ -215,11 +227,32 @@ test('at 360 px, short words stay in a table, and 200% text makes no sideways sc
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await openLesson(page);
+  // A long meaning, so that its cell has 2 lines or more.
+  const meaning = 'older brother, or a man who is some years older than you';
+  await openLesson(page, { data: fixtureWith('te-anna', { gloss_en: [meaning] }) });
   await finishLesson(page);
   await expect(gains(page)).toHaveCount(1);
   const cell = words(page).getByRole('cell', { name: 'mother' });
   await expect(cell).toHaveCSS('display', 'table-cell');
+  // Each cell of a row is a table cell, also the Telugu word and the romanization: the line
+  // below the row is whole when the meaning has more lines.
+  const row = words(page).getByRole('row').filter({ hasText: meaning });
+  expect(await row.getByRole('cell', { name: meaning }).evaluate(linesOf)).toBeGreaterThan(1);
+  for (const name of ['అన్న', 'anna', meaning]) {
+    await expect(row.getByRole('cell', { name, exact: true })).toHaveCSS('display', 'table-cell');
+  }
+  const bottoms = await row
+    .getByRole('cell')
+    .evaluateAll((cells) => cells.map((one) => Math.round(one.getBoundingClientRect().bottom)));
+  expect(new Set(bottoms).size).toBe(1);
+  // The romanization has the text size of the page, and a column head does not break in a word.
+  const sizes = await row
+    .getByRole('cell')
+    .evaluateAll((cells) => cells.slice(1).map((one) => getComputedStyle(one).fontSize));
+  expect(sizes[0]).toBe(sizes[1]);
+  for (const head of await words(page).getByRole('columnheader').all()) {
+    expect(await head.evaluate(linesOf)).toBe(1);
+  }
   expect(await sidewaysScroll(page)).toBe(0);
 
   // With 200% text the page is 11.25 rem wide, so the table is a list of blocks.
@@ -227,6 +260,49 @@ test('at 360 px, short words stay in a table, and 200% text makes no sideways sc
   await expect(cell).toHaveCSS('display', 'block');
   expect(await sidewaysScroll(page)).toBe(0);
   await expect(button(page, 'Do the lesson again')).toBeVisible();
+});
+
+test('a word that is wider than a narrow page scrolls in its block, and the keyboard reaches it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Not a real word: one word again and again, with no space where it can break.
+  const long = 'అమ్మ'.repeat(10);
+  await openLesson(page, { data: fixtureWith('te-amma', { script: long }) });
+  await finishLesson(page);
+  await expect(gains(page)).toHaveCount(1);
+
+  const cell = words(page).getByRole('cell', { name: long });
+  expect(await cell.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeGreaterThan(0);
+  expect(await cell.evaluate(linesOf)).toBe(1);
+  expect(await sidewaysScroll(page)).toBe(0);
+  // Only the cell that scrolls is a tab stop.
+  await expect(cell).toHaveAttribute('tabindex', '0');
+  await expect(words(page).locator('[tabindex]')).toHaveCount(1);
+  await cell.focus();
+  await expect(cell).toBeFocused();
+  await scan(page, 'end with a word that scrolls');
+
+  // On a wide page the table has the whole word, and the cell is not a tab stop.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(cell).toHaveCSS('display', 'table-cell');
+  await expect(words(page).locator('[tabindex]')).toHaveCount(0);
+});
+
+test('after a step that was scrolled down, the end shows from its top', async ({ page }) => {
+  // A low window, so that each screen is higher than the window.
+  await page.setViewportSize({ width: 360, height: 420 });
+  await openLesson(page);
+  await finishLesson(page, async () => {
+    if ((await heading(page).textContent()) === 'Lesson complete') return;
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  });
+  // The player takes the step away before the end shows, so the browser can be at the top
+  // already. When it is not, the end screen moves the page to its top (end-screen.test.ts).
+  await expect(drawing(page)).toBeInViewport({ ratio: 1 });
+  await expect(heading(page)).toBeInViewport({ ratio: 1 });
+  await expect(heading(page)).toBeFocused();
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

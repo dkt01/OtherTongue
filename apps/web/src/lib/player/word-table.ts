@@ -23,3 +23,40 @@ export function longestWord(scripts: readonly string[]): number {
 export function hasLongWords(scripts: readonly string[]): boolean {
   return longestWord(scripts) > SHORT_WORD_CLUSTERS;
 }
+
+/**
+ * True for a cell that scrolls its word sideways. `overflowX` is the computed style: a cell of the
+ * table form shows its overflow, so it never scrolls.
+ */
+export function scrollsSideways(
+  overflowX: string,
+  scrollWidth: number,
+  clientWidth: number,
+): boolean {
+  return overflowX !== 'visible' && scrollWidth > clientWidth;
+}
+
+/**
+ * A Svelte action for a word cell. The cell is a tab stop only while it scrolls sideways, so that
+ * the keyboard can scroll it in each browser. A cell with a whole word is not a tab stop.
+ */
+export function tabStopWhenScrolls(cell: HTMLElement) {
+  const update = () => {
+    const { overflowX } = getComputedStyle(cell);
+    if (scrollsSideways(overflowX, cell.scrollWidth, cell.clientWidth)) cell.tabIndex = 0;
+    else cell.removeAttribute('tabindex');
+  };
+  // It also runs once at the start. The cell gets narrower with the page, and taller with the
+  // text size.
+  const observer = new ResizeObserver(update);
+  observer.observe(cell);
+  // The Telugu font can arrive after the first layout, and it changes the width of the word. The
+  // test DOM of the unit tests has no `document.fonts`.
+  document.fonts?.addEventListener('loadingdone', update);
+  return {
+    destroy() {
+      observer.disconnect();
+      document.fonts?.removeEventListener('loadingdone', update);
+    },
+  };
+}

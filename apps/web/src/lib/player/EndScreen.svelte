@@ -1,7 +1,8 @@
 <!--
   Lesson end (docs/design-standard, template "End"): the draft banner, the drawing of the skin,
-  the title, the counts of this run, the list of gains, the table of words and the 2 buttons. v1
-  has no pass mark. The buttons are there from the start: no motion holds them back.
+  the title, the counts of this run, the list of gains, the table of words, the install box and
+  the 2 buttons. v1 has no pass mark. The buttons are there from the start: no motion holds them
+  back.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -12,7 +13,7 @@
   import { gainLines, watchNewInReview } from './gains';
   import type { ItemView } from './items';
   import Marigold from './Marigold.svelte';
-  import { hasLongWords } from './word-table';
+  import { hasLongWords, tabStopWhenScrolls } from './word-table';
 
   let {
     draft,
@@ -39,32 +40,32 @@
     heading.focus();
   }
 
-  /** The items that this run put into review. The event log gives the count after the first paint. */
-  let newInReview = $state(0);
-  onMount(() =>
-    watchNewInReview(
+  let root: HTMLElement;
+  /** The items that this run put into review. The event log gives them after the first paint. */
+  let newInReview = $state<string[]>([]);
+  onMount(() => {
+    // The step before can leave the page scrolled down. The end starts at its top, so that the
+    // drawing and the title are in view.
+    if (root.getBoundingClientRect().top < 0) {
+      root.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    return watchNewInReview(
       () => ({ events: () => getEventLog().events(), onAppended: onEventAppended }),
       Date.now(),
-      (count) => (newInReview = count),
-    ),
-  );
+      (refs) => (newInReview = refs),
+    );
+  });
 
   const long = $derived(hasLongWords(words.map((word) => word.script)));
 </script>
 
-<div class="end">
+<div class="end" bind:this={root}>
   <div class="column">
     {#if draft}<DraftBanner />{/if}
     <Marigold />
     <h1 tabindex="-1" bind:this={heading}>Lesson complete</h1>
     <p class="counts">{summary}</p>
     <Gains lines={gainLines({ newInReview })} />
-    {#if install && boxOpen}
-      <section class="install-box" aria-labelledby="install-title">
-        <h2 id="install-title">Install Other Tongue</h2>
-        <InstallSteps where="end" onnotnow={closeBox} onbrowserdone={closeBox} />
-      </section>
-    {/if}
     {#if words.length > 0}
       <!-- svelte-ignore a11y_no_redundant_roles (as a list of blocks, the table keeps its roles) -->
       <table class="words" class:long role="table">
@@ -79,13 +80,20 @@
         <tbody role="rowgroup">
           {#each words as word (word.ref)}
             <tr role="row">
-              <td role="cell" class="word" lang="te">{word.script}</td>
-              <td role="cell" class="rom" lang="te-Latn">{word.romanization}</td>
+              <td role="cell" class="cell-word" lang="te" use:tabStopWhenScrolls>{word.script}</td>
+              <td role="cell" class="cell-rom" lang="te-Latn">{word.romanization}</td>
               <td role="cell">{word.meaning}</td>
             </tr>
           {/each}
         </tbody>
       </table>
+    {/if}
+    <!-- After the summary and the table, so that it does not part them. -->
+    {#if install && boxOpen}
+      <section class="install-box" aria-labelledby="install-title">
+        <h2 id="install-title">Install Other Tongue</h2>
+        <InstallSteps where="end" onnotnow={closeBox} onbrowserdone={closeBox} />
+      </section>
     {/if}
     <div class="actions">
       <button type="button" class="btn primary" onclick={onpath}>Back to the path</button>
@@ -108,7 +116,8 @@
     width: 100%;
     max-width: var(--c-layout-width-task);
     margin-inline: auto;
-    padding: var(--c-space-2) var(--c-space-4) var(--c-space-5);
+    /* At 200% text the side padding keeps its size of 100% text: the narrow page needs its width. */
+    padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
     text-align: center;
   }
 
@@ -152,9 +161,7 @@
 
   .words {
     width: 100%;
-    /* Not collapsed: a collapsed rule can be 1 px lower below a Telugu cell than below the others. */
-    border-collapse: separate;
-    border-spacing: 0;
+    border-collapse: collapse;
   }
 
   .words caption {
@@ -174,19 +181,31 @@
     overflow-wrap: anywhere;
   }
 
+  /* A column head stays whole: a long meaning does not make "Romanization" break. */
   .words th {
     font-size: var(--c-type-size-meta);
     color: var(--s-color-text-muted);
+    overflow-wrap: normal;
   }
 
-  /* A Telugu word never breaks. On a narrow page it gets smaller, down to the smallest size. */
-  .words .word {
+  /*
+   * A Telugu word never breaks. On a narrow page it gets smaller, down to the smallest size. The
+   * class names of the cells are not those of lesson.css (`word`, `rom`), whose rules are for
+   * other parts of the player.
+   */
+  .words .cell-word {
     font-size: max(var(--s-script-size-min), min(var(--c-script-size-list), 12cqi));
     overflow-wrap: normal;
     word-break: normal;
   }
 
-  .words .rom {
+  /* A cell that scrolls is a tab stop (word-table.ts). */
+  .words .cell-word:focus-visible {
+    outline: var(--c-shape-focus-width) solid var(--s-color-accent);
+    outline-offset: var(--c-shape-focus-gap);
+  }
+
+  .words .cell-rom {
     font-weight: var(--c-type-weight-strong);
   }
 
@@ -209,6 +228,9 @@
    * A narrow page: the table of words becomes a list of blocks, and it keeps its roles. The column
    * heads stay for a screen reader. A word that is wider than the page scrolls inside its own
    * block (type.md, "The wrap rule", rule 4).
+   *
+   * The block for `.words.long` below has the same rules for a wider page. A container query
+   * cannot read a class, so the rules are there 2 times. Change the 2 blocks together.
    */
   @container (max-width: 22rem) {
     .words,
@@ -234,12 +256,15 @@
       border: 0;
     }
 
-    .words .word {
+    .words .cell-word {
       overflow-x: auto;
     }
   }
 
-  /* A table with long words becomes a list of blocks sooner (word-table.ts). */
+  /*
+   * A table with long words becomes a list of blocks sooner (word-table.ts). These are the rules
+   * of the block above. Change the 2 blocks together.
+   */
   @container (max-width: 30rem) {
     .words.long,
     .words.long :is(caption, tbody, tr, td) {
@@ -264,7 +289,7 @@
       border: 0;
     }
 
-    .words.long .word {
+    .words.long .cell-word {
       overflow-x: auto;
     }
   }

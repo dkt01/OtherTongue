@@ -1,4 +1,4 @@
-// The list of gains of the lesson end: the count of new items in review, and the lines.
+// The list of gains of the lesson end: the new items in review, and the lines.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserEvent } from '../events/types';
@@ -66,12 +66,12 @@ const run = () => [
 ];
 
 describe('newInReview', () => {
-  it('counts each item of the run one time', () => {
-    expect(newInReview(run(), ENDED)).toBe(3);
+  it('gives each item of the run one time', () => {
+    expect(newInReview(run(), ENDED)).toEqual(['te-amma', 'te-akka', 'te-anna']);
   });
 
   it('does not use the order of the events in the log', () => {
-    expect(newInReview(run().reverse(), ENDED)).toBe(3);
+    expect(newInReview(run().reverse(), ENDED)).toHaveLength(3);
   });
 
   it('counts a hint and a wrong answer too: the item has a card', () => {
@@ -81,7 +81,7 @@ describe('newInReview', () => {
       reviewed(20, 'te-akka', { payload: { ...reviewed(0, 'te-akka').payload, grade: 'wrong' } }),
       completed(60),
     ];
-    expect(newInReview(events, ENDED)).toBe(2);
+    expect(newInReview(events, ENDED)).toHaveLength(2);
   });
 
   it('leaves out an item that has an earlier review', () => {
@@ -90,7 +90,7 @@ describe('newInReview', () => {
       reviewed(-400, 'te-amma'),
       completed(-300, 'lesson-1'),
     ];
-    expect(newInReview([...earlier, ...run()], ENDED)).toBe(2);
+    expect(newInReview([...earlier, ...run()], ENDED)).toHaveLength(2);
   });
 
   it('gives 0 for a second run of the same lesson', () => {
@@ -101,21 +101,21 @@ describe('newInReview', () => {
       completed(-200),
     ];
     const second = [started(0), reviewed(10, 'te-amma'), reviewed(20, 'te-akka'), completed(60)];
-    expect(newInReview([...first, ...second], ENDED)).toBe(0);
+    expect(newInReview([...first, ...second], ENDED)).toHaveLength(0);
   });
 
   it('leaves out an item that another device reviewed first, also during the run', () => {
     const other = reviewed(5, 'te-amma', { deviceId: 'other-device' });
-    expect(newInReview([...run(), other], ENDED)).toBe(2);
+    expect(newInReview([...run(), other], ENDED)).toHaveLength(2);
   });
 
   it('does not count the reviews of another device as reviews of the run', () => {
     const other = reviewed(15, 'te-kaalu', { deviceId: 'other-device' });
-    expect(newInReview([...run(), other], ENDED)).toBe(3);
+    expect(newInReview([...run(), other], ENDED)).toHaveLength(3);
   });
 
   it('gives 0 for a run with no review', () => {
-    expect(newInReview([started(0), completed(60)], ENDED)).toBe(0);
+    expect(newInReview([started(0), completed(60)], ENDED)).toHaveLength(0);
   });
 
   it('skips a rejected event, an event with a bad time and a review with a bad payload', () => {
@@ -126,7 +126,7 @@ describe('newInReview', () => {
       reviewed(-10, 'te-akka', { occurredAt: 'yesterday' }),
       reviewed(-10, 'te-anna', { payload: { itemRef: 'te-anna' } }),
     ];
-    expect(newInReview(events, ENDED)).toBe(3);
+    expect(newInReview(events, ENDED)).toHaveLength(3);
   });
 
   it('gives null while the log does not have the end of the run', () => {
@@ -142,40 +142,90 @@ describe('newInReview', () => {
   it('uses a completion only inside the window before the end screen', () => {
     const events = run();
     const done = Date.parse(events.at(-1)!.occurredAt);
-    expect(newInReview(events, done + RUN_END_WINDOW_MS)).toBe(3);
+    expect(newInReview(events, done + RUN_END_WINDOW_MS)).toHaveLength(3);
     expect(newInReview(events, done + RUN_END_WINDOW_MS + 1)).toBeNull();
     // A completion after the end screen is of another run.
     expect(newInReview(events, done - 1)).toBeNull();
   });
 
+  it('gives null when this device started a run after that end: its end is not stored yet', () => {
+    // The first run ended 9 s before the end screen of the second run.
+    const first = [started(0), reviewed(10, 'te-amma'), completed(52)];
+    const second = [started(53), reviewed(55, 'te-amma'), reviewed(57, 'te-akka')];
+    expect(newInReview([...first, ...second], ENDED)).toBeNull();
+    expect(newInReview([...first, ...second, completed(60)], ENDED)).toEqual(['te-akka']);
+    // A start of another lesson is also a later run.
+    expect(newInReview([...first, started(53, 'lesson-3')], ENDED)).toBeNull();
+  });
+
+  it('does not wait for a start of another device, or for a start after the end time', () => {
+    const other = started(61, 'lesson-2', { deviceId: 'other-device' });
+    expect(newInReview([...run(), other], ENDED)).toHaveLength(3);
+    // 62 s is after the end screen showed.
+    expect(newInReview([...run(), started(62)], ENDED)).toHaveLength(3);
+  });
+
   it('gives 0 when the log has no start of the run', () => {
-    expect(newInReview(run().slice(1), ENDED)).toBe(0);
+    expect(newInReview(run().slice(1), ENDED)).toHaveLength(0);
   });
 
   it('starts the run at the last start of the same lesson', () => {
     // The learner left the first try. Its review is earlier than this run.
     const events = [started(-100), reviewed(-90, 'te-amma'), ...run()];
-    expect(newInReview(events, ENDED)).toBe(2);
+    expect(newInReview(events, ENDED)).toHaveLength(2);
   });
 });
 
 describe('gainLines', () => {
+  const WORDS = ['te-amma', 'te-akka', 'te-anna'];
+  const LETTERS = ['te-akshara-a', 'te-akshara-sign-aa', 'te-akshara-kka'];
+  const line = (refs: string[]) => gainLines({ newInReview: refs });
+
   it('has no line for a count of 0', () => {
-    expect(gainLines({ newInReview: 0 })).toEqual([]);
+    expect(line([])).toEqual([]);
   });
 
-  it('says "word" for 1 and "words" for more', () => {
-    expect(gainLines({ newInReview: 1 })).toEqual([
+  it('says "word" for 1 word and "words" for more', () => {
+    expect(line(WORDS.slice(0, 1))).toEqual([
       { id: 'new-in-review', count: 1, text: 'new word is now in review' },
     ]);
-    expect(gainLines({ newInReview: 3 })).toEqual([
+    expect(line(WORDS)).toEqual([
       { id: 'new-in-review', count: 3, text: 'new words are now in review' },
     ]);
   });
 
+  it('says "letter" for 1 letter or sign and "letters" for more', () => {
+    expect(line(LETTERS.slice(0, 1))).toEqual([
+      { id: 'new-in-review', count: 1, text: 'new letter is now in review' },
+    ]);
+    expect(line(LETTERS.slice(1, 2))).toEqual([
+      { id: 'new-in-review', count: 1, text: 'new letter is now in review' },
+    ]);
+    expect(line(LETTERS)).toEqual([
+      { id: 'new-in-review', count: 3, text: 'new letters are now in review' },
+    ]);
+  });
+
+  it('says "items" for words and letters together', () => {
+    expect(line([...WORDS, ...LETTERS])).toEqual([
+      { id: 'new-in-review', count: 6, text: 'new items are now in review' },
+    ]);
+    expect(line(['te-akshara-a', 'te-amma'])).toEqual([
+      { id: 'new-in-review', count: 2, text: 'new items are now in review' },
+    ]);
+  });
+
+  it('reads a letter only from the start of the ref', () => {
+    // A word, a form and an example are not letters, also with "akshara" later in the ref.
+    expect(line(['te-kannu-plural', 'te-ex-akshara-1'])[0]!.text).toBe(
+      'new words are now in review',
+    );
+  });
+
   it('has no score, percent, time or count of days in a line', () => {
-    const text = gainLines({ newInReview: 12 })
-      .map((line) => line.text)
+    const text = [WORDS, LETTERS, [...WORDS, ...LETTERS]]
+      .flatMap(line)
+      .map(({ text }) => text)
       .join(' ');
     expect(text).not.toMatch(/%|percent|score|point|minute|second|day|streak|goal/i);
   });
@@ -210,7 +260,7 @@ describe('watchNewInReview', () => {
     const report = vi.fn();
     watchNewInReview(() => log.source, ENDED, report);
     await settle();
-    expect(report).toHaveBeenCalledExactlyOnceWith(3);
+    expect(report).toHaveBeenCalledExactlyOnceWith(['te-amma', 'te-akka', 'te-anna']);
     expect(log.listeners.size).toBe(0);
   });
 
@@ -224,7 +274,7 @@ describe('watchNewInReview', () => {
     expect(report).not.toHaveBeenCalled();
     log.append(done);
     await settle();
-    expect(report).toHaveBeenCalledExactlyOnceWith(3);
+    expect(report).toHaveBeenCalledExactlyOnceWith(['te-amma', 'te-akka', 'te-anna']);
   });
 
   it('reports nothing after it is stopped', async () => {

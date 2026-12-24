@@ -68,17 +68,15 @@
     }
   }
 
-  /* After the drawing opens, each line rises, one after the other (motion.md, named motion 10). */
+  /*
+   * A line rises after a delay of 13 gaps, while the pieces of the drawing still move out
+   * (motion.md, named motion 10). The list has 1 line now. When it gets more lines, give each
+   * line a later delay.
+   */
   @media (prefers-reduced-motion: no-preference) {
     .gain {
       animation: rise var(--c-motion-step) var(--c-ease-enter) calc(var(--c-motion-end-gap) * 13)
         both;
-    }
-    .gain:nth-child(2) {
-      animation-delay: calc(var(--c-motion-end-gap) * 15);
-    }
-    .gain:nth-child(3) {
-      animation-delay: calc(var(--c-motion-end-gap) * 17);
     }
   }
 

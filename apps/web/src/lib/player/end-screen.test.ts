@@ -28,6 +28,7 @@ afterEach(() => {
   cleanup();
   stored = [];
   listeners.clear();
+  vi.restoreAllMocks();
 });
 
 const items = createItems(records);
@@ -108,8 +109,8 @@ describe('the lesson end', () => {
       'h1',
       '.counts',
       'ul.gains',
-      '.install-box',
       'table',
+      '.install-box',
       '.actions',
     ]);
     parts.slice(1).forEach((part, i) => {
@@ -135,6 +136,23 @@ describe('the lesson end', () => {
     again!.click();
     expect(onpath).toHaveBeenCalledOnce();
     expect(onagain).toHaveBeenCalledOnce();
+  });
+
+  it('starts at its top when the step before left the page scrolled down', () => {
+    const scrolled: Element[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this);
+    });
+    const top = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    top.mockReturnValue({ top: -240 } as DOMRect);
+    const target = render();
+    expect(scrolled).toEqual([target.querySelector('.end')]);
+
+    // A page that is not scrolled does not move.
+    cleanup();
+    top.mockReturnValue({ top: 0 } as DOMRect);
+    render();
+    expect(scrolled).toHaveLength(1);
   });
 
   it('has no style attribute, so that the content security policy allows the page', async () => {
@@ -238,6 +256,13 @@ describe('the table of words', () => {
     const cells = [...render().querySelectorAll('tbody tr:first-child td')];
     expect(cells.map((cell) => cell.getAttribute('lang'))).toEqual(['te', 'te-Latn', null]);
     expect(cells.map((cell) => cell.textContent)).toEqual(['అమ్మ', 'amma', '']);
+  });
+
+  it('does not use the class names of lesson.css, whose rules change the form of a cell', () => {
+    const table = render().querySelector('table')!;
+    expect(table.querySelector('.word, .rom')).toBeNull();
+    expect(table.querySelectorAll('td.cell-word')).toHaveLength(3);
+    expect(table.querySelectorAll('td.cell-rom')).toHaveLength(3);
   });
 
   it('is a table with long words only when a word has more than 3 clusters', () => {
