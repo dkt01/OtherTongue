@@ -1,6 +1,7 @@
 /*
  * Home screen styles: the layout of design/OtherTongue-6l7.32 option B, in the style of
- * design/OtherTongue-uei.42 option C. The colors are tokens (src/tokens/).
+ * design/OtherTongue-uei.42 option C. The colors are tokens (src/tokens/). The page shell (the top
+ * bar and the places) follows docs/design-standard/components/navigation.md.
  */
 .path {
   display: flex;
@@ -30,6 +31,12 @@
   font-size: 1.05rem;
   line-height: 1.35;
   margin: 0.75rem 0 0.375rem;
+}
+
+.path h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 0.75rem 0 0.25rem;
 }
 
 /* The title of a lesson in a card or a pane, and of the message in its place. */
@@ -101,7 +108,6 @@
 
 .path .button,
 .path .chip,
-.path .tab,
 .path .row {
   font: inherit;
   color: inherit;
@@ -136,6 +142,16 @@
   text-decoration: underline;
 }
 
+/* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
+   its line, so it starts at the edge of the text. */
+.path .back {
+  margin: 0;
+}
+
+.path .back > .button.link {
+  padding-inline: 0;
+}
+
 .path .switches {
   display: flex;
   flex-wrap: wrap;
@@ -160,6 +176,7 @@
 .path main:focus-visible,
 .path h1:focus-visible,
 .path h2:focus-visible,
+.path h3:focus-visible,
 .path p.after:focus-visible {
   outline: 3px solid var(--s-color-accent);
   outline-offset: 2px;
@@ -183,9 +200,9 @@
   white-space: nowrap;
 }
 
-/* --- Masthead ------------------------------------------------------------------------------- */
+/* --- Top bar ------------------------------------------------------------------------------- */
 
-/* Gaps in px, so that large text does not make the masthead much taller. */
+/* A page with no place navigation (Masthead.svelte), and the review portal. */
 .path .masthead {
   display: flex;
   flex-wrap: wrap;
@@ -196,18 +213,15 @@
   border-bottom: 3px solid var(--s-color-text);
 }
 
-.path.wide .masthead {
-  padding: 10px 24px;
-}
-
 .path .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--c-space-2);
   min-height: 44px;
   font-weight: 700;
 }
 
+/* The review portal still draws the logo of the style before. */
 .path .logo {
   width: 24px;
   height: 24px;
@@ -218,34 +232,76 @@
   stroke-linejoin: round;
 }
 
-/* The buttons of the masthead are 14 px at the default size; the targets stay 44 px or more
-   (design/OtherTongue-6l7.36, decision 6). */
-.path .masthead .button {
-  font-size: 0.875rem;
+/* The logo tile. No other part of the app is turned. */
+.path .tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--c-size-logo);
+  height: var(--c-size-logo);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+  transform: rotate(-6deg);
 }
 
-/* The current page has a fill, a bar, bold and underline, as the Settings link has. */
+.path .tile span {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.path .app-name {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-title);
+}
+
+/* The top bar of a main page (PageShell.svelte). It has no fill and no page title. */
+.path .topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--c-space-2) var(--c-space-3);
+}
+
+/* On desktop, the logo tile and the app name are in the rail. */
+.path.wide .topbar {
+  justify-content: flex-end;
+  padding: var(--c-space-3) var(--c-space-8);
+}
+
+/* The Help button: the icon above the word. */
+.path .help {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  min-width: var(--c-size-target);
+  min-height: var(--c-size-target);
+  padding: 0.125rem var(--c-space-1);
+  border-radius: var(--c-shape-radius-small);
+  color: inherit;
+  font-size: var(--c-type-size-micro);
+  font-weight: var(--c-type-weight-control);
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.path .help .icon {
+  width: var(--c-icon-size-control);
+  height: var(--c-icon-size-control);
+}
+
 .path .help[aria-current='page'] {
   background: var(--s-color-accent-soft);
-  box-shadow: inset 0 -5px 0 var(--s-color-accent);
-  font-weight: 800;
-  text-decoration: underline;
-}
-
-/* The dictionary link looks like a field. On a phone, it has its own line. */
-.path .masthead .search {
-  flex: 1 0 100%;
-  justify-content: flex-start;
-  background: var(--s-color-surface);
-}
-
-.path.wide .masthead .search {
-  flex: 0 1 420px;
+  box-shadow: inset 0 0 0 var(--c-shape-line) var(--s-color-accent);
 }
 
 /* --- "Update ready" ------------------------------------------------------------------------- */
 
-/* A strip under the masthead. With no new version, only the empty status region is there. */
+/* A strip under the top bar, as the first item of `main` (PageShell.svelte). With no new version,
+   only the empty status region is there. */
 .path .update {
   display: flex;
   flex-wrap: wrap;
@@ -310,15 +366,26 @@
   padding-top: 1.25rem;
 }
 
-/* The list is taller than the screen. Until it is there, the page is as tall as the screen, so that
-   the controls after it (the tabs of a phone) do not move on the screen (`tall` in Home.svelte). */
+/* The list is taller than the screen. Until it is there, the page fills `main`, so that the
+   controls after it ("Report a problem") do not move on the screen (`tall` in Home.svelte). Not
+   pinned, the page is as tall as the screen: then the place bar also follows the page. */
 .path .page.tall,
 .path .panes.tall {
+  min-height: 100%;
+}
+
+.path[data-pinned='false'] .page.tall,
+.path[data-pinned='false'] .panes.tall {
   min-height: 100dvh;
 }
 
+/* The 2 panes are 61rem wide at most. With the rail of 14rem, that is the width of the page
+   before: 75rem. */
 .path .panes {
   flex: 1;
+  width: 100%;
+  max-width: 61rem;
+  margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
 }
@@ -332,51 +399,176 @@
   padding: 1rem 1.5rem;
 }
 
-/* The tabs are in the page flow, so they never cover a focused control. */
-.path .tabs {
+/* The wrapper of a page that needs its own root element. Its parts are parts of `main`. */
+.path .contents {
+  display: contents;
+}
+
+/* --- Page shell (PageShell.svelte) ---------------------------------------------------------- */
+
+/* Pinned: the page scrolls in `main`, in the space between the bars. A bar is never on top of the
+   page, so it does not cover the control that has the focus. */
+.path.shell {
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+}
+
+.path.shell.wide {
+  flex-direction: row;
+}
+
+.path .col {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  border-top: 3px solid var(--s-color-text);
-  padding: 0 8px 8px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
-/* The current tab has a bar, a fill, bold and underline. Only focus has a full outline. */
-.path .tab {
+.path.shell main {
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring of a control that scrolls into view. */
+  scroll-padding-block: var(--c-space-2);
+}
+
+/* The parts of the page keep their height: `main` scrolls. */
+.path.shell main > *,
+.path.shell .contents > * {
+  flex-shrink: 0;
+}
+
+/* Not pinned (../layout/pinned.ts): the document scrolls, and each part scrolls with it in the DOM
+   order. The place bar is then the last part of the page. */
+.path.shell[data-pinned='false'] {
+  height: auto;
+  min-height: 100dvh;
+}
+
+.path.shell[data-pinned='false'] .col {
   flex: 1 0 auto;
-  min-width: max-content;
-  min-height: 48px;
-  padding: 0 4px;
-  border: 0;
-  border-top: 6px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  font-weight: 600;
 }
 
-.path .tab[aria-current='page'] {
-  border-color: var(--s-color-accent);
-  background: var(--s-color-accent-soft);
-  font-weight: 800;
+.path.shell.wide[data-pinned='false'] .col {
+  flex: 1;
+}
+
+.path.shell[data-pinned='false'] main {
+  overflow-y: visible;
+}
+
+/* A skip link of a main page shows at the upper left, on top of the page, so the page does not move. */
+.path.shell > .button.skip:focus {
+  position: absolute;
+  top: var(--c-space-2);
+  left: var(--c-space-2);
+  z-index: 3;
+}
+
+/* The places: a bar at the bottom of a phone. As many columns of equal width as fit: 4, or 2 rows
+   of 2 with large text. The bar never scrolls sideways. */
+.path .places {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.25rem, 100%), 1fr));
+  /* At 320 px, "Dictionary" needs almost the full width of its column. */
+  gap: 0.125rem;
+  padding: var(--c-space-1) var(--c-space-2);
+  border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+  background: var(--s-color-card);
+}
+
+.path .place {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: var(--c-size-control-large);
+  padding: var(--c-space-1) 0;
+  border-radius: var(--c-shape-radius-medium);
+  color: var(--s-color-text-muted);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-control);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  /* A place label is 1 word. It stays whole. */
+  overflow-wrap: normal;
+}
+
+/* Each icon has the same box, so the labels of the rail start at one line. */
+.path .place-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.path .place .icon {
+  width: var(--c-icon-size-place);
+  height: var(--c-icon-size-place);
+}
+
+/* The icon of the Script place is a letter of the script. */
+.path .place-icon :lang(te) {
+  font-size: var(--c-icon-size-control);
+  font-weight: var(--c-type-weight-strong);
+  line-height: 1;
+}
+
+/* The sync state: the second line of "You". */
+.path .place small {
+  display: block;
+  font-size: var(--c-type-size-micro);
+  font-weight: var(--c-type-weight-strong);
+}
+
+.path .place[aria-current='page'] {
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+}
+
+/* A sync state that needs the learner: sign in again, or update. */
+.path .place.warn {
+  background: var(--c-color-draft-fill);
+  box-shadow: inset 0 0 0 var(--c-shape-line) var(--c-color-draft);
+  color: var(--c-color-draft);
+}
+
+.path .place.warn[aria-current='page'] {
+  box-shadow: inset 0 0 0 var(--c-shape-line-strong) var(--c-color-draft);
   text-decoration: underline;
 }
 
-.path.wide .tabs {
-  border-top: 0;
-  border-bottom: 1px solid var(--s-color-line-soft);
-  padding: 0 24px;
-}
-
-.path.wide .tab {
+/* The rail of desktop: the logo tile and the app name, then the places. */
+.path .rail {
   flex: none;
-  min-width: 88px;
-  padding: 0 14px;
-  border-top: 0;
-  border-bottom: 5px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: var(--c-layout-width-rail);
+  padding: var(--c-space-5) var(--c-space-3);
+  border-right: var(--c-shape-line) solid var(--s-color-line-soft);
+  background: var(--s-color-card);
+  overflow-y: auto;
 }
 
-.path.wide .tab[aria-current='page'] {
-  border-bottom-color: var(--s-color-accent);
+.path .rail .brand {
+  padding: 0 var(--c-space-2) var(--c-space-5);
+}
+
+/* The icon is beside the label. */
+.path .rail .place {
+  grid-auto-flow: column;
+  justify-content: start;
+  justify-items: start;
+  align-items: center;
+  gap: var(--c-space-3);
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-4);
+  font-size: var(--c-type-size-lead);
+  text-align: left;
 }
 
 /* --- Content -------------------------------------------------------------------------------- */
@@ -563,40 +755,15 @@
     border-width: 5px;
   }
 
-  /* Forced colors paint a transparent border. Only the current page shows the bar. */
-  .path .tab:not([aria-current='page']) {
-    border-color: Canvas;
+  /* Forced colors paint no fill. The current place keeps one, with an underline. */
+  .path .place[aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.25em;
   }
-}
-
-/* The current page has a fill, a bar, bold and underline. Only focus has a full outline. */
-.path .account[aria-current='page'] {
-  background: var(--s-color-accent-soft);
-  box-shadow: inset 0 -5px 0 var(--s-color-accent);
-  font-weight: 800;
-  text-decoration: underline;
-}
-
-/* The Settings link: the name, and under it the sync state in words. */
-.path .account-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.25;
-}
-
-.path .acc-sync {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 0.85rem;
-}
-
-/* A state that needs the learner: sign in again, or update. */
-.path .account.warn {
-  border: 2px solid var(--c-color-draft);
-  background: var(--c-color-draft-fill);
-  color: var(--c-color-draft);
 }
 
 /* The "!" is from CSS, so it is not part of the text that the link name must have. */
@@ -695,7 +862,13 @@
   margin-top: 0.2em;
 }
 
-/* --- Progress tab --------------------------------------------------------------------------- */
+/* --- The page "You" ------------------------------------------------------------------------- */
+
+.path .ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+}
 
 .path .progress-grid {
   display: grid;

@@ -41,7 +41,7 @@ test('a lesson runs from start to end and saves its events', async ({ page }) =>
   ]);
 
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -75,7 +75,7 @@ test('leaving a lesson asks first, and the next run starts at step 1', async ({ 
 
   await press(page, 'Leave lesson');
   await dialog.getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 
   await page.goto(`/lesson/${LESSON_ID}`);
   await press(page, 'Start lesson');
@@ -188,14 +188,14 @@ test('after leaving, the focus is on the home heading, and forward opens the les
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
 
   await page.goForward();
   await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('Fixture lesson');
   await page.goBack();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -206,7 +206,7 @@ test('a second forward gesture after leaving stays on the lesson start screen', 
   await goToStep(page, 3);
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 
   await page.goForward();
   await expect(heading(page)).toHaveText('Fixture lesson');
@@ -231,7 +231,7 @@ test('after a reload in a lesson, one back gesture on the start screen goes home
 
   // Not `goBack`: the player passes the entries from before the reload by itself.
   await page.evaluate(() => window.history.back());
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -240,7 +240,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   // Forward opens the lesson, so the home entry is just before it in the same page.
   await page.goForward();
   await press(page, 'Start lesson');
@@ -249,7 +249,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
 
   // As from the history menu of the browser: three entries at once.
   await page.evaluate(() => window.history.go(-3));
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL('/');
 });
@@ -322,7 +322,7 @@ test('on the end screen, the back gesture goes to the path', async ({ page }) =>
   await openLesson(page);
   await finishLesson(page);
   await page.goBack();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -557,7 +557,7 @@ test('a lesson that is not on the device shows an error with a way out', async (
   await press(page, 'Try again');
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 });
 
 test('a lesson with a missing record shows the content update screen', async ({ page }) => {

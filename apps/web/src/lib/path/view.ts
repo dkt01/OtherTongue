@@ -45,7 +45,7 @@ export function statusLine(progress: LessonProgress | undefined, locale = 'en-GB
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** The Script tab has the script lessons only. */
+/** The place "Script" has the script lessons only. */
 export function lessonsInTab(lessons: readonly CourseLesson[], tab: Tab): CourseLesson[] {
   return lessons.filter((l) => tab !== 'script' || l.strand === 'script');
 }
@@ -110,7 +110,7 @@ export function dueNote(hasNext: boolean, notDone: number): string {
   return `Reviews come inside lessons. ${how}, and it starts with up to 10 of them.`;
 }
 
-/** The due box of the home screen and the Progress tab. With no due item, there is no note. */
+/** The due box of the home screen and of the page "You". With no due item, there is no note. */
 export function dueText(due: number, hasNext: boolean, notDone: number) {
   if (due === 0) return { lead: 'No items are due for review.', note: '' };
   return {

@@ -15,6 +15,7 @@ const radio = (page: Page, name: 'System' | 'Light' | 'Dark') =>
 
 async function openSettings(page: Page) {
   await openHome(page);
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(h1(page)).toHaveText('Settings');
   await settleSettings(page);

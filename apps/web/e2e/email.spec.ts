@@ -27,13 +27,13 @@ const verifies = (page: Page) =>
   page.route('**/api/v1/auth/email/verify', (route) => route.fulfill({ status: 204 }));
 
 /**
- * The home page of a signed-in person. Its heading is "Lessons" until the course is installed, then
+ * The home page of a signed-in person. Its heading is "Learn" until the course is installed, then
  * "Welcome". These tests do not use the course, and its install can take longer than an assertion
  * waits on a loaded machine (bead OtherTongue-ev3q).
  */
 async function expectHome(page: Page) {
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText(/^(Lessons|Welcome)$/);
+  await expect(h1(page)).toHaveText(/^(Learn|Welcome)$/);
 }
 
 async function signIn(page: Page, deletionNotice: boolean) {
@@ -55,8 +55,12 @@ test.describe('adding an email address', () => {
   test('starts from the deletion notice and sends the address and password', async ({ page }) => {
     await signIn(page, true);
     await accept(page);
-    await page.getByRole('link', { name: 'Add email address' }).click();
-    await expect(page).toHaveURL('/email');
+    // The home page draws the notice again when the lessons arrive. Firefox loses a click that
+    // comes at that moment, so the test clicks again until the page opens.
+    await expect(async () => {
+      await page.getByRole('link', { name: 'Add email address' }).click({ timeout: 2000 });
+      await expect(page).toHaveURL('/email', { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
     await expect(h1(page)).toHaveText('Your email address');
     await expect(h1(page)).toBeFocused();
     await expect(page).toHaveTitle('Your email address - Other Tongue');
@@ -90,6 +94,7 @@ test.describe('adding an email address', () => {
   test('a Telugu address has lang="te" and is refused', async ({ page }) => {
     await signIn(page, false);
     await answer(page, 'email', 422, { error: 'invalid_email' });
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await fill(page, 'రవి@example.test');
@@ -124,6 +129,7 @@ test.describe('adding an email address', () => {
 
   test('asks for a new sign-in after the session ended, and comes back', async ({ page }) => {
     await signIn(page, false);
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await answer(page, 'email', 401, { error: 'unauthenticated' });

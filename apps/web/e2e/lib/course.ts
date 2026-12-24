@@ -40,8 +40,11 @@ export const DESKTOP = { width: 1280, height: 800 };
 export const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 export const row = (page: Page, title: string) =>
   page.getByRole('link', { name: new RegExp(`\\d\\. ${title} `) });
-export const tab = (page: Page, name: 'Lessons' | 'Script' | 'Progress') =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+/** A place of the bar or the rail. The name of "You" also says the sync state. */
+export const place = (page: Page, name: 'Learn' | 'Script' | 'Dictionary' | 'You') =>
+  page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: new RegExp(`^${name}`) });
 export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 
 /**

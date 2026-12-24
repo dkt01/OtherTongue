@@ -470,7 +470,7 @@ test.describe('unsent answers', () => {
     await signOutButton(page).click();
     await expect(sending).toBeVisible();
 
-    await page.getByRole('link', { name: 'Lessons' }).click();
+    await page.getByRole('link', { name: 'Learn' }).click();
     await expect(page).toHaveURL(/\/$/);
     release();
     await expect.poll(() => sendState(page)).toBe('notSent');
