@@ -72,7 +72,7 @@ async function start(
   await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
   if (await skip.isVisible()) await skip.click();
   await expect(list).toBeVisible();
-  await expect(h1(page)).toHaveText(/^(Welcome|Lessons)$/);
+  await expect(h1(page)).toHaveText(/^(Welcome|Learn)$/);
   await synced(page);
 }
 

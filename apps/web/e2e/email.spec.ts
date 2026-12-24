@@ -33,7 +33,7 @@ const verifies = (page: Page) =>
  */
 async function expectHome(page: Page) {
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText(/^(Lessons|Welcome)$/);
+  await expect(h1(page)).toHaveText(/^(Learn|Welcome)$/);
 }
 
 async function signIn(page: Page, deletionNotice: boolean) {

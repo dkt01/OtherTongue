@@ -33,7 +33,7 @@ async function openSettings(page: Page) {
  * this skips it when it shows.
  */
 /** The home heading is "Learn" once the tour is done, and "Welcome" before. */
-const HOME = /^(Welcome|Lessons)$/;
+const HOME = /^(Welcome|Learn)$/;
 
 async function reachHome(page: Page) {
   const list = page.getByRole('button', { name: 'Romanization' });
