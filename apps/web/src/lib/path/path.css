@@ -366,14 +366,12 @@
    controls after it ("Report a problem") do not move on the screen (`tall` in Home.svelte). Not
    pinned, the page is as tall as the screen: then the place bar also follows the page. */
 .path .page.tall,
-.path .home.tall,
-.path .panes.tall {
+.path .home.tall {
   min-height: 100%;
 }
 
 .path[data-pinned='false'] .page.tall,
-.path[data-pinned='false'] .home.tall,
-.path[data-pinned='false'] .panes.tall {
+.path[data-pinned='false'] .home.tall {
   min-height: 100dvh;
 }
 
@@ -461,7 +459,8 @@
   position: absolute;
 }
 
-/* The first line of a page: "Welcome. Your first lesson starts with one word." */
+/* The line below the title of a page: "Welcome. Your first lesson starts with one word." on
+   Learn, and the line of Script. */
 .path .first-line {
   font-size: var(--c-type-size-lead);
 }

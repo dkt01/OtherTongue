@@ -5,7 +5,7 @@
  * its size, and its box scrolls sideways (the wrap rule, rule 4). The box then takes the focus,
  * so that a keyboard user can scroll it.
  */
-import type { Attachment } from 'svelte/attachments';
+import { fitWord } from './word-fit';
 
 /** The word needs more width than its box has. A part of a pixel is a rounding error. */
 export const scrolls = ({ box, wide }: { box: number; wide: number }) => box > 0 && wide > box + 1;
@@ -22,28 +22,6 @@ function mark(word: HTMLElement) {
 
 /**
  * Gives the count of clusters to the style sheet, and marks a word that is too wide. The element
- * is a block that has only the word.
+ * is a block that has only the word. The wiring is `fitWord` of word-fit.ts.
  */
-export function fitCardWord(clusters: number): Attachment<HTMLElement> {
-  return (word) => {
-    word.style.setProperty('--_clusters', String(clusters));
-    const again = () => mark(word);
-    again();
-    // In the next frame: the mark changes the height of the box, and a change inside the observer
-    // would make the browser report a loop.
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(again);
-    });
-    observer.observe(word);
-    // The font of the script can arrive after the first layout, and it changes the width. The
-    // test DOM of the unit tests has no `document.fonts`.
-    document.fonts?.addEventListener('loadingdone', again);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      document.fonts?.removeEventListener('loadingdone', again);
-    };
-  };
-}
+export const fitCardWord = (clusters: number) => fitWord(clusters, mark);

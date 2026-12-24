@@ -1,9 +1,9 @@
 // The word tile, the path of a unit and the unit header with its stamp, in a real browser layout
 // (docs/design-standard/components/learning.md). The tests show them with
 // `window.otPathHarness` (src/lib/path/E2eHarness.svelte), and path.spec.ts tests them in the
-// places Learn and Script. The harness has 3
-// units of test data. Unit 2 is open: its 6 tiles are done, done and draft, next and draft, a word
-// that is too long, a phrase of a started lesson, and a lesson with no word.
+// places Learn and Script. The harness has 3 units of test data. Unit 2 is open: its 6 tiles are
+// done, done and draft, next and draft, a word that is too long, a phrase of a started lesson, and
+// a lesson with no word.
 //
 // The spec runs in Chromium. The groups with the tag `ENGINES` also run in Firefox and in WebKit
 // (playwright.config.ts): the layout of the path and the size of a word differ between engines.

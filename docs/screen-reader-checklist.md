@@ -85,7 +85,7 @@ These rules apply to each step. A step fails if a rule fails.
 | H9 | Phone: activate a tile. | The lesson page opens. The focus is on the lesson title. |
 | H10 | Phone: activate "Back to the path". | The focus is on the same tile. |
 | H11 | Wide: activate a tile that is not "Next". | The lesson shows beside the path. The focus is on its title. For the tile "Next", the focus is on the title of the next-lesson card. |
-| H12 | Wide: activate "Back to the path". | The focus is on the same tile. |
+| H12 | Wide: activate "Back to the path". | The focus is on the same tile. The reader says that this tile is the current item. No other tile is the current item. |
 | H13 | Open the place "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
 | H14 | Open the place "You". | The heading "You" has the focus. The page gives the name of the account, the links "Settings" and "Help", and the headings "Sync" and "Progress". Each count is read with its words, for example "0 lessons done of …". |
 | H15 | Read "Answers by skill" and "Lessons by unit". | Two lists. Each skill gives the counts of right, hint and wrong. Each unit gives its count of done lessons. |

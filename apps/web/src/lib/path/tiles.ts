@@ -36,21 +36,26 @@ export interface TileView {
   stateWord: string;
   /** The tile has the tag "Draft" (ADR-0012). */
   draft: boolean;
+  /** The lesson of the tile shows beside the path. The tile is then the current item. */
+  current?: boolean;
 }
 
 /**
  * One tile. `nextId` is the lesson that the "Next" rule gives (next.ts): the first lesson that the
- * learner never completed. No lesson is locked, so a tile has no state for that.
+ * learner never completed. No lesson is locked, so a tile has no state for that. `currentId` is
+ * the lesson that shows beside the path on a wide screen.
  */
 export function tileView(
   lesson: CourseLesson,
   {
     progress,
     nextId,
+    currentId,
     visible,
   }: {
     progress: LessonProgress | undefined;
     nextId: string | undefined;
+    currentId?: string;
     visible: Visible;
   },
 ): TileView {
@@ -72,6 +77,7 @@ export function tileView(
     state: look,
     stateWord: look === 'next' ? 'Next' : STATE_WORDS[state],
     draft: lesson.draft,
+    current: lesson.id === currentId,
   };
 }
 

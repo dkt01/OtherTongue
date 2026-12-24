@@ -67,6 +67,8 @@ describe('NextLessonCard', () => {
     const link = controls[0] as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/lesson/te-lesson-1');
     expect(words(link)).toBe('Open next lesson');
+    // Not the key of the button of a lesson page: that button can be of another lesson.
+    expect(link.dataset.focus).toBe('next-open');
     link.click();
     expect(onopen).toHaveBeenCalledWith('te-lesson-1');
   });
@@ -189,6 +191,7 @@ describe('LessonCard', () => {
     const link = target.querySelector('a')!;
     expect(link.getAttribute('href')).toBe('/lesson/te-lesson-1');
     expect(words(link)).toBe('Open lesson');
+    expect(link.dataset.focus).toBe('open');
   });
 });
 

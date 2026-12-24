@@ -14,6 +14,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
   import { getEventLog } from '../events/log';
+  import { LANGUAGE } from '../packs/id';
   import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
   import ReportEntry from '../report/ReportEntry.svelte';
@@ -48,8 +49,7 @@
     unitsInTab,
   } from './view';
 
-  /** The language of the course, and the letter of its skin (docs/design-standard/motifs.md). */
-  const LANG = 'te';
+  /** The letter of the language skin (docs/design-standard/motifs.md). */
   const SKIN_LETTER = 'అ';
 
   let {
@@ -179,9 +179,11 @@
     if (held && !held.isConnected) void focus('heading', 'lesson-heading');
   }
 
-  /** It resolves when the page of a lesson can show, or when it cannot load. */
+  /**
+   * It resolves when the page of a lesson can show, or when it cannot load. It does not clear
+   * `lessonFailed`: a load that the learner did not start must not remove the message.
+   */
   function loadLessonPage(): Promise<void> {
-    lessonFailed = false;
     return (lessonLoad ??= import('./LessonPage.svelte').then(
       (parts) => {
         LessonPage = parts.default;
@@ -197,8 +199,15 @@
 
   /** The title of the lesson that shows. The next lesson shows in its card. */
   async function focusLesson() {
+    const id = route.selected;
+    // The learner asked for the lesson, so a message of an earlier load goes away. The title
+    // shows while the page loads, and it takes the focus.
+    lessonFailed = false;
+    void focus('lesson-heading', 'next-heading');
+    if (LessonPage) return;
     await loadLessonPage();
-    await focus('lesson-heading', 'next-heading');
+    // The page has a new title element. Not if the learner left the lesson in that time.
+    if (route.selected === id) await focus('lesson-heading', 'next-heading');
   }
 
   /** The sync version of the events that the page shows. */
@@ -273,7 +282,8 @@
         void updatePack()
           .then(async (changed) => {
             const newer = changed ? await read() : null;
-            if (newer) show(newer);
+            // Also for the page that is not there yet: it must not show the older pack later.
+            if (newer) show((found = newer));
           })
           .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
       }
@@ -290,7 +300,7 @@
       if (route.selected) await loadLessonPage();
       show(found);
       phase = 'ready';
-      // The card is on the page first. The list is a second task, because one long task blocks
+      // The card is on the page first. The path is a second task, because one long task blocks
       // the input of a slow phone for longer.
       await tick();
       if (focusOnShow || again || held) void focus('heading', 'lesson-heading');
@@ -313,7 +323,12 @@
       const active = document.activeElement as HTMLElement | null;
       const key = active && root.contains(active) ? active.dataset.focus : undefined;
       wide = media.matches;
-      if (key) void focus(key, 'lesson-heading', 'next-heading', 'heading');
+      if (!key) return;
+      // The next lesson has its button on its card, or on its lesson page of a phone. The button
+      // of another lesson is not the same control.
+      const twin = key === 'open' ? 'next-open' : key === 'next-open' ? 'open' : key;
+      const same = selected && selected.id === next?.id ? twin : key;
+      void focus(key, same, 'lesson-heading', 'next-heading', 'heading');
     };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);
@@ -347,7 +362,7 @@
   }
 
   function pick(lesson: CourseLesson) {
-    // The unit stays open when the learner comes back to the list.
+    // The unit stays open when the learner comes back to the path.
     const unit = units.find((u) => u.lessons.includes(lesson));
     if (unit) toggled[unit.id] = true;
     if (route.selected === lesson.id) void focusLesson();
@@ -434,7 +449,8 @@
       afterTitle={level === 1 ? switches : undefined}
       onreset={(note) => void afterReset(note)}
     />
-  {:else if lessonFailed}
+  {:else}
+    <!-- The title shows while the file of the page loads, and when it cannot load. -->
     <svelte:element
       this={level === 1 ? 'h1' : 'h2'}
       class="lesson-title"
@@ -443,10 +459,12 @@
     >
       {lesson.title}
     </svelte:element>
-    <p role="alert">This lesson could not load. Connect to the internet, then try again.</p>
-    <button type="button" class="button" data-focus="retry" onclick={() => void focusLesson()}>
-      Try again
-    </button>
+    {#if lessonFailed}
+      <p role="alert">This lesson could not load. Connect to the internet, then try again.</p>
+      <button type="button" class="button" data-focus="retry" onclick={() => void focusLesson()}>
+        Try again
+      </button>
+    {/if}
   {/if}
 {/snippet}
 
@@ -472,7 +490,7 @@
         openLabel={text.openLabel}
         word={cardWord(next, tab, visible)}
         second={script}
-        lang={LANG}
+        lang={LANGUAGE}
         letter={SKIN_LETTER}
         {onopen}
       />
@@ -524,10 +542,15 @@
         {#if open}
           <UnitPath
             tiles={unit.lessons.map((lesson) =>
-              tileView(lesson, { progress: data!.progress[lesson.id], nextId: next?.id, visible }),
+              tileView(lesson, {
+                progress: data!.progress[lesson.id],
+                nextId: next?.id,
+                currentId: sideLesson?.id,
+                visible,
+              }),
             )}
             hrefOf={(id) => homePath({ tab, selected: id })}
-            lang={LANG}
+            lang={LANGUAGE}
             onpick={(id) => pick(unit.lessons.find((lesson) => lesson.id === id)!)}
           />
         {/if}

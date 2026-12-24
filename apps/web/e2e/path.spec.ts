@@ -481,6 +481,38 @@ test.describe('the file of the lesson page', () => {
       await expect(title).toBeFocused();
     });
   }
+
+  test('a file that arrives after "Back to the path" leaves the focus on the tile', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/assets/LessonPage-*.js', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await openHome(page);
+    await row(page, 'Older sister').click();
+    // The title of the lesson shows while the file loads, and it has the focus.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Older sister', exact: true }),
+    ).toBeFocused();
+    await expect(link(page, 'Open lesson')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Back to the path' }).click();
+    await expect(row(page, 'Older sister')).toBeFocused();
+    const arrived = page.waitForResponse('**/assets/LessonPage-*.js');
+    release();
+    // The app has the file when the page can import it one more time.
+    const address = (await arrived).url();
+    await page.evaluate(`import(${JSON.stringify(address)}).then(() => undefined)`);
+    await expect(row(page, 'Older sister')).toBeFocused();
+    // The lesson then shows at once.
+    await row(page, 'Older sister').click();
+    await expect(link(page, 'Open lesson')).toBeVisible();
+  });
 });
 
 test('loading, then an error that takes the focus, then "Try again"', async ({ page }) => {

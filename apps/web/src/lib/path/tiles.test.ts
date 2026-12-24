@@ -53,6 +53,14 @@ describe('tileView', () => {
     });
   });
 
+  it('marks the tile of the lesson that shows beside the path', () => {
+    const view = (currentId?: string) =>
+      tileView(mother, { progress: undefined, nextId: undefined, currentId, visible: both });
+    expect(view(mother.id).current).toBe(true);
+    expect(view(sister.id).current).toBe(false);
+    expect(view().current).toBe(false);
+  });
+
   it('shows "Next" also on a lesson that the learner started', () => {
     const tile = tileView(mother, {
       progress: at(mother.id, 'in-progress'),

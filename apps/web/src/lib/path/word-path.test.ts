@@ -72,6 +72,14 @@ describe('WordTile', () => {
     expect(one({ id: 'te-lesson-7' }).querySelector('a')!.dataset.focus).toBe('row-te-lesson-7');
   });
 
+  it('is the current item only when its lesson shows beside the path', () => {
+    expect(one({ current: true }).querySelector('a')!.getAttribute('aria-current')).toBe('true');
+    cleanup();
+    expect(one({ current: false }).querySelector('a')!.hasAttribute('aria-current')).toBe(false);
+    cleanup();
+    expect(one().querySelector('a')!.hasAttribute('aria-current')).toBe(false);
+  });
+
   it('says "Done" in words, and its round mark is a decoration', () => {
     const target = one({ state: 'done', stateWord: 'Done' });
     const link = target.querySelector('a')!;

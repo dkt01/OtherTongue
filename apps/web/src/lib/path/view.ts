@@ -127,7 +127,9 @@ export function cardWord(lesson: CourseLesson, tab: Tab, visible: Visible): Card
     script,
     clusters: longestWordClusters(script),
     romanization: visible.romanization ? list(words.map((word) => word.romanization)) : undefined,
-    meaning: list(words.filter((word) => word.akshara || visible.english).map((w) => w.meaning)),
+    meaning: list(
+      words.filter((word) => word.akshara || visible.english).map((word) => word.meaning),
+    ),
   };
 }
 

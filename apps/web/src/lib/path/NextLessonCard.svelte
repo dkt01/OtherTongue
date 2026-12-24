@@ -64,7 +64,7 @@
   {/if}
   <a
     class="ncard-open"
-    data-focus="open"
+    data-focus="next-open"
     href={lessonPath(lesson.id)}
     onclick={plainClick(() => onopen(lesson.id))}
   >

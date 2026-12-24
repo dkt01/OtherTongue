@@ -111,6 +111,9 @@ test.describe('wide', () => {
     await page.keyboard.press('Enter');
     await expect(lessonHeading(page, 2, 'Older sister')).toBeFocused();
     await expect(h1(page)).toHaveText('Learn');
+    // Only the tile of the lesson beside the path is the current item.
+    await expect(row(page, 'Older sister')).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('main [aria-current]')).toHaveCount(1);
     await tabTo(page, button(page, 'Back to the path'));
     await page.keyboard.press('Enter');
     await expect(row(page, 'Older sister')).toBeFocused();
@@ -124,8 +127,10 @@ test.describe('wide', () => {
     await tabTo(page, row(page, 'Mother'));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/lessons/te-lesson-1');
-    // The card is the page of that lesson: no second card shows beside the path.
+    // The next-lesson card shows that lesson: no second card shows beside the path, and no tile
+    // is the current item.
     await expect(lessonHeading(page, 2, 'Mother')).toHaveCount(1);
+    await expect(page.locator('main [aria-current]')).toHaveCount(0);
     await expect(lessonHeading(page, 2, 'Mother')).toBeFocused();
     await expect(lessonHeading(page, 2, 'Mother')).toBeInViewport({ ratio: 1 });
     await expect(button(page, 'Back to the path')).toHaveCount(0);
@@ -191,4 +196,39 @@ test('a change of layout keeps the focus on the same control or lesson', async (
   await row(page, 'Older sister').focus();
   await page.setViewportSize(PHONE);
   await expect(lessonHeading(page, 1, 'Older sister')).toBeFocused();
+});
+
+// On a wide screen, the next-lesson card and the lesson beside the path each have a button that
+// opens a lesson. The 2 buttons can be of different lessons.
+test('a change of layout keeps the focus on the button of the same lesson', async ({ page }) => {
+  // A lesson that is not the next one. Its button is on its own card on each layout.
+  await page.setViewportSize(PHONE);
+  await openHome(page, '/lessons/te-lesson-3');
+  await expect(lessonHeading(page, 1, 'Older sister')).toBeVisible();
+  await link(page, 'Open lesson').focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(lessonHeading(page, 2, 'Older sister')).toBeVisible();
+  await expect(link(page, 'Open lesson')).toBeFocused();
+  await page.setViewportSize(PHONE);
+  await expect(link(page, 'Open lesson')).toBeFocused();
+  await page.setViewportSize(DESKTOP);
+  await expect(link(page, 'Open lesson')).toBeFocused();
+
+  // The button of the next-lesson card is not on the phone page of another lesson: the focus goes
+  // to the title of the lesson that shows.
+  await link(page, 'Open lesson 1').focus();
+  await page.setViewportSize(PHONE);
+  await expect(lessonHeading(page, 1, 'Older sister')).toBeFocused();
+
+  // The next lesson. On a phone its button is on its lesson page. On a wide screen it is on the
+  // next-lesson card, and no lesson shows beside the path.
+  await page.goto('/lessons/te-lesson-1');
+  await expect(lessonHeading(page, 1, 'Mother')).toBeVisible();
+  await link(page, 'Open lesson 1').focus();
+  await page.setViewportSize(DESKTOP);
+  await expect(lessonHeading(page, 2, 'Mother')).toHaveCount(1);
+  await expect(link(page, 'Open lesson 1')).toBeFocused();
+  await page.setViewportSize(PHONE);
+  await expect(lessonHeading(page, 1, 'Mother')).toBeVisible();
+  await expect(link(page, 'Open lesson 1')).toBeFocused();
 });

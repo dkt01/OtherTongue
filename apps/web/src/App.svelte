@@ -127,7 +127,7 @@
     if (auth.status === 'signedIn' || !onDraftPage) clearSignUpDraft();
   });
 
-  /** Marks a history entry that has the list before it. */
+  /** Marks a history entry that has the path of Learn or Script before it. */
   const FROM_LIST = 'otFromList';
   /** Marks the welcome page that Help opened. */
   const FROM_HELP = 'otFromHelp';
@@ -137,7 +137,7 @@
     returned = true;
     prefill = username;
     problem = why;
-    // "Back to the app" goes to the lesson list.
+    // "Back to the app" goes to the place Learn.
     if (to === '/') route = parseHomePath(to);
     const fromSignUp = path === SIGN_UP_PATH && isPrivacyPath(to);
     history.pushState(fromSignUp ? { [FROM_SIGN_UP]: true } : null, '', to);
@@ -206,7 +206,7 @@
     route = to;
   }
 
-  /** "Back to list" on a phone. It goes back in the history if the list is there. */
+  /** "Back to the path" on a phone. It goes back in the history if the path is there. */
   function backToList() {
     if (history.state?.[FROM_LIST]) {
       history.back();

@@ -56,10 +56,16 @@ function fit(word: HTMLElement) {
 }
 
 /**
- * Gives the count of clusters to the style sheet, and makes a word that is too wide smaller. The
- * element is a block that has only the word, and its width is the width of the box.
+ * The wiring of the fit rule, for the tile and for the next-lesson card (card-word.ts). It gives
+ * the count of clusters to the style sheet. It runs `fit` now, after each change of the size of
+ * the box, and when a font arrives. The element is a block that has only the word. `inParent`:
+ * the box is the parent of the word.
  */
-export function fitTileWord(clusters: number): Attachment<HTMLElement> {
+export function fitWord(
+  clusters: number,
+  fit: (word: HTMLElement) => void,
+  inParent = false,
+): Attachment<HTMLElement> {
   return (word) => {
     word.style.setProperty('--_clusters', String(clusters));
     const again = () => fit(word);
@@ -72,7 +78,7 @@ export function fitTileWord(clusters: number): Attachment<HTMLElement> {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(again);
     });
-    observer.observe(word.parentElement ?? word);
+    observer.observe((inParent && word.parentElement) || word);
     // The font of the script can arrive after the first layout, and it changes the width. The
     // test DOM of the unit tests has no `document.fonts`.
     document.fonts?.addEventListener('loadingdone', again);
@@ -83,3 +89,9 @@ export function fitTileWord(clusters: number): Attachment<HTMLElement> {
     };
   };
 }
+
+/**
+ * Gives the count of clusters to the style sheet, and makes a word that is too wide smaller. The
+ * element is a block that has only the word, and its width is the width of the box.
+ */
+export const fitTileWord = (clusters: number) => fitWord(clusters, fit, true);
