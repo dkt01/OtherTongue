@@ -303,7 +303,9 @@ jobs:
       # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 15
+        run: sh scripts/ci-playwright-install.sh chromium
       - name: The PWA installs a signed pack from the image
         env:
           OT_STACK_IMAGE: caddy-test
@@ -781,7 +783,9 @@ jobs:
       # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install the Playwright browsers
+        timeout-minutes: 15
+        run: sh scripts/ci-playwright-install.sh chromium firefox webkit
       # --fully-parallel splits the tests of one file, so that the parts have about equal size.
       - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
 
@@ -807,7 +811,9 @@ jobs:
       # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 15
+        run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
 
   e2e-api:
@@ -865,7 +871,9 @@ jobs:
       # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 15
+        run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e:api
 
   # The required check of the branch ruleset. It fails unless every part passed or the filter
