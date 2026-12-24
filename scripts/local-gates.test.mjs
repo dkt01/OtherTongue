@@ -90,7 +90,7 @@ describe('plan', () => {
     assert.ok(list[build].includes(` CADDY_TEST_IMAGE=${image} sh infra/compose-test.sh`));
   });
 
-  test('each worktree has its own image tag, in the characters of a Docker tag', () => {
+  test('each worktree folder name has its own image tag, in the characters of a Docker tag', () => {
     assert.equal(imageOf('/a/OtherTongue-wt/3hxo'), 'ot-compose-caddy-test:3hxo');
     assert.equal(imageOf('/a/stack-cdta.55'), 'ot-compose-caddy-test:stack-cdta.55');
     assert.equal(imageOf('/a/.my copy'), 'ot-compose-caddy-test:my-copy');
@@ -324,6 +324,7 @@ describe('local changes', () => {
     const result = cli('--base', 'main');
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^Changed files against merge base [0-9a-f]+: 6\n/);
+    assert.ok(result.stdout.includes(`OT_STACK_IMAGE=${imageOf(dir)} `), result.stdout);
     assert.match(
       result.stdout,
       /\nSkip \(0\):\n {2}none\n\nCI only, not covered or only partly covered by a local gate \(5\):\n/,

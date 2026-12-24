@@ -242,6 +242,7 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
 | `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). The tests against the real API use the first 2: the web app, then the API. A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
+| `CADDY_TEST_IMAGE` | The Caddy image that `sh infra/compose-test.sh` runs ([Check and test](building.md#check-and-test)). | `ot-compose-caddy-test:local` | `ot-compose-caddy-test:3hxo` | No |
 | `OT_STACK_IMAGE` | The Caddy image that `npm run test:e2e:stack` runs ([Tests against the Caddy image](building.md#tests-against-the-caddy-image)). | `othertongue-caddy` | `caddy-test` | No |
 | `OT_STACK_URL` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the address of the Caddy container. Do not set it. | none | (set by the script) | No |
 | `OT_STACK_PUBLIC_KEY` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the public key of the throwaway signature. Do not set it. | none | (set by the script) | No |

@@ -20,9 +20,10 @@ const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --n
 
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
 // can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
-// merge base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that the gate stands for and that differs from the
-// command. A one-line step is its text. A longer script is `<step name> #<digest of the script>`: a
-// change of the script changes the digest, so check the gate again. The test prints the new one.
+// merge base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that
+// the gate stands for and that differs from the command. A one-line step is its text. A longer
+// script is `<step name> #<digest of the script>`: a change of the script changes the digest, so
+// check the gate again. The test prints the new one.
 export const GATES = [
   [['rust-check'], 'cargo fmt --all -- --check'],
   // Through gate.mjs, so that each takes a heavy gate slot. The CI step is the bare command.
@@ -157,7 +158,8 @@ const HOOKS = [
 
 /**
  * The Caddy image tag of a worktree. Docker tags are shared by all worktrees of a machine, so with
- * one tag a parallel session replaces the image between the build and the stack test.
+ * one tag a parallel session replaces the image between the build and the stack test. The tag comes
+ * from the folder name, so it is unique only when the worktree folder names differ.
  */
 export function imageOf(root) {
   const name = basename(root).replace(/[^\w.-]/g, '-');
