@@ -219,6 +219,29 @@ describe('GATES and ci.yml', () => {
   });
 });
 
+describe('the secret scan gate', () => {
+  const config = readFileSync(
+    new URL('../.pre-commit-config.yaml', import.meta.url),
+    'utf8',
+  ).replaceAll('\r\n', '\n');
+  const repo = config.split(/^ {2}- repo: /m).find((part) => part.includes('/gitleaks/gitleaks\n'));
+  const version = /GITLEAKS_VERSION: (\S+)/.exec(ci)[1];
+  const [, command] = GATES.find(([, , step]) => step?.startsWith('Run gitleaks #'));
+
+  test('it needs no gitleaks on PATH: pre-commit runs the version of CI', () => {
+    assert.match(command, /^pre-commit run gitleaks-history --hook-stage manual --all-files$/);
+    assert.ok(repo.includes(`rev: v${version}\n`), `gitleaks rev is v${version}`);
+  });
+
+  test('its hook scans the history, as CI does, and only on request', () => {
+    const hook = repo.split(/^ {6}- /m).find((part) => part.includes('alias: gitleaks-history'));
+    const scan = /run: \|[\s\S]*?\.\/(gitleaks git .*)/.exec(ci)[1];
+    assert.ok(hook.includes(`entry: ${scan}\n`), scan);
+    assert.match(hook, /^ +stages: \[manual\]$/m);
+    assert.match(hook, /^ +always_run: true$/m);
+  });
+});
+
 describe('local changes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'local-gates-'));
   after(() => rmSync(dir, { recursive: true, force: true }));
