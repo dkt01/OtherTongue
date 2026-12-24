@@ -9,6 +9,7 @@ import {
   openLesson,
   PAUSE_MS,
   press,
+  resultHeading,
   reviews,
   scan,
   storedEvents,
@@ -114,7 +115,7 @@ test('the on-screen keyboard types the word, and the step is scored with no revi
   await expect(feedback(page).locator('[lang="te"]')).toHaveText('కన');
   await expect(field(page)).toHaveAttribute('readonly', '');
   await expect(panel(page)).toHaveCount(0);
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await press(page, 'Continue');
 
   // English letters ask again, with no outcome.
@@ -159,13 +160,15 @@ test('the keyboard alone types, checks and goes on', async ({ page }) => {
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Enter');
   await expect(feedback(page)).toContainText('Right');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
+  // The next stop is "Continue": step 1 has no "Back".
+  await page.keyboard.press('Tab');
   await page.waitForTimeout(PAUSE_MS * 2);
   await page.keyboard.press('Enter');
   await expect(page.locator('header')).toContainText('Step 2 of 2');
 });
 
-test('Enter on a key of the panel checks the answer and moves the focus to "Continue"', async ({
+test('Enter on a key of the panel checks the answer and moves the focus to the result', async ({
   page,
 }) => {
   await openTyping(page, 'te-kana');
@@ -178,7 +181,7 @@ test('Enter on a key of the panel checks the answer and moves the focus to "Cont
   await page.keyboard.press('Enter');
   await expect(feedback(page)).toContainText('Right');
   await expect(panel(page)).toHaveCount(0);
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
 });
 
 test('at 320 by 640 the toggle is big enough and the field is not under the panel', async ({

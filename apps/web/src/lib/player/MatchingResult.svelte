@@ -7,7 +7,7 @@
   import type { Items } from './items';
   import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
-  import { OUTCOME_TITLE } from './messages';
+  import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
   import { isSkipped, type AnswerValue } from './session';
 
   let {
@@ -31,26 +31,25 @@
   };
 </script>
 
+<!-- The player moves the focus to the heading. Its description is the text below it. -->
 {#if isSkipped(step)}
   <div class="feedback plain">
-    <p class="fb-title"><Icon name="info" /> <strong>{OUTCOME_TITLE.skipped}</strong></p>
+    <h2 class="fb-title" tabindex="-1"><Icon name="info" /> {OUTCOME_TITLE.skipped}</h2>
   </div>
 {:else}
   <div class="feedback {allRight ? 'ok' : 'plain'}">
-    <p class="fb-title">
+    <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
       <Icon name={allRight ? 'check' : 'info'} />
-      <strong>
-        {hinted
-          ? OUTCOME_TITLE.hint
-          : `${right} of ${step.left.length} pairs right on the first try`}
-      </strong>
-    </p>
-    {#each missed as ref (ref)}
-      {@const item = items.item(ref)}
-      {@const parts = answerSentence(step.quiz, item, soundOf(ref), namesOf(item.script))}
-      <!-- One line, so that the sentence gets no extra space between its parts. -->
-      <!-- prettier-ignore -->
-      <p>{#each parts as part, i (i)}<span lang={part.lang}>{part.text}</span>{/each}</p>
-    {/each}
+      {hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`}
+    </h2>
+    <div id={RESULT_TEXT_ID}>
+      {#each missed as ref (ref)}
+        {@const item = items.item(ref)}
+        {@const parts = answerSentence(step.quiz, item, soundOf(ref), namesOf(item.script))}
+        <!-- One line, so that the sentence gets no extra space between its parts. -->
+        <!-- prettier-ignore -->
+        <p>{#each parts as part, i (i)}<span lang={part.lang}>{part.text}</span>{/each}</p>
+      {/each}
+    </div>
   </div>
 {/if}

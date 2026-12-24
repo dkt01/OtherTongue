@@ -12,6 +12,7 @@ import {
   PAUSE_MS,
   press,
   radio,
+  resultHeading,
   reviews,
   scan,
 } from './lib/lesson';
@@ -55,7 +56,7 @@ test('a wrong answer is scored, named and marked, also in the earlier view', asy
   await expect(choice(page, 'older brother')).toContainText('Your answer');
   await expect(choice(page, 'mother')).toContainText('Correct answer');
   await expect(choice(page, 'older sister')).not.toContainText('answer');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect.poll(() => reviews(page)).toEqual(['recognition te-amma wrong']);
 
   await press(page, 'Continue');
@@ -115,16 +116,15 @@ test('the keyboard picks a choice, and number keys work only in the choices', as
   await page.keyboard.press('4');
   await expect(radios.nth(2)).toBeChecked();
 
-  // "Use letter names", "Back", then the main button.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  // "Use letter names", "Show answer", the 3 helper switches, "Report a problem", "Back", then
+  // the main button.
+  for (let stop = 0; stop < 8; stop += 1) await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();
   await page.keyboard.press('1');
   await expect(radios.nth(2)).toBeChecked();
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect(choices(page)).toContainText('Correct answer');
 });
 

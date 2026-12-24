@@ -1,15 +1,13 @@
 /*
- * Lesson player styles: the layout of design/OtherTongue-6l7.30 option C (split desk), in the
- * style of design/OtherTongue-uei.42 option C. The colors are tokens (src/tokens/). These load
- * with the lesson chunk.
+ * Lesson player styles: the task page of the design standard (docs/design-standard, chapter 6:
+ * one column, a step header and an action bar at the bottom). The colors and sizes are tokens
+ * (src/tokens/). These load with the lesson chunk.
  */
 .lesson {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   width: 100%;
-  max-width: 75rem;
-  margin-inline: auto;
   line-height: 1.5;
 }
 
@@ -224,96 +222,174 @@
   outline-offset: 2px;
 }
 
-/* --- Layout --------------------------------------------------------------------------------- */
+/* --- Layout: a task page (docs/design-standard, chapter 6) ---------------------------------- */
+
+/*
+ * The DOM order is the header, the part that scrolls (`.panes`) and the action bar (`.abar`).
+ * layout/pinned.ts sets `data-pinned` on the page. While it is "true", the header and the action
+ * bar stay in view, and only `.panes` scrolls: no bar is on top of the control that has the focus.
+ * Without it, each part scrolls with the document. The parts have the same heights in both layouts.
+ */
+.lesson[data-pinned='true'] {
+  height: 100dvh;
+}
+
+.lesson[data-pinned='true'] > .panes {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 .lesson header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 8px 12px 0;
+  gap: var(--c-space-3);
+  width: 100%;
+  max-width: var(--c-layout-width-head);
+  margin-inline: auto;
+  padding: var(--c-space-2) var(--c-space-3);
+}
+
+.lesson .close {
+  width: var(--c-size-control);
+  height: var(--c-size-control);
+  padding: 0;
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: 50%;
 }
 
 .lesson .count {
+  margin: 0;
   white-space: nowrap;
+  font-size: var(--c-type-size-small);
+  font-weight: var(--c-type-weight-control);
+  color: var(--s-color-text-muted);
 }
 
 .lesson .switches {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--c-space-2);
 }
 
-.lesson header .switches {
-  margin-left: auto;
-}
-
-/* A flat bar across the whole header. */
 .lesson progress {
   appearance: none;
-  width: calc(100% + 24px);
-  height: 7px;
-  margin-inline: -12px;
+  flex: 1 1 6rem;
+  height: var(--c-size-bar-strong);
   border: 0;
-  border-bottom: 1px solid var(--s-color-line-soft);
-  background: var(--s-color-surface);
+  border-radius: var(--c-shape-radius-chip);
+  overflow: hidden;
+  background: var(--s-color-track);
   accent-color: var(--s-color-accent);
 }
 
 .lesson progress::-webkit-progress-bar {
-  background: var(--s-color-surface);
+  background: var(--s-color-track);
 }
 
 .lesson progress::-webkit-progress-value {
   background: var(--s-color-accent);
+  border-radius: var(--c-shape-radius-chip);
 }
 
 .lesson progress::-moz-progress-bar {
   background: var(--s-color-accent);
+  border-radius: var(--c-shape-radius-chip);
 }
 
+/* One column in the middle. The question is in `.stim` and the answer in `.resp`. */
 .lesson .panes {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, var(--c-layout-width-task));
+  justify-content: center;
+  align-content: start;
+  gap: var(--c-space-3);
+  padding: var(--c-space-1) var(--c-space-4) var(--c-space-5);
 }
 
-/* Each pane is a size container for the large word. */
+/* Each part is a size container for the large word. */
 .lesson .stim,
-.lesson .resp {
+.lesson .resp,
+.lesson .prompt {
   container-type: inline-size;
 }
 
-.lesson .stim {
-  /* As in the design: no muted text on the fill of the question pane, for more contrast. */
+.lesson h1.task {
+  font-size: var(--c-type-size-step);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-title);
+}
+
+/* The question of a quiz. No muted text on its fill, for more contrast. */
+.lesson .prompt {
   --_muted: var(--s-color-text);
-  padding: 0.625rem 1rem;
-  background: var(--s-color-surface);
+  padding: var(--c-space-3) var(--c-space-4);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-accent-soft);
+  text-align: center;
 }
 
-.lesson .resp {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 0.625rem 1rem 1rem;
+/* The action bar. Its content has the width of the column. A result changes its fill and edge. */
+.lesson .abar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, var(--c-layout-width-task));
+  justify-content: center;
+  gap: var(--c-space-2);
+  padding: var(--c-space-3) var(--c-space-4) var(--c-space-4);
+  border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+  background: var(--s-color-card);
 }
 
-/* The buttons are in the normal page flow, so they never cover content. */
-.lesson .bottom {
-  margin-top: auto;
-  padding-top: 0.75rem;
+.lesson .abar:has(.feedback.ok) {
+  border-top: var(--c-shape-line-strong) solid var(--c-color-ok);
+  background: var(--c-color-ok-fill);
+}
+
+.lesson .abar:has(.feedback.bad) {
+  border-top: var(--c-shape-line-strong) dashed var(--c-color-wrong);
+  background: var(--c-color-wrong-fill);
+}
+
+.lesson .abar p {
+  margin: 0;
+}
+
+/* In the action bar, the text that asks again keeps the height of one line, so that the bar does
+   not change its height when the text comes. With the Telugu keyboard the text is directly after
+   the answer field, as a box (`.feedback`), and it has no height before it comes. */
+.lesson .abar .ask {
+  min-height: 1.5rem;
+  color: var(--s-color-text-muted);
 }
 
 .lesson .actions,
 .lesson .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--c-space-2);
   align-items: center;
-  margin: 0.5rem 0;
+  margin: var(--c-space-2) 0;
 }
 
-/* Tracing: "Done" is first for the keyboard, "Back" shows to its left. */
+.lesson .abar .actions {
+  margin: 0;
+}
+
+/* Large buttons. The main button is in the same place on each step. */
+.lesson .abar .actions .btn {
+  min-height: var(--c-size-control-large);
+  padding-inline: var(--c-space-6);
+  font-size: var(--c-type-size-lead);
+}
+
+.lesson .abar .grow {
+  flex: 1 1 8rem;
+}
+
+/* Tracing: "Done" is before "Back" for the keyboard, and "Back" shows to its left. */
 .lesson .actions .before {
   order: -1;
 }
@@ -325,33 +401,49 @@
 }
 
 @media (min-width: 48rem) {
-  .lesson .panes {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .lesson header {
+    padding: var(--c-space-4) var(--c-space-8);
   }
-  .lesson .stim,
-  .lesson .resp {
-    padding: 1rem 1.5rem;
+  .lesson .panes {
+    padding-top: var(--c-space-4);
+  }
+  .lesson .abar {
+    padding: var(--c-space-4) var(--c-space-8) var(--c-space-5);
   }
 }
 
 .lesson .plain-page {
-  padding: 1.5rem;
+  width: 100%;
   max-width: 40rem;
+  margin-inline: auto;
+  padding: 1.5rem;
 }
 
-/* The banner of a draft lesson. Not sticky, so it never covers the focused control. */
+/* The banner of a draft lesson. It is in the part that scrolls, so it covers no control. */
 .lesson .draft-banner {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  margin: 8px 12px;
-  padding: 0.5rem 0.625rem;
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: var(--c-space-2) var(--c-space-3);
   background: var(--c-color-draft-fill);
   color: var(--c-color-draft);
-  border: 2px solid var(--c-color-draft);
-  font-size: 0.875rem;
-  font-weight: 600;
+  border: var(--c-shape-line) dashed var(--c-color-draft);
+  border-radius: var(--c-shape-radius-small);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-dense);
+}
+
+/* On the lesson start, between the kicker and the title. The focus ring of the title has room. */
+.lesson .stim > .draft-banner {
+  margin-bottom: var(--c-space-3);
+}
+
+/* Outside the column: the end screen and the letter names notice. */
+.lesson > .draft-banner {
+  align-self: center;
+  width: min(100% - 2 * var(--c-space-4), var(--c-layout-width-task));
+  margin-block: var(--c-space-2);
 }
 
 /* --- Content -------------------------------------------------------------------------------- */
@@ -373,16 +465,6 @@
 .lesson .choice[aria-pressed='true'] {
   border: 3px solid var(--s-color-accent);
   background: var(--s-color-accent-soft);
-}
-
-@media (min-width: 48rem) {
-  .lesson ul.words {
-    grid-template-columns: 1fr;
-  }
-  .lesson .choice {
-    flex-direction: row;
-    justify-content: space-between;
-  }
 }
 
 /* --- Answer choices ------------------------------------------------------------------------- */
@@ -593,10 +675,51 @@
   color: var(--c-color-wrong);
 }
 
+/* In the action bar, the bar has the fill and the edge of the result. */
+.lesson .abar .feedback {
+  --_mark: var(--s-color-card);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.lesson .abar .feedback.ok {
+  --_mark: var(--c-color-ok-fill);
+}
+
+.lesson .abar .feedback.bad {
+  --_mark: var(--c-color-wrong-fill);
+}
+
+/* The heading of a result. The player moves the focus to it. */
 .lesson .fb-title {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--c-space-2);
   align-items: center;
+  margin: 0;
+  font-size: var(--c-type-size-strong);
+  font-weight: var(--c-type-weight-control);
+}
+
+.lesson .fb-title:focus-visible {
+  outline: var(--c-shape-focus-width) solid var(--c-color-focus);
+  outline-offset: var(--c-shape-focus-gap);
+}
+
+/* The answer word of a result (docs/design-standard, chapter 7, "Result bar"). */
+.lesson .abar ul.items .script {
+  font-size: var(--c-script-size-list);
+}
+
+/* A round mark: the icon has the color of the bar, on the color of the text. */
+.lesson .abar .fb-title .icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  stroke: var(--_mark);
 }
 
 /* --- Matching: one native select for each left tile ----------------------------------------- */
@@ -741,13 +864,18 @@
   .lesson .draft-banner {
     border: 2px solid CanvasText;
   }
-  /* The fill of the question pane does not show, so a rule separates the panes. */
-  .lesson .stim {
-    border-bottom: 2px solid CanvasText;
+  /* The fill of the question does not show, so it has an edge. */
+  .lesson .prompt {
+    border: 1px solid CanvasText;
+  }
+  /* The mark of a result has no fill. The words, the icon and the edge of the bar say the state. */
+  .lesson .abar .fb-title .icon {
+    padding: 0;
+    background: none;
+    stroke: currentColor;
   }
   /* The fills of the bar do not show, so it has a border and a system color for its value. */
   .lesson progress {
-    height: 9px;
     border: 1px solid CanvasText;
   }
   .lesson progress::-webkit-progress-value {
@@ -771,14 +899,6 @@
   .lesson .choice[aria-pressed='true'],
   .lesson .opt:has(input:checked) {
     border-width: 5px;
-  }
-}
-
-/* Side by side, the line between the panes is on the side of the question pane. */
-@media (forced-colors: active) and (min-width: 48rem) {
-  .lesson .stim {
-    border-bottom: 0;
-    border-right: 2px solid CanvasText;
   }
 }
 

@@ -72,7 +72,8 @@ test('with no network, "Done" works with no tracing, and with the keyboard only'
   await draw(page);
   expect(await inked(page)).toBe(true);
 
-  await heading(page).focus();
+  // "Done" is the first control of the action bar, after the part that scrolls.
+  await button(page, 'Report a problem').focus();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Done')).toBeFocused();
   await page.keyboard.press('Tab');

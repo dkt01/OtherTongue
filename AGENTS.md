@@ -49,6 +49,8 @@ bd close <id>         # Complete work
 
 Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. Check tools: `node scripts/doctor.mjs`.
 
+All commands are below. Before a PR, run only those that `npm run gates` lists.
+
 ```bash
 npm install
 cargo fmt --all -- --check && node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings && node scripts/gate.mjs cargo test --locked   # needs DATABASE_URL
