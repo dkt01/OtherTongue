@@ -1,7 +1,8 @@
 <!--
-  The home screen (design/OtherTongue-6l7.32, option B): the lessons and the script path, with the
-  next lesson. On a wide screen the list and the lesson are two panes. On a phone they are two
-  pages. The rules are in next.ts, course.ts and ../srs/due.ts.
+  The places Learn and Script (design/OtherTongue-6l7.32, option B): the lessons and the script
+  path, with the next lesson. On a wide screen the list and the lesson are two panes. On a phone
+  they are two pages. The rules are in next.ts, course.ts and ../srs/due.ts. The frame of the page
+  is PageShell.svelte.
 -->
 <script module lang="ts">
   /** The users who got the tour in this page load. A later visit to home shows none. */
@@ -14,8 +15,6 @@
   import { getEventLog } from '../events/log';
   import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
-  import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
-  import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import ReportEntry from '../report/ReportEntry.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
@@ -27,15 +26,13 @@
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
   import type { HomeData } from './load';
-  import Masthead from './Masthead.svelte';
   import { mainNext, scriptNext } from './next';
-  import './path.css';
+  import PageShell from './PageShell.svelte';
+  import { PANES_MEDIA, type ShellNav } from './places';
   import { plainClick } from './plain-click';
-  import ProgressPanel from './ProgressPanel.svelte';
   import { canRedo, resetDoneText, resetLesson } from './redo';
   import RedoOptions from './RedoOptions.svelte';
-  import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
-  import Tabs from './Tabs.svelte';
+  import { EMAIL_PATH, type HomeRoute } from './routes';
   import UnitList from './UnitList.svelte';
   import { cardText, dueText, lessonsInTab, lessonState, noNextText, unitsInTab } from './view';
 
@@ -44,10 +41,8 @@
     onnavigate,
     onback,
     onopen,
-    onsettings,
-    onsearch,
+    nav,
     onemail,
-    onhelp,
     ontour,
     focusOnShow = false,
   }: {
@@ -56,12 +51,9 @@
     /** Closes the lesson page of a phone. */
     onback: () => void;
     onopen: (lessonId: string) => void;
-    onsettings: () => void;
-    /** To the dictionary search field. */
-    onsearch: () => void;
+    nav: ShellNav;
     /** To the page that adds an email address. */
     onemail: () => void;
-    onhelp: () => void;
     /**
      * Called once, when the first load ends, if the learner gets the first-run tour. It gets the
      * lesson that "Start lesson 1" opens.
@@ -73,7 +65,7 @@
 
   const settings = getSettings();
   const auth = getAuth();
-  const media = window.matchMedia('(min-width: 48rem)');
+  const media = window.matchMedia(PANES_MEDIA);
 
   let wide = $state(media.matches);
   let phase = $state<'loading' | 'error' | 'ready'>('loading');
@@ -84,8 +76,9 @@
   /** The unit list and the letters come one frame after the lesson card. */
   let listShown = $state(false);
   /**
-   * A page with no list yet, or with none, is as tall as the screen, so that the tabs of a phone
-   * do not move on the screen at the next state. A lesson page of a phone is short, so not there.
+   * A page with no list yet, or with none, is as tall as the screen, so that a place bar that is
+   * not pinned does not move on the screen at the next state. A lesson page of a phone is short,
+   * so not there.
    */
   const tall = $derived(wide || !route.selected);
   /** The due reviews. Null until the count has loaded, and when it cannot load. */
@@ -96,13 +89,10 @@
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
-  const progressTab = $derived(tab === 'progress');
   const lessons = $derived(data?.course.lessons ?? []);
   const tabLessons = $derived(lessonsInTab(lessons, tab));
   const units = $derived(unitsInTab(data?.course.units ?? [], tab));
   const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
-  /** The Progress tab says what the main "Next" offers, also when the tab is not Lessons. */
-  const mainNextLesson = $derived(data ? mainNext(lessons, data.completed) : null);
   const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
   const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
@@ -115,15 +105,7 @@
       data?.onboardingDone === false &&
       !tabLessons.some((l) => data?.progress[l.id]),
   );
-  const heading = $derived(
-    progressTab
-      ? 'Progress'
-      : script
-        ? 'Script'
-        : phase === 'ready' && firstRun
-          ? 'Welcome'
-          : 'Lessons',
-  );
+  const heading = $derived(script ? 'Script' : phase === 'ready' && firstRun ? 'Welcome' : 'Learn');
   const visible = $derived({
     romanization: settings.get('showRomanization'),
     english: settings.get('showEnglish'),
@@ -337,10 +319,6 @@
     void focus('lesson-heading');
   }
 
-  function pickTab(to: Tab) {
-    if (to !== tab || route.selected) onnavigate({ tab: to, selected: null });
-  }
-
   function toggleSwitch(name: keyof Helpers) {
     if (name === 'romanization') void settings.set('showRomanization', !visible.romanization);
     if (name === 'english') void settings.set('showEnglish', !visible.english);
@@ -456,24 +434,8 @@
   {/if}
 {/snippet}
 
-<div class="path" class:wide bind:this={root}>
-  <!-- It moves the focus itself: a change of the address hash would look like a step back. -->
-  <a
-    class="button skip"
-    data-focus="skip-content"
-    href="#content"
-    onclick={plainClick(() => void focus('content'))}
-  >
-    Skip to content
-  </a>
-  <Masthead {onsettings} {onsearch} {onhelp} />
-  {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
-  {#if updateNeeded.active}
-    <UpdateNeededNotice />
-  {:else}
-    <UpdateNotice onlater={() => void focus('heading', 'lesson-heading')} />
-  {/if}
-  <main id="content" tabindex="-1" data-focus="content">
+<PageShell place={script ? 'script' : 'learn'} {nav}>
+  <div class="contents" bind:this={root}>
     {#if phase !== 'ready'}
       <div class="page" class:tall>
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
@@ -497,12 +459,6 @@
             Try again
           </button>
         {/if}
-      </div>
-    {:else if progressTab}
-      <div class="page progress">
-        <h1 tabindex="-1" data-focus="heading">{heading}</h1>
-        {@render notice()}
-        <ProgressPanel data={data!} {due} hasNext={mainNextLesson !== null} />
       </div>
     {:else if tabLessons.length === 0}
       <div class="page" class:tall>
@@ -568,9 +524,6 @@
         {@render letters()}
       </div>
     {/if}
-    <ReportEntry
-      place={{ screen: progressTab ? 'other' : tab === 'script' ? 'script' : 'lessons' }}
-    />
-  </main>
-  {#if !wide}<Tabs {tab} onpick={pickTab} />{/if}
-</div>
+    <ReportEntry place={{ screen: script ? 'script' : 'lessons' }} />
+  </div>
+</PageShell>

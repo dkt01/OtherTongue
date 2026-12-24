@@ -22,6 +22,7 @@ async function fillSignIn(page: Page, username: string, password = PASSWORD) {
 }
 
 async function openSettings(page: Page) {
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(h1(page)).toHaveText('Settings');
 }
@@ -31,8 +32,8 @@ async function openSettings(page: Page) {
  * tour first (bead 6l7.76). Whether a sign-in on a device gets it depends on the first sync, so
  * this skips it when it shows.
  */
-/** The home heading is "Lessons" once the tour is done, and "Welcome" before. */
-const HOME = /^(Welcome|Lessons)$/;
+/** The home heading is "Learn" once the tour is done, and "Welcome" before. */
+const HOME = /^(Welcome|Learn)$/;
 
 async function reachHome(page: Page) {
   const list = page.getByRole('button', { name: 'Romanization' });
@@ -67,7 +68,7 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   // An account made on this device gets the tour before home.
   await expect(h1(page)).toHaveText('Before you start');
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
-  await expect(h1(page)).toHaveText('Lessons');
+  await expect(h1(page)).toHaveText('Learn');
   // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
   await waitForEmptyOutbox(page);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });

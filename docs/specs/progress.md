@@ -239,7 +239,7 @@ The screens join `Progress` with the installed pack. They read the pack through 
 | Lesson state | "Done" if `status` is `completed`. "Started, not finished" if `in-progress`. Otherwise "Not started". |
 | Lessons done, of the total | Count the lesson IDs of the track's units in the installed pack whose `status` is `completed`. The total is the number of those lesson IDs. |
 | Unit row "n of m done" | The same count for the `lessons` of one unit. |
-| "Next" (main path and Script tab) | The ["Next" rule](../../design/OtherTongue-6l7.32/README.md#the-next-rule). It uses `everCompleted`, so a reset never moves "Next". Bead OtherTongue-6l7.68 builds it. |
+| "Next" (the places "Learn" and "Script") | The ["Next" rule](../../design/OtherTongue-6l7.32/README.md#the-next-rule). It uses `everCompleted`, so a reset never moves "Next". Bead OtherTongue-6l7.68 builds it. |
 | Items in review | The number of cards of `schedule(events)` whose ref is in the installed pack (ADR-0011 section 1). |
 | Items due now | ADR-0011 section 5, rule 7 |
 | Answers by skill | `skills` (section 3.2). No pack join. |

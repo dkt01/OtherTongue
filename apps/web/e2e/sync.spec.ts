@@ -9,7 +9,8 @@ import { E2E_USER_DB } from './lib/signed-in';
 test.use({ serviceWorkers: 'block' });
 
 const started = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }];
-const settings = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Settings/ });
+const you = (page: Page) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^You/ });
 const panel = (page: Page) => page.getByRole('region', { name: 'Sync' });
 
 interface Sent {
@@ -47,8 +48,25 @@ async function serveSync(page: Page, reason?: string) {
   return stored;
 }
 
+/**
+ * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`
+ * pushed.
+ */
+const doneOnOtherDevice = (serverSeq: number) =>
+  ({
+    id: '01890a5d-ac96-774b-bcce-b302099a8057',
+    userId: SESSION.user_id,
+    deviceId: '00000000-0000-4000-8000-0000000000dd',
+    type: 'lesson.completed',
+    v: 1,
+    occurredAt: '2026-12-13T10:00:00.000Z',
+    payload: { lessonId: 'te-lesson-1' },
+    serverSeq,
+  }) as Sent & { serverSeq: number };
+
 async function openSettings(page: Page) {
-  await settings(page).click();
+  await you(page).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(h1(page)).toHaveText('Settings');
 }
 
@@ -56,16 +74,23 @@ test.beforeEach(async ({ page }) => {
   await answer(page, 'session', 200, SESSION);
 });
 
-test('says the state in the masthead and in Settings, also offline', async ({ page, context }) => {
+test('says the state in the place "You", on its page and in Settings, also offline', async ({
+  page,
+  context,
+}) => {
   const stored = await serveSync(page);
   await openHome(page);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
-  await openSettings(page);
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText(/All synced at \d{1,2}:\d{2}/);
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(h1(page)).toHaveText('Settings');
   await expect(panel(page)).toContainText(/All synced at \d{1,2}:\d{2}/);
   await expectNoViolations(page);
 
   await context.setOffline(true);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Offline');
+  await expect(you(page)).toHaveAccessibleName('You, Offline');
   await expect(panel(page)).toContainText('Offline. Saved on this device');
   await page.evaluate(() =>
     window.otEventLog!.appendEvent({
@@ -76,7 +101,7 @@ test('says the state in the masthead and in Settings, also offline', async ({ pa
   await expect(panel(page)).toContainText('Offline. 1 change waiting');
 
   await context.setOffline(false);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
   // `openHome` also skips the first-run tour, which writes `onboarding.done`.
   expect(stored.filter((event) => event.type === 'lesson.started')).toHaveLength(1);
 });
@@ -88,9 +113,16 @@ test('after a 401, keeps the changes and asks for a sign-in', async ({ page }) =
   );
   await openHome(page);
   await addEvents(page, started);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Sign in');
+  await expect(you(page)).toHaveAccessibleName('You, Sign in');
   await expect(page.getByRole('status').filter({ hasText: 'Sign in again' })).toHaveCount(1);
-  await openSettings(page);
+  // The place "You" marks the state, so its page also has the way to sign in.
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText('Your session ended. 1 change is saved on this device.');
+  await expect(panel(page).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(h1(page)).toHaveText('Settings');
   await expect(panel(page)).toContainText('Your session ended. 1 change is saved on this device.');
   await expectNoViolations(page);
   await panel(page).getByRole('link', { name: 'Sign in' }).click();
@@ -103,7 +135,7 @@ test('says which changes could not sync, until "Got it"', async ({ page }) => {
   await addEvents(page, started);
   // The rejected change leaves no progress, so the reload can bring the tour.
   await settleHome(page);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Synced, 1 new notice');
+  await expect(you(page)).toHaveAccessibleName('You, Synced, 1 new notice');
   await openSettings(page);
   await expect(panel(page)).toContainText('1 change could not sync');
   await expect(panel(page).getByRole('button', { name: 'Got it' })).toHaveAccessibleDescription(
@@ -116,10 +148,33 @@ test('says which changes could not sync, until "Got it"', async ({ page }) => {
     '1 change could not sync. It does not count in your progress.',
   );
   await expect(line).toBeFocused();
-  await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
   await page.reload();
   await expect(line).toBeVisible();
   await expect(panel(page).getByRole('button', { name: 'Got it' })).toHaveCount(0);
+});
+
+test('the page "You" has the notice that its place marks, until "Got it"', async ({ page }) => {
+  await serveSync(page, 'invalid_payload');
+  await openHome(page);
+  await addEvents(page, started);
+  // The rejected change leaves no progress, so the reload can bring the tour.
+  await settleHome(page);
+  await expect(you(page)).toHaveAccessibleName('You, Synced, 1 new notice');
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText('1 change could not sync');
+  await expectNoViolations(page);
+
+  await panel(page).getByRole('button', { name: 'Got it' }).click();
+  const line = panel(page).getByText(
+    '1 change could not sync. It does not count in your progress.',
+  );
+  await expect(line).toBeFocused();
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
+  await expect(panel(page).getByRole('button', { name: 'Got it' })).toHaveCount(0);
+  // The page has the session, so it does not ask for a sign-in.
+  await expect(panel(page).getByRole('link', { name: 'Sign in' })).toHaveCount(0);
 });
 
 test('after a 410, deletes the database of the user and signs out', async ({ page }) => {
@@ -135,7 +190,7 @@ test('after a 410, deletes the database of the user and signs out', async ({ pag
     .not.toContain(E2E_USER_DB);
 });
 
-test('the Settings link and the sync panel fit 320 px with 200% text', async ({ page }) => {
+test('the place "You" and the sync panel fit 320 px with 200% text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await serveSync(page, 'invalid_payload');
   await openHome(page);
@@ -175,28 +230,38 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
   await openHome(page);
   // The label depends on whether the tour was shown first.
   const nextLesson = page.getByRole('link', { name: /^(Open next lesson|Start lesson 1)$/ });
-  await expect(settings(page)).toHaveAccessibleName('Settings, Synced');
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
   const card = (title: string) => page.getByRole('heading', { level: 2, name: title });
   await expect(card('Mother')).toBeVisible();
   await nextLesson.focus();
   // Progress of another device: the first lesson is done, so the card shows the next lesson.
-  stored.push({
-    id: '01890a5d-ac96-774b-bcce-b302099a8057',
-    userId: SESSION.user_id,
-    deviceId: '00000000-0000-4000-8000-0000000000dd',
-    type: 'lesson.completed',
-    v: 1,
-    occurredAt: '2026-12-13T10:00:00.000Z',
-    payload: { lessonId: 'te-lesson-1' },
-    // After the `onboarding.done` that `openHome` pushed.
-    serverSeq: stored.length + 1,
-  } as Sent & { serverSeq: number });
+  stored.push(doneOnOtherDevice(stored.length + 1));
   await context.setOffline(true);
   await context.setOffline(false);
   // The pulled event moved the card to lesson 2.
   await expect(card('First letters')).toBeVisible();
   await expect(nextLesson).toBeVisible();
   await expect(page.locator('body')).not.toBeFocused();
+});
+
+test('the page "You" shows the progress of another device after a sync', async ({
+  page,
+  context,
+}) => {
+  const stored = await serveSync(page);
+  await openHome(page);
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
+  await you(page).click();
+  const main = page.getByRole('main');
+  await expect(main).toContainText('0 lessons done of 4 in the app now');
+  const settings = page.getByRole('link', { name: 'Settings', exact: true });
+  await settings.focus();
+  stored.push(doneOnOtherDevice(stored.length + 1));
+  await context.setOffline(true);
+  await context.setOffline(false);
+  // The page reads the pulled event with no reload and no loading state.
+  await expect(main).toContainText('1 lesson done of 4 in the app now');
+  await expect(settings).toBeFocused();
 });
 
 // Progress spec section 10: the database of Alpha 0 goes away for a signed-in device.

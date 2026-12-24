@@ -57,6 +57,8 @@ describe('normalizeRoute', () => {
     'script/te-lesson-2',
     'progress',
     '/progress',
+    'you',
+    'help',
     'privacy',
   ])('accepts %s', (route) => {
     expect(() => normalizeRoute(route)).not.toThrow();

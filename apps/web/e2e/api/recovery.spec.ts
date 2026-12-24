@@ -43,13 +43,14 @@ test('a new person saves the codes and uses one to set a new password', async ({
   // An account made on this device gets the tour before home.
   await expect(h1(page)).toHaveText('Before you start');
   await page.getByRole('button', { name: 'Skip to lessons' }).click();
-  await expect(h1(page)).toHaveText('Lessons');
+  await expect(h1(page)).toHaveText('Learn');
   await page.reload();
-  await expect(h1(page)).toHaveText('Lessons');
+  await expect(h1(page)).toHaveText('Learn');
   await expect(page.getByText(codes[0]!)).toHaveCount(0);
   // `onboarding.done` must reach the server first, or the sign-out asks about unsynced changes.
   await waitForEmptyOutbox(page);
 
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(h1(page)).toHaveText('Sign in');
@@ -61,7 +62,7 @@ test('a new person saves the codes and uses one to set a new password', async ({
   await setPassword(page);
 
   // The data of the account is on the server again, so the first sync can bring the tour state.
-  await expect(h1(page)).toHaveText(/^(Welcome|Lessons|Before you start)$/);
+  await expect(h1(page)).toHaveText(/^(Welcome|Learn|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({
     status: 200,
     body: { username, recovery_codes_left: 9 },
@@ -103,7 +104,7 @@ test('a person with a verified address sets a new password from the mailed link'
   await setPassword(page);
 
   // This device may get the tour, depending on the first sync of the account.
-  await expect(h1(page)).toHaveText(/^(Welcome|Lessons|Before you start)$/);
+  await expect(h1(page)).toHaveText(/^(Welcome|Learn|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
 });
 

@@ -74,7 +74,7 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   expect(await answers(page, '/packs/te-core/manifest.json')).toBe(false);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   const fonts = await page.evaluate(async (text) => {
     const faces = await document.fonts.load("16px 'Noto Sans Telugu'", text);
     return faces.map((face) => face.status);
@@ -132,7 +132,7 @@ test('with no network, a new tab on any app path gets the app shell', async ({ p
 
   const tab = await context.newPage();
   await tab.goto('/lessons/not-a-file?from=home');
-  await expect(tab.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+  await expect(tab.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
 });
 
 test('the only cache that the service worker makes is the precache', async ({ page }) => {

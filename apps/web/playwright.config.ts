@@ -29,8 +29,8 @@ export default defineConfig({
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
     // the privacy note, the links to and from /review, the color choice of Settings, the on-screen
-    // keyboard, the helper for pinned parts, the layout groups of the word path, and the smoke set,
-    // also run in Firefox.
+    // keyboard, the helper for pinned parts, the layout groups of the word path, the places, and the
+    // smoke set, also run in Firefox.
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
@@ -57,12 +57,13 @@ export default defineConfig({
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',
         '**/word-path.spec.ts',
+        '**/places.spec.ts',
         '**/smoke.spec.ts',
       ],
     },
-    // The signature check of the content packs and the helper for pinned parts (its scroll and focus
-    // rules) and the smoke set run on all three engines. So do the layout groups of the word path:
-    // the spec skips its other tests outside Chromium.
+    // The signature check of the content packs, the helper for pinned parts (its scroll and focus
+    // rules), the places and the smoke set run on all three engines. So do the layout groups of the
+    // word path: the spec skips its other tests outside Chromium.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
@@ -70,6 +71,7 @@ export default defineConfig({
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',
         '**/word-path.spec.ts',
+        '**/places.spec.ts',
         '**/smoke.spec.ts',
       ],
     },

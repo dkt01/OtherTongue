@@ -1,7 +1,7 @@
 // The focus rules of design/OtherTongue-6l7.32, "Focus order", and keyboard-only use, on the phone
 // and the wide layout. These tests run in Chromium and in Firefox (build requirement 11).
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addEvents, completed, DESKTOP, h1, link, openHome, PHONE, row, tab } from './lib/course';
+import { addEvents, completed, DESKTOP, h1, link, openHome, PHONE, place, row } from './lib/course';
 
 const lessonHeading = (page: Page, level: 1 | 2, name: string) =>
   page.getByRole('heading', { level, name, exact: true });
@@ -54,10 +54,10 @@ test.describe('phone', () => {
     await expect(row(page, 'Older sister')).toBeFocused();
   });
 
-  test('the tabs are last, and the keyboard reaches them', async ({ page }) => {
+  test('the places are last, and the keyboard reaches them', async ({ page }) => {
     await openHome(page);
     expect(await tabsAreFirst(page)).toBe(false);
-    await tabTo(page, tab(page, 'Script'));
+    await tabTo(page, place(page, 'Script'));
     await page.keyboard.press('Enter');
     await expect(h1(page)).toHaveText('Script');
     await expect(h1(page)).toBeFocused();
@@ -75,7 +75,7 @@ test.describe('phone', () => {
 test.describe('wide', () => {
   test.use({ viewport: DESKTOP });
 
-  test('the tabs are first, and the skip link goes past the list', async ({ page }) => {
+  test('the rail is first, and the skip link goes past the list', async ({ page }) => {
     await openHome(page);
     expect(await tabsAreFirst(page)).toBe(true);
     const skip = link(page, 'Skip to lesson');
@@ -133,11 +133,11 @@ test('a change of layout keeps the focus on the same control or lesson', async (
   await page.setViewportSize(PHONE);
   await expect(button(page, 'English')).toBeFocused();
 
-  await tab(page, 'Script').focus();
+  await place(page, 'Script').focus();
   await page.setViewportSize(DESKTOP);
-  await expect(tab(page, 'Script')).toBeFocused();
+  await expect(place(page, 'Script')).toBeFocused();
 
-  await tab(page, 'Lessons').click();
+  await place(page, 'Learn').click();
   await row(page, 'Older sister').click();
   await expect(lessonHeading(page, 2, 'Older sister')).toBeFocused();
   await page.setViewportSize(PHONE);

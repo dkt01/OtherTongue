@@ -316,6 +316,8 @@ test.describe('Settings', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openHome(page);
     await page.goto('/settings');
+    // The frame of the loading state goes away when the page arrives, with a focus in it.
+    await expect(h1(page)).toHaveText('Settings');
     const script = page.getByRole('link', { name: 'Script' });
     await script.focus();
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -331,6 +333,7 @@ test.describe('sign-out', () => {
   const events = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }];
 
   async function openSettings(page: Page) {
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(h1(page)).toHaveText('Settings');
     await expect(h1(page)).toBeFocused();
