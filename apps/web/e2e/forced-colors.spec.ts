@@ -1,0 +1,170 @@
+// Forced colors (Windows contrast themes) with the token files: design standard, chapter 4
+// "Forced colors" and chapter 13, test 3; ADR-0021, section 2.4. Each token file has a block for
+// forced colors that must win against each theme block. Each fill and each current item must stay
+// in view. The tests run in the light theme and in the dark theme. They get the dark theme in 2
+// ways: from the device, and from the choice "Dark" in Settings (`data-theme="dark"`).
+import { readFileSync } from 'node:fs';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { DESKTOP, openHome, row, tab } from './lib/course';
+import { openLesson, press, writeSettings } from './lib/lesson';
+import { paintedColors, systemColors, type Box } from './lib/pixels';
+
+// The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
+test.use({ channel: 'chromium', viewport: DESKTOP });
+
+const THEMES = [
+  { name: 'light theme', device: 'light', choice: null },
+  { name: 'dark theme of the device', device: 'dark', choice: null },
+  { name: 'choice "Dark" on a light device', device: 'light', choice: 'dark' },
+] as const;
+type Scenario = (typeof THEMES)[number];
+
+/** The token data: the forced-colors value of each token that has one. */
+const FORCED = (
+  JSON.parse(
+    readFileSync(
+      new URL('../../../packages/design-tokens/tokens/tokens.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { tokens: { name: string; forcedColors?: string }[] }
+).tokens.flatMap(({ name, forcedColors }) =>
+  forcedColors && /^--[cs]-/.test(name) ? [[name, forcedColors] as const] : [],
+);
+
+async function start(page: Page, { device, choice }: Scenario) {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: device });
+  if (choice) await writeSettings(page, { theme: choice });
+}
+
+/** After the page loaded: the choice "Dark" applies only when the app has read the setting. */
+async function expectTheme(page: Page, { choice }: Scenario) {
+  if (choice) await expect(page.locator('html')).toHaveAttribute('data-theme', choice);
+  else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+}
+
+/** The count of pixels of one color in the picture of a part. */
+const painted = async (page: Page, part: Locator | Box, color: string) =>
+  (await paintedColors(page, part))[color] ?? 0;
+
+/** The box of the text of a control, in the viewport. The edge of the control is not in it. */
+const textBox = (control: Locator): Promise<Box> =>
+  control.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+
+for (const scenario of THEMES) {
+  test.describe(scenario.name, () => {
+    test('each token has its system color, and the page has no shadow', async ({ page }) => {
+      await start(page, scenario);
+      await openHome(page);
+      await expectTheme(page, scenario);
+      // 30 colors and the 2 shadows. The 3 shadow colors have no value for forced colors.
+      expect(FORCED).toHaveLength(32);
+      const values = await page.evaluate(
+        (names) => {
+          const style = getComputedStyle(document.documentElement);
+          return names.map((name) => [name, style.getPropertyValue(name).trim()]);
+        },
+        FORCED.map(([name]) => name),
+      );
+      expect(values).toEqual(FORCED.map(([name, value]) => [name, value]));
+
+      const system = await systemColors(page);
+      await expect(page.locator('html')).toHaveCSS('background-color', system.Canvas);
+      await expect(page.locator('html')).toHaveCSS('color', system.CanvasText);
+    });
+
+    test('the progress fill, the label of the main button and the chosen answer are in view', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await openLesson(page);
+      await expectTheme(page, scenario);
+      await press(page, 'Start lesson');
+      const system = await systemColors(page);
+      // The fill has a color that the empty part of the bar and the page do not have.
+      expect(system.Highlight).not.toBe(system.Canvas);
+
+      // Step 1 of 7: a fill of `Highlight`, an empty part of `Canvas`, and an edge.
+      const bar = page.locator('.lesson progress');
+      const colors = await paintedColors(page, bar);
+      expect(colors[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(colors[system.Canvas] ?? 0).toBeGreaterThan(100);
+      await expect(bar).toHaveCSS('border-top-color', system.CanvasText);
+      await expect(bar).toHaveCSS('border-top-width', '1px');
+
+      // The main button is a system button. Its label is not a plate of one color.
+      const main = page.getByRole('button', { name: 'Continue', exact: true });
+      await expect(main).toHaveCSS('color', system.ButtonText);
+      await expect(main).toHaveCSS('background-color', system.ButtonFace);
+      await expect(main).toHaveCSS('border-top-color', system.ButtonBorder);
+      const label = await textBox(main);
+      // The box of the text only: the edge of the button is not in it.
+      expect(await painted(page, label, system.ButtonText)).toBeGreaterThan(20);
+
+      // Step 3: only the chosen answer has an edge of `Highlight`.
+      await press(page, 'Continue');
+      await press(page, 'Continue');
+      await page.getByRole('radio').first().check();
+      const chosen = page.locator('.lesson label.opt:has(:checked)');
+      const other = page.locator('.lesson label.opt:not(:has(:checked))').first();
+      expect(await painted(page, chosen, system.Highlight)).toBeGreaterThan(100);
+      expect(await painted(page, other, system.Highlight)).toBe(0);
+      // An edge that is not chosen is in view also.
+      expect(await painted(page, other, system.CanvasText)).toBeGreaterThan(100);
+    });
+
+    test('the current place, the chosen lesson and the chosen setting are in view', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await openHome(page);
+      await expectTheme(page, scenario);
+      const system = await systemColors(page);
+
+      // Only the current place has a bar of `Highlight`.
+      expect(await painted(page, tab(page, 'Lessons'), system.Highlight)).toBeGreaterThan(100);
+      expect(await painted(page, tab(page, 'Script'), system.Highlight)).toBe(0);
+
+      // Only the chosen lesson has a bar of `Highlight`.
+      await row(page, 'Older sister').click();
+      await expect(row(page, 'Older sister')).toHaveAttribute('aria-current', 'true');
+      expect(await painted(page, row(page, 'Older sister'), system.Highlight)).toBeGreaterThan(100);
+      expect(await painted(page, row(page, 'First letters'), system.Highlight)).toBe(0);
+
+      // The main button of the home page is a system button with a label.
+      const startLesson = page.getByRole('link', { name: /^(Start|Open) lesson/ });
+      await expect(startLesson).toHaveCSS('color', system.ButtonText);
+      await expect(startLesson).toHaveCSS('background-color', system.ButtonFace);
+      expect(await painted(page, await textBox(startLesson), system.ButtonText)).toBeGreaterThan(
+        20,
+      );
+
+      // Settings: the chosen color setting has bold text and the mark of its radio button. The
+      // browser draws the mark, in a color of its own. So the test counts the pixels of the
+      // button that are not `Canvas`: the mark adds some to the ring.
+      await page.goto('/settings');
+      const colors = page.getByRole('group', { name: 'Colors' });
+      const checked = scenario.choice === 'dark' ? 'Dark' : 'System';
+      await expect(colors.getByRole('radio', { name: checked, exact: true })).toBeChecked();
+      await expect(colors.locator('label:has(:checked)')).toHaveCSS('font-weight', '700');
+      await expect(colors.locator('label:not(:has(:checked))').first()).toHaveCSS(
+        'font-weight',
+        '400',
+      );
+      const drawn = async (radio: Locator) => {
+        const counts = await paintedColors(page, radio);
+        const all = Object.values(counts).reduce((sum, count) => sum + count, 0);
+        return all - (counts[system.Canvas] ?? 0);
+      };
+      const on = await drawn(colors.getByRole('radio', { checked: true }));
+      const off = await drawn(colors.getByRole('radio', { checked: false }).first());
+      // A ring of 20 px has about 60 pixels. The mark has about 80 more.
+      expect(off).toBeGreaterThan(30);
+      expect(on).toBeGreaterThan(off + 30);
+    });
+  });
+}

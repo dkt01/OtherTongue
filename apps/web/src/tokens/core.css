@@ -1,27 +1,23 @@
 /*
- * The core tokens: each `--c-*` token of the design standard, version 1. Only this file sets a
- * `--c-*` token, and it sets no other token. `scripts/check-token-names.mjs` checks this.
+ * The core tokens: each `--c-*` token of the design standard. Only this file sets a `--c-*`
+ * token, and it sets no other token.
  *
- * Stage 0 (bead OtherTongue-cdta.10): written by hand. A token that replaces an old name of
- * app.css has the value of that name, so the app looks as before. Each other token has the value
- * of the standard.
+ * Generated file. Do not edit it: `npm run tokens:generate` writes it again
+ * (docs/building.md, "Design token data").
+ * Source: packages/design-tokens/tokens/tokens.json.
  */
 :root {
-  /* Meaning colors. They replace --ok, --ok-bg, --bad, --bad-bg, --bad-text, --warn, --warn-bg. */
-  --c-color-ok: #14532d;
-  --c-color-ok-fill: #dcfce7;
-  --c-color-wrong: #7f1d1d;
-  --c-color-wrong-fill: #fee2e2;
-  /* Red text and borders on the page: errors and the danger button. */
-  --c-color-wrong-text: #991b1b;
-  --c-color-draft: #713f12;
-  --c-color-draft-fill: #fef3c7;
-  /* New in the standard. No rule reads these 2 yet: a focus ring reads --s-color-accent. */
+  --c-color-ok: #0f5132;
+  --c-color-ok-fill: #ddf5e6;
+  --c-color-wrong: #7a1f1f;
+  --c-color-wrong-fill: #fde8e4;
+  --c-color-wrong-text: #a8201a;
+  --c-color-draft: #6b4300;
+  --c-color-draft-fill: #fff1cc;
   --c-color-focus: #0b6b74;
   --c-color-scrim: #0000008c;
-
-  /* Type for Latin text. --c-type-font replaces --font-ui. */
-  --c-type-font: system-ui, sans-serif;
+  --c-type-font:
+    ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --c-type-size-micro: 0.75rem;
   --c-type-size-label: 0.8125rem;
   --c-type-size-meta: 0.875rem;
@@ -45,18 +41,11 @@
   --c-type-weight-strong: 700;
   --c-type-weight-control: 800;
   --c-type-weight-title: 900;
-
-  /*
-   * The top sizes of script text. list, grid and hero replace --te-mid, --te-big and --te-huge.
-   * The standard has 4rem for hero: stage 0 keeps the 4.5rem of --te-huge.
-   */
   --c-script-size-field: 1.625rem;
   --c-script-size-list: 1.875rem;
   --c-script-size-grid: 2.5rem;
   --c-script-size-card: 2.75rem;
-  --c-script-size-hero: 4.5rem;
-
-  /* Space: the number is the count of 0.25rem. */
+  --c-script-size-hero: 4rem;
   --c-space-1: 0.25rem;
   --c-space-2: 0.5rem;
   --c-space-3: 0.75rem;
@@ -65,7 +54,6 @@
   --c-space-6: 1.5rem;
   --c-space-8: 2rem;
   --c-space-12: 3rem;
-
   --c-size-target: 2.75rem;
   --c-size-target-portal: 3rem;
   --c-size-control: 3rem;
@@ -78,27 +66,19 @@
   --c-size-bar-thin: 0.5rem;
   --c-size-bar: 0.625rem;
   --c-size-bar-strong: 0.875rem;
-
-  /*
-   * The 6 radius roles replace --radius, so each one has its 2px. The standard has 22px, 18px,
-   * 14px, 12px, 999px and 999px.
-   */
-  --c-shape-radius-card: 2px;
-  --c-shape-radius-medium: 2px;
-  --c-shape-radius-small: 2px;
-  --c-shape-radius-key: 2px;
-  --c-shape-radius-control: 2px;
-  --c-shape-radius-chip: 2px;
+  --c-shape-radius-card: 22px;
+  --c-shape-radius-medium: 18px;
+  --c-shape-radius-small: 14px;
+  --c-shape-radius-key: 12px;
+  --c-shape-radius-control: 999px;
+  --c-shape-radius-chip: 999px;
   --c-shape-line-thin: 1px;
   --c-shape-line: 2px;
   --c-shape-line-strong: 3px;
   --c-shape-focus-width: 3px;
   --c-shape-focus-gap: 2px;
-
-  /* The shadow colors are skin colors. In stage 0 they are transparent. */
   --c-elev-card: 0 2px 0 var(--s-color-shadow), 0 10px 24px var(--s-color-shadow-2);
   --c-elev-action: 0 6px 16px var(--s-color-shadow-3);
-
   --c-layout-width-columns: 20rem;
   --c-layout-width-task: 36rem;
   --c-layout-width-page: 44rem;
@@ -108,13 +88,11 @@
   --c-layout-width-rail: 14rem;
   --c-layout-width-side: 19rem;
   --c-layout-width-sheet: 26rem;
-
   --c-icon-size-text: 1.25em;
   --c-icon-size-control: 1.25rem;
   --c-icon-size-place: 1.375rem;
   --c-icon-size-large: 1.5rem;
   --c-icon-line: 2;
-
   --c-motion-press: 110ms;
   --c-motion-press-scale: 0.94;
   --c-motion-quick: 140ms;
@@ -135,7 +113,6 @@
   --c-motion-end-gap: 45ms;
   --c-motion-load: 480ms;
   --c-motion-fade: 120ms;
-
   --c-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
   --c-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --c-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -144,32 +121,51 @@
 }
 
 /*
- * The dark values of the core colors, twice: for a device that is dark, unless the learner chose
- * "Light" in Settings, and for the choice "Dark" (public/theme.js sets `data-theme`).
- * `scripts/check-token-names.mjs` fails if the 2 lists differ.
+ * The dark values, twice: for a device that is dark, unless the learner chose "Light" in
+ * Settings, and for the choice "Dark" (public/theme.js sets `data-theme`).
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-color-ok: #dcfce7;
-    --c-color-ok-fill: #14532d;
-    --c-color-wrong: #fee2e2;
-    --c-color-wrong-fill: #7f1d1d;
-    --c-color-wrong-text: #fca5a5;
-    --c-color-draft: #fde68a;
-    --c-color-draft-fill: #422f06;
+    --c-color-ok: #cff7de;
+    --c-color-ok-fill: #123f27;
+    --c-color-wrong: #ffd9d4;
+    --c-color-wrong-fill: #5c1a1a;
+    --c-color-wrong-text: #ffb3aa;
+    --c-color-draft: #ffe49a;
+    --c-color-draft-fill: #4a3508;
     --c-color-focus: #ffcb52;
     --c-color-scrim: #0000008c;
   }
 }
 
 :root[data-theme='dark'] {
-  --c-color-ok: #dcfce7;
-  --c-color-ok-fill: #14532d;
-  --c-color-wrong: #fee2e2;
-  --c-color-wrong-fill: #7f1d1d;
-  --c-color-wrong-text: #fca5a5;
-  --c-color-draft: #fde68a;
-  --c-color-draft-fill: #422f06;
+  --c-color-ok: #cff7de;
+  --c-color-ok-fill: #123f27;
+  --c-color-wrong: #ffd9d4;
+  --c-color-wrong-fill: #5c1a1a;
+  --c-color-wrong-text: #ffb3aa;
+  --c-color-draft: #ffe49a;
+  --c-color-draft-fill: #4a3508;
   --c-color-focus: #ffcb52;
   --c-color-scrim: #0000008c;
+}
+
+/*
+ * Forced colors: the last block. Its selector is as specific as each theme selector above,
+ * so it wins against them.
+ */
+@media (forced-colors: active) {
+  :root:root {
+    --c-color-ok: CanvasText;
+    --c-color-ok-fill: Canvas;
+    --c-color-wrong: CanvasText;
+    --c-color-wrong-fill: Canvas;
+    --c-color-wrong-text: CanvasText;
+    --c-color-draft: CanvasText;
+    --c-color-draft-fill: Canvas;
+    --c-color-focus: CanvasText;
+    --c-color-scrim: Canvas;
+    --c-elev-card: none;
+    --c-elev-action: none;
+  }
 }

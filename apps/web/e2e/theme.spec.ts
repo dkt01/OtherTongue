@@ -4,9 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { h1, openHome } from './lib/course';
 import { storedSetting } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
+import { PAGE_COLOR, rgb } from './lib/tokens';
 
-/** `--s-color-bg` of each theme (src/tokens/skin-te.css). */
-const PAGE = { light: 'rgb(255, 255, 255)', dark: 'rgb(17, 24, 39)' } as const;
+/** `--s-color-bg` of each theme (src/tokens/skin-te.css), as a computed color. */
+const PAGE = { light: rgb(PAGE_COLOR.light), dark: rgb(PAGE_COLOR.dark) } as const;
 
 const group = (page: Page) => page.getByRole('group', { name: 'Colors' });
 const radio = (page: Page, name: 'System' | 'Light' | 'Dark') =>
@@ -78,14 +79,9 @@ test('the root element has the Telugu skin, and the tokens of core and of the sk
         script: style.getPropertyValue('--s-script-size-min').trim(),
       };
     });
-  // The build can write a color in its short form.
-  expect(await read()).toEqual({
-    core: '1rem',
-    skin: expect.stringMatching(/^#fff(fff)?$/),
-    script: '1.375rem',
-  });
+  expect(await read()).toEqual({ core: '1rem', skin: PAGE_COLOR.light, script: '1.375rem' });
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await read()).toEqual({ core: '1rem', skin: '#111827', script: '1.375rem' });
+  expect(await read()).toEqual({ core: '1rem', skin: PAGE_COLOR.dark, script: '1.375rem' });
 });
 
 for (const [name, choice, device] of [
@@ -103,7 +99,7 @@ for (const [name, choice, device] of [
     await expectColors(page, choice);
     await expect(radio(page, name)).toBeFocused();
     await expect(page.locator('html')).toHaveCSS('color-scheme', choice);
-    const color = choice === 'light' ? '#ffffff' : '#111827';
+    const color = PAGE_COLOR[choice];
     expect(await browserColors(page)).toEqual([color, color]);
     await expect.poll(() => storedSetting(page, 'theme')).toBe(choice);
 
@@ -115,7 +111,7 @@ for (const [name, choice, device] of [
     await settleSettings(page);
     await radio(page, 'System').check();
     await expectColors(page, device);
-    expect(await browserColors(page)).toEqual(['#ffffff', '#111827']);
+    expect(await browserColors(page)).toEqual([PAGE_COLOR.light, PAGE_COLOR.dark]);
     await expect.poll(() => storedSetting(page, 'theme')).toBe('system');
     await page.reload();
     await expect(radio(page, 'System')).toBeChecked();

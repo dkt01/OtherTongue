@@ -24,8 +24,9 @@ export default defineConfig(({ mode }) => ({
         short_name: 'Other Tongue',
         description: 'Learn real-world, conversational Telugu.',
         lang: 'en',
-        theme_color: '#1f2937',
-        background_color: '#ffffff',
+        // The page color of the light theme: `--s-color-bg` in src/tokens/skin-te.css.
+        theme_color: '#fff8fa',
+        background_color: '#fff8fa',
         display: 'standalone',
         start_url: '/',
         // iOS ignores SVG icons, and one icon with purpose 'any maskable' is discouraged.

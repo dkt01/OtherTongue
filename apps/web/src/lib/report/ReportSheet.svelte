@@ -508,6 +508,15 @@
     border: 1px dashed var(--s-color-line);
     cursor: default;
   }
+  /* A system button: with the token colors `Highlight` and `HighlightText`, the plate that a
+     browser paints behind the text hides the label (see app.css). */
+  @media (forced-colors: active) {
+    button.primary:not([aria-disabled='true']) {
+      color: ButtonText;
+      background: ButtonFace;
+      border-color: ButtonBorder;
+    }
+  }
   a {
     color: var(--s-color-accent-text);
     text-decoration: underline;

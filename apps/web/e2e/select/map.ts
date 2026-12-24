@@ -32,11 +32,13 @@ const QUIZ = [
 
 const HOME = [
   'axe.spec.ts',
+  'forced-colors.spec.ts',
   'onboarding.spec.ts',
   'path.spec.ts',
   'path-focus.spec.ts',
   'progress.spec.ts',
   'redo.spec.ts',
+  'script-wrap.spec.ts',
   'style.spec.ts',
   'word-path.spec.ts',
 ];

@@ -1,15 +1,16 @@
-// The text of the 2 token files that the generator makes (ADR-0021, sections 2 and 3). Bead
-// OtherTongue-cdta.11 puts this output into apps/web/src/tokens/. Until then, the files of the
-// app are written by hand, with the colors of the app before the redesign.
-import { join } from 'node:path';
+// The text of the 2 token files that the generator makes (ADR-0021, sections 2 and 3), and the
+// drift check of the 2 files of the web app: apps/web/src/tokens/ holds the generator output.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import * as prettier from 'prettier';
 import { describe, expect, test } from 'vitest';
 
 import { ROOT } from '../src/data.ts';
-import { cssFiles, skinReport, TOKEN_FOLDER } from '../src/files.ts';
-import { repoFile, sources } from './helpers.ts';
+import { cssFiles, oldFiles, skinReport, TOKEN_FOLDER } from '../src/files.ts';
+import { sources } from './helpers.ts';
 
 interface Rule {
   selector: string;
@@ -65,14 +66,31 @@ describe('the generated token files', () => {
     for (const file of files) expect(file.text).toContain('Generated file. Do not edit it');
   });
 
-  // The beads of stage 1 read each token of the hand-made files, so the generator must write the
-  // same names. Bead OtherTongue-cdta.11 replaces this test with the drift check of the 2 files.
-  test('declare the token names of the files of the app today', () => {
-    for (const file of files) {
-      const today = nameCheck.cssRules(withoutComments(repoFile(file.path)));
-      const generated = nameCheck.cssRules(withoutComments(file.text));
-      const all = (rules: Rule[]): string[] => [...new Set(rules.flatMap(names))].sort();
-      expect(all(generated), file.path).toEqual(all(today));
+  // The drift check of the 2 files (ADR-0021, section 2.3, item 1). Thus the pair check of
+  // pairs.test.ts covers the colors that ship (section 5, item 7).
+  test('are current in the web app. If this fails, run `npm run tokens:generate` and commit the files', () => {
+    expect(oldFiles(files)).toEqual([]);
+  });
+
+  test('a token file of the app with another value is old', () => {
+    const root = mkdtempSync(join(tmpdir(), 'design-tokens-css-'));
+    try {
+      for (const { path, text } of files) {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), text);
+      }
+      expect(oldFiles(files, root)).toEqual([]);
+      const skin = files[1]!;
+      // A color that a person changed by hand.
+      writeFileSync(
+        join(root, skin.path),
+        skin.text.replace('--s-color-bg: #', '--s-color-bg: #0'),
+      );
+      expect(oldFiles(files, root)).toEqual([
+        `${skin.path}: the file is not equal to the generator output.`,
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

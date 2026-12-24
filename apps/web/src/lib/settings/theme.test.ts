@@ -8,6 +8,19 @@ import { createThemeChoice } from './theme.svelte';
 // Vitest runs in apps/web.
 const read = (path: string) => readFileSync(path, 'utf8');
 const script = read('public/theme.js');
+const skin = read('src/tokens/skin-te.css');
+/** The value of `--s-color-bg` in the first rule with this selector: the page color of a theme. */
+function pageColor(selector: string): string {
+  const from = skin.indexOf(`${selector} {`);
+  const color = /--s-color-bg:\s*(#[0-9a-f]{6});/.exec(skin.slice(from, skin.indexOf('}', from)));
+  if (from < 0 || !color) throw new Error(`No page color for ${selector}`);
+  return color[1]!;
+}
+/** The page colors of the Telugu skin. The token file is the source: no test copies a value. */
+const PAGE = {
+  light: pageColor(":root[data-skin='te']"),
+  dark: pageColor(":root[data-skin='te'][data-theme='dark']"),
+};
 /** public/theme.js, as the `<script>` of index.html runs it. */
 const start = () => new Function(script)();
 
@@ -40,9 +53,9 @@ afterEach(async () => {
 });
 
 const EXPECTED = {
-  system: { theme: undefined, scheme: 'light dark', colors: ['#ffffff', '#111827'], copy: null },
-  light: { theme: 'light', scheme: 'light', colors: ['#ffffff', '#ffffff'], copy: 'light' },
-  dark: { theme: 'dark', scheme: 'dark', colors: ['#111827', '#111827'], copy: 'dark' },
+  system: { theme: undefined, scheme: 'light dark', colors: [PAGE.light, PAGE.dark], copy: null },
+  light: { theme: 'light', scheme: 'light', colors: [PAGE.light, PAGE.light], copy: 'light' },
+  dark: { theme: 'dark', scheme: 'dark', colors: [PAGE.dark, PAGE.dark], copy: 'dark' },
 } satisfies Record<Theme, unknown>;
 
 function expectPage(choice: Theme) {
@@ -149,7 +162,6 @@ describe('the color choice', () => {
 describe('the styles of the choice', () => {
   // The 2 token files hold the colors. `scripts/check-token-names.mjs` also compares the dark lists.
   const core = read('src/tokens/core.css');
-  const skin = read('src/tokens/skin-te.css');
   const declarations = (css: string, selector: string) => {
     const from = css.indexOf(`${selector} {`);
     expect(from).toBeGreaterThan(-1);
@@ -176,12 +188,35 @@ describe('the styles of the choice', () => {
     },
   );
 
+  // The token files are generator output. These 3 files hold copies of the page color, because
+  // they apply before the style files load or outside the page.
   it('gives theme.js the page colors of the skin', () => {
-    expect(script).toContain("PAGE = { light: '#ffffff', dark: '#111827' }");
-    expect(declarations(skin, ":root[data-skin='te']")).toContain('--s-color-bg: #ffffff');
-    expect(declarations(skin, ":root[data-skin='te'][data-theme='dark']")).toContain(
-      '--s-color-bg: #111827',
+    expect(PAGE.light).not.toBe(PAGE.dark);
+    expect(script).toContain(`PAGE = { light: '${PAGE.light}', dark: '${PAGE.dark}' }`);
+  });
+
+  it('gives index.html the page colors of the skin, for the browser frame', () => {
+    const html = read('index.html');
+    expect(html).toContain(
+      `<meta name="theme-color" content="${PAGE.light}" media="(prefers-color-scheme: light)" />`,
     );
+    expect(html).toContain(
+      `<meta name="theme-color" content="${PAGE.dark}" media="(prefers-color-scheme: dark)" />`,
+    );
+  });
+
+  it('gives the manifest the light page color of the skin', () => {
+    const config = read('vite.config.ts');
+    expect(config).toContain(`theme_color: '${PAGE.light}'`);
+    expect(config).toContain(`background_color: '${PAGE.light}'`);
+  });
+
+  it('has a forced-colors block as the last block of each token file', () => {
+    for (const css of [core, skin]) {
+      const at = css.lastIndexOf('@media');
+      expect(css.slice(at)).toMatch(/^@media \(forced-colors: active\) \{/);
+      expect(css.indexOf("[data-theme='dark']")).toBeLessThan(at);
+    }
   });
 
   it('selects the Telugu skin on the root element of index.html, as fixed text', () => {

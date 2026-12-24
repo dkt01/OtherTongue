@@ -2,10 +2,10 @@
 // data"). It reads the token data, the pair list and the inputs of the Telugu skin, and it runs
 // the palette recipe.
 //
-//   node packages/design-tokens/src/generate.ts [--check] [--css]
+//   node packages/design-tokens/src/generate.ts [--check]
 //
-// With no option, it writes the tables of docs/design-standard/reference/.
-//   --css    Also the 2 token files of the web app (apps/web/src/tokens/).
+// With no option, it writes the tables of docs/design-standard/reference/ and the 2 token files
+// of the web app (apps/web/src/tokens/).
 //   --check  Write nothing. Exit 1 if a file is not equal to the generator output.
 // It writes nothing, and exits 1, if the skin breaks a rule for the recipe inputs or if a pair is
 // below its least ratio.
@@ -17,9 +17,9 @@ import { cssFiles, oldFiles, referenceFiles, skinReport } from './files.ts';
 import { RecipeError } from './recipe.ts';
 
 async function main(args: string[]): Promise<number> {
-  const unknown = args.filter((arg) => arg !== '--check' && arg !== '--css');
+  const unknown = args.filter((arg) => arg !== '--check');
   if (unknown.length > 0) {
-    console.error(`Unknown option: ${unknown.join(' ')}. The options are --check and --css.`);
+    console.error(`Unknown option: ${unknown.join(' ')}. The one option is --check.`);
     return 2;
   }
   const sources = loadSources();
@@ -31,8 +31,7 @@ async function main(args: string[]): Promise<number> {
     );
     return 1;
   }
-  const files = referenceFiles(sources, report);
-  if (args.includes('--css')) files.push(...(await cssFiles(sources, report)));
+  const files = [...referenceFiles(sources, report), ...(await cssFiles(sources, report))];
 
   if (args.includes('--check')) {
     const old = oldFiles(files);

@@ -113,6 +113,15 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * The arrow of a result row takes room, so its word has a smaller box than a word of path.css.
+ * With large text on a narrow screen, 12.5vw fits a word that is up to 5.7 times as wide as the
+ * font size, at 320 px and at 360 px. The size is never less than at 100% text.
+ */
+.path .result .mid:lang(te) {
+  font-size: min(var(--c-script-size-list), 12.5vw);
+}
+
 .path .result :lang(te-Latn) {
   overflow-wrap: break-word;
 }
@@ -138,8 +147,13 @@
   width: 100%;
 }
 
+/*
+ * With large text on a narrow screen, the size follows the screen, so that the word stays whole,
+ * as for a word of path.css. 15vw fits a word that is up to 5.7 times as wide as the font size,
+ * at 320 px and at 360 px. The size is never less than at 100% text.
+ */
 .path h1.headword:lang(te) {
-  font-size: 2.75rem;
+  font-size: min(2.75rem, 15vw);
   line-height: 1.6;
 }
 

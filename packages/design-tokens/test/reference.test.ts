@@ -64,11 +64,14 @@ describe('the generated tables of the design standard', () => {
   test('the generator runs with Node.js and finds no old file', { timeout: 60_000 }, () => {
     const check = generator('--check');
     expect(check.status, check.stderr).toBe(0);
-    expect(check.stdout).toContain('The 4 generated files are current.');
+    // The 4 tables and the 2 token files of the web app (css.test.ts).
+    expect(check.stdout).toContain('The 6 generated files are current.');
   });
 
   test('the generator refuses an option that it does not know', { timeout: 60_000 }, () => {
     expect(generator('--write').status).toBe(2);
+    // An option of the time before the token files of the app were generator output.
+    expect(generator('--css').status).toBe(2);
   });
 });
 
