@@ -28,22 +28,6 @@ export function kicker(lesson: CourseLesson, lead?: string, withStrand = true): 
   return parts.filter(Boolean).join(' · ');
 }
 
-/** For example "Done · 1 time · last activity 3 December". The date is the local date. */
-export function statusLine(progress: LessonProgress | undefined, locale = 'en-GB'): string {
-  const state = lessonState(progress);
-  const parts = [STATE_WORDS[state]];
-  if (state === 'done') {
-    parts.push(`${progress!.completions} ${progress!.completions === 1 ? 'time' : 'times'}`);
-  }
-  if (progress) {
-    const when = new Date(progress.lastActivityAt);
-    parts.push(
-      `last activity ${when.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`,
-    );
-  }
-  return parts.join(' · ');
-}
-
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
@@ -71,32 +55,20 @@ export function isNewLearner(
 }
 
 /**
- * The words of a lesson card: the line above the title, the state line and the button
+ * The words of a lesson card: the line above the title and the button
  * (docs/design-standard/components/learning.md, "Next-lesson card", rule 3). `newLearner` is for
- * the place Learn only.
+ * the place Learn only. The state line of a lesson that is not "Next" is in lesson-status.ts.
  */
 export function cardText(
   lesson: CourseLesson,
-  {
-    tab,
-    isNext,
-    newLearner,
-    progress,
-  }: { tab: Tab; isNext: boolean; newLearner: boolean; progress: LessonProgress | undefined },
-): { lead: string; status: string | undefined; openLabel: string } {
-  if (!isNext) {
-    return { lead: kicker(lesson), status: statusLine(progress), openLabel: 'Open lesson' };
-  }
+  { tab, isNext, newLearner }: { tab: Tab; isNext: boolean; newLearner: boolean },
+): { lead: string; openLabel: string } {
+  if (!isNext) return { lead: kicker(lesson), openLabel: 'Open lesson' };
   if (tab === 'script') {
-    return {
-      lead: kicker(lesson, 'Next script lesson', false),
-      status: undefined,
-      openLabel: 'Open script lesson',
-    };
+    return { lead: kicker(lesson, 'Next script lesson', false), openLabel: 'Open script lesson' };
   }
   return {
     lead: kicker(lesson, newLearner ? 'Start here' : 'Next lesson'),
-    status: undefined,
     openLabel: newLearner ? `Open lesson ${lesson.number}` : 'Open next lesson',
   };
 }

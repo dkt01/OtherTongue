@@ -89,7 +89,7 @@ These rules apply to each step. A step fails if a rule fails.
 | H13 | Open the place "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
 | H14 | Open the place "You". | The heading "You" has the focus. The page gives the name of the account, the links "Settings" and "Help", and the headings "Sync" and "Progress". Each count is read with its words, for example "0 lessons done of …". |
 | H15 | Read "Answers by skill" and "Lessons by unit". | Two lists. Each skill gives the counts of right, hint and wrong. Each unit gives its count of done lessons. |
-| H16 | After you finish a lesson (section 6), open that lesson. | The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
+| H16 | After you finish a lesson (section 6), open that lesson. | The state is read as one line, for example "Done · 1 time · last activity 3 December". The check mark of the tag "Done" is not read. The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
 | H18 | Activate "Cancel". | The focus is on "Start again from scratch". |
 

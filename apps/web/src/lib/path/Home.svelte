@@ -432,16 +432,12 @@
 <!-- The page of one lesson of the path, with its redo actions. -->
 {#snippet lessonCard(lesson: CourseLesson, level: 1 | 2)}
   {#if LessonPage}
-    {@const progress = data!.progress[lesson.id]}
-    {@const text = cardText(lesson, {
-      tab,
-      isNext: lesson.id === next?.id,
-      newLearner: newLearner && !script,
-      progress,
-    })}
+    {@const isNext = lesson.id === next?.id}
+    {@const text = cardText(lesson, { tab, isNext, newLearner: newLearner && !script })}
     <LessonPage
       {lesson}
-      {progress}
+      progress={data!.progress[lesson.id]}
+      stated={!isNext}
       {level}
       {visible}
       {onopen}
@@ -478,12 +474,7 @@
     {@render switches()}
     {@render notice()}
     {#if next}
-      {@const text = cardText(next, {
-        tab,
-        isNext: true,
-        newLearner: newLearner && !script,
-        progress: undefined,
-      })}
+      {@const text = cardText(next, { tab, isNext: true, newLearner: newLearner && !script })}
       <NextLessonCard
         lesson={next}
         lead={text.lead}
@@ -604,12 +595,12 @@
         </button>
       </div>
     {:else if lessonPage}
-      <div class="page">
+      <div class="home">
         {@render resultNote()}
-        <button type="button" class="button link" data-focus="back" onclick={onback}>
-          Back to the path
+        <button type="button" class="button quiet" data-focus="back" onclick={onback}>
+          <PathIcon name="back" />Back to the path
         </button>
-        {@render lessonCard(selected!, 1)}
+        <div class="plain-card">{@render lessonCard(selected!, 1)}</div>
         {@render notice()}
       </div>
     {:else if wide}
@@ -636,11 +627,11 @@
               {@render lessonCard(shown, 2)}
               <button
                 type="button"
-                class="button link"
+                class="button quiet"
                 data-focus="back"
                 onclick={() => focusRow(shown.id)}
               >
-                Back to the path
+                <PathIcon name="back" />Back to the path
               </button>
             </div>
           {/if}

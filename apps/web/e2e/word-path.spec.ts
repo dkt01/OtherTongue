@@ -3,12 +3,14 @@
 // `window.otPathHarness` (src/lib/path/E2eHarness.svelte), and path.spec.ts tests them in the
 // places Learn and Script. The harness has 3 units of test data. Unit 2 is open: its 6 tiles are
 // done, done and draft, next and draft, a word that is too long, a phrase of a started lesson, and
-// a lesson with no word.
+// a lesson with no word. A press on a tile makes it the current tile: on a wide screen, the tile of
+// the lesson that shows beside the path is the current tile.
 //
 // The spec runs in Chromium. The groups with the tag `ENGINES` also run in Firefox and in WebKit
 // (playwright.config.ts): the layout of the path and the size of a word differ between engines.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { contrast } from './lib/contrast';
 import { DESKTOP, link, PHONE, serveCourse } from './lib/course';
 import { systemColors } from './lib/pixels';
 
@@ -134,6 +136,51 @@ test('a helper that is off is not in the tile and not in its name', async ({ pag
   await expect(tile(page, 'అక్క 3. Older sister Speech Next Draft')).toBeVisible();
   await expect(path(page).locator('[lang="te-Latn"]')).toHaveCount(0);
 });
+
+// The state "Current" (docs/design-standard/components/README.md, "States of a control").
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the current tile has the fill of the current state, and each text is readable (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await open(page);
+    const mother = path(page).getByRole('link', { name: /1\. Mother/ });
+    await expect(path(page).locator('[aria-current]')).toHaveCount(0);
+    const [accent, onAccent, soft, card] = await Promise.all(
+      ['accent', 'on-accent', 'accent-soft', 'card'].map((name) =>
+        tokenColor(page, `--s-color-${name}`),
+      ),
+    );
+    await expect(mother).toHaveCSS('background-color', soft!);
+
+    await mother.click();
+    // Not the hover look.
+    await page.mouse.move(0, 0);
+    await expect(mother).toHaveAttribute('aria-current', 'true');
+    await expect(path(page).locator('[aria-current]')).toHaveCount(1);
+    await expect(mother).toHaveCSS('background-color', accent!);
+    await expect(mother).toHaveCSS('border-top-color', accent!);
+    for (const part of ['script', 'rom', 'meaning', 'title', 'facts']) {
+      await expect(mother.locator(`.ptile-${part}`)).toHaveCSS('color', onAccent!);
+    }
+    expect(contrast(onAccent!, accent!)).toBeGreaterThanOrEqual(4.5);
+    // The fill is not a change of hue only: it is 3:1 or more against the fill of each other tile.
+    expect(contrast(accent!, soft!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(accent!, card!)).toBeGreaterThanOrEqual(3);
+    // The name of the link does not change, and the done mark stays.
+    await expect(tile(page, 'అమ్మ amma · mother 1. Mother Speech Done')).toBeVisible();
+    await expect(mother.locator('.ptile-mark')).toBeVisible();
+
+    // Only one tile is the current tile.
+    await path(page)
+      .getByRole('link', { name: /6\. Review of the unit/ })
+      .click();
+    await page.mouse.move(0, 0);
+    await expect(path(page).locator('[aria-current]')).toHaveCount(1);
+    await expect(mother).not.toHaveAttribute('aria-current');
+    await expect(mother).toHaveCSS('background-color', soft!);
+  });
+}
 
 test.describe('the count of columns', { tag: ENGINES }, () => {
   /** The left edge and the top of the first 3 tiles. */
@@ -610,6 +657,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect((await down(page, 0)).start).toEqual(['solid', highlight]);
     expect((await turn(page, 0)).below).toEqual(['solid', highlight]);
     expect((await turn(page, 2)).below[0]).toBe('dashed');
+    // The current tile has no fill, because a browser paints a plate behind each text. It has a
+    // wide edge of `Highlight` at its start.
+    const current = path(page).getByRole('link', { name: /1\. Mother/ });
+    await current.click();
+    await page.mouse.move(0, 0);
+    await expect(current).toHaveAttribute('aria-current', 'true');
+    await expect(current).toHaveCSS('border-left-color', highlight);
+    await expect(current).toHaveCSS('border-left-width', '6px');
+    await expect(current).toHaveCSS('border-top-color', canvasText);
+    await expect(current).toHaveCSS('background-color', canvas);
+    await expect(current.locator('.ptile-title')).toHaveCSS('color', canvasText);
   });
 }
 
@@ -619,6 +677,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await open(page);
     await unit(page, 1).click();
+    // A done tile with the tag "Draft" is the current tile.
+    await path(page)
+      .getByRole('link', { name: /2\. First letters/ })
+      .click();
+    await page.mouse.move(0, 0);
+    await expect(path(page).locator('[aria-current]')).toHaveCount(1);
     const results = await new AxeBuilder({ page })
       .include('[data-testid="path-harness"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

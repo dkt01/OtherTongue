@@ -41,10 +41,13 @@
   margin: 0.75rem 0 0.25rem;
 }
 
-/* The title of a lesson in a card or a pane, and of the message in its place. */
-.path h2.lesson-title {
-  font-size: 1.4rem;
-  line-height: 1.3;
+/* The title of a lesson in its card, and of the message in the place of the next lesson. On the
+   lesson page of a phone it is the `h1`, with the same size. */
+.path .lesson-title {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+  letter-spacing: 0;
   margin: 0.125rem 0 0.375rem;
 }
 
@@ -136,6 +139,21 @@
   background: transparent;
   color: var(--s-color-accent-text);
   text-decoration: underline;
+}
+
+/* The quiet button (docs/design-standard/components/actions.md, "Button"): the way back of a
+   lesson, with the back icon (components/navigation.md, "Way back"). */
+.path .button.quiet {
+  justify-self: start;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--s-color-accent-text);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
@@ -455,6 +473,7 @@
 }
 
 /* The empty status region takes no place in the column, so it adds no gap. */
+.path .home > .reset-note.empty,
 .path .home-side > .reset-note.empty {
   position: absolute;
 }
@@ -527,8 +546,10 @@
   color: var(--s-color-accent-text);
 }
 
-/* The tag "Draft" in the line that explains it, as a tile has it (WordTile.svelte). */
-.path .draft-tag {
+/* A tag (docs/design-standard/components/actions.md, "Tag"): "Draft" in the line that explains
+   it, as a tile has it (WordTile.svelte), and the state of a lesson on its page. */
+.path .draft-tag,
+.path .state-tag {
   display: inline-flex;
   align-items: center;
   gap: var(--c-space-1);
@@ -541,6 +562,18 @@
   font-weight: var(--c-type-weight-strong);
   white-space: nowrap;
   vertical-align: middle;
+}
+
+/* "Not started" and "Started, not finished" are plain. "Done" has the check mark. */
+.path .state-tag {
+  border-style: solid;
+  background: var(--s-color-card);
+  color: var(--s-color-text);
+}
+
+.path .state-tag.done {
+  background: var(--c-color-ok-fill);
+  color: var(--c-color-ok);
 }
 
 /* --- Page shell (PageShell.svelte) ---------------------------------------------------------- */
@@ -753,28 +786,159 @@
   margin-top: 0.2rem;
 }
 
-.path .words {
-  list-style: none;
-  padding: 0;
+/* --- The page of a lesson (LessonCard.svelte; design/OtherTongue-cdta.1, option B, screen 4b) - */
+
+/* The parts are below each other. A button has the width of its label. */
+.path .lesson-card,
+.path .redo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-2);
+  justify-items: start;
 }
 
+/* Not the dialog of the reset (RedoOptions.svelte): its margin puts it in the middle. */
+.path .lesson-card > :not(dialog),
+.path .lesson-card .switches,
+.path .redo > * {
+  margin-block: 0;
+}
+
+.path .lesson-card > .banner,
+.path .lesson-card > .words,
+.path .lesson-card > .redo {
+  justify-self: stretch;
+}
+
+.path .lesson-card .kicker {
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-control);
+}
+
+/* The main button and the second button of the design standard (components/actions.md,
+   "Button"). The other buttons of the main pages get this look with their own redesign. */
+.path .lesson-card > .button,
+.path .redo > .button {
+  width: auto;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-4);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+  text-align: center;
+}
+
+.path .lesson-card > .button.primary,
+.path .redo > .button.primary {
+  display: inline-flex;
+  margin: 0;
+  border-color: var(--s-color-accent);
+  box-shadow: var(--c-elev-action);
+}
+
+/* The second action of a done lesson has more room above it than its own note below it. */
+.path .redo > .button:not(.primary) {
+  margin-top: var(--c-space-2);
+}
+
+.path .redo .sm {
+  font-size: var(--c-type-size-small);
+}
+
+.path .button.quiet,
+.path .lesson-card > .button,
+.path .redo > .button {
+  transition: transform var(--c-motion-press) var(--c-ease-enter);
+}
+
+.path .button.quiet:active,
+.path .lesson-card > .button:active,
+.path .redo > .button:active {
+  transform: scale(var(--c-motion-press-scale));
+}
+
+@media (hover: hover) {
+  .path .lesson-card > .button:hover,
+  .path .redo > .button:hover {
+    border-color: var(--s-color-text);
+  }
+}
+
+/* Nothing changes size. The pressed button has the hover look. */
+@media (prefers-reduced-motion: reduce) {
+  .path .button.quiet,
+  .path .lesson-card > .button,
+  .path .redo > .button {
+    transition: none;
+  }
+
+  .path .button.quiet:active,
+  .path .lesson-card > .button:active,
+  .path .redo > .button:active {
+    transform: none;
+  }
+
+  .path .lesson-card > .button:active,
+  .path .redo > .button:active {
+    border-color: var(--s-color-text);
+  }
+}
+
+/* The way back of the lesson beside the path is the last item of its card. */
+.path .plain-card > .button.quiet {
+  margin-top: var(--c-space-2);
+}
+
+/* The word list (docs/design-standard/components/learning.md, "Word list"). A word reads the
+   width of the list as 100cqi. */
+.path .words {
+  --_word-min: 5.5rem;
+  container-type: inline-size;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row wraps: the helpers go below the word when the row has no room. */
 .path .words li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.75rem;
+  gap: 0 var(--c-space-3);
   align-items: baseline;
-  border-bottom: 1px solid var(--s-color-line-soft);
-  padding: 0.25rem 0;
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  padding: var(--c-space-1) 0;
 }
 
-/* The Telugu word has its own line, above its romanization and meaning. */
-.path .words li > :lang(te):not(:lang(te-Latn)) {
-  flex-basis: 100%;
+.path .words li:last-child {
+  border-bottom: 0;
 }
 
-/* The name of a letter ("long a"). Its weight sets it apart from the romanization. */
-.path .words .name {
-  font-weight: 600;
+/* Short words have the same width, so their helpers start at one line. With large text in a
+   narrow list, the size follows the list, so that a word stays whole: 16cqi fits a word that is
+   up to 6.25 times as wide as the font size. A line breaks only between words. */
+.path .words .mid:lang(te) {
+  min-width: min(var(--_word-min), 100%);
+  font-size: min(var(--c-script-size-list), 16cqi);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.path .word-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--c-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* The romanization is the reading of the word. The name of a letter ("long a") always shows. */
+.path .words .name,
+.path .words .rom {
+  font-weight: var(--c-type-weight-strong);
+}
+
+/* After the name of a letter, the weight sets the romanization apart from the name. */
+.path .words .name + .rom {
+  font-weight: var(--c-type-weight-meta);
 }
 
 .path .visually-hidden {
@@ -796,30 +960,68 @@
   font-weight: 600;
 }
 
-/* One grid with shared rules between the cells. */
-.path .letters {
-  list-style: none;
-  padding: 1px 0 0 1px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(5.75rem, 100%), 1fr));
+/* --- The letter grid (docs/design-standard/components/learning.md, "Letter grid") ------------ */
+
+/* The heading "Letters": a section title. */
+.path .home-letters h2 {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+  margin: 0 0 var(--c-space-2);
 }
 
+/* The width of a column is a measure of this component only. */
+.path .letters {
+  --_cell: 6.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--_cell), 100%), 1fr));
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A cell: the letter, its name, its romanization and its state line. A letter with no review
+   state has the plain look. The cell holds the hidden words of its state line (`in review`): with
+   no position, they are outside the part that scrolls, and they make the document taller. */
 .path .letters li {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: var(--c-space-1) var(--c-space-1) var(--c-space-2);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+  font-size: var(--c-type-size-meta);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-section);
   text-align: center;
-  border: 2px dashed var(--s-color-line);
-  margin: -1px 0 0 -1px;
-  padding: 0.125rem 0.25rem 0.375rem;
 }
 
-/* Above its neighbors, so that the whole border shows. */
+/* A letter that has a review state. The words "In review" and the check mark say the same. */
 .path .letters li.on {
-  z-index: 1;
-  border: 2px solid var(--s-color-accent);
+  border-color: var(--s-color-accent);
   background: var(--s-color-accent-soft);
+}
+
+.path .letters strong {
+  font-weight: var(--c-type-weight-control);
+}
+
+/* The state line. */
+.path .letters .small {
+  display: inline-flex;
+  gap: var(--c-space-1);
+  align-items: center;
+  margin-top: var(--c-space-1);
+  color: var(--s-color-text-muted);
+  font-size: inherit;
+}
+
+.path .letters li.on .small {
+  color: var(--s-color-text);
+  font-weight: var(--c-type-weight-control);
 }
 
 .path .small {
@@ -837,6 +1039,11 @@
 @media (forced-colors: active) {
   .path .chip[aria-pressed='true'] {
     border-width: 5px;
+  }
+
+  /* Forced colors paint no fill. A letter that is in review keeps an edge of its own. */
+  .path .letters li.on {
+    border-color: Highlight;
   }
 
   /* Forced colors paint no fill. The current place keeps one, with an underline. */
@@ -884,26 +1091,6 @@
 .path .setting .toggle input {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-/* The redo actions of a done lesson (design/OtherTongue-6l7.32, option B, screen 6). */
-.path .redo {
-  display: flex;
-  flex-direction: column;
-  margin-top: 0.5rem;
-}
-
-.path .redo .button {
-  width: 100%;
-  margin-top: 0.5rem;
-}
-
-.path .redo .button.primary {
-  margin: 0.5rem 0 0;
-}
-
-.path .redo .sm {
-  font-size: 0.9rem;
 }
 
 /* The result of a reset (screen 8). */

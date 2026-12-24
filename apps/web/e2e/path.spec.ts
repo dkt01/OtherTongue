@@ -1,9 +1,12 @@
 // The places Learn and Script (docs/design-standard/layout-navigation.md, "Home on a phone" and
 // "Home on desktop"): the next-lesson card, the due card, the path of word tiles and the states of
 // the page. The "Next" rule is the rule of design/OtherTongue-6l7.32, option B. The focus rules
-// are in path-focus.spec.ts. The tiles and the unit headers are in word-path.spec.ts.
+// are in path-focus.spec.ts. The tiles and the unit headers are in word-path.spec.ts. The letter
+// grid of Script and the page of a done lesson follow design/OtherTongue-cdta.1, option B, screens
+// 3 and 4b.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { contrast } from './lib/contrast';
 import {
   addEvents,
   completed,
@@ -18,6 +21,7 @@ import {
   rows,
   serveCourse,
 } from './lib/course';
+import { systemColors } from './lib/pixels';
 import { waitForServiceWorker } from './lib/service-worker';
 
 /** The title of the next-lesson card, of the lesson beside the path, or of a message. */
@@ -26,6 +30,20 @@ const paneHeading = (page: Page, name: string) =>
 /** The header of a unit. Its name is its text: the unit, its title and its count line. */
 const unit = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const WELCOME = 'Welcome. Your first lesson starts with one word.';
+
+/** The values of color tokens of the skin (`--s-color-<name>`) or of core, as computed colors. */
+const tokenColors = (page: Page, ...tokens: string[]) =>
+  page.evaluate((names) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    const colors = names.map((name) => {
+      probe.style.color = `var(${name})`;
+      return getComputedStyle(probe).color;
+    });
+    probe.remove();
+    return colors;
+  }, tokens);
+
+const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 /** The page does not scroll sideways. While the bars are pinned, `main` is the part that scrolls. */
 const fits = (page: Page) =>
@@ -402,6 +420,96 @@ test('a letter tile says if the letter is in review', async ({ page }) => {
   await expect(tiles.nth(1)).toHaveText(/long a\s*aa\s*Not yet in review/);
 });
 
+const letterCells = (page: Page) => page.locator('.letters').getByRole('listitem');
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a letter cell shows its state with words, a mark and its edge (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize(PHONE);
+    await openHome(page, '/script');
+    await addEvents(page, [reviewed('te-a', 'te-lesson-2')]);
+    await expect(letterCells(page)).toHaveCount(3);
+    const [on, off] = [letterCells(page).nth(0), letterCells(page).nth(1)];
+    const [accent, soft, card, line, text, muted] = await tokenColors(
+      page,
+      '--s-color-accent',
+      '--s-color-accent-soft',
+      '--s-color-card',
+      '--s-color-line',
+      '--s-color-text',
+      '--s-color-text-muted',
+    );
+
+    // In review: the fill, the edge, the check mark and the words.
+    await expect(on).toHaveCSS('background-color', soft!);
+    await expect(on).toHaveCSS('border-top-color', accent!);
+    await expect(on.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(on.locator('.small')).toHaveCSS('color', text!);
+    expect(contrast(text!, soft!)).toBeGreaterThanOrEqual(4.5);
+    // Not yet: the plain cell, with no mark.
+    await expect(off).toHaveCSS('background-color', card!);
+    await expect(off).toHaveCSS('border-top-color', line!);
+    await expect(off).toHaveCSS('border-top-style', 'solid');
+    await expect(off.locator('svg')).toHaveCount(0);
+    await expect(off.locator('.small')).toHaveCSS('color', muted!);
+    expect(contrast(muted!, card!)).toBeGreaterThanOrEqual(4.5);
+
+    // Each cell is a box of its own: the cells have a gap of 8 px, and each has the round shape.
+    const [first, second] = [await box(on), await box(off)];
+    expect(second.x - (first.x + first.width)).toBeCloseTo(8, 0);
+    expect(first.y).toBe(second.y);
+    await expect(on).toHaveCSS('border-top-left-radius', '22px');
+    // A column is 6.25rem wide or more.
+    expect(first.width).toBeGreaterThanOrEqual(100);
+    // The letter has its language and the size of the grid.
+    await expect(on.locator('[lang="te"]')).toHaveCSS('font-size', '40px');
+  });
+}
+
+test('the letters are below the path on a phone, and the side column on desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openHome(page, '/script');
+  const heading = page.getByRole('heading', { level: 2, name: 'Letters', exact: true });
+  // The tile of the open unit, and the header of the last unit.
+  const tile = row(page, 'First letters');
+  const lastUnit = unit(page, 'Unit 2 More letters 1 lesson');
+  const card = link(page, 'Open script lesson');
+  await expect(heading).toBeVisible();
+  // Phone: the card, the path, then the letters, in one column.
+  expect((await box(heading)).y).toBeGreaterThan((await box(lastUnit)).y);
+  expect((await box(lastUnit)).y).toBeGreaterThan((await box(tile)).y);
+  expect((await box(tile)).y).toBeGreaterThan((await box(card)).y);
+  expect((await box(letterCells(page).first())).x).toBeLessThan(40);
+  // The page scrolls in `main` only: the hidden words of a cell do not make the document taller.
+  // The live regions after the app add 1 px today (bead OtherTongue-b9ae).
+  await expect(letterCells(page).last()).toContainText('Not yet in review');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+    PHONE.height + 1,
+  );
+
+  await page.setViewportSize(DESKTOP);
+  await expect(heading).toBeVisible();
+  // Desktop: the letters start beside the card, right of the path.
+  const header = await box(lastUnit);
+  expect((await box(heading)).x).toBeGreaterThan(header.x + header.width);
+  expect((await box(heading)).y).toBeLessThan((await box(tile)).y);
+  expect(await fits(page)).toBe(true);
+});
+
+test('with forced colors, a letter that is in review has an edge of its own', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await openHome(page, '/script');
+  await addEvents(page, [reviewed('te-a', 'te-lesson-2')]);
+  const { Highlight: highlight, CanvasText: canvasText } = await systemColors(page);
+  await expect(letterCells(page).nth(0)).toHaveCSS('border-top-color', highlight);
+  await expect(letterCells(page).nth(1)).toHaveCSS('border-top-color', canvasText);
+  await expect(letterCells(page).nth(0)).toContainText('In review');
+});
+
 test('with no "Next", the screen says what is left', async ({ page }) => {
   await openHome(page);
   // The last lesson of each strand is done, so no strand offers a lesson.
@@ -447,6 +555,128 @@ test('a lesson that is not "Next" shows its state and opens', async ({ page }) =
   await expect(link(page, 'Open lesson')).toHaveCount(0);
   await link(page, 'Practice again').click();
   await expect(page).toHaveURL('/lesson/te-lesson-1');
+});
+
+/** The words of the links and the buttons of `part`, in the order of the page. */
+const controls = (part: Locator) =>
+  part
+    .locator('a, button')
+    .evaluateAll((list) => list.map((control) => control.textContent!.replace(/\s+/g, ' ').trim()));
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`on a phone, the page of a done lesson has the way back, then one card (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize(PHONE);
+    await openHome(page);
+    await addEvents(page, completed('te-lesson-1'));
+    await row(page, 'Mother').click();
+    const title = page.getByRole('heading', { level: 1, name: 'Mother', exact: true });
+    await expect(title).toBeFocused();
+    await expect(page).toHaveTitle('Mother - Other Tongue');
+
+    // The way back is the first control. Then the card: the title, the switches and the actions.
+    expect((await controls(page.getByRole('main'))).slice(0, 5)).toEqual([
+      'Back to the path',
+      'Romanization',
+      'English',
+      'Practice again',
+      'Start again from scratch',
+    ]);
+    const back = page.getByRole('button', { name: 'Back to the path' });
+    await expect(back.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    const card = page.locator('.plain-card');
+    await expect(card.locator('.kicker')).toHaveText('Unit 1 · Lesson 1 · Speech');
+    expect((await box(back)).y).toBeLessThan((await box(card)).y);
+    // The lesson title has the size of a lesson title, also as the heading of the page.
+    await expect(title).toHaveCSS('font-size', '22px');
+
+    // The state is a tag with the check mark, then the facts, in one sentence.
+    const tag = card.locator('.state-tag');
+    await expect(tag).toHaveText('Done');
+    await expect(tag.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    const [ok, okFill] = await tokenColors(page, '--c-color-ok', '--c-color-ok-fill');
+    await expect(tag).toHaveCSS('color', ok!);
+    await expect(tag).toHaveCSS('background-color', okFill!);
+    expect(contrast(ok!, okFill!)).toBeGreaterThanOrEqual(4.5);
+    await expect(page.getByText(/^Done · 1 time · last activity /)).toBeVisible();
+
+    // The word, then its helpers in the same row.
+    const word = card.locator('.words [lang="te"]').first();
+    const help = card.locator('.word-help');
+    await expect(word).toHaveText('అమ్మ');
+    await expect(help).toHaveText(/amma\s*mother/);
+    expect((await box(help)).x).toBeGreaterThan((await box(word)).x + (await box(word)).width);
+
+    // Each action has the width of its label, and it is a target of 48 px or more. The main
+    // action is first, and each action has its note below it.
+    const practice = link(page, 'Practice again');
+    const again = page.getByRole('button', { name: 'Start again from scratch' });
+    for (const action of [practice, again, back]) {
+      expect((await box(action)).height).toBeGreaterThanOrEqual(48);
+      expect((await box(action)).width).toBeLessThan((await box(card)).width - 40);
+    }
+    const [accent, onAccent] = await tokenColors(page, '--s-color-accent', '--s-color-on-accent');
+    await expect(practice).toHaveCSS('background-color', accent!);
+    await expect(practice).toHaveCSS('color', onAccent!);
+    await expect(again).toHaveCSS('border-top-width', '2px');
+    expect((await box(again)).y).toBeGreaterThan((await box(practice)).y);
+    await expect(practice).toHaveAccessibleDescription(/^Runs it again\./);
+    await expect(again).toHaveAccessibleDescription(/^Marks it not done\./);
+
+    // The page of the next lesson has no state line.
+    await back.click();
+    await row(page, 'First letters').click();
+    await expect(link(page, 'Open next lesson')).toBeVisible();
+    await expect(card.locator('.state-tag')).toHaveCount(0);
+    // A lesson that is not done has the plain tag and the one button, in the same card.
+    await back.click();
+    await row(page, 'Older sister').click();
+    await expect(card.locator('.state-tag')).toHaveText('Not started');
+    await expect(card.locator('.state-tag svg')).toHaveCount(0);
+    const [text, plain] = await tokenColors(page, '--s-color-text', '--s-color-card');
+    await expect(card.locator('.state-tag')).toHaveCSS('color', text!);
+    await expect(card.locator('.state-tag')).toHaveCSS('background-color', plain!);
+    await expect(link(page, 'Open lesson')).toHaveCSS('background-color', accent!);
+  });
+}
+
+test('on desktop, a done lesson shows in a card beside the path, and its tile is the current tile', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openHome(page);
+  await addEvents(page, completed('te-lesson-1'));
+  const tile = row(page, 'Mother');
+  await tile.click();
+  await page.mouse.move(0, 0);
+  await expect(paneHeading(page, 'Mother')).toBeFocused();
+  await expect(h1(page)).toHaveText('Learn');
+  const card = page.locator('.plain-card').filter({ has: paneHeading(page, 'Mother') });
+  // Beside the path: the card is right of the tile.
+  expect((await box(card)).x).toBeGreaterThan((await box(tile)).x + (await box(tile)).width);
+  // The helper switches of the page are above the path. The card has the actions, then the way
+  // back.
+  expect(await controls(card)).toEqual([
+    'Practice again',
+    'Start again from scratch',
+    // The dialog of the reset, which is closed.
+    'Cancel',
+    'Start again from scratch',
+    'Back to the path',
+  ]);
+  await expect(card.locator('.state-tag')).toHaveText('Done');
+  // The tile of the lesson is the current tile: it has the fill of the state "Current".
+  const [accent, onAccent] = await tokenColors(page, '--s-color-accent', '--s-color-on-accent');
+  await expect(tile).toHaveAttribute('aria-current', 'true');
+  await expect(tile).toHaveCSS('background-color', accent!);
+  await expect(tile).toHaveCSS('color', onAccent!);
+  // The tile of the next lesson is not the current tile: the next lesson has its card.
+  await row(page, 'First letters').click();
+  await page.mouse.move(0, 0);
+  await expect(page.locator('main [aria-current]')).toHaveCount(0);
+  await expect(tile).not.toHaveCSS('background-color', accent!);
 });
 
 // The page of a lesson is a file of its own. The service worker has it, so these tests block the
@@ -654,6 +884,57 @@ for (const [name, viewport] of [
     await place(page, 'Script').click();
     await expect(h1(page)).toHaveText('Script');
     expect(await fits(page)).toBe(true);
+  });
+}
+
+for (const [name, viewport] of [
+  ['320 px wide', { width: 320, height: 640 }],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`with 200% text and wider text spacing, a done lesson and the letters stay in the page: ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openHome(page);
+    await addEvents(page, [
+      ...completed('te-lesson-1', 'te-lesson-2'),
+      reviewed('te-a', 'te-lesson-2'),
+    ]);
+    await page.addStyleTag({
+      content: `html { font-size: 200% }
+        * { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+            word-spacing: 0.16em !important }`,
+    });
+    const inPage = async (part: Locator) => {
+      const { x, width } = await box(part);
+      return x >= 0 && x + width <= viewport.width;
+    };
+    await row(page, 'Mother').click();
+    await expect(link(page, 'Practice again')).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    for (const action of [
+      link(page, 'Practice again'),
+      page.getByRole('button', { name: 'Start again from scratch' }),
+      page.getByRole('button', { name: 'Back to the path' }),
+    ]) {
+      expect(await inPage(action)).toBe(true);
+    }
+    // The word of the list is whole, on one line.
+    const word = page.locator('.words [lang="te"]').first();
+    expect(await inPage(word)).toBe(true);
+    expect(
+      await word.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      }),
+    ).toBe(1);
+
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expect(letterCells(page)).toHaveCount(3);
+    expect(await fits(page)).toBe(true);
+    for (const cell of await letterCells(page).all()) expect(await inPage(cell)).toBe(true);
   });
 }
 

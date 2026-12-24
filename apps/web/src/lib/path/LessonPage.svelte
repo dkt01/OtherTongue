@@ -9,6 +9,7 @@
   import type { LessonProgress } from '../events/progress';
   import type { CourseLesson } from './course';
   import LessonCard from './LessonCard.svelte';
+  import { lessonStatus } from './lesson-status';
   import { canRedo, resetDoneText, resetLesson } from './redo';
   import RedoOptions from './RedoOptions.svelte';
   import type { Visible } from './visible';
@@ -18,7 +19,7 @@
     progress,
     lead,
     level,
-    status,
+    stated,
     openLabel,
     visible,
     onopen,
@@ -31,7 +32,8 @@
     lead: string;
     /** 1 on the lesson page of a phone, where the lesson title is the page heading. */
     level: 1 | 2;
-    status?: string;
+    /** The page has the state line. The page of the next lesson has none. */
+    stated: boolean;
     openLabel: string;
     visible: Visible;
     onopen: (id: string) => void;
@@ -54,7 +56,7 @@
   {lesson}
   {lead}
   {level}
-  {status}
+  status={stated ? lessonStatus(progress) : undefined}
   {openLabel}
   {visible}
   {onopen}

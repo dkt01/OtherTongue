@@ -1,7 +1,8 @@
 <!--
   One lesson on the path: a link with the first new word of the lesson, its helper lines, the
   lesson title and the state in words (docs/design-standard/components/learning.md, "Word tile").
-  The name of the link is its text, in this order. No tile is locked.
+  The name of the link is its text, in this order. No tile is locked. On a wide screen, the tile of
+  the lesson that shows beside the path is the current item: `aria-current` and a fill.
 -->
 <script lang="ts">
   import PathIcon from './PathIcon.svelte';
@@ -110,6 +111,23 @@
     --_edge: var(--c-shape-line-strong);
     border-color: var(--s-color-accent);
     box-shadow: 0 0 0 var(--_ring) var(--s-color-accent-soft);
+  }
+
+  /*
+   * The lesson of the tile shows beside the path: the current item, with the fill of the state
+   * "Current" (docs/design-standard/components/README.md, "States of a control"). Each text of
+   * the tile has the text color of that fill. A tag keeps its own fill and its own text. The next
+   * lesson has its card, so the "next" tile is never the current tile.
+   */
+  .ptile[aria-current] {
+    background: var(--s-color-accent);
+    border-color: var(--s-color-accent);
+    color: var(--s-color-on-accent);
+  }
+
+  .ptile[aria-current] .ptile-meaning,
+  .ptile[aria-current] .ptile-facts {
+    color: inherit;
   }
 
   @media (hover: hover) {
@@ -250,6 +268,16 @@
   @media (forced-colors: active) {
     .ptile.next {
       border-color: Highlight;
+    }
+
+    /* A browser paints a plate behind each text, and the text of a fill is not readable on it.
+       So the current tile has no fill. It has a wide edge at its start, as the current result of
+       the Dictionary has. */
+    .ptile[aria-current] {
+      background: Canvas;
+      border-color: CanvasText;
+      border-inline-start: 6px solid Highlight;
+      color: CanvasText;
     }
 
     .ptile-mark {
