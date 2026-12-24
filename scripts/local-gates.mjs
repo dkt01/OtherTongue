@@ -14,6 +14,10 @@ import { affects, changedFiles, skipped } from './ci-changes.mjs';
 const CADDY =
   'docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
 
+const E2E_SHARD_CI =
+  'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4';
+const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1';
+
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
 // can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
 // merge base. A CI step is a `run:` of ci.yml that the gate stands for and that differs from the
@@ -70,9 +74,9 @@ export const GATES = [
   [['web-build'], 'node scripts/check-icons.mjs'],
   [
     ['e2e-shard', 'e2e-timing'],
-    'npm run test:e2e',
-    'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4',
-    'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1',
+    'npm run test:e2e:select -- --base <base>',
+    E2E_SHARD_CI,
+    E2E_TIMING_CI,
   ],
   [['e2e-api'], 'npm run test:e2e:api'],
   [
@@ -101,9 +105,15 @@ export const GATES = [
   [[], 'python3 -m unittest discover -s tools/tts'],
 ];
 
-// `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate. The
-// output prints those of the jobs that the changes can affect.
+// `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate, or that
+// a gate runs only in part. The output prints those of the jobs that the changes can affect.
 export const CI_ONLY = [
+  [
+    'e2e-shard',
+    E2E_SHARD_CI,
+    'the gate runs the selected specs in Chromium, and only the smoke set in Firefox and WebKit, and no webkit-keyboard test',
+  ],
+  ['e2e-timing', E2E_TIMING_CI, 'the gate runs a timing test only for a timing change'],
   [
     'rust-check',
     'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',
@@ -223,7 +233,7 @@ export function report(files, mergeBase) {
     `Skip (${skip.length}):`,
     ...list(skip),
     '',
-    `CI only, not covered by a local gate (${ciOnly.length}):`,
+    `CI only, not covered or only partly covered by a local gate (${ciOnly.length}):`,
     ...list(ciOnly),
   ].join('\n');
 }

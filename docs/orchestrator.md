@@ -28,7 +28,7 @@ For other work, do not commit or push unless the user asks. At the handoff, repo
 Do these steps at the end of a bead workflow:
 
 1. Make beads for the remaining work.
-2. If code changed, run the quality gates (tests, linters, builds).
+2. If code changed, run the gates that `npm run gates` lists (tests, linters, builds).
 3. Close the finished beads. Update the others.
 4. Do the git steps that the section above permits. Do not run `bd dolt push`. The beads data stays on this machine.
 5. Summarize the changes, the validation, the bead status and each blocked sync, commit or push step. If a required push is blocked, stop and report the exact command and error.
