@@ -2,7 +2,20 @@
 // beads (OtherTongue-6l7.145 and OtherTongue-6l7.17).
 import { nvdaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
-import { openWithNvda } from './open.ts';
+import { logNvda, openWithNvda } from './open.ts';
+
+test.afterEach(async ({ page, nvda }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  await logNvda(nvda);
+  // A key that NVDA did not take shows as the value of the focused field.
+  console.log(
+    await page.evaluate(() => {
+      const focused = document.activeElement;
+      const value = focused instanceof HTMLInputElement ? focused.value : '';
+      return `Focus: ${focused?.tagName} id=${focused?.id} value=${value}`;
+    }),
+  );
+});
 
 test('NVDA reads the fields of the sign-in screen', async ({ page, nvda }) => {
   await openWithNvda({ page, nvda }, '/', 'Sign in');
