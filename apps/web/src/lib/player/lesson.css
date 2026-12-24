@@ -357,9 +357,13 @@
   margin: 0;
 }
 
-/* A status line keeps its height, so that the bar does not jump when the text comes. */
+/* The text that asks again keeps the height of one line, so that the page does not jump when the
+   text comes. With the Telugu keyboard it is after the field, as a box (`.feedback`). */
 .lesson .ask {
   min-height: 1.5rem;
+}
+
+.lesson .abar .ask {
   color: var(--s-color-text-muted);
 }
 
@@ -430,6 +434,11 @@
   border-radius: var(--c-shape-radius-small);
   font-weight: var(--c-type-weight-emphasis);
   line-height: var(--c-type-leading-dense);
+}
+
+/* On the lesson start, between the kicker and the title. The focus ring of the title has room. */
+.lesson .stim > .draft-banner {
+  margin-bottom: var(--c-space-3);
 }
 
 /* Outside the column: the end screen and the letter names notice. */
@@ -698,6 +707,11 @@
 .lesson .fb-title:focus-visible {
   outline: var(--c-shape-focus-width) solid var(--c-color-focus);
   outline-offset: var(--c-shape-focus-gap);
+}
+
+/* The answer word of a result (docs/design-standard, chapter 7, "Result bar"). */
+.lesson .abar ul.items .script {
+  font-size: var(--c-script-size-list);
 }
 
 /* A round mark: the icon has the color of the bar, on the color of the text. */

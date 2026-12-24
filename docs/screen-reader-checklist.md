@@ -99,6 +99,7 @@ Open the lessons from the unit list. The step numbers apply to a lesson with no 
 
 - To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first.
 - To do a step again, leave the lesson and open it again. It starts at step 1.
+- After "Check" or "Show answer", the result is in the action bar, below the step. The focus is on the heading of the result. The reader says the heading and then the text of the result, one time.
 
 | Lesson | ID in the address `/lesson/<id>` |
 |---|---|
@@ -121,7 +122,7 @@ Use `te-lesson-hello-name`.
 | L2 | Read the start screen. | The count of words and steps, the switches "Romanization", "English" and "Sound", and the buttons "Back" and "Start lesson". |
 | L3 | Activate "Start lesson". The first time, the page "Learn letters by name?" shows. | Its heading has the focus. "Use letter names" and "Keep letters" are two equal buttons. |
 | L4 | Activate "Keep letters". | Step 1 opens with the focus on the heading "New words". |
-| L5 | Read the header. | "Leave lesson" (button), "Step 1 of N", the three switches, and a progress bar "Lesson progress: step 1 of N reached". |
+| L5 | Read the header. Then read the group "Helpers", after the content of the step. | The header: "Leave lesson" (button), a progress bar "Lesson progress: step 1 of N reached", and "Step 1 of N". The group "Helpers": the three switches. |
 | L6 | Read the word list. Activate the second word. | Each word is a toggle button. The second one becomes pressed, and the large word changes. |
 | L7 | Activate the play button of the word. With the device voice, the first time opens the dialog "Check the sound". | The focus is on "Did you hear Telugu?". The reader can reach "Play a test word" and the three answers. |
 | L8 | Activate "Play a test word", then "Yes, continue". | The test word plays. The dialog closes. The focus is on the play button that you used. |
@@ -142,7 +143,7 @@ Use `te-lesson-hello-name`.
 |---|---|---|
 | R1 | `te-lesson-hello-name`, step 2. | The heading "Choose the meaning". The choices are one radio group "Meaning of …" with their position, for example 1 of 3. |
 | R2 | Activate "Check" with no choice. | "Choose an answer." is read. |
-| R3 | Choose "yes". Activate "Check". | "Not quite", "yes" and the right answer "hello (respectful)" are read. The button is now "Continue". |
+| R3 | Choose "yes". Activate "Check". | The focus is on the heading "Not quite". "Not quite", "yes" and the right answer "hello (respectful)" are read. The main button is now "Continue". |
 | R4 | Read the choices. | A list "Choices". "Your answer" and "Correct answer" are read with the two choices. |
 | R5 | Step 6. Choose "my name is". Activate "Check". | "Right", "You chose the right answer" and the word are read. |
 | R6 | Step 7 (meaning to romanization). | The radio group is "Romanization of What is your name?". The right answer is "mee peru enti". |
@@ -150,7 +151,7 @@ Use `te-lesson-hello-name`.
 | R8 | Choose a sound that you did not play. Activate "Check". | "Play the answer you chose before you check it." is read. |
 | R9 | `te-lesson-digits-1-3`, step 4 (digit to meaning). | The group is "Meaning of" and the digit ౧. The right answer is "the digit 1 (one)". |
 | R10 | `te-lesson-digits-1-3`, step 7 (meaning to digit). | The choices are Telugu digits. The reader says each one. |
-| R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on "Continue". |
+| R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on the heading "Counted as a hint". |
 | R12 | `te-lesson-family-script-reading-1`, step 8 (sound to word). | The heading "Choose the word". A button "Play audio, item 8". The group "Word for item 8". The reader says each Telugu word. |
 | R13 | Play the sound. Choose అన్న ("anna", "older brother"). If you do not read Telugu, choose the word that the Telugu voice says as "anna". If you cannot read Telugu and cannot match the sounds of the choices, mark this step "Not run". Otherwise, activate "Check". | "Right" and the word are read. |
 
@@ -182,7 +183,7 @@ Use `te-lesson-hello-name`.
 |---|---|---|
 | T1 | `te-lesson-hello-name`, step 10. | The heading "Type the word". A field "Type the Telugu word". The reader also reads the English question and "English letters, or your phone’s Telugu keyboard." |
 | T2 | Press Enter or "Check" with the field empty. | "Type an answer." is read. |
-| T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read. The focus moves to "Continue". |
+| T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read. The focus moves to the heading "Not quite". |
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
 | T5 | On step 12, type or paste అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
 
@@ -202,7 +203,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | X1 | `te-lesson-vowel-letters-1`, step 2. | The heading "Note". The note text is read. Then a list of the three letters, each with its romanization and meaning. |
 | X2 | Step 3. | "Practice · not scored" and the heading "Trace …" with the letter's name. "You can press Done with no tracing." is read. |
-| X3 | Move to the next control with Option+Tab, Tab or a swipe. | "Done" is the first button of the step. The reader can read the guide letter. The reader does not read the drawing area. |
+| X3 | Move through the controls with Option+Tab, Tab or a swipe. | The reader can read the guide letter. The reader does not read the drawing area. The group "Helpers" and "Report a problem" come next. Then "Done" is the first button of the action bar. |
 | X4 | Activate "Clear", then "Done". | The next step opens. No result or error is read. |
 | X5 | `te-lesson-fonts-home-family`, step 2. | The heading "The same word in other lettering". A list of 5 items. Each gives the name of the lettering and the word. |
 

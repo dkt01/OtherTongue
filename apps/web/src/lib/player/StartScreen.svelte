@@ -47,9 +47,10 @@
 </script>
 
 <div class="panes">
-  {#if draft}<DraftBanner id={bannerId} />{/if}
   <div class="stim">
     <p class="muted">{lesson.strand === 'script' ? 'Script' : 'Speech'} lesson</p>
+    <!-- Between the kicker and the title (docs/design-standard, chapter 8, "A lesson"). -->
+    {#if draft}<DraftBanner id={bannerId} />{/if}
     <!-- The focus starts here, after the banner, so the description makes a screen reader say it. -->
     <h1 tabindex="-1" aria-describedby={draft ? bannerId : undefined}>{lesson.title_en}</h1>
     <ul>

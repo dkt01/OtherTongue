@@ -5,7 +5,8 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { PINNED_ATTRIBUTE } from '../layout/pinned';
   import { isOpen } from '../lesson/engine';
   import { getDeviceVoice } from './device-voice.svelte';
   import DraftBanner from './DraftBanner.svelte';
@@ -32,7 +33,7 @@
     type Session,
     type Sound,
   } from './session';
-  import { showsResult } from './task';
+  import { hasKeyboard, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
 
   let {
@@ -110,6 +111,8 @@
   const main = $derived(mainButton(session));
   const warnBack = $derived(view > 0 && backCountsAsHint(session));
   const result = $derived(showsResult(session));
+  /** The step has the Telugu keyboard: its panel is at the bottom edge, and no part is pinned. */
+  const keys = $derived(hasKeyboard(session));
 
   let scroller = $state<HTMLElement>();
   let bar = $state<HTMLElement>();
@@ -118,6 +121,39 @@
     void view;
     scroller?.scrollTo(0, 0);
   });
+
+  /** The status region of the text that asks again. */
+  let askRegion = $state<HTMLElement>();
+  let asked = untrack(() => feedbackKey);
+  // With the Telugu keyboard, the region is after the field, and the keyboard panel is on top of
+  // the lower part of the page. So a new text scrolls into view. It stops above the panel, because
+  // the page then has a `scroll-padding` of the panel height (keyboard/placement.ts). The page
+  // stays if the focus is in the action bar: the control with the focus must not leave the view.
+  $effect(() => {
+    if (feedbackKey === asked) return;
+    asked = feedbackKey;
+    if (!untrack(() => keys)) return;
+    // After the answer field took the focus back (AnswerField.svelte).
+    void tick().then(() => {
+      if (!bar?.contains(document.activeElement)) askRegion?.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
+  /**
+   * While the bars are pinned, the document does not scroll. So a scroll key that is pressed in
+   * the action bar scrolls the task. While they are not pinned, the browser scrolls the page.
+   */
+  function scrollTask(event: KeyboardEvent) {
+    if (!scroller?.closest(`[${PINNED_ATTRIBUTE}="true"]`)) return;
+    const delta = scrollKeyDelta(event, {
+      page: scroller.clientHeight,
+      all: scroller.scrollHeight,
+      onButton: event.target instanceof HTMLButtonElement,
+    });
+    if (delta === null) return;
+    event.preventDefault();
+    scroller.scrollBy({ top: delta });
+  }
 
   /** The word that a "New words" step shows large. Starts at the first word of each step. */
   let picked = $state({ view: 0, index: 0 });
@@ -206,6 +242,23 @@
     if (!earlier) onplayed(ref);
   }
 </script>
+
+<!--
+  The text that asks again: what "Check" needs first ("Choose an answer."), or why the typed answer
+  got no score. The region is in the page before it has text, so that a screen reader says the
+  text. It always has the height of one line or more.
+-->
+{#snippet ask()}
+  <div class="ask" role="status" aria-atomic="true" bind:this={askRegion}>
+    {#key `${view} ${feedbackKey}`}
+      {#if message}
+        <p class="feedback plain">{message}</p>
+      {:else if 'quiz' in step}
+        <Feedback {step} {items} draft={session.drafts[view]} />
+      {/if}
+    {/key}
+  </div>
+{/snippet}
 
 <header>
   <button type="button" class="btn close" aria-label="Leave lesson" onclick={onclose}>
@@ -340,6 +393,9 @@
         {/key}
       {/if}
     {/key}
+    <!-- With the Telugu keyboard, directly after the field: the keyboard panel is on top of the
+         action bar. -->
+    {#if open && keys}{@render ask()}{/if}
     {#if 'quiz' in step && isScriptQuiz(step.quiz) && open}
       <div class="letter-names">
         <button type="button" class="btn link" onclick={() => onletternames(!letterNames)}>
@@ -386,19 +442,9 @@
 <!-- Before the action bar: after it, its 1 px would make the page higher than the window. -->
 <p class="visually-hidden" role="status">{announcement}</p>
 
-<div class="abar" bind:this={bar}>
-  <!-- What "Check" needs, or a question to answer again. It has its height before it has words. -->
-  {#if open}
-    <div class="ask" role="status" aria-atomic="true">
-      {#key `${view} ${feedbackKey}`}
-        {#if message}
-          <p class="feedback plain">{message}</p>
-        {:else if 'quiz' in step}
-          <Feedback {step} {items} draft={session.drafts[view]} />
-        {/if}
-      {/key}
-    </div>
-  {/if}
+<!-- svelte-ignore a11y_no_static_element_interactions (the keys only scroll, as in the browser) -->
+<div class="abar" bind:this={bar} onkeydown={scrollTask}>
+  {#if open && !keys}{@render ask()}{/if}
   <!-- Not a live region: the player moves the focus to the heading of the result. -->
   {#if result && 'quiz' in step}<Feedback {step} {items} draft={session.drafts[view]} />{/if}
   {#if warnBack}

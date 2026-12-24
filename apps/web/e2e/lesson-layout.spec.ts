@@ -49,18 +49,21 @@ const result = (page: Page, name: string) => bar(page).getByRole('heading', { le
 const field = (page: Page) => page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 
+/** The parts that stay in view while the page is pinned: the 2 bars, and the banner of a failed save. */
+const PARTS = ':scope > header, :scope > .abar, :scope > .save-failed';
+
 /**
- * The control that has the focus, against the parts that stay in view: the header and the action
- * bar while they are pinned, and the keyboard panel. `free` is the share of the viewport height
- * that is not below such a part. `problem` says how a part covers the control. It checks the
- * rectangles, and it does a hit test at the center of the control.
+ * The control that has the focus, against the parts that stay in view: the parts of `PARTS` while
+ * they are pinned, and the keyboard panel. `free` is the share of the viewport height that is not
+ * below such a part. `problem` says how a part covers the control. It checks the rectangles, and
+ * it does a hit test at the center of the control.
  */
 function look(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate((selector) => {
     const lesson = document.querySelector('main.lesson')!;
     const pinned = lesson.getAttribute('data-pinned') === 'true';
     const parts = [
-      ...(pinned ? lesson.querySelectorAll(':scope > header, :scope > .abar') : []),
+      ...(pinned ? lesson.querySelectorAll(selector) : []),
       ...document.querySelectorAll('#ot-keyboard-panel'),
     ];
     const taken = parts.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0);
@@ -82,7 +85,20 @@ function look(page: Page) {
       if (box.bottom > edge.top + 0.5 && box.top < edge.bottom - 0.5) problem = 'under a part';
     }
     return { free, name, problem };
-  });
+  }, PARTS);
+}
+
+/**
+ * Waits until the page measured its parts again. layout/pinned.ts does not measure at once: the
+ * browser reports a new size of a part in one animation frame, and the helper measures in the
+ * next one. The frame of the helper is asked for before the second frame of this function, so it
+ * runs first. Without this wait, a late frame lets the test read the layout of the old sizes.
+ */
+function measured(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
 }
 
 /**
@@ -98,6 +114,7 @@ async function walk(page: Page, share: number) {
     const { name } = await look(page);
     // The focus left the page, or it is in the keyboard panel, which is after the page.
     if (!name || names.includes(name)) break;
+    await measured(page);
     // A poll: the page scrolls a moment after the keyboard panel opens.
     await expect.poll(async () => (await look(page)).problem, { message: name }).toBeNull();
     expect((await look(page)).free, name).toBeGreaterThanOrEqual(share);
@@ -106,11 +123,13 @@ async function walk(page: Page, share: number) {
   return names;
 }
 
-for (const [name, textSize, viewport] of [
+const RUNS = [
   ['run 1', '100%', { width: 360, height: 553 }],
   ['run 2', '130%', { width: 360, height: 740 }],
   ['run 3', '200%', { width: 360, height: 740 }],
-] as const) {
+] as const;
+
+for (const [name, textSize, viewport] of RUNS) {
   test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus`, async ({
     page,
   }) => {
@@ -143,6 +162,7 @@ for (const [name, textSize, viewport] of [
     await press(page, 'Check');
     await expect(result(page, 'Not quite')).toBeFocused();
     await expect(result(page, 'Not quite')).toBeInViewport({ ratio: 1 });
+    await measured(page);
     expect((await look(page)).problem).toBeNull();
     expect((await walk(page, 0.5)).at(-1)).toBe('BUTTON Continue');
 
@@ -157,6 +177,155 @@ for (const [name, textSize, viewport] of [
     expect(await walk(page, 0.3)).toContain('BUTTON Check');
   });
 }
+
+// The banner of a failed save is above the header. It stays in view with the bars, so it counts in
+// the 50% rule (LessonPlayer.svelte).
+for (const [name, textSize, viewport] of [
+  ...RUNS,
+  ['a wide window', '100%', { width: 1280, height: 800 }],
+] as const) {
+  test(`${name}, with a failed save: the banner counts as a pinned part`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(viewport);
+    await openLesson(page, { data: quizThenTyping });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    // Each save fails, as on a full disk.
+    await page.evaluate(() => {
+      window.otEventLog!.appendEvent = () => Promise.reject(new Error('full'));
+    });
+    await press(page, 'Start lesson');
+    const banner = page.getByRole('alert').filter({ hasText: 'could not be saved' });
+    await expect(banner).toBeVisible();
+    await expect(heading(page)).toHaveText('Choose the meaning');
+
+    // The button of the banner, then each control of the step.
+    await button(page, 'Save again').focus();
+    await measured(page);
+    const onBanner = await look(page);
+    expect(onBanner.problem).toBeNull();
+    expect(onBanner.free).toBeGreaterThanOrEqual(0.5);
+    expect((await walk(page, 0.5)).at(-1)).toBe('BUTTON Check');
+    if (name === 'a wide window') {
+      // With room, the banner stays in view with the bars.
+      await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+      await expect(banner).toBeInViewport({ ratio: 1 });
+    }
+
+    // A result makes the action bar higher.
+    await radio(page, 'older sister').check();
+    await press(page, 'Check');
+    await expect(result(page, 'Not quite')).toBeFocused();
+    expect((await walk(page, 0.5)).at(-1)).toBe('BUTTON Continue');
+  });
+}
+
+/**
+ * How the element shows: `null` if all of it is in the viewport, above the keyboard panel and on
+ * top. Otherwise the problem.
+ */
+function hidden(page: Page, selector: string) {
+  return page.evaluate((selector) => {
+    const element = document.querySelector(selector);
+    if (!element) return 'not there';
+    const box = element.getBoundingClientRect();
+    if (box.height === 0) return 'empty';
+    const panel = document.querySelector('#ot-keyboard-panel')?.getBoundingClientRect();
+    if (box.top < -0.5 || box.bottom > window.innerHeight + 0.5) return 'not fully in view';
+    if (panel && box.bottom > panel.top + 0.5) return 'under the keyboard panel';
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit && element.contains(hit) ? null : 'not on top';
+  }, selector);
+}
+
+for (const [name, viewport] of [
+  ['a phone', { width: 360, height: 740 }],
+  ['a wide window', { width: 1280, height: 800 }],
+] as const) {
+  test(`on ${name}, the text that asks again shows above the Telugu keyboard`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const typing = quizThenTyping.lesson.steps[1]!;
+    await openLesson(page, {
+      data: { ...quizThenTyping, lesson: { ...quizThenTyping.lesson, steps: [typing] } },
+    });
+    await press(page, 'Start lesson');
+    await expect(heading(page)).toHaveText('Type the word in Telugu');
+    await field(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await expect.poll(async () => (await look(page)).problem).toBeNull();
+
+    // An empty field, then English letters. Enter checks the answer, and the keyboard stays open.
+    for (const [typed, text] of [
+      ['', 'Type an answer.'],
+      ['amma', 'This step takes Telugu letters only.'],
+    ] as const) {
+      await field(page).fill(typed);
+      await page.waitForTimeout(PAUSE_MS);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.ask')).toContainText(text);
+      await expect(panel(page)).toBeVisible();
+      await expect.poll(() => hidden(page, '.ask > *'), { message: text }).toBeNull();
+      // The field keeps the focus, and nothing covers it.
+      await expect(field(page)).toBeFocused();
+      expect((await look(page)).problem).toBeNull();
+    }
+  });
+}
+
+test('a new step starts at the top of the part that scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 553 });
+  // With the draft banner above the heading: the focus on the heading does not show the banner.
+  await openLesson(page, { data: { ...fixture, draft: true } });
+  await press(page, 'Start lesson');
+  await expect(heading(page)).toHaveText('New words');
+  await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+  const top = () => page.locator('.panes').evaluate((panes) => panes.scrollTop);
+  await button(page, 'Report a problem').focus();
+  await expect.poll(top).toBeGreaterThan(0);
+  await press(page, 'Continue');
+  await expect(heading(page)).toHaveText('Note');
+  await expect(heading(page)).toBeFocused();
+  expect(await top()).toBe(0);
+  await expect(page.locator('.draft-banner')).toBeInViewport({ ratio: 1 });
+});
+
+test('in the pinned layout, the scroll keys in the action bar scroll the task', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openLesson(page, { data: { ...fixture, draft: true } });
+  await goToStep(page, 3);
+  await radio(page, 'mother').check();
+  await press(page, 'Check');
+  await expect(result(page, 'Right')).toBeFocused();
+  await measured(page);
+  await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+  const top = () => page.locator('.panes').evaluate((panes) => Math.round(panes.scrollTop));
+
+  // The focus is on the heading of the result.
+  await page.keyboard.press('End');
+  await expect.poll(top).toBeGreaterThan(0);
+  const end = await top();
+  await page.keyboard.press('Home');
+  await expect.poll(top).toBe(0);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(top).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(top).toBe(0);
+  await page.keyboard.press('Space');
+  await expect.poll(top).toBe(end);
+  await page.keyboard.press('PageUp');
+  await expect.poll(top).toBe(0);
+  await expect(result(page, 'Right')).toBeFocused();
+
+  // On a button, the arrow keys scroll too. Space presses the button.
+  await button(page, 'Continue').focus();
+  await page.keyboard.press('PageDown');
+  await expect.poll(top).toBe(end);
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Space');
+  await expect(heading(page)).toHaveText('Listen, then choose the word');
+});
 
 test('after "Check", the focus is on the heading of the result, which is in no live region', async ({
   page,

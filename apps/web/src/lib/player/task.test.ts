@@ -13,7 +13,7 @@ import {
   type Session,
   type Sound,
 } from './session';
-import { hasKeyboard, showsResult } from './task';
+import { hasKeyboard, scrollKeyDelta, showsResult } from './task';
 
 const engine = createLessonEngine(stubCompare);
 const on: Sound = { on: true, voice: true };
@@ -97,11 +97,11 @@ describe('showsResult', () => {
 
   it('is true for a skipped step and for an answered earlier step', () => {
     const answered = answer(start([recognition, listening, recall]), 'te-amma');
-    const skipped = next(next(answered));
-    expect(skipped.engine.position).toBe(2);
-    expect(showsResult(skipped)).toBe(false);
-    expect(showsResult(show(engine, skipped, 1, on).session)).toBe(true);
-    expect(showsResult(show(engine, skipped, 0, on).session)).toBe(true);
+    const onThird = next(next(answered));
+    expect(onThird.engine.position).toBe(2);
+    expect(showsResult(onThird)).toBe(false);
+    expect(showsResult(show(engine, onThird, 1, on).session)).toBe(true);
+    expect(showsResult(show(engine, onThird, 0, on).session)).toBe(true);
   });
 });
 
@@ -120,5 +120,40 @@ describe('hasKeyboard', () => {
     const second = next(reveal(start([recognition, typing])));
     expect(hasKeyboard(second)).toBe(true);
     expect(hasKeyboard(show(engine, second, 0, on).session)).toBe(false);
+  });
+});
+
+describe('scrollKeyDelta', () => {
+  const plain = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+  const box = { page: 300, all: 900, onButton: false };
+  const delta = (key: string, more: Partial<typeof plain> = {}, onButton = false) =>
+    scrollKeyDelta({ ...plain, ...more, key }, { ...box, onButton });
+
+  it('moves by a line for an arrow key, and by less than a page for a page key', () => {
+    expect(delta('ArrowDown')).toBe(40);
+    expect(delta('ArrowUp')).toBe(-40);
+    expect(delta('PageDown')).toBe(270);
+    expect(delta('PageUp')).toBe(-270);
+  });
+
+  it('goes to the two ends for Home and End', () => {
+    expect(delta('Home')).toBe(-900);
+    expect(delta('End')).toBe(900);
+  });
+
+  it('pages for Space, but not on a button, where Space is a press', () => {
+    expect(delta(' ')).toBe(270);
+    expect(delta(' ', { shiftKey: true })).toBe(-270);
+    expect(delta(' ', {}, true)).toBeNull();
+    expect(delta('ArrowDown', {}, true)).toBe(40);
+  });
+
+  it('leaves each other key, and each key with Ctrl, Alt or Meta, to the browser', () => {
+    for (const key of ['Enter', 'Tab', 'a', 'ArrowLeft', 'ArrowRight', 'Escape']) {
+      expect(delta(key)).toBeNull();
+    }
+    expect(delta('ArrowDown', { ctrlKey: true })).toBeNull();
+    expect(delta('ArrowUp', { altKey: true })).toBeNull();
+    expect(delta('End', { metaKey: true })).toBeNull();
   });
 });

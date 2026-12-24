@@ -143,16 +143,21 @@
   /** A task page has "Report a problem" in the part that scrolls: the start and each step. */
   const task = $derived(phase === 'start' ? 'start' : phase === 'step' && !notice ? 'step' : null);
   const keys = $derived(!!session && hasKeyboard(session));
+  /** The banner of a failed save. It is a pinned part while it shows. */
+  let saveBanner = $state<HTMLElement>();
   /**
    * The header and the action bar of a task page stay in view while they fit (layout/pinned.ts).
-   * A new screen has new parts, so it gets a new attachment. On a step with the Telugu keyboard no
-   * part is pinned, as before: the keyboard panel is at the bottom edge.
+   * The banner of a failed save is above the header, so it counts as a part too. The helper reads
+   * `saveBanner`, so it starts again when the banner comes or goes. A new screen has new parts, so
+   * it gets a new attachment. On a step with the Telugu keyboard no part is pinned, as before: the
+   * keyboard panel is at the bottom edge.
    */
   const pin = $derived(
     task && !keys
-      ? pinnedParts(() => root.querySelectorAll(':scope > header, :scope > .abar'), {
-          scrollBox: () => root.querySelector(':scope > .panes'),
-        })
+      ? pinnedParts(
+          () => [saveBanner, ...root.querySelectorAll(':scope > header, :scope > .abar')],
+          { scrollBox: () => root.querySelector(':scope > .panes') },
+        )
       : null,
   );
 
@@ -460,7 +465,7 @@
 
 <main class="lesson" bind:this={root} {@attach pin}>
   {#if saveFailed}
-    <div class="save-failed" role="alert">
+    <div class="save-failed" role="alert" bind:this={saveBanner}>
       {#key saveAttempt}
         <p>
           Your progress could not be saved on this device. If you leave the lesson now, it can be
