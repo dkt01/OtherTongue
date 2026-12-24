@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./ci-playwright-install.sh', import.meta.url));
 const AZURE = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n';
+const SOURCES = 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\n';
 
 // The fake npx records each call, with "download" or "install". `slow` and `fail` say what a
 // download does while the mirror list still has the Azure mirror, or in each case.
@@ -33,6 +34,7 @@ function run(t, { env = {}, args = ['chromium', 'webkit'] } = {}) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const files = {
     'etc/apt/apt-mirrors.txt': AZURE,
+    'etc/apt/sources.list.d/ubuntu.sources': SOURCES,
     'etc/apt/apt.conf.d/keep': '',
     'bin/sudo': '#!/bin/sh\n[ "$1" = -H ] && shift\nexec "$@"\n',
     'bin/npx': NPX,
@@ -72,19 +74,23 @@ for (const azure of ['slow', 'fail']) {
   test(`changes the mirror when the Azure download is ${azure}`, (t) => {
     const { status, output, read } = run(t, { env: { FAKE_AZURE: azure } });
     assert.equal(status, 0, output);
-    assert.match(output, /::warning::.*archive\.ubuntu\.com/);
+    assert.match(output, /::warning::.*failed or did not finish in 5 s.*archive\.ubuntu\.com/);
     assert.equal(read('npx.calls'), DOWNLOAD + DOWNLOAD + INSTALL);
     assert.equal(
       read('etc/apt/apt-mirrors.txt'),
       'http://archive.ubuntu.com/ubuntu/\tpriority:1\n',
     );
+    assert.equal(
+      read('etc/apt/sources.list.d/ubuntu.sources'),
+      'Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\n',
+    );
   });
 }
 
-test('fails and installs nothing when both mirrors fail', (t) => {
+test('fails and installs nothing when the download fails two times', (t) => {
   const { status, output, read } = run(t, { env: { FAKE_AZURE: 'fail', FAKE_OTHER: 'fail' } });
   assert.equal(status, 1, output);
-  assert.match(output, /::error::.*two apt mirrors/);
+  assert.match(output, /::error::.*failed two times/);
   assert.equal(read('npx.calls'), DOWNLOAD + DOWNLOAD);
   assert.equal(read('etc/apt/apt.conf.d/99-download-only'), null);
 });

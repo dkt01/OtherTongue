@@ -300,11 +300,11 @@ jobs:
           # GitHub allows a re-run for 30 days (ADR-0014 section 5, rule 8).
           retention-days: 30
       # Last, so that the browser download cannot change what a release saved above.
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
       - name: Install the Playwright browsers
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium
       - name: The PWA installs a signed pack from the image
         env:
@@ -780,11 +780,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
       - name: Install the Playwright browsers
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium firefox webkit
       # --fully-parallel splits the tests of one file, so that the parts have about equal size.
       - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
@@ -808,11 +808,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
       - name: Install the Playwright browsers
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
 
@@ -868,11 +868,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
       - name: Install the Playwright browsers
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e:api
 

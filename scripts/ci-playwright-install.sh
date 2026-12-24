@@ -18,30 +18,32 @@ second_limit="${CI_SECOND_LIMIT:-480}"
 download_only="$apt_dir/apt.conf.d/99-download-only"
 
 # Downloads the packages and installs nothing, so that the limit cannot stop dpkg part way. apt
-# keeps what it downloaded. Root runs Playwright, so that `timeout` can stop apt-get also. -H keeps root
-# files out of the npm cache of the runner.
+# keeps what it downloaded. sudo runs the command as root, so timeout can also stop apt-get. -H keeps
+# root files out of the npm cache of the runner.
 download() {
-  echo 'APT::Get::Download-Only "true";' | sudo tee "$download_only" >/dev/null
+  limit=$1
+  shift
+  echo 'APT::Get::Download-Only "true";' | sudo tee "$download_only" >/dev/null || return
   status=0
-  sudo -H env "PATH=$PATH" timeout -k 10 "$1" npx playwright install-deps $browsers || status=$?
+  sudo -H env "PATH=$PATH" timeout -k 10 "$limit" npx playwright install-deps "$@" || status=$?
   sudo rm -f "$download_only"
   return "$status"
 }
 
-browsers="$*"
-if ! download "$first_limit"; then
-  echo "::warning::The package download did not finish in $first_limit s. Changing the apt mirror to archive.ubuntu.com."
+if ! download "$first_limit" "$@"; then
+  echo "::warning::The package download failed or did not finish in $first_limit s. Trying again, with archive.ubuntu.com in place of the Azure mirror."
   for file in "$apt_dir/apt-mirrors.txt" "$apt_dir/sources.list" \
     "$apt_dir"/sources.list.d/*.list "$apt_dir"/sources.list.d/*.sources; do
     [ -f "$file" ] || continue
     sudo sed -i 's|//azure\.archive\.ubuntu\.com/|//archive.ubuntu.com/|g' "$file"
   done
-  download "$second_limit" || {
-    echo '::error::The package download failed from two apt mirrors. Run the job again to get another runner.'
+  download "$second_limit" "$@" || {
+    echo '::error::The package download failed two times. Run the job again to get another runner.'
     exit 1
   }
 fi
 
-# The packages are on the disk now.
-sudo -H env "PATH=$PATH" npx playwright install-deps $browsers
-npx playwright install $browsers
+# The packages are on the disk now. Only the CI step limit bounds this install and the browser
+# download.
+sudo -H env "PATH=$PATH" npx playwright install-deps "$@"
+npx playwright install "$@"
