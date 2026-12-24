@@ -1,6 +1,7 @@
 // The word tile, the path of a unit and the unit header with its stamp, in a real browser layout
-// (docs/design-standard/components/learning.md). No page of the app has these parts yet, so the
-// tests show them with `window.otPathHarness` (src/lib/path/E2eHarness.svelte). The harness has 3
+// (docs/design-standard/components/learning.md). The tests show them with
+// `window.otPathHarness` (src/lib/path/E2eHarness.svelte), and path.spec.ts tests them in the
+// places Learn and Script. The harness has 3
 // units of test data. Unit 2 is open: its 6 tiles are done, done and draft, next and draft, a word
 // that is too long, a phrase of a started lesson, and a lesson with no word.
 //
@@ -43,7 +44,7 @@ async function open(page: Page, viewport = PHONE, columnsOfSkin?: 1) {
   // The home screen takes the focus when its lessons or its load error show: wait for one of
   // them, so that it does not take the focus from the harness later.
   await expect(
-    link(page, 'Start lesson 1')
+    link(page, 'Open lesson 1')
       .or(page.getByRole('heading', { name: 'The lessons could not load' }))
       .or(page.getByRole('heading', { name: 'No lessons yet' })),
   ).toBeVisible();

@@ -32,13 +32,13 @@ async function openSettings(page: Page) {
  * tour first (bead 6l7.76). Whether a sign-in on a device gets it depends on the first sync, so
  * this skips it when it shows.
  */
-/** The home heading is "Learn" once the tour is done, and "Welcome" before. */
-const HOME = /^(Welcome|Learn)$/;
+/** The home heading. */
+const HOME = 'Learn';
 
 async function reachHome(page: Page) {
   const list = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  // The heading is "Learn" also while the lessons load, so wait for the list or the tour.
   await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
   if (await skip.isVisible()) await skip.click();
   await expect(list).toBeVisible();

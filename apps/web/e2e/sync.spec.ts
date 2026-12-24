@@ -194,8 +194,8 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
 }) => {
   const stored = await serveSync(page);
   await openHome(page);
-  // The label depends on whether the tour was shown first.
-  const nextLesson = page.getByRole('link', { name: /^(Open next lesson|Start lesson 1)$/ });
+  // A learner with no progress: the next-lesson card opens lesson 1.
+  const nextLesson = page.getByRole('link', { name: 'Open lesson 1' });
   await expect(you(page)).toHaveAccessibleName('You, Synced');
   const card = (title: string) => page.getByRole('heading', { level: 2, name: title });
   await expect(card('Mother')).toBeVisible();
@@ -204,9 +204,11 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
   stored.push(doneOnOtherDevice(stored.length + 1));
   await context.setOffline(true);
   await context.setOffline(false);
-  // The pulled event moved the card to lesson 2.
+  // The pulled event moved the card to lesson 2. The learner now has progress, so the button of
+  // the card has its usual label. It is the same control, and it keeps the focus.
   await expect(card('First letters')).toBeVisible();
-  await expect(nextLesson).toBeVisible();
+  await expect(nextLesson).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeFocused();
   await expect(page.locator('body')).not.toBeFocused();
 });
 

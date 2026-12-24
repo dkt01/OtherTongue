@@ -182,7 +182,7 @@ for (const scenario of THEMES) {
       expect(await painted(page, other, system.CanvasText)).toBeGreaterThan(100);
     });
 
-    test('the current place, the chosen lesson and the chosen setting are in view', async ({
+    test('the current place, the next-lesson card and the chosen setting are in view', async ({
       page,
     }) => {
       await start(page, scenario);
@@ -214,14 +214,29 @@ for (const scenario of THEMES) {
       // The Help button is not the current page here, so it has no edge of `Highlight`.
       expect(await painted(page, helpButton(page), system.Highlight)).toBe(0);
 
-      // Only the chosen lesson has a bar of `Highlight`.
-      await row(page, 'Older sister').click();
-      await expect(row(page, 'Older sister')).toHaveAttribute('aria-current', 'true');
-      expect(await painted(page, row(page, 'Older sister'), system.Highlight)).toBeGreaterThan(100);
+      // The next-lesson card is a box of `Canvas` with an edge, and its text is `CanvasText`. Its
+      // large letter does not show (design standard, "Next-lesson card", rule 6).
+      const card = page.locator('.ncard');
+      await expect(card).toHaveCSS('background-color', system.Canvas);
+      await expect(card).toHaveCSS('border-top-color', system.CanvasText);
+      await expect(card).toHaveCSS('color', system.CanvasText);
+      await expect(card.locator('.ncard-art')).toBeHidden();
+      expect(await painted(page, card, system.Highlight)).toBe(0);
+      expect(
+        await inked(
+          page,
+          await textBox(card.getByRole('heading')),
+          system.Canvas,
+          system.CanvasText,
+        ),
+      ).toBeGreaterThan(LABEL_AREA);
+
+      // Only the tile of the next lesson has an edge of `Highlight`.
+      expect(await painted(page, row(page, 'Mother'), system.Highlight)).toBeGreaterThan(100);
       expect(await painted(page, row(page, 'First letters'), system.Highlight)).toBe(0);
 
       // The main button of the home page is a system button with a label.
-      const startLesson = page.getByRole('link', { name: /^(Start|Open) lesson/ });
+      const startLesson = page.getByRole('link', { name: 'Open lesson 1' });
       await expect(startLesson).toHaveCSS('color', system.ButtonText);
       await expect(startLesson).toHaveCSS('background-color', system.ButtonFace);
       expect(

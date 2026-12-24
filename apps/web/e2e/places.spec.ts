@@ -13,8 +13,7 @@ const PLACES: readonly (readonly [Name, string, string])[] = [
   ['Script', '/script', 'Script'],
   ['Dictionary', '/dictionary', 'Dictionary'],
   ['You', '/you', 'You'],
-  // A learner with no progress: the home page says "Welcome".
-  ['Learn', '/', 'Welcome'],
+  ['Learn', '/', 'Learn'],
 ];
 
 /** Each main page: a place, or a page below one. */

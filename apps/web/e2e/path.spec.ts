@@ -1,5 +1,7 @@
-// The home screen (design/OtherTongue-6l7.32, option B): the next lesson, the script path, the due
-// reviews and its states. The focus rules are in path-focus.spec.ts.
+// The places Learn and Script (docs/design-standard/layout-navigation.md, "Home on a phone" and
+// "Home on desktop"): the next-lesson card, the due card, the path of word tiles and the states of
+// the page. The "Next" rule is the rule of design/OtherTongue-6l7.32, option B. The focus rules
+// are in path-focus.spec.ts. The tiles and the unit headers are in word-path.spec.ts.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -18,8 +20,22 @@ import {
 } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
+/** The title of the next-lesson card, of the lesson beside the path, or of a message. */
 const paneHeading = (page: Page, name: string) =>
   page.getByRole('heading', { level: 2, name, exact: true });
+/** The header of a unit. Its name is its text: the unit, its title and its count line. */
+const unit = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const WELCOME = 'Welcome. Your first lesson starts with one word.';
+
+/** The page does not scroll sideways. While the bars are pinned, `main` is the part that scrolls. */
+const fits = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    return (
+      document.documentElement.scrollWidth <= window.innerWidth &&
+      main.scrollWidth <= main.clientWidth
+    );
+  });
 
 for (const [layout, viewport] of [
   ['phone', PHONE],
@@ -28,13 +44,14 @@ for (const [layout, viewport] of [
   test(`on a ${layout}, the next lesson follows the progress`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openHome(page);
-    await expect(h1(page)).toHaveText('Welcome');
-    await expect(page).toHaveTitle('Welcome - Other Tongue');
+    await expect(h1(page)).toHaveText('Learn');
+    await expect(page).toHaveTitle('Learn - Other Tongue');
+    await expect(page.getByText(WELCOME)).toBeVisible();
     await expect(paneHeading(page, 'Mother')).toBeVisible();
-    await expect(page.getByText('First lesson · Unit 1 · Lesson 1 · Speech')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Unit 1\. Family 0 of 3 done/ })).toBeVisible();
+    await expect(page.getByText('Start here · Unit 1 · Lesson 1 · Speech')).toBeVisible();
+    await expect(unit(page, 'Unit 1 Family 3 lessons')).toBeVisible();
 
-    await link(page, 'Start lesson 1').click();
+    await link(page, 'Open lesson 1').click();
     await expect(page).toHaveURL('/lesson/te-lesson-1');
     await finishCourseLesson(page);
 
@@ -43,9 +60,161 @@ for (const [layout, viewport] of [
     await expect(h1(page)).toBeFocused();
     await expect(paneHeading(page, 'First letters')).toBeVisible();
     await expect(page.getByText('Next lesson · Unit 1 · Lesson 2 · Script')).toBeVisible();
+    await expect(link(page, 'Open next lesson')).toBeVisible();
+    await expect(page.getByText(WELCOME)).toHaveCount(0);
     await expect(row(page, 'Mother')).toContainText('Done');
     await expect(row(page, 'First letters')).toContainText('Next');
-    await expect(page.getByRole('button', { name: /Unit 1\. Family 1 of 3 done/ })).toBeVisible();
+    await expect(unit(page, 'Unit 1 Family 1 of 3 done')).toBeVisible();
+  });
+}
+
+// --- A new learner (screen 2n) ------------------------------------------------------------------
+
+test('on a phone, a new learner sees "Open lesson 1" above the place bar', async ({ page }) => {
+  // 360 by 740 px, with 100% text.
+  await page.setViewportSize(PHONE);
+  await openHome(page);
+  const open = link(page, 'Open lesson 1');
+  await expect(open).toBeVisible();
+  await page.evaluate(async () => void (await document.fonts.ready));
+  const button = (await open.boundingBox())!;
+  const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+  // The bar is pinned at the bottom edge, and the page did not scroll.
+  expect(bar.y + bar.height).toBeCloseTo(PHONE.height, 0);
+  expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0);
+  expect(button.y + button.height).toBeLessThanOrEqual(bar.y);
+  await expect(open).toBeInViewport({ ratio: 1 });
+});
+
+for (const [layout, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`on a ${layout}, a new learner sees no zero and no empty box`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openHome(page);
+    await expect(row(page, 'Mother')).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main).not.toContainText(/\b0\b/);
+    await expect(main.getByText('due for review')).toHaveCount(0);
+    await expect(main.locator('.uhead-bar')).toHaveCount(0);
+    await expect(unit(page, 'Unit 2 More letters 1 lesson')).toBeVisible();
+    // "Good to know" takes the place of the due card on desktop only.
+    const know = page.getByRole('heading', { level: 2, name: 'Good to know' });
+    await expect(know).toHaveCount(layout === 'desktop' ? 1 : 0);
+    if (layout === 'desktop') {
+      await expect(
+        main.getByRole('listitem').filter({ hasText: 'The app works offline.' }),
+      ).toBeVisible();
+    }
+
+    // The same in the place Script, which has its own first line.
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expect(row(page, 'First letters')).toBeVisible();
+    await expect(main).not.toContainText(/\b0\b/);
+    await expect(page.getByText(WELCOME)).toHaveCount(0);
+    await expect(know).toHaveCount(0);
+    await expect(unit(page, 'Unit 1 Family 1 lesson')).toBeVisible();
+  });
+}
+
+test('a learner who started a lesson is not a new learner', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openHome(page);
+  await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
+  await expect(link(page, 'Open next lesson')).toBeVisible();
+  await expect(page.getByText('Next lesson · Unit 1 · Lesson 1 · Speech')).toBeVisible();
+  await expect(page.getByText(WELCOME)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Good to know' })).toHaveCount(0);
+  await expect(unit(page, 'Unit 1 Family 0 of 3 done')).toBeVisible();
+});
+
+// --- The next-lesson card -----------------------------------------------------------------------
+
+const card = (page: Page) => page.locator('.ncard');
+
+test('the next-lesson card has the first new word, and the button is its one control', async ({
+  page,
+}) => {
+  await openHome(page);
+  await expect(card(page).locator('.ncard-word')).toHaveText('అమ్మ');
+  await expect(card(page).locator('.ncard-word')).toHaveAttribute('lang', 'te');
+  await expect(card(page).locator('.ncard-help')).toHaveText('amma · mother');
+  await expect(card(page).getByRole('link')).toHaveText(['Open lesson 1']);
+  await expect(card(page).getByRole('button')).toHaveCount(0);
+  // The large letter is a decoration.
+  await expect(card(page).locator('.ncard-art')).toHaveAttribute('aria-hidden', 'true');
+
+  await page.getByRole('button', { name: 'Romanization' }).click();
+  await expect(card(page).locator('.ncard-help')).toHaveText('mother');
+  await expect(row(page, 'Mother')).not.toContainText('amma');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(card(page).locator('.ncard-help')).toHaveCount(0);
+  await expect(card(page).locator('.ncard-word')).toHaveText('అమ్మ');
+});
+
+test('the card of a draft lesson has the banner of ADR-0012, also with no network', async ({
+  page,
+  context,
+}) => {
+  const banner = card(page).getByText('Draft lesson, not yet checked by a native speaker', {
+    exact: true,
+  });
+  await openHome(page, '/script');
+  await expect(paneHeading(page, 'First letters')).toBeVisible();
+  await expect(banner).toBeVisible();
+  await expect(row(page, 'First letters')).toContainText('Draft');
+
+  await waitForServiceWorker(page);
+  await page.unroute('**/packs/te-core/**');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(banner).toBeVisible();
+
+  // "More letters" is not a draft.
+  await addEvents(page, completed('te-lesson-2'));
+  await expect(paneHeading(page, 'More letters')).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await expect(card(page).getByRole('link')).toHaveText(['Open script lesson']);
+});
+
+for (const width of [320, 360, 1280]) {
+  test(`at ${width} px, the word of the card is not smaller with 200% text`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await openHome(
+      page,
+      '/',
+      rows((record) => {
+        if (record.id === 'te-amma') record.script = 'ధన్యవాదాలు';
+      }),
+    );
+    const word = card(page).locator('.ncard-word');
+    await expect(word).toHaveText('ధన్యవాదాలు');
+    await page.evaluate(async () => void (await document.fonts.ready));
+    const size = () => word.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const normal = await size();
+    // At 100% text the word fits its card, and it is on one line.
+    expect(await word.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+      true,
+    );
+    expect(await word.evaluate((element) => element.hasAttribute('tabindex'))).toBe(false);
+
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await expect.poll(size).toBeGreaterThanOrEqual(normal);
+    // A word that is now wider than the card scrolls in its own box, and the keyboard can scroll
+    // it. The page does not scroll sideways.
+    await expect
+      .poll(() =>
+        word.evaluate(
+          (element) =>
+            element.scrollWidth <= element.clientWidth + 1 ||
+            (element.tabIndex === 0 && getComputedStyle(element).overflowX === 'auto'),
+        ),
+      )
+      .toBe(true);
+    expect(await fits(page)).toBe(true);
+    expect(await word.evaluate((element) => element.getClientRects().length)).toBe(1);
   });
 }
 
@@ -60,9 +229,11 @@ test('with no network, the home screen shows the next lesson and the lesson runs
   await page.reload();
 
   await expect(paneHeading(page, 'Mother')).toBeVisible();
-  await link(page, 'Start lesson 1').click();
+  await expect(row(page, 'Mother')).toContainText('Next');
+  await link(page, 'Open lesson 1').click();
   await finishCourseLesson(page);
   await expect(paneHeading(page, 'First letters')).toBeVisible();
+  await expect(row(page, 'Mother')).toContainText('Done');
 
   await place(page, 'Script').click();
   await expect(h1(page)).toHaveText('Script');
@@ -83,8 +254,8 @@ test('the script path lists the script lessons only, and does not need the other
   await expect(row(page, 'First letters')).toContainText('Next');
   await expect(row(page, 'Mother')).toHaveCount(0);
   await expect(row(page, 'Older sister')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Unit 1\. Family 0 of 1 done/ })).toBeVisible();
-  await page.getByRole('button', { name: /Unit 2\. More letters/ }).click();
+  await expect(unit(page, 'Unit 1 Family 1 lesson')).toBeVisible();
+  await unit(page, 'Unit 2 More letters 1 lesson').click();
   await expect(row(page, 'More letters')).toBeVisible();
 
   // Nothing is locked.
@@ -94,22 +265,32 @@ test('the script path lists the script lessons only, and does not need the other
 
 test('with "English" off, a letter keeps its name, also for a screen reader', async ({ page }) => {
   await openHome(page, '/script');
-  const words = page.locator('.words');
   const grid = page.locator('.letters');
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Romanization' }).click();
 
-  await expect(words).toMatchAriaSnapshot(`
+  // The card of the place Script has the letters of the lesson.
+  await expect(card(page).locator('.ncard-word')).toHaveText('అ ఆ');
+  await expect(card(page).locator('.ncard-help')).toHaveText('short a, long a');
+  await expect(grid.getByRole('listitem').first()).toHaveText(/అ\s*short a\s*Not yet/);
+  await expect(grid).toContainText('long a');
+
+  // The page of a lesson has the same rule.
+  await page.setViewportSize(PHONE);
+  await row(page, 'First letters').click();
+  await expect(page.locator('.words')).toMatchAriaSnapshot(`
     - list:
       - listitem: అ short a
       - listitem: ఆ long a
   `);
-  await expect(grid.getByRole('listitem').first()).toHaveText(/అ\s*short a\s*Not yet/);
-  await expect(grid).toContainText('long a');
 
   // A word is not a letter: "English" hides its meaning.
   await place(page, 'Learn').click();
+  await expect(card(page).locator('.ncard-word')).toHaveText('అమ్మ');
+  await expect(card(page).locator('.ncard-help')).toHaveCount(0);
+  await row(page, 'Mother').click();
   await expect(page.locator('.words')).toHaveText('అమ్మ');
+  await page.goBack();
 
   // The switches are saved, and the lesson player shares them.
   await page.reload();
@@ -117,7 +298,7 @@ test('with "English" off, a letter keeps its name, also for a screen reader', as
     'aria-pressed',
     'false',
   );
-  await link(page, 'Start lesson 1').click();
+  await link(page, 'Open lesson 1').click();
   await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute(
     'aria-pressed',
     'false',
@@ -155,7 +336,7 @@ const quizCourse = () =>
     ];
   });
 
-/** The whole text of the due box. */
+/** The whole text of the due card. */
 const dueBox = (page: Page) => page.getByRole('paragraph').filter({ hasText: 'due for review' });
 
 test('the home screen counts the due reviews, also with no network', async ({ page, context }) => {
@@ -164,6 +345,9 @@ test('the home screen counts the due reviews, also with no network', async ({ pa
   await addEvents(page, [...completed('te-lesson-1'), reviewed('te-amma', 'te-lesson-1')]);
   const text = '1 item is due for review. Your next lesson starts with up to 10 of them.';
   await expect(dueBox(page)).toHaveText(text);
+  // The count is a fact: the card has no control. The short review is not in this version.
+  await expect(dueBox(page).getByRole('button')).toHaveCount(0);
+  await expect(dueBox(page).getByRole('link')).toHaveCount(0);
 
   await waitForServiceWorker(page);
   await page.unroute('**/packs/te-core/**');
@@ -223,9 +407,8 @@ test('with no "Next", the screen says what is left', async ({ page }) => {
   // The last lesson of each strand is done, so no strand offers a lesson.
   await addEvents(page, completed('te-lesson-3', 'te-lesson-4'));
   await expect(paneHeading(page, 'No next lesson')).toBeVisible();
-  await expect(page.getByText('2 lessons are not done. Open them from the list.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Unit 1\. Family .* 2 not done/ })).toBeVisible();
-  await expect(link(page, 'Skip to message')).toHaveCount(1);
+  await expect(page.getByText('2 lessons are not done. Open them from the path.')).toBeVisible();
+  await expect(unit(page, 'Unit 1 Family 1 of 3 done')).toBeVisible();
 
   // The place "Script" still offers the script lesson that was never done.
   await place(page, 'Script').click();
@@ -249,8 +432,8 @@ test('with no "Next" on the script path after a reset, it says how many are not 
     { type: 'lesson.reset', payload: { lessonId: 'te-lesson-2' } },
   ]);
   await expect(paneHeading(page, 'No next script lesson')).toBeVisible();
-  await expect(page.getByText('1 script lesson is not done. Open it from the list.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Unit 1\. Family .* 1 not done/ })).toBeVisible();
+  await expect(page.getByText('1 script lesson is not done. Open it from the path.')).toBeVisible();
+  await expect(unit(page, 'Unit 1 Family 0 of 1 done')).toBeVisible();
 });
 
 test('a lesson that is not "Next" shows its state and opens', async ({ page }) => {
@@ -260,11 +443,44 @@ test('a lesson that is not "Next" shows its state and opens', async ({ page }) =
   await expect(page).toHaveURL('/lessons/te-lesson-1');
   await expect(paneHeading(page, 'Mother')).toBeFocused();
   await expect(page.getByText(/^Done · 1 time · last activity /)).toBeVisible();
-  await expect(row(page, 'Mother')).toContainText('Showing');
-  await expect(row(page, 'Mother')).toContainText('Redo options');
+  await expect(row(page, 'Mother')).toContainText('Done');
   await expect(link(page, 'Open lesson')).toHaveCount(0);
   await link(page, 'Practice again').click();
   await expect(page).toHaveURL('/lesson/te-lesson-1');
+});
+
+// The page of a lesson is a file of its own. The service worker has it, so these tests block the
+// service worker to make the file fail.
+test.describe('the file of the lesson page', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  for (const [layout, viewport, level] of [
+    ['phone', PHONE, 1],
+    ['desktop', DESKTOP, 2],
+  ] as const) {
+    test(`on a ${layout}, a lesson that cannot load says so, and "Try again" shows it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      let fail = true;
+      await page.route('**/assets/LessonPage-*.js', (route) =>
+        fail ? route.abort() : route.continue(),
+      );
+      await openHome(page);
+      await row(page, 'Older sister').click();
+      const title = page.getByRole('heading', { level, name: 'Older sister', exact: true });
+      const problem = page.getByRole('alert').filter({ hasText: 'This lesson could not load.' });
+      await expect(problem).toBeVisible();
+      await expect(title).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Back to the path' })).toBeVisible();
+
+      fail = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(link(page, 'Open lesson')).toBeVisible();
+      await expect(problem).toHaveCount(0);
+      await expect(title).toBeFocused();
+    });
+  }
 });
 
 test('loading, then an error that takes the focus, then "Try again"', async ({ page }) => {
@@ -303,7 +519,8 @@ test('loading, then an error that takes the focus, then "Try again"', async ({ p
   );
   await expect(h1(page)).toBeFocused();
   answer();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(link(page, 'Open lesson 1')).toBeVisible();
+  await expect(h1(page)).toHaveText('Learn');
   await expect(h1(page)).toBeFocused();
 });
 
@@ -383,16 +600,6 @@ test('no axe violations on the load error', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await scan(page, 'load error');
 });
-
-/** The page does not scroll sideways. While the bars are pinned, `main` is the part that scrolls. */
-const fits = (page: Page) =>
-  page.evaluate(() => {
-    const main = document.querySelector('main')!;
-    return (
-      document.documentElement.scrollWidth <= window.innerWidth &&
-      main.scrollWidth <= main.clientWidth
-    );
-  });
 
 for (const [name, viewport] of [
   ['320 px wide', { width: 320, height: 640 }],

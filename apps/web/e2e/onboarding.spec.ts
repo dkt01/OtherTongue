@@ -41,7 +41,7 @@ test.describe('the first run', () => {
     await button(page, 'Skip to lessons').click();
     await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
-    await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open lesson 1' })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
@@ -99,7 +99,7 @@ test.describe('the first run', () => {
 
   test('shows no tour before the data of the account is there', async ({ page }) => {
     await openHome(page);
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
   });
 
@@ -126,7 +126,7 @@ test.describe('the first run', () => {
       };
     });
     await place(page, 'Learn').click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
     // The patch ran: the first sync has ended now.
     const lastSuccess = await page.evaluate(async () =>
@@ -195,7 +195,7 @@ test.describe('Help', () => {
     await expect(h1(page)).toHaveText('Help');
     await place(page, 'Learn').click();
     await expect(page).toHaveURL('/');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('has no axe violations in the dark theme, and works with the keyboard', async ({ page }) => {

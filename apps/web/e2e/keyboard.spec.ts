@@ -18,7 +18,7 @@ const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atom
  * each test serves the test course before it opens the app.
  */
 async function addFields(page: Page) {
-  await expect(link(page, 'Start lesson 1')).toBeVisible();
+  await expect(link(page, 'Open lesson 1')).toBeVisible();
   await page.evaluate(() => window.otKeyboardHarness!());
 }
 
@@ -312,7 +312,7 @@ test('the panel loads with no network', async ({ context, page }) => {
   await serveCourse(page);
   await page.goto('/');
   // The pack must be installed before the network goes away.
-  await expect(link(page, 'Start lesson 1')).toBeVisible();
+  await expect(link(page, 'Open lesson 1')).toBeVisible();
   await waitForServiceWorker(page);
   // In Firefox, a route that is still set makes the offline reload fail (NS_ERROR_OFFLINE).
   await page.unrouteAll();

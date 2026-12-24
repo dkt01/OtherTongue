@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonProgress } from '../events/progress';
 import { courseRows } from '../../test/course-fixtures';
+import { DRAFT_LESSON as PLAYER_DRAFT_LESSON } from '../player/messages';
 import { MAX_DUE_IN_LESSON } from '../srs/scheduler';
 import { buildCourse } from './course';
 import {
   cardText,
+  cardWord,
+  DRAFT_LESSON,
   dueNote,
+  GOOD_TO_KNOW,
+  isNewLearner,
   kicker,
   lessonsInTab,
   noNextText,
@@ -78,17 +83,17 @@ describe('the lessons of a tab', () => {
 
 describe('cardText', () => {
   const lesson = buildCourse(courseRows).lessons[1]!;
-  const options = { tab: 'lessons', isNext: true, firstRun: false, progress: undefined } as const;
+  const options = { tab: 'lessons', isNext: true, newLearner: false, progress: undefined } as const;
 
-  it('words the next lesson, also on the first run and on the Script tab', () => {
+  it('words the next lesson, also for a new learner and in the place Script', () => {
     expect(cardText(lesson, options)).toEqual({
       lead: 'Next lesson · Unit 1 · Lesson 2 · Script',
       status: undefined,
       openLabel: 'Open next lesson',
     });
-    expect(cardText(lesson, { ...options, firstRun: true })).toMatchObject({
-      lead: 'First lesson · Unit 1 · Lesson 2 · Script',
-      openLabel: 'Start lesson 2',
+    expect(cardText(lesson, { ...options, newLearner: true })).toMatchObject({
+      lead: 'Start here · Unit 1 · Lesson 2 · Script',
+      openLabel: 'Open lesson 2',
     });
     expect(cardText(lesson, { ...options, tab: 'script' })).toMatchObject({
       lead: 'Next script lesson · Unit 1 · Lesson 2',
@@ -117,11 +122,106 @@ describe('noNextText', () => {
   it('says how many are not done, for many and for one', () => {
     expect(noNextText('lessons', 8, 2)).toEqual({
       heading: 'No next lesson',
-      text: '2 lessons are not done. Open them from the list.',
+      text: '2 lessons are not done. Open them from the path.',
     });
     expect(noNextText('script', 8, 1).text).toBe(
-      '1 script lesson is not done. Open it from the list.',
+      '1 script lesson is not done. Open it from the path.',
     );
+  });
+});
+
+describe('isNewLearner', () => {
+  const { lessons } = buildCourse(courseRows);
+
+  it('is true while no lesson has progress', () => {
+    expect(isNewLearner(lessons, {})).toBe(true);
+    // Progress of a lesson that the pack does not have is not progress of this course.
+    expect(isNewLearner(lessons, { gone: progress({ lessonId: 'gone' }) })).toBe(true);
+  });
+
+  it('is false after a lesson is started, done or reset', () => {
+    for (const status of ['in-progress', 'completed', 'not-started'] as const) {
+      expect(isNewLearner(lessons, { 'te-lesson-1': progress({ status }) })).toBe(false);
+    }
+  });
+
+  it('is false for a course with no lesson: that page has its own empty state', () => {
+    expect(isNewLearner([], {})).toBe(false);
+  });
+});
+
+describe('cardWord', () => {
+  const [mother, letters] = buildCourse(courseRows).lessons as [
+    ReturnType<typeof buildCourse>['lessons'][number],
+    ReturnType<typeof buildCourse>['lessons'][number],
+  ];
+  const both = { romanization: true, english: true };
+  const none = { romanization: false, english: false };
+
+  it('is the first new word of the lesson, with its helpers', () => {
+    expect(cardWord(mother, 'lessons', both)).toEqual({
+      script: 'అమ్మ',
+      clusters: 2,
+      romanization: 'amma',
+      meaning: 'mother',
+    });
+    expect(cardWord(letters, 'lessons', both)).toMatchObject({ script: 'అ', meaning: 'short a' });
+  });
+
+  it('hides each helper line that is off', () => {
+    expect(cardWord(mother, 'lessons', { romanization: false, english: true })).toMatchObject({
+      romanization: undefined,
+      meaning: 'mother',
+    });
+    expect(cardWord(mother, 'lessons', none)).toEqual({
+      script: 'అమ్మ',
+      clusters: 2,
+      romanization: undefined,
+      meaning: undefined,
+    });
+  });
+
+  it('is the letters of the lesson in the place Script', () => {
+    expect(cardWord(letters, 'script', both)).toEqual({
+      script: 'అ ఆ',
+      // A line breaks between the letters, so the longest word is one letter.
+      clusters: 1,
+      romanization: 'a, aa',
+      meaning: 'short a, long a',
+    });
+  });
+
+  it('keeps the name of a letter with "English" off', () => {
+    expect(cardWord(letters, 'script', none)).toMatchObject({
+      romanization: undefined,
+      meaning: 'short a, long a',
+    });
+    expect(cardWord(letters, 'lessons', none)).toMatchObject({ meaning: 'short a' });
+  });
+
+  it('is the first word of a script lesson that teaches no letter', () => {
+    expect(cardWord({ ...mother, strand: 'script' }, 'script', both)).toMatchObject({
+      script: 'అమ్మ',
+    });
+  });
+
+  it('is not there for a lesson with no new word', () => {
+    expect(cardWord({ ...mother, words: [] }, 'lessons', both)).toBeUndefined();
+  });
+});
+
+describe('the fixed texts of the home page', () => {
+  it('has the banner text of the lesson player (ADR-0012)', () => {
+    expect(DRAFT_LESSON).toBe(PLAYER_DRAFT_LESSON);
+  });
+
+  it('has the 3 facts of "Good to know", each with its own icon', () => {
+    expect(GOOD_TO_KNOW.map((fact) => fact.text)).toEqual([
+      'Each lesson is open. Start where you want.',
+      'Words that you answer come back for review. Your reviews show here.',
+      'The app works offline.',
+    ]);
+    expect(new Set(GOOD_TO_KNOW.map((fact) => fact.icon)).size).toBe(3);
   });
 });
 
