@@ -8,10 +8,12 @@
 }
 
 /*
- * The theme: design/OtherTongue-uei.42, the layout and type of option C with the colors of
- * option A. Screen 1 of option-c.html gives the contrast of each pair. Each color and each size
- * with a name is a token: tokens/core.css and tokens/skin-te.css hold the values, in the light and
- * the dark theme. main.ts loads the 2 files before this file. No other file sets a token.
+ * The theme. The layout is design/OtherTongue-uei.42, option C, until the beads of the redesign
+ * change each screen. Each color and each size with a name is a token of the design standard
+ * (docs/design-standard/): tokens/core.css and tokens/skin-te.css hold the values, in the light
+ * theme, in the dark theme and with forced colors. The 2 files are generator output
+ * (docs/building.md, "Design token data"), and CI checks the contrast of each color pair.
+ * main.ts loads the 2 files before this file. No other file sets a token.
  */
 :root {
   color-scheme: light dark;
@@ -31,6 +33,69 @@
 
 body {
   margin: 0;
+}
+
+/*
+ * Forced colors: a button is a system button (design standard, "Buttons", rule 5). With forced
+ * colors, the token files give the fill and the text of the main button the system colors
+ * `Highlight` and `HighlightText`. A browser keeps a system color that a rule sets, and it also
+ * paints a plate of `Canvas` behind the text. On that plate, the label is not readable.
+ * `html` makes each selector win against the rule of its component, which loads later. The bead
+ * that restyles a component moves its line into the file of the component.
+ */
+@media (forced-colors: active) {
+  html .path .button.primary,
+  html .lesson .primary {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonBorder;
+  }
+
+  /*
+   * The "!" of the place "You" (path.css). The token files give its fill `CanvasText` and its
+   * text `Canvas`, and the plate behind the text hides the "!". Thus the mark is text of
+   * `CanvasText` in the edge that path.css gives it. In the current place, which has a fill of
+   * `Highlight`, the mark is then a disc of `Canvas` with the "!".
+   */
+  html .path .newmark {
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  /*
+   * The logo tile (path.css). The token files give it `Highlight` and `HighlightText`, and the
+   * plate hides its letter. The letter must stay (design standard, "Forced colors", rule 10).
+   * Thus the tile is a box of `Canvas` with an edge, and its letter is `CanvasText` (rule 6).
+   */
+  html .path .tile {
+    color: CanvasText;
+    background: Canvas;
+    border: var(--c-shape-line-thin) solid CanvasText;
+  }
+
+  /*
+   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page, and
+   * the place "You" when the sync state needs the learner. A browser removes each shadow with
+   * forced colors, so an outline draws the edge. The focus ring is an outline also: it stays.
+   */
+  html .path .help[aria-current='page']:not(:focus-visible) {
+    outline: var(--c-shape-line) solid Highlight;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  html .path .place.warn:not(:focus-visible) {
+    outline: var(--c-shape-line) solid CanvasText;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  /*
+   * The way back ("Back to You", path.css) has no space at its sides, and a browser shows the
+   * edge of a quiet button with forced colors. The round ends of that edge then go through the
+   * first and the last letter. Thus the way back has the sides of each other quiet button.
+   */
+  html .path .back > .button.link {
+    padding-inline: 0.875rem;
+  }
 }
 
 /* The page title, on every screen. Each screen sets its own margin. */

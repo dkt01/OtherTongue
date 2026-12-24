@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { addEvents, h1, openHome, settleHome } from './lib/course';
 import { E2E_USER_DB } from './lib/signed-in';
+import { serveSync, type Sent } from './lib/sync';
 
 // So that `page.route` sees the requests to the API.
 test.use({ serviceWorkers: 'block' });
@@ -12,41 +13,6 @@ const started = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } 
 const you = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^You/ });
 const panel = (page: Page) => page.getByRole('region', { name: 'Sync' });
-
-interface Sent {
-  id: string;
-  type?: string;
-}
-
-/** The 2 sync routes. `reason` rejects each pushed event. */
-async function serveSync(page: Page, reason?: string) {
-  const stored: (Sent & { serverSeq: number })[] = [];
-  await page.route('**/api/v1/sync/events*', async (route) => {
-    if (route.request().method() === 'POST') {
-      const { events } = route.request().postDataJSON() as { events: Sent[] };
-      // The server rejects the changes of the learner, but takes `onboarding.done`: a rejected one
-      // would bring the first-run tour back at each start.
-      const refused = (event: Sent) => reason !== undefined && event.type !== 'onboarding.done';
-      const taken = events.filter((event) => !refused(event));
-      stored.push(...taken.map((e, i) => ({ ...e, serverSeq: stored.length + i + 1 })));
-      return route.fulfill({
-        json: {
-          accepted: taken.map((event) => event.id),
-          duplicates: [],
-          rejected: events
-            .filter(refused)
-            .map((event) => ({ id: event.id, reason: reason as string })),
-        },
-      });
-    }
-    const after = Number(new URL(route.request().url()).searchParams.get('after'));
-    const events = stored.filter((event) => event.serverSeq > after);
-    await route.fulfill({
-      json: { events, cursor: events.at(-1)?.serverSeq ?? after, hasMore: false },
-    });
-  });
-  return stored;
-}
 
 /**
  * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`

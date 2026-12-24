@@ -668,6 +668,21 @@ test.describe('the item cards', () => {
     // The name of a script card must not give the spelling away.
     await expect(card(page, 2)).toHaveAccessibleName('Card 2 of 4 · Telugu spelling');
     await expect(page.getByText('Not in this version of the app yet')).toBeVisible();
+    // The fill of the head follows the round top corners of the open card, inside its edge.
+    const corners = await page.locator('li.open').evaluate((open) => {
+      const px = (element: Element, property: string) =>
+        parseFloat(getComputedStyle(element).getPropertyValue(property));
+      const head = open.querySelector('.head')!;
+      return {
+        card: px(open, 'border-top-left-radius'),
+        edge: px(open, 'border-top-width'),
+        head: [px(head, 'border-top-left-radius'), px(head, 'border-top-right-radius')],
+        foot: px(head, 'border-bottom-left-radius'),
+      };
+    });
+    expect(corners.card).toBeGreaterThan(corners.edge);
+    expect(corners.head).toEqual([corners.card - corners.edge, corners.card - corners.edge]);
+    expect(corners.foot).toBe(0);
   });
 
   test('saves each part with a tap, and opens the next card', async ({ page }) => {

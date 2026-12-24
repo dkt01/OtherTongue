@@ -123,13 +123,13 @@ The ratio of each pair of [the pair list](../color/pairs.md#the-list) for this p
 | --- | --- | --- |
 | `--s-script-font` | `'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif` | The app hosts Noto Sans Telugu, with the weights 400 to 700 |
 | `--s-script-scale` | 1 | The top sizes of core are made for Telugu |
-| `--s-script-size-min` | 1.375rem (22 px) | The app today has this value as `--te` |
+| `--s-script-size-min` | 1.375rem (22 px) | Before stage 0, the app had this value as `--te` |
 | `--s-script-leading` | 1.8 | ADR-0003 |
 | `--s-script-cluster` | 1.3 | Measured by the designer on one computer. Stage 0 writes this value ([ADR-0021](../../adr/0021-design-token-architecture.md), section 2.2). A new measure with the hosted font is later work, and no bead has it yet. Its value goes into `packages/lang-te/skin/skin.json`, and the generator writes it into the token file (section 2.3) |
 
 1. Telugu text is larger than the Latin text near it, and it has more line height.
 2. A Telugu word is never split over 2 lines.
-3. The sizes of the app today map to the core sizes: `--te-mid` to `--c-script-size-list`, `--te-big` to `--c-script-size-grid`, `--te-huge` to `--c-script-size-hero` ([Type](../type.md#script-sizes)).
+3. The sizes of the app before stage 0 map to the core sizes: `--te-mid` to `--c-script-size-list`, `--te-big` to `--c-script-size-grid`, `--te-huge` to `--c-script-size-hero` ([Type](../type.md#script-sizes)).
 4. The line height of large Telugu text in the mockups is below 1.8. That is open: [A5](../changing-the-standard.md#open-decisions).
 5. A phrase of the content can have 2 or 3 words (తెలుగు వచ్చా?). On a tile it uses 2 lines of whole words before its size goes down.
 

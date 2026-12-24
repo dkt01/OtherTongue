@@ -11,7 +11,7 @@
 (() => {
   const KEY = 'otTheme';
   /** The page colors: `--s-color-bg` of each theme in src/tokens/skin-te.css. */
-  const PAGE = { light: '#ffffff', dark: '#111827' };
+  const PAGE = { light: '#fff8fa', dark: '#210f16' };
 
   function read() {
     try {

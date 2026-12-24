@@ -629,9 +629,18 @@
       background: ButtonFace;
       border-color: ButtonBorder;
     }
+    /*
+     * The current page shows a fill of `Highlight` (design standard, "Forced colors", rule 4). A
+     * browser paints a plate of `Canvas` behind each text, and the plate hides a label of
+     * `HighlightText`. `forced-color-adjust: none` stops the plate. The browser then changes no
+     * color of the button, so this rule sets each one. The bar under the label is `HighlightText`.
+     */
     .page[aria-pressed='true'] {
+      forced-color-adjust: none;
       color: HighlightText;
       background: Highlight;
+      border-color: ButtonBorder ButtonBorder HighlightText;
+      outline-color: CanvasText;
     }
   }
   .visually-hidden {

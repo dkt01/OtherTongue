@@ -9,6 +9,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DESKTOP, link, PHONE, serveCourse } from './lib/course';
+import { systemColors } from './lib/pixels';
 
 const NARROW = { width: 320, height: 740 };
 const LONG = 'నమస్కారంనమస్కారం';
@@ -60,18 +61,15 @@ async function open(page: Page, viewport = PHONE, columnsOfSkin?: 1) {
 const setTextSize = (page: Page, size: '100%' | '200%') =>
   page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
 
-/** A system color as the browser computes it. */
-const systemColor = (page: Page, name: string) =>
-  page.evaluate((color) => {
+/** The value of a token as a computed color. */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((value) => {
     const probe = document.body.appendChild(document.createElement('div'));
-    probe.style.color = color;
+    probe.style.color = value;
     const computed = getComputedStyle(probe).color;
     probe.remove();
     return computed;
-  }, name);
-
-/** The value of a token as a computed color. */
-const tokenColor = (page: Page, token: string) => systemColor(page, `var(${token})`);
+  }, `var(${token})`);
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
@@ -584,9 +582,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`with forced colors, each edge and each state shows (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active', colorScheme });
     await open(page);
-    const highlight = await systemColor(page, 'Highlight');
-    const canvasText = await systemColor(page, 'CanvasText');
-    const canvas = await systemColor(page, 'Canvas');
+    const {
+      Highlight: highlight,
+      CanvasText: canvasText,
+      Canvas: canvas,
+    } = await systemColors(page);
     // The "next" tile has an edge of `Highlight`. It also has the tag "Next" in words.
     const next = path(page).getByRole('link', { name: /3\. Older sister/ });
     await expect(next).toHaveCSS('border-top-color', highlight);

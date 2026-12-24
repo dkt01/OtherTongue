@@ -98,7 +98,7 @@ Rules:
 
 1. Script text is larger than the Latin text near it.
 2. Script text has a weight from 400 to 700 only. The Telugu font has no other weight (ADR-0003). Running text is 500. A word of a tile or a card is 600. The logo letter is 700.
-3. The app today has `--te-huge` at 4.5 rem. Stage 0 keeps that value under the name `--c-script-size-hero`. The beads of stage 1 read each token group, and they must not edit the token files ([ADR-0021](../adr/0021-design-token-architecture.md), section 2.2, rule 4). Bead OtherTongue-cdta.11 puts the generator output into the 2 token files (section 2.3). Thus the value changes to 4 rem with that output.
+3. `--c-script-size-hero` is 4 rem. Before stage 0, the app had `--te-huge` at 4.5 rem. Stage 0 kept that value under the new name. Bead OtherTongue-cdta.11 put the generator output into the 2 token files ([ADR-0021](../adr/0021-design-token-architecture.md), section 2.3). That output changed the value to 4 rem. The beads of stage 1 read each token group. They must not edit the token files (ADR-0021, section 2.2, rule 4).
 
 ### The fit rule
 
