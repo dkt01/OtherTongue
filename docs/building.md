@@ -868,6 +868,16 @@ The margin to the target is small. In the set for `19ecdf21`, 2 of the 5 runs we
 
 The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
 
+The runs for OtherTongue-6l7.252 are from 2026-12-24, with the same phone, method and Lighthouse 13.9.1. They used content pack `te-core` version 41.
+
+| Build and page | Performance (5 runs) | Median | Accessibility | Total blocking time | Layout shift |
+|---|---|---|---|---|---|
+| Dictionary before the change, commit `15e281f2` | 76, 77, 80, 72, 72 | **76, missed** | 100 | 860 ms | 0.082 |
+| Dictionary with the change, commit `7cd80e87` | 88, 80, 80, 89, 83 | **83, missed** | 100 | 597 ms | 0.039 |
+| Home with the change, commit `7cd80e87` | 88, 90, 94, 84, 80 | **88, missed** | 100 | 403 ms | 0.003 |
+
+Before the change, one visit to the dictionary built the search index in long tasks of about 500 ms in total. Now the index build runs in short tasks. The dictionary still misses the target. In the runs with the change, the largest long tasks are the start of the app: the main JavaScript chunk (230 to 500 ms) and the Dexie chunk (150 to 260 ms). All pages have this start. The home screen on the same build was also below the target, and its runs differed by 14 points.
+
 The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
 
 #### How to measure
