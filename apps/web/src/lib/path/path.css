@@ -191,7 +191,8 @@
 .path h1:focus-visible,
 .path h2:focus-visible,
 .path h3:focus-visible,
-.path p.after:focus-visible {
+.path p.after:focus-visible,
+.path .words .mid:focus-visible {
   outline: 3px solid var(--s-color-accent);
   outline-offset: 2px;
 }
@@ -484,14 +485,16 @@
   font-size: var(--c-type-size-lead);
 }
 
-/* A card of the home page (docs/design-standard/components/content.md, "Card"). */
+/* A card of the home page (docs/design-standard/components/content.md, "Card"). The card of a
+   lesson has a large script word, so the side padding does not grow with the text (type.md,
+   "Large text and 200%", rule 2). */
 .path .plain-card,
 .path .due-card {
   border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
   border-radius: var(--c-shape-radius-card);
   background: var(--s-color-card);
   box-shadow: var(--c-elev-card);
-  padding: var(--c-space-4);
+  padding: var(--c-space-4) min(var(--c-space-4), 16px);
 }
 
 .path .plain-card > :first-child {
@@ -564,9 +567,12 @@
   vertical-align: middle;
 }
 
-/* "Not started" and "Started, not finished" are plain. "Done" has the check mark. */
+/* "Not started" and "Started, not finished" are plain. "Done" has the check mark. A tag that is
+   wider than its line uses 2 lines: "Started, not finished" at 320 px with 200% text. */
 .path .state-tag {
+  max-width: 100%;
   border-style: solid;
+  white-space: normal;
   background: var(--s-color-card);
   color: var(--s-color-text);
 }
@@ -816,12 +822,14 @@
 }
 
 /* The main button and the second button of the design standard (components/actions.md,
-   "Button"). The other buttons of the main pages get this look with their own redesign. */
+   "Button"). The other buttons of the main pages get this look with their own redesign. The side
+   padding does not grow with the text: a long word of a label then has more room in a narrow
+   card. */
 .path .lesson-card > .button,
 .path .redo > .button {
   width: auto;
   min-height: var(--c-size-control);
-  padding: var(--c-space-2) var(--c-space-4);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px);
   border: var(--c-shape-line) solid var(--s-color-line);
   font-weight: var(--c-type-weight-control);
   line-height: var(--c-type-leading-heading);
@@ -857,10 +865,16 @@
   transform: scale(var(--c-motion-press-scale));
 }
 
+/* Hover (components/README.md, "States of a control"): the edge of a button takes the text
+   color. A quiet button has no edge: its underline gets thicker. */
 @media (hover: hover) {
   .path .lesson-card > .button:hover,
   .path .redo > .button:hover {
     border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:hover {
+    text-decoration-thickness: var(--c-shape-line);
   }
 }
 
@@ -881,6 +895,10 @@
   .path .lesson-card > .button:active,
   .path .redo > .button:active {
     border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:active {
+    text-decoration-thickness: var(--c-shape-line);
   }
 }
 
@@ -914,12 +932,20 @@
 
 /* Short words have the same width, so their helpers start at one line. With large text in a
    narrow list, the size follows the list, so that a word stays whole: 16cqi fits a word that is
-   up to 6.25 times as wide as the font size. A line breaks only between words. */
+   up to 6.25 times as wide as the font size. The size is never below 30px, the size of
+   --c-script-size-list at 100% text: a word is not smaller with large text (type.md, "Large text
+   and 200%"). A line breaks only between words. */
 .path .words .mid:lang(te) {
   min-width: min(var(--_word-min), 100%);
-  font-size: min(var(--c-script-size-list), 16cqi);
+  font-size: max(30px, min(var(--c-script-size-list), 16cqi));
   overflow-wrap: normal;
   word-break: normal;
+}
+
+/* A word that is wider than the list at that size scrolls in its box (type.md, "The wrap rule",
+   rule 4). card-word.ts sets the mark, and the box then takes the focus. */
+.path .words .mid[data-scrolls] {
+  overflow-x: auto;
 }
 
 .path .word-help {
@@ -982,10 +1008,8 @@
 }
 
 /* A cell: the letter, its name, its romanization and its state line. A letter with no review
-   state has the plain look. The cell holds the hidden words of its state line (`in review`): with
-   no position, they are outside the part that scrolls, and they make the document taller. */
+   state has the plain look. */
 .path .letters li {
-  position: relative;
   display: grid;
   justify-items: center;
   align-content: start;

@@ -10,6 +10,7 @@
 // (playwright.config.ts): the layout of the path and the size of a word differ between engines.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { box, tokenColor } from './lib/computed';
 import { contrast } from './lib/contrast';
 import { DESKTOP, link, PHONE, serveCourse } from './lib/course';
 import { systemColors } from './lib/pixels';
@@ -63,18 +64,6 @@ async function open(page: Page, viewport = PHONE, columnsOfSkin?: 1) {
 
 const setTextSize = (page: Page, size: '100%' | '200%') =>
   page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
-
-/** The value of a token as a computed color. */
-const tokenColor = (page: Page, token: string) =>
-  page.evaluate((value) => {
-    const probe = document.body.appendChild(document.createElement('div'));
-    probe.style.color = value;
-    const computed = getComputedStyle(probe).color;
-    probe.remove();
-    return computed;
-  }, `var(${token})`);
-
-const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 /**
  * The edges of a box that draws a part of the line. In 1 column, the line after a tile is the

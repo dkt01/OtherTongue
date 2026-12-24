@@ -19,7 +19,7 @@
     progress,
     lead,
     level,
-    stated,
+    showStatus,
     openLabel,
     visible,
     onopen,
@@ -33,7 +33,7 @@
     /** 1 on the lesson page of a phone, where the lesson title is the page heading. */
     level: 1 | 2;
     /** The page has the state line. The page of the next lesson has none. */
-    stated: boolean;
+    showStatus: boolean;
     openLabel: string;
     visible: Visible;
     onopen: (id: string) => void;
@@ -56,7 +56,7 @@
   {lesson}
   {lead}
   {level}
-  status={stated ? lessonStatus(progress) : undefined}
+  status={showStatus ? lessonStatus(progress) : undefined}
   {openLabel}
   {visible}
   {onopen}

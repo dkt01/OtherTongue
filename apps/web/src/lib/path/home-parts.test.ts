@@ -223,7 +223,7 @@ describe('LessonCard', () => {
 });
 
 describe('LessonPage', () => {
-  const page = (status: 'completed' | 'in-progress', stated = true) =>
+  const page = (status: 'completed' | 'in-progress', showStatus = true) =>
     render(LessonPage, {
       lesson: mother,
       progress: {
@@ -236,7 +236,7 @@ describe('LessonPage', () => {
       },
       lead: 'Unit 1 · Lesson 1 · Speech',
       level: 2,
-      stated,
+      showStatus,
       openLabel: 'Open lesson',
       visible: { romanization: true, english: true },
       onopen: vi.fn(),

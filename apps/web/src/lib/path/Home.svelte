@@ -437,7 +437,7 @@
     <LessonPage
       {lesson}
       progress={data!.progress[lesson.id]}
-      stated={!isNext}
+      showStatus={!isNext}
       {level}
       {visible}
       {onopen}

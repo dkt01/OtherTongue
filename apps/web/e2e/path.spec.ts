@@ -6,6 +6,7 @@
 // 3 and 4b.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { box, tokenColors } from './lib/computed';
 import { contrast } from './lib/contrast';
 import {
   addEvents,
@@ -30,20 +31,6 @@ const paneHeading = (page: Page, name: string) =>
 /** The header of a unit. Its name is its text: the unit, its title and its count line. */
 const unit = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const WELCOME = 'Welcome. Your first lesson starts with one word.';
-
-/** The values of color tokens of the skin (`--s-color-<name>`) or of core, as computed colors. */
-const tokenColors = (page: Page, ...tokens: string[]) =>
-  page.evaluate((names) => {
-    const probe = document.body.appendChild(document.createElement('div'));
-    const colors = names.map((name) => {
-      probe.style.color = `var(${name})`;
-      return getComputedStyle(probe).color;
-    });
-    probe.remove();
-    return colors;
-  }, tokens);
-
-const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 /** The page does not scroll sideways. While the bars are pinned, `main` is the part that scrolls. */
 const fits = (page: Page) =>
@@ -454,6 +441,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(off).toHaveCSS('border-top-style', 'solid');
     await expect(off.locator('svg')).toHaveCount(0);
     await expect(off.locator('.small')).toHaveCSS('color', muted!);
+    // The state line has all its words in view, in the cell. No word is for a screen reader only.
+    await expect(off.locator('.small')).toHaveText('Not yet in review');
+    await expect(off.locator('.visually-hidden')).toHaveCount(0);
+    const [cell, state] = [await box(off), await box(off.locator('.small'))];
+    expect(state.x).toBeGreaterThanOrEqual(cell.x);
+    expect(state.x + state.width).toBeLessThanOrEqual(cell.x + cell.width);
+    expect(state.y + state.height).toBeLessThanOrEqual(cell.y + cell.height);
     expect(contrast(muted!, card!)).toBeGreaterThanOrEqual(4.5);
 
     // Each cell is a box of its own: the cells have a gap of 8 px, and each has the round shape.
@@ -484,14 +478,16 @@ test('the letters are below the path on a phone, and the side column on desktop'
   expect((await box(lastUnit)).y).toBeGreaterThan((await box(tile)).y);
   expect((await box(tile)).y).toBeGreaterThan((await box(card)).y);
   expect((await box(letterCells(page).first())).x).toBeLessThan(40);
-  // The page scrolls in `main` only: the hidden words of a cell do not make the document taller.
-  // The live regions after the app add 1 px today (bead OtherTongue-b9ae).
+  // The page scrolls in `main` only: the letters do not make the document taller. The live
+  // regions after the app add 1 px today (bead OtherTongue-b9ae).
   await expect(letterCells(page).last()).toContainText('Not yet in review');
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
     PHONE.height + 1,
   );
 
   await page.setViewportSize(DESKTOP);
+  // The change of layout makes each part again: measure the parts of the desktop layout.
+  await expect(page.locator('.home.wide')).toBeVisible();
   await expect(heading).toBeVisible();
   // Desktop: the letters start beside the card, right of the path.
   const header = await box(lastUnit);
@@ -564,7 +560,7 @@ const controls = (part: Locator) =>
     .evaluateAll((list) => list.map((control) => control.textContent!.replace(/\s+/g, ' ').trim()));
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`on a phone, the page of a done lesson has the way back, then one card (${colorScheme})`, async ({
+  test(`on a phone, the page of a lesson has the way back, then one card with its state and its actions (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
@@ -887,8 +883,22 @@ for (const [name, viewport] of [
   });
 }
 
+/** The card of the lesson that shows: the card that has the word list. */
+const lessonCard = (page: Page) =>
+  page.locator('.plain-card').filter({ has: page.locator('.words') });
+const listWord = (page: Page) => page.locator('.words [lang="te"]').first();
+const fontSize = (part: Locator) =>
+  part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+/** `part` does not go out of the sides of `outer`. A part of a pixel is a rounding error. */
+const inSides = async (part: Locator, outer: Locator) => {
+  const [inner, around] = [await box(part), await box(outer)];
+  return inner.x >= around.x - 0.5 && inner.x + inner.width <= around.x + around.width + 0.5;
+};
+
 for (const [name, viewport] of [
   ['320 px wide', { width: 320, height: 640 }],
+  // The desktop layout near its smallest width: the side column is narrow there.
+  ['1000 px wide', { width: 1000, height: 700 }],
   ['desktop', DESKTOP],
 ] as const) {
   test(`with 200% text and wider text spacing, a done lesson and the letters stay in the page: ${name}`, async ({
@@ -897,31 +907,35 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await openHome(page);
     await addEvents(page, [
-      ...completed('te-lesson-1', 'te-lesson-2'),
+      ...completed('te-lesson-1'),
+      { type: 'lesson.started', payload: { lessonId: 'te-lesson-3' } },
       reviewed('te-a', 'te-lesson-2'),
     ]);
+    await row(page, 'Mother').click();
+    await expect(link(page, 'Practice again')).toBeVisible();
+    const word = listWord(page);
+    // The size of a word of a list at 100% text: --c-script-size-list.
+    expect(await fontSize(word)).toBe(30);
+
     await page.addStyleTag({
       content: `html { font-size: 200% }
         * { line-height: 1.5 !important; letter-spacing: 0.12em !important;
             word-spacing: 0.16em !important }`,
     });
-    const inPage = async (part: Locator) => {
-      const { x, width } = await box(part);
-      return x >= 0 && x + width <= viewport.width;
-    };
-    await row(page, 'Mother').click();
-    await expect(link(page, 'Practice again')).toBeVisible();
+    const card = lessonCard(page);
+    const back = page.getByRole('button', { name: 'Back to the path' });
     expect(await fits(page)).toBe(true);
     for (const action of [
       link(page, 'Practice again'),
       page.getByRole('button', { name: 'Start again from scratch' }),
-      page.getByRole('button', { name: 'Back to the path' }),
     ]) {
-      expect(await inPage(action)).toBe(true);
+      expect(await inSides(action, card)).toBe(true);
     }
-    // The word of the list is whole, on one line.
-    const word = page.locator('.words [lang="te"]').first();
-    expect(await inPage(word)).toBe(true);
+    expect(await inSides(back, page.getByRole('main'))).toBe(true);
+    // The word of the list is not smaller than at 100% text. It is whole, on one line, in the
+    // card.
+    expect(await fontSize(word)).toBeGreaterThanOrEqual(30);
+    expect(await inSides(word, card)).toBe(true);
     expect(
       await word.evaluate((element) => {
         const range = document.createRange();
@@ -929,14 +943,101 @@ for (const [name, viewport] of [
         return range.getClientRects().length;
       }),
     ).toBe(1);
+    await expect(card.locator('.state-tag')).toHaveText('Done');
+    expect(await inSides(card.locator('.state-tag'), card)).toBe(true);
+
+    // The longest state: its tag is wider than a narrow card, so it uses 2 lines.
+    await back.click();
+    await row(page, 'Older sister').click();
+    await expect(card.locator('.state-tag')).toHaveText('Started, not finished');
+    expect(await inSides(card.locator('.state-tag'), card)).toBe(true);
+    expect(await fits(page)).toBe(true);
 
     await place(page, 'Script').click();
     await expect(h1(page)).toHaveText('Script');
     await expect(letterCells(page)).toHaveCount(3);
     expect(await fits(page)).toBe(true);
-    for (const cell of await letterCells(page).all()) expect(await inPage(cell)).toBe(true);
+    for (const cell of await letterCells(page).all()) {
+      expect(await inSides(cell, page.getByRole('main'))).toBe(true);
+      // "In review" or "Not yet in review" is in its cell.
+      expect(await inSides(cell.locator('.small'), cell)).toBe(true);
+    }
   });
 }
+
+// The widest word of the course today (e2e/lib/course-words.ts). In the narrow side column, the
+// list has less room than the word needs at its smallest size.
+const WIDEST = 'ఎనిమిదొందలు';
+
+test('at 1000 px with 200% text, a word that is wider than the list keeps its size and scrolls in its box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openHome(
+    page,
+    '/',
+    rows((record) => {
+      if (record.id === 'te-amma') record.script = WIDEST;
+    }),
+  );
+  await addEvents(page, completed('te-lesson-1'));
+  await row(page, 'Mother').click();
+  await expect(link(page, 'Practice again')).toBeVisible();
+  const word = listWord(page);
+  await expect(word).toHaveText(WIDEST);
+  await page.evaluate(async () => void (await document.fonts.ready));
+  // At 100% text the word fits the list, and its box takes no focus.
+  expect(await fontSize(word)).toBe(30);
+  expect(await word.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
+  expect(await word.evaluate((element) => element.hasAttribute('tabindex'))).toBe(false);
+
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  // The box of the word scrolls, and the keyboard can scroll it. The page does not scroll
+  // sideways.
+  await expect
+    .poll(() =>
+      word.evaluate(
+        (element) =>
+          element.scrollWidth > element.clientWidth + 1 &&
+          element.tabIndex === 0 &&
+          getComputedStyle(element).overflowX === 'auto',
+      ),
+    )
+    .toBe(true);
+  expect(await fontSize(word)).toBe(30);
+  expect(await word.evaluate((element) => element.getClientRects().length)).toBe(1);
+  expect(await inSides(word, lessonCard(page))).toBe(true);
+  expect(await fits(page)).toBe(true);
+  await word.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => word.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('the way back has a thicker underline on hover, and when pressed with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openHome(page);
+  await row(page, 'Mother').click();
+  const back = page.getByRole('button', { name: 'Back to the path' });
+  await page.mouse.move(0, 0);
+  await expect(back).toHaveCSS('text-decoration-line', 'underline');
+  await expect(back).toHaveCSS('text-decoration-thickness', 'auto');
+  await back.hover();
+  await expect(back).toHaveCSS('text-decoration-thickness', '2px');
+
+  // With reduced motion, the pressed button does not change size. It has the hover look.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.mouse.down();
+  await expect(back).toHaveCSS('transform', 'none');
+  await expect(back).toHaveCSS('text-decoration-thickness', '2px');
+  // The pointer leaves the button before it goes up, so this is no click.
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect(back).toBeVisible();
+});
 
 // A place bar that is not pinned and "Report a problem" follow the page. Where the page grows or shrinks at a
 // change of state, they must not move on the first screen.
