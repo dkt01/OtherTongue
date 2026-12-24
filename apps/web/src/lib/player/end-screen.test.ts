@@ -155,6 +155,23 @@ describe('the lesson end', () => {
     expect(scrolled).toHaveLength(1);
   });
 
+  it('moves the focus to "Back to the path" when the install box closes', async () => {
+    // "Install" closes the box after the browser dialog (a mock here).
+    for (const name of ['Not now', 'Install']) {
+      const target = render({ install: true });
+      const inBox = [...target.querySelectorAll<HTMLButtonElement>('.install-box button')];
+      const pressed = inBox.find((one) => one.textContent?.trim() === name)!;
+      pressed.focus();
+      pressed.click();
+      await settle();
+      expect(target.querySelector('.install-box')).toBeNull();
+      const path = target.querySelector('.actions button')!;
+      expect(path.textContent?.trim()).toBe('Back to the path');
+      expect(document.activeElement).toBe(path);
+      cleanup();
+    }
+  });
+
   it('has no style attribute, so that the content security policy allows the page', async () => {
     stored = runOf('te-amma');
     const target = render({ draft: true, install: true });

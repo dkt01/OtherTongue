@@ -102,16 +102,25 @@ export interface GainLine {
  */
 const isLetter = (ref: string) => /^[a-z]+-akshara-/.test(ref);
 
-/** The name of the items of `refs`, for 1 item and for more: words, letters, or items for a mix. */
+/**
+ * The record ID of an example sentence (ADR-0008, "Item ID rule", rule 4). An example is not a
+ * word (docs/specs/lessons.md, "Decodable words").
+ */
+const isExample = (ref: string) => /^[a-z]+-ex-/.test(ref);
+
+/**
+ * The name of the items of `refs`, for 1 item and for more. Only letters are "letters". Only
+ * words are "words". A list with an example sentence, or with letters and words, is "items".
+ */
 function nameOf(refs: readonly string[]): [one: string, many: string] {
   const letters = refs.filter(isLetter).length;
-  if (letters === 0) return ['word', 'words'];
+  if (letters === 0) return refs.some(isExample) ? ['item', 'items'] : ['word', 'words'];
   return letters === refs.length ? ['letter', 'letters'] : ['item', 'items'];
 }
 
 /**
- * The lines to show, in their order. A line with a count of 0 is not in the list. `newInReview`
- * is the refs that `newInReview` gives.
+ * The lines to show, in their order. A line with a count of 0 is not in the list. The refs come
+ * from the function `newInReview`.
  */
 export function gainLines({ newInReview: refs }: { newInReview: readonly string[] }): GainLine[] {
   const count = refs.length;

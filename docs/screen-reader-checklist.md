@@ -212,7 +212,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | E1 | Finish the lesson. | The focus is on "Lesson complete". The count of right answers and answers to review is read. |
 | E2 | Read the table "Words in this lesson". | The columns "Word", "Romanization" and "Meaning" are read with each cell. |
-| E3 | Read the install box, if it shows. Activate "Not now". | A section "Install Other Tongue". After "Not now", the focus is on the page heading. |
+| E3 | Read the install box, if it shows. Activate "Not now". | A section "Install Other Tongue". After "Not now", the focus is on the button "Back to the path". |
 | E4 | Activate "Back to the path". | The home screen opens. The focus is not lost. |
 | E5 | Finish a lesson that you do for the first time. Read from the heading to the table. Do not read the install box here: it comes after the table, and E3 tests it. | The reader does not read the drawing. The count line is read. Then a list with 1 item is read, for example "3 new words are now in review". After a second run of the same lesson, no list is there. |
 

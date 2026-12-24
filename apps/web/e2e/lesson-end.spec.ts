@@ -1,5 +1,5 @@
 // The lesson end (docs/design-standard, template "End"): the drawing and its motion, the list of
-// gains, the table of words on a phone and on a narrow phone, and axe in both themes.
+// gains, the table of words at 360 px and at 320 px, and axe in both themes.
 import { expect, test, type Page } from '@playwright/test';
 import {
   button,
@@ -245,7 +245,8 @@ test('at 360 px, short words stay in a table, and 200% text makes no sideways sc
     .getByRole('cell')
     .evaluateAll((cells) => cells.map((one) => Math.round(one.getBoundingClientRect().bottom)));
   expect(new Set(bottoms).size).toBe(1);
-  // The romanization has the text size of the page, and a column head does not break in a word.
+  // The romanization has the same text size as the meaning. A column head does not break in a
+  // word.
   const sizes = await row
     .getByRole('cell')
     .evaluateAll((cells) => cells.slice(1).map((one) => getComputedStyle(one).fontSize));

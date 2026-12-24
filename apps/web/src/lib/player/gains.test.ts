@@ -179,6 +179,7 @@ describe('newInReview', () => {
 describe('gainLines', () => {
   const WORDS = ['te-amma', 'te-akka', 'te-anna'];
   const LETTERS = ['te-akshara-a', 'te-akshara-sign-aa', 'te-akshara-kka'];
+  const SENTENCES = ['te-ex-nenu-annam-tinnanu', 'te-ex-ask-where-are-you'];
   const line = (refs: string[]) => gainLines({ newInReview: refs });
 
   it('has no line for a count of 0', () => {
@@ -215,15 +216,39 @@ describe('gainLines', () => {
     ]);
   });
 
-  it('reads a letter only from the start of the ref', () => {
-    // A word, a form and an example are not letters, also with "akshara" later in the ref.
-    expect(line(['te-kannu-plural', 'te-ex-akshara-1'])[0]!.text).toBe(
+  it('says "item" for 1 example sentence and "items" for more', () => {
+    // An example is not a word (docs/specs/lessons.md, "Decodable words").
+    expect(line(SENTENCES.slice(0, 1))).toEqual([
+      { id: 'new-in-review', count: 1, text: 'new item is now in review' },
+    ]);
+    expect(line(SENTENCES)).toEqual([
+      { id: 'new-in-review', count: 2, text: 'new items are now in review' },
+    ]);
+  });
+
+  it('says "items" for a sentence together with words or with letters', () => {
+    expect(line([...WORDS, SENTENCES[0]!])).toEqual([
+      { id: 'new-in-review', count: 4, text: 'new items are now in review' },
+    ]);
+    expect(line([SENTENCES[0]!, 'te-amma'])[0]!.text).toBe('new items are now in review');
+    expect(line([...LETTERS, ...SENTENCES])[0]!.text).toBe('new items are now in review');
+    expect(line([...WORDS, ...LETTERS, ...SENTENCES])[0]!.text).toBe('new items are now in review');
+  });
+
+  it('reads a letter and a sentence only from the start of the ref', () => {
+    // A word and a form are words, also with "akshara" or "ex" later in the ref.
+    expect(line(['te-kannu-plural', 'te-pedda-akshara-1', 'te-amma-ex-1'])[0]!.text).toBe(
       'new words are now in review',
+    );
+    // A sentence is not a letter, also with "akshara" later in the ref.
+    expect(line(['te-ex-akshara-1'])[0]!.text).toBe('new item is now in review');
+    expect(line(['te-kannu-plural', 'te-ex-akshara-1'])[0]!.text).toBe(
+      'new items are now in review',
     );
   });
 
   it('has no score, percent, time or count of days in a line', () => {
-    const text = [WORDS, LETTERS, [...WORDS, ...LETTERS]]
+    const text = [WORDS, LETTERS, SENTENCES, [...WORDS, ...LETTERS, ...SENTENCES]]
       .flatMap(line)
       .map(({ text }) => text)
       .join(' ');

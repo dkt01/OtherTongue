@@ -33,11 +33,14 @@
   } = $props();
 
   let boxOpen = $state(true);
-  let heading: HTMLElement;
-  /** The box goes away: the page heading takes the focus. */
+  let pathButton: HTMLButtonElement;
+  /**
+   * The box goes away: the button after it takes the focus. The heading is above the table of
+   * words, so the focus does not go back to it.
+   */
   function closeBox() {
     boxOpen = false;
-    heading.focus();
+    pathButton.focus();
   }
 
   let root: HTMLElement;
@@ -63,7 +66,7 @@
   <div class="column">
     {#if draft}<DraftBanner />{/if}
     <Marigold />
-    <h1 tabindex="-1" bind:this={heading}>Lesson complete</h1>
+    <h1 tabindex="-1">Lesson complete</h1>
     <p class="counts">{summary}</p>
     <Gains lines={gainLines({ newInReview })} />
     {#if words.length > 0}
@@ -96,7 +99,9 @@
       </section>
     {/if}
     <div class="actions">
-      <button type="button" class="btn primary" onclick={onpath}>Back to the path</button>
+      <button type="button" class="btn primary" bind:this={pathButton} onclick={onpath}>
+        Back to the path
+      </button>
       <button type="button" class="btn link" onclick={onagain}>Do the lesson again</button>
     </div>
   </div>
@@ -116,7 +121,7 @@
     width: 100%;
     max-width: var(--c-layout-width-task);
     margin-inline: auto;
-    /* At 200% text the side padding keeps its size of 100% text: the narrow page needs its width. */
+    /* The side padding is 16 px at most, also with 200% text: a narrow page needs its width. */
     padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
     text-align: center;
   }
