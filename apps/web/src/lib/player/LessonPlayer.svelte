@@ -6,6 +6,7 @@
   import { compareAnswer } from '@othertongue/lang-te/text';
   import { onDestroy, tick } from 'svelte';
   import { getEventLog } from '../events/log';
+  import { pinnedParts } from '../layout/pinned';
   import {
     createLessonEngine,
     hasAudioFacet,
@@ -39,6 +40,7 @@
   import { prepareLesson, unanswered } from './start';
   import StartScreen from './StartScreen.svelte';
   import StepScreen from './StepScreen.svelte';
+  import { hasKeyboard } from './task';
   import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
@@ -130,10 +132,34 @@
     left: () => onexit(),
   });
 
+  /** The heading of the result in the action bar (Feedback.svelte). */
+  const RESULT_HEADING = '.abar h2';
+
   async function focus(selector = 'h1') {
     await tick();
     root.querySelector<HTMLElement>(selector)?.focus();
   }
+
+  /** A task page has "Report a problem" in the part that scrolls: the start and each step. */
+  const task = $derived(phase === 'start' ? 'start' : phase === 'step' && !notice ? 'step' : null);
+  const keys = $derived(!!session && hasKeyboard(session));
+  /** The banner of a failed save. It is a pinned part while it shows. */
+  let saveBanner = $state<HTMLElement>();
+  /**
+   * The header and the action bar of a task page stay in view while they fit (layout/pinned.ts).
+   * The banner of a failed save is above the header, so it counts as a part too. The helper reads
+   * `saveBanner`, so it starts again when the banner comes or goes. A new screen has new parts, so
+   * it gets a new attachment. On a step with the Telugu keyboard no part is pinned, as before: the
+   * keyboard panel is at the bottom edge.
+   */
+  const pin = $derived(
+    task && !keys
+      ? pinnedParts(
+          () => [saveBanner, ...root.querySelectorAll(':scope > header, :scope > .abar')],
+          { scrollBox: () => root.querySelector(':scope > .panes') },
+        )
+      : null,
+  );
 
   /** Builds the lesson for the engine. It throws if the lesson cannot start. */
   function assemble(loaded: LoadedLesson, seed: number) {
@@ -338,9 +364,11 @@
           ? listenFirst(step!)
           : needAnswer(step!, session.played[position]);
         message = result.changed ? '' : ask;
-        // A new key announces the result again, also when the text is the same.
+        // A new key announces the same text again, when the step asks again.
         feedbackKey += 1;
         apply(result);
+        // To the heading of the result, if the answer gave one. It is in no live region.
+        if (result.changed) void focus(RESULT_HEADING);
         break;
       }
       default:
@@ -366,7 +394,7 @@
     clearMessages();
     feedbackKey += 1;
     apply(run.reveal(engine, session!, sound));
-    void focus('[data-main]');
+    void focus(RESULT_HEADING);
   }
 
   function setSound(on: boolean) {
@@ -426,9 +454,18 @@
 
 <svelte:window onpopstate={(event) => history.popped(event.state)} />
 
-<main class="lesson" bind:this={root}>
+{#snippet reportEntry()}
+  <ReportEntry
+    bind:this={report}
+    place={lesson
+      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
+      : { screen: 'lesson' }}
+  />
+{/snippet}
+
+<main class="lesson" bind:this={root} {@attach pin}>
   {#if saveFailed}
-    <div class="save-failed" role="alert">
+    <div class="save-failed" role="alert" bind:this={saveBanner}>
       {#key saveAttempt}
         <p>
           Your progress could not be saved on this device. If you leave the lesson now, it can be
@@ -470,6 +507,7 @@
       ontipseen={() => void settings.set('lessonTipSeen', true)}
       onstart={start}
       onback={() => history.leave()}
+      children={reportEntry}
     />
   {:else if phase === 'step' && session && lesson && notice}
     <LetterNamesNotice
@@ -521,6 +559,7 @@
         message = '';
         session = run.setDraft(session!, draft);
       }}
+      children={reportEntry}
     />
   {:else if phase === 'end' && session && lesson}
     <EndScreen
@@ -549,10 +588,6 @@
       history.leave();
     }}
   />
-  <ReportEntry
-    bind:this={report}
-    place={lesson
-      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
-      : { screen: 'lesson' }}
-  />
+  <!-- A task page has it as the last item of its part that scrolls, above the action bar. -->
+  {#if !task}{@render reportEntry()}{/if}
 </main>

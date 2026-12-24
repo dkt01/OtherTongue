@@ -1,6 +1,8 @@
 <!--
-  The result of a quiz step. Right and wrong use words, an icon and a border style, not only color.
-  The player puts it in a status region that is already in the page.
+  The feedback of a quiz step. Right and wrong use words, an icon and a border style, not only color.
+  A result is in the action bar, and the player moves the focus to its heading: it is in no live
+  region, so a screen reader says it one time. The 2 texts that ask again have no heading. The
+  player puts them in a status region that is already in the page.
 -->
 <script lang="ts">
   import type { Outcome } from '../lesson/types';
@@ -10,7 +12,7 @@
   import ItemList from './ItemList.svelte';
   import { getLetterNaming, isScriptQuiz, namesForQuiz } from './letter-names';
   import MatchingResult from './MatchingResult.svelte';
-  import { OUTCOME_TITLE } from './messages';
+  import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
   import type { QuizStepState } from './quiz-items';
   import RecallAskAgain from './RecallAskAgain.svelte';
   import { typedText } from './recall';
@@ -32,37 +34,39 @@
 </script>
 
 {#snippet title(value: Outcome)}
-  <p class="fb-title">
+  <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
     {#if value === 'correct'}<Icon name="check" />{:else if value === 'wrong'}<Icon
         name="cross"
       />{:else}<Icon name="info" />{/if}
-    <strong>{OUTCOME_TITLE[value]}</strong>
-  </p>
+    {OUTCOME_TITLE[value]}
+  </h2>
 {/snippet}
 
 {#if (step.kind === 'choice' || step.kind === 'recall') && outcome}
   <div class="feedback {tone(outcome)}">
     {@render title(outcome)}
-    {#if step.kind === 'recall' && outcome !== 'skipped'}
-      <RecallResult {step} {items} {typed} />
-    {:else if outcome !== 'skipped'}
-      {#if step.kind === 'choice' && step.chosen === step.quiz.target}
-        <p>You chose the right answer:</p>
-      {:else if step.kind === 'choice' && step.chosen}
-        {#if step.quiz.answer === 'audio'}
-          <p>You chose choice {step.options.indexOf(step.chosen) + 1}. The answer is:</p>
+    <div id={RESULT_TEXT_ID}>
+      {#if step.kind === 'recall' && outcome !== 'skipped'}
+        <RecallResult {step} {items} {typed} />
+      {:else if outcome !== 'skipped'}
+        {#if step.kind === 'choice' && step.chosen === step.quiz.target}
+          <p>You chose the right answer:</p>
+        {:else if step.kind === 'choice' && step.chosen}
+          {#if step.quiz.answer === 'audio'}
+            <p>You chose choice {step.options.indexOf(step.chosen) + 1}. The answer is:</p>
+          {:else}
+            {@const chosen = facetText(items.item(step.chosen), step.quiz.answer)}
+            {@const names =
+              step.quiz.answer === 'script' ? namesForQuiz(naming, step.quiz, chosen.text) : null}
+            <!-- prettier-ignore -->
+            <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>{names ? ' (letters: ' : ''}{#if names}<span lang="en">{names}</span>){/if}”. The answer is:</p>
+          {/if}
         {:else}
-          {@const chosen = facetText(items.item(step.chosen), step.quiz.answer)}
-          {@const names =
-            step.quiz.answer === 'script' ? namesForQuiz(naming, step.quiz, chosen.text) : null}
-          <!-- prettier-ignore -->
-          <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>{names ? ' (letters: ' : ''}{#if names}<span lang="en">{names}</span>){/if}”. The answer is:</p>
+          <p>The answer is:</p>
         {/if}
-      {:else}
-        <p>The answer is:</p>
+        <ItemList items={[items.item(step.quiz.target)]} named={isScriptQuiz(step.quiz)} />
       {/if}
-      <ItemList items={[items.item(step.quiz.target)]} named={isScriptQuiz(step.quiz)} />
-    {/if}
+    </div>
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
   <!-- The id also describes the answer field. -->
