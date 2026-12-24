@@ -264,8 +264,8 @@ the installed workspace dependencies.
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json`, `packages/api-client/src/generated/` and design mockup HTML (`design/**/*.html`). |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). It skips `scratchpad/` and `.claude/worktrees/`. It keeps a cache in `node_modules/.cache/eslint/`, so a second run checks only the changed files. `npm ci` removes the cache. |
-| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te keyboard property tests use fast-check with a fixed seed and 1000 runs for each property; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`, which includes the tests of the bundle budget script). It runs the agent hook tests first, because some of them have time limits that a busy computer can break. Then it runs the other parts at the same time. Each part writes its output to its own file, and the command prints the file when the part ends (`scripts/run-all.mjs`, [part logs](#test-time-and-shorter-runs)). A part that fails does not stop the others, and then the command fails. See [Test time and shorter runs](#test-time-and-shorter-runs). The script `test:ungated` is the same without [gate output](#gate-output). |
+| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te, design-tokens). The lang-te sources compile with no DOM types. |
+| `npm test` | Vitest (web, lang-te and design-tokens; the design-tokens tests are the palette recipe test, the pair check and the drift check of the generated tables of the design standard ([Design token data](#design-token-data)); the lang-te keyboard property tests use fast-check with a fixed seed and 1000 runs for each property; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`, which includes the tests of the bundle budget script). It runs the agent hook tests first, because some of them have time limits that a busy computer can break. Then it runs the other parts at the same time. Each part writes its output to its own file, and the command prints the file when the part ends (`scripts/run-all.mjs`, [part logs](#test-time-and-shorter-runs)). A part that fails does not stop the others, and then the command fails. See [Test time and shorter runs](#test-time-and-shorter-runs). The script `test:ungated` is the same without [gate output](#gate-output). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. Also tests the [audio mirror](deploy.md#audio-mirror) job (`infra/audio-mirror/mirror.test.mjs`) against a fake GitHub. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
 | `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `sh infra/backup/test.sh` | Runs the database backup, the off-site copy and the restore test with the `postgres` service of `infra/compose.yaml`, the real `age` and the real rclone image. It pulls that image. An rclone alias remote in a local folder stands in for Dropbox. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Certificate and backup tests`. |
@@ -304,6 +304,7 @@ the installed workspace dependencies.
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
 | `node scripts/check-font-files.mjs` | Checks the Telugu fonts: the size budget, the name records and the SHA-256 of each source font ([Font checks](#font-checks)). It needs the network, but no build. |
 | `node scripts/check-token-names.mjs` | Checks the names of the design tokens in the web app: each token that is read has a value, only the token file of the owner sets a token, and each color token has a dark value ([Token name check](#token-name-check)). It needs no build. CI runs it. `npm run test:scripts` tests it. |
+| `npm run tokens:generate [-- [--check] [--css]]` | Writes the generated tables of the design standard (`docs/design-standard/reference/`) from the token data. `--check` writes nothing and exits 1 if a file is old. `--css` also writes the 2 token files of the web app. See [Design token data](#design-token-data). CI runs the check as a test of `packages/design-tokens`, inside `npm test`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `node scripts/gate.mjs pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -389,6 +390,7 @@ While you work, run only the part that your change touches. Run the full `npm te
 |---|---|---|
 | `apps/web/` | `npm test -w apps/web` | 30 s |
 | `packages/lang-te/` | `npm test -w packages/lang-te` | 5 s |
+| `packages/design-tokens/`, `packages/lang-te/skin/` or `docs/design-standard/` | `npm test -w packages/design-tokens` | 3 s |
 | `packages/api-client/` | `npm run check:generated -w packages/api-client` | 2 s |
 | `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
@@ -597,6 +599,55 @@ The 2 dark blocks of a token file are the rule in `@media (prefers-color-scheme:
 
 - Do not add a name. The check fails if the list has more names than `OLD_NAMES_MAX` in the script.
 - When you give a property a `--_` name, remove its old name from the list. The check fails for a name in the list that has no use.
+
+### Design token data
+
+The package `packages/design-tokens` is a build tool for the design tokens ([ADR-0021](adr/0021-design-token-architecture.md), sections 2.3 and 5). No code of it runs in the app. It holds the token data, the palette recipe, the generator and their tests. The token data is the source of each value of the [design standard](design-standard/README.md#where-each-value-is).
+
+| File | Content |
+|---|---|
+| `packages/design-tokens/tokens/tokens.json` | Each token: its name, its use, the values that core gives it and its forced-colors value. The letter in the name is the owner. Also the 2 breakpoints |
+| `packages/design-tokens/tokens/pairs.json` | The pair list: the color pairs that need a least contrast ratio |
+| `packages/design-tokens/src/recipe.ts` | The palette recipe ([Recipe](design-standard/color/recipe.md)). It makes the 24 colors of a language skin from 4 numbers |
+| `packages/lang-te/skin/skin.json` | The inputs of the Telugu skin: the 4 numbers of the recipe, the 5 script values and the count of tile columns. A skin gives no color |
+| `packages/design-tokens/test/expected-palettes.json` | The expected colors of the 5 palettes of the standard: a copy of the palette tables of the chapters. No command writes this file. A change of the recipe changes it by hand |
+| `packages/design-tokens/test/sample-skins.json` | The recipe inputs of the 4 sample skins (Hindi, Tamil, Japanese, Spanish). They are test data: the app ships no sample skin |
+| `packages/design-tokens/test/limit-palettes.json` | The expected colors of 9 more sets of recipe inputs. For each set, a lightness of a search has a ratio near the ratio that its test needs, so the set decides a number that the 5 palettes do not decide ([What the build must test](design-standard/color/recipe.md#what-the-build-must-test)). A second program, written from the text of the recipe chapter, made the values one time. That program is not in the repository. No command writes this file. A change of the recipe changes it by hand |
+| `docs/design-standard/README.md` | Not token data. The generator reads the version line of this file (`- **Version:** 3 (2026-12-23).`), and each generated table shows that version and that date |
+
+`npm run tokens:generate` runs the generator. Run `npm ci` first: the generator loads Prettier, which gives the format of the 2 token files of `--css`.
+
+| Command | What it does |
+|---|---|
+| `npm run tokens:generate` | Writes the tables of `docs/design-standard/reference/`. Each file of that folder is generator output: do not edit it |
+| `npm run tokens:generate -- --check` | Writes nothing. It exits 1 if a file is not equal to the generator output, or if the folder has a file that the generator does not write |
+| `npm run tokens:generate -- --css` | Also writes the 2 token files of the web app ([Token name check](#token-name-check)), with the values of the standard and the forced-colors blocks. `--check --css` also compares them |
+
+The generator writes nothing and exits 1 if the skin breaks a [rule for the recipe inputs](design-standard/color/recipe.md#rules-for-the-inputs), or if a pair is below its least ratio. Then change the inputs of the skin. Do not correct a color by hand.
+
+The 2 token files of the web app are still written by hand, with the colors of the app before the redesign. Later work commits the output of `--css` and adds the 2 files to the drift check ([ADR-0021](adr/0021-design-token-architecture.md), section 2.3). Until then, do not commit a token file that `--css` wrote: it changes each color of the app.
+
+To change a value of the standard:
+
+1. Change the source file. Also change the table of the chapter of the standard that has the value ([Where each value is](design-standard/README.md#where-each-value-is)).
+2. Raise the version of the standard, and add a line to the change log ([Versions](design-standard/changing-the-standard.md#versions)).
+3. Run `npm run tokens:generate`. It also writes the new version into each generated table.
+4. Commit the source file, the chapters and the generated files together.
+
+A new version of the recipe also changes `expected-palettes.json`, `limit-palettes.json` and the palette tables of the skin chapters, by hand ([How to change the recipe](design-standard/color/recipe.md#how-to-change-the-recipe)).
+
+`npm test -w packages/design-tokens` runs the tests (Vitest). They need no browser. CI runs them in `Web tests`, inside `npm test`.
+
+| Test file | It fails if |
+|---|---|
+| `recipe.test.ts` | The recipe gives a color that is not equal to `expected-palettes.json`, for the Telugu skin and the 4 sample skins, in the 2 themes. Or it gives a color that is not equal to `limit-palettes.json`, for the 9 sets of inputs of that file. The test has no update mode. It also fails if a skin breaks rule 1, 2 or 3 for the recipe inputs. Rule 1 includes the band of main hues that is not used. The comment at the top of the file lists the numbers of the recipe that no expected palette decides |
+| `pairs.test.ts` | A pair of `pairs.json` is below its least ratio, for one of the 5 skins in one of the 2 themes. The least ratio is 4.5 for a text and 3 for a mark. The test does not round a ratio. It also proves, with test colors, that a low text pair and a low mark pair fail |
+| `reference.test.ts` | A file of `docs/design-standard/reference/` is old: it is not equal to a new run of the generator. A new version line in the index of the standard also makes each file old. Run `npm run tokens:generate` and commit the files |
+| `standard.test.ts` | A chapter of the standard and the data differ. The test compares these parts: the value, the forced-colors value and the use of each token with `tokens.json`; each row of the pair list with `pairs.json`; the recipe inputs of the 5 skins with `skin.json` and `sample-skins.json`; each palette table with `expected-palettes.json`; each script value of the Telugu skin with `skin.json`. It also fails if a token has no value or no use in a table of a chapter, or if the index, the rule of "Versions" and the change log give different versions |
+| `css.test.ts` | The token files that `--css` makes do not pass the [token name check](#token-name-check), are not in the format of Prettier, have a color that is not a hex color or a system color, or declare other names than the token files of the app today |
+| `data.test.ts` | The data loader accepts a fault: a name that does not obey the name rule, a core color with no dark value, a color function that ADR-0021 does not permit, a skin that gives a color, a pair that names no color token or a color with an alpha value. It also fails if `packages/` has a skin file that the loader does not read: `packages/lang-te/skin/skin.json` is the one skin file today |
+
+A pull request that changes only a file in `docs/design-standard/` runs `Web tests`, because these tests read the chapters and the generated tables ([Jobs that a pull request skips](#jobs-that-a-pull-request-skips)).
 
 ### Service worker
 
@@ -1769,6 +1820,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Release script tests (`npm run test:release`) | No | `Web tests` |
 | Factory script tests (`npm run test:scripts`) | No | `Web tests` |
 | [Token name check](#token-name-check) (`node scripts/check-token-names.mjs`) | No | `Web checks (format, lint, check, build)` |
+| [Design token data](#design-token-data): the palette recipe test, the pair check of each skin and theme, and the drift check of the generated tables (`npm test -w packages/design-tokens`) | No | `Web tests` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
@@ -1846,6 +1898,7 @@ The filter fails closed. A file that no rule names runs every job. Some examples
 |---|---|
 | Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
 | Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
 | `docs/specs/`, `docs/legal/` | The 2 Rust jobs and the web jobs |
 | `apps/web/`, `apps/site/`, `content/te/`, `content/review/` | The web jobs |

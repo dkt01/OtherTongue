@@ -98,6 +98,24 @@ describe('filter', () => {
     }
   });
 
+  // ADR-0021, section 6: a pull request that changes only a generated table runs the drift check.
+  test('the design standard runs the job that has the drift check of its generated tables', () => {
+    for (const file of [
+      'docs/design-standard/reference/tokens.md',
+      'docs/design-standard/reference/skin-te.md',
+      'docs/design-standard/tokens.md',
+      'docs/design-standard/skins/telugu.md',
+      'docs/design-standard/color/pairs.md',
+    ]) {
+      assertRuns(file, ['web-test']);
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => job !== 'web-test'),
+        file,
+      );
+    }
+  });
+
   test('the content and the web app run the jobs that build the app', () => {
     for (const file of [
       'content/te/lexemes/a.json',

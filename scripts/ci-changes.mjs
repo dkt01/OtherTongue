@@ -46,6 +46,10 @@ const RULES = [
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(md|toml)$/, ['web-test']],
+  // The design standard. The tests of packages/design-tokens compare the generated tables of
+  // `reference/` with a new run of the generator, and the value tables of the chapters with the
+  // token data (ADR-0021, section 6).
+  [/^docs\/design-standard\/.*\.md$/, ['web-test']],
   [/^(docs|design|spikes)\/.*\.md$/, []],
   [/^(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$/, []],
   [/^content\/(review|te)\//, WEB],

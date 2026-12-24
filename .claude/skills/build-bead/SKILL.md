@@ -213,6 +213,7 @@ Each status check reads the whole context again. A subagent loses its cache afte
    $gate run test:hooks
    $gate test -w apps/web
    $gate test -w packages/lang-te
+   $gate test -w packages/design-tokens
    $gate exec --offline -w packages/content-tools -- node --test --test-shard=<i>/8 'test/*.test.ts'
    $gate run test:infra
    $gate run test:config

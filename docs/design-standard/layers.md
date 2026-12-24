@@ -73,6 +73,6 @@ The token values of the app are in 2 token files: one for core and one for the T
 - `apps/web/src/tokens/core.css` declares only `--c-*` tokens.
 - `apps/web/src/tokens/skin-te.css` declares only `--s-*` tokens.
 
-Stage 0 writes the 2 token files by hand. Later work, after stage 0, adds the token data (`packages/design-tokens`), the generator, the generated tables and the pair check. The generator then writes the 2 token files. Their paths do not change.
+Stage 0 writes the 2 token files by hand. Bead OtherTongue-cdta.21 adds the token data (`packages/design-tokens`), the generator, the generated tables ([`reference/`](reference/README.md)) and the pair check. Bead OtherTongue-cdta.11 puts the generator output into the 2 token files. Their paths do not change.
 
 Stage 0 changes nothing that the learner sees. It renames the 22 global custom properties of the app, with no alias. Each color that a rule reads in stage 0 is the color of the app today, under the new name. Stage 0 has 16 new skin colors. A new shadow color is transparent (`#00000000`). Each other new skin color has the value of the old color with the nearest role ([ADR-0021](../adr/0021-design-token-architecture.md), section 2.2). `--c-color-focus` and `--c-color-scrim` have the values of the standard, and no rule reads them in stage 0. The palette of the skin and the 2 forced-colors blocks come when the generator writes the 2 token files. [ADR-0021](../adr/0021-design-token-architecture.md) gives the order of this work.
