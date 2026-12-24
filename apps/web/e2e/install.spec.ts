@@ -1,7 +1,7 @@
 // The install prompt (design/OtherTongue-6l7.36, option C, screens 8 to 13; bead 6l7.1).
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
-import { button, finishLesson, heading, openLesson } from './lib/lesson';
+import { button, finishLesson, openLesson } from './lib/lesson';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
@@ -33,7 +33,8 @@ test.describe('with an install button', () => {
 
     await button(page, 'Not now').click();
     await expect(box(page)).toHaveCount(0);
-    await expect(heading(page)).toBeFocused();
+    // The heading is above the table of words, so the focus goes to the button after the box.
+    await expect(button(page, 'Back to the path')).toBeFocused();
 
     // Remembered: a new load of the app and a new lesson end show no box.
     await page.reload();
@@ -43,7 +44,7 @@ test.describe('with an install button', () => {
     await expect(box(page)).toHaveCount(0);
   });
 
-  test('"Install" opens the browser dialog and moves the focus to the heading', async ({
+  test('"Install" opens the browser dialog and moves the focus to "Back to the path"', async ({
     page,
   }) => {
     await openLesson(page);
@@ -55,7 +56,7 @@ test.describe('with an install button', () => {
     expect(
       await page.evaluate(() => (window as unknown as { installDialog?: number }).installDialog),
     ).toBe(1);
-    await expect(heading(page)).toBeFocused();
+    await expect(button(page, 'Back to the path')).toBeFocused();
   });
 
   test('is not shown when the event came after the end screen, and Settings can install', async ({
@@ -116,7 +117,7 @@ test.describe('on an iPhone', () => {
 
     await button(page, 'Not now').click();
     await expect(box(page)).toHaveCount(0);
-    await expect(heading(page)).toBeFocused();
+    await expect(button(page, 'Back to the path')).toBeFocused();
 
     await page.goto('/help');
     await expect(page.getByText('Open the Share menu')).toBeVisible();
