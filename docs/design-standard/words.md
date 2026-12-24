@@ -74,6 +74,7 @@ These are the texts of the [retype after a miss](components/feedback.md#retype-a
 | When | Text |
 | --- | --- |
 | Label of the field | "Now type the right answer" |
+| The result of a `recall` step, if the target has other spellings | "Also accepted: kalu." The text gives each casual romanization of the target after the first one, with a comma between them. The spellings have `lang="te-Latn"` |
 | No match, the result has differences | "That does not match." Then one sentence for each difference, as in the result: "Akshara 3: you typed మ, expected ను." Each akshara has `lang="te"`. A space is the word "space" |
 | No match, the result has no differences (English letters, or Telugu and English letters together) | "That does not match. Compare it with the answer above." |
 | The spelling is another word | "That spelling is another word." |

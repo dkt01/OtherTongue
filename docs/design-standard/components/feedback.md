@@ -58,8 +58,8 @@ Rules:
 1. **The field is directly below the right answer**, because the learner copies from it. Only the label is between them.
 2. The field of the first answer leaves the step when the retype starts. The step never shows 2 answer fields. The result quotes the first answer.
 3. The heading, its `aria-describedby` and the right answer do not change during the retype. The `aria-describedby` also names the "Also accepted" line. It does not include the parts 3 to 5, 7 and 8.
-4. The label of the field, the status text with its icon, the hint and the quiet button have the text color of the bar, not the muted color. The quiet button keeps its underline. On "Not quite" the color is `--c-color-wrong` (pair 22).
-5. "Check" and "Continue without typing" share one guard against a double press, because the quiet button shows after a press on "Check". The second press of a double press does nothing, on each of the 2 buttons.
+4. The label of the field, the status text with its icon, the hint, the "Also accepted" line and the quiet button have the text color of the bar, not the muted color. The quiet button keeps its underline. On "Not quite" the color is `--c-color-wrong` (pair 22).
+5. "Continue without typing" shares one guard against a double press with the main button ("Check" or "Continue"). A press on "Check" can show the quiet button or change the main button to "Continue". The second press of a double press does nothing, on each of these buttons.
 6. The retype adds no motion.
 7. The bar of "Counted as a hint" is not a "Right" or a "Not quite" bar. It has the fill `--s-color-card`, a solid top edge of `--c-shape-line` in `--s-color-line-soft` and text in `--s-color-text`, with the info icon in the heading.
 
@@ -88,7 +88,7 @@ Pinned parts and small screens:
 
 1. With a retype, the bar is often taller than the limit of [rule 1 of Pinned parts](../layout-navigation.md#pinned-parts). Then nothing is pinned. Do not make the bar scroll inside itself, and do not cut or hide a part of the answer to keep it pinned.
 2. When the bars change between pinned and not pinned, for example when the keyboard of the device opens, the field with the focus stays in view.
-3. After each check, the control that has the focus is fully in view, also "Continue". This is also true after the status text shows and moves the parts below it.
+3. After each check, the control that has the focus is fully in view. This includes the button "Continue". This is also true after the status text shows and moves the parts below it.
 4. After a check with no match, the field and the text are in view above each keyboard. The right answer is in view with them where the window has room. At 100% and 130% text on a phone of 360 px width, the answer word and the field are in view together. At 200% text, the learner can scroll to the answer while the focus stays in the field.
 
 ## Draft banner
