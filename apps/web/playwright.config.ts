@@ -29,7 +29,8 @@ export default defineConfig({
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
     // the privacy note, the links to and from /review, the color choice of Settings, the on-screen
-    // keyboard, the helper for pinned parts, and the smoke set, also run in Firefox.
+    // keyboard, the helper for pinned parts, the layout groups of the word path, and the smoke set,
+    // also run in Firefox.
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
@@ -55,15 +56,22 @@ export default defineConfig({
         '**/e2e/dictionary.spec.ts',
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',
+        '**/word-path.spec.ts',
         '**/smoke.spec.ts',
       ],
     },
     // The signature check of the content packs and the helper for pinned parts (its scroll and focus
-    // rules) and the smoke set run on all three engines.
+    // rules) and the smoke set run on all three engines. So do the layout groups of the word path:
+    // the spec skips its other tests outside Chromium.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['**/pack-signature.spec.ts', '**/pinned-parts.spec.ts', '**/smoke.spec.ts'],
+      testMatch: [
+        '**/pack-signature.spec.ts',
+        '**/pinned-parts.spec.ts',
+        '**/word-path.spec.ts',
+        '**/smoke.spec.ts',
+      ],
     },
     // Group 14 of the keyboard spec (section 12.3): the keys do not move when the sign row changes.
     {

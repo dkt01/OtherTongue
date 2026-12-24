@@ -108,7 +108,7 @@ A large word takes its size from its box.
 2. Size = box width ÷ (count of clusters × `--s-script-cluster`).
 3. The size is never more than the top size, and never less than `--s-script-size-min`.
 4. For the word of a tile, the box width is the tile width less the side paddings and the edges of the tile.
-5. If the word is wider than its box at `--s-script-size-min`, rule 4 of [the wrap rule](#the-wrap-rule) applies. For a word in a link or a button, that case is open: [L6](changing-the-standard.md#open-decisions).
+5. If the word is wider than its box at `--s-script-size-min`, rule 4 of [the wrap rule](#the-wrap-rule) applies. For a word in a link or a button, rule 5 of the wrap rule applies: the size goes below `--s-script-size-min` until the word fits ([L6](changing-the-standard.md#answered-decisions)).
 
 The component gives the count to the style sheet with `element.style.setProperty()`. It does not use a `style` attribute in markup.
 
@@ -119,7 +119,8 @@ A cluster width is a measured value. The designer measured the values of the moc
 1. A line breaks only between words. A word is never split: script text has `overflow-wrap: normal` and `word-break: normal`.
 2. A phrase goes on 2 lines of whole words before its size goes down.
 3. If a script has no spaces (Japanese), the content marks the words, and a line breaks only between marked words.
-4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. The box then takes the focus (`tabindex="0"`), so a keyboard user can scroll it. No mockup has such a word at 100% text. At 200% text on a narrow phone, a long tile word can be such a word. A box in a link or a button cannot take the focus, so that case is open: [L6](changing-the-standard.md#open-decisions).
+4. If one word is wider than its box at the smallest size, the box scrolls sideways for that word only. The box then takes the focus (`tabindex="0"`), so a keyboard user can scroll it. No mockup has such a word at 100% text. This rule does not apply to a word in a link or a button: rule 5 applies.
+5. **In a link or a button, the box of the word does not scroll.** A box in a link or a button cannot take the focus, so a keyboard user cannot scroll it. The size of the word goes below `--s-script-size-min` until the word fits. The word stays whole. The human selected the answer "Shrink to fit" for this case on 2026-12-23: [L6](changing-the-standard.md#answered-decisions). The text of that choice has the limit: "Designer proposal, accessibility liked it: shrink the word until it fits, never below its size at 100% text." The build reads the rule as a rule for each text size, also for 100% text: the word gets smaller until it fits, and its size at 200% text is never below its size at 100% text. Example: a long word of a tile, at 200% text on a narrow phone, or at 100% text in a path of 2 columns. The component measures the word and gives the size to the style sheet with `element.style.setProperty()`. The code has no check for the limit: it makes the word smaller until the word fits. The limit holds because a tile is not narrower at 200% text than at 100% text (rule 2 of [Large text and 200%](#large-text-and-200)), so a word is not wider than its tile at the limit.
 
 ### Large text and 200%
 
@@ -127,7 +128,7 @@ A cluster width is a measured value. The designer measured the values of the moc
 
 1. The top sizes and `--s-script-size-min` are in rem, so they grow with the text.
 2. The box of a large script word is not narrower at 200% text than at 100% text. So each side padding between the window edge and the word keeps its 100% value, in px. This covers these paddings: the page, the card, the tile or row that holds the word, and the side padding that the fit rule subtracts. Use `min(var(--c-space-4), 16px)` for such a padding. A tile has `--c-space-3` at its sides, so it uses `min(var(--c-space-3), 12px)`. The top and bottom paddings grow with the text.
-3. If the word then does not fit in its box, rule 4 of [the wrap rule](#the-wrap-rule) applies. The size does not go down.
+3. If the word then does not fit in its box, rule 4 of [the wrap rule](#the-wrap-rule) applies. The size does not go down. The one exception is a word in a link or a button: rule 5 of the wrap rule applies.
 4. The build tests this rule: test 7 of [Accessibility](accessibility.md#tests).
 
 The first form of this rule let the side paddings grow with the text. A large word then got smaller at 200% text: 64 px became 47.7 px for the one large word of a step in a window of 320 px. The `accessibility` agent did not accept that rule in panel run 1 of PR 490 (2026-12-23): [L3](changing-the-standard.md#answered-decisions).
