@@ -18,7 +18,7 @@ import { GATES } from './local-gates.mjs';
 
 test('doctor checks each tool that a local gate starts', () => {
   const names = new Set(checks.map((c) => c.name));
-  // Parts of Git Bash, and npm that comes with Node.js.
+  // Part of Git Bash.
   const builtIn = new Set(['mkdir']);
   const checkOf = {
     cargo: 'cargo',
@@ -42,13 +42,20 @@ test('doctor checks each tool that a local gate starts', () => {
   ).map(([first, second]) =>
     first === 'cargo' && ['sqlx', 'deny'].includes(second) ? `cargo ${second}` : first,
   );
-  // The CADDY gates start with `docker`, so their first word is enough.
   for (const tool of tools) {
     if (builtIn.has(tool)) continue;
     assert.ok(names.has(checkOf[tool]), `doctor has no check for ${tool}`);
   }
-  // Started by scripts/api-contract.mjs, so no gate command names it.
-  assert.ok(names.has('oasdiff'));
+  // Scripts that the gates run start these tools. The gate command scan cannot see them.
+  const startedByScripts = [
+    'timeout', // scripts/ci-playwright-install.test.mjs (npm test)
+    'tar', // infra/upgrade/upgrade.test.mjs (npm test)
+    'sha256sum', // infra/audio-mirror/test.sh
+    'oasdiff', // scripts/api-contract.mjs
+  ];
+  for (const tool of startedByScripts) {
+    assert.ok(names.has(tool), `doctor has no check for ${tool}`);
+  }
 });
 
 test('the dispatch launch command passes the pinned model and effort', () => {
