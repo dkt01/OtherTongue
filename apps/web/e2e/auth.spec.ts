@@ -76,8 +76,7 @@ test.describe('with nobody signed in', () => {
     const notice = page.getByText('Your account has no verified email address.');
     // The notice comes with the lessons, and their install can take long on a loaded machine.
     await expect(notice).toBeVisible({ timeout: 30_000 });
-    // Read both in one evaluate call, so that the home screen cannot draw its new heading (when
-    // the course loads) between the two reads.
+    // One evaluate call reads both elements from the same page state.
     const after = await page.evaluate(
       () =>
         !!(

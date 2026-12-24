@@ -28,8 +28,9 @@ const verifies = (page: Page) =>
 
 /**
  * The home page of a signed-in person. Its heading is "Learn", before and after the course is
- * installed. These tests do not use the course, and its install can take longer than an assertion
- * waits on a loaded machine (bead OtherTongue-ev3q).
+ * installed. This function does not wait for the course, because its install can take longer than
+ * an assertion waits on a loaded machine (bead OtherTongue-ev3q). A test that uses the deletion
+ * notice must wait for the course, because the notice comes with the lessons.
  */
 async function expectHome(page: Page) {
   await expect(page).toHaveURL('/');
@@ -104,7 +105,7 @@ test.describe('adding an email address', () => {
     // Installing the course can take longer on a loaded machine.
     await expect(link).toBeVisible({ timeout: 30_000 });
     await link.focus();
-    // The path and the pack check come after the first ready frame.
+    // The path comes after the first ready frame.
     await expect(row(page, 'Mother')).toBeVisible();
     await expect(link).toBeFocused();
   });
