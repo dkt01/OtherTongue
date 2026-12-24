@@ -219,6 +219,17 @@ These are the settings of `infra/backup/backup.sh` and `offsite.sh` ([Database b
 
 The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. The 55-day limit of the off-site copy is fixed in `offsite.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
 
+## Upgrade script
+
+These are the optional settings of `infra/upgrade/upgrade.sh` ([Update to a newer release](deploy.md#update-to-a-newer-release)). Set them in the environment of the command, not in `stack.env`.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_UPGRADE_STACK_ENV` | Path of `stack.env`. Needed only if the stack has no API container. | The label of the API container | `/replace/with/absolute/path/to/stack.env` | No |
+| `OT_UPGRADE_COMPOSE` | Absolute path of the `infra/compose.yaml` of the running release. Needed only if the stack has no API container. | The label of the API container | `/replace/with/absolute/path/to/source/infra/compose.yaml` | No |
+| `OT_UPGRADE_BACKUP` | Absolute path of `backup.sh`. | `backup-job/backup.sh` next to `stack.env` | `/replace/with/absolute/path/to/backup-job/backup.sh` | No |
+| `OT_UPGRADE_TRIES` | The number of checks of the new stack, 5 seconds apart, before the script fails. | `24` | `60` | No |
+
 ## Development and tests
 
 The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services. [End-to-end tests](building.md#end-to-end-tests) tells you when to set `OT_E2E_PORT`. [Tests against the real API](building.md#tests-against-the-real-api) need `DATABASE_URL` and `OT_TEST_SMTP_HOST`.
