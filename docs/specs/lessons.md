@@ -454,7 +454,7 @@ Outcomes:
 
 A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state. The engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` does not count it. The end summary counts it apart ("typed, not scored", or "read" in a reading version), and a lesson with no scored step has no score line. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`, which also has no `results` entry.
 
-A `recall` or `typing` step that ends with no right answer also asks the learner to type the right answer ([Retype after a miss](#retype-after-a-miss)).
+A `recall` or `typing` step can also ask the learner to type the right answer when it ends. [Retype after a miss](#retype-after-a-miss) says when.
 
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
 
@@ -534,13 +534,13 @@ Each "Check" with no match is one of the 3 tries. There is no exception.
 1. While the status is `open`, the main button is "Check", also when `canContinue` is true. Enter in the field does the same as "Check". "Continue without typing" is a quiet button that sends `continue`. It comes after the first check with no match, and it stays until the status changes.
 2. The field starts empty. After a check with no match, the typed text stays, so that the learner can correct it. After `right` or `closed`, the field takes no more text.
 3. The player keeps the retype text apart from the first answer. The result always quotes the first answer.
-4. "Check" with an empty field also sends `answer`, with an empty text. A press that the player ignores is not a try: the second press of a double press, a held Enter key, and Enter that ends an input method composition.
+4. "Check" with an empty field also sends `answer`, with an empty text. "Check" and "Continue without typing" share one guard against a double press. So a double tap on "Check" does not press "Continue without typing". A press that the player ignores is not a try. The player ignores the second press of a double press and a held Enter key. It also ignores Enter that ends an input method composition.
 5. The right answer stays in view until the learner leaves the step. The heading of the result does not change, for example "Not quite".
 6. After each check with no match, also the third, a text says why:
-   - `near` or `wrong`: what differs, by akshara. For English letters: that the text does not match.
+   - `near` or `wrong`: what differs, by akshara. If the result has no differences (English letters, or Telugu and English letters together): that the text does not match.
    - `ambiguous`: that the spelling is another word.
    - `wrong-script`: that the step takes Telugu letters only.
-   - An empty field: to type an answer.
+   - An empty field: to type an answer. After the third check, the field takes no more text, so an empty field then gets no reason.
 7. No text gives the number of tries, and no text blames the learner.
 8. After a right retype, a short text says "That is right." The step does not go on by itself.
 9. On a `typing` step, the field has the on-screen keyboard again while the status is `open`. On both step types, the keyboard of the device works.

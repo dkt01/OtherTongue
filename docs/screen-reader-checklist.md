@@ -187,6 +187,8 @@ Use `te-lesson-hello-name`.
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
 | T5 | On step 12, type or paste అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
 
+Rows T3 and T5 do not cover the retype. Bead OtherTongue-cdta.56 updates them.
+
 ### 6.6 Typing quiz (type in Telugu letters)
 
 No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" until one does.

@@ -141,7 +141,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 | Start to speak on day one, with a set of useful sentences | Adopt | Fast reward; matches the goal |
 | Learn words when you need them (role-play first, vocabulary second) | Adopt | Ties words to a use |
 | Daily short study time | Adopt | Fits spaced repetition |
-| Learners fix their own mistakes | Adopt | In the app, the learner types the right answer after a wrong typed answer. The source is one news report about what an instructor does ([S13]). It is not a test of the method |
+| Learners fix their own mistakes | Adopt | In the app, the learner types the right answer after a wrong typed answer. The learner also types it when the app shows the answer to a typed question ("Show answer", or a second ambiguous answer). The source is one news report about what an instructor does ([S13]). It is not a test of the method |
 | Religious motive and reliance on faith | Not applicable | Not part of the product |
 | A fixed goal of one job (teaching a message) | Adapt | Other Tongue offers several goals, such as family, travel and media |
 

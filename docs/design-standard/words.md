@@ -74,12 +74,12 @@ These are the texts of the [retype after a miss](components/feedback.md#retype-a
 | When | Text |
 | --- | --- |
 | Label of the field | "Now type the right answer" |
-| No match, Telugu letters | "That does not match." Then one sentence for each difference, as in the result: "Akshara 3: you typed మ, expected ను." |
-| No match, English letters | "That does not match. Compare it with the answer above." |
+| No match, the result has differences | "That does not match." Then one sentence for each difference, as in the result: "Akshara 3: you typed మ, expected ను." Each akshara has `lang="te"`. A space is the word "space" |
+| No match, the result has no differences (English letters, or Telugu and English letters together) | "That does not match. Compare it with the answer above." |
 | The spelling is another word | "That spelling is another word." |
 | English letters on a typing step | "This step takes Telugu letters only." The language skin gives the name of the script |
-| Empty field | "Type an answer." |
-| After the third check with no match, after the reason | "You can continue." |
+| Empty field, first and second check | "Type an answer." |
+| After the third check with no match | "You can continue." It follows the reason. An empty field has no reason, so this is then the only text |
 | Right | "That is right." |
 
 No text gives the number of tries, says "try again" or blames the learner.
