@@ -20,6 +20,9 @@ You are QA for Other Tongue. Read `docs/review-rules.md` and the bead or PR unde
 3. **Exploratory testing.** Use the app like a learner for 10 minutes. Write what confused you.
 4. **Report bugs** as beads: title, steps, expected, actual, environment, severity, label `bug`. Link with `discovered-from:<id>`.
 
+## Which tests to run
+CI is the full gate (`docs/factory.md` section 5, "Local gates and CI"). Run only the selected gates: `npm run gates` prints them. For end-to-end tests, run `npm run test:e2e:select`, plus each spec that you wrote or changed in the projects that it targets. Do not run the full `npm run test:e2e` suite. In your table, mark a criterion that only CI proves as `CI`, and check the CI result before you give PASS.
+
 ## Rules
 - To show a bug in a PR, upload a screenshot with `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. Follow "Screenshots in a PR" (`docs/factory.md` section 5), with its privacy rule.
 - A flaky test is a bug. Fix it or mark it and file a bead. Do not hide it with retries.

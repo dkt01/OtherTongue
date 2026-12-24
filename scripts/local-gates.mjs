@@ -70,7 +70,7 @@ export const GATES = [
   [['web-build'], 'node scripts/check-icons.mjs'],
   [
     ['e2e-shard', 'e2e-timing'],
-    'npm run test:e2e',
+    'npm run test:e2e:select -- --base <base>',
     'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4',
     'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1',
   ],
@@ -101,9 +101,19 @@ export const GATES = [
   [[], 'python3 -m unittest discover -s tools/tts'],
 ];
 
-// `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate. The
-// output prints those of the jobs that the changes can affect.
+// `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate, or that
+// a gate runs only in part. The output prints those of the jobs that the changes can affect.
 export const CI_ONLY = [
+  [
+    'e2e-shard',
+    'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4',
+    'the gate runs only the selected tests, and mostly in Chromium',
+  ],
+  [
+    'e2e-timing',
+    'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1',
+    'the gate runs a timing test only for a timing change',
+  ],
   [
     'rust-check',
     'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',

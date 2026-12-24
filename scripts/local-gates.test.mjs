@@ -19,7 +19,7 @@ const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url),
 const commands = (items) => items.map((item) => item.command);
 const RUST = 'node scripts/gate.mjs cargo test --locked';
 const WEB = 'npm test';
-const E2E = 'npm run test:e2e';
+const E2E = 'npm run test:e2e:select -- --base <base>';
 const CONTENT = 'npm run content:validate -- --base <base>';
 const PRE_COMMIT = 'node scripts/gate.mjs pre-commit run --all-files';
 
@@ -82,6 +82,7 @@ describe('plan', () => {
 
   test('the base takes the place of <base>', () => {
     assert.ok(commands(plan([], 'abc').run).includes('npm run content:validate -- --base abc'));
+    assert.ok(commands(plan([], 'abc').run).includes('npm run test:e2e:select -- --base abc'));
   });
 
   test('it uses the CI rules: a gate is skipped only when CI skips all its jobs', () => {
@@ -210,7 +211,7 @@ describe('GATES and ci.yml', () => {
   test('the output names the CI-only checks of the jobs that the changes can affect', () => {
     const names = (files) => plan(files).ciOnly.map((item) => item.command.split(':')[0]);
     assert.deepEqual(names(['docs/building.md']), []);
-    assert.deepEqual(names(['apps/web/src/a.ts']), ['caddy-image']);
+    assert.deepEqual(names(['apps/web/src/a.ts']), ['e2e-shard', 'e2e-timing', 'caddy-image']);
     assert.deepEqual(
       names([]),
       CI_ONLY.map(([job]) => job),
@@ -284,7 +285,7 @@ describe('local changes', () => {
     assert.match(result.stdout, /^Changed files against merge base [0-9a-f]+: 6\n/);
     assert.match(
       result.stdout,
-      /\nSkip \(0\):\n {2}none\n\nCI only, not covered by a local gate \(3\):\n/,
+      /\nSkip \(0\):\n {2}none\n\nCI only, not covered by a local gate \(5\):\n/,
     );
   });
 

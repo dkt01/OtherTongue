@@ -23,7 +23,7 @@ Work moves through these stations in this sequence:
 3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one. Exception: if the [design standard](design-standard/README.md) answers the design question, `ux-designer` applies that answer and makes no options for it. The human gave this goal for the standard on 2026-12-23: "The end goal is to generate a comprehensive design standard future ux designers will draw from and expand upon using a common design language".
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
-6. **Verify** — CI must pass.
+6. **Verify** — CI must pass. CI is the full gate ([Local gates and CI](#local-gates-and-ci)).
 7. **Review panel** — `skeptic` and the related architect or domain reviewers review the PR. `security` reviews the changes that `/review-panel` section 2 lists. `code-quality` reviews a PR with 50 or more changed lines that is not docs-only. On a smaller code PR, `skeptic` does its checks. `accessibility` reviews every PR that changes UI, styles, design files, user-facing text, audio or fonts. A panel run after a fix round checks only the fix, with fewer reviewers (`/review-panel` section 2).
 8. **Review Packet** — the agent that opens the PR writes the packet at the top of the PR.
 9. **Human merge** — only the human merges.
@@ -108,6 +108,16 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
 
+### Local gates and CI
+
+CI is the full gate. An agent runs only the selected gates on its machine (human decisions, 2026-12-23).
+
+1. `npm run gates` selects the gates that the changed files need ([building.md](building.md#local-gates-for-the-changed-files)). Its end-to-end gate is `npm run test:e2e:select`. Do not run the full end-to-end suite as a gate.
+2. A draft PR can open after the selected gates pass. The full end-to-end suite does not have to run first.
+3. A PR is marked ready only with green CI on its head commit.
+4. A fix round runs only the gates that the fix needs: `npm run gates -- --base <reviewed head>`.
+5. The Review Packet lists what ran only in CI.
+
 **PR states.** Every agent PR has one state label. The human reviews ready PRs and decides what to do about findings on escalated PRs.
 
 | State | GitHub | Label | Packet Status row |
@@ -118,7 +128,7 @@ Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR titl
 
 A PR moves to "Ready for human review" only when all of these are true:
 
-1. All CI checks pass on the latest commit.
+1. All CI checks pass on the head commit.
 2. The latest panel verdict is PASS or the human accepted the remaining findings in a logged override. Log the verdict or override and list any accepted findings in the packet.
 3. The Review Packet is final for the latest commit.
 
@@ -185,6 +195,10 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 ### Screenshots
 
 <UI changes only: one Light and Dark by Phone and Desktop table for each screen. See "Screenshots in a PR". Otherwise delete this section.>
+
+### Ran only in CI
+
+- <check> — <why it did not run here> — <CI result on the head commit>
 
 ### Not tested
 

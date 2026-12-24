@@ -256,12 +256,14 @@ Only a security fix that the human approves can break a prefix (ADR-0015 section
 In a new worktree, run `npm ci` before the gates. The JavaScript checks need
 the installed workspace dependencies.
 
+CI runs the full checks. Before you open a PR, run only the [local gates for the changed files](#local-gates-for-the-changed-files). The table says what each command does.
+
 | Command | What it does |
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `node scripts/gate.mjs cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. To use less memory and disk, `Cargo.toml` sets line tables only for development and test builds, and no debug info for dependencies. To debug local variables in the code of this repository, run `CARGO_PROFILE_DEV_DEBUG=full node scripts/gate.mjs cargo test --locked`. That build uses more memory and disk. If a Windows host still reports os error 1455 or `link.exe` exit 1180, run `node scripts/gate.mjs cargo test --locked -j 2`. |
-| `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
+| `cargo sqlx prepare --check --workspace -- --all-targets --locked` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json`, `packages/api-client/src/generated/` and design mockup HTML (`design/**/*.html`). |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). It skips `scratchpad/` and `.claude/worktrees/`. It keeps a cache in `node_modules/.cache/eslint/`, so a second run checks only the changed files. `npm ci` removes the cache. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te, design-tokens). The lang-te sources compile with no DOM types. |
@@ -309,6 +311,8 @@ the installed workspace dependencies.
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `node scripts/gate.mjs pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
+`cargo deny check advisories licenses bans sources` needs `cargo install cargo-deny --locked`. `gitleaks git --redact --verbose --exit-code 1 .` needs gitleaks ([install](https://github.com/gitleaks/gitleaks#installing), the version in `ci.yml`).
+
 Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
 The dictionary CI timing guard measures thread CPU time. The reference-phone checks measure elapsed time. See [dictionary budgets](specs/dictionary.md#9-budgets).
@@ -323,6 +327,8 @@ The commands are Git Bash syntax. Run them from the repository root, in the list
 
 - The migration gate reverts all migrations, so it deletes the data of the `DATABASE_URL` database. Use a database that you can lose.
 - Before the `curl` gate, start the API ([API client](#api-client)).
+- The client gates rewrite `packages/api-client` and add new files there to the git index. The last one fails while a regenerated client is not staged. Read the diff, then `git add packages/api-client`.
+- The end-to-end gate is [`npm run test:e2e:select`](#selected-end-to-end-tests) with `--base <merge base>`, so a stacked branch needs no other option. CI runs every end-to-end test, and the output names the CI steps under `CI only`.
 
 The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
 
@@ -384,7 +390,7 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 
 On a Windows computer with 8 logical processors, `npm test` takes about 5 minutes. It takes longer when other work runs on the computer. That is more than the 2-minute default timeout of the Claude Code Bash tool. Give the command a timeout of 10 minutes (`600000` ms), or run it in the background.
 
-While you work, run only the part that your change touches. Run the full `npm test` before you open a PR. The times are for one part alone on the same computer. They were measured on 2026-12-13.
+While you work, run only the part that your change touches. Before you open a PR, run the [gates that `npm run gates` lists](#local-gates-for-the-changed-files). The times are for one part alone on the same computer. They were measured on 2026-12-13.
 
 | Change | Command | Time |
 |---|---|---|
@@ -460,7 +466,7 @@ The `firefox` project starts Firefox without the `-silent` argument that Playwri
 
 #### Selected end-to-end tests
 
-A full local run takes a long time. `npm run test:e2e:select` runs only the tests that the changes of a branch select. CI still runs every test.
+A full local run takes a long time. `npm run test:e2e:select` runs only the tests that the changes of a branch select. It is the local end-to-end gate of agents. CI still runs every test.
 
 ```bash
 npm run test:e2e:select                             # changes since origin/main

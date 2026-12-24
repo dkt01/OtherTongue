@@ -28,6 +28,8 @@ If a check is not blocked, stop: the guard is not active. Do step 5 again after 
 
 ## Reading gate output in Codex
 
+Codex runs the same selected gates as Claude Code, and CI is the full gate ([Local gates and CI](factory.md#local-gates-and-ci)). `npm run gates` prints the gates.
+
 Run `npm ci` in a new worktree before the gates. Some pre-commit hooks need
 the installed workspace packages. A command that returns an exit code has
 finished; a nonzero code is a failure, not evidence of a hang. If a gate shows
