@@ -174,20 +174,24 @@ test('with no network, each address opens, also after a reload and with "Back"',
   await page.goto('/');
   await waitForServiceWorker(page);
   await settleHome(page);
+  // With a route of the test in place, Firefox does not give a request to the service worker.
+  await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
-  // Offline in Firefox, Playwright stops a page load itself. There, the test uses the places only.
-  if (browserName !== 'firefox') {
-    for (const [path, title] of PAGES) {
-      await page.goto(path);
-      await expect(h1(page)).toHaveText(title);
+  for (const [path, title] of PAGES) {
+    // Offline in Firefox, Playwright stops `goto` itself. A reload at the address goes to the
+    // service worker, as a new visit does.
+    if (browserName === 'firefox') {
+      await page.evaluate((to) => history.pushState(null, '', to), path);
       await page.reload();
-      await expect(h1(page)).toHaveText(title);
-      await expect(nav(page).getByRole('link')).toHaveCount(4);
-    }
-    // The last 2 addresses were Settings and Help.
-    await page.goBack();
-    await expect(h1(page)).toHaveText('Settings');
+    } else await page.goto(path);
+    await expect(h1(page)).toHaveText(title);
+    await page.reload();
+    await expect(h1(page)).toHaveText(title);
+    await expect(nav(page).getByRole('link')).toHaveCount(4);
   }
+  // The last 2 addresses were Settings and Help.
+  await page.goBack();
+  await expect(h1(page)).toHaveText('Settings');
   await expect(place(page, 'You')).toHaveAccessibleName('You, Offline');
   // The places also work with no network.
   await place(page, 'Dictionary').click();
