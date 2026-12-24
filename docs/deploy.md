@@ -163,7 +163,38 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
 
 ### Update to a newer release
 
-In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-the-stack-alpha-0).
+**Use `infra/upgrade/upgrade.sh`.** This applies to a person and to an agent that helps with a deployment. [Update by hand](#update-by-hand) is only for a stack that Portainer manages, or if the script cannot run.
+
+The script is for a stack that you started with the Compose CLI. It does not change the stack definition of Portainer.
+
+1. [Make a release](#make-a-release). From the summary of its release run, copy the Caddy digest and the API digest.
+2. On the NAS, as root, get the script again for each update. Get it from the tag of the release that you update to. That release must contain the script. Put the script outside the source folders. In the command, `vX.Y.Z-alpha.N` is that tag:
+
+   ```sh
+   curl -fsSL -o /path/to/upgrade.sh https://raw.githubusercontent.com/dkt01/OtherTongue/vX.Y.Z-alpha.N/infra/upgrade/upgrade.sh
+   ```
+
+3. Read the [upgrade notes](operations.md#upgrade-notes).
+4. On the NAS, as root:
+
+   ```sh
+   sh /path/to/upgrade.sh vX.Y.Z-alpha.N <Caddy digest> <API digest>
+   ```
+
+   The script finds `stack.env` and `compose.yaml` of the running stack on the labels of the API container. It gets the source folder of the release, checks the new variables and pulls the images. Then it says if the database migrations or the upgrade notes changed, and asks to continue. `-y` skips the question. After a yes, it runs `backup.sh`, changes the four image and digest variables, starts the stack and checks it. The old file stays as `stack.env.before-<new version>`.
+
+   Up to the question, the running stack and `stack.env` do not change. The script does not run without a backup job at `backup-job/backup.sh` next to `stack.env`. For another place, set `OT_UPGRADE_BACKUP` to the absolute path. If the stack has no API container, set `OT_UPGRADE_STACK_ENV` and `OT_UPGRADE_COMPOSE` to the two files.
+
+   If the run fails, it prints an upgrade report and saves it as `upgrade-report.txt` next to `stack.env`. The report has the failed step, the error, the state of the stack, the image lines of `stack.env` and the containers. It also has the output of the failed command and the last log lines. It keeps only some fields of a Caddy request line. It drops the `DETAIL`, `STATEMENT`, `CONTEXT` and `QUERY` lines of PostgreSQL. It replaces IP addresses and email addresses. It can still hold text that a user of the app sent, and host paths. The log part has the mark "Untrusted log data". Read the report, then paste it into an agent session. Do not put it in an issue or the repository.
+
+5. Do each thing that the last lines of the output tell you. The script does not publish an updater image ([Publish the DNS updater image](#publish-the-dns-updater-image)) and does not update a job folder ([certificate job](#update-the-job), [backup job](operations.md#update-the-backup-job), [mirror job](operations.md#update-the-mirror-job)).
+6. Do deploy step 19 on a phone.
+
+To go back, first read [Roll back to an earlier version](#roll-back-to-an-earlier-version). It can be necessary to change settings before you start the older release. Then run the command after `To go back:` in the output. It is the same script with the earlier version and digests.
+
+#### Update by hand
+
+Use this list only if the script cannot do the update. In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-the-stack-alpha-0).
 
 1. Read the [upgrade notes](operations.md#upgrade-notes). If the database holds user data, run a [backup](#database-backups) first.
 2. Do deploy steps 2 and 4 for the new version. This makes a new source folder.
@@ -188,7 +219,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 
 1. Deploy the newest release.
    - For a new host, do all deploy steps.
-   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 backs up the user data. Skip that backup only if you have no backup job yet and the database holds no user data.
+   - For a running stack, [update to the newer release](#update-to-a-newer-release). The script backs up the user data. If you have no backup job yet, [update by hand](#update-by-hand). Then skip the backup only if the database holds no user data.
    - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
 
    After the stack starts, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. The release is not signed. Make sure that the release tag has the public keys in `signing-keys.json`. Make sure that the `release` environment has the secret ([Pack signature](building.md#pack-signature)). Then make a new release and do this step again.
@@ -291,7 +322,7 @@ npm run content:pack -- --bump --register --advance
 9. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
 10. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
 11. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
-12. [Deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
+12. For a running stack, [update with the script](#update-to-a-newer-release). For a new host, [deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 
@@ -347,6 +378,16 @@ gh attestation verify "oci://ghcr.io/dkt01/othertongue/$IMAGE@$DIGEST" \
 The digest is part of the version only if both are true: the command succeeds, and each line that it prints is `ghcr.io/dkt01/othertongue/` followed by the value of `IMAGE`.
 
 ### Roll back to an earlier version
+
+You can use the [upgrade script](#update-to-a-newer-release) in place of this list if the database migrations did not change between the two releases:
+
+1. If `OT_MIN_APP_BUILD` is set, [lower it](#lower-the-minimum-before-you-roll-back).
+2. Read the [upgrade notes](operations.md#upgrade-notes). Then make the setting changes that the older release needs.
+3. Run the script with the earlier version and its digests. It runs a backup first.
+
+Use the list below if the database migrations changed. Use it also if the script cannot run, for example because the backup fails.
+
+The list:
 
 1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back).
 2. If the database holds user data, run a [backup](#database-backups). Reverting a migration can delete data.
