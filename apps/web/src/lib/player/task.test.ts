@@ -13,7 +13,7 @@ import {
   type Session,
   type Sound,
 } from './session';
-import { hasKeyboard, scrollKeyDelta, showsResult } from './task';
+import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
 
 const engine = createLessonEngine(stubCompare);
 const on: Sound = { on: true, voice: true };
@@ -155,5 +155,38 @@ describe('scrollKeyDelta', () => {
     expect(delta('ArrowDown', { ctrlKey: true })).toBeNull();
     expect(delta('ArrowUp', { altKey: true })).toBeNull();
     expect(delta('End', { metaKey: true })).toBeNull();
+  });
+});
+
+describe('revealScroll', () => {
+  // A window of 600 px with a keyboard panel of 300 px.
+  const free = { top: 0, bottom: 300 };
+
+  it('does not scroll a box that is in the free part', () => {
+    expect(revealScroll({ top: 0, bottom: 300 }, free)).toBe(0);
+    expect(revealScroll({ top: 40, bottom: 200 }, free)).toBe(0);
+  });
+
+  it('scrolls a box that fits by the smallest distance that shows all of it', () => {
+    // Below the free part, for example under the keyboard panel.
+    expect(revealScroll({ top: 150, bottom: 350 }, free)).toBe(50);
+    expect(revealScroll({ top: 700, bottom: 900 }, free)).toBe(600);
+    // Above the window.
+    expect(revealScroll({ top: -120, bottom: 80 }, free)).toBe(-120);
+    expect(revealScroll({ top: -500, bottom: -300 }, free)).toBe(-500);
+  });
+
+  it('puts the top of a box that is too high at the top of the free part', () => {
+    // The field is at the top of the box, so the field stays in view.
+    expect(revealScroll({ top: 100, bottom: 500 }, free)).toBe(100);
+    expect(revealScroll({ top: -50, bottom: 350 }, free)).toBe(-50);
+    expect(revealScroll({ top: 0, bottom: 400 }, free)).toBe(0);
+  });
+
+  it('counts from the top of the free part, which can be below the top of the window', () => {
+    const below = { top: 60, bottom: 300 };
+    expect(revealScroll({ top: 20, bottom: 120 }, below)).toBe(-40);
+    expect(revealScroll({ top: 100, bottom: 400 }, below)).toBe(40);
+    expect(revealScroll({ top: 60, bottom: 300 }, below)).toBe(0);
   });
 });

@@ -41,6 +41,24 @@ export function scrollKeyDelta(
   }
 }
 
+/** A part of the window height, in px from the top edge of the window. */
+export interface Span {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * How far to scroll the page, in px down, so that `box` shows in `free`. `box` is the answer field
+ * with the text that asks again after it. `free` is the part of the window that nothing covers. If
+ * the box fits, the smallest scroll shows all of it. If the box is too high, its top goes to the
+ * top of the free part: the field stays in view, with as much of the text as fits.
+ */
+export function revealScroll(box: Span, free: Span): number {
+  const tooHigh = box.bottom - box.top > free.bottom - free.top;
+  if (tooHigh || box.top < free.top) return box.top - free.top;
+  return Math.max(0, box.bottom - free.bottom);
+}
+
 /**
  * True when the action bar shows a result: the quiz step on the screen took its answer, or the
  * learner skipped it. An open step has no result, also when it asks again. A reading version and a

@@ -357,13 +357,11 @@
   margin: 0;
 }
 
-/* The text that asks again keeps the height of one line, so that the page does not jump when the
-   text comes. With the Telugu keyboard it is after the field, as a box (`.feedback`). */
-.lesson .ask {
-  min-height: 1.5rem;
-}
-
+/* In the action bar, the text that asks again keeps the height of one line, so that the bar does
+   not change its height when the text comes. With the Telugu keyboard the text is directly after
+   the answer field, as a box (`.feedback`), and it has no height before it comes. */
 .lesson .abar .ask {
+  min-height: 1.5rem;
   color: var(--s-color-text-muted);
 }
 

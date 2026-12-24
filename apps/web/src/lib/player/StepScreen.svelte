@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { PINNED_ATTRIBUTE } from '../layout/pinned';
   import { isOpen } from '../lesson/engine';
   import { getDeviceVoice } from './device-voice.svelte';
@@ -33,7 +33,7 @@
     type Session,
     type Sound,
   } from './session';
-  import { hasKeyboard, scrollKeyDelta, showsResult } from './task';
+  import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
 
   let {
@@ -124,19 +124,62 @@
 
   /** The status region of the text that asks again. */
   let askRegion = $state<HTMLElement>();
-  let asked = untrack(() => feedbackKey);
-  // With the Telugu keyboard, the region is after the field, and the keyboard panel is on top of
-  // the lower part of the page. So a new text scrolls into view. It stops above the panel, because
-  // the page then has a `scroll-padding` of the panel height (keyboard/placement.ts). The page
-  // stays if the focus is in the action bar: the control with the focus must not leave the view.
+  /** The focus ring of the answer field is outside its box. */
+  const RING_PX = 8;
+  const px = (length: string) => parseFloat(length) || 0;
+  /** The px of the window that the keyboard panel covers: the page has this padding then. */
+  const covered = () => px(getComputedStyle(document.documentElement).scrollPaddingBottom);
+
+  /**
+   * With the Telugu keyboard, the text that asks again is directly after the answer field, in one
+   * box with it (AnswerField.svelte). The keyboard panel is on top of the lower part of the page,
+   * and the page has a `scroll-padding-bottom` of the panel height (keyboard/placement.ts). This
+   * scrolls the page so that the box shows above the panel. With no text, the page stays.
+   */
+  function showAsk() {
+    const box = askRegion?.parentElement;
+    if (!keys || !box || !askRegion?.textContent?.trim()) return;
+    const page = document.documentElement;
+    const { top, bottom } = box.getBoundingClientRect();
+    const down = revealScroll(
+      { top: top - RING_PX, bottom },
+      {
+        top: px(getComputedStyle(page).scrollPaddingTop),
+        bottom: page.clientHeight - covered(),
+      },
+    );
+    if (down !== 0) window.scrollBy({ top: down });
+  }
+
+  /**
+   * A press on the main button, also from Enter in the answer field. On a step with the Telugu
+   * keyboard, "Check" gives no result for an empty field and for English letters. The focus then
+   * goes to the answer field, and the page shows the field and the text. The focus moves before
+   * the text comes, so that a screen reader says the field first and then the text, one time.
+   */
+  function pressMain(event: MouseEvent) {
+    const before = feedbackKey;
+    onmain(event);
+    // A new key: the press checked the answer. The step keeps the keyboard: there is no result.
+    if (feedbackKey === before || !keys) return;
+    askRegion?.parentElement?.querySelector('input')?.focus({ preventScroll: true });
+    void tick().then(showAsk);
+  }
+
+  // A press on "Check" with a mouse or a finger takes the focus from the field, so the keyboard
+  // panel closes. The panel opens again some time after the field has the focus, and only then
+  // the page has its padding. So the page shows the box again each time that the padding
+  // grows: the panel is open then, or it is higher than before.
   $effect(() => {
-    if (feedbackKey === asked) return;
-    asked = feedbackKey;
-    if (!untrack(() => keys)) return;
-    // After the answer field took the focus back (AnswerField.svelte).
-    void tick().then(() => {
-      if (!bar?.contains(document.activeElement)) askRegion?.scrollIntoView({ block: 'nearest' });
+    if (!keys) return;
+    let last = covered();
+    const observer = new MutationObserver(() => {
+      const now = covered();
+      if (now > last) showAsk();
+      last = now;
     });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    return () => observer.disconnect();
   });
 
   /**
@@ -246,7 +289,8 @@
 <!--
   The text that asks again: what "Check" needs first ("Choose an answer."), or why the typed answer
   got no score. The region is in the page before it has text, so that a screen reader says the
-  text. It always has the height of one line or more.
+  text. It is in the action bar. With the Telugu keyboard, the keyboard panel is on top of the
+  action bar, so the answer field puts the region directly after the field (`ask` of QuizItemProps).
 -->
 {#snippet ask()}
   <div class="ask" role="status" aria-atomic="true" bind:this={askRegion}>
@@ -389,13 +433,11 @@
             played={session.played[view] ?? []}
             onplayed={playedChoice}
             onfail={() => void failChoice()}
+            ask={keys ? ask : undefined}
           />
         {/key}
       {/if}
     {/key}
-    <!-- With the Telugu keyboard, directly after the field: the keyboard panel is on top of the
-         action bar. -->
-    {#if open && keys}{@render ask()}{/if}
     {#if 'quiz' in step && isScriptQuiz(step.quiz) && open}
       <div class="letter-names">
         <button type="button" class="btn link" onclick={() => onletternames(!letterNames)}>
@@ -474,7 +516,7 @@
           data-main
           bind:this={mainElement}
           onkeydown={ignoreKeyRepeat}
-          onclick={onmain}
+          onclick={pressMain}
         >
           {mainLabel}
         </button>

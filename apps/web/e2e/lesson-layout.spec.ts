@@ -220,54 +220,161 @@ for (const [name, textSize, viewport] of [
   });
 }
 
+// --- The text that asks again, on a step with the Telugu keyboard ---------------------------
+
 /**
- * How the element shows: `null` if all of it is in the viewport, above the keyboard panel and on
- * top. Otherwise the problem.
+ * Records each text that comes into a live region that is already in the page. A screen reader
+ * says such a text. It does not say the text of a region that comes with its text.
  */
-function hidden(page: Page, selector: string) {
-  return page.evaluate((selector) => {
-    const element = document.querySelector(selector);
-    if (!element) return 'not there';
-    const box = element.getBoundingClientRect();
-    if (box.height === 0) return 'empty';
-    const panel = document.querySelector('#ot-keyboard-panel')?.getBoundingClientRect();
-    if (box.top < -0.5 || box.bottom > window.innerHeight + 0.5) return 'not fully in view';
-    if (panel && box.bottom > panel.top + 0.5) return 'under the keyboard panel';
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return hit && element.contains(hit) ? null : 'not on top';
-  }, selector);
+function listen(page: Page) {
+  return page.evaluate(() => {
+    const said: string[] = [];
+    Object.assign(window, { otSaid: said });
+    const LIVE = '[role="status"], [role="alert"], [aria-live]';
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          const text = node.textContent?.trim();
+          if (text && node.parentElement?.closest(LIVE)) said.push(text);
+        }
+      }
+    }).observe(document.body, { subtree: true, childList: true });
+  });
 }
 
-for (const [name, viewport] of [
-  ['a phone', { width: 360, height: 740 }],
-  ['a wide window', { width: 1280, height: 800 }],
-] as const) {
-  test(`on ${name}, the text that asks again shows above the Telugu keyboard`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    const typing = quizThenTyping.lesson.steps[1]!;
-    await openLesson(page, {
-      data: { ...quizThenTyping, lesson: { ...quizThenTyping.lesson, steps: [typing] } },
-    });
-    await press(page, 'Start lesson');
-    await expect(heading(page)).toHaveText('Type the word in Telugu');
-    await field(page).focus();
-    await expect(panel(page)).toBeVisible();
-    await expect.poll(async () => (await look(page)).problem).toBeNull();
+/** The texts since the last call. */
+const said = (page: Page) =>
+  page.evaluate(() => (window as unknown as { otSaid: string[] }).otSaid.splice(0));
 
-    // An empty field, then English letters. Enter checks the answer, and the keyboard stays open.
-    for (const [typed, text] of [
-      ['', 'Type an answer.'],
-      ['amma', 'This step takes Telugu letters only.'],
-    ] as const) {
-      await field(page).fill(typed);
-      await page.waitForTimeout(PAUSE_MS);
-      await page.keyboard.press('Enter');
-      await expect(page.locator('.ask')).toContainText(text);
-      await expect(panel(page)).toBeVisible();
-      await expect.poll(() => hidden(page, '.ask > *'), { message: text }).toBeNull();
-      // The field keeps the focus, and nothing covers it.
-      await expect(field(page)).toBeFocused();
-      expect((await look(page)).problem).toBeNull();
+/**
+ * The answer field and the text that asks again, against the free area: the viewport above the
+ * keyboard panel. `null` if the field has the focus and is fully in view, and the text shows as
+ * far as there is room. That is: its first line is in view and on top. And all of it is in view,
+ * or the field is at the top edge, so that no more of the text can show. Otherwise the problem.
+ * Each size comes from the page, because the height of a text differs between computers.
+ */
+function askProblem(page: Page) {
+  return page.evaluate(() => {
+    const input = document.querySelector<HTMLElement>('main.lesson input[type="text"]');
+    const text = document.querySelector('.ask')?.firstElementChild;
+    if (!input || !text) return 'no field or no text';
+    if (document.activeElement !== input) return 'the focus is not in the field';
+    const panel = document.querySelector('#ot-keyboard-panel')?.getBoundingClientRect();
+    const bottom = panel ? panel.top : window.innerHeight;
+    const box = input.getBoundingClientRect();
+    if (box.top < -0.5 || box.bottom > bottom + 0.5) return 'the field is not fully in view';
+
+    // The first character of the text gives the place of the first line.
+    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && !node.textContent?.trim()) node = walker.nextNode();
+    if (!node) return 'the text is empty';
+    const first = node.textContent!.search(/\S/);
+    const range = document.createRange();
+    range.setStart(node, first);
+    range.setEnd(node, first + 1);
+    const line = range.getBoundingClientRect();
+    if (line.top < -0.5) return 'the start of the text is above the view';
+    if (line.bottom > bottom + 0.5) return 'the start of the text is below the free area';
+    const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
+    if (!hit || !text.contains(hit)) return 'the start of the text is not on top';
+
+    // The focus ring of the field and the edge of its row are above the field.
+    const AT_TOP = 24;
+    if (text.getBoundingClientRect().bottom > bottom + 0.5 && box.top > AT_TOP) {
+      return 'more of the text can show';
+    }
+    return null;
+  });
+}
+
+/**
+ * After "Check" or Enter gave no result: the text is there, the focus is in the field, the keyboard
+ * panel is open, and the field and the text show (`askProblem`). A screen reader says the text one
+ * time.
+ */
+async function expectAsk(page: Page, text: string) {
+  await expect(page.locator('.ask')).toContainText(text);
+  await expect(field(page)).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await expect.poll(() => askProblem(page), { message: text }).toBeNull();
+  // The page stays so, after it measured again.
+  await measured(page);
+  expect(await askProblem(page), text).toBeNull();
+  expect((await look(page)).problem, text).toBeNull();
+  expect(
+    (await said(page)).filter((line) => line.includes(text)),
+    text,
+  ).toHaveLength(1);
+}
+
+const EMPTY = 'Type an answer.';
+const LATIN = 'This step takes Telugu letters only.';
+const WAYS = ['Enter', 'click', 'tap'] as const;
+
+/** Presses "Check" with the mouse or with a finger, or presses Enter in the answer field. */
+async function check(page: Page, way: (typeof WAYS)[number]) {
+  await page.waitForTimeout(PAUSE_MS);
+  if (way === 'Enter') await page.keyboard.press('Enter');
+  else if (way === 'click') await button(page, 'Check').click();
+  else await button(page, 'Check').tap();
+}
+
+const ASK_RUNS = [
+  ['100%', { width: 390, height: 844 }],
+  ['100%', { width: 360, height: 740 }],
+  ['100%', { width: 1280, height: 800 }],
+  ['130%', { width: 360, height: 740 }],
+  ['200%', { width: 360, height: 740 }],
+  // The size of a 1280 by 1024 px window at 400% zoom.
+  ['100%', { width: 320, height: 256 }],
+] as const;
+
+for (const way of WAYS) {
+  test.describe(`the text that asks again, after ${way}`, () => {
+    test.use({ hasTouch: way === 'tap' });
+
+    for (const [textSize, viewport] of ASK_RUNS) {
+      test(`at ${textSize} text and ${viewport.width} by ${viewport.height} px, the answer field and the text show above the Telugu keyboard`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        const typing = quizThenTyping.lesson.steps[1]!;
+        await openLesson(page, {
+          data: { ...quizThenTyping, lesson: { ...quizThenTyping.lesson, steps: [typing] } },
+        });
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+        await press(page, 'Start lesson');
+        await expect(heading(page)).toHaveText('Type the word in Telugu');
+        await listen(page);
+
+        // An empty field. With Enter, the field has the focus and the keyboard panel is open.
+        // With the mouse or a finger, the field did not have the focus yet: the panel opens now.
+        if (way === 'Enter') {
+          await field(page).focus();
+          await expect(panel(page)).toBeVisible();
+        }
+        await check(page, way);
+        await expectAsk(page, EMPTY);
+
+        // English letters. The press on "Check" closes the panel, and the focus opens it again.
+        await field(page).fill('amma');
+        await check(page, way);
+        await expectAsk(page, LATIN);
+
+        if (way === 'Enter') {
+          // The same answer again, with the key on "Check": the focus goes back to the field.
+          await button(page, 'Check').focus();
+          await check(page, way);
+          await expectAsk(page, LATIN);
+        } else {
+          // An empty field again, now with the panel open before the press.
+          await field(page).fill('');
+          await expect(panel(page)).toBeVisible();
+          await check(page, way);
+          await expectAsk(page, EMPTY);
+        }
+      });
     }
   });
 }

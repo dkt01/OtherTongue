@@ -20,6 +20,7 @@
     ondraft,
     onsubmit,
     focusMain,
+    ask,
     label,
     hint,
     langOf,
@@ -84,32 +85,36 @@
 {#if step.kind === 'recall' && !earlier}
   <form onsubmit={submit}>
     <label for={id}>{label}</label>
-    <div class="row">
-      <input
-        bind:this={input}
-        {id}
-        type="text"
-        class:ok={outcome === 'correct'}
-        class:bad={outcome === 'wrong'}
-        lang={langOf(value)}
-        {value}
-        readonly={readOnly}
-        maxlength="200"
-        autocomplete="off"
-        autocapitalize="off"
-        autocorrect="off"
-        spellcheck="false"
-        enterkeyhint="done"
-        aria-describedby={describedBy}
-        oninput={(event) => ondraft([event.currentTarget.value])}
-        onkeydown={(event) => {
-          if (blocksSubmit(event)) event.preventDefault();
-        }}
-        {@attach readOnly || !keyboard
-          ? null
-          : keyboardTarget({ lang: 'te', onsubmit: () => onsubmit() })}
-      />
-      {#if keyboard && !readOnly}<KeyboardToggle />{/if}
+    <!-- One box for the field and the text that asks again: the player keeps the 2 in view. -->
+    <div>
+      <div class="row">
+        <input
+          bind:this={input}
+          {id}
+          type="text"
+          class:ok={outcome === 'correct'}
+          class:bad={outcome === 'wrong'}
+          lang={langOf(value)}
+          {value}
+          readonly={readOnly}
+          maxlength="200"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          aria-describedby={describedBy}
+          oninput={(event) => ondraft([event.currentTarget.value])}
+          onkeydown={(event) => {
+            if (blocksSubmit(event)) event.preventDefault();
+          }}
+          {@attach readOnly || !keyboard
+            ? null
+            : keyboardTarget({ lang: 'te', onsubmit: () => onsubmit() })}
+        />
+        {#if keyboard && !readOnly}<KeyboardToggle />{/if}
+      </div>
+      {@render ask?.()}
     </div>
     <p class="muted" id="{id}-hint">{hint}</p>
   </form>

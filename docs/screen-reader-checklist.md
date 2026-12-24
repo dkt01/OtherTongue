@@ -196,6 +196,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 | Y1 | Open a typing step. | The heading "Type the word in Telugu". A field "Your answer in Telugu letters" with its hint, and a button "Telugu keys". |
 | Y2 | Activate "Telugu keys". Type a key. | The focus is in the panel "Telugu keyboard". The reader gives the English name of the key. |
 | Y3 | Type English letters and check. | The reader says that this step takes Telugu letters only. The focus is in the field. |
+| Y4 | Empty the field. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field, and then "Type an answer." one time. |
 
 ### 6.7 Note, lettering and tracing steps
 
