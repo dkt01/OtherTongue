@@ -113,7 +113,7 @@ Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR titl
 CI is the full gate. An agent runs only the selected gates on its machine (human decisions, 2026-12-23).
 
 1. `npm run gates` selects the gates that the changed files need ([building.md](building.md#local-gates-for-the-changed-files)). Its end-to-end gate is `npm run test:e2e:select`. Do not run the full end-to-end suite as a gate.
-2. A draft PR can open after the selected gates pass. The full end-to-end suite does not have to run first. If a selected gate needs a tool or a service that is missing, first try to install or start it. If the gate still cannot run and a CI job runs it, list it under "Ran only in CI" with the reason. If no CI job runs it, stop and report. The list can select a gate whose subject the diff cannot affect, because the job mapping is wide (for example, a Rust gate for a change to a factory script). You can also list such a gate under "Ran only in CI" with that reason, when a CI job runs it.
+2. A draft PR can open after the selected gates pass. The full end-to-end suite does not have to run first. If a selected gate needs a tool or a service that is missing, first try to install or start it. If the gate still cannot run and a CI job runs it, list it under "Ran only in CI" with the reason. If no CI job runs it, stop and report.
 3. A PR is marked ready only with green CI on its head commit.
 4. A fix round runs only the gates that the fix needs: `npm run gates -- --base <reviewed head>`.
 5. The Review Packet lists what ran only in CI.
