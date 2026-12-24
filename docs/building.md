@@ -311,7 +311,7 @@ CI runs the full checks. Before you open a PR, run only the [local gates for the
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `node scripts/gate.mjs pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
-`cargo deny check advisories licenses bans sources` needs `cargo install cargo-deny --locked`. `gitleaks git --redact --verbose --exit-code 1 .` needs gitleaks ([install](https://github.com/gitleaks/gitleaks#installing), the version in `ci.yml`).
+`cargo deny check advisories licenses bans sources` needs `cargo install cargo-deny --locked`. `pre-commit run gitleaks-history --hook-stage manual --all-files` scans the full history for secrets, as CI does. pre-commit installs gitleaks, so gitleaks does not have to be on `PATH`.
 
 Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
@@ -2005,7 +2005,7 @@ GitHub keeps at most 10 GB of caches for the repository, and removes a cache tha
 1. Find the failed job and step in the PR's **Checks** tab.
 2. Run the same command from the tables above. If the failed check is a gate job ([CI jobs](#ci-jobs)), open the job that it needs and that failed. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
-4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
+4. For a full-history secret scan, run `pre-commit run gitleaks-history --hook-stage manual --all-files`. It uses the gitleaks version of the pre-commit configuration, which is the version in `ci.yml`. The commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
 6. If an end-to-end spec fails in CI and passes on Windows, [run it in Linux Chromium](#run-a-spec-in-linux-chromium-from-windows).
 
