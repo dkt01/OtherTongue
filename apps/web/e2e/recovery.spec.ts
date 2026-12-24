@@ -36,7 +36,7 @@ async function signIn(page: Page, username: string = E2E_USER.username) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText('Learn');
 }
 
 /** The words of each leave warning that the browser asked for, and leaves the page all the same. */
@@ -108,7 +108,7 @@ test.describe('the recovery codes', () => {
     await page.goBack();
     await expect(codes(page)).toHaveCount(0);
     await page.goto('/sign-up');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(page.getByText(CODES[0]!)).toHaveCount(0);
   });
 
@@ -146,7 +146,7 @@ test.describe('the recovery codes', () => {
     await other.goto('/reset-password#token=abc');
     await password(other).fill(NEW_PASSWORD);
     await submit(other).click();
-    await expect(h1(other)).toHaveText('Welcome');
+    await expect(h1(other)).toHaveText('Learn');
     // Time for the first tab to hear of it.
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
     await expect(codes(page)).toHaveCount(10);
@@ -155,7 +155,7 @@ test.describe('the recovery codes', () => {
     const loaded = page.waitForEvent('load');
     await page.getByRole('button', { name: 'Continue' }).click();
     await loaded;
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByText(OTHER.username)).toBeVisible();
@@ -224,7 +224,7 @@ test.describe('a forgotten password', () => {
       code: CODES[0],
       new_password: NEW_PASSWORD,
     });
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(page).toHaveURL('/');
   });
 
@@ -277,7 +277,7 @@ test.describe('a forgotten password', () => {
     const body = sent(page, 'reset/confirm');
     await submit(page).click();
     expect(await body).toEqual({ token: 'abc-DEF_123', new_password: NEW_PASSWORD });
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(page).toHaveURL('/');
     await page.goBack();
     expect(page.url()).not.toContain('token');
@@ -366,7 +366,7 @@ test.describe('a forgotten password', () => {
     await tabTo(page, 'Show password');
     await tabTo(page, 'Set new password');
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('with no network, each form says so', async ({ page, context }) => {
@@ -420,7 +420,7 @@ test.describe('a signed-in person', () => {
     await expectNoViolations(page);
     await password(page).fill(NEW_PASSWORD);
     await submit(page).click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByText(OTHER.username)).toBeVisible();
@@ -444,7 +444,7 @@ test.describe('a signed-in person', () => {
     await expect(page.getByText('recovery code')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Back to the app' }).click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(page).toHaveURL('/');
   });
 });

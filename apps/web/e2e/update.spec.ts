@@ -76,7 +76,7 @@ const waitingWorker = (page: Page) =>
     .toBe(true);
 
 async function openFirstLesson(page: Page) {
-  await link(page, 'Start lesson 1').click();
+  await link(page, 'Open lesson 1').click();
   await expect(startLesson(page)).toBeVisible();
 }
 

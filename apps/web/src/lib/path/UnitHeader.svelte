@@ -1,7 +1,8 @@
 <!--
   The header of one unit: a button in a heading that opens and closes the path of the unit
   (docs/design-standard/components/learning.md, "Unit header"). The name of the button is its
-  text: the unit, its title, the line "n of m done" and the words of the stamp.
+  text: the unit, its title, the count line ("n of m done", or "m lessons" for a new learner) and
+  the words of the stamp.
 -->
 <script lang="ts">
   import PathIcon from './PathIcon.svelte';
@@ -11,11 +12,17 @@
   let {
     unit,
     open,
+    plain = false,
     ontoggle,
   }: {
     unit: UnitView;
     /** The path of the unit shows. */
     open: boolean;
+    /**
+     * For a new learner: the line says "4 lessons" and the header has no bar, so that the page
+     * shows no zero and no empty box (docs/design-standard/patterns/README.md, "The first run").
+     */
+    plain?: boolean;
     ontoggle: () => void;
   } = $props();
 
@@ -33,8 +40,14 @@
     <span class="uhead-text">
       <span class="uhead-kicker">Unit {unit.number}</span>
       <span class="uhead-title">{unit.title}</span>
-      <span class="uhead-count">{unit.done} of {unit.total} done</span>
-      {#if open}
+      <span class="uhead-count">
+        {#if plain}
+          {unit.total} {unit.total === 1 ? 'lesson' : 'lessons'}
+        {:else}
+          {unit.done} of {unit.total} done
+        {/if}
+      </span>
+      {#if open && !plain}
         <!-- A decoration: the line "n of m done" has the same count in words. -->
         <span class="uhead-bar" aria-hidden="true">
           <span

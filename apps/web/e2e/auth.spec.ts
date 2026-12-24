@@ -103,7 +103,7 @@ test.describe('with nobody signed in', () => {
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
     await tabTo(page, 'Sign in');
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
   });
 

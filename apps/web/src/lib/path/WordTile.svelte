@@ -29,6 +29,7 @@
 <a
   class={['ptile', tile.state]}
   data-focus="row-{tile.id}"
+  aria-current={tile.current ? 'true' : undefined}
   {href}
   onclick={onpick && plainClick(onpick)}
 >

@@ -5,7 +5,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
 - **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
-- **Source of the expected results:** The app code on 2026-12-22. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
+- **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
 
@@ -78,14 +78,14 @@ These rules apply to each step. A step fails if a rule fails.
 | H2 | Activate "Skip to content". | The reader is in the main region. |
 | H3 | Read the navigation "Main". | Links "Learn", "Script", "Dictionary" and "You". "You" also gives the sync state, for example "You, Synced". The open one is the current page. |
 | H4 | Read the group "Helpers". | "Romanization" and "English" are toggle buttons with their pressed state. |
-| H5 | Turn "English" off. Read the lesson card. Turn it on. | The state changes to not pressed. The meanings of the words are not read. |
-| H6 | Read the next lesson. | A line with the unit and lesson number, the title as a heading, the draft banner text, the words and the open link. |
-| H7 | Read the unit list. | Each unit is a heading with a button. The button gives "Unit N.", the title, the count of done lessons, and expanded or collapsed. |
-| H8 | Open a closed unit. | The button says expanded. The lessons are a list. Each row is a link with the number, title, strand and state ("Next", "Done", "Started, not finished" or "Not started"). |
-| H9 | Phone: activate a lesson row. | The lesson page opens. The focus is on the lesson title. |
-| H10 | Phone: activate "Back to list". | The focus is on the same lesson row. |
-| H11 | Wide: activate a lesson row. | The focus is on the lesson title in the second pane. The row says "Showing". |
-| H12 | Wide: activate "Back to the list". | The focus is on the same lesson row. |
+| H5 | Turn "English" off. Read the next-lesson card and a tile of the path. Turn it on. | The state changes to not pressed. The meanings of the words are not read. |
+| H6 | Read the next-lesson card. | A line with the unit and lesson number, for a new account "Start here · Unit 1 · Lesson 1 · Speech". Then the first new word in the Telugu voice, its romanization and meaning, the title as a heading, the draft banner text if the lesson is a draft, and one link: "Open lesson 1" for a new account, "Open next lesson" after that. The large letter behind the text is not read. |
+| H7 | Read the path. | Each unit is a heading with a button. The button gives "Unit N", the title, the count line, and expanded or collapsed. The count line is "n of m done". For an account with no lesson started, it is "m lessons". |
+| H8 | Open a closed unit. | The button says expanded. The lessons are a list. Each tile is a link with the first new word, its romanization and meaning, the number and title, the strand, the state ("Next", "Done", "Started, not finished" or "Not started") and "Draft" for a draft lesson. |
+| H9 | Phone: activate a tile. | The lesson page opens. The focus is on the lesson title. |
+| H10 | Phone: activate "Back to the path". | The focus is on the same tile. |
+| H11 | Wide: activate a tile that is not "Next". | The lesson shows beside the path. The focus is on its title. For the tile "Next", the focus is on the title of the next-lesson card. |
+| H12 | Wide: activate "Back to the path". | The focus is on the same tile. The reader says that this tile is the current item. No other tile is the current item. |
 | H13 | Open the place "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
 | H14 | Open the place "You". | The heading "You" has the focus. The page gives the name of the account, the links "Settings" and "Help", and the headings "Sync" and "Progress". Each count is read with its words, for example "0 lessons done of …". |
 | H15 | Read "Answers by skill" and "Lessons by unit". | Two lists. Each skill gives the counts of right, hint and wrong. Each unit gives its count of done lessons. |
@@ -95,7 +95,7 @@ These rules apply to each step. A step fails if a rule fails.
 
 ## 6. Lesson player
 
-Open the lessons from the unit list. The step numbers apply to a lesson with no due reviews. A new account has none. If the lesson starts with due reviews, find the quiz type by its heading.
+Open the lessons from the path. The step numbers apply to a lesson with no due reviews. A new account has none. If the lesson starts with due reviews, find the quiz type by its heading.
 
 - To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first.
 - To do a step again, leave the lesson and open it again. It starts at step 1.

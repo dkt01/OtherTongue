@@ -264,7 +264,7 @@ test.describe('signed in', () => {
     await page.goto('/privacy');
     await expect(h1(page)).toHaveText(TITLE);
     await back(page, 'Back to the app').click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
 
     await answer(page, 'session', 401, { error: 'unauthenticated' });
     await page.goto('/privacy');

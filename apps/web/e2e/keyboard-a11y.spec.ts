@@ -25,7 +25,7 @@ async function open(page: Page) {
   // The home screen takes the focus when its lessons or its load error show: wait for one of
   // them. (WebKit does not take the test course, and the keyboard does not need it.)
   await expect(
-    link(page, 'Start lesson 1')
+    link(page, 'Open lesson 1')
       .or(page.getByRole('heading', { name: 'The lessons could not load' }))
       .or(page.getByRole('heading', { name: 'No lessons yet' })),
   ).toBeVisible();

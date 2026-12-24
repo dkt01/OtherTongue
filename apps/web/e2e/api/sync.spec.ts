@@ -68,11 +68,11 @@ async function start(
   // A new account that synced gets the first-run tour (bead 6l7.76). These tests are not about it.
   const list = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  // The heading is "Learn" also while the lessons load, so wait for the list or the tour.
   await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
   if (await skip.isVisible()) await skip.click();
   await expect(list).toBeVisible();
-  await expect(h1(page)).toHaveText(/^(Welcome|Learn)$/);
+  await expect(h1(page)).toHaveText('Learn');
   await synced(page);
 }
 
@@ -109,8 +109,9 @@ test('events made offline reach the server and come back with serverSeq', async 
   await serveCourse(second);
   await second.goto('/');
   await synced(second);
-  // The home page reads the pulled progress: lesson 1 is done, so it is not the first run.
+  // The home page reads the pulled progress: lesson 1 is done, so the card has lesson 2.
   await expect(h1(second)).toHaveText('Learn');
+  await expect(second.getByRole('heading', { level: 2, name: 'First letters' })).toBeVisible();
   expect(sequence((await stored(second, user.userId))!.events)).toEqual([1, 2]);
   await device.close();
 });

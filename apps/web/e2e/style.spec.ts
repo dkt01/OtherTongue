@@ -3,7 +3,7 @@
 // places.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import type { LoadedLesson } from '../src/lib/player/types';
-import { DESKTOP, h1, openHome, PHONE, row, rows } from './lib/course';
+import { DESKTOP, h1, openHome, PHONE, rows } from './lib/course';
 import { fixture, goToStep, openLesson, press } from './lib/lesson';
 
 const skip = (page: Page) => page.getByRole('link', { name: 'Skip to content' });
@@ -50,19 +50,6 @@ for (const [name, viewport] of [
   });
 }
 
-test('in forced colors, the chosen lesson row has a bar on one side only', async ({ page }) => {
-  await page.setViewportSize(DESKTOP);
-  await page.emulateMedia({ forcedColors: 'active' });
-  await openHome(page);
-  await row(page, 'Older sister').click();
-  await expect(row(page, 'Older sister')).toHaveAttribute('aria-current', 'true');
-  const widths = await row(page, 'Older sister').evaluate((element) => {
-    const style = getComputedStyle(element);
-    return [style.borderTopWidth, style.borderRightWidth, style.borderLeftWidth];
-  });
-  expect(widths).toEqual(['0px', '0px', '8px']);
-});
-
 for (const [name, viewport] of [
   ['phone', PHONE],
   ['desktop', DESKTOP],
@@ -85,9 +72,10 @@ for (const script of ['నమస్కారం', 'ధన్యవాదాల�
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    // The page of a lesson has the list of its words.
     await openHome(
       page,
-      '/',
+      '/lessons/te-lesson-1',
       rows((record) => {
         if (record.id === 'te-amma') record.script = script;
       }),

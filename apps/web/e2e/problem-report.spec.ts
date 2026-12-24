@@ -99,7 +99,7 @@ test.describe('with the pretend API', () => {
   test('a report from a lesson reaches the API and links to the issue', async ({ page }) => {
     const bodies = await mock(page);
     await openHome(page);
-    await page.getByRole('link', { name: /^(Start lesson 1|Open next lesson)$/ }).click();
+    await page.getByRole('link', { name: 'Open lesson 1' }).click();
     await expect(page).toHaveURL(/\/lesson\//);
     const lessonId = new URL(page.url()).pathname.split('/')[2]!;
     const title = await h1(page).innerText();
@@ -404,13 +404,12 @@ test.describe('with the pretend API', () => {
     await openLesson(page);
     // Go to the lesson from home inside the app, so that "Back" is not a load of another page.
     await page.goto('/');
-    await page.getByRole('link', { name: 'Start lesson 1' }).click();
+    await page.getByRole('link', { name: 'Open lesson 1' }).click();
     await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
     await entry(page).click();
     await expect(sheet(page)).toBeVisible();
     await page.goBack();
-    // A learner with no progress. Home says "Learn" only while it loads.
-    await expect(heading(page)).toHaveText('Welcome');
+    await expect(heading(page)).toHaveText('Learn');
     await expect(sheet(page)).toHaveCount(0);
     await page.goForward();
     await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);

@@ -59,12 +59,9 @@ export async function capture(
     } else {
       // The home screen first: it installs the test course, which a lesson route needs.
       await openHome(page);
-      // A fast sync can bring the first-run tour, which `openHome` skips. Then the link says "Open next lesson".
-      await expect(
-        page
-          .getByRole('link', { name: 'Start lesson 1' })
-          .or(page.getByRole('link', { name: 'Open next lesson' })),
-      ).toBeVisible();
+      // The learner has no progress, so the next-lesson card opens lesson 1. A fast sync can bring
+      // the first-run tour, which `openHome` skips. The card says the same after it.
+      await expect(page.getByRole('link', { name: 'Open lesson 1' })).toBeVisible();
       if (route !== '/') await page.goto(route);
       // An error screen has no such control, so it fails here.
       const ready =

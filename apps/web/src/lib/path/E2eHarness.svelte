@@ -1,7 +1,7 @@
 <!--
-  The unit headers and the path of word tiles, for the end-to-end tests (e2e/word-path.spec.ts). No
-  page of the app has these parts yet, and no production code imports this file. The course is
-  test data, not course content.
+  The unit headers and the path of word tiles, for the end-to-end tests (e2e/word-path.spec.ts). The
+  places Learn and Script have these parts (Home.svelte). The harness shows each state of them
+  with test data, not course content. No production code imports this file.
 -->
 <script lang="ts">
   import type { LessonProgress } from '../events/progress';

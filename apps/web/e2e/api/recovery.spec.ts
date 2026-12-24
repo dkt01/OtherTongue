@@ -62,7 +62,7 @@ test('a new person saves the codes and uses one to set a new password', async ({
   await setPassword(page);
 
   // The data of the account is on the server again, so the first sync can bring the tour state.
-  await expect(h1(page)).toHaveText(/^(Welcome|Learn|Before you start)$/);
+  await expect(h1(page)).toHaveText(/^(Learn|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({
     status: 200,
     body: { username, recovery_codes_left: 9 },
@@ -104,7 +104,7 @@ test('a person with a verified address sets a new password from the mailed link'
   await setPassword(page);
 
   // This device may get the tour, depending on the first sync of the account.
-  await expect(h1(page)).toHaveText(/^(Welcome|Learn|Before you start)$/);
+  await expect(h1(page)).toHaveText(/^(Learn|Before you start)$/);
   expect(await apiFetch(page, SESSION)).toMatchObject({ status: 200, body: { username } });
 });
 

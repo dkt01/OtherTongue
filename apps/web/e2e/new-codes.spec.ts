@@ -37,7 +37,7 @@ async function signIn(page: Page, username: string = SESSION.username) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(h1(page)).toHaveText('Welcome');
+  await expect(h1(page)).toHaveText('Learn');
 }
 
 async function openForm(page: Page) {

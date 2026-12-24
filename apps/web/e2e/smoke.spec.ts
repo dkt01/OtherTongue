@@ -6,7 +6,7 @@ import { finishCourseLesson, h1, link, openHome, place } from './lib/course';
 
 test('the app starts and runs a lesson', async ({ page }) => {
   await openHome(page);
-  await link(page, 'Start lesson 1').click();
+  await link(page, 'Open lesson 1').click();
   await finishCourseLesson(page);
   await expect(h1(page)).toHaveText('Learn');
 });

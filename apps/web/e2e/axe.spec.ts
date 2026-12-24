@@ -11,7 +11,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await openHome(page);
     // A page that did not mount has almost nothing to report.
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
 

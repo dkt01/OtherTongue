@@ -316,7 +316,7 @@ test('when the player cannot load, the error screen has a way home', async ({ br
   await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
   await expect(button(page, 'Try again')).toBeVisible();
   await button(page, 'Back to the path').click();
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
   await context.close();
 });

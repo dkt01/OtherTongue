@@ -1,7 +1,9 @@
 /*
- * Home screen styles: the layout of design/OtherTongue-6l7.32 option B, in the style of
- * design/OtherTongue-uei.42 option C. The colors are tokens (src/tokens/). The page shell (the top
- * bar and the places) follows docs/design-standard/components/navigation.md.
+ * The styles of the main pages. The colors are tokens (src/tokens/). The page shell (the top bar
+ * and the places) follows docs/design-standard/components/navigation.md. Learn and Script follow
+ * docs/design-standard/layout-navigation.md, "Home on a phone" and "Home on desktop". The parts of
+ * a page that are older than the design standard keep the style of design/OtherTongue-uei.42
+ * option C.
  */
 .path {
   display: flex;
@@ -44,11 +46,6 @@
   font-size: 1.4rem;
   line-height: 1.3;
   margin: 0.125rem 0 0.375rem;
-}
-
-/* The next lesson stands out. */
-.path h2.lesson-title.next {
-  font-size: 1.6rem;
 }
 
 .path p {
@@ -107,8 +104,7 @@
 /* --- Controls: at least 44 by 44 CSS px ----------------------------------------------------- */
 
 .path .button,
-.path .chip,
-.path .row {
+.path .chip {
   font: inherit;
   color: inherit;
   display: inline-flex;
@@ -370,12 +366,12 @@
    controls after it ("Report a problem") do not move on the screen (`tall` in Home.svelte). Not
    pinned, the page is as tall as the screen: then the place bar also follows the page. */
 .path .page.tall,
-.path .panes.tall {
+.path .home.tall {
   min-height: 100%;
 }
 
 .path[data-pinned='false'] .page.tall,
-.path[data-pinned='false'] .panes.tall {
+.path[data-pinned='false'] .home.tall {
   min-height: 100dvh;
 }
 
@@ -402,6 +398,149 @@
 /* The wrapper of a page that needs its own root element. Its parts are parts of `main`. */
 .path .contents {
   display: contents;
+}
+
+/* --- Learn and Script (Home.svelte) ---------------------------------------------------------- */
+
+/* One column: the layout of a phone, and of a window below 60rem. The side padding does not grow
+   with the text, so a script word has the same room at 200% text (type.md). */
+.path .home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+  width: 100%;
+  max-width: var(--c-layout-width-page);
+  margin-inline: auto;
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
+}
+
+/* Desktop: the main column, and a side column for the due card, a lesson and the letters. With
+   the rail of 14rem, the page is 75rem wide at most. The side paddings and the gap do not grow
+   with the text, and the side column takes 38% at most: so the main column keeps its room at
+   200% text. */
+.path .home.wide {
+  --_side-gap: min(var(--c-space-8), 32px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--c-layout-width-side), 38%));
+  column-gap: var(--_side-gap);
+  align-items: start;
+  max-width: 61rem;
+  padding: var(--c-space-2) var(--_side-gap) var(--c-space-8);
+}
+
+.path .home-main,
+.path .home-side,
+.path .home-lead,
+.path .home-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.path .home-lead,
+.path .home-path {
+  gap: var(--c-space-3);
+}
+
+/* The gap of the column is the space between its parts. */
+.path .home > *,
+.path .home-main > *,
+.path .home-side > *,
+.path .home-lead > *,
+.path .home-path > *,
+.path .home-lead .switches {
+  margin-block: 0;
+}
+
+/* The empty status region takes no place in the column, so it adds no gap. */
+.path .home-side > .reset-note.empty {
+  position: absolute;
+}
+
+/* The line below the title of a page: "Welcome. Your first lesson starts with one word." on
+   Learn, and the line of Script. */
+.path .first-line {
+  font-size: var(--c-type-size-lead);
+}
+
+/* A card of the home page (docs/design-standard/components/content.md, "Card"). */
+.path .plain-card,
+.path .due-card {
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+  box-shadow: var(--c-elev-card);
+  padding: var(--c-space-4);
+}
+
+.path .plain-card > :first-child {
+  margin-top: 0;
+}
+
+.path .plain-card > :last-child {
+  margin-bottom: 0;
+}
+
+/* The due card: the count is a fact, and the card has no button. */
+.path .due-card {
+  --_icon-size: var(--c-icon-size-large);
+  display: flex;
+  gap: var(--c-space-2);
+  align-items: flex-start;
+  border-width: var(--c-shape-line);
+  padding: var(--c-space-3) var(--c-space-4);
+  color: var(--s-color-text-muted);
+  font-size: var(--c-type-size-small);
+}
+
+.path .due-card .picon {
+  color: var(--s-color-accent-text);
+}
+
+.path .due-card strong {
+  display: block;
+  color: var(--s-color-text);
+  font-size: var(--c-type-size-strong);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-heading);
+}
+
+/* "Good to know": 3 facts, each with an icon. */
+.path .facts {
+  display: grid;
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path .facts li {
+  display: flex;
+  gap: var(--c-space-3);
+  align-items: flex-start;
+}
+
+.path .facts .picon {
+  margin-top: 0.125rem;
+  color: var(--s-color-accent-text);
+}
+
+/* The tag "Draft" in the line that explains it, as a tile has it (WordTile.svelte). */
+.path .draft-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-space-1);
+  padding: 0 var(--c-space-2);
+  border: var(--c-shape-line-thin) dashed currentColor;
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-strong);
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 /* --- Page shell (PageShell.svelte) ---------------------------------------------------------- */
@@ -573,25 +712,26 @@
 
 /* --- Content -------------------------------------------------------------------------------- */
 
-.path .banner,
-.path .tag {
-  border: 2px solid var(--c-color-draft);
-  background: var(--c-color-draft-fill);
-  color: var(--c-color-draft);
-}
-
+/* The draft banner on the page of a lesson (docs/design-standard/components/feedback.md). */
 .path .banner {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--c-space-2);
   align-items: flex-start;
-  padding: 0.5rem 0.625rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  padding: var(--c-space-2) var(--c-space-3);
+  border: var(--c-shape-line) dashed var(--c-color-draft);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-dense);
 }
 
 .path .tag {
   display: inline-block;
   padding: 0 0.375rem;
+  border: 2px solid var(--c-color-draft);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -646,43 +786,6 @@
   white-space: nowrap;
 }
 
-.path .unit {
-  font-size: 1rem;
-  margin: 0.25rem 0;
-  border-bottom: 2px solid var(--s-color-text);
-}
-
-.path .lessons {
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0;
-}
-
-.path .lessons li {
-  border-bottom: 1px solid var(--s-color-line-soft);
-}
-
-.path .row {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 0.375rem 0.25rem;
-  border-radius: 0;
-}
-
-.path .unit .row {
-  font-weight: 700;
-}
-
-/* The chosen row has a left bar, a fill and the word "Showing". */
-.path .row[aria-current='true'] {
-  border-left: 8px solid var(--s-color-accent);
-  padding-left: 0.5rem;
-  background: var(--s-color-accent-soft);
-}
-
 .path .grow {
   flex: 1;
   min-width: 0;
@@ -691,25 +794,6 @@
 .path .title {
   display: block;
   font-weight: 600;
-}
-
-.path .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.625rem;
-  align-items: center;
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
-.path .state {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-}
-
-.path .state.next {
-  font-weight: 700;
 }
 
 /* One grid with shared rules between the cells. */
@@ -820,10 +904,6 @@
 
 .path .redo .sm {
   font-size: 0.9rem;
-}
-
-.path .opts {
-  font-weight: 600;
 }
 
 /* The result of a reset (screen 8). */

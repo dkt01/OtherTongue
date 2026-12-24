@@ -27,13 +27,13 @@ const verifies = (page: Page) =>
   page.route('**/api/v1/auth/email/verify', (route) => route.fulfill({ status: 204 }));
 
 /**
- * The home page of a signed-in person. Its heading is "Learn" until the course is installed, then
- * "Welcome". These tests do not use the course, and its install can take longer than an assertion
+ * The home page of a signed-in person. Its heading is "Learn", before and after the course is
+ * installed. These tests do not use the course, and its install can take longer than an assertion
  * waits on a loaded machine (bead OtherTongue-ev3q).
  */
 async function expectHome(page: Page) {
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText(/^(Learn|Welcome)$/);
+  await expect(h1(page)).toHaveText('Learn');
 }
 
 async function signIn(page: Page, deletionNotice: boolean) {
