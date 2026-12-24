@@ -5,7 +5,7 @@
 //
 //   node scripts/local-gates.mjs [--base <git ref>]
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -20,9 +20,10 @@ const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --n
 
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
 // can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
-// merge base. A CI step is a `run:` of ci.yml that the gate stands for and that differs from the
-// command. A one-line step is its text. A longer script is `<step name> #<digest of the script>`: a
-// change of the script changes the digest, so check the gate again. The test prints the new one.
+// merge base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that
+// the gate stands for and that differs from the command. A one-line step is its text. A longer
+// script is `<step name> #<digest of the script>`: a change of the script changes the digest, so
+// check the gate again. The test prints the new one.
 export const GATES = [
   [['rust-check'], 'cargo fmt --all -- --check'],
   // Through gate.mjs, so that each takes a heavy gate slot. The CI step is the bare command.
@@ -86,13 +87,14 @@ export const GATES = [
   ],
   [
     ['caddy-image'],
-    'npm run build -w apps/web && docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local . && sh infra/compose-test.sh',
+    'npm run build -w apps/web && docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t <image> . && CADDY_TEST_IMAGE=<image> sh infra/compose-test.sh',
     'npm run build -w apps/web',
     'Test the Compose stack #72eefb20',
   ],
   // After the two web builds above: a change of the API only runs the second one.
   [['web-build', 'caddy-image'], 'node scripts/check-playground-absent.mjs'],
-  [['caddy-image'], 'npm run test:e2e:stack'],
+  // After the Compose gate, which has the same job and builds the image.
+  [['caddy-image'], 'OT_STACK_IMAGE=<image> npm run test:e2e:stack', 'npm run test:e2e:stack'],
   [['infra-tests'], 'sh infra/acme/test.sh'],
   [['infra-tests'], 'sh infra/backup/test.sh'],
   [['infra-tests'], 'sh infra/audio-mirror/test.sh'],
@@ -155,10 +157,20 @@ const HOOKS = [
 ];
 
 /**
+ * The Caddy image tag of a worktree. Docker tags are shared by all worktrees of a machine, so with
+ * one tag a parallel session replaces the image between the build and the stack test. The tag comes
+ * from the folder name, so it is unique only when the worktree folder names differ.
+ */
+export function imageOf(root) {
+  const name = basename(root).replace(/[^\w.-]/g, '-');
+  return `ot-compose-caddy-test:${name.replace(/^[.-]+/, '').slice(0, 128) || 'local'}`;
+}
+
+/**
  * Splits the gates into `run` and `skip` for a list of changed files. Each entry has the command
  * and its reason, and lists in `ciOnly` the checks of CI that no gate does. An empty list of files skips nothing, as in CI.
  */
-export function plan(files, base = '<base>') {
+export function plan(files, base = '<base>', image = imageOf('local')) {
   const cause = new Map();
   for (const file of files) {
     for (const job of affects(file)) cause.set(job, [...(cause.get(job) ?? []), file]);
@@ -176,7 +188,7 @@ export function plan(files, base = '<base>') {
   const skip = [];
   const unaffected = (jobs) => `no changed file can affect CI job ${jobs.join(', ')}`;
   for (const [jobs, text] of GATES) {
-    const command = text.replaceAll('<base>', base);
+    const command = text.replaceAll('<base>', base).replaceAll('<image>', image);
     if (jobs.length === 0 || jobs.some(needed)) run.push({ command, reason: because(jobs) });
     else skip.push({ command, reason: unaffected(jobs) });
   }
@@ -217,11 +229,11 @@ export function localChanges(cwd, base) {
     ...changedFiles(root, []),
     ...untracked.split('\0').filter(Boolean),
   ];
-  return { mergeBase, files: [...new Set(all)].sort() };
+  return { root, mergeBase, files: [...new Set(all)].sort() };
 }
 
-export function report(files, mergeBase) {
-  const { run, skip, ciOnly } = plan(files, mergeBase);
+export function report(files, mergeBase, image) {
+  const { run, skip, ciOnly } = plan(files, mergeBase, image);
   const list = (items) =>
     items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
   return [
@@ -243,8 +255,8 @@ function main() {
   const { values } = parseArgs({ options: { base: { type: 'string', default: 'origin/main' } } });
   // A value that starts with "-" would be a git option.
   if (values.base.startsWith('-')) throw new Error(`not a git ref: ${values.base}`);
-  const { mergeBase, files } = localChanges(process.cwd(), values.base);
-  console.log(report(files, mergeBase));
+  const { root, mergeBase, files } = localChanges(process.cwd(), values.base);
+  console.log(report(files, mergeBase, imageOf(root)));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
