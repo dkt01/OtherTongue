@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, SESSION } from './lib/account';
-import { addEvents, DESKTOP, openHome, row, settleHome, tab } from './lib/course';
+import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
 import { serveSync } from './lib/sync';
@@ -89,6 +89,29 @@ function within(box: Box, outer: Box): Box {
   return { x, y, width: right - x, height: bottom - y };
 }
 
+/** The middle of a box: `part` of its width and of its height. */
+function middle({ x, y, width, height }: Box, part: number): Box {
+  const inset = (1 - part) / 2;
+  return {
+    x: x + width * inset,
+    y: y + height * inset,
+    width: width * part,
+    height: height * part,
+  };
+}
+
+/** A strip of 2 px at the left side of a control, 10 px high: the place of its edge. */
+async function leftEdge(control: Locator): Promise<Box> {
+  const { x, y, height } = (await control.boundingBox())!;
+  return { x, y: y + height / 2 - 5, width: 2, height: 10 };
+}
+
+/** The label of a place: the box of its words, without the icon. */
+const placeLabel = (page: Page, name: Parameters<typeof place>[1]) =>
+  textBox(place(page, name).locator('> span').last());
+
+const helpButton = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Help' });
+
 /** The count of pixels that do not have the color of the fill: a mark or a glyph on the fill. */
 function drawnOn(counts: Record<string, number>, fill: string): number {
   const all = Object.values(counts).reduce((sum, count) => sum + count, 0);
@@ -167,9 +190,29 @@ for (const scenario of THEMES) {
       await expectTheme(page, scenario);
       const system = await systemColors(page);
 
-      // Only the current place has a bar of `Highlight`.
-      expect(await painted(page, tab(page, 'Lessons'), system.Highlight)).toBeGreaterThan(100);
-      expect(await painted(page, tab(page, 'Script'), system.Highlight)).toBe(0);
+      // Only the current place has a fill of `Highlight`. Its label is on the fill: the box of
+      // the label has the fill and the words, so no plate of `Canvas` is behind the words.
+      expect(await painted(page, place(page, 'Learn'), system.Highlight)).toBeGreaterThan(1000);
+      const current = await paintedColors(page, await placeLabel(page, 'Learn'));
+      expect(current[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(inkArea(current, system.Highlight, system.HighlightText)).toBeGreaterThan(LABEL_AREA);
+      expect(await painted(page, place(page, 'Script'), system.Highlight)).toBe(0);
+      expect(
+        await inked(page, await placeLabel(page, 'Script'), system.Canvas, system.CanvasText),
+      ).toBeGreaterThan(LABEL_AREA);
+
+      // The logo tile is a box of `Canvas` with an edge. Its letter is in view: the middle of the
+      // tile has the letter and no fill of `Highlight`. The letter has an area of 150 or more.
+      // Without the rule of app.css, the middle has the fill around a plate, and no letter.
+      const tile = page.locator('.path .tile');
+      await expect(tile).toHaveCSS('background-color', system.Canvas);
+      await expect(tile).toHaveCSS('border-top-color', system.CanvasText);
+      const letter = await paintedColors(page, middle((await tile.boundingBox())!, 0.6));
+      expect(letter[system.Highlight] ?? 0).toBe(0);
+      expect(inkArea(letter, system.Canvas, system.CanvasText)).toBeGreaterThan(100);
+
+      // The Help button is not the current page here, so it has no edge of `Highlight`.
+      expect(await painted(page, helpButton(page), system.Highlight)).toBe(0);
 
       // Only the chosen lesson has a bar of `Highlight`.
       await row(page, 'Older sister').click();
@@ -189,6 +232,11 @@ for (const scenario of THEMES) {
       // browser draws the mark, in a color of its own. So the test counts the pixels of the
       // button that are not `Canvas`: the mark adds some to the ring.
       await page.goto('/settings');
+      // The way back has space at its sides: its edge does not go through its label.
+      await expect(page.getByRole('link', { name: 'Back to You' })).toHaveCSS(
+        'padding-left',
+        '14px',
+      );
       const colors = page.getByRole('group', { name: 'Colors' });
       const checked = scenario.choice === 'dark' ? 'Dark' : 'System';
       await expect(colors.getByRole('radio', { name: checked, exact: true })).toBeChecked();
@@ -211,6 +259,50 @@ for (const scenario of THEMES) {
         })
         .toBeGreaterThan(30);
       expect(off).toBeGreaterThan(30);
+    });
+
+    test('the Help button, the place "You" and the parts of its page are in view', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await openHome(page);
+      await expectTheme(page, scenario);
+      const system = await systemColors(page);
+
+      // The Help page is in no place: no place has a fill. The Help button is the current page.
+      // It has an edge of `Highlight`, and its icon and its word are in view.
+      await helpButton(page).click();
+      await expect(h1(page)).toHaveText('Help');
+      await expect(helpButton(page)).toHaveAttribute('aria-current', 'page');
+      // The title has the focus, so the edge is not the focus ring.
+      await expect(h1(page)).toBeFocused();
+      await expect(helpButton(page)).toHaveCSS('outline-color', system.Highlight);
+      expect(await painted(page, helpButton(page), system.Highlight)).toBeGreaterThan(100);
+      expect(
+        await inked(page, await innerBox(helpButton(page), 4), system.Canvas, system.CanvasText),
+      ).toBeGreaterThan(LABEL_AREA);
+      const places = page.getByRole('navigation', { name: 'Main' });
+      expect(await painted(page, places, system.Highlight)).toBe(0);
+
+      // The page "You": its place has the fill, with the 2 lines of its label on the fill.
+      await place(page, 'You').click();
+      await expect(h1(page)).toHaveText('You');
+      await expect(page.getByRole('main')).toContainText('lessons done of 4');
+      expect(await painted(page, helpButton(page), system.Highlight)).toBe(0);
+      const label = await paintedColors(page, await placeLabel(page, 'You'));
+      expect(label[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(inkArea(label, system.Highlight, system.HighlightText)).toBeGreaterThan(LABEL_AREA);
+      expect(await painted(page, place(page, 'Learn'), system.Highlight)).toBe(0);
+
+      // The way to Settings is a button with an edge and a label. The box of the sync state has
+      // an edge. The page has no progress bar and no current item of its own.
+      const way = page.getByRole('main').getByRole('link', { name: 'Settings', exact: true });
+      await expect(way).toHaveCSS('border-top-color', system.CanvasText);
+      expect(
+        await inked(page, await textBox(way), system.Canvas, system.CanvasText),
+      ).toBeGreaterThan(LABEL_AREA);
+      const state = page.getByRole('region', { name: 'Sync' }).locator('.syncpanel').first();
+      expect(await painted(page, await leftEdge(state), system.CanvasText)).toBeGreaterThan(10);
     });
 
     test('the label of the main button of the report form is in view', async ({ page }) => {
@@ -285,29 +377,33 @@ for (const scenario of THEMES) {
   });
 }
 
-test.describe('with a change that could not sync', () => {
+test.describe('the place "You" on a phone', () => {
   // So that `page.route` sees the requests to the API.
-  test.use({ serviceWorkers: 'block' });
+  test.use({ serviceWorkers: 'block', viewport: PHONE });
 
-  test('the "!" of the Settings link is in view', async ({ page }) => {
+  const started = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }];
+
+  test('the "!" of a change that could not sync is in view, also in the current place', async ({
+    page,
+  }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await answer(page, 'session', 200, SESSION);
     await serveSync(page, 'invalid_payload');
     await openHome(page);
-    await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
+    await addEvents(page, started);
     // The rejected change leaves no progress, so the reload can bring the tour.
     await settleHome(page);
-    const settings = page.getByRole('banner').getByRole('link', { name: /^Settings/ });
-    await expect(settings).toHaveAccessibleName('Settings, Synced, 1 new notice');
+    const you = place(page, 'You');
+    await expect(you).toHaveAccessibleName('You, Synced, 1 new notice');
     const system = await systemColors(page);
-    const mark = settings.locator('.newmark');
+    const mark = you.locator('.newmark');
     // Inside the edge of the mark, the "!" is `CanvasText` on `Canvas`. Without the rule of
     // app.css, the mark is a disc of `CanvasText` with an empty plate in it.
     const inside = await innerBox(mark, 2);
     const colors = await paintedColors(page, inside);
-    // The "!" of 14 px is thin. On Linux, the browser smooths it, and no pixel of it is
-    // `CanvasText`. Thus the test measures its area: about 20 of the 240 pixels on Linux, and
-    // about 27 on Windows. The disc without the rule has about 155.
+    // The "!" of 13 px is thin. On Linux, the browser smooths it, and no pixel of it is
+    // `CanvasText`. Thus the test measures its area: about 25 of the 190 pixels on Linux, and
+    // about 31 on Windows. The disc without the rule has about 120.
     const ink = inkArea(colors, system.Canvas, system.CanvasText);
     expect(ink).toBeGreaterThan(5);
     expect(ink).toBeLessThan((inside.width * inside.height) / 4);
@@ -315,5 +411,51 @@ test.describe('with a change that could not sync', () => {
     await expect(mark).toHaveCSS('color', system.CanvasText);
     await expect(mark).toHaveCSS('background-color', system.Canvas);
     await expect(mark).toHaveCSS('border-top-color', system.CanvasText);
+
+    // In the current place, the mark is a disc of `Canvas` on the fill of `Highlight`, with the
+    // "!" in it. The middle of the mark has the disc and the "!" only, not the fill. There, the
+    // "!" has an area of about 15 on Linux and 22 on Windows, on about 70 pixels of `Canvas`.
+    // Without the rule of app.css, the middle is a disc of `CanvasText`: an area of about 80.
+    await you.click();
+    await expect(h1(page)).toHaveText('You');
+    await expect(you).toHaveAttribute('aria-current', 'page');
+    expect(await painted(page, you, system.Highlight)).toBeGreaterThan(1000);
+    const disc = await paintedColors(page, middle((await mark.boundingBox())!, 0.6));
+    const onFill = inkArea(disc, system.Canvas, system.CanvasText);
+    expect(disc[system.Highlight] ?? 0).toBe(0);
+    expect(onFill).toBeGreaterThan(5);
+    expect(disc[system.Canvas] ?? 0).toBeGreaterThan(onFill);
+  });
+
+  test('the place has an edge when the sync needs the learner, also as the current place', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await answer(page, 'session', 401, { error: 'unauthenticated' });
+    await page.route('**/api/v1/sync/events*', (route) =>
+      route.fulfill({ status: 401, json: { error: 'unauthenticated' } }),
+    );
+    await openHome(page);
+    await addEvents(page, started);
+    const you = place(page, 'You');
+    await expect(you).toHaveAccessibleName('You, Sign in');
+    const system = await systemColors(page);
+
+    // Only this place has an edge. Its label says the state.
+    expect(await painted(page, await leftEdge(you), system.CanvasText)).toBeGreaterThan(10);
+    expect(await painted(page, await leftEdge(place(page, 'Dictionary')), system.CanvasText)).toBe(
+      0,
+    );
+    expect(
+      await inked(page, await placeLabel(page, 'You'), system.Canvas, system.CanvasText),
+    ).toBeGreaterThan(LABEL_AREA);
+
+    // As the current place, it has the fill, and the label is on the fill.
+    await you.click();
+    await expect(h1(page)).toHaveText('You');
+    await expect(you).toHaveAttribute('aria-current', 'page');
+    const label = await paintedColors(page, await placeLabel(page, 'You'));
+    expect(label[system.Highlight] ?? 0).toBeGreaterThan(100);
+    expect(inkArea(label, system.Highlight, system.HighlightText)).toBeGreaterThan(LABEL_AREA);
   });
 });

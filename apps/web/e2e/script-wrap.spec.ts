@@ -69,15 +69,17 @@ async function teluguWords(page: Page, part = 'body'): Promise<{ count: number; 
 
 /**
  * It waits: a large word gets its size one frame after its box changes (fit-word.ts). `least` is
- * the smallest count of Telugu words that the screen must show.
+ * the smallest count of Telugu words that `part` must show. The check for 2 lines reads the full
+ * page. The count reads `main`: the frame of each main page has Telugu letters of its own (the
+ * logo tile and the Script place), also before the page has its content.
  */
-async function expectWholeWords(page: Page, screen: string, least = 1) {
+async function expectWholeWords(page: Page, screen: string, least = 1, part = 'main') {
   await expect
     .poll(async () => (await teluguWords(page)).split, {
       message: `${screen}: Telugu words on 2 lines`,
     })
     .toEqual([]);
-  const { count } = await teluguWords(page);
+  const { count } = await teluguWords(page, part);
   expect(count, `${screen}: Telugu words in view`).toBeGreaterThanOrEqual(least);
 }
 
@@ -125,11 +127,25 @@ for (const { name, width, height, large } of SIZES) {
       ] as const) {
         await page.goto(path);
         await expect(h1(page)).toHaveText(title);
-        await expect(page.locator(':lang(te):not(:lang(te-Latn))').first()).toBeVisible();
+        // A word of the page, not a letter of its frame: the page has its content.
+        await expect(page.locator('main :lang(te):not(:lang(te-Latn))').first()).toBeVisible();
         if (large) await page.addStyleTag({ content: LARGE_TEXT });
         await expectWholeWords(page, path);
       }
       await expectEachWordWhole(page, page.locator('h1.headword'), 'the headword of an entry');
+
+      // The pages with no Telugu word of their own: the letters of the frame stay whole. The
+      // frame has 2: the letter of the logo tile and the letter of the Script place.
+      for (const [path, title] of [
+        ['/you', 'You'],
+        ['/settings', 'Settings'],
+        ['/help', 'Help'],
+      ] as const) {
+        await page.goto(path);
+        await expect(h1(page)).toHaveText(title);
+        if (large) await page.addStyleTag({ content: LARGE_TEXT });
+        await expectWholeWords(page, path, 2, 'body');
+      }
 
       // The result list of the dictionary, with the words that the learner did not learn yet. The
       // search text finds the form, so the row has its word and the word of the form.

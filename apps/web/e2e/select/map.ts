@@ -174,6 +174,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'axe.spec.ts',
     'device-voice.spec.ts',
     'draft-banner.spec.ts',
+    'forced-colors.spec.ts',
     'install.spec.ts',
     'keyboard.spec.ts',
     'keyboard-a11y.spec.ts',
@@ -201,6 +202,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     ...DICTIONARY,
     'auth.spec.ts',
     'axe.spec.ts',
+    // The place "You" says the sync state: its mark and its edge with forced colors.
+    'forced-colors.spec.ts',
     'install.spec.ts',
     'onboarding.spec.ts',
     'path.spec.ts',

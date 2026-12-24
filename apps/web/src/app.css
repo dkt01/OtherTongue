@@ -52,13 +52,49 @@ body {
   }
 
   /*
-   * The "!" of the Settings link (path.css). The token files give its fill `CanvasText` and its
+   * The "!" of the place "You" (path.css). The token files give its fill `CanvasText` and its
    * text `Canvas`, and the plate behind the text hides the "!". Thus the mark is text of
-   * `CanvasText` in the edge that path.css gives it.
+   * `CanvasText` in the edge that path.css gives it. In the current place, which has a fill of
+   * `Highlight`, the mark is then a disc of `Canvas` with the "!".
    */
   html .path .newmark {
     color: CanvasText;
     background: Canvas;
+  }
+
+  /*
+   * The logo tile (path.css). The token files give it `Highlight` and `HighlightText`, and the
+   * plate hides its letter. The letter must stay (design standard, "Forced colors", rule 10).
+   * Thus the tile is a box of `Canvas` with an edge, and its letter is `CanvasText` (rule 6).
+   */
+  html .path .tile {
+    color: CanvasText;
+    background: Canvas;
+    border: var(--c-shape-line-thin) solid CanvasText;
+  }
+
+  /*
+   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page, and
+   * the place "You" when the sync state needs the learner. A browser removes each shadow with
+   * forced colors, so an outline draws the edge. The focus ring is an outline also: it stays.
+   */
+  html .path .help[aria-current='page']:not(:focus-visible) {
+    outline: var(--c-shape-line) solid Highlight;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  html .path .place.warn:not(:focus-visible) {
+    outline: var(--c-shape-line) solid CanvasText;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  /*
+   * The way back ("Back to You", path.css) has no space at its sides, and a browser shows the
+   * edge of a quiet button with forced colors. The round ends of that edge then go through the
+   * first and the last letter. Thus the way back has the sides of each other quiet button.
+   */
+  html .path .back > .button.link {
+    padding-inline: 0.875rem;
   }
 }
 
