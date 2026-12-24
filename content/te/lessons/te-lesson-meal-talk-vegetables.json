@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-vegetables",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Vegetables for cooking",
+  "new_items": ["te-ullipaya", "te-tamata", "te-bangaladumpa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-ullipaya", "te-tamata", "te-bangaladumpa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-meal-potato"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ullipaya",
+        "answer": "gloss",
+        "choices": ["te-guddu", "te-chepa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tamata",
+        "answer": "gloss",
+        "choices": ["te-chepa", "te-noone"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-bangaladumpa",
+        "answer": "gloss",
+        "choices": ["te-noone", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ullipaya",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-noone", "te-uppu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tamata",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-uppu", "te-guddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bangaladumpa",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-guddu", "te-chepa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ullipaya",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tamata",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-bangaladumpa",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-ullipaya", "te-tamata", "te-bangaladumpa", "te-guddu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-ullipaya", "te-tamata", "te-noone", "te-uppu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

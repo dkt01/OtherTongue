@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-not-yet-hungry",
+  "language": "te",
+  "script": "లేదమ్మా, ఆకలేస్తోంది.",
+  "romanization_iso15919": "lēdammā, ākalēstōṁdi.",
+  "romanization_casual": ["ledamma aakalestondi", "ledamma akalesthondi", "ledammaa aakalestondi"],
+  "translation_en": "No, Amma. I am hungry.",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "The page is the reference for meal talk only. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-meal-hungry"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

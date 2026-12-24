@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-fish-curry",
+  "language": "te",
+  "script": "చేప కూర వండాను.",
+  "romanization_iso15919": "cēpa kūra vaṁḍānu.",
+  "romanization_casual": ["chepa koora vandaanu", "chepa kura vandanu"],
+  "translation_en": "I cooked fish curry.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "The page is the reference for meal talk only. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-meal-fish-curry"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

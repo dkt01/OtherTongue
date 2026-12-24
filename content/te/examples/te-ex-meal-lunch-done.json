@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-lunch-done",
+  "language": "te",
+  "script": "భోజనం అయిందా?",
+  "romanization_iso15919": "bhōjanaṁ ayiṁdā?",
+  "romanization_casual": ["bhojanam ayindaa", "bhojanam ayinda", "bojanam ayinda"],
+  "translation_en": "Have you eaten?",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives this question with the spelling అయ్యిందా."
+    },
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-meal-ayindaa"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

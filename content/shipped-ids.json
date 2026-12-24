@@ -756,6 +756,13 @@
     }
   },
   {
+    "id": "te-ayindaa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
     "id": "te-baagundi",
     "first_pack": {
       "packId": "te-core",
@@ -1775,6 +1782,76 @@
     "first_pack": {
       "packId": "te-core",
       "version": 9
+    }
+  },
+  {
+    "id": "te-ex-meal-drink-tea",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-eat-rice",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-enough",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-fish-curry",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-how-is-it",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-little-more",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-lunch-done",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-not-yet-hungry",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-very-good",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-ex-meal-what-cooked",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
     }
   },
   {
@@ -2884,6 +2961,48 @@
     }
   },
   {
+    "id": "te-lesson-meal-talk-at-the-table",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-lesson-meal-talk-cooking",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-lesson-meal-talk-eat-drink",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-lesson-meal-talk-egg-fish-chicken",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-lesson-meal-talk-fruit",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-lesson-meal-talk-vegetables",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
     "id": "te-lesson-more-greetings",
     "first_pack": {
       "packId": "te-core",
@@ -3885,6 +4004,34 @@
     }
   },
   {
+    "id": "te-note-meal-fruit",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-note-meal-potato",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-note-meal-table",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
+    "id": "te-note-meal-verbs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
+    }
+  },
+  {
     "id": "te-note-numbers-hundred",
     "first_pack": {
       "packId": "te-core",
@@ -4715,6 +4862,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 39
+    }
+  },
+  {
+    "id": "te-unit-meal-talk",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 42
     }
   },
   {

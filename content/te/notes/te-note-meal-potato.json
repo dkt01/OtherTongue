@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-meal-potato",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The word for potato differs by region. These lessons teach bangaladumpa. In Telangana you are likely to hear aalugadda. A native speaker has not checked this yet.",
+  "items": ["te-bangaladumpa"],
+  "sources": [
+    {
+      "source": "te-src-wikt-bangaladumpa",
+      "locator": "Telugu section",
+      "supports": ["meaning", "region"],
+      "note": "Labels the long spelling as mainly North Andhra and names aalugadda as mainly Telangana."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B3-11"]
+}

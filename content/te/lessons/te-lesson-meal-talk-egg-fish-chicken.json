@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-egg-fish-chicken",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Egg, fish and poultry",
+  "new_items": ["te-guddu", "te-chepa", "te-chicken"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-guddu", "te-chepa", "te-chicken"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-guddu",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-maamsam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chepa",
+        "answer": "gloss",
+        "choices": ["te-maamsam", "te-koora"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chicken",
+        "answer": "gloss",
+        "choices": ["te-koora", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-guddu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-koora", "te-perugu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chepa",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-perugu", "te-annam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-chicken",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-annam", "te-maamsam"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-guddu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chepa",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-chicken",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-guddu", "te-chepa", "te-chicken", "te-annam"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-guddu", "te-chepa", "te-koora", "te-perugu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

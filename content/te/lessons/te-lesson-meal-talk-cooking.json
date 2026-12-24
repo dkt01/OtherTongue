@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-cooking",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Chilli and cooking",
+  "new_items": ["te-mirchi", "te-vandu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-mirchi", "te-vandu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mirchi",
+        "answer": "gloss",
+        "choices": ["te-ullipaya", "te-tamata"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-vandu",
+        "answer": "gloss",
+        "choices": ["te-pandu", "te-guddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mirchi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-bangaladumpa", "te-kaaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-vandu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-chepa", "te-koora"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-mirchi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-vandu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-chepa",
+        "answer": "gloss",
+        "choices": ["te-chicken", "te-guddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-mirchi", "te-vandu", "te-ullipaya", "te-tamata"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-mirchi", "te-vandu", "te-chepa", "te-pandu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

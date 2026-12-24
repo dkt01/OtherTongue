@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-at-the-table",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "At the table with family",
+  "new_items": ["te-baagundi", "te-ayindaa"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-baagundi", "te-ayindaa"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-meal-table"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-baagundi",
+        "answer": "gloss",
+        "choices": ["te-aakalestondi", "te-naaku-vaddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ayindaa",
+        "answer": "gloss",
+        "choices": ["te-aakalestondi", "te-naaku-kaavaali"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-baagundi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-ayindaa",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-meal-lunch-done",
+        "te-ex-meal-not-yet-hungry",
+        "te-ex-meal-what-cooked",
+        "te-ex-meal-fish-curry"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-meal-how-is-it",
+        "te-ex-meal-very-good",
+        "te-ex-meal-little-more",
+        "te-ex-meal-enough"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-lunch-done",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-fish-curry", "te-ex-meal-very-good"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-not-yet-hungry",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-how-is-it", "te-ex-meal-little-more"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-what-cooked",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-very-good", "te-ex-meal-enough"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-fish-curry",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-little-more", "te-ex-meal-lunch-done"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-how-is-it",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-enough", "te-ex-meal-not-yet-hungry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-very-good",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-lunch-done", "te-ex-meal-what-cooked"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-little-more",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-not-yet-hungry", "te-ex-meal-fish-curry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-enough",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-what-cooked", "te-ex-meal-how-is-it"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-meal-not-yet-hungry",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-meal-fish-curry", "te-ex-meal-enough"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-meal-what-cooked",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-meal-how-is-it", "te-ex-meal-lunch-done"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-meal-very-good",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-meal-enough", "te-ex-meal-fish-curry"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-meal-enough",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-meal-not-yet-hungry", "te-ex-meal-very-good"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-meal-lunch-done",
+          "te-ex-meal-not-yet-hungry",
+          "te-ex-meal-what-cooked",
+          "te-ex-meal-fish-curry"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-meal-how-is-it",
+          "te-ex-meal-very-good",
+          "te-ex-meal-little-more",
+          "te-ex-meal-enough"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-baagundi", "te-ayindaa", "te-aakalestondi", "te-naaku-vaddu"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}
