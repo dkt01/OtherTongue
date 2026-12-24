@@ -28,7 +28,7 @@ export function mainNext<T extends Ranked>(
   return offers.length > 0 ? lessons[Math.min(...offers)]! : null;
 }
 
-/** The Script tab "Next": the first script lesson that was never completed (step 5). */
+/** The "Next" of the place "Script": the first script lesson that was never completed (step 5). */
 export function scriptNext<T extends Ranked>(
   lessons: readonly T[],
   completed: ReadonlySet<string>,

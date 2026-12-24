@@ -1,6 +1,7 @@
 // The way into /review and back, for a learner who is also a reviewer (bead OtherTongue-fx8t.54):
-// a link in Settings, which is below the place "You", and "Back to lessons" in the top bar of /review. The API is a pretend one,
-// and `page.route` sees no request of a service worker, so the tests block it.
+// a link in Settings, which is below the place "You", and "Back to lessons" in the top bar of
+// /review. The API is a pretend one, and `page.route` sees no request of a service worker, so the
+// tests block it.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';

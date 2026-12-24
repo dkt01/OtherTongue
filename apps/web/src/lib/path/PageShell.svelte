@@ -1,13 +1,14 @@
 <!--
   The frame of each main page (docs/design-standard/layout-navigation.md): the skip links, the top
-  bar, the update notices, `main` and the 4 places. The places are a bar at the bottom of a phone
-  and a rail at the left on desktop. They are in the page one time, in the DOM order of the layout
-  in use. The bars stay pinned only while they take half of the viewport height or less
+  bar, `main` with the update notices, and the 4 places. The places are a bar at the bottom of a
+  phone and a rail at the left on desktop. They are in the page one time, in the DOM order of the
+  layout in use. The bars stay pinned only while they take half of the viewport height or less
   (../layout/pinned.ts). Pinned, the page scrolls in `main`. Not pinned, the document scrolls.
 -->
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
   import { pinnedParts } from '../layout/pinned';
+  import { sendScrollKey } from '../layout/scroll-keys';
   import Icon from '../player/Icon.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -16,7 +17,7 @@
   import Brand from './Brand.svelte';
   import './path.css';
   import { plainClick } from './plain-click';
-  import { placeName, PLACES, type Place, type ShellNav } from './places';
+  import { placeName, PLACES, RAIL_MEDIA, type Place, type ShellNav } from './places';
   import { HELP_PATH } from './routes';
 
   let {
@@ -33,11 +34,13 @@
     children: Snippet;
   } = $props();
 
-  const media = window.matchMedia('(min-width: 48rem)');
-  let wide = $state(media.matches);
+  const media = window.matchMedia(RAIL_MEDIA);
+  /** True on desktop: the places are a rail. */
+  let desktop = $state(media.matches);
   /** False with large text: then the place bar is the last part of the page. */
   let pinned = $state(true);
-  let top = $state<HTMLElement>();
+  let shell = $state<HTMLElement>();
+  let topBar = $state<HTMLElement>();
   let bar = $state<HTMLElement>();
   let main = $state<HTMLElement>();
 
@@ -59,12 +62,17 @@
     if (top < box.top || bottom > box.bottom) control.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Pinned, only `main` scrolls. A scroll key with the focus outside `main` also moves the page. */
+  function scrollKey(event: KeyboardEvent) {
+    if (pinned && shell && main) sendScrollKey(event, shell, main);
+  }
+
   onMount(() => {
     // The places move in the page, so the focused one is a new element: focus it again.
     const relayout = async () => {
       const active = document.activeElement as HTMLElement | null;
       const key = active && bar?.contains(active) ? active.dataset.focus : undefined;
-      wide = media.matches;
+      desktop = media.matches;
       if (!key) return;
       await tick();
       bar?.querySelector<HTMLElement>(`[data-focus="${key}"]`)?.focus();
@@ -74,10 +82,12 @@
   });
 </script>
 
+<svelte:window onkeydown={scrollKey} />
+
 <!-- On desktop, the logo tile and the app name are in the rail: so they are in a landmark. -->
 {#snippet places()}
-  <nav class={wide ? 'rail' : 'places'} id="places" aria-label="Main" bind:this={bar}>
-    {#if wide}<Brand />{/if}
+  <nav class={desktop ? 'rail' : 'places'} id="places" aria-label="Main" bind:this={bar}>
+    {#if desktop}<Brand />{/if}
     {#each PLACES as { place: key, label, href } (key)}
       {@const state = key === 'you' ? sync : null}
       <a
@@ -87,7 +97,7 @@
         {href}
         aria-label={state ? placeName(label, state.short, state.newNotice) : undefined}
         aria-current={place === key ? 'page' : undefined}
-        onclick={plainClick(() => nav.place(key))}
+        onclick={plainClick(() => nav.openPlace(key))}
       >
         <span class="place-icon">
           {#if key === 'script'}
@@ -115,22 +125,17 @@
 
 <div
   class="path shell"
-  class:wide
-  {@attach pinnedParts(() => (wide ? [top] : [top, bar]), {
+  class:wide={desktop}
+  bind:this={shell}
+  {@attach pinnedParts(() => (desktop ? [topBar] : [topBar, bar]), {
     scrollBox: () => main,
     onChange: (now) => (pinned = now),
   })}
 >
-  <!-- Each skip link moves the focus itself: a change of the address hash would look like a step back. -->
-  <a
-    class="button skip"
-    data-focus="skip-content"
-    href="#content"
-    onclick={plainClick(() => main?.focus())}
-  >
-    Skip to content
-  </a>
-  {#if !wide && !pinned}
+  <!-- Each skip link moves the focus itself. A change of the address hash would look like a step
+       back. Not pinned, the place bar is the last part of the page: its skip link is the first
+       link (layout-navigation.md, "Pinned parts", rule 6). -->
+  {#if !desktop && !pinned}
     <a
       class="button skip"
       href="#places"
@@ -139,31 +144,33 @@
       Skip to places
     </a>
   {/if}
-  {#if wide}{@render places()}{/if}
+  <a class="button skip" href="#content" onclick={plainClick(() => main?.focus())}>
+    Skip to content
+  </a>
+  {#if desktop}{@render places()}{/if}
   <div class="col">
-    <div class="top" bind:this={top}>
-      <header class="topbar">
-        {#if !wide}<Brand quiet />{/if}
-        <a
-          class="help"
-          data-focus="help"
-          href={HELP_PATH}
-          aria-current={help ? 'page' : undefined}
-          onclick={plainClick(() => nav.help())}
-        >
-          <Icon name="help" />
-          Help
-        </a>
-      </header>
+    <header class="topbar" bind:this={topBar}>
+      {#if !desktop}<Brand quiet />{/if}
+      <a
+        class="help"
+        href={HELP_PATH}
+        aria-current={help ? 'page' : undefined}
+        onclick={plainClick(() => nav.openHelp())}
+      >
+        <Icon name="help" />
+        Help
+      </a>
+    </header>
+    <main id="content" tabindex="-1" bind:this={main} onfocusin={reveal}>
+      <!-- A notice is the first item of `main`, not a part of the top bar: it scrolls with the
+           page, so its height does not count for the pinned bars. -->
       {#if updateNeeded.active}
         <UpdateNeededNotice />
       {:else}
         <UpdateNotice onlater={focusTitle} />
       {/if}
-    </div>
-    <main id="content" tabindex="-1" data-focus="content" bind:this={main} onfocusin={reveal}>
       {@render children()}
     </main>
   </div>
-  {#if !wide}{@render places()}{/if}
+  {#if !desktop}{@render places()}{/if}
 </div>

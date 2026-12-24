@@ -28,7 +28,7 @@
   import type { HomeData } from './load';
   import { mainNext, scriptNext } from './next';
   import PageShell from './PageShell.svelte';
-  import type { ShellNav } from './places';
+  import { PANES_MEDIA, type ShellNav } from './places';
   import { plainClick } from './plain-click';
   import { canRedo, resetDoneText, resetLesson } from './redo';
   import RedoOptions from './RedoOptions.svelte';
@@ -65,9 +65,7 @@
 
   const settings = getSettings();
   const auth = getAuth();
-  // The rail takes 14rem of a desktop window, so the 2 panes start at 60rem
-  // (docs/design-standard/layout-navigation.md, "Widths between a phone and a desktop").
-  const media = window.matchMedia('(min-width: 60rem)');
+  const media = window.matchMedia(PANES_MEDIA);
 
   let wide = $state(media.matches);
   let phase = $state<'loading' | 'error' | 'ready'>('loading');

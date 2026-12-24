@@ -32,7 +32,7 @@ function layout(desktop: boolean) {
 beforeEach(() => layout(false));
 
 function render(props: { place: Place | null; help?: boolean }) {
-  const nav = { place: vi.fn(), help: vi.fn() };
+  const nav = { openPlace: vi.fn(), openHelp: vi.fn() };
   const children = createRawSnippet(() => ({
     render: () => '<div><h1 tabindex="-1">Page</h1></div>',
   }));
@@ -122,15 +122,15 @@ describe('PageShell', () => {
     const script = places(target)[1]!;
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
     script.dispatchEvent(plain);
-    expect(nav.place).toHaveBeenCalledExactlyOnceWith('script');
+    expect(nav.openPlace).toHaveBeenCalledExactlyOnceWith('script');
     expect(plain.defaultPrevented).toBe(true);
     const inNewTab = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
     inNewTab.preventDefault = vi.fn();
     script.dispatchEvent(inNewTab);
-    expect(nav.place).toHaveBeenCalledTimes(1);
+    expect(nav.openPlace).toHaveBeenCalledTimes(1);
     expect(inNewTab.preventDefault).not.toHaveBeenCalled();
     target.querySelector<HTMLElement>('.help')!.click();
-    expect(nav.help).toHaveBeenCalledTimes(1);
+    expect(nav.openHelp).toHaveBeenCalledTimes(1);
   });
 
   it('has "Skip to content" as the first link, and it moves the focus to the page', () => {
@@ -139,6 +139,46 @@ describe('PageShell', () => {
     expect(first.textContent!.trim()).toBe('Skip to content');
     first.click();
     expect(document.activeElement).toBe(target.querySelector('main'));
+  });
+
+  it('has the status region of the update notices as the first item of the page', () => {
+    const { target } = render({ place: 'learn' });
+    const first = target.querySelector('main')!.firstElementChild!;
+    expect(first.querySelector('[role="status"]')).not.toBeNull();
+    expect(first.nextElementSibling!.textContent).toBe('Page');
+    // No notice is in the top bar: its height would count for the pinned bars.
+    expect(target.querySelector('header [role="status"]')).toBeNull();
+  });
+
+  describe('for a scroll key', () => {
+    /** The window gets the key from the element that has the focus. True if the page took it. */
+    function press(key: string) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+    /** A page of 2000 px in a `main` of 400 px. */
+    function tallPage(target: Element) {
+      const main = target.querySelector('main')!;
+      Object.defineProperty(main, 'clientHeight', { value: 400 });
+      Object.defineProperty(main, 'scrollHeight', { value: 2000 });
+      return main;
+    }
+
+    it('scrolls the page while the bars are pinned and the focus is on no control', () => {
+      const main = tallPage(render({ place: 'learn' }).target);
+      expect(document.activeElement).toBe(document.body);
+      expect(press('PageDown')).toBe(true);
+      expect(main.scrollTop).toBe(350);
+    });
+
+    it('leaves the key to the browser when the focus is in the page', () => {
+      const { target } = render({ place: 'learn' });
+      const main = tallPage(target);
+      target.querySelector<HTMLElement>('main h1')!.focus();
+      expect(press('PageDown')).toBe(false);
+      expect(main.scrollTop).toBe(0);
+    });
   });
 
   it('has no "Skip to places" while the place bar is pinned', () => {
@@ -157,16 +197,31 @@ describe('PageShell', () => {
       );
     });
 
-    it('pins nothing, and "Skip to places" moves the focus to the first place', () => {
+    it('pins nothing, and "Skip to places" is the first link: it moves the focus to the first place', () => {
       const { target } = render({ place: 'script' });
       expect(target.querySelector('.shell')!.getAttribute('data-pinned')).toBe('false');
       const links = [...target.querySelectorAll('a')];
       expect(links.slice(0, 2).map((a) => a.textContent!.trim())).toEqual([
-        'Skip to content',
         'Skip to places',
+        'Skip to content',
       ]);
-      links[1]!.click();
+      links[0]!.click();
       expect(document.activeElement).toBe(places(target)[0]);
+      links[1]!.click();
+      expect(document.activeElement).toBe(target.querySelector('main'));
+    });
+
+    it('leaves a scroll key to the browser: the document scrolls', () => {
+      const { target } = render({ place: 'script' });
+      (document.activeElement as HTMLElement | null)?.blur();
+      const event = new KeyboardEvent('keydown', {
+        key: 'PageDown',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(target.querySelector('main')!.scrollTop).toBe(0);
     });
 
     it('has no "Skip to places" on desktop: the rail is the first part', () => {

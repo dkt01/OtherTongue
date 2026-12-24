@@ -142,6 +142,16 @@
   text-decoration: underline;
 }
 
+/* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
+   its line, so it starts at the edge of the text. */
+.path .back {
+  margin: 0;
+}
+
+.path .back > .button.link {
+  padding-inline: 0;
+}
+
 .path .switches {
   display: flex;
   flex-wrap: wrap;
@@ -290,7 +300,8 @@
 
 /* --- "Update ready" ------------------------------------------------------------------------- */
 
-/* A strip under the top bar. With no new version, only the empty status region is there. */
+/* A strip under the top bar, as the first item of `main` (PageShell.svelte). With no new version,
+   only the empty status region is there. */
 .path .update {
   display: flex;
   flex-wrap: wrap;
@@ -368,7 +379,8 @@
   min-height: 100dvh;
 }
 
-/* The rail and the 2 panes have the width of the page before: 75rem. */
+/* The 2 panes are 61rem wide at most. With the rail of 14rem, that is the width of the page
+   before: 75rem. */
 .path .panes {
   flex: 1;
   width: 100%;
@@ -500,8 +512,8 @@
 
 /* The icon of the Script place is a letter of the script. */
 .path .place-icon :lang(te) {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--c-icon-size-control);
+  font-weight: var(--c-type-weight-strong);
   line-height: 1;
 }
 
@@ -851,15 +863,6 @@
 }
 
 /* --- The page "You" ------------------------------------------------------------------------- */
-
-/* A link that is alone on its line starts at the edge of the text. */
-.path .back > .button.link {
-  padding-inline: 0;
-}
-
-.path .back {
-  margin: 0;
-}
 
 .path .ways {
   display: flex;

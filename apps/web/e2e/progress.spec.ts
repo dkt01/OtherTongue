@@ -222,12 +222,16 @@ test('when the first content pack does not arrive, the page says so, and "Try ag
   await page.goto('/you');
   const problem = page.getByRole('heading', { level: 3, name: 'Your progress could not load' });
   await expect(problem).toBeVisible();
-  // The message does not take the focus on a page that opens. The other parts work.
+  // The message does not take the focus on a page that opens, so it is an alert. The other parts
+  // work.
   await expect(problem).not.toBeFocused();
+  await expect(page.getByRole('alert').filter({ has: problem })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
   await scan(page);
   await page.getByRole('button', { name: 'Try again' }).click();
+  // After "Try again", the focus says the message. It is not an alert too.
   await expect(problem).toBeFocused();
+  await expect(page.getByRole('alert').filter({ has: problem })).toHaveCount(0);
   fail = false;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('main')).toContainText('0 lessons done of 4 in the app now');

@@ -2,7 +2,7 @@
 // place bar of a phone and the rail of desktop, the pinned parts, "Skip to places", small windows
 // and large text. Bead OtherTongue-cdta.12.
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoViolations } from './lib/account';
+import { answer, expectNoViolations, SESSION } from './lib/account';
 import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse, settleHome } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -18,7 +18,7 @@ const PLACES: readonly (readonly [Name, string, string])[] = [
 ];
 
 /** Each main page: a place, or a page below one. */
-const PAGES = [...PLACES.map(([, path, title]) => [path, title] as const)].concat([
+const PAGES = PLACES.map(([, path, title]) => [path, title] as const).concat([
   ['/settings', 'Settings'],
   ['/help', 'Help'],
 ]);
@@ -98,6 +98,20 @@ for (const [layout, viewport] of [
       await place(page, 'You').click();
       await expect(h1(page)).toBeFocused();
       expect(await page.evaluate(() => history.length)).toBe(entries);
+
+      // Also at another address of the same page.
+      for (const [name, path] of [
+        ['You', '/progress'],
+        ['Script', '/script/'],
+      ] as const) {
+        await page.goto(path);
+        await expect(h1(page)).toHaveText(name);
+        const before = await page.evaluate(() => history.length);
+        await place(page, name).click();
+        await expect(h1(page)).toBeFocused();
+        await expect(page).toHaveURL(path);
+        expect(await page.evaluate(() => history.length)).toBe(before);
+      }
     });
 
     test('Settings is below "You", and Help is in no place', async ({ page }) => {
@@ -216,7 +230,7 @@ const textSize = (page: Page, percent: number) =>
 const measure = (page: Page) =>
   page.evaluate(() => {
     const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-    const [top, main, bar] = [box('.shell .top'), box('main'), box('nav')];
+    const [top, main, bar] = [box('.shell header'), box('main'), box('nav')];
     const scroller = document.querySelector('main')!;
     return {
       pinned: document.querySelector('.shell')!.getAttribute('data-pinned'),
@@ -326,7 +340,119 @@ test('at 360 by 553 px, no bar covers the control that has the focus', async ({
   }
 });
 
-test('at 200% text at 360 px, nothing is pinned and "Skip to places" is the second link', async ({
+test('at 360 by 553 px, the scroll keys move the page with the focus on no control', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 553 });
+  await openHome(page);
+  await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+  const main = page.getByRole('main');
+  const at = () => main.evaluate((box) => Math.round(box.scrollTop));
+  const end = await main.evaluate((box) => box.scrollHeight - box.clientHeight);
+  /** Presses the key, and gives the new place of the page when the page moved. */
+  const press = async (key: string) => {
+    const before = await at();
+    await page.keyboard.press(key);
+    await expect.poll(at, key).not.toBe(before);
+    return { before, now: await at() };
+  };
+  /** The page is at this place. A browser can round a part of a pixel. */
+  const expectAt = (now: number, place: number) => expect(Math.abs(now - place)).toBeLessThan(2);
+  // A page that opens has the focus on no control. Only `main` scrolls.
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  expect(end).toBeGreaterThan(300);
+
+  const pageDown = (await press('PageDown')).now;
+  // A page key keeps a part of the page before in view.
+  expect(pageDown).toBeGreaterThan(100);
+  expect(pageDown).toBeLessThan(await main.evaluate((box) => box.clientHeight));
+  const up = await press('ArrowUp');
+  expect(up.before - up.now).toBeLessThan(100);
+  expectAt((await press('ArrowDown')).now, pageDown);
+  expect((await press('Home')).now).toBe(0);
+  expectAt((await press('Space')).now, pageDown);
+  expect((await press('Shift+Space')).now).toBe(0);
+  expectAt((await press('End')).now, end);
+  expect((await press('PageUp')).now).toBeLessThan(end - 100);
+  expect((await press('Home')).now).toBe(0);
+
+  // The focus on a place, which is not in `main`.
+  await place(page, 'Script').focus();
+  expectAt((await press('PageDown')).now, pageDown);
+  await expect(place(page, 'Script')).toBeFocused();
+  await expect(page).toHaveURL('/');
+  // The keys do not move the document, so the bars stay where they are.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect((await measure(page)).barBottom).toBeCloseTo(553, 0);
+});
+
+test.describe('with no service worker', () => {
+  // So that `page.route` sees the requests to the API and for the files of the app.
+  test.use({ serviceWorkers: 'block' });
+
+  test('when the file of a main page does not load, the page says so and the places stay', async ({
+    page,
+  }) => {
+    await openHome(page);
+    for (const [file, path, name] of [
+      ['YouPage', '/you', 'You'],
+      ['SettingsScreen', '/settings', 'You'],
+      ['Help', '/help', null],
+    ] as const) {
+      await page.route(`**/assets/${file}-*.js`, (route) => route.abort());
+      await page.goto(path);
+      await expect(h1(page)).toHaveText('We could not load this page.');
+      await expect(h1(page)).toBeFocused();
+      await expect(page).toHaveTitle('We could not load this page - Other Tongue');
+      await expect(page.getByRole('alert')).toContainText('Connect to the internet');
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+      // The places are the way out, and the page is still in its place.
+      await expect(nav(page).getByRole('link')).toHaveCount(4);
+      await expect(current(page)).toHaveCount(name ? 1 : 0);
+      if (name) await expect(place(page, name)).toHaveAttribute('aria-current', 'page');
+      await expectNoViolations(page);
+    }
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+  });
+
+  test('at 360 by 553 px, "Update needed" scrolls with the page, and the place bar stays pinned', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 553 });
+    await answer(page, 'session', 200, SESSION);
+    // The server refuses this build as too old.
+    await page.route('**/api/v1/sync/events*', (route) =>
+      route.fulfill({ status: 400, json: { error: 'update_required' } }),
+    );
+    await openHome(page);
+    const notice = page.getByRole('status').filter({ hasText: 'Update needed.' });
+    await expect(notice).toBeVisible();
+    await expect(place(page, 'You')).toHaveAccessibleName('You, Update needed');
+    // The notice is the first item of `main`, so it is not a part of a pinned bar.
+    expect(
+      await notice.evaluate((text) =>
+        document.querySelector('main')!.firstElementChild!.contains(text),
+      ),
+    ).toBe(true);
+    await expect(page.getByRole('banner').getByRole('status')).toHaveCount(0);
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+    const state = await measure(page);
+    expect(state.barBottom).toBeCloseTo(553, 0);
+    expect(state.bars).toBeLessThanOrEqual(553 / 2);
+    expect(state).toMatchObject({ inOrder: true, mainScrolls: true, documentScrolls: false });
+    // Its button is a control of the page: no bar covers it.
+    await expect(page.getByRole('main').getByRole('button').first()).toBeInViewport({ ratio: 1 });
+
+    await page.getByRole('main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
+    await expect(notice).not.toBeInViewport();
+    await expect(nav(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+    await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
+  });
+});
+
+test('at 200% text at 360 px, nothing is pinned and "Skip to places" is the first link', async ({
   page,
   browserName,
 }) => {
@@ -354,15 +480,17 @@ test('at 200% text at 360 px, nothing is pinned and "Skip to places" is the seco
   expect(rows).toBe(2);
 
   const skip = link(page, 'Skip to places');
-  // The 2 skip links are the first links of the page.
-  await expect(page.getByRole('link').nth(0)).toHaveText('Skip to content');
-  await expect(page.getByRole('link').nth(1)).toHaveText('Skip to places');
+  // The 2 skip links are the first links of the page: "Skip to places", then "Skip to content".
+  await expect(page.getByRole('link').nth(0)).toHaveText('Skip to places');
+  await expect(page.getByRole('link').nth(1)).toHaveText('Skip to content');
   // WebKit has no links in the Tab order, as Safari with its default settings.
   if (browserName === 'webkit') await skip.focus();
   else {
     await page.keyboard.press('Tab');
-    await expect(link(page, 'Skip to content')).toBeFocused();
+    await expect(skip).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(link(page, 'Skip to content')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
   }
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport({ ratio: 1 });

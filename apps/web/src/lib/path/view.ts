@@ -45,7 +45,7 @@ export function statusLine(progress: LessonProgress | undefined, locale = 'en-GB
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** The Script tab has the script lessons only. */
+/** The place "Script" has the script lessons only. */
 export function lessonsInTab(lessons: readonly CourseLesson[], tab: Tab): CourseLesson[] {
   return lessons.filter((l) => tab !== 'script' || l.strand === 'script');
 }

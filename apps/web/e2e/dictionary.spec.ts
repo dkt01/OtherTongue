@@ -47,24 +47,25 @@ const many = () => [
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search words' });
-const status = (page: Page) => page.locator('main [role="status"]');
+/** The status region of the dictionary. The update notices have their own region in `main`. */
+const status = (page: Page) => page.locator('main .contents [role="status"]');
 /** The place "Dictionary" of the bar or the rail: it gives the search field. */
-const searchLink = (page: Page) =>
+const dictionaryPlace = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dictionary' });
 /**
  * Opens the search soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
  * Playwright click, then no `click` event fires (microsoft/playwright#44265). Other tests in this
  * file still click the link.
  */
-const openSearchAfterReload = (page: Page) => searchLink(page).press('Enter');
+const openSearchAfterReload = (page: Page) => dictionaryPlace(page).press('Enter');
 const results = (page: Page) => page.locator('.results a');
 const result = (page: Page, script: string) => results(page).filter({ hasText: script });
 
 /**
- * Waits until the screens can render in the tap of the search link. Most tests are not about the
- * learned-words filter, so the filter is off, as the learner can set it. `learnedOnly` keeps the
- * default. The wait for the preload cannot end under a fake clock, which empties the resource
- * entries: install the clock after this function.
+ * Waits until the screens can render in the tap of the place "Dictionary". Most tests are not
+ * about the learned-words filter, so the filter is off, as the learner can set it. `learnedOnly`
+ * keeps the default. The wait for the preload cannot end under a fake clock, which empties the
+ * resource entries: install the clock after this function.
  */
 async function openCourse(page: Page, items = words(), path = '/', learnedOnly = false) {
   await openHome(page, path, items);
@@ -111,9 +112,9 @@ function indexCodePath(): string {
 
 /**
  * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
- * the search link before it puts the focus on the heading, not in the field. The signal is the
- * request for the index code: only the screen chunk makes it, when it runs. This does not navigate,
- * so the test fails if the preload does not run.
+ * the place "Dictionary" before it puts the focus on the heading, not in the field. The signal is
+ * the request for the index code: only the screen chunk makes it, when it runs. This does not
+ * navigate, so the test fails if the preload does not run.
  */
 async function waitForDictionaryPreload(page: Page) {
   await page.waitForFunction(
@@ -145,7 +146,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(page).toHaveTitle('Dictionary - Other Tongue');
   await expect(field(page)).toBeFocused();
   // The place is the one way to the field. No other search control is there.
-  await expect(searchLink(page)).toHaveAttribute('aria-current', 'page');
+  await expect(dictionaryPlace(page)).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: /search/i })).toHaveCount(0);
 
   for (const query of ['mother', 'amma', 'అమ్మ']) {
@@ -177,7 +178,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(result(page, 'అమ్మ')).toHaveCount(1);
 });
 
-test('the field has the focus when the tap handler of the search link returns', async ({
+test('the field has the focus when the tap handler of the place "Dictionary" returns', async ({
   page,
 }) => {
   await openCourse(page);
@@ -190,7 +191,7 @@ test('the field has the focus when the tap handler of the search link returns', 
 
 test('a vowel letter shows no akshara, and a match marks whole aksharas', async ({ page }) => {
   await openCourse(page);
-  await searchLink(page).click();
+  await dictionaryPlace(page).click();
 
   await field(page).fill('అ');
   await expect(status(page)).toHaveText('2 words.');
@@ -218,7 +219,7 @@ test('a vowel letter shows no akshara, and a match marks whole aksharas', async 
 
 test('the status region says why there is no result', async ({ page }) => {
   await openCourse(page);
-  await searchLink(page).click();
+  await dictionaryPlace(page).click();
   for (const [query, message] of [
     ['30', 'Type the number as a word, for example "thirty".'],
     ['k', 'Type 2 or more letters.'],
@@ -233,7 +234,7 @@ test('the status region says why there is no result', async ({ page }) => {
 
 test('a row adds "Matched:" for another meaning, and no search spelling', async ({ page }) => {
   await openCourse(page);
-  await searchLink(page).click();
+  await dictionaryPlace(page).click();
   await field(page).fill('son');
   await expect(result(page, 'తమ్ముడు')).toContainText('Matched: son');
   await expect(result(page, 'తమ్ముడు')).toHaveAccessibleName(/Matched: son/);
@@ -251,7 +252,7 @@ for (const [layout, viewport] of [
   test(`on a ${layout}, the keyboard shows more, opens a word and goes back`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openCourse(page, many());
-    await searchLink(page).press('Enter');
+    await dictionaryPlace(page).press('Enter');
     await expect(field(page)).toBeFocused();
     await page.keyboard.type('padam');
     await expect(status(page)).toHaveText('60 words. 50 shown.');
@@ -288,9 +289,9 @@ test('on an entry page of a phone, the place "Dictionary" gives the field', asyn
   // By the keyboard only. The place bar comes after the page.
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
-    if (await searchLink(page).evaluate((link) => link === document.activeElement)) break;
+    if (await dictionaryPlace(page).evaluate((link) => link === document.activeElement)) break;
   }
-  await expect(searchLink(page)).toBeFocused();
+  await expect(dictionaryPlace(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(field(page)).toBeFocused();
   await page.keyboard.type('amma');
@@ -312,7 +313,7 @@ for (const [layout, viewport] of [
     await expect(again).toHaveCount(viewport === DESKTOP ? 2 : 1);
     // On a phone, the list is hidden: the entry page has the status region.
     if (viewport === PHONE) {
-      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+      await expect(page.locator('main .contents').getByRole('status')).toHaveText(
         'The dictionary needs a first download. Connect to the internet, then try again.',
       );
     }
@@ -355,7 +356,7 @@ test('the status region keeps its text while the learner types, and empties befo
   page,
 }) => {
   await openCourse(page);
-  await searchLink(page).click();
+  await dictionaryPlace(page).click();
   await field(page).fill('amma');
   await expect(status(page)).toHaveText('1 word.');
   await status(page).evaluate((region) => {
@@ -380,17 +381,17 @@ test('the status region keeps its text while the learner types, and empties befo
 test('a change to the wide layout keeps the focus of the place "Dictionary"', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openCourse(page);
-  await searchLink(page).focus();
+  await dictionaryPlace(page).focus();
   await page.setViewportSize(DESKTOP);
-  await expect(searchLink(page)).toBeFocused();
+  await expect(dictionaryPlace(page)).toBeFocused();
 
   // Also on an entry page.
   await page.setViewportSize(PHONE);
   await page.goto('/dictionary/te-akka');
   await expect(h1(page)).toHaveText('అక్క');
-  await searchLink(page).focus();
+  await dictionaryPlace(page).focus();
   await page.setViewportSize(DESKTOP);
-  await expect(searchLink(page)).toBeFocused();
+  await expect(dictionaryPlace(page)).toBeFocused();
 });
 
 test('on a wide screen, "Back to search" of an unknown word stays in the app', async ({ page }) => {
@@ -447,7 +448,7 @@ test('with no pack, the dictionary asks for a first download', async ({ page }) 
   await page.route('**/packs/te-core/**', (route) => route.abort());
   await page.goto('/settings');
   await page.waitForLoadState('networkidle');
-  await searchLink(page).click();
+  await dictionaryPlace(page).click();
 
   await expect(status(page)).toHaveText('The dictionary needs a first download.');
   await expect(field(page)).toHaveCount(0);
@@ -466,7 +467,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const viewport of [PHONE, DESKTOP]) {
       await page.setViewportSize(viewport);
       await openCourse(page);
-      await searchLink(page).click();
+      await dictionaryPlace(page).click();
       expect(await axe(page)).toEqual([]);
       await field(page).fill('తమ్');
       await expect(results(page)).toHaveCount(1);
@@ -562,7 +563,7 @@ test.describe('only learned words', () => {
     await page.setViewportSize(PHONE);
     await openCourse(page, words(), '/', true);
     await page.clock.install();
-    await searchLink(page).click();
+    await dictionaryPlace(page).click();
     // The words are ready.
     await expect(field(page)).toBeVisible();
     await expect(page.locator('.skeleton')).toHaveCount(0);
@@ -582,7 +583,7 @@ test.describe('only learned words', () => {
 
   test('with no learned word, the screen says so and offers all words', async ({ page }) => {
     await openCourse(page, words(), '/', true);
-    await searchLink(page).click();
+    await dictionaryPlace(page).click();
     await field(page).fill('amma');
     await expect(status(page)).toHaveText('You have not learned words yet. 1 word matches.');
     await expect(results(page)).toHaveCount(0);
@@ -642,7 +643,7 @@ test.describe('only learned words', () => {
 
   test('the keyboard reaches the toggle and "Show all words"', async ({ page }) => {
     await openCourse(page, words(), '/', true);
-    await searchLink(page).press('Enter');
+    await dictionaryPlace(page).press('Enter');
     await expect(field(page)).toBeFocused();
     await page.keyboard.type('amma');
     await page.keyboard.press('Tab');

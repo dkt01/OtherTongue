@@ -15,7 +15,7 @@
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
   import PageShell from './lib/path/PageShell.svelte';
-  import { placePath, type Place, type ShellNav } from './lib/path/places';
+  import { placeAt, placePath, type Place, type ShellNav } from './lib/path/places';
   import {
     DICTIONARY_PATH,
     EMAIL_PATH,
@@ -174,12 +174,14 @@
 
   const focusTitle = () => document.querySelector<HTMLElement>('main h1')?.focus();
 
-  /** A place of the bar or the rail. On the page of the place, only the focus moves: to its title. */
+  /**
+   * A place of the bar or the rail. On the first page of the place, only the focus moves, to its
+   * title: also at another address of that page, for example `/progress`.
+   */
   function openPlace(place: Place) {
     if (place === 'dictionary') return openSearch();
-    const to = placePath(place);
-    if (location.pathname === to) return focusTitle();
-    if (place === 'you') return go(to);
+    if (placeAt(location.pathname) === place) return focusTitle();
+    if (place === 'you') return go(placePath(place));
     navigate({ tab: place === 'script' ? 'script' : 'lessons', selected: null });
     lessonId = null;
     returned = true;
@@ -248,7 +250,7 @@
     go(HELP_PATH);
   }
 
-  const shellNav: ShellNav = { place: openPlace, help: openHelp };
+  const shellNav: ShellNav = { openPlace, openHelp };
 
   /** The welcome page opened from Help: "Close" goes back in the history. */
   function openWelcome() {
@@ -362,6 +364,19 @@
   </PageShell>
 {/snippet}
 
+<!-- The file of a main page did not load: the place navigation stays, and it is the way out. -->
+{#snippet pageLoadError(place: Place | null)}
+  <PageShell {place} nav={shellNav} help={path === HELP_PATH}>
+    <div class="page">
+      <h1 tabindex="-1" use:showLoadError>We could not load this page.</h1>
+      <p role="alert">Connect to the internet, then try again.</p>
+      <div class="actions">
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+      </div>
+    </div>
+  </PageShell>
+{/snippet}
+
 {#if auth.status === 'loading'}
   <main class="fallback"><p role="status">Loading…</p></main>
 {:else if auth.status === 'error'}
@@ -455,7 +470,7 @@
       onsignout={() => (returned = true)}
     />
   {:catch}
-    {@render loadError('page', goHome)}
+    {@render pageLoadError('you')}
   {/await}
 {:else if isYouPath(path)}
   {#await import('./lib/path/YouPage.svelte')}
@@ -463,7 +478,7 @@
   {:then { default: YouPage }}
     <YouPage focusOnShow={returned} nav={shellNav} onnavigate={go} />
   {:catch}
-    {@render loadError('page', goHome)}
+    {@render pageLoadError('you')}
   {/await}
 {:else if path === HELP_PATH}
   {#await import('./lib/onboarding/Help.svelte')}
@@ -471,7 +486,7 @@
   {:then { default: Help }}
     <Help focusOnShow={returned} refocus={helpRefocus} onwelcome={openWelcome} nav={shellNav} />
   {:catch}
-    {@render loadError('page', goHome)}
+    {@render pageLoadError(null)}
   {/await}
 {:else if path === WELCOME_PATH}
   {#await import('./lib/onboarding/Welcome.svelte')}

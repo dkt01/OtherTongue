@@ -6,7 +6,7 @@
   import ReportEntry from '../report/ReportEntry.svelte';
   import { flushSync, onMount, tick } from 'svelte';
   import PageShell from '../path/PageShell.svelte';
-  import type { ShellNav } from '../path/places';
+  import { PANES_MEDIA, type ShellNav } from '../path/places';
   import { DICTIONARY_PATH } from '../path/routes';
   import DictionaryEntry from './DictionaryEntry.svelte';
   import DictionaryList from './DictionaryList.svelte';
@@ -21,9 +21,7 @@
     nav: ShellNav;
   } = $props();
 
-  // The rail takes 14rem of a desktop window, so the 2 panes start at 60rem
-  // (docs/design-standard/layout-navigation.md, "Widths between a phone and a desktop").
-  const media = window.matchMedia('(min-width: 60rem)');
+  const media = window.matchMedia(PANES_MEDIA);
   let wide = $state(media.matches);
   let visit = $state.raw<Visit>({
     entryId: idInPath(location.pathname),
@@ -64,8 +62,8 @@
   }
 
   const places: ShellNav = {
-    place: (to) => (to === 'dictionary' ? openSearch() : nav.place(to)),
-    help: () => nav.help(),
+    openPlace: (to) => (to === 'dictionary' ? openSearch() : nav.openPlace(to)),
+    openHelp: () => nav.openHelp(),
   };
 
   function openEntry(id: string) {

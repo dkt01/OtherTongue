@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeName, placePath, PLACES } from './places';
+import { placeAt, placeName, placePath, PLACES } from './places';
 import { isYouPath, parseHomePath } from './routes';
 
 describe('the places', () => {
@@ -26,6 +26,37 @@ describe('the places', () => {
     expect(parseHomePath(placePath('learn'))).toEqual({ tab: 'lessons', selected: null });
     expect(parseHomePath(placePath('script'))).toEqual({ tab: 'script', selected: null });
   });
+});
+
+describe('the place at an address', () => {
+  it.each([
+    ['/', 'learn'],
+    ['/lessons', 'learn'],
+    ['/lessons/', 'learn'],
+    ['/script', 'script'],
+    ['/script/', 'script'],
+    ['/dictionary', 'dictionary'],
+    ['/dictionary/', 'dictionary'],
+    ['/you', 'you'],
+    ['/you/', 'you'],
+    ['/progress', 'you'],
+    ['/progress/', 'you'],
+  ] as const)('is the place of %s: %s', (path, place) => expect(placeAt(path)).toBe(place));
+
+  it('is the place of each address in the list of places', () => {
+    for (const { place, href } of PLACES) expect(placeAt(href)).toBe(place);
+  });
+
+  // A press on the place then opens the first page of the place.
+  it.each(['/lessons/te-lesson-1', '/script/te-script-1', '/dictionary/te-amma', '/settings'])(
+    'is none for %s, a page below a place',
+    (path) => expect(placeAt(path)).toBeNull(),
+  );
+
+  it.each(['/help', '/lesson/te-lesson-1', '/review', '/scripts'])(
+    'is none for %s, a page in no place',
+    (path) => expect(placeAt(path)).toBeNull(),
+  );
 });
 
 describe('the address of "You"', () => {

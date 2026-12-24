@@ -227,7 +227,7 @@ test('with no "Next", the screen says what is left', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Unit 1\. Family .* 2 not done/ })).toBeVisible();
   await expect(link(page, 'Skip to message')).toHaveCount(1);
 
-  // The Script tab still offers the script lesson that was never done.
+  // The place "Script" still offers the script lesson that was never done.
   await place(page, 'Script').click();
   await expect(paneHeading(page, 'First letters')).toBeVisible();
 

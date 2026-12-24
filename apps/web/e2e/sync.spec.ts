@@ -58,14 +58,18 @@ test.beforeEach(async ({ page }) => {
   await answer(page, 'session', 200, SESSION);
 });
 
-test('says the state in the place "You" and in Settings, also offline', async ({
+test('says the state in the place "You", on its page and in Settings, also offline', async ({
   page,
   context,
 }) => {
   const stored = await serveSync(page);
   await openHome(page);
   await expect(you(page)).toHaveAccessibleName('You, Synced');
-  await openSettings(page);
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText(/All synced at \d{1,2}:\d{2}/);
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(h1(page)).toHaveText('Settings');
   await expect(panel(page)).toContainText(/All synced at \d{1,2}:\d{2}/);
   await expectNoViolations(page);
 
@@ -95,7 +99,14 @@ test('after a 401, keeps the changes and asks for a sign-in', async ({ page }) =
   await addEvents(page, started);
   await expect(you(page)).toHaveAccessibleName('You, Sign in');
   await expect(page.getByRole('status').filter({ hasText: 'Sign in again' })).toHaveCount(1);
-  await openSettings(page);
+  // The place "You" marks the state, so its page also has the way to sign in.
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText('Your session ended. 1 change is saved on this device.');
+  await expect(panel(page).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(h1(page)).toHaveText('Settings');
   await expect(panel(page)).toContainText('Your session ended. 1 change is saved on this device.');
   await expectNoViolations(page);
   await panel(page).getByRole('link', { name: 'Sign in' }).click();
@@ -125,6 +136,29 @@ test('says which changes could not sync, until "Got it"', async ({ page }) => {
   await page.reload();
   await expect(line).toBeVisible();
   await expect(panel(page).getByRole('button', { name: 'Got it' })).toHaveCount(0);
+});
+
+test('the page "You" has the notice that its place marks, until "Got it"', async ({ page }) => {
+  await serveSync(page, 'invalid_payload');
+  await openHome(page);
+  await addEvents(page, started);
+  // The rejected change leaves no progress, so the reload can bring the tour.
+  await settleHome(page);
+  await expect(you(page)).toHaveAccessibleName('You, Synced, 1 new notice');
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await expect(panel(page)).toContainText('1 change could not sync');
+  await expectNoViolations(page);
+
+  await panel(page).getByRole('button', { name: 'Got it' }).click();
+  const line = panel(page).getByText(
+    '1 change could not sync. It does not count in your progress.',
+  );
+  await expect(line).toBeFocused();
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
+  await expect(panel(page).getByRole('button', { name: 'Got it' })).toHaveCount(0);
+  // The page has the session, so it does not ask for a sign-in.
+  await expect(panel(page).getByRole('link', { name: 'Sign in' })).toHaveCount(0);
 });
 
 test('after a 410, deletes the database of the user and signs out', async ({ page }) => {

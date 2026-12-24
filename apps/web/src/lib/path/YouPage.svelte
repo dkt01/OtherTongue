@@ -1,17 +1,18 @@
 <!--
   The page "You" (docs/design-standard/layout-navigation.md, "Places"): who is signed in, the ways
-  to Settings and Help, the sync state and the progress (ProgressPanel.svelte). No mockup draws this
-  page (bead OtherTongue-cdta.6, question 4). It is a lazy chunk, and the service worker precaches
-  it, so it opens offline. The progress comes from the device (you-data.ts).
+  to Settings and Help, the sync state with its notices (SyncPanel.svelte) and the progress
+  (ProgressPanel.svelte). No mockup draws this page (bead OtherTongue-cdta.6, question 4). It is a
+  lazy chunk, and the service worker precaches it, so it opens offline. The progress comes from the
+  device (you-data.ts).
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  // The rule above each group, as in Settings.
+  import '../auth/auth.css';
   import { getAuth } from '../auth/auth.svelte';
-  import Icon from '../player/Icon.svelte';
   import ReportEntry from '../report/ReportEntry.svelte';
-  import '../sync/sync.css';
   import { syncStore } from '../sync/store.svelte';
-  import { syncView } from '../sync/view';
+  import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import type { HomeData } from './load';
   import { mainNext } from './next';
@@ -34,9 +35,10 @@
 
   const auth = getAuth();
   const name = $derived(auth.user?.username ?? '');
-  const sync = $derived(syncView());
   let heading: HTMLElement;
   let problem = $state<HTMLElement>();
+  /** The learner pressed "Try again". */
+  let retried = $state(false);
 
   let phase = $state<'loading' | 'error' | 'ready'>('loading');
   let data = $state.raw<HomeData | null>(null);
@@ -57,6 +59,7 @@
 
   async function load(again = false) {
     dataVersion = syncStore.version;
+    retried = again;
     phase = 'loading';
     // "Try again" goes away while this loads, so the title takes the focus.
     if (again) heading.focus();
@@ -100,26 +103,12 @@
       <a class="button" href={SETTINGS_PATH} onclick={plainClick(() => onnavigate(SETTINGS_PATH))}>
         Settings
       </a>
-      <a class="button" href={HELP_PATH} onclick={plainClick(() => nav.help())}>Help</a>
+      <a class="button" href={HELP_PATH} onclick={plainClick(() => nav.openHelp())}>Help</a>
     </p>
-    <section aria-labelledby="you-sync">
-      <h2 id="you-sync">Sync</h2>
-      <!-- The same words as in Settings. The actions of a sync problem are there. -->
-      {#if sync}
-        <div class="syncpanel" class:warn={sync.warn}>
-          <Icon name={sync.icon} />
-          <span class="grow">
-            <strong>{sync.line}</strong>
-            <span>{sync.detail}</span>
-          </span>
-        </div>
-      {:else if syncStore.failed}
-        <p>We could not check the sync state. Close the app, then open it again.</p>
-      {:else}
-        <p>Checking the sync state…</p>
-      {/if}
-    </section>
-    <section aria-labelledby="you-progress">
+    <!-- The place "You" marks a sync state that needs the learner, and a new notice. So this page
+         has the notice with "Got it", and "Sign in", as Settings has. -->
+    <SyncPanel {onnavigate} />
+    <section class="group" aria-labelledby="you-progress">
       <h2 id="you-progress">Progress</h2>
       <p role="status">{phase === 'loading' ? 'Loading your progress…' : ''}</p>
       {#if phase === 'loading'}
@@ -128,8 +117,12 @@
           <div class="skeleton"></div>
         </div>
       {:else if phase === 'error'}
-        <h3 tabindex="-1" bind:this={problem}>Your progress could not load</h3>
-        <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+        <!-- A page that opens keeps the focus on its title, so the message is an alert. After
+             "Try again", the message takes the focus: that says it, so it is not an alert too. -->
+        <div role={retried ? undefined : 'alert'}>
+          <h3 tabindex="-1" bind:this={problem}>Your progress could not load</h3>
+          <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+        </div>
         <button type="button" class="button primary" onclick={() => void load(true)}>
           Try again
         </button>
