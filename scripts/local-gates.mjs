@@ -135,7 +135,7 @@ export const CI_ONLY = [
 export const SETUP = [
   /^npm ci( |$)/,
   /^rustup show /,
-  /^npx playwright install /,
+  /^sh scripts\/ci-playwright-install\.sh /,
   /^sudo sh scripts\/ensure-apt-source\.sh$/,
   /^cargo install sqlx-cli /,
   /^node scripts\/ci-changes\.mjs$/, // `npm run gates` does this here

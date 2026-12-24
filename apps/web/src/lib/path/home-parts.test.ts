@@ -1,7 +1,7 @@
 // The parts of Learn and Script that the page adds to the path: the next-lesson card with its
 // word, the page of one lesson, and the unit header of a new learner
 // (docs/design-standard/components/learning.md). The layout needs a real browser: e2e/path.spec.ts.
-import { flushSync, mount, unmount, type Component } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount, type Component } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { courseRows } from '../../test/course-fixtures';
 import { fitCardWord, scrolls } from './card-word';
@@ -164,7 +164,7 @@ describe('LessonCard', () => {
     render(LessonCard, {
       lesson: mother,
       lead: 'Unit 1 · Lesson 1 · Speech',
-      status: 'Not started',
+      status: { state: 'not-started', word: 'Not started', facts: '' },
       openLabel: 'Open lesson',
       visible: { romanization: true, english: true },
       onopen: vi.fn(),
@@ -185,6 +185,33 @@ describe('LessonCard', () => {
     expect(page({ lesson: more }).querySelector('.banner')).toBeNull();
   });
 
+  it('has the state as a tag, then the facts, in one line', () => {
+    const plain = page().querySelector('.lesson-state')!;
+    expect(words(plain)).toBe('Not started');
+    expect(plain.querySelector('.state-tag')!.className).toContain('not-started');
+    // Only "Done" has the check mark. It is a decoration.
+    expect(plain.querySelector('svg')).toBeNull();
+    cleanup();
+    const done = page({
+      status: { state: 'done', word: 'Done', facts: '1 time · last activity 3 December' },
+    }).querySelector('.lesson-state')!;
+    expect(words(done)).toBe('Done · 1 time · last activity 3 December');
+    expect(words(done.querySelector('.state-tag.done')!)).toBe('Done');
+    expect(done.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('has no state line on the page of the next lesson', () => {
+    expect(page({ status: undefined }).querySelector('.lesson-state')).toBeNull();
+  });
+
+  it('has the parts in the order of the page: title, switches, banner, state, words, action', () => {
+    const afterTitle = createRawSnippet(() => ({ render: () => '<p>switches</p>' }));
+    const target = page({ afterTitle });
+    expect(words(target.querySelector('.lesson-card')!)).toBe(
+      `Unit 1 · Lesson 1 · Speech Mother switches ${DRAFT_LESSON} Not started అమ్మ amma mother Open lesson`,
+    );
+  });
+
   it('has the words of the lesson and the link that opens it', () => {
     const target = page();
     expect(words(target.querySelector('.words')!)).toBe('అమ్మ amma mother');
@@ -196,7 +223,7 @@ describe('LessonCard', () => {
 });
 
 describe('LessonPage', () => {
-  const page = (status: 'completed' | 'in-progress') =>
+  const page = (status: 'completed' | 'in-progress', showStatus = true) =>
     render(LessonPage, {
       lesson: mother,
       progress: {
@@ -204,10 +231,12 @@ describe('LessonPage', () => {
         status,
         completions: status === 'completed' ? 1 : 0,
         everCompleted: status === 'completed',
-        lastActivityAt: '2026-01-01T00:00:00Z',
+        // Noon, so that the local date is the same in every time zone.
+        lastActivityAt: '2026-01-01T12:00:00Z',
       },
       lead: 'Unit 1 · Lesson 1 · Speech',
       level: 2,
+      showStatus,
       openLabel: 'Open lesson',
       visible: { romanization: true, english: true },
       onopen: vi.fn(),
@@ -224,6 +253,18 @@ describe('LessonPage', () => {
     const started = page('in-progress');
     expect(links(started)).toEqual(['Open lesson']);
     expect(words(started)).not.toContain('Start again from scratch');
+  });
+
+  it('has the state line of the progress, and none on the page of the next lesson', () => {
+    expect(words(page('completed').querySelector('.lesson-state')!)).toBe(
+      'Done · 1 time · last activity 1 January',
+    );
+    cleanup();
+    expect(words(page('in-progress').querySelector('.lesson-state')!)).toBe(
+      'Started, not finished · last activity 1 January',
+    );
+    cleanup();
+    expect(page('in-progress', false).querySelector('.lesson-state')).toBeNull();
   });
 });
 
