@@ -75,7 +75,8 @@ function readSettings(file) {
   }
 }
 
-const checks = [
+// Each tool that a local gate needs must be here (scripts/doctor.test.mjs).
+export const checks = [
   { name: 'Git', cmd: 'git', args: ['--version'], required: true },
   { name: 'Node.js', cmd: 'node', args: ['--version'], required: true, range: nodeRange },
   { name: 'npm', cmd: 'npm', args: ['--version'], required: true },
@@ -94,6 +95,23 @@ const checks = [
   { name: 'curl', cmd: 'curl', args: ['--version'], required: true },
   // The certificate job tests in `npm test` make throwaway certificates.
   { name: 'openssl', cmd: 'openssl', args: ['version'], required: true },
+  // Ask `sh` for these tools: Windows has a different timeout.exe, and its own tar.
+  {
+    name: 'timeout',
+    cmd: 'sh',
+    args: ['-c', 'command -v timeout'],
+    shell: false,
+    required: true,
+    note: 'needed by npm test; on macOS it comes from GNU coreutils',
+  },
+  {
+    name: 'tar',
+    cmd: 'sh',
+    args: ['-c', 'command -v tar'],
+    shell: false,
+    required: true,
+    note: 'needed by the upgrade tests in npm test',
+  },
   {
     name: 'pre-commit',
     cmd: 'pre-commit',
@@ -101,12 +119,50 @@ const checks = [
     required: true,
     note: 'pip install pre-commit && pre-commit install',
   },
+  // Optional tools that local gates need (scripts/local-gates.mjs). Some of these gates run for
+  // every change. gitleaks is not in the list: pre-commit installs it.
+  {
+    name: 'sqlx-cli',
+    cmd: 'sqlx',
+    args: ['--version'],
+    required: false,
+    note: 'needed by the migration and query data gates: docs/building.md, "Migrations and query data"',
+  },
+  {
+    name: 'cargo-deny',
+    cmd: 'cargo',
+    args: ['deny', '--version'],
+    required: false,
+    note: 'needed by the Rust dependency gate: cargo install cargo-deny --locked',
+  },
+  {
+    name: 'oasdiff',
+    cmd: 'oasdiff',
+    args: ['--version'],
+    required: false,
+    note: 'needed by the API contract gates: docs/building.md, "API contract check"',
+  },
+  {
+    name: 'python3',
+    cmd: 'python3',
+    args: ['--version'],
+    required: false,
+    note: 'every change needs the TTS tool test gate: command name python3, version 3.11 or later',
+  },
+  {
+    name: 'sha256sum',
+    cmd: 'sh',
+    args: ['-c', 'command -v sha256sum'],
+    shell: false,
+    required: false,
+    note: 'needed by the audio mirror test gate',
+  },
   {
     name: 'Docker',
     cmd: 'docker',
     args: ['--version'],
     required: false,
-    note: 'needed for PostgreSQL (API and cargo test) and the full stack',
+    note: 'needed for PostgreSQL (API and cargo test), the full stack and the image, Caddy and infra test gates',
   },
   {
     name: 'GitHub CLI',

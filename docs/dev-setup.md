@@ -10,11 +10,12 @@ This guide works on Windows, macOS and Linux.
 | Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
-| `sh`, `curl` and `openssl` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job, the certificate monitor and the database backup). Git Bash on Windows has all three. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. |
+| `sh`, `curl`, `openssl`, `timeout` and `tar` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job, the certificate monitor, the database backup, the upgrade script and the browser install script). Git Bash on Windows has all of them. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. macOS: `timeout` comes from GNU coreutils. Run `brew install coreutils`, and put its `gnubin` folder on `PATH`. |
 | Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. Also needed by the backup and restore test (`sh infra/backup/test.sh`, [building.md](building.md)) and the [audio render](building.md#audio-render). | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
 | `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
 | GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) and the [audio import](building.md#audio-import) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
+| `cargo-deny` | optional; needed to run the Rust dependency check on your machine | `cargo install cargo-deny --locked` ([building.md](building.md)) |
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
@@ -42,7 +43,7 @@ A rebuild of the Telugu font subset is rare. It needs Python 3.11 or later and t
 node scripts/doctor.mjs
 ```
 
-Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing).
+Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing). Some optional tools are necessary for a [local gate](building.md#local-gates-for-the-changed-files). The `WARN` line of such a tool names the gate. `gitleaks` is not in the list, because pre-commit installs it.
 
 If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). On this line, `OK` shows that they are the same. `WARN` shows a difference, a variable that overrides the pinned effort, or a settings file that the script cannot read. This line never causes a failure.
 
