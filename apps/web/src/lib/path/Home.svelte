@@ -399,7 +399,11 @@
   </div>
 {/snippet}
 
-<!-- Near the top of the page, so that a screen reader that starts at the title reads it. -->
+<!--
+  Near the top of the page, so that a screen reader that starts at the title reads it. Not while
+  the lessons load: the ready page draws the notice again, below the switches, so a click or the
+  focus on its link would be lost.
+-->
 {#snippet notice()}
   {#if auth.deletionNotice}
     <!-- After each sign-in of an account with no verified email (ADR-0004 section 9). -->
@@ -563,7 +567,7 @@
     {#if phase !== 'ready'}
       <div class="page" class:tall>
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
-        {@render notice()}
+        {#if phase === 'error'}{@render notice()}{/if}
         <p role="status">{phase === 'loading' ? announcement : ''}</p>
         {#if phase === 'loading'}
           <div aria-hidden="true">
