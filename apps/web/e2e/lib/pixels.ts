@@ -2,6 +2,7 @@
 // A computed style does not prove this with forced colors, because a browser can paint a plate
 // behind a text and can drop a fill.
 import type { Locator, Page } from '@playwright/test';
+import { parseColor } from './contrast';
 
 export interface Box {
   x: number;
@@ -37,6 +38,34 @@ export async function paintedColors(
     }
     return counts;
   }, png);
+}
+
+/**
+ * The area that a glyph or a mark of the color `ink` covers on the color `ground`, in pixels,
+ * from the counts of `paintedColors`. A pixel of `ink` adds 1, and a pixel of `ground` adds 0. A
+ * pixel between the 2 colors adds its part of the way from `ground` to `ink`.
+ *
+ * Do not count the pixels that have exactly the color of a text. A browser smooths the edge of a
+ * glyph. Thus a thin glyph can have no pixel of the full color, although it is in view: on Linux,
+ * the "!" of 14 px has none. The area changes little with the font and with the smoothing.
+ *
+ * Use it for a part that has these 2 colors only. A third color adds the part that it has on the
+ * line from `ground` to `ink`.
+ */
+export function inkArea(counts: Record<string, number>, ground: string, ink: string): number {
+  const from = parseColor(ground);
+  const line = parseColor(ink).map((channel, at) => channel - from[at]!);
+  const length = line.reduce((sum, step) => sum + step * step, 0);
+  if (length === 0) throw new Error(`The ink and the ground have the same color, ${ink}`);
+  let area = 0;
+  for (const [color, count] of Object.entries(counts)) {
+    const along = parseColor(color).reduce(
+      (sum, channel, at) => sum + (channel - from[at]!) * line[at]!,
+      0,
+    );
+    area += Math.min(1, Math.max(0, along / length)) * count;
+  }
+  return area;
 }
 
 const SYSTEM_COLORS = [

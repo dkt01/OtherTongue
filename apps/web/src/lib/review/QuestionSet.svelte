@@ -516,8 +516,9 @@
   }
   /* The fill follows the round top corners of the card, inside its edge of 3 px. */
   li.open > :global(.head) {
+    --_inner: calc(var(--c-shape-radius-card) - 3px);
     background: var(--s-color-accent-soft);
-    border-radius: calc(var(--c-shape-radius-card) - 3px) calc(var(--c-shape-radius-card) - 3px) 0 0;
+    border-radius: var(--_inner) var(--_inner) 0 0;
   }
   li.open :global(.kind) {
     color: var(--s-color-text);

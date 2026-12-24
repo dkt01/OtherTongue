@@ -109,9 +109,9 @@
     /*
      * A pressed key shows a fill of `Highlight` (keyboard spec section 7.4, item 7). With forced
      * colors, a browser paints a plate of `Canvas` behind each text, and the plate hides a label
-     * of `HighlightText`. `forced-color-adjust: none` stops the plate. The browser then changes
-     * no color of the key, so this rule sets each one, and the shadow. The size of the edge does
-     * not change, so the glyph keeps its room.
+     * of `HighlightText`. `forced-color-adjust: none` stops the plate. Then the browser changes
+     * no color of the key. Thus this rule sets each color, and it removes the shadow. The size of
+     * the edge does not change, so the glyph keeps its room.
      */
     .key:not([aria-disabled='true']):is(:active, [data-pressed]) {
       forced-color-adjust: none;

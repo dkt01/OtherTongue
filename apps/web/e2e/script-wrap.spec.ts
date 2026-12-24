@@ -6,6 +6,9 @@
 // the test course get the 2 widest words of the course: the browser measures each word, so the
 // test has no list of its own. In the dictionary, each word of the course also takes the place of
 // the headword and of the word of a result row.
+//
+// The headword of an entry is also not smaller with 200% text than with 100% text, at 320 px and
+// at 360 px.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, rows } from './lib/course';
 import { courseWords, widestFirst } from './lib/course-words';
@@ -28,13 +31,16 @@ async function widest(page: Page) {
 /**
  * The Telugu words of the page that are in view: how many, and the ones on 2 lines or more. A
  * word is text with no space in it that has a Telugu letter. It is on 2 lines if 2 of its boxes
- * do not share a line.
+ * do not share a line. `part` is the selector of the part of the page to read.
  */
-async function teluguWords(page: Page): Promise<{ count: number; split: string[] }> {
+async function teluguWords(page: Page, part = 'body'): Promise<{ count: number; split: string[] }> {
   await page.evaluate(async () => void (await document.fonts.ready));
-  return page.evaluate(() => {
+  return page.evaluate((selector) => {
     const telugu = /[\u0C00-\u0C7F]/;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(
+      document.querySelector(selector)!,
+      NodeFilter.SHOW_TEXT,
+    );
     const split: string[] = [];
     let count = 0;
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -58,7 +64,7 @@ async function teluguWords(page: Page): Promise<{ count: number; split: string[]
       }
     }
     return { count, split };
-  });
+  }, part);
 }
 
 /**
@@ -164,6 +170,42 @@ for (const { name, width, height, large } of SIZES) {
       // The 7 steps and the end screen. Not each screen has a Telugu word.
       expect(screens).toBe(8);
       expect(words).toBeGreaterThan(8);
+    });
+  });
+}
+
+// With 200% text, the size of the headword follows the free width of the page (dictionary.css).
+// The sides of the page must not take so much of a narrow screen that the headword gets smaller.
+for (const width of [320, 360]) {
+  test.describe(`at ${width} px`, () => {
+    test.use({ viewport: { width, height: 740 } });
+
+    test('the headword of an entry is not smaller with 200% text, and each word is whole', async ({
+      page,
+    }) => {
+      const wide = await widest(page);
+      const course = rows((record) => {
+        if (wide[record.id]) record.script = wide[record.id];
+      });
+      await openHome(page, '/', course);
+      await page.goto('/dictionary/te-amma');
+      const headword = page.locator('h1.headword');
+      await expect(headword).toHaveText(wide['te-amma']!);
+      const size = () =>
+        headword.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+      const normal = await size();
+      // The top size of the headword on a phone: 2.75rem.
+      expect(normal).toBe(44);
+
+      await page.addStyleTag({ content: LARGE_TEXT });
+      expect(await size()).toBeGreaterThanOrEqual(normal);
+      await headword.evaluate((element, text) => (element.textContent = text), WORDS.join(' '));
+      await expect
+        .poll(async () => (await teluguWords(page, 'h1.headword')).split, {
+          message: 'the headword with each word of the course: Telugu words on 2 lines',
+        })
+        .toEqual([]);
+      expect((await teluguWords(page, 'h1.headword')).count).toBe(WORDS.length);
     });
   });
 }

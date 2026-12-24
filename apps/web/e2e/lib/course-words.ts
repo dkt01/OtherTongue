@@ -1,5 +1,10 @@
 // The Telugu words of the course, from the content records (content/te/lexemes). A test that
 // checks the width of a word reads them here, so that it has no list of its own that gets old.
+//
+// Not covered: the example sentences (content/te/examples). An example can have a word that no
+// lexeme has, for example a verb with an ending. Thus no test finds such a word if it is too
+// wide. A dictionary entry shows an example in the size of running text. If a screen shows a
+// word of an example in a large size, add the examples to `courseWords`.
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
@@ -15,7 +20,7 @@ interface Lexeme {
 /**
  * Each Telugu word of the lexemes and of their forms, one time. A word is text with no space in
  * it, with its punctuation. A kin rule (content/te/kin) has no text of its own: its terms are
- * lexemes.
+ * lexemes. The words of the example sentences are not in the list (see the top of this file).
  */
 export function courseWords(): string[] {
   const words = new Set<string>();

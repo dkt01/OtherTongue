@@ -11,7 +11,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, openHome, row, settleHome, tab } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
-import { paintedColors, systemColors, type Box } from './lib/pixels';
+import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
 import { serveSync } from './lib/sync';
 
 // The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
@@ -50,6 +50,20 @@ async function expectTheme(page: Page, { choice }: Scenario) {
 /** The count of pixels of one color in the picture of a part. */
 const painted = async (page: Page, part: Locator | Box, color: string) =>
   (await paintedColors(page, part))[color] ?? 0;
+
+/**
+ * The area of the text of the color `ink` on the color `ground` in a part, in pixels. It is not
+ * the count of the pixels of `ink`, because the edge of a glyph has colors between the 2
+ * (`inkArea`). The tests use the count of one color only for a fill, a bar or an edge.
+ */
+const inked = async (page: Page, part: Locator | Box, ground: string, ink: string) =>
+  inkArea(await paintedColors(page, part), ground, ink);
+
+/**
+ * The least area of the label of a main button, in pixels. A label has 200 or more (Windows and
+ * Linux). A label that a plate hides has 30 or less: the fill at the edge of its box.
+ */
+const LABEL_AREA = 80;
 
 /** The box of the text of a control, in the viewport. The edge of the control is not in it. */
 const textBox = (control: Locator): Promise<Box> =>
@@ -129,7 +143,9 @@ for (const scenario of THEMES) {
       await expect(main).toHaveCSS('border-top-color', system.ButtonBorder);
       const label = await textBox(main);
       // The box of the text only: the edge of the button is not in it.
-      expect(await painted(page, label, system.ButtonText)).toBeGreaterThan(20);
+      expect(await inked(page, label, system.ButtonFace, system.ButtonText)).toBeGreaterThan(
+        LABEL_AREA,
+      );
 
       // Step 3: only the chosen answer has an edge of `Highlight`.
       await press(page, 'Continue');
@@ -165,9 +181,9 @@ for (const scenario of THEMES) {
       const startLesson = page.getByRole('link', { name: /^(Start|Open) lesson/ });
       await expect(startLesson).toHaveCSS('color', system.ButtonText);
       await expect(startLesson).toHaveCSS('background-color', system.ButtonFace);
-      expect(await painted(page, await textBox(startLesson), system.ButtonText)).toBeGreaterThan(
-        20,
-      );
+      expect(
+        await inked(page, await textBox(startLesson), system.ButtonFace, system.ButtonText),
+      ).toBeGreaterThan(LABEL_AREA);
 
       // Settings: the chosen color setting has bold text and the mark of its radio button. The
       // browser draws the mark, in a color of its own. So the test counts the pixels of the
@@ -214,8 +230,8 @@ for (const scenario of THEMES) {
       await expect(send).toHaveCSS('border-top-color', system.ButtonBorder);
       // It waits: the form can move while the parts of Settings load.
       await expect
-        .poll(async () => painted(page, await textBox(send), system.ButtonText))
-        .toBeGreaterThan(20);
+        .poll(async () => inked(page, await textBox(send), system.ButtonFace, system.ButtonText))
+        .toBeGreaterThan(LABEL_AREA);
     });
 
     test('the current keyboard page and a pressed key show their label on the fill', async ({
@@ -241,14 +257,16 @@ for (const scenario of THEMES) {
       );
       const label = await paintedColors(page, glyph);
       expect(label[system.Highlight] ?? 0).toBeGreaterThan(100);
-      expect(label[system.HighlightText] ?? 0).toBeGreaterThan(20);
+      // The glyph has an area of 240 pixels or more.
+      expect(inkArea(label, system.Highlight, system.HighlightText)).toBeGreaterThan(80);
       expect(await painted(page, other, system.Highlight)).toBe(0);
       await expect(current).toHaveCSS('border-bottom-width', '3px');
       await expect(current).toHaveCSS('border-bottom-color', system.HighlightText);
 
       // A pressed key has the fill and the glyph that it has when it is not pressed, in other
-      // colors. So no plate hides a part of the fill, and no part of the glyph is cut. The glyph
-      // is each pixel that is not the fill. Its count can differ by some pixels at its edge.
+      // colors. So no plate hides a part of the fill, and no part of the glyph is cut. The test
+      // counts each pixel that is not the fill as a pixel of the glyph. The 2 counts can differ
+      // by some pixels at the edge of the glyph. The glyph has an area of 90 pixels or more.
       const key = page.locator('[data-key-id="te-kha"]');
       const inner = await innerBox(key, 3);
       const before = await paintedColors(page, inner);
@@ -261,8 +279,8 @@ for (const scenario of THEMES) {
       const glyphPressed = drawnOn(pressed, system.Highlight);
       expect(glyphBefore).toBeGreaterThan(50);
       expect(Math.abs(glyphPressed - glyphBefore)).toBeLessThanOrEqual(glyphBefore * 0.05);
-      expect(before[system.ButtonText] ?? 0).toBeGreaterThan(10);
-      expect(pressed[system.HighlightText] ?? 0).toBeGreaterThan(10);
+      expect(inkArea(before, system.ButtonFace, system.ButtonText)).toBeGreaterThan(40);
+      expect(inkArea(pressed, system.Highlight, system.HighlightText)).toBeGreaterThan(40);
     });
   });
 }
@@ -287,7 +305,10 @@ test.describe('with a change that could not sync', () => {
     // app.css, the mark is a disc of `CanvasText` with an empty plate in it.
     const inside = await innerBox(mark, 2);
     const colors = await paintedColors(page, inside);
-    const ink = colors[system.CanvasText] ?? 0;
+    // The "!" of 14 px is thin. On Linux, the browser smooths it, and no pixel of it is
+    // `CanvasText`. Thus the test measures its area: about 20 of the 240 pixels on Linux, and
+    // about 27 on Windows. The disc without the rule has about 155.
+    const ink = inkArea(colors, system.Canvas, system.CanvasText);
     expect(ink).toBeGreaterThan(5);
     expect(ink).toBeLessThan((inside.width * inside.height) / 4);
     expect(colors[system.Canvas] ?? 0).toBeGreaterThan(ink);

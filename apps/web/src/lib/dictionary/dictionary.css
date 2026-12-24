@@ -115,8 +115,9 @@
 
 /*
  * With large text on a narrow screen, the size of a word follows the free width of the row, so
- * that the word stays whole. The free width is the screen less 4.1rem: the 2 sides of the page
- * (1rem each), the 2 sides of the row (0.25rem each), the gap (0.5rem) and the arrow (1.1rem).
+ * that the word stays whole. The free width is the width of the screen minus 4.1rem. The 4.1rem
+ * are the 2 sides of the page (1rem each), the 2 sides of the row (0.25rem each), the gap
+ * (0.5rem) and the arrow (1.1rem).
  * The widest word of the course is 5.47 times as wide as its font size (te-enimidondalu, weight
  * 400, measured in Chromium). The divisor 5.8 leaves 6% for a wider word and for another browser.
  * Measured sizes of the large word: 30 px at 320 px and at 360 px with 100% text, and 39.4 px at
@@ -158,16 +159,26 @@
 }
 
 /*
+ * The page of an entry on a phone. Its 2 sides do not grow with the text size, so that the
+ * headword has room: with sides of 1rem, the headword at 320 px with 200% text was 41.3 px, which
+ * is smaller than the 44 px with 100% text.
+ */
+.path .page:has(h1.headword) {
+  padding-inline: min(1rem, 16px);
+}
+
+/*
  * With large text on a narrow screen, the size follows the free width of the page, so that the
- * word stays whole. The free width is the screen less the 2 sides of the page (1rem each). The
- * widest word of the course is 5.84 times as wide as its font size (te-enimidondalu, weight 700
- * with the letter spacing of `h1`, measured in Chromium). The divisor 6.2 leaves 6% for a wider
- * word and for another browser. Measured sizes: 44 px at 320 px and at 360 px with 100% text, and
- * 47.7 px at 360 px with 200% text. At these 3 sizes it is never smaller than with 100% text.
- * e2e/script-wrap.spec.ts fails if a word of the course does not fit.
+ * word stays whole. The free width is the width of the screen minus the 2 sides of the page
+ * (16 px each, or less). The widest word of the course is 5.84 times as wide as its font size
+ * (te-enimidondalu, weight 700 with the letter spacing of `h1`, measured in Chromium). The
+ * divisor 6.2 leaves 6% for a wider word and for another browser. Sizes with 100% text: 44 px at
+ * 320 px and at 360 px. Sizes with 200% text: 46.5 px at 320 px and 52.9 px at 360 px. Thus the
+ * headword is never smaller with 200% text than with 100% text. e2e/script-wrap.spec.ts fails if
+ * it is smaller, or if a word of the course does not fit.
  */
 .path h1.headword:lang(te) {
-  font-size: min(2.75rem, calc((100vw - 2rem) / 6.2));
+  font-size: min(2.75rem, calc((100vw - 32px) / 6.2));
   line-height: 1.6;
 }
 
