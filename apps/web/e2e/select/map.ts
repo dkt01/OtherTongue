@@ -23,6 +23,7 @@ const ACCOUNT = [
 const QUIZ = [
   'lesson-end.spec.ts',
   'lesson.spec.ts',
+  'lesson-layout.spec.ts',
   'listening.spec.ts',
   'matching.spec.ts',
   'recall.spec.ts',
@@ -105,7 +106,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'recall.spec.ts',
     'typing.spec.ts',
   ],
-  'apps/web/src/lib/layout/': ['pinned-parts.spec.ts'],
+  'apps/web/src/lib/layout/': ['lesson-layout.spec.ts', 'pinned-parts.spec.ts'],
   'apps/web/src/lib/lesson/': union(
     ...QUIZ,
     'due-reviews.spec.ts',

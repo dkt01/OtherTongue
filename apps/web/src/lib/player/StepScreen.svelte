@@ -1,9 +1,12 @@
 <!--
-  One step: header, question pane, answer pane and the buttons (design option C). An earlier step
-  uses the same screen, read only.
+  One step, as a task page (docs/design-standard, chapter 6): the header, the part that scrolls and
+  the action bar. After an answer, the action bar shows the result. An earlier step uses the same
+  screen, read only.
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
+  import { PINNED_ATTRIBUTE } from '../layout/pinned';
   import { isOpen } from '../lesson/engine';
   import { getDeviceVoice } from './device-voice.svelte';
   import DraftBanner from './DraftBanner.svelte';
@@ -30,6 +33,7 @@
     type Session,
     type Sound,
   } from './session';
+  import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
 
   let {
@@ -58,6 +62,7 @@
     offered,
     namesNote,
     onletternames,
+    children,
   }: {
     draft: boolean;
     session: Session;
@@ -90,6 +95,8 @@
     /** What the last choice of letter names did, for the step it was made on. */
     namesNote: { view: number; text: string; failed: boolean } | null;
     onletternames: (on: boolean) => void;
+    /** The last item of the part that scrolls: "Report a problem". */
+    children?: Snippet;
   } = $props();
 
   const naming = getLetterNaming();
@@ -103,6 +110,93 @@
   const open = $derived(!earlier && !reading && isOpen(step));
   const main = $derived(mainButton(session));
   const warnBack = $derived(view > 0 && backCountsAsHint(session));
+  const result = $derived(showsResult(session));
+  /** The step has the Telugu keyboard: its panel is at the bottom edge, and no part is pinned. */
+  const keys = $derived(hasKeyboard(session));
+
+  let scroller = $state<HTMLElement>();
+  let bar = $state<HTMLElement>();
+  // A new step starts at its top. The part that scrolls is the same element for each step.
+  $effect(() => {
+    void view;
+    scroller?.scrollTo(0, 0);
+  });
+
+  /** The status region of the text that asks again. */
+  let askRegion = $state<HTMLElement>();
+  /** The focus ring of the answer field is outside its box. */
+  const RING_PX = 8;
+  const px = (length: string) => parseFloat(length) || 0;
+  /** The px of the window that the keyboard panel covers: the page has this padding then. */
+  const covered = () => px(getComputedStyle(document.documentElement).scrollPaddingBottom);
+
+  /**
+   * With the Telugu keyboard, the text that asks again is directly after the answer field, in one
+   * box with it (AnswerField.svelte). The keyboard panel is on top of the lower part of the page,
+   * and the page has a `scroll-padding-bottom` of the panel height (keyboard/placement.ts). This
+   * scrolls the page so that the box shows above the panel. With no text, the page stays.
+   */
+  function showAsk() {
+    const box = askRegion?.parentElement;
+    if (!keys || !box || !askRegion?.textContent?.trim()) return;
+    const page = document.documentElement;
+    const { top, bottom } = box.getBoundingClientRect();
+    const down = revealScroll(
+      { top: top - RING_PX, bottom },
+      {
+        top: px(getComputedStyle(page).scrollPaddingTop),
+        bottom: page.clientHeight - covered(),
+      },
+    );
+    if (down !== 0) window.scrollBy({ top: down });
+  }
+
+  /**
+   * A press on the main button, also from Enter in the answer field. On a step with the Telugu
+   * keyboard, "Check" gives no result for an empty field and for English letters. The focus then
+   * goes to the answer field, and the page shows the field and the text. The focus moves before
+   * the text comes, so that a screen reader says the field first and then the text, one time.
+   */
+  function pressMain(event: MouseEvent) {
+    const before = feedbackKey;
+    onmain(event);
+    // A new key: the press checked the answer. The step keeps the keyboard: there is no result.
+    if (feedbackKey === before || !keys) return;
+    askRegion?.parentElement?.querySelector('input')?.focus({ preventScroll: true });
+    void tick().then(showAsk);
+  }
+
+  // A press on "Check" with a mouse or a finger takes the focus from the field, so the keyboard
+  // panel closes. The panel opens again some time after the field has the focus, and only then
+  // the page has its padding. So the page shows the box again each time that the padding
+  // grows: the panel is open then, or it is higher than before.
+  $effect(() => {
+    if (!keys) return;
+    let last = covered();
+    const observer = new MutationObserver(() => {
+      const now = covered();
+      if (now > last) showAsk();
+      last = now;
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    return () => observer.disconnect();
+  });
+
+  /**
+   * While the bars are pinned, the document does not scroll. So a scroll key that is pressed in
+   * the action bar scrolls the task. While they are not pinned, the browser scrolls the page.
+   */
+  function scrollTask(event: KeyboardEvent) {
+    if (!scroller?.closest(`[${PINNED_ATTRIBUTE}="true"]`)) return;
+    const delta = scrollKeyDelta(event, {
+      page: scroller.clientHeight,
+      all: scroller.scrollHeight,
+      onButton: event.target instanceof HTMLButtonElement,
+    });
+    if (delta === null) return;
+    event.preventDefault();
+    scroller.scrollBy({ top: delta });
+  }
 
   /** The word that a "New words" step shows large. Starts at the first word of each step. */
   let picked = $state({ view: 0, index: 0 });
@@ -137,7 +231,7 @@
   const buttons = $derived.by(() => {
     const back = view > 0 ? ['back'] : [];
     if (earlier) return [...back, ...(view + 1 < position ? ['next'] : []), 'main'];
-    // Tracing only: "Done" comes first for the keyboard, and CSS shows "Back" to its left.
+    // Tracing only: "Done" comes before "Back" for the keyboard, and CSS shows "Back" to its left.
     return main === 'done' ? ['main', ...back] : [...back, 'main'];
   });
   const mainLabel = $derived(
@@ -161,6 +255,8 @@
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
   let mainElement = $state<HTMLButtonElement>();
+  /** To the heading of the result. Without a result, to the main button. */
+  const focusResult = () => (bar?.querySelector<HTMLElement>('h2') ?? mainElement)?.focus();
 
   function fail() {
     failures += 1;
@@ -190,21 +286,39 @@
   }
 </script>
 
+<!--
+  The text that asks again: what "Check" needs first ("Choose an answer."), or why the typed answer
+  got no score. The region is in the page before it has text, so that a screen reader says the
+  text. It is in the action bar. With the Telugu keyboard, the keyboard panel is on top of the
+  action bar, so the answer field puts the region directly after the field (`ask` of QuizItemProps).
+-->
+{#snippet ask()}
+  <div class="ask" role="status" aria-atomic="true" bind:this={askRegion}>
+    {#key `${view} ${feedbackKey}`}
+      {#if message}
+        <p class="feedback plain">{message}</p>
+      {:else if 'quiz' in step}
+        <Feedback {step} {items} draft={session.drafts[view]} />
+      {/if}
+    {/key}
+  </div>
+{/snippet}
+
 <header>
   <button type="button" class="btn close" aria-label="Leave lesson" onclick={onclose}>
     <Icon name="cross" />
   </button>
-  <p class="count">Step <strong>{view + 1}</strong> of {total}</p>
-  <HelperSwitches {helpers} {ontoggle} />
   <progress
     max={total}
     value={position + 1}
     aria-label={`Lesson progress: step ${position + 1} of ${total} reached`}
   ></progress>
+  <p class="count">Step <strong>{view + 1}</strong> of {total}</p>
 </header>
 
-{#if draft}<DraftBanner />{/if}
-<div class="panes">
+<!-- The part that scrolls. The question is in `.stim` and the answer in `.resp`, in one column. -->
+<div class="panes" bind:this={scroller}>
+  {#if draft}<DraftBanner />{/if}
   <div class="stim">
     {#if earlier}
       <p class="notice">
@@ -219,7 +333,7 @@
     {#if step.kind === 'tracing'}<p class="muted">Practice · not scored</p>{/if}
     <!-- A new node for each step. A screen reader says nothing if the focus is already on it. -->
     {#key view}
-      <h1 tabindex="-1">
+      <h1 class="task" tabindex="-1">
         {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
         {messages.heading(step, items, reading)}
       </h1>
@@ -262,7 +376,10 @@
           large
         />
       {:else}
-        <QuizPrompt {step} {items} {earlier} number={view + 1} onplayed={worked} onfail={fail} />
+        <!-- A question has a box. The instruction of a matching or a tracing step has none. -->
+        <div class:prompt={step.kind === 'choice' || step.kind === 'recall'}>
+          <QuizPrompt {step} {items} {earlier} number={view + 1} onplayed={worked} onfail={fail} />
+        </div>
       {/if}
     {/key}
     <p class="muted" role="status">{rejectedShown()}</p>
@@ -311,11 +428,12 @@
             draft={session.drafts[view] ?? []}
             {ondraft}
             onsubmit={() => mainElement?.click()}
-            focusMain={() => mainElement?.focus()}
+            focusMain={focusResult}
             number={view + 1}
             played={session.played[view] ?? []}
             onplayed={playedChoice}
             onfail={() => void failChoice()}
+            ask={keys ? ask : undefined}
           />
         {/key}
       {/if}
@@ -338,83 +456,75 @@
       <p class="muted" role="alert">{namesNote.text}</p>
     {/if}
 
-    <div role="status" aria-atomic="true">
-      {#key `${view} ${feedbackKey}`}
-        {#if message && !earlier}
-          <p class="feedback plain">{message}</p>
-        {:else if 'quiz' in step && !reading}
-          <Feedback {step} {items} draft={session.drafts[view]} />
-        {/if}
-      {/key}
-    </div>
-
-    <div class="bottom">
-      {#if warnBack}
-        <p class="warn muted" id="back-warning"><Icon name="info" /> {messages.BACK_COUNTS}</p>
+    {#if open}
+      {#if needsSound(step) && !cannotAnswer}
+        <p class="warn muted">This step needs sound. Skip it, or turn sound steps off.</p>
       {/if}
-      <div class="actions">
-        {#each buttons as button (button)}
-          {#if button === 'back'}
-            <button
-              type="button"
-              class="btn"
-              class:before={main === 'done'}
-              aria-describedby={warnBack ? 'back-warning' : undefined}
-              onkeydown={ignoreKeyRepeat}
-              onclick={onback}
-            >
-              Back
-            </button>
-          {:else if button === 'next'}
-            <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={onnext}>
-              Next step
-            </button>
+      <div class="links">
+        {#if !cannotAnswer}
+          <button type="button" class="btn link" onclick={onreveal}>Show answer</button>
+        {/if}
+        {#if needsSound(step)}
+          {#if cannotAnswer}
+            <button type="button" class="btn link" onclick={onreading}>Show reading version</button>
           {:else}
-            <button
-              type="button"
-              class="btn primary grow"
-              data-main
-              bind:this={mainElement}
-              onkeydown={ignoreKeyRepeat}
-              onclick={onmain}
-            >
-              {mainLabel}
+            <button type="button" class="btn link" onkeydown={ignoreKeyRepeat} onclick={onskip}>
+              Skip this step
             </button>
           {/if}
-        {/each}
-      </div>
-      <!-- A tracing step is never "open". "Clear" is here, so "Done" stays the first control. -->
-      {#if step.kind === 'tracing' && !earlier}
-        <div class="links">
-          <button type="button" class="btn link" onclick={() => (clears += 1)}>Clear</button>
-        </div>
-      {/if}
-      {#if open}
-        {#if needsSound(step) && !cannotAnswer}
-          <p class="warn muted">This step needs sound. Skip it, or turn sound steps off.</p>
+          <button type="button" class="btn link" onclick={onsoundoff}>Turn sound steps off</button>
         {/if}
-        <div class="links">
-          {#if !cannotAnswer && step.kind !== 'tracing'}
-            <button type="button" class="btn link" onclick={onreveal}>Show answer</button>
-          {/if}
-          {#if needsSound(step)}
-            {#if cannotAnswer}
-              <button type="button" class="btn link" onclick={onreading}>
-                Show reading version
-              </button>
-            {:else}
-              <button type="button" class="btn link" onkeydown={ignoreKeyRepeat} onclick={onskip}>
-                Skip this step
-              </button>
-            {/if}
-            <button type="button" class="btn link" onclick={onsoundoff}>
-              Turn sound steps off
-            </button>
-          {/if}
-        </div>
-      {/if}
-    </div>
+      </div>
+    {/if}
   </div>
+  <div role="group" aria-label="Helpers"><HelperSwitches {helpers} {ontoggle} /></div>
+  {@render children?.()}
 </div>
 
+<!-- Before the action bar: after it, its 1 px would make the page higher than the window. -->
 <p class="visually-hidden" role="status">{announcement}</p>
+
+<!-- svelte-ignore a11y_no_static_element_interactions (the keys only scroll, as in the browser) -->
+<div class="abar" bind:this={bar} onkeydown={scrollTask}>
+  {#if open && !keys}{@render ask()}{/if}
+  <!-- Not a live region: the player moves the focus to the heading of the result. -->
+  {#if result && 'quiz' in step}<Feedback {step} {items} draft={session.drafts[view]} />{/if}
+  {#if warnBack}
+    <p class="warn muted" id="back-warning"><Icon name="info" /> {messages.BACK_COUNTS}</p>
+  {/if}
+  <div class="actions">
+    {#each buttons as button (button)}
+      {#if button === 'back'}
+        <button
+          type="button"
+          class="btn"
+          class:before={main === 'done'}
+          aria-describedby={warnBack ? 'back-warning' : undefined}
+          onkeydown={ignoreKeyRepeat}
+          onclick={onback}
+        >
+          Back
+        </button>
+      {:else if button === 'next'}
+        <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={onnext}>
+          Next step
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="btn primary grow"
+          data-main
+          bind:this={mainElement}
+          onkeydown={ignoreKeyRepeat}
+          onclick={pressMain}
+        >
+          {mainLabel}
+        </button>
+      {/if}
+    {/each}
+    <!-- After "Done" in the keyboard order (docs/specs/lessons.md section 11, rule 7). -->
+    {#if step.kind === 'tracing' && !earlier}
+      <button type="button" class="btn link" onclick={() => (clears += 1)}>Clear</button>
+    {/if}
+  </div>
+</div>

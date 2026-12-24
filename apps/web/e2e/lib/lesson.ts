@@ -234,6 +234,10 @@ export async function press(page: Page, name: string) {
 
 export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
+/** The heading of the result, in the action bar. The player moves the focus to it. */
+export const resultHeading = (page: Page) =>
+  page.locator('.abar').getByRole('heading', { level: 2 });
+
 export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 
 /** The result list of a pick step, and one line of it. */

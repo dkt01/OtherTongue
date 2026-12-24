@@ -11,6 +11,7 @@ import {
   openLesson,
   PAUSE_MS,
   press,
+  resultHeading,
   reviews,
 } from './lib/lesson';
 import { spoken, type SpeechMode } from './lib/speech';
@@ -68,7 +69,7 @@ test('right and wrong pairs are scored and marked, also in the earlier view', as
     await expect(select(page, 'అమ్మ')).toHaveAccessibleDescription('Wrong');
   };
   await expectResult();
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect
     .poll(() => matched(page))
     .toEqual(['matching te-akka wrong', 'matching te-amma wrong', 'matching te-anna correct']);
@@ -133,14 +134,13 @@ test('the keyboard alone makes the pairs and checks them', async ({ page }) => {
     await page.keyboard.press('ArrowDown');
     await expect(selects.nth(i)).not.toHaveValue('');
   }
-  // "Use letter names", which a step with a script side has, "Back", then the main button.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  // "Use letter names", which a step with a script side has, "Show answer", the 3 helper
+  // switches, "Report a problem", "Back", then the main button.
+  for (let stop = 0; stop < 8; stop += 1) await page.keyboard.press('Tab');
   await expect(button(page, 'Check')).toBeFocused();
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await expect(page.getByText('pairs right on the first try')).toBeVisible();
 });
 
@@ -196,7 +196,7 @@ for (const [left, right] of [
     await tabTo(page, button(page, 'Check'));
     await pressEnter(page);
     await expect(page.getByText('pairs right on the first try')).toBeVisible();
-    await expect(button(page, 'Continue')).toBeFocused();
+    await expect(resultHeading(page)).toBeFocused();
   });
 }
 

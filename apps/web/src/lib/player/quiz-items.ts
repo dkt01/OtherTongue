@@ -7,7 +7,7 @@
  * answer". A quiz item must not show a facet that its step does not name before the answer
  * (docs/specs/progress.md section 3.2).
  */
-import type { Component } from 'svelte';
+import type { Component, Snippet } from 'svelte';
 import type { QuizType, StepState } from '../lesson/types';
 import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
@@ -32,7 +32,7 @@ export interface QuizItemProps {
   ondraft: (draft: AnswerValue[]) => void;
   /** The same as "Check", for example Enter in a text field. */
   onsubmit: () => void;
-  /** Moves the focus to the main button, for example "Continue". */
+  /** Moves the focus to the heading of the result, or to the main button when there is none. */
   focusMain: () => void;
   /** The number of the step on screen. Play buttons use it in their names. */
   number: number;
@@ -42,6 +42,12 @@ export interface QuizItemProps {
   onplayed: (ref: string) => void;
   /** The audio of a choice did not play. */
   onfail: () => void;
+  /**
+   * On a step with the Telugu keyboard only: the status region of the text that asks again. The
+   * item puts it directly after its field, in one element with the field. The player scrolls that
+   * element into view, above the keyboard panel.
+   */
+  ask?: Snippet;
 }
 
 /** Each quiz type has a line, so that `svelte-check` fails for a new type with none. */
