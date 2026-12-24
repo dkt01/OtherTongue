@@ -158,6 +158,7 @@ describe('filter', () => {
       ['.claude/hooks/test/codex.test.mjs', 'docs/orchestrator.md'],
       ['.claude/hooks/test/hooks.test.mjs', 'docs/dev-setup.md'],
       ['apps/api/src/routes/mod.rs', 'docs/adr/0015-api-versioning.md'],
+      ['infra/upgrade/upgrade.test.mjs', 'docs/operations.md'],
       ['scripts/local-gates.test.mjs', 'docs/building.md'],
       ['scripts/tool-debt.test.mjs', 'docs/codex.md'],
       ['scripts/toolchain-check.mjs', 'docs/dependencies.md'],
