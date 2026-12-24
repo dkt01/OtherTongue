@@ -316,6 +316,8 @@ test.describe('Settings', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openHome(page);
     await page.goto('/settings');
+    // The frame of the loading state goes away when the page arrives, with a focus in it.
+    await expect(h1(page)).toHaveText('Settings');
     const script = page.getByRole('link', { name: 'Script' });
     await script.focus();
     await page.setViewportSize({ width: 1280, height: 800 });
