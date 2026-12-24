@@ -123,13 +123,13 @@ Use `te-lesson-hello-name`.
 | L3 | Activate "Start lesson". The first time, the page "Learn letters by name?" shows. | Its heading has the focus. "Use letter names" and "Keep letters" are two equal buttons. |
 | L4 | Activate "Keep letters". | Step 1 opens with the focus on the heading "New words". |
 | L5 | Read the header. Then read the group "Helpers", after the content of the step. | The header: "Leave lesson" (button), a progress bar "Lesson progress: step 1 of N reached", and "Step 1 of N". The group "Helpers": the three switches. |
-| L6 | Read the word list. Activate the second word. | Each word is a toggle button. The second one becomes pressed, and the large word changes. |
+| L6 | Read the content of the step. Then activate "Next word". | The step shows one word. "Word 1 of 3" is read before the word. After "Next word", the focus stays on the button. "Word 2 of 3" and the new word are read one time, with the romanization and the meaning only if these helpers are on. If large text on a small screen makes the header and the action bar scroll with the page, the focus moves to the new word. |
 | L7 | Activate the play button of the word. With the device voice, the first time opens the dialog "Check the sound". | The focus is on "Did you hear Telugu?". The reader can reach "Play a test word" and the three answers. |
 | L8 | Activate "Play a test word", then "Yes, continue". | The test word plays. The dialog closes. The focus is on the play button that you used. |
 | L9 | Activate the play button again. | The word plays. The label "Draft audio", or the clip label, is read with the button. |
 | L10 | Activate "Slow, 0.75×". | It is a toggle button and becomes pressed. |
-| L11 | Activate "Continue". | The focus is on the heading of the next step. |
-| L12 | On step 2, read "Back". Activate it. | "Back before you answer counts as a hint." is read with "Back". The heading says "Step 1, earlier, read only". "Earlier step. Read only." and "Step 2 now counts as a hint." are read. |
+| L11 | Activate "Next word" again. On the last word, the same button is "Continue". Activate it. | "Word 3 of 3" and the last word are read. Then the focus is on the heading of the next step. |
+| L12 | On step 2, read "Back". Activate it. | "Back before you answer counts as a hint." is read with "Back". The heading says "Step 1, earlier, read only". "Earlier step. Read only." and "Step 2 now counts as a hint." are read. The step shows its last word, and "Back" then goes to the word before. |
 | L13 | Activate "Return to step 2". | Step 2 has the focus. "This step now counts as a hint. You can still answer." is read. |
 | L14 | On step 2, turn "Sound" off. Activate "Show answer", then "Continue". | Step 3 opens with the focus on the heading "Reading version: sound is off". The reader reads the word, "Read it. This step is not scored." and the reason. |
 | L15 | Turn "Sound" on. | "Sound is on. It applies from the next step." is read. |
@@ -284,7 +284,7 @@ Run H1, H7, L5, R1 to R4, T1 to T3, D1, D5, D7 and P2 with the display on. Then 
 | B1 | Read a heading, a button, a checkbox and a radio button. | The display shows the name, the type and the state of each. |
 | B2 | Press the routing key on a button. | The button activates. |
 | B3 | Type a romanized answer in the recall field with the display keys. | The field shows the text. The cursor is at the end. |
-| B4 | With no Telugu braille table, read the word list of `te-lesson-hello-name`, step 1. Keep "Romanization" on. | Write down what the display shows for each Telugu word. The romanization follows the word. |
+| B4 | With no Telugu braille table, read each word of `te-lesson-hello-name`, step 1. Keep "Romanization" on. | Write down what the display shows for each Telugu word. The romanization follows the word. |
 | B5 | Read a Telugu word with a Telugu (Bharati) braille table, if the reader has one. | The display shows the word in Telugu braille. |
 | B6 | Do N1. Then run N2 with the display on. Then do N6. | In N2, before the result, the display shows the letter names. It does not show the letter. |
 | B7 | Check a quiz answer. | The result shows on the display, or the reader can move to it after the question. |

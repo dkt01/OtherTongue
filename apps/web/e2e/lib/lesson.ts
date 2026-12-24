@@ -264,9 +264,32 @@ export async function expectStep(page: Page, number: number, title: string | Reg
   await expect(heading(page)).toHaveText(title);
 }
 
+/** The "New words" step of the fixture lesson shows this many words, one on each screen. */
+export const WORDS = 3;
+
+/** The line beside the step dots of a "New words" step, for example "Word 2 of 3". */
+export const wordPlace = (page: Page) => page.locator('.wpager');
+
+/**
+ * Goes through a "New words" step from its first word, and leaves the step. The step has `count`
+ * words, one on each screen. `onWord` runs on each word.
+ */
+export async function passWords(
+  page: Page,
+  count = WORDS,
+  onWord: () => Promise<void> = async () => {},
+) {
+  for (let word = 1; word <= count; word += 1) {
+    // A step with one word has no dots.
+    if (count > 1) await expect(wordPlace(page)).toHaveText(`Word ${word} of ${count}`);
+    await onWord();
+    await press(page, word < count ? 'Next word' : 'Continue');
+  }
+}
+
 /**
  * From the start screen to the end screen, with no answer given.
- * `onScreen` runs on each step and on the end screen.
+ * `onScreen` runs on each step, on each word of the "New words" step, and on the end screen.
  */
 export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
   const step = async (number: number, title: string) => {
@@ -274,8 +297,8 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
     await onScreen();
   };
   await press(page, 'Start lesson');
-  await step(1, 'New words');
-  await press(page, 'Continue');
+  await expectStep(page, 1, 'New words');
+  await passWords(page, WORDS, onScreen);
   await step(2, 'Note');
   await press(page, 'Continue');
   await step(3, 'Choose the meaning');
@@ -299,7 +322,8 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
 export async function goToStep(page: Page, number: number, total = 7) {
   await press(page, 'Start lesson');
   const ways = [
-    ['Continue'],
+    // The 3 words of the "New words" step.
+    ['Next word', 'Next word', 'Continue'],
     ['Continue'],
     ['Show answer', 'Continue'],
     ['Skip this step'],

@@ -175,17 +175,13 @@ for (const [name, script, lines] of [
     await openLesson(page, { voice: false, data: withWord(script) });
     await press(page, 'Start lesson');
     await page.addStyleTag({ content: LARGE_TEXT });
-    // "New words", then the question of a quiz.
-    for (const [screen, next] of [
-      ['new words', ['Continue', 'Continue']],
-      ['quiz', []],
-    ] as const) {
+    // Word 1 of "New words", then the question of a quiz. On each, the large word is the only
+    // Telugu.
+    for (const next of [['Next word', 'Next word', 'Continue', 'Continue'], []]) {
       await expect(page.locator('.huge')).toHaveText(script);
       await expect.poll(async () => (await measure(page)).inside).toBe(true);
       const word = await measure(page);
-      // The word picker of "New words" shows a very long word at the list size, which does not
-      // fit (a separate bead). On the quiz screen, the large word is the only Telugu.
-      if (screen === 'quiz') expect(word.pageFits).toBe(true);
+      expect(word.pageFits).toBe(true);
       // Telugu is never smaller than 20 px, except for a word that is too long for one line.
       if (script === 'అమ్మ') expect(word.size).toBeGreaterThanOrEqual(20);
       if (lines === 1) expect(word.lines).toBe(1);

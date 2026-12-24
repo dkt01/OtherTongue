@@ -10,12 +10,15 @@ import {
   heading,
   LESSON_ID,
   openLesson,
+  passWords,
   PAUSE_MS,
   press,
   resultHeading,
   reviews,
   storedEvents,
   storedSetting,
+  wordPlace,
+  WORDS,
 } from './lib/lesson';
 import { serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -152,7 +155,7 @@ test('the browser back gesture works like "Back"', async ({ page }) => {
 test('a back or forward gesture focuses a new heading, so it is announced', async ({ page }) => {
   await openLesson(page);
   await press(page, 'Start lesson');
-  await press(page, 'Continue');
+  await passWords(page);
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
 
@@ -244,7 +247,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
   // Forward opens the lesson, so the home entry is just before it in the same page.
   await page.goForward();
   await press(page, 'Start lesson');
-  await press(page, 'Continue');
+  await passWords(page);
   await expectStep(page, 2, 'Note');
 
   // As from the history menu of the browser: three entries at once.
@@ -382,7 +385,7 @@ test('the helper switches hide romanization and English in a word step', async (
   await expect(card).toContainText('amma');
   await expect(card.locator('.rom')).toBeFocused();
 
-  await press(page, 'Continue');
+  await passWords(page);
   await expectStep(page, 2, 'Note');
   const note = page.locator('ul.items');
   await expect(note).toContainText('amma');
@@ -438,7 +441,7 @@ test('with no Telugu voice, a sound step says why it is a reading version', asyn
   await openLesson(page, { voice: false });
   await press(page, 'Start lesson');
   await expect(page.getByText('No audio for this word')).toBeVisible();
-  await press(page, 'Continue');
+  await passWords(page);
   await press(page, 'Continue');
   await press(page, 'Show answer');
   await press(page, 'Continue');
@@ -522,6 +525,11 @@ test('a lesson works with the keyboard only, and the focus follows', async ({ pa
   await openLesson(page);
   await activate(page, 'Start lesson');
   await expect(heading(page)).toBeFocused();
+  // The 3 words of the step. The bars are pinned, so the focus stays on the button.
+  await activate(page, 'Next word');
+  await expect(button(page, 'Next word')).toBeFocused();
+  await activate(page, 'Next word');
+  await expect(button(page, 'Continue')).toBeFocused();
   await activate(page, 'Continue');
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
@@ -609,13 +617,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(button(page, 'Start lesson')).toBeVisible();
     await check('start');
     await press(page, 'Start lesson');
-    await check('new words');
-    await press(page, 'Continue');
+    await passWords(page, WORDS, () => check('new words'));
     await check('note');
     await press(page, 'Continue');
     await check('recognition');
     await press(page, 'Back');
     await check('earlier step');
+    await press(page, 'Back');
+    await expect(wordPlace(page)).toHaveText(`Word ${WORDS} of ${WORDS}`);
+    await check('earlier new words');
+    await press(page, 'Back');
+    await check('earlier new words, with "Next word"');
     await press(page, 'Return to step 3');
     await press(page, 'Show answer');
     await check('answer shown');

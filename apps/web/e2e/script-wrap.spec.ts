@@ -183,8 +183,9 @@ for (const { name, width, height, large } of SIZES) {
           .toEqual([]);
         words += (await teluguWords(page)).count;
       });
-      // The 7 steps and the end screen. Not each screen has a Telugu word.
-      expect(screens).toBe(8);
+      // The 3 words of step 1, the 6 other steps and the end screen. Not each screen has a
+      // Telugu word.
+      expect(screens).toBe(10);
       expect(words).toBeGreaterThan(8);
     });
   });
