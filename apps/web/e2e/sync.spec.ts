@@ -48,6 +48,22 @@ async function serveSync(page: Page, reason?: string) {
   return stored;
 }
 
+/**
+ * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`
+ * pushed.
+ */
+const doneOnOtherDevice = (serverSeq: number) =>
+  ({
+    id: '01890a5d-ac96-774b-bcce-b302099a8057',
+    userId: SESSION.user_id,
+    deviceId: '00000000-0000-4000-8000-0000000000dd',
+    type: 'lesson.completed',
+    v: 1,
+    occurredAt: '2026-12-13T10:00:00.000Z',
+    payload: { lessonId: 'te-lesson-1' },
+    serverSeq,
+  }) as Sent & { serverSeq: number };
+
 async function openSettings(page: Page) {
   await you(page).click();
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
@@ -219,23 +235,33 @@ test('keeps the focus on the page when a sync changes the focused control', asyn
   await expect(card('Mother')).toBeVisible();
   await nextLesson.focus();
   // Progress of another device: the first lesson is done, so the card shows the next lesson.
-  stored.push({
-    id: '01890a5d-ac96-774b-bcce-b302099a8057',
-    userId: SESSION.user_id,
-    deviceId: '00000000-0000-4000-8000-0000000000dd',
-    type: 'lesson.completed',
-    v: 1,
-    occurredAt: '2026-12-13T10:00:00.000Z',
-    payload: { lessonId: 'te-lesson-1' },
-    // After the `onboarding.done` that `openHome` pushed.
-    serverSeq: stored.length + 1,
-  } as Sent & { serverSeq: number });
+  stored.push(doneOnOtherDevice(stored.length + 1));
   await context.setOffline(true);
   await context.setOffline(false);
   // The pulled event moved the card to lesson 2.
   await expect(card('First letters')).toBeVisible();
   await expect(nextLesson).toBeVisible();
   await expect(page.locator('body')).not.toBeFocused();
+});
+
+test('the page "You" shows the progress of another device after a sync', async ({
+  page,
+  context,
+}) => {
+  const stored = await serveSync(page);
+  await openHome(page);
+  await expect(you(page)).toHaveAccessibleName('You, Synced');
+  await you(page).click();
+  const main = page.getByRole('main');
+  await expect(main).toContainText('0 lessons done of 4 in the app now');
+  const settings = page.getByRole('link', { name: 'Settings', exact: true });
+  await settings.focus();
+  stored.push(doneOnOtherDevice(stored.length + 1));
+  await context.setOffline(true);
+  await context.setOffline(false);
+  // The page reads the pulled event with no reload and no loading state.
+  await expect(main).toContainText('1 lesson done of 4 in the app now');
+  await expect(settings).toBeFocused();
 });
 
 // Progress spec section 10: the database of Alpha 0 goes away for a signed-in device.
