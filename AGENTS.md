@@ -47,7 +47,9 @@ bd close <id>         # Complete work
 
 ## Build and Test
 
-Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. Before a PR: `npm run gates`. Check tools: `node scripts/doctor.mjs`.
+Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. Check tools: `node scripts/doctor.mjs`.
+
+All commands are below. Before a PR, run only those that `npm run gates` lists.
 
 ```bash
 npm install

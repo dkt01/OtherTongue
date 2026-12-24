@@ -256,7 +256,7 @@ Only a security fix that the human approves can break a prefix (ADR-0015 section
 In a new worktree, run `npm ci` before the gates. The JavaScript checks need
 the installed workspace dependencies.
 
-CI runs the full checks. Before you open a PR, run only the [local gates for the changed files](#local-gates-for-the-changed-files). The table says what each command does.
+CI runs the full checks. Before you open a PR, run only the [local gates for the changed files](#local-gates-for-the-changed-files). The table below is not the list of local gates. It says what each command does.
 
 | Command | What it does |
 |---|---|
@@ -332,7 +332,7 @@ The commands are Git Bash syntax. Run them from the repository root, in the list
 
 The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
 
-The last part of the output names the checks of CI that have no local gate, for the jobs that the changes can affect. A pass of the gates does not cover them.
+The last part of the output names the checks of CI that no local gate covers, or covers only in part, for the jobs that the changes can affect. A pass of the gates does not cover them fully.
 
 Each `run:` step of a pull request job in `ci.yml` must be in `GATES`, `CI_ONLY` or `SETUP` in `scripts/local-gates.mjs`. `SETUP` holds the steps that only install, set up or join results. `npm run test:scripts` fails if a step is in none of them, or if a longer script changes.
 

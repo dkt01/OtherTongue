@@ -4,21 +4,23 @@ Track all work with `bd`, not TodoWrite, TaskCreate or markdown TODO lists. Keep
 
 ## Bead work
 
-**Main session only:** implement an assigned bead with the `build-bead` skill, even if the request does not name it. Read `docs/orchestrator.md` before you start, resume or hand off bead work.
+**Main session only:** implement an assigned bead with the `build-bead` skill, even if not named. Read `docs/orchestrator.md` before you start, resume or hand off bead work.
 
 Every agent:
 
 - For bead work, change project files only in the bead's worktree, never in the shared checkout.
 - In a Claude Code background session, never call `EnterWorktree` (it stalls). Run `git worktree add <absolute path>`, then `cd` or `git -C`.
 - Commit and push only for bead implementation or when the user asks. Never merge a PR or approve a human gate.
-- In Claude Code, do not put a heredoc that holds a program and other commands in one Bash call. The safety check can refuse that call as a possible removal. This rule is a workaround. It does not change the check.
+- In Claude Code, do not put a heredoc that holds a program and other commands in one Bash call. The safety check can refuse it as a possible removal. This is a workaround only.
   - Write the script file with the Write tool. If you have no Write tool, use one Bash call that only writes the file.
   - Then run only `node <path>` in the next call. That script must not remove files.
-  - Run each file removal as its own plain command. If the check refuses a removal, stop and report. Do not move that removal into a script. Do not split it.
+  - Run each file removal as its own plain command. If the check refuses a removal, stop and report. Do not move it into a script or split it.
 
 ## Build & Test
 
-CI, `npm run gates`: `docs/building.md`. Setup: `docs/dev-setup.md`. Docs index: `docs/README.md`. Check tools: `node scripts/doctor.mjs`.
+Commands and CI: `docs/building.md`. Setup: `docs/dev-setup.md`. Docs index: `docs/README.md`. Check tools: `node scripts/doctor.mjs`.
+
+All commands are below. Before a PR, run only those that `npm run gates` lists.
 
 ```bash
 npm install

@@ -38,7 +38,7 @@ Use the template in `docs/factory.md` section 5 exactly. The table has the Statu
 
 For a PR that changes ADRs, specs, rules or prompts, put one line `Self-review: <done / what was found and fixed>` in the "Review panel" section. It reports the author self-review (`docs/factory.md` section 8). Fill the `Rounds` row with the number of panel runs, the reviewer-runs, the tokens and the estimated cost. For tokens and cost, obey the rules in `docs/factory.md` section 5, "Cost data for each panel run". Do not put UTC times in the row. They go in a bead note (`docs/factory.md` section 5).
 
-Fill "Ran only in CI" from these sources: the `CI only` list of `npm run gates`, each selected gate that could not run here, and the full end-to-end suite (a local run is only the selection). Name the reason of each, and give the CI result on the head commit (`gh pr checks <n>`). A check that is pending or failed is not evidence.
+Fill "Ran only in CI" from these sources: the `CI only` list of `npm run gates`, and each selected gate that could not run here. Name the reason of each, and give the CI result on the head commit (`gh pr checks <n>`). A check that is pending or failed is not evidence.
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 

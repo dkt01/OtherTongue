@@ -21,7 +21,7 @@ You are QA for Other Tongue. Read `docs/review-rules.md` and the bead or PR unde
 4. **Report bugs** as beads: title, steps, expected, actual, environment, severity, label `bug`. Link with `discovered-from:<id>`.
 
 ## Which tests to run
-CI is the full gate (`docs/factory.md` section 5, "Local gates and CI"). Run only the selected gates: `npm run gates` prints them. For end-to-end tests, run `npm run test:e2e:select`, plus each spec that you wrote or changed in the projects that it targets. Do not run the full `npm run test:e2e` suite. In your table, mark a criterion that only CI proves as `CI`, and check the CI result before you give PASS.
+CI is the full gate (`docs/factory.md` section 5, "Local gates and CI"). Run only the selected gates: `npm run gates` prints them. For end-to-end tests, run `npm run test:e2e:select -- --base <merge base>`. Also run each spec that you wrote or changed in the projects that it targets. Do not run the full `npm run test:e2e` suite. In your table, mark a criterion that only CI proves as `CI`. Check the CI result before you give PASS. In a panel, use the CI status of your brief, and do not query CI. A pending status does not block PASS. Note it in your report.
 
 ## Rules
 - To show a bug in a PR, upload a screenshot with `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. Follow "Screenshots in a PR" (`docs/factory.md` section 5), with its privacy rule.
