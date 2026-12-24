@@ -3,11 +3,16 @@
 // forced colors that must win against each theme block. Each fill and each current item must stay
 // in view. The tests run in the light theme and in the dark theme. They get the dark theme in 2
 // ways: from the device, and from the choice "Dark" in Settings (`data-theme="dark"`).
+//
+// A browser paints a plate of `Canvas` behind a text with forced colors. A computed color does
+// not show the plate, so the tests count the pixels that the browser paints.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { DESKTOP, openHome, row, tab } from './lib/course';
+import { answer, SESSION } from './lib/account';
+import { addEvents, DESKTOP, openHome, row, settleHome, tab } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
 import { paintedColors, systemColors, type Box } from './lib/pixels';
+import { serveSync } from './lib/sync';
 
 // The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
 test.use({ channel: 'chromium', viewport: DESKTOP });
@@ -54,6 +59,27 @@ const textBox = (control: Locator): Promise<Box> =>
     const { x, y, width, height } = range.getBoundingClientRect();
     return { x, y, width, height };
   });
+
+/** The box of a control without its edge: `inset` px less on each side. */
+async function innerBox(control: Locator, inset: number): Promise<Box> {
+  const { x, y, width, height } = (await control.boundingBox())!;
+  return { x: x + inset, y: y + inset, width: width - 2 * inset, height: height - 2 * inset };
+}
+
+/** The part of `box` that is in `outer`. */
+function within(box: Box, outer: Box): Box {
+  const x = Math.max(box.x, outer.x);
+  const y = Math.max(box.y, outer.y);
+  const right = Math.min(box.x + box.width, outer.x + outer.width);
+  const bottom = Math.min(box.y + box.height, outer.y + outer.height);
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+/** The count of pixels that do not have the color of the fill: a mark or a glyph on the fill. */
+function drawnOn(counts: Record<string, number>, fill: string): number {
+  const all = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return all - (counts[fill] ?? 0);
+}
 
 for (const scenario of THEMES) {
   test.describe(scenario.name, () => {
@@ -155,16 +181,118 @@ for (const scenario of THEMES) {
         'font-weight',
         '400',
       );
-      const drawn = async (radio: Locator) => {
-        const counts = await paintedColors(page, radio);
-        const all = Object.values(counts).reduce((sum, count) => sum + count, 0);
-        return all - (counts[system.Canvas] ?? 0);
-      };
-      const on = await drawn(colors.getByRole('radio', { checked: true }));
-      const off = await drawn(colors.getByRole('radio', { checked: false }).first());
-      // A ring of 20 px has about 60 pixels. The mark has about 80 more.
+      const drawn = async (radio: Locator) =>
+        drawnOn(await paintedColors(page, radio), system.Canvas);
+      // A ring of 20 px has about 115 pixels. The mark has about 125 more. The parts of Settings
+      // load one after the other, and each one moves the page. A picture that the test takes
+      // while the page moves does not show the button, so the check waits for the mark.
+      let off = 0;
+      await expect
+        .poll(async () => {
+          const on = await drawn(colors.getByRole('radio', { checked: true }));
+          off = await drawn(colors.getByRole('radio', { checked: false }).first());
+          return on - off;
+        })
+        .toBeGreaterThan(30);
       expect(off).toBeGreaterThan(30);
-      expect(on).toBeGreaterThan(off + 30);
+    });
+
+    test('the label of the main button of the report form is in view', async ({ page }) => {
+      await start(page, scenario);
+      await openHome(page);
+      await expectTheme(page, scenario);
+      await page.goto('/settings');
+      await page.getByRole('button', { name: 'Report a problem' }).click();
+      const system = await systemColors(page);
+      // A system button, as the main button of a page (ReportSheet.svelte has its own rule).
+      const send = page
+        .getByRole('dialog', { name: 'Report a problem' })
+        .getByRole('button', { name: 'Send public report' });
+      await send.scrollIntoViewIfNeeded();
+      await expect(send).toHaveCSS('color', system.ButtonText);
+      await expect(send).toHaveCSS('background-color', system.ButtonFace);
+      await expect(send).toHaveCSS('border-top-color', system.ButtonBorder);
+      // It waits: the form can move while the parts of Settings load.
+      await expect
+        .poll(async () => painted(page, await textBox(send), system.ButtonText))
+        .toBeGreaterThan(20);
+    });
+
+    test('the current keyboard page and a pressed key show their label on the fill', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await openHome(page);
+      await expectTheme(page, scenario);
+      await page.evaluate(() => window.otKeyboardHarness!());
+      await page.getByLabel('First field').focus();
+      const panel = page.getByRole('region', { name: 'Telugu keyboard' });
+      await expect(panel).toBeVisible();
+      await page.evaluate(async () => void (await document.fonts.ready));
+      const system = await systemColors(page);
+
+      // Only the current page has a fill of `Highlight`. The box of its glyph has the fill and
+      // the glyph: no plate of `Canvas` is behind the glyph. The bar of 3 px is not in the box.
+      const current = panel.locator('.page[aria-pressed="true"]');
+      const other = panel.locator('.page[aria-pressed="false"]').first();
+      const glyph = within(
+        await textBox(current.locator('[lang="te"]')),
+        await innerBox(current, 4),
+      );
+      const label = await paintedColors(page, glyph);
+      expect(label[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(label[system.HighlightText] ?? 0).toBeGreaterThan(20);
+      expect(await painted(page, other, system.Highlight)).toBe(0);
+      await expect(current).toHaveCSS('border-bottom-width', '3px');
+      await expect(current).toHaveCSS('border-bottom-color', system.HighlightText);
+
+      // A pressed key has the fill and the glyph that it has when it is not pressed, in other
+      // colors. So no plate hides a part of the fill, and no part of the glyph is cut. The glyph
+      // is each pixel that is not the fill. Its count can differ by some pixels at its edge.
+      const key = page.locator('[data-key-id="te-kha"]');
+      const inner = await innerBox(key, 3);
+      const before = await paintedColors(page, inner);
+      await page.mouse.move(inner.x + inner.width / 2, inner.y + inner.height / 2);
+      await page.mouse.down();
+      await expect(key).toHaveAttribute('data-pressed', '');
+      const pressed = await paintedColors(page, inner);
+      await page.mouse.up();
+      const glyphBefore = drawnOn(before, system.ButtonFace);
+      const glyphPressed = drawnOn(pressed, system.Highlight);
+      expect(glyphBefore).toBeGreaterThan(50);
+      expect(Math.abs(glyphPressed - glyphBefore)).toBeLessThanOrEqual(glyphBefore * 0.05);
+      expect(before[system.ButtonText] ?? 0).toBeGreaterThan(10);
+      expect(pressed[system.HighlightText] ?? 0).toBeGreaterThan(10);
     });
   });
 }
+
+test.describe('with a change that could not sync', () => {
+  // So that `page.route` sees the requests to the API.
+  test.use({ serviceWorkers: 'block' });
+
+  test('the "!" of the Settings link is in view', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await answer(page, 'session', 200, SESSION);
+    await serveSync(page, 'invalid_payload');
+    await openHome(page);
+    await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);
+    // The rejected change leaves no progress, so the reload can bring the tour.
+    await settleHome(page);
+    const settings = page.getByRole('banner').getByRole('link', { name: /^Settings/ });
+    await expect(settings).toHaveAccessibleName('Settings, Synced, 1 new notice');
+    const system = await systemColors(page);
+    const mark = settings.locator('.newmark');
+    // Inside the edge of the mark, the "!" is `CanvasText` on `Canvas`. Without the rule of
+    // app.css, the mark is a disc of `CanvasText` with an empty plate in it.
+    const inside = await innerBox(mark, 2);
+    const colors = await paintedColors(page, inside);
+    const ink = colors[system.CanvasText] ?? 0;
+    expect(ink).toBeGreaterThan(5);
+    expect(ink).toBeLessThan((inside.width * inside.height) / 4);
+    expect(colors[system.Canvas] ?? 0).toBeGreaterThan(ink);
+    await expect(mark).toHaveCSS('color', system.CanvasText);
+    await expect(mark).toHaveCSS('background-color', system.Canvas);
+    await expect(mark).toHaveCSS('border-top-color', system.CanvasText);
+  });
+});

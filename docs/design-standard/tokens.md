@@ -146,7 +146,7 @@ The design has 2 levels only. A tile, a chip, a key and a sheet have no shadow: 
 
 The rules for icons are in [Components](components/README.md#icons).
 
-## Names of the mockups and of the app today
+## Names of the mockups and of the app before stage 0
 
 The middle column gives the names that the app had before stage 0. Stage 0 replaced each shared name with the name of the standard, with no alias. Some private names stay, for example those of the keyboard panel: `scripts/token-names-old.txt` lists them ([Token name check](../building.md#token-name-check)).
 

@@ -1,18 +1,29 @@
 // No Telugu word is on 2 lines (design standard, chapter 13, test 4): at 320 px, at 360 px, and
 // at 360 px with 200% text. The check reads each Telugu word of the screen, on the home pages, in
-// the dictionary and on each step of a lesson. The words are test data: they are as wide as the
-// widest words of the course.
-import { expect, test, type Page } from '@playwright/test';
+// the dictionary and on each step of a lesson.
+//
+// The words come from the course (content/te/lexemes, e2e/lib/course-words.ts). The 2 words of
+// the test course get the 2 widest words of the course: the browser measures each word, so the
+// test has no list of its own. In the dictionary, each word of the course also takes the place of
+// the headword and of the word of a result row.
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, rows } from './lib/course';
+import { courseWords, widestFirst } from './lib/course-words';
 import { finishLesson, fixture, openLesson } from './lib/lesson';
 
-const WIDE: Record<string, string> = { 'te-amma': 'ధన్యవాదాలు', 'te-akka': 'నమస్కారం' };
+const WORDS = courseWords();
 
 const SIZES = [
   { name: '320 px', width: 320, height: 640, large: false },
   { name: '360 px', width: 360, height: 740, large: false },
   { name: '360 px with 200% text', width: 360, height: 740, large: true },
 ] as const;
+
+/** The 2 widest words of the course, for the 2 words of the test course. */
+async function widest(page: Page) {
+  const [first, second] = await widestFirst(page, WORDS);
+  return { 'te-amma': first!, 'te-akka': second! } as Record<string, string>;
+}
 
 /**
  * The Telugu words of the page that are in view: how many, and the ones on 2 lines or more. A
@@ -50,15 +61,27 @@ async function teluguWords(page: Page): Promise<{ count: number; split: string[]
   });
 }
 
-/** It waits: a large word gets its size one frame after its box changes (fit-word.ts). */
-async function expectWholeWords(page: Page, screen: string) {
+/**
+ * It waits: a large word gets its size one frame after its box changes (fit-word.ts). `least` is
+ * the smallest count of Telugu words that the screen must show.
+ */
+async function expectWholeWords(page: Page, screen: string, least = 1) {
   await expect
     .poll(async () => (await teluguWords(page)).split, {
       message: `${screen}: Telugu words on 2 lines`,
     })
     .toEqual([]);
   const { count } = await teluguWords(page);
-  expect(count, `${screen}: Telugu words in view`).toBeGreaterThan(0);
+  expect(count, `${screen}: Telugu words in view`).toBeGreaterThanOrEqual(least);
+}
+
+/**
+ * Each word of the course in the place of the one word of `part`. The words have spaces between
+ * them, so a line can end after each word, and a word is on 2 lines only if it is too wide.
+ */
+async function expectEachWordWhole(page: Page, part: Locator, screen: string) {
+  await part.evaluate((element, text) => (element.textContent = text), WORDS.join(' '));
+  await expectWholeWords(page, `${screen}, with each word of the course`, WORDS.length);
 }
 
 const LARGE_TEXT = 'html { font-size: 200% }';
@@ -68,8 +91,21 @@ for (const { name, width, height, large } of SIZES) {
     test.use({ viewport: { width, height } });
 
     test('no Telugu word of the home pages and the dictionary is on 2 lines', async ({ page }) => {
+      const wide = await widest(page);
       const course = rows((record) => {
-        if (WIDE[record.id]) record.script = WIDE[record.id];
+        if (wide[record.id]) record.script = wide[record.id];
+        // A form, so that a result row can show "Matched the plural".
+        if (record.id === 'te-amma') {
+          record.forms = [
+            {
+              id: 'te-amma-plural',
+              kind: 'plural',
+              script: wide['te-akka'],
+              romanization_iso15919: 'ammalu',
+              romanization_casual: ['ammalu'],
+            },
+          ];
+        }
       });
       await openHome(page, '/', course);
       if (large) await page.addStyleTag({ content: LARGE_TEXT });
@@ -79,7 +115,7 @@ for (const { name, width, height, large } of SIZES) {
       for (const [path, title] of [
         ['/lessons/te-lesson-1', /./],
         ['/script', /./],
-        ['/dictionary/te-amma', WIDE['te-amma']!],
+        ['/dictionary/te-amma', wide['te-amma']!],
       ] as const) {
         await page.goto(path);
         await expect(h1(page)).toHaveText(title);
@@ -87,21 +123,28 @@ for (const { name, width, height, large } of SIZES) {
         if (large) await page.addStyleTag({ content: LARGE_TEXT });
         await expectWholeWords(page, path);
       }
+      await expectEachWordWhole(page, page.locator('h1.headword'), 'the headword of an entry');
 
-      // The result list of the dictionary, with the words that the learner did not learn yet.
+      // The result list of the dictionary, with the words that the learner did not learn yet. The
+      // search text finds the form, so the row has its word and the word of the form.
       await page.goto('/dictionary');
       await page.getByRole('checkbox', { name: 'Only learned words' }).uncheck();
-      await page.getByRole('searchbox', { name: 'Search words' }).fill('amma');
-      await expect(page.locator('.results :lang(te)').first()).toHaveText(WIDE['te-amma']!);
+      await page.getByRole('searchbox', { name: 'Search words' }).fill('ammalu');
+      const result = page.locator('.results .result');
+      await expect(result.locator('.mid:lang(te)')).toHaveText(wide['te-amma']!);
+      await expect(result.locator('.small:lang(te)')).toHaveText(wide['te-akka']!);
       if (large) await page.addStyleTag({ content: LARGE_TEXT });
       await expectWholeWords(page, 'the result list of the dictionary');
+      await expectEachWordWhole(page, result.locator('.small:lang(te)'), 'the form of a result');
+      await expectEachWordWhole(page, result.locator('.mid:lang(te)'), 'the word of a result');
     });
 
     test('no Telugu word of a lesson is on 2 lines, on each step', async ({ page }) => {
+      const wide = await widest(page);
       const data = {
         ...fixture,
         records: fixture.records.map((record) =>
-          'script' in record && WIDE[record.id] ? { ...record, script: WIDE[record.id]! } : record,
+          'script' in record && wide[record.id] ? { ...record, script: wide[record.id]! } : record,
         ),
       };
       await openLesson(page, { data });

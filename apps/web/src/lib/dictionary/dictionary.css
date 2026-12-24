@@ -114,20 +114,30 @@
 }
 
 /*
- * The arrow of a result row takes room, so its word has a smaller box than a word of path.css.
- * With large text on a narrow screen, 12.5vw fits a word that is up to 5.7 times as wide as the
- * font size, at 320 px and at 360 px. The size is never less than at 100% text.
+ * With large text on a narrow screen, the size of a word follows the free width of the row, so
+ * that the word stays whole. The free width is the screen less 4.1rem: the 2 sides of the page
+ * (1rem each), the 2 sides of the row (0.25rem each), the gap (0.5rem) and the arrow (1.1rem).
+ * The widest word of the course is 5.47 times as wide as its font size (te-enimidondalu, weight
+ * 400, measured in Chromium). The divisor 5.8 leaves 6% for a wider word and for another browser.
+ * Measured sizes of the large word: 30 px at 320 px and at 360 px with 100% text, and 39.4 px at
+ * 360 px with 200% text. At these 3 sizes it is never smaller than with 100% text.
+ * e2e/script-wrap.spec.ts fails if a word of the course does not fit.
  */
+.path .result {
+  --_word-fit: calc((100vw - 4.1rem) / 5.8);
+}
+
 .path .result .mid:lang(te) {
-  font-size: min(var(--c-script-size-list), 12.5vw);
+  font-size: min(var(--c-script-size-list), var(--_word-fit));
 }
 
 .path .result :lang(te-Latn) {
   overflow-wrap: break-word;
 }
 
+/* A matched form is not larger than the word of its row. */
 .path .matched .small:lang(te) {
-  font-size: var(--s-script-size-min);
+  font-size: min(var(--s-script-size-min), var(--_word-fit));
 }
 
 /* `:lang(te)` in app.css also matches the parts of a marked word. They keep the size of the word. */
@@ -148,12 +158,16 @@
 }
 
 /*
- * With large text on a narrow screen, the size follows the screen, so that the word stays whole,
- * as for a word of path.css. 15vw fits a word that is up to 5.7 times as wide as the font size,
- * at 320 px and at 360 px. The size is never less than at 100% text.
+ * With large text on a narrow screen, the size follows the free width of the page, so that the
+ * word stays whole. The free width is the screen less the 2 sides of the page (1rem each). The
+ * widest word of the course is 5.84 times as wide as its font size (te-enimidondalu, weight 700
+ * with the letter spacing of `h1`, measured in Chromium). The divisor 6.2 leaves 6% for a wider
+ * word and for another browser. Measured sizes: 44 px at 320 px and at 360 px with 100% text, and
+ * 47.7 px at 360 px with 200% text. At these 3 sizes it is never smaller than with 100% text.
+ * e2e/script-wrap.spec.ts fails if a word of the course does not fit.
  */
 .path h1.headword:lang(te) {
-  font-size: min(2.75rem, 15vw);
+  font-size: min(2.75rem, calc((100vw - 2rem) / 6.2));
   line-height: 1.6;
 }
 

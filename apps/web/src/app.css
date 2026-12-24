@@ -50,6 +50,16 @@ body {
     background: ButtonFace;
     border-color: ButtonBorder;
   }
+
+  /*
+   * The "!" of the Settings link (path.css). The token files give its fill `CanvasText` and its
+   * text `Canvas`, and the plate behind the text hides the "!". Thus the mark is text of
+   * `CanvasText` in the edge that path.css gives it.
+   */
+  html .path .newmark {
+    color: CanvasText;
+    background: Canvas;
+  }
 }
 
 /* The page title, on every screen. Each screen sets its own margin. */

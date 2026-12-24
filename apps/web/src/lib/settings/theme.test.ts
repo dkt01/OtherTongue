@@ -9,12 +9,21 @@ import { createThemeChoice } from './theme.svelte';
 const read = (path: string) => readFileSync(path, 'utf8');
 const script = read('public/theme.js');
 const skin = read('src/tokens/skin-te.css');
+/** The first rule of `css` with this selector, as a list of `name: value`. */
+function declarations(css: string, selector: string): string[] {
+  const from = css.indexOf(`${selector} {`);
+  if (from < 0) throw new Error(`No rule for ${selector}`);
+  return [...css.slice(from, css.indexOf('}', from)).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(
+    (match) => `${match[1]}: ${match[2]}`,
+  );
+}
 /** The value of `--s-color-bg` in the first rule with this selector: the page color of a theme. */
 function pageColor(selector: string): string {
-  const from = skin.indexOf(`${selector} {`);
-  const color = /--s-color-bg:\s*(#[0-9a-f]{6});/.exec(skin.slice(from, skin.indexOf('}', from)));
-  if (from < 0 || !color) throw new Error(`No page color for ${selector}`);
-  return color[1]!;
+  const color = declarations(skin, selector)
+    .map((line) => /^--s-color-bg: (#[0-9a-f]{6})$/.exec(line)?.[1])
+    .find(Boolean);
+  if (!color) throw new Error(`No page color for ${selector}`);
+  return color;
 }
 /** The page colors of the Telugu skin. The token file is the source: no test copies a value. */
 const PAGE = {
@@ -162,13 +171,6 @@ describe('the color choice', () => {
 describe('the styles of the choice', () => {
   // The 2 token files hold the colors. `scripts/check-token-names.mjs` also compares the dark lists.
   const core = read('src/tokens/core.css');
-  const declarations = (css: string, selector: string) => {
-    const from = css.indexOf(`${selector} {`);
-    expect(from).toBeGreaterThan(-1);
-    return [...css.slice(from, css.indexOf('}', from)).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(
-      (match) => `${match[1]}: ${match[2]}`,
-    );
-  };
 
   it.each([
     ['core', core, ":root:not([data-theme='light'])", ":root[data-theme='dark']", 9],

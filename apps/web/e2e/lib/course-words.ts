@@ -1,0 +1,67 @@
+// The Telugu words of the course, from the content records (content/te/lexemes). A test that
+// checks the width of a word reads them here, so that it has no list of its own that gets old.
+import { readdirSync, readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+
+const LEXEMES = new URL('../../../../content/te/lexemes/', import.meta.url);
+const APP_CSS = new URL('../../src/app.css', import.meta.url);
+const TELUGU = /[\u0C00-\u0C7F]/;
+
+interface Lexeme {
+  script: string;
+  forms?: { script: string }[];
+}
+
+/**
+ * Each Telugu word of the lexemes and of their forms, one time. A word is text with no space in
+ * it, with its punctuation. A kin rule (content/te/kin) has no text of its own: its terms are
+ * lexemes.
+ */
+export function courseWords(): string[] {
+  const words = new Set<string>();
+  for (const file of readdirSync(LEXEMES)) {
+    const { script, forms = [] } = JSON.parse(
+      readFileSync(new URL(file, LEXEMES), 'utf8'),
+    ) as Lexeme;
+    for (const text of [script, ...forms.map((form) => form.script)]) {
+      for (const word of text.split(/\s+/)) if (TELUGU.test(word)) words.add(word);
+    }
+  }
+  return [...words];
+}
+
+/**
+ * The words in the order of their width in the font of the app, the widest first. The browser of
+ * the test measures each word at weight 700, on an empty page that has only the font rule of
+ * app.css. Call it before the test opens the app.
+ */
+export async function widestFirst(page: Page, words: string[]): Promise<string[]> {
+  const fontRule = /@font-face \{[^}]+\}/.exec(readFileSync(APP_CSS, 'utf8'))?.[0];
+  const family = fontRule && /font-family: ('[^']+')/.exec(fontRule)?.[1];
+  if (!fontRule || !family) throw new Error('app.css has no font rule for Telugu');
+  const font = `700 100px ${family}`;
+  await page.route('**/measure-words', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><style>${fontRule} span { font: ${font}; white-space: nowrap }</style>`,
+    }),
+  );
+  await page.goto('/measure-words');
+  const widths = await page.evaluate(
+    async ({ font, words }) => {
+      const loaded = await document.fonts.load(font, words.join(''));
+      if (loaded.length === 0) throw new Error(`The font did not load: ${font}`);
+      const span = document.body.appendChild(document.createElement('span'));
+      return words.map((word) => {
+        span.textContent = word;
+        return span.getBoundingClientRect().width;
+      });
+    },
+    { font, words },
+  );
+  await page.unroute('**/measure-words');
+  return words
+    .map((word, at) => ({ word, width: widths[at]! }))
+    .sort((a, b) => b.width - a.width)
+    .map(({ word }) => word);
+}

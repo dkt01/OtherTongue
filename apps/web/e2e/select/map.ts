@@ -79,6 +79,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'update.spec.ts',
   ),
   'apps/web/src/lib/db/': ALL,
+  // The sizes of a word of the dictionary: script-wrap.spec.ts checks them with each course word.
+  'apps/web/src/lib/dictionary/dictionary.css': [...DICTIONARY, 'script-wrap.spec.ts'],
   'apps/web/src/lib/dictionary/': DICTIONARY,
   'apps/web/src/lib/events/': union(
     ...QUIZ,
@@ -97,6 +99,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   ),
   'apps/web/src/lib/i18n/': ALL,
   'apps/web/src/lib/keyboard/': [
+    'forced-colors.spec.ts',
     'keyboard.spec.ts',
     'keyboard-a11y.spec.ts',
     'recall.spec.ts',
@@ -151,6 +154,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     ...DICTIONARY,
     'auth.spec.ts',
     'email.spec.ts',
+    'forced-colors.spec.ts',
     'lesson.spec.ts',
     'new-codes.spec.ts',
     'onboarding.spec.ts',
