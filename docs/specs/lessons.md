@@ -454,6 +454,8 @@ Outcomes:
 
 A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state. The engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` does not count it. The end summary counts it apart ("typed, not scored", or "read" in a reading version), and a lesson with no scored step has no score line. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`, which also has no `results` entry.
 
+A `recall` or `typing` step that ends with no right answer also asks the learner to type the right answer ([Retype after a miss](#retype-after-a-miss)).
+
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
 
 The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
@@ -474,6 +476,79 @@ Rules for the caller:
 2. A missing lesson ref, in a step or in `new_items`: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows the heading "We could not load this lesson." and the text "This lesson needs a content update" with the buttons "Try again" and "Back to the path", and logs the IDs.
 3. A missing due-review ref: drop that step with `resolvableDueReviews` before `startLesson`.
 4. A review session appends only the `review` records. No `lesson.*` event is stored. The `lessonId` of each record is the lesson of the copied step ([spaced repetition, section 6](spaced-repetition.md#review-session)).
+
+### Retype after a miss
+
+Decision: ADR-0010 section 10, rule 5 (amendment of 2026-12-24, bead OtherTongue-cdta.55). Bead OtherTongue-cdta.56 adds it to the engine and the player. The design standard gives the place, the look, the words, the focus and the tab order ([result bar](../design-standard/components/feedback.md#result-bar), [typed answer](../design-standard/components/input.md#typed-answer)).
+
+The step shows the right answer, and the learner types it. This is the **retype**. It is practice.
+
+**When.** Only a `recall` step and a `typing` step can ask for a retype. This applies in a lesson and in a review session. No setting turns it off.
+
+| How the step ends | Retype |
+| --- | --- |
+| `near` or `wrong` | yes |
+| `reveal` ("Show answer") | yes |
+| second `ambiguous` | yes |
+| `exact` or `variant` | no |
+| `skip` ("Skip this step", or "Continue" in a reading version) | no |
+
+The table also applies to a step that already counts as a hint (`hinted`). There, each of these ends gives the outcome `hint`, also a right answer and a skip. So the engine decides from the answer or the action, not from the outcome. The first `ambiguous` answer and `wrong-script` do not end the step. They ask again, as before.
+
+**No effect on the score.** The outcome of the step stays. The retype adds no review record, no `results` entry and no event. So the schedule, `scoreOf`, the end summary, sync and the API do not change.
+
+**What counts as right.** The engine compares the retype as it compares the first answer: the same accepted spellings, the same `accepts`, the same `allowRomanized` and the same pool. There is one difference, in the second row.
+
+| Retype | Result |
+| --- | --- |
+| `exact` or `variant` | right |
+| `ambiguous` with `inTarget` true: the spelling fits the target (or an `accepts` word) and another word | right, because the right answer is in view |
+| `ambiguous` with `inTarget` false: the spelling fits only another word | no match |
+| `near` or `wrong` | no match |
+| `wrong-script`: English letters on a `typing` step | no match |
+| An empty field, or only spaces and invisible characters | no match. The engine does not call `compareAnswer`. |
+
+Each "Check" with no match is one of the 3 tries. There is no exception.
+
+**State.** The step state gets the field `retype`. A step that asks for no retype does not have it. The other fields of the step (`attempts`, `ambiguousCount`, `lastResult`, `outcome`) keep the values of the first answer.
+
+| Field of `retype` | Value |
+| --- | --- |
+| `status` | `open`, `right` (after a right retype) or `closed` (after 3 checks with no match) |
+| `misses` | The number of checks with no match, 0 to 3 |
+| `lastResult` | The compare result of the last retype. `null` before the first one, and after an empty field. |
+
+**Actions.** The retype has no new action. `skip`, `reveal` and `look-back` do nothing after the step has its outcome.
+
+| `status` | `misses` | `answer` | `continue` | Buttons of the player |
+| --- | --- | --- | --- | --- |
+| `open` | 0 | Right: `right`. No match: `misses` is 1. | Does nothing | "Check" |
+| `open` | 1 or 2 | Right: `right`. No match: `misses` adds 1, and at 3 the status is `closed`. | Goes to the next step | "Check" and "Continue without typing" |
+| `right` | 0 to 2 | Does nothing | Goes to the next step | "Continue" |
+| `closed` | 3 | Does nothing | Goes to the next step | "Continue" |
+
+"Back" shows as on each other step. `canContinue` and `availableActions` follow this table. `isOpen` is false, because the step has its outcome.
+
+**Player.**
+
+1. While the status is `open`, the main button is "Check", also when `canContinue` is true. Enter in the field does the same as "Check". "Continue without typing" is a quiet button that sends `continue`. It comes after the first check with no match, and it stays until the status changes.
+2. The field starts empty. After a check with no match, the typed text stays, so that the learner can correct it. After `right` or `closed`, the field takes no more text.
+3. The player keeps the retype text apart from the first answer. The result always quotes the first answer.
+4. "Check" with an empty field also sends `answer`, with an empty text. A press that the player ignores is not a try: the second press of a double press, a held Enter key, and Enter that ends an input method composition.
+5. The right answer stays in view until the learner leaves the step. The heading of the result does not change, for example "Not quite".
+6. After each check with no match, also the third, a text says why:
+   - `near` or `wrong`: what differs, by akshara. For English letters: that the text does not match.
+   - `ambiguous`: that the spelling is another word.
+   - `wrong-script`: that the step takes Telugu letters only.
+   - An empty field: to type an answer.
+7. No text gives the number of tries, and no text blames the learner.
+8. After a right retype, a short text says "That is right." The step does not go on by itself.
+9. On a `typing` step, the field has the on-screen keyboard again while the status is `open`. On both step types, the keyboard of the device works.
+10. A sound that does not play, or a change of the "Sound" switch, does not change the retype. "Skip this step" does not show.
+11. **"Back"** shows the step before. It does not send `look-back`, because the step has its outcome. When the learner returns, the retype has the same state and the same text.
+12. **As an earlier step**, the step shows the first answer and its result, read only. It shows no field and no retype.
+13. **"Leave lesson"** works at each time. The outcome of the step is already saved (a `typing` step has nothing to save). The retype is lost, and the lesson starts again next time.
+14. The retype needs no network, and nothing stores it.
 
 ## 10. Test cases for the answer-conflict pool
 
