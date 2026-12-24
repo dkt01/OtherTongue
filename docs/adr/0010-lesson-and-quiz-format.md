@@ -8,7 +8,7 @@
 - **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (completed in bead OtherTongue-6l7.48)
 - **Amended 2026-12-16** (bead OtherTongue-luy): letter names for learners who cannot see the script (section 5, rule 13).
 - **Amended 2026-12-19** (bead OtherTongue-6l7.213): the typing quiz type (D3; section 3, rules 3 and 5; section 4, rule 9; section 5, the table and rules 10 and 14; section 10, rules 5, 6 and 8; section 13). The decision record is in the bead. The human chose scope option A on 2026-12-19. The human accepted this amendment on 2026-12-20 in chat ("I accept ADR 0010").
-- **Amended 2026-12-24** (bead OtherTongue-cdta.55): the learner types the right answer after a miss (section 5, rule 14; section 10, rules 5 and 8). The decision record is in the bead, and `pm` accepted the record on 2026-12-24. This amendment is proposed until the human accepts it.
+- **Amended 2026-12-24** (bead OtherTongue-cdta.55): the learner types the right answer after a miss (section 5, rule 14; section 10, rules 5 and 8). The decision record is in the bead, and `pm` accepted the record on 2026-12-24. The human accepted this amendment on 2026-12-24 in chat ("I accept ADR 0010").
 
 ## Context
 
