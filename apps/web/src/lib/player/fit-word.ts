@@ -43,6 +43,35 @@ export function fittedSize({ size, box, line, longest }: WordWidths): {
   return { size: fitted, wrap, scroll: (whole * fitted) / size > box };
 }
 
+/** The most times that `sizeInside` measures the text. */
+const MEASURE_ROUNDS = 5;
+
+/**
+ * The size at which the text is really inside the box. `fittedSize` gives `start`: it takes the
+ * width of a text as its font size times a constant. That is not exact where each glyph has a
+ * whole number of px, as in Chromium on Linux: the text can then be some px wider than the box.
+ * So this measures the text at the new size, and makes it smaller until it fits.
+ *
+ * `widthAt` gives the width in px of the part that cannot break, at a font size. `least` is the
+ * smallest size. `scroll` is true if the text is wider than the box also at the last size.
+ */
+export function sizeInside(
+  start: number,
+  box: number,
+  least: number,
+  widthAt: (size: number) => number,
+): { size: number; scroll: boolean } {
+  let size = start;
+  for (let round = 1; ; round += 1) {
+    const width = widthAt(size);
+    if (width <= box) return { size, scroll: false };
+    if (size <= least || round === MEASURE_ROUNDS) return { size, scroll: true };
+    // In tenths of a pixel, as `fittedSize` does. Each round goes down by one tenth or more.
+    const tenths = Math.min(Math.round(size * 10) - 1, Math.floor(((size * box) / width) * 10));
+    size = Math.max(least, tenths / 10);
+  }
+}
+
 function fit(element: HTMLElement) {
   const { style } = element;
   style.fontSize = '';
@@ -50,20 +79,30 @@ function fit(element: HTMLElement) {
   style.overflowX = '';
   const size = parseFloat(getComputedStyle(element).fontSize);
   const box = element.clientWidth;
-  // In a flex row, `flex-basis` would win over the widths that this measures.
-  style.flex = 'none';
-  style.width = 'max-content';
-  const line = element.offsetWidth;
-  style.whiteSpace = 'normal';
-  style.width = 'min-content';
-  const longest = element.offsetWidth;
-  style.width = '';
-  style.whiteSpace = '';
-  style.flex = '';
-  const fitted = fittedSize({ size, box, line, longest });
-  if (fitted.size !== size) style.fontSize = `${fitted.size}px`;
+  /** The width of the text on one line. With `wrap`, the width of its longest part. */
+  const widthOf = (wrap: boolean): number => {
+    // In a flex row, `flex-basis` would win over the widths that this measures.
+    style.flex = 'none';
+    style.whiteSpace = wrap ? 'normal' : '';
+    style.width = wrap ? 'min-content' : 'max-content';
+    const width = element.offsetWidth;
+    style.width = '';
+    style.whiteSpace = '';
+    style.flex = '';
+    return width;
+  };
+  const fitted = fittedSize({ size, box, line: widthOf(false), longest: widthOf(true) });
+  let inside = { size: fitted.size, scroll: fitted.scroll };
+  // The widths above are of the normal size. A smaller size is an estimate, so measure it.
+  if (fitted.size !== size && !fitted.scroll) {
+    inside = sizeInside(fitted.size, box, Math.min(size, MIN_PX), (now) => {
+      style.fontSize = `${now}px`;
+      return widthOf(fitted.wrap);
+    });
+  }
+  style.fontSize = inside.size === size ? '' : `${inside.size}px`;
   if (fitted.wrap) style.whiteSpace = 'normal';
-  if (fitted.scroll) style.overflowX = 'auto';
+  if (inside.scroll) style.overflowX = 'auto';
 }
 
 /** A Svelte action. The word of an element never changes: each caller makes a new element. */

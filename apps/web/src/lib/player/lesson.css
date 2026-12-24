@@ -618,12 +618,15 @@
   color: var(--s-color-text-muted);
 }
 
-/* The large audio button. A long word takes a second line in the button. */
+/*
+ * The large audio button. A long word takes a second line in the button. The side padding does not
+ * grow with the text, as for the card.
+ */
 .lesson .word .play {
   max-width: 100%;
   min-height: var(--c-size-control-large);
   margin-top: var(--c-space-3);
-  padding-inline: var(--c-space-6);
+  padding-inline: min(var(--c-space-6), 24px);
 }
 
 .lesson .word .voice-note {

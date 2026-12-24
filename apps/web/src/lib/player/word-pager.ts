@@ -114,14 +114,16 @@ export type WordButton = 'back' | 'next' | 'main';
 /**
  * Where the focus is after the word changed:
  * - `stay`: on the button that the learner pressed.
- * - `first`: on the first button of the action bar. "Back" went away on the first screen.
+ * - `first`: on the first button of the action bar. The learner pressed "Back", and the new word
+ *   is the first word of the first step. That screen has no "Back".
  * - `main`: on the main button. "Next word" went away on the last word of an earlier step.
  * - `word`: on the new word.
  *
  * While the bars are pinned, the word and the buttons are in view together, so the focus stays in
  * the action bar. When no bar is pinned, the action bar is after the content. A large word card
  * and the bar then do not fit in one screen, so the focus moves to the new word, and the browser
- * brings the word into view. `now` are the moves of the new word.
+ * brings the word into view. `now` is the result of `wordMoves` for the new word: it says which
+ * buttons the screen has after the change.
  */
 export function focusAfterMove(
   pinned: boolean,
@@ -133,3 +135,12 @@ export function focusAfterMove(
   if (pressed === 'next' && !now.next) return 'main';
   return 'stay';
 }
+
+/**
+ * After a word move with pinned bars, the step screen watches the pinned layout for this number
+ * of animation frames. layout/pinned.ts measures the new buttons one frame after the browser
+ * lays them out, so the press can end the pinned layout in the second frame. The other frames
+ * are a margin. A later end of the pinned layout has another cause, for example a turn of the
+ * phone, and must not move the focus.
+ */
+export const UNPIN_WATCH_FRAMES = 4;

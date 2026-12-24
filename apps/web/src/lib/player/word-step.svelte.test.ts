@@ -6,10 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLessonEngine } from '../lesson/engine';
 import { fixtureInput, records, stubCompare } from '../../test/lesson-fixtures';
 import { createItems } from './items';
+import { letterNamingContext } from './letter-names';
 import { createPressGuard, DOUBLE_PRESS_MS } from './press';
 import { leaveStep, show, startSession, type Session } from './session';
 import StepScreen from './StepScreen.svelte';
 import type { PlayerRecord } from './types';
+import { UNPIN_WATCH_FRAMES } from './word-pager';
 
 // The step screen reads the device voice from the lesson player context.
 vi.mock('./device-voice.svelte', () => ({
@@ -44,19 +46,33 @@ function after(count: number): Session {
   for (let i = 0; i < count; i++) session = leaveStep(engine, session, sound).session;
   return session;
 }
+/** A lesson of "New words" steps only, at its first step. Each list is the words of one step. */
+function wordSteps(...lists: string[][]): Session {
+  const input = fixtureInput();
+  const steps = lists.map((list) => ({ kind: 'present' as const, items: list, say_aloud: false }));
+  return startSession(engine, { ...input, lesson: { ...input.lesson, steps } }, sound).session;
+}
+/** The letter names of the test: not real names. */
+const namesOf = (script: string) => `names of ${script}`;
 
 let cleanup = () => {};
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function render(
   session: Session,
   {
     pinned = true,
     helpers = {},
+    letterNames = false,
     accept = () => true,
   }: {
     pinned?: boolean;
     helpers?: { romanization?: boolean; english?: boolean };
+    /** The "Quiz letters as names" setting. */
+    letterNames?: boolean;
     accept?: (control: string, clicks?: number) => boolean;
   } = {},
 ) {
@@ -84,7 +100,7 @@ function render(
     onworked: () => {},
     onplayed: () => {},
     ondraft: () => {},
-    letterNames: false,
+    letterNames,
     offered: [],
     namesNote: null,
     onletternames: () => {},
@@ -92,7 +108,9 @@ function render(
   const target = document.body.appendChild(document.createElement('main'));
   // layout/pinned.ts sets this attribute on the page of the lesson player.
   target.setAttribute('data-pinned', String(pinned));
-  const app = mount(StepScreen, { target, props });
+  // As the lesson player does: the names show while the setting is on.
+  const context = letterNamingContext((script) => (props.letterNames ? namesOf(script) : null));
+  const app = mount(StepScreen, { target, props, context });
   flushSync();
   cleanup = () => {
     void unmount(app);
@@ -111,12 +129,29 @@ function render(
     await tick();
     flushSync();
   }
+  /** A press with a mouse. `clicks` is the click count of the browser (`MouseEvent.detail`). */
+  async function click(name: string, clicks: number) {
+    button(name).focus();
+    button(name).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: clicks }));
+    await tick();
+    flushSync();
+  }
   return {
     target,
     calls,
     buttons,
     button,
     press,
+    click,
+    /** The learner changes a helper switch. */
+    setHelpers(more: { romanization?: boolean; english?: boolean; sound?: boolean }) {
+      props.helpers = { ...props.helpers, ...more };
+      flushSync();
+    },
+    setLetterNames(on: boolean) {
+      props.letterNames = on;
+      flushSync();
+    },
     word: () => target.querySelector('.word [data-word]')!.textContent,
     place: () => target.querySelector('.wpager')?.textContent?.trim(),
     status: () => target.querySelector('[data-word-status]')!.textContent!.trim(),
@@ -183,22 +218,65 @@ describe('a "New words" step', () => {
     expect(screen.calls.main).toBe(0);
   });
 
-  // A learner presses the same button for each word. The guard has only the time for these
-  // presses: a browser gives a click count of 2 to a second press some hundred ms later.
-  it('asks the press guard of the player with the control, and with no click count', async () => {
+  // A learner presses the same button for each word. After the first word move of a step, the
+  // guard has only the time: a browser gives a click count of 2 to a second press some hundred ms
+  // later.
+  it('gives the press guard the click count for the first word move of a step only', async () => {
     const seen: unknown[][] = [];
     const accept = (...args: unknown[]) => {
       seen.push(args);
       return true;
     };
     const screen = render(first(), { accept });
-    await screen.press('Next word');
-    screen.button('Next word').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
-    await tick();
-    flushSync();
+    await screen.click('Next word', 1);
+    await screen.click('Next word', 2);
     expect(screen.word()).toBe('అన్న');
-    await screen.press('Back');
-    expect(seen).toEqual([['main'], ['main'], ['back']]);
+    await screen.click('Back', 2);
+    expect(seen).toEqual([['main', 1], ['main'], ['back']]);
+  });
+
+  // The first press of the double click is on "Continue" of the step before. The main button of
+  // the new step is at the same place, so the second press is on "Next word".
+  it('ignores the second press of a slow double click that brought the step in', async () => {
+    let now = 1000;
+    const accept = createPressGuard(() => now);
+    const before = wordSteps(['te-amma'], ['te-akka', 'te-anna', 'te-amma']);
+    const screen = render(before, { accept });
+    // As the lesson player does for "Continue": it asks the guard, then it shows the next step.
+    expect(accept('main', 1)).toBe(true);
+    screen.show(leaveStep(engine, before, sound).session);
+    expect(screen.word()).toBe('అక్క');
+
+    now += DOUBLE_PRESS_MS + 1;
+    await screen.click('Next word', 2);
+    expect(screen.word()).toBe('అక్క');
+    expect(screen.place()).toBe('Word 1 of 3');
+
+    // A new press moves. After it, a click count of 2 does not stop the next move.
+    now += DOUBLE_PRESS_MS + 1;
+    await screen.click('Next word', 1);
+    expect(screen.word()).toBe('అన్న');
+    now += DOUBLE_PRESS_MS + 1;
+    await screen.click('Next word', 2);
+    expect(screen.word()).toBe('అమ్మ');
+  });
+
+  it('gives the click count again after the screen comes back to the step', async () => {
+    const seen: unknown[][] = [];
+    const accept = (...args: unknown[]) => {
+      seen.push(args);
+      return true;
+    };
+    const later = after(1);
+    const screen = render(show(engine, later, 0, sound).session, { accept });
+    await screen.click('Next word', 1);
+    screen.show(later);
+    screen.show(show(engine, later, 0, sound).session);
+    await screen.click('Back', 2);
+    expect(seen).toEqual([
+      ['next', 1],
+      ['back', 2],
+    ]);
   });
 
   it('with the guard of the player, ignores a second press in the guard time', async () => {
@@ -214,10 +292,7 @@ describe('a "New words" step', () => {
   });
 
   it('has no dots and no "Next word" for a step of one word', () => {
-    const input = fixtureInput();
-    const steps = [{ kind: 'present' as const, items: ['te-amma'], say_aloud: false }];
-    const one = startSession(engine, { ...input, lesson: { ...input.lesson, steps } }, sound);
-    const screen = render(one.session);
+    const screen = render(wordSteps(['te-amma']));
     expect(screen.place()).toBeUndefined();
     expect(screen.buttons()).toEqual(['Continue']);
   });
@@ -256,6 +331,37 @@ describe('the status line of a "New words" step', () => {
     const screen = render(first(), { helpers });
     await screen.press('Next word');
     expect(screen.status()).toBe(expected);
+  });
+
+  it('becomes empty when the learner changes a helper that the card shows', async () => {
+    const screen = render(first());
+    await screen.press('Next word');
+    expect(screen.status()).toBe('Word 2 of 3: అక్క, akka, older sister');
+    // The line has no part for the sound, so it stays.
+    screen.setHelpers({ sound: false });
+    expect(screen.status()).toBe('Word 2 of 3: అక్క, akka, older sister');
+    screen.setHelpers({ romanization: false });
+    expect(screen.status()).toBe('');
+
+    // The next move says the parts that are on now.
+    await screen.press('Next word');
+    expect(screen.status()).toBe('Word 3 of 3: అన్న, older brother');
+    screen.setHelpers({ english: false });
+    expect(screen.status()).toBe('');
+
+    await screen.press('Back');
+    expect(screen.status()).toBe('Word 2 of 3: అక్క');
+    // A helper that goes on: the card shows a part that the line does not say.
+    screen.setHelpers({ english: true });
+    expect(screen.status()).toBe('');
+  });
+
+  it('becomes empty when the letter names go off', async () => {
+    const screen = render(first(), { letterNames: true });
+    await screen.press('Next word');
+    expect(screen.status()).toBe(`Word 2 of 3: అక్క, ${namesOf('అక్క')}, akka, older sister`);
+    screen.setLetterNames(false);
+    expect(screen.status()).toBe('');
   });
 
   it('says nothing when the screen comes to another step and back', async () => {
@@ -317,8 +423,30 @@ describe('the focus after "Next word" and "Back"', () => {
     // The learner moves the focus in the bar. The watch of the press ends.
     screen.button('Back').focus();
     screen.target.setAttribute('data-pinned', 'false');
-    await new Promise((done) => setTimeout(done, 20));
+    // The observer of the screen gets the change in a microtask.
+    await tick();
     expect(document.activeElement).toBe(screen.button('Back'));
+  });
+
+  it('moves to the new word when the press ends the pinned layout in a later frame', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    const screen = render(first());
+    await screen.press('Next word');
+    for (let frame = 1; frame < UNPIN_WATCH_FRAMES; frame += 1) vi.advanceTimersToNextFrame();
+    screen.target.setAttribute('data-pinned', 'false');
+    await tick();
+    expect(document.activeElement).toBe(screen.target.querySelector('.word [data-word]'));
+  });
+
+  // For example, the learner turns the phone some time after the press.
+  it('stays on the button when the pinned layout ends after the frames of the press', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    const screen = render(first());
+    await screen.press('Next word');
+    for (let frame = 1; frame <= UNPIN_WATCH_FRAMES; frame += 1) vi.advanceTimersToNextFrame();
+    screen.target.setAttribute('data-pinned', 'false');
+    await tick();
+    expect(document.activeElement).toBe(screen.button('Next word'));
   });
 });
 
@@ -334,12 +462,19 @@ describe('a "New words" step as an earlier step', () => {
   });
 
   it('comes in at the first word after a move forward', () => {
-    const later = after(2);
-    const screen = render(show(engine, later, 0, sound).session);
-    expect(screen.word()).toBe('అమ్మ');
-    screen.show(show(engine, later, 1, sound).session);
-    screen.show(show(engine, later, 0, sound).session);
+    const start = wordSteps(['te-amma', 'te-akka'], ['te-anna', 'te-amma']);
+    const screen = render(start);
+    // "Continue" on step 1: step 2 comes in.
+    const later = leaveStep(engine, start, sound).session;
+    screen.show(later);
     expect(screen.word()).toBe('అన్న');
+    expect(screen.place()).toBe('Word 1 of 2');
+    // Back to step 1: its last word. Then forward again: the first word of step 2.
+    screen.show(show(engine, later, 0, sound).session);
+    expect(screen.word()).toBe('అక్క');
+    screen.show(show(engine, later, 1, sound).session);
+    expect(screen.word()).toBe('అన్న');
+    expect(screen.place()).toBe('Word 1 of 2');
   });
 
   it('has "Next word" before the main button, then "Next step"', async () => {

@@ -41,6 +41,7 @@
     focusAfterMove,
     showsMeaning,
     showsRomanization,
+    UNPIN_WATCH_FRAMES,
     wordMoves,
     wordPlace,
     wordStatus,
@@ -179,7 +180,7 @@
    */
   function pressMain(event: MouseEvent) {
     if (moves?.main === 'word') {
-      void turn(1, 'main');
+      void turn(1, 'main', event.detail);
       return;
     }
     const before = feedbackKey;
@@ -230,6 +231,8 @@
   let place = $state.raw<{ view: number; index: number }>();
   /** What the status line says after "Next word" or "Back". Nothing when a step comes in. */
   let said = $state.raw<WordStatus>();
+  /** True after the press guard accepted a word move on the step that the screen shows. */
+  let moved = false;
   // Before the page changes, so that the first render of a step has its word. A move back from a
   // later step comes in at the last word.
   $effect.pre(() => {
@@ -239,7 +242,16 @@
       if (place?.view === to) return;
       place = { view: to, index: entryWord(place?.view ?? null, to, count) };
       said = undefined;
+      moved = false;
     });
+  });
+  /** The settings that add a part to a word card, or remove one. */
+  const cardParts = $derived(`${helpers.romanization} ${helpers.english} ${letterNames}`);
+  // After a change of one of them, the card shows other parts than the status line says. So the
+  // line becomes empty. A screen reader does not say text that goes away.
+  $effect.pre(() => {
+    void cardParts;
+    said = undefined;
   });
   const word = $derived(place?.view === view ? place.index : 0);
   /** What the buttons of the action bar do on a "New words" step. */
@@ -262,10 +274,13 @@
   });
 
   /**
-   * A new word can change the buttons, and then the bars can be too high for the pinned layout.
-   * layout/pinned.ts measures that in a later frame, so the pinned state of the press is not the
-   * last word. While the focus stays in the action bar: if the bars are not pinned any more, the
-   * focus moves to the new word, as after a press with no pinned bar.
+   * A new word can change the buttons, and the bars can then be too high for the pinned layout.
+   * layout/pinned.ts measures the bars in a later frame. So the bars can be pinned at the press
+   * and not pinned some frames later. If that occurs while the focus is still in the action bar,
+   * the focus moves to the new word, as after a press with no pinned bar.
+   *
+   * The watch ends after `UNPIN_WATCH_FRAMES` frames. A change that comes later is not from the
+   * press, for example a turn of the phone. The focus then stays where it is.
    */
   function watchPinned(page: Element) {
     const observer = new MutationObserver(() => {
@@ -277,24 +292,38 @@
     observer.observe(page, { attributes: true, attributeFilter: [PINNED_ATTRIBUTE] });
     const stop = () => unwatch?.();
     bar?.addEventListener('focusout', stop);
+    let left = UNPIN_WATCH_FRAMES;
+    let frame = requestAnimationFrame(function count() {
+      left -= 1;
+      if (left <= 0) stop();
+      else frame = requestAnimationFrame(count);
+    });
     unwatch = () => {
       observer.disconnect();
       bar?.removeEventListener('focusout', stop);
+      cancelAnimationFrame(frame);
       unwatch = undefined;
     };
   }
 
   /**
-   * "Next word" (`by` 1) and "Back" to the word before (`by` -1). The press guard gets no click
-   * count here, only the time. A learner presses the same button for each word, and a browser
+   * "Next word" (`by` 1) and "Back" to the word before (`by` -1). `clicks` is `MouseEvent.detail`
+   * of the press.
+   *
+   * The first word move of a step gives the click count to the press guard. A slow double click
+   * on the button that brought the step in must not also change the word. After that move, the
+   * guard gets only the time. A learner presses the same button for each word, and a browser
    * counts 2 presses at one place as a double click for much longer than `DOUBLE_PRESS_MS`.
    */
-  async function turn(by: 1 | -1, pressed: WordButton) {
-    if (step.kind !== 'present' || !accept(pressed)) return;
+  async function turn(by: 1 | -1, pressed: WordButton, clicks: number) {
+    if (step.kind !== 'present') return;
+    if (!(moved ? accept(pressed) : accept(pressed, clicks))) return;
+    moved = true;
     const index = word + by;
     const item = items.item(step.items[index]!);
     place = { view, index };
-    // The text of this moment: a helper switch that changes later does not say the word again.
+    // The text of this moment. A helper switch that changes later makes the line empty: it does
+    // not say the word again.
     said = wordStatus(index, step.items.length, item, {
       names: naming(item.script),
       romanization: showsRomanization(step.romanization, helpers.romanization),
@@ -314,8 +343,9 @@
     if (focus === 'main') mainElement?.focus();
     if (page) watchPinned(page);
     // The bars are pinned: only the content scrolls, so the button with the focus stays in view.
-    // The content moves only if the step dots or the new word do not show. Some room above the
-    // dots: a scroll position is a whole number of px on some screens.
+    // The content scrolls only if a part of the step dots or of the new word is out of view. The
+    // scroll leaves `RING_PX` of room above the dots, because a browser can round a scroll
+    // position to a whole number of px.
     const dots = scroller.querySelector('.wpager')?.getBoundingClientRect();
     const shown = scroller.querySelector('[data-word]')?.getBoundingClientRect();
     if (!dots || !shown) return;
@@ -327,12 +357,12 @@
   }
 
   function pressBack(event: MouseEvent) {
-    if (moves?.back === 'word') void turn(-1, 'back');
+    if (moves?.back === 'word') void turn(-1, 'back', event.detail);
     else onback(event);
   }
 
   function pressNext(event: MouseEvent) {
-    if (moves?.next === 'word') void turn(1, 'next');
+    if (moves?.next === 'word') void turn(1, 'next', event.detail);
     else onnext(event);
   }
 

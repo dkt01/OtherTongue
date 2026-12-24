@@ -1,7 +1,8 @@
 <!--
   One word of a "New words" step, as the large word card of the design standard (chapter 7, "Word
-  card"): large script, then the helpers, then audio. The word is text. It takes the focus only from
-  the step screen, after "Next word" or "Back" when no bar is pinned.
+  card"): large script, then the helpers, then audio. The word is text, not a control: the Tab key
+  does not stop on it (`tabindex="-1"`). Only the step screen gives it the focus, after "Next word"
+  or "Back" when no bar is pinned.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

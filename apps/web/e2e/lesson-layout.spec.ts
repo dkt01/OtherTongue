@@ -553,12 +553,16 @@ test.describe('on a phone', () => {
 
   test('a learner finishes the lesson with touch only', async ({ page }) => {
     await openLesson(page);
+    let before = '';
     for (const name of WAY) {
-      // The pace of a learner who reads each screen. "Continue" on the last word is at the place
-      // of "Next word". Chromium counts a second tap at one place as a double tap for much longer
-      // than the guard time, and the player ignores a double tap on a button that leaves a step.
-      await page.waitForTimeout(TAP_PAUSE_MS);
+      // Chromium counts a second tap at one place as a double tap for much longer than the guard
+      // time, and the player ignores a double tap on a button that leaves a step. The button
+      // after "Next word" is at the place of "Next word". "Continue" of the note is at the place
+      // of "Continue" on the last word. Before such a tap, the learner reads the screen.
+      const samePlace = before === 'Next word' || (before === 'Continue' && name === 'Continue');
+      await page.waitForTimeout(samePlace ? TAP_PAUSE_MS : PAUSE_MS);
       await button(page, name).tap();
+      before = name;
     }
     await expect(heading(page)).toHaveText('Lesson complete');
   });
