@@ -126,13 +126,17 @@ test.describe('the first run', () => {
       };
     });
     await place(page, 'Learn').click();
+    // The loading page also has this heading and no tour button. The helper switches show only
+    // after home read the events and decided about the tour.
+    await expect(button(page, 'Romanization')).toBeVisible();
     await expect(h1(page)).toHaveText('Learn');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
-    // The patch ran: the first sync has ended now.
-    const lastSuccess = await page.evaluate(async () =>
-      (await window.otEventLog!.database()).kv.get('lastSuccessAt'),
-    );
-    expect(lastSuccess).toBeDefined();
+    // The patch ran: the first sync has ended now. Its write can end after the page shows.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => (await window.otEventLog!.database()).kv.get('lastSuccessAt')),
+      )
+      .toBeDefined();
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {
