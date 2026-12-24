@@ -104,8 +104,8 @@ export function dictionary(
       words.flatMap((word) => (word.forms ?? []).map((form) => [form.id, word.id] as const)),
     ),
     searcher() {
-      built ??= import('./engine').then(({ buildIndex, search, lang }) => {
-        const index = buildIndex(words, lang);
+      built ??= import('./engine').then(async ({ buildIndexInSlices, search, lang }) => {
+        const index = await buildIndexInSlices(words, lang);
         return {
           search: (query: string, options?: SearchOptions) => search(index, query, lang, options),
           normalize: (text: string) => lang.normalizeTelugu(text),

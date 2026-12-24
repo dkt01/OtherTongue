@@ -34,6 +34,8 @@
   }
 
   const entryId = $derived(visit.entryId);
+  /** The list loaded. What is below it does not show before that, so it does not move. */
+  let settled = $state(false);
   /** The title of the page. On an entry page, it is the heading of the entry. */
   const title = () => root.querySelector<HTMLElement>('h1');
   /** Counts "Try again". The list and the entry beside it both try again. */
@@ -123,7 +125,13 @@
         {:else}
           <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
         {/if}
-        <DictionaryList {visit} {retries} onretry={retry} onopen={openEntry} />
+        <DictionaryList
+          {visit}
+          {retries}
+          onretry={retry}
+          onopen={openEntry}
+          onsettled={() => (settled = true)}
+        />
       </div>
       {#if entryId}
         <div class={wide ? 'lesson-pane' : undefined}>
@@ -146,6 +154,8 @@
         </div>
       {/if}
     </div>
-    <ReportEntry place={{ screen: 'dictionary' }} />
+    {#if settled || entryId}
+      <ReportEntry place={{ screen: 'dictionary' }} />
+    {/if}
   </div>
 </PageShell>

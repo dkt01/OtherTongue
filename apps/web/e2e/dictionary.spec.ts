@@ -129,6 +129,26 @@ async function axe(page: Page) {
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
 }
 
+test('"Report a problem" comes after the words load, so it does not move', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = { early: false, loading: false };
+    Object.assign(window, { otSeen: seen });
+    new MutationObserver(() => {
+      if (!document.querySelector('main .contents .skeleton')) return;
+      seen.loading = true;
+      seen.early ||= !!document.querySelector('.report-entry');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await openCourse(page);
+  await page.goto('/dictionary');
+
+  await expect(page.getByRole('button', { name: 'Report a problem' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { otSeen: object }).otSeen)).toEqual({
+    early: false,
+    loading: true,
+  });
+});
+
 test('with no network, each kind of query finds the word, and "Back" returns to it', async ({
   page,
   context,

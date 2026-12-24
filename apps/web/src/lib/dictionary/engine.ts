@@ -3,4 +3,5 @@
  * Telugu rules. Load it only with `import()`: scripts/check-bundle-size.mjs checks that.
  */
 export * as lang from '@othertongue/lang-te/text';
-export { buildIndex, search } from './search';
+export { search } from './search';
+export { buildIndexInSlices } from './slices';
