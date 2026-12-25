@@ -184,8 +184,8 @@ Use `te-lesson-hello-name`.
 | T1 | `te-lesson-hello-name`, step 10. | The heading "Type the word". A field "Type the Telugu word". The reader also reads the English question and "English letters, or your phone’s Telugu keyboard." |
 | T2 | Press Enter or "Check" with the field empty. | "Type an answer." is read. |
 | T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read, one time. The focus moves to the heading "Not quite". |
-| T3a | Move to the next control until the field. | A field "Now type the right answer" and its hint "English letters, or your phone’s Telugu keyboard." are read. |
-| T3b | Leave the field empty. Press Enter. | The focus stays in the field. "Type an answer." is read one time. A button "Continue without typing" is now after the field. |
+| T3a | Move to the next control, again and again, until you are on the field. | A field "Now type the right answer" and its hint "English letters, or your phone’s Telugu keyboard." are read. |
+| T3b | Leave the field empty. Press Enter. | The focus stays in the field. "Type an answer." is read one time. A button "Continue without typing" now follows the field. |
 | T3c | Type `xxx`. Press Enter. | "That does not match. Compare it with the answer above." is read. |
 | T3d | Press Enter again. | The focus moves to "Continue". "That does not match. Compare it with the answer above. You can continue." is read. No count of tries is read. |
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
@@ -203,7 +203,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 | Y3 | Type English letters and check. | The reader says that this step takes Telugu letters only. The focus is in the field. |
 | Y4 | Empty the field. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field, and then "Type an answer." one time. |
 | Y5 | Type a wrong word in Telugu letters and check. | The focus moves to the heading "Not quite". The reader says the result and the right word one time. The keyboard panel is closed. |
-| Y6 | Move to the field "Now type the right answer". Activate "Telugu keys". Type a wrong word and press the enter key of the panel. | The focus is in the field. The reader says "That does not match." and each difference. |
+| Y6 | Move to the field "Now type the right answer". Activate "Telugu keys". Type a wrong word. Then press the Enter key of the panel. | The focus is in the field. The reader says "That does not match." and each difference. |
 | Y7 | Type the right word and check. | The focus moves to "Continue". "That is right." is read. The field is read only, and the button "Telugu keys" is gone. |
 
 ### 6.7 Note, lettering and tracing steps

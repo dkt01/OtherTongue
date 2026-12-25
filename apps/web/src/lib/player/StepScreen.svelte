@@ -33,6 +33,7 @@
     type Session,
     type Sound,
   } from './session';
+  import { RING_PX, showInFree, watchCovered } from './reveal';
   import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
   import {
@@ -151,12 +152,6 @@
 
   /** The status region of the text that asks again. */
   let askRegion = $state<HTMLElement>();
-  /** The focus ring of the answer field is outside its box. */
-  const RING_PX = 8;
-  const px = (length: string) => parseFloat(length) || 0;
-  /** The px of the window that the keyboard panel covers: the page has this padding then. */
-  const covered = () => px(getComputedStyle(document.documentElement).scrollPaddingBottom);
-
   /**
    * With the Telugu keyboard, the text that asks again is directly after the answer field, in one
    * box with it (AnswerField.svelte). The keyboard panel is on top of the lower part of the page,
@@ -166,16 +161,8 @@
   function showAsk() {
     const box = askRegion?.parentElement;
     if (!keys || !box || !askRegion?.textContent?.trim()) return;
-    const page = document.documentElement;
     const { top, bottom } = box.getBoundingClientRect();
-    const down = revealScroll(
-      { top: top - RING_PX, bottom },
-      {
-        top: px(getComputedStyle(page).scrollPaddingTop),
-        bottom: page.clientHeight - covered(),
-      },
-    );
-    if (down !== 0) window.scrollBy({ top: down });
+    showInFree({ top: top - RING_PX, bottom });
   }
 
   /**
@@ -200,18 +187,10 @@
 
   // A press on "Check" with a mouse or a finger takes the focus from the field, so the keyboard
   // panel closes. The panel opens again some time after the field has the focus, and only then
-  // the page has its padding. So the page shows the box again each time that the padding
-  // grows: the panel is open then, or it is higher than before.
+  // the page has its padding. So the page shows the box again each time that a keyboard covers
+  // more of the window: the panel is open then, or it is higher than before.
   $effect(() => {
-    if (!keys) return;
-    let last = covered();
-    const observer = new MutationObserver(() => {
-      const now = covered();
-      if (now > last) showAsk();
-      last = now;
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    return () => observer.disconnect();
+    if (keys) return watchCovered(showAsk);
   });
 
   /**
@@ -220,6 +199,8 @@
    */
   function scrollTask(event: KeyboardEvent) {
     if (!scroller?.closest(`[${PINNED_ATTRIBUTE}="true"]`)) return;
+    // The field of the retype is in the bar. Its keys type a space and move its cursor.
+    if (event.target instanceof HTMLInputElement) return;
     const delta = scrollKeyDelta(event, {
       page: scroller.clientHeight,
       all: scroller.scrollHeight,
@@ -667,13 +648,13 @@
       {step}
       {items}
       draft={session.drafts[view]}
-      retype={earlier
+      retypeControls={earlier
         ? undefined
         : {
             value: session.retypes[view] ?? '',
             ontext: onretype,
             onsubmit: () => mainElement?.click(),
-            onleave: onwithout,
+            onwithout,
           }}
     />
   {/if}

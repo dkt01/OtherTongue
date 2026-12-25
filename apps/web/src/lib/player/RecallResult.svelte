@@ -26,8 +26,8 @@
   } = $props();
 
   /**
-   * A typing step takes no romanized answer, so it lists none. With the letter names setting on,
-   * the result also gives the names of the target (ADR-0010 section 5, rules 13 and 14).
+   * On a typing step with the letter names setting on, the result also gives the names of the
+   * target (ADR-0010 section 5, rules 13 and 14).
    */
   const named = $derived(step.quiz.type === 'typing');
   const result = $derived(step.lastResult);

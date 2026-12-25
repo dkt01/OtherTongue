@@ -15,26 +15,25 @@
   import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE, RESULT_ALSO_ID, RESULT_TEXT_ID, RETYPE } from './messages';
   import { ignoreKeyRepeat } from './press';
-  import type { QuizStepState } from './quiz-items';
+  import type { QuizStepState, RetypeControls } from './quiz-items';
   import RecallAskAgain from './RecallAskAgain.svelte';
   import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
   import RetypeField from './RetypeField.svelte';
   import type { AnswerValue } from './session';
-  import type { RetypeControls } from './quiz-items';
   import { TYPING_SCRIPT_ONLY } from './typing';
 
   let {
     step,
     items,
     draft,
-    retype,
+    retypeControls,
   }: {
     step: QuizStepState;
     items: Items;
     draft?: AnswerValue[];
     /** Given for the current step only: an earlier step shows no retype. */
-    retype?: RetypeControls;
+    retypeControls?: RetypeControls;
   } = $props();
 
   const naming = getLetterNaming();
@@ -43,7 +42,11 @@
   const outcome = $derived<Outcome | null>(
     step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
   );
-  const retyping = $derived(step.kind === 'recall' && step.retype && retype ? step : null);
+  const retyping = $derived(
+    step.kind === 'recall' && step.retype && retypeControls
+      ? { step, retype: step.retype, controls: retypeControls }
+      : null,
+  );
 
   const tone = (value: Outcome) =>
     value === 'correct' ? 'ok' : value === 'wrong' ? 'bad' : 'plain';
@@ -87,21 +90,22 @@
         <ItemList items={[items.item(step.quiz.target)]} named={isScriptQuiz(step.quiz)} />
       {/if}
     </div>
-    {#if retyping && retype}
+    {#if retyping}
       <RetypeField
-        step={retyping}
-        value={retype.value}
-        ontext={retype.ontext}
-        onsubmit={retype.onsubmit}
+        typing={retyping.step.quiz.type === 'typing'}
+        retype={retyping.retype}
+        value={retyping.controls.value}
+        ontext={retyping.controls.ontext}
+        onsubmit={retyping.controls.onsubmit}
       />
-      <div id={RESULT_ALSO_ID}><AlsoAccepted step={retyping} {items} /></div>
-      {#if retyping.retype?.status === 'open' && retyping.retype.misses > 0}
+      <div id={RESULT_ALSO_ID}><AlsoAccepted step={retyping.step} {items} /></div>
+      {#if retyping.retype.status === 'open' && retyping.retype.misses > 0}
         <p>
           <button
             type="button"
             class="btn link"
             onkeydown={ignoreKeyRepeat}
-            onclick={retype.onleave}
+            onclick={retyping.controls.onwithout}
           >
             {RETYPE.without}
           </button>

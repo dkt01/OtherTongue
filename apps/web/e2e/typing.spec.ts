@@ -313,6 +313,43 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const [height, size] of [
+  [553, 100],
+  [740, 130],
+  [740, 200],
+] as const) {
+  test(`at 360 by ${height} and ${size}% text, the retype field stays above the keys`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height });
+    await openTyping(page, 'te-kana');
+    await page.locator('html').evaluate((root, size) => (root.style.fontSize = `${size}%`), size);
+    await typeText(page, 'అక్క');
+    await enter(page);
+    await expect(resultHeading(page)).toBeFocused();
+    await retypeField(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await expect.poll(() => clearance(page)).toBeGreaterThanOrEqual(RING);
+    await retypeField(page).fill('కమ');
+    await enter(page);
+    await expect(said(page)).toContainText('That does not match.');
+    await expect(retypeField(page)).toBeFocused();
+    await expect(retypeField(page)).toBeInViewport({ ratio: 1 });
+    await expect(said(page)).toBeInViewport();
+    await expect.poll(() => clearance(page)).toBeGreaterThanOrEqual(RING);
+  });
+}
+
+/** The focus ring of the field: a 3 px outline, 2 px from the field. */
+const RING = 5;
+
+/** The px between the lower edge of the field with the focus and the keyboard panel. */
+async function clearance(page: Page) {
+  const field = await retypeField(page).boundingBox();
+  const keys = await panel(page).boundingBox();
+  return field && keys ? keys.y - (field.y + field.height) : -1;
+}
+
 test('a click on "Check" with a miss closes the keyboard and shows the result', async ({
   page,
 }) => {

@@ -24,6 +24,16 @@ const second = {
   part_of_speech: 'noun',
   gloss_en: ['second test word'],
 } as PlayerRecord;
+// A made-up entry of two words: its spellings have a space.
+const twoWords = {
+  type: 'lexeme',
+  id: 'te-two',
+  script: 'అమ్మ నాన్న',
+  romanization_iso15919: 'amma nānna',
+  romanization_casual: ['amma nanna'],
+  part_of_speech: 'noun',
+  gloss_en: ['third test word'],
+} as PlayerRecord;
 const kinRule = {
   type: 'kin-rule',
   id: 'te-kin-test',
@@ -45,7 +55,7 @@ function recall(...targets: string[]) {
   return {
     ...fixture,
     lesson: { ...fixture.lesson, new_items: [], steps },
-    records: [...records, second, kinRule],
+    records: [...records, second, twoWords, kinRule],
   };
 }
 
@@ -308,9 +318,14 @@ test('after a miss, the keyboard alone types the right answer', async ({ page })
 
   await page.keyboard.press('Tab');
   await expect(retypeField(page)).toBeFocused();
-  // Enter that ends an input method composition is not a check.
-  await retypeField(page).dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
-  await expect(said(page)).toBeEmpty();
+  // Enter that ends an input method composition is not a check: the field cancels the key, so the
+  // browser does not submit the form.
+  const sent = await retypeField(page).evaluate((input) =>
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true }),
+    ),
+  );
+  expect(sent).toBe(false);
   await page.keyboard.type('akka');
   await enter(page);
   await expect(said(page)).toHaveText('That does not match. Compare it with the answer above.');
@@ -334,6 +349,53 @@ test('after a miss, the keyboard alone types the right answer', async ({ page })
   await expect(page.locator('header')).toContainText('Step 2 of 2');
   await expect(heading(page)).toBeFocused();
   await expect.poll(() => reviews(page)).toEqual(['recall te-anna wrong']);
+});
+
+// The second click of a double press on "Check" must not leave the step. Both clicks are in one
+// task, so that a slow computer cannot put them further apart than the press guard.
+test('a press directly after "Check" does not press "Continue without typing"', async ({
+  page,
+}) => {
+  await openRecall(page, 'te-anna');
+  await answer(page, 'akka');
+  await page.waitForTimeout(PAUSE_MS);
+  await page.evaluate(async () => {
+    const press = (name: string) =>
+      [...document.querySelectorAll('button')]
+        .find((element) => element.textContent?.trim() === name)!
+        .click();
+    press('Check');
+    await new Promise((done) => setTimeout(done));
+    press('Continue without typing');
+  });
+  await expect(said(page)).toHaveText('Type an answer.');
+  await expect(without(page)).toBeVisible();
+  await page.waitForTimeout(PAUSE_MS);
+  await without(page).click();
+  await expect(heading(page)).toHaveText('Lesson complete');
+});
+
+test('with pinned bars, the retype field takes a space and the cursor keys', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openRecall(page, 'te-two');
+  await field(page).pressSequentially('akka');
+  await enter(page);
+  await expect(resultHeading(page)).toBeFocused();
+  await expect(page.locator('[data-pinned="true"]')).toBeVisible();
+  await retypeField(page).focus();
+
+  // Real key presses: `fill` writes the value with no key.
+  await page.keyboard.type('mma nanna');
+  await page.keyboard.press('Home');
+  await page.keyboard.type('a');
+  await expect(retypeField(page)).toHaveValue('amma nanna');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Space');
+  await expect(retypeField(page)).toHaveValue('amma nanna ');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('[data-pinned="true"]')).toBeVisible();
+  await enter(page);
+  await expect(said(page)).toHaveText('That is right.');
 });
 
 test('3 wrong retypes close the field, and each one says why', async ({ page }) => {

@@ -282,13 +282,16 @@ function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'
     // A step that already counts as a hint keeps that outcome and its one record.
     const final = step.hinted ? 'hint' : outcome;
     // An earlier `ambiguous` or `wrong-script` result no longer describes the step.
-    let ended: Of<'choice'> | Of<'recall'>;
-    if (step.kind === 'choice') ended = { ...step, outcome: final };
-    else {
-      ended = { ...step, lastResult: null, outcome: final };
-      // "Show answer" asks for a retype. A skip does not, also on a hinted step.
-      if (outcome === 'hint') ended.retype = newRetype();
-    }
+    // "Show answer" asks for a retype. A skip does not, also on a hinted step.
+    const ended =
+      step.kind === 'choice'
+        ? { ...step, outcome: final }
+        : {
+            ...step,
+            lastResult: null,
+            outcome: final,
+            ...(outcome === 'hint' && { retype: newRetype() }),
+          };
     return settle(state, ended, step.hinted ? [] : [{ item: step.quiz.target, outcome }]);
   }
   if (step.kind === 'matching') {

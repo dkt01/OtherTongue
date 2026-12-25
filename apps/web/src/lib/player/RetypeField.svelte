@@ -6,22 +6,25 @@
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import type { StepState } from '../lesson/types';
+  import type { Retype } from '../lesson/types';
   import AnswerInput from './AnswerInput.svelte';
   import Difference from './Difference.svelte';
   import Icon from './Icon.svelte';
   import { RETYPE } from './messages';
   import { diffOf, RECALL_HINT, typedLang } from './recall';
-  import { revealScroll } from './task';
+  import { freeSpan, RING_PX, showInFree, watchCovered } from './reveal';
   import { TYPING_HINT, TYPING_SCRIPT_REASON, typingLang } from './typing';
 
   let {
-    step,
+    typing,
+    retype,
     value,
     ontext,
     onsubmit,
   }: {
-    step: Extract<StepState, { kind: 'recall' }>;
+    /** True on a typing step: Telugu letters only, with the on-screen keys. */
+    typing: boolean;
+    retype: Retype;
     value: string;
     ontext: (text: string) => void;
     /** The same as "Check". */
@@ -30,12 +33,8 @@
 
   /** The status text comes after the focus moved, so that a screen reader says the control first. */
   const SAY_AFTER_MS = 150;
-  /** The focus ring of the field is outside its box. */
-  const RING_PX = 8;
 
   const id = $props.id();
-  const typing = $derived(step.quiz.type === 'typing');
-  const retype = $derived(step.retype!);
   const open = $derived(retype.status === 'open');
   const result = $derived(retype.lastResult);
   const diff = $derived(result ? diffOf(result) : []);
@@ -47,11 +46,9 @@
 
   let box = $state<HTMLElement>();
 
-  const px = (length: string) => parseFloat(length) || 0;
-
   /**
    * Keeps the control that has the focus in view after a check. With the focus in the field, the
-   * field and the text show above the keyboard panel, and the right answer too where it fits.
+   * field and the text show above each keyboard, and the right answer too where it fits.
    */
   function reveal() {
     const active = document.activeElement;
@@ -60,17 +57,11 @@
       if (active.closest('.abar')) active.scrollIntoView({ block: 'nearest' });
       return;
     }
-    const page = document.documentElement;
-    const style = getComputedStyle(page);
-    const free = {
-      top: px(style.scrollPaddingTop),
-      bottom: page.clientHeight - px(style.scrollPaddingBottom),
-    };
     const { top, bottom } = box.getBoundingClientRect();
     const answer = box.closest('.feedback')?.querySelector('ul.items')?.getBoundingClientRect().top;
+    const free = freeSpan();
     const withAnswer = answer !== undefined && bottom - answer <= free.bottom - free.top;
-    const down = revealScroll({ top: withAnswer ? answer : top - RING_PX, bottom }, free);
-    if (down !== 0) window.scrollBy({ top: down });
+    showInFree({ top: withAnswer ? answer : top - RING_PX, bottom });
   }
 
   $effect(() => {
@@ -85,18 +76,13 @@
     return () => clearTimeout(timer);
   });
 
-  // The keyboard panel opens some time after the field has the focus, and only then the page has
-  // its padding. So the page shows the field again each time that the padding grows.
-  $effect(() => {
-    let last = px(document.documentElement.style.scrollPaddingBottom);
-    const observer = new MutationObserver(() => {
-      const now = px(document.documentElement.style.scrollPaddingBottom);
-      if (now > last && untrack(() => checked)) reveal();
-      last = now;
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    return () => observer.disconnect();
-  });
+  // A keyboard opens some time after the field has the focus. So the page shows the field again
+  // each time that a keyboard covers more of the window, also before the first check.
+  $effect(() =>
+    watchCovered(() => {
+      if (checked || box?.contains(document.activeElement)) reveal();
+    }),
+  );
 
   function submit(event: SubmitEvent) {
     event.preventDefault();

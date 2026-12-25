@@ -272,7 +272,9 @@ describe('retype after a miss', () => {
   });
 
   it('does not change with the "Sound" switch', () => {
-    const session = missed();
+    const heard: Quiz = { ...recall, prompt: 'audio' };
+    const session = check(engine, setDraft(start([heard]), ['no']), on).session;
+    expect(session.engine.step).toMatchObject({ retype: { status: 'open' } });
     expect(soundChanged(session, off)).toBe(session);
   });
 });

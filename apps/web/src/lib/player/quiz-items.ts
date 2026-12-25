@@ -27,7 +27,7 @@ export interface RetypeControls {
   /** The same as "Check". */
   onsubmit: () => void;
   /** "Continue without typing". */
-  onleave: (event: MouseEvent) => void;
+  onwithout: (event: MouseEvent) => void;
 }
 
 export interface QuizItemProps {

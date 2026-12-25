@@ -62,15 +62,17 @@
 </div>
 
 <style>
+  /* The switch of the keys and its hint go below the field when the field gets narrow. */
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
 
   input {
     box-sizing: border-box;
-    flex: 1;
+    flex: 1 1 5rem;
     min-width: 0;
     min-height: 52px;
     padding: 0.375rem 0.875rem;
