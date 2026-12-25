@@ -5,14 +5,19 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { databaseExists } from '../db/exists';
+  import { SETTINGS_DB } from '../db/names';
   import { getSettings } from '../settings/settings.svelte';
   import { dock } from './dock.svelte';
   import { createPlacement, placeDock } from './placement';
 
-  // Start the settings at idle time, so that the first field focus does not wait for them.
+  // Start the settings at idle time, so that the first field focus does not wait for them. A first
+  // visit has no stored settings and no Telugu field, so it does not load Dexie for them.
   // Safari has no `requestIdleCallback`.
   onMount(() => {
-    const start = () => void getSettings();
+    const start = async () => {
+      if (await databaseExists(SETTINGS_DB)) getSettings();
+    };
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
     else setTimeout(start);
   });

@@ -5,6 +5,8 @@
  * to the page and keeps the `localStorage` copy for the first paint (ADR-0002,
  * "Local databases").
  */
+import { databaseExists } from '../db/exists';
+import { SETTINGS_DB } from '../db/names';
 import type { Theme } from './definitions';
 import { getSettings, type SettingsStore } from './settings.svelte';
 
@@ -15,7 +17,10 @@ declare global {
   }
 }
 
-export function createThemeChoice(settings: () => SettingsStore) {
+export function createThemeChoice(
+  settings: () => SettingsStore,
+  stored: () => Promise<boolean> = async () => true,
+) {
   let choice = $state<Theme>(window.otTheme?.read() ?? 'system');
 
   function show(next: Theme) {
@@ -30,6 +35,8 @@ export function createThemeChoice(settings: () => SettingsStore) {
     },
     /** At app start: the stored setting wins over the copy. */
     async load() {
+      // No database, no stored setting. So a first visit does not load Dexie here.
+      if (!(await stored())) return;
       const store = settings();
       await store.ready;
       // A database that did not answer gives the default: then the copy stays.
@@ -46,5 +53,5 @@ export function createThemeChoice(settings: () => SettingsStore) {
 let shared: ReturnType<typeof createThemeChoice> | undefined;
 /** The app-wide choice. */
 export function getThemeChoice() {
-  return (shared ??= createThemeChoice(getSettings));
+  return (shared ??= createThemeChoice(getSettings, () => databaseExists(SETTINGS_DB)));
 }

@@ -142,6 +142,16 @@ describe('the color choice', () => {
     expectPage('system');
   });
 
+  it('keeps the copy and opens nothing when the device has no settings database', async () => {
+    localStorage.setItem('otTheme', 'dark');
+    start();
+    const settings = vi.fn(() => store().s);
+    const theme = createThemeChoice(settings, async () => false);
+    await theme.load();
+    expect(settings).not.toHaveBeenCalled();
+    expect(theme.choice).toBe('dark');
+  });
+
   it('keeps the copy when the database does not open', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(indexedDB, 'open').mockImplementation(() => {

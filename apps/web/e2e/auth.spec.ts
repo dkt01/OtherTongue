@@ -35,6 +35,24 @@ test.describe('with nobody signed in', () => {
     await expect(h1(page)).not.toHaveText('Sign in');
   });
 
+  test('a first visit makes no database, and requests the pack when the learner starts', async ({
+    page,
+  }) => {
+    const packRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/packs/')) packRequests.push(request.url());
+    });
+    await serveCourse(page);
+    await page.goto('/');
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+    expect(packRequests).toEqual([]);
+
+    await page.getByLabel('Username').fill(E2E_USER.username);
+    await expect.poll(() => packRequests.length).toBeGreaterThan(0);
+  });
+
   test('a password manager can fill the forms', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(h1(page)).toHaveText('Sign in');
