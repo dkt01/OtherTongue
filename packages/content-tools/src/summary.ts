@@ -1,7 +1,10 @@
 import type { Corpus } from './records.ts';
 
 export interface Summary {
-  /** Entries are the records that carry a verification block: lexemes, examples, kin rules and notes. */
+  /**
+   * Entries are the records that carry a verification block: lexemes, examples, kin rules, notes
+   * and festivals.
+   */
   entries: number;
   byState: Record<string, number>;
   byType: Record<string, number>;
@@ -16,7 +19,13 @@ function bump(o: Record<string, number>, k: string): void {
 /** Count entries by verification state, by record type and by topic tag (the G1 report uses this). */
 export function summarize(corpus: Corpus): Summary {
   const s: Summary = { entries: 0, byState: {}, byType: {}, byTag: {}, untagged: 0 };
-  const verified = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes];
+  const verified = [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+    ...corpus.festivals,
+  ];
   for (const x of verified) {
     s.entries++;
     bump(s.byState, x.rec.verification.state);

@@ -50,7 +50,7 @@ Rules:
 
 ## 3. The `festival` record
 
-**Proposal: amendment 5 of ADR-0008** (open decision A2 of the standard). The change is additive (ADR-0008 section 13, rule 4), so `schema_version` stays 1. The bead that builds the validator writes the amendment note (section 15, F3). The human approves it.
+**Proposal: amendment 5 of ADR-0008** (open decision A2 of the standard). The change is additive (ADR-0008 section 13, rule 4), so `schema_version` stays 1. The bead that builds the validator writes the amendment note (section 15, F3). The human approves it. The note is [Amendment 5](../adr/0008-content-schema.md#amendment-5-festival-records-additive-bead-othertongue-cdta31) (Proposed, 2026-12-25). It says how the validator reads each rule that leaves a choice. In 2 points it does more than the words of this spec: when the festival report prints (section 2, rule 6), and a pack with no festival row (section 5, rule 1).
 
 Files: `content/<lang>/festivals/<id>.json`. An ID starts with `<lang>-fest-`. A lexeme ID must not start with it. The schema is closed. The record has the common fields of ADR-0008 section 2 with `type` `festival`, and these fields:
 

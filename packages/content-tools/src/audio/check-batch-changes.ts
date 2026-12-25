@@ -49,7 +49,13 @@ function namedBatches({ manifest, corpus, base }: ChangeInput): Set<string> {
   const names = baseNamedBatches(base);
   for (const { entry } of manifest.entries.values())
     for (const r of entry.reviews) names.add(r.batch);
-  for (const loaded of [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes])
+  for (const loaded of [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+    ...corpus.festivals,
+  ])
     for (const e of loaded.rec.verification.evidence) names.add(e.batch);
   return names;
 }

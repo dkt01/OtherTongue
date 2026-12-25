@@ -50,7 +50,13 @@ export function notReadyReasons(rec: Verified, corpus: Corpus): string[] {
 
 /** The ready items, sorted by ID. `failed` holds the record files that have an error. */
 export function readyItems(corpus: Corpus, failed: ReadonlySet<string>): ReadyItem[] {
-  return [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes]
+  return [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+    ...corpus.festivals,
+  ]
     .filter(
       ({ file, rec }) =>
         rec.verification.state !== 'native-verified' &&

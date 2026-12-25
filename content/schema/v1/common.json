@@ -83,7 +83,9 @@
         "kin-term",
         "kin-use",
         "kin-path",
-        "note"
+        "note",
+        "festival",
+        "drawing"
       ]
     },
     "perTargetAspect": { "enum": ["romanization", "forms", "kin-term", "kin-use", "kin-path"] },

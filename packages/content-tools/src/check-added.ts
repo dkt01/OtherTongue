@@ -23,6 +23,8 @@ interface RecordFields {
   paths?: string[];
   terms?: KinRule['terms'];
   candidates?: string[];
+  /** The `name` lexeme of a festival. */
+  name?: string;
 }
 
 /** The IDs or paths of this record that a target of `aspect` can name. */
@@ -70,7 +72,9 @@ function hasPath(text: string, path: string): boolean {
 /** Batch file rule 6: does the row text name this record in some way? */
 function rowNamesRecord(row: BatchRow, rec: VersionedFile['rec'], corpus: Corpus): boolean {
   const { script, forms = [], paths = [], terms = [], candidates = [] } = rec as RecordFields;
-  const linked = [...terms.map((term) => term.id), ...candidates];
+  // A festival record has no script of its own: its name is a lexeme (Amendment 5).
+  const name = rec.type === 'festival' ? (rec as RecordFields).name : undefined;
+  const linked = [...terms.map((term) => term.id), ...candidates, ...(name ? [name] : [])];
   const scripts = [
     script,
     ...forms.map((form) => form.script),

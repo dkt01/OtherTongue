@@ -169,6 +169,7 @@ export function checkChanges(
     ...corpus.examples,
     ...corpus.kinRules,
     ...corpus.notes,
+    ...corpus.festivals,
   ] as unknown as (Loaded & { rec: Versioned })[];
   // One missing script stops every record, so report each migration problem once.
   const migrationProblems = new Set<string>();

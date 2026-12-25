@@ -798,6 +798,68 @@ One parent is for one site or one work. English Wiktionary (`en.wiktionary.org`)
 4. The content pack does not ship `sources` (dictionary spec section 11.5). The credits file uses the resolved records (ADR-0007 section 3). So the pack format version does not change (rule 6).
 5. To go back, revert the PRs of beads vjtr.10 and vjtr.6. Git keeps the old files (rule 8).
 
+### Amendment 5: festival records (additive, bead OtherTongue-cdta.31)
+
+- **Status:** Proposed (2026-12-25). The human approves this amendment at the merge of its PR.
+- **Spec:** [docs/specs/festivals.md](../specs/festivals.md), sections 3, 4, 5 and 7, gives the fields and the checks. This amendment records the changes to this ADR. If this amendment and the spec disagree, the spec applies, and a PR corrects this amendment. There are 2 exceptions, and this amendment names each of them as a choice of its author: when the festival report prints, and a pack with no festival row.
+- **Human answers (2026-12-23):** Q1 to Q10 of the spec, section 16. They decide the list, the date rules and what ships.
+- **Same PR:** the schema file `content/schema/v1/festival.json`, the 2 new aspect values in `content/schema/v1/common.json`, the validator checks, the festival report, the pack rows and their tests (rule 4).
+
+This amendment adds one record type. The change is additive (rule 4), so `schema_version` stays `1`. On the date of this amendment, `content/` has no festival record. Thus no stored record changes.
+
+**Points that the human approves with this amendment.** They are not answers of the human. They come from the answers (spec section 16, open point 3).
+
+1. **The field `list_order`.** The human decided the rule for 2 festivals on one day on 2026-12-23 (Q6): the shorter row wins, then the order of the list. The answer does not say how a record holds that order. This amendment adds the field `list_order` for it: an integer from 1 to 999, required for the kind `decorate`, not allowed for the kind `note-only`, and unique in a language (spec section 3, the field table and rule 13).
+2. **The number 8 for New Year's Day.** The human added New Year's Day with the answer "Add as decorated" (Q2). The answer gives no place in the list. The plan then put the festival last in group A (row A8), so its `list_order` is 8. This number is a choice of the author of the spec. The human can give the festival another number. No record holds the number yet: bead OtherTongue-cdta.33 writes the festival records.
+
+| Section | Change |
+|---|---|
+| 1 and 2 | New record type `festival`, in the folder `festivals/`. New ID prefix `<lang>-fest-` (`te-fest-`). A lexeme ID must not start with it. The schema is closed. A `festival` record has `revision` and `verification`. |
+| 2, "Retired items", rule 9 | **One exception.** A festival ID is not in `content/shipped-ids.json`. The validator gives an error if the file has one. The record has no `superseded_by`, and a person can delete it. Reason: no event names a festival, and the human can remove a festival for a reason of respect (spec section 3, rule 11). The note record of a festival obeys rule 9, as each note does. |
+| 8 | A date row of a festival record has `sources`: citations with the citation fields of this section. Rule S4 of Amendment 4 applies to them: a citation of a date row does not name a parent. A row with the certainty `official` or `expected` has 1 or more citations. |
+| 10, "Aspects" | 2 new aspects. They are not per target. `festival`: the fields `name_en`, `name`, `kind`, `summary_en`, `when_en`, `greetings` with their order, `notice_en` and `look_en`. `drawing`: the field `skin`, with the 3 drawings and the 3 colors of that skin as the batch row shows them. A change of a field of `drawing` counts only when the changed record has a `skin`. |
+| 10, fields outside all aspects | For a festival record: `dates`, `yearly`, `list_order`, `culture_note`, `tags`, `sources`, `questions` and `note`. A change to them needs a new `revision` and no new answer. A person checks a date against its source (spec section 4, rule 10). The human decides `list_order`. The spec, section 3, rule 8, does not name `culture_note` in an aspect, so this amendment puts it outside. The text of the note record has its own aspect `note` (Amendment 1). |
+| 10, coverage | `native-verified` needs coverage of `festival`. For the kind `decorate` it also needs coverage of `drawing`. The other rules of section 10 apply to a festival record with no change: the states, the evidence, the change rules and the promotion PR. |
+| 10, batch file rule 6 | For new evidence of a festival record, the validator looks in the text of the cited row for the `script` of the `name` lexeme. A festival record has no `script` of its own. If the row does not have it, the report shows the warning of that rule. |
+| 10, `reopened` items | A PR that changes a drawing or a color of a festival skin adds a `reopened` item for `drawing` to the festival record. No tool checks this (spec section 3, rule 9). |
+| 13, rule 6 | The pack gets the list `festivals` (spec section 5). The pack format version stays `1`. See "The pack" below. |
+| 14, check 4 | The references of a festival record resolve to the right type and language, and to no superseded item: `name` (a lexeme, not a form), `culture_note` (a note) and `greetings` (examples). |
+| 14 | The validator also runs the festival checks of the spec, sections 3, 4 and 7, and prints the festival report (spec section 2, rule 6). The summary counts festival records by type and by state. The ready list has a festival record with full coverage. |
+
+**The checks of the validator.** The spec gives each rule. This table says how the validator reads a rule where the spec leaves a choice. Each row is a choice of the author of this amendment.
+
+| # | Spec rule | How the validator reads it |
+|---|---|---|
+| F1 | Section 3, rule 6: `notice_en` and `look_en` do not have the word "Happy" | The whole word, in upper case or lower case: "Happy", "happy" and "HAPPY" are errors, and "unhappy" is not |
+| F2 | Section 7, rule 6: the warning for the word "today" | The whole word, in upper case or lower case, in `notice_en` of a festival that has 1 or more `expected` rows |
+| F3 | Section 3, rule 3: `text_en` of a culture note has 1 to 3 paragraphs | The validator splits the text at each line feed. More than 3 parts are an error. An empty part is also an error: a text that starts or ends with a line feed, or that has 2 line feeds in sequence. The error is on the note record, and it names the festival |
+| F4 | Section 4, rule 9: the warning from 1 December | The validator uses the local calendar date of the machine that runs it. In CI, that is the UTC date. The warning is for each festival with 1 or more rows, without `yearly: false`, and with no row whose `start` is in the next calendar year |
+| F5 | Section 4, rule 7: the rows are in the order of `start`, and they do not overlap | 2 rows overlap if they hold the same day. A row that starts on the `end` of an earlier row is an error |
+| F6 | Section 4, rule 3: all `fixed` rows have the same month and day | The validator compares `start` and `end` of each `fixed` row with the first `fixed` row |
+| F7 | Section 4, the field table: `start` and `end` are calendar dates | A date that the calendar does not have (`2027-02-29`) is an error |
+| F8 | Section 4, rule 8: 2 `decorate` festivals on one day | No error and no warning |
+
+The validator does not check 2 rules of the spec, section 4. A person checks them at merge, with list 2 of the festival report. Rule 5: an `expected` row holds the expected day and 1 day on each side. The validator checks only the limit of 3 days. Rule 4: the `title` of the source record names the body, the number and the date of the order.
+
+**The festival report.** The validator prints it after the verification report, only with `--base`. It has 2 lists (spec section 2, rule 6). It prints no reader role and no count of readers. It gives the state of each record and no reason for that state ([docs/legal/festival-sources-and-readers.md](../legal/festival-sources-and-readers.md), rule R6).
+
+1. List 1 has each festival record: its kind, its state in the pack (`agent-checked`, `native-verified` or "not in the pack") and if it gets the decoration. For a festival that is not in the pack, it names each record that keeps it out. For a `decorate` festival with no decoration, it names each record that blocks the decoration, with the state of that record.
+2. List 2 has each date row that the change adds, changes or removes, with the title and the ID of each source. It also has each festival record that the change removes.
+3. **When it prints.** The spec says "a PR that changes a festival record". The validator also prints the report when a PR changes a record that a festival names in `name`, `culture_note` or `greetings`. Reason: a promotion PR changes only `verification` fields, and a promotion of a note, a name or a greeting can start a decoration. This is a choice of the author of this amendment.
+
+**The pack** (spec section 5). `docs/building.md` gives the rows.
+
+1. The pack build makes `decoration` and `state` of each row from the states of the records, as the table of the spec, section 5, rule 2, says. The validator and the pack build use the same code for this, so the festival report shows what the pack gets.
+2. The row of a `decorate` festival has `list_order`. The row of a `note-only` festival has no `skin`, no `list_order`, no `notice_en` and no `look_en`.
+3. A pack with no festival row has no key `festivals`. Thus the bytes and the version of the pack on `main` do not change with this amendment. This is a choice of the author of this amendment: the spec says that the pack "gets a list `festivals`". An app reads an absent list as an empty list.
+4. The pack ships the note record that a shipped festival names, also when no lesson names the note.
+5. **The pack format version stays `1`** (rule 6). A test installs a pack that has the list `festivals` with the pack installer of the last release tag (`v0.1.0-alpha.2` on the date of this amendment). That installer accepts the pack: it stores the items and the lists that it knows, and it does not read the list `festivals`. The test is `apps/web/src/lib/packs/last-release.test.ts`. If a later change makes it fail, the PR of that change raises `PACK_SCHEMA_VERSION`.
+6. The app ignores a date row with an unknown `certainty` (rule 7; spec section 5, rule 7). The beads of the app build this. This amendment adds no code to the app.
+
+**`content:promote` does not exist.** Sections 10 and 14 name the command `npm run content:promote`. No bead built it, and this amendment does not add it. Bead OtherTongue-79cj asks the human to decide: build the command, or remove its name from this ADR. Until then, a human maintainer promotes a festival record by hand, in a promotion PR of its own (change rule 8). The validator checks the result as it does for each record.
+
+**To go back.** Revert the PR of this amendment. A festival record that a later PR added is then an error (unknown type), so that revert also removes each festival record. Git keeps the old files (rule 8).
+
 ## 14. The validator
 
 **Tool.** The validator is TypeScript on Node, in a new npm workspace `packages/content-tools`. Ajv validates the JSON Schema (draft 2020-12) files. TypeScript code runs the checks that JSON Schema cannot express. Node runs the `.ts` files directly with its built-in type stripping, so there is no build step. The code uses erasable TypeScript syntax only. The Telugu checks, `normalizeTelugu`, `normalizeLatin` and the transliteration come from the subpath `@othertongue/lang-te/text` (keyboard spec section 6). They do not live in `content-tools`.

@@ -999,15 +999,17 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Sources and regions: author (also the author that a child source inherits from its parent), `byline`, `url` and deny list, region claims and `region_notes`. A child `licence` that differs from the parent `licence` is a warning.
 - Question IDs: a batch or spec ID in `questions` names something that exists. The schema checks the form of the ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
+- Festivals: the checks of a `festival` record. See [Festival records](#festival-records).
 
 Output and exit codes:
 
 - Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and goes to stderr. It does not fail the run.
-- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules, notes and festivals. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
 - After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
 - Every run prints the [list of items that are ready for `native-verified`](#ready-for-native-verified).
 - With `--base`, the run also prints the [verification report](#verification-report).
+- With `--base`, a change that touches a festival also prints the [festival report](#festival-report).
 - Without `--base`, the run skips the rules against a base commit and prints no report. A notice says so. With `--base`, it prints the hash of the base commit.
 - Exit code 0: no error.
 - Exit code 1: errors in the content.
@@ -1136,11 +1138,14 @@ A change to an aspect field needs a new item in `verification.reopened`. Its `re
 | Kin rule | `kin-use` | the `use` of a term | every path |
 | Kin rule | `kin-path` | `speaker`, `rel_age_to_speaker` | every path |
 | Note | `note` | `text_en`, `items` | none |
+| Festival | `festival` | `name_en`, `name`, `kind`, `summary_en`, `when_en`, `greetings` and their order, `notice_en`, `look_en` | none |
+| Festival | `drawing` | `skin` | none |
 
 - A new form needs items for `romanization` and `forms`. If it has its own `register`, it also needs one for `register`.
 - A new path needs items for `kin-term`, `kin-use` and `kin-path`.
 - A removed form or path needs no item.
 - Other fields, for example `note`, `tags`, `regions` and `search_spellings`, need no item.
+- A festival that has no `skin` after the change needs no item for `drawing`. The fields `dates`, `yearly`, `list_order`, `culture_note` and `sources` of a festival need no item.
 
 A `native-verified` item with a new `reopened` item must drop to `agent-checked` or `draft`. To verify it again, promote it in a later PR. The head checks also apply: a `native-verified` item with an aspect that no evidence covers is an error.
 
@@ -1167,6 +1172,7 @@ A new evidence item gives a warning (batch file rule 6) when its row holds none 
 - The `script` of the record or of a form.
 - A path of the kin rule.
 - The `script` of a lexeme in `terms` or `candidates`.
+- For a festival record, the `script` of its `name` lexeme.
 
 A new evidence item can also give the warning of rule P2 ([Portal tables](#portal-tables)).
 
@@ -1182,7 +1188,7 @@ An item is shipped when its ID is in `shipped-ids.json`, at the base or in your 
 
 #### Verification report
 
-With `--base`, the validator prints the verification report of the change (ADR-0008 section 10, question H10). The Review Packet of each pull request that changes `content/` includes it ([factory.md](factory.md#review-packet-top-of-every-pr)). The report never changes the exit code. It stands after the ready list and before the `Checked` line. This is its format, with one item in each list:
+With `--base`, the validator prints the verification report of the change (ADR-0008 section 10, question H10). The Review Packet of each pull request that changes `content/` includes it ([factory.md](factory.md#review-packet-top-of-every-pr)). The report never changes the exit code. It stands after the ready list and before the `Checked` line, or before the [festival report](#festival-report) if the run prints one. This is its format, with one item in each list:
 
 ```text
 Verification report
@@ -1265,6 +1271,78 @@ With no such item, the line is `Ready for native-verified: (none)`. An item is r
 - For a kin rule: each term lexeme is `native-verified`, and no path has a provisional prefix.
 
 The list does not change a record. Only a maintainer writes the state (ADR-0008 section 10).
+
+#### Festival records
+
+A festival record is a file `content/<lang>/festivals/<id>.json` with the schema `content/schema/v1/festival.json` ([ADR-0008](adr/0008-content-schema.md) Amendment 5). [specs/festivals.md](specs/festivals.md), sections 3, 4 and 7, gives each rule. The code is in `packages/content-tools/src/check-festivals.ts`.
+
+The schema gives these errors:
+
+- A missing required field, an unknown field, a text that is too long, or an unknown `kind` or `certainty`.
+- A `decorate` festival without `skin`, `list_order`, `notice_en` or `look_en`. A `note-only` festival with one of them.
+- A `skin` that does not match `^[a-z0-9-]{1,32}$`. A `list_order` that is not an integer from 1 to 999.
+- More than 2 greetings, or one greeting 2 times.
+- A date that does not have the form `YYYY-MM-DD`. An `official` or `expected` row with no citation.
+
+The cross-entry checks give these errors:
+
+- An ID that does not start with `<lang>-fest-`. A lexeme ID that starts with it.
+- `name` is not a lexeme, `culture_note` is not a note, or a greeting is not an example. Each of them has the language of the record and is not superseded.
+- A citation of a date row names a source that does not exist, or a parent source.
+- 2 festivals of one language have the same `skin` or the same `list_order`.
+- `name_en`, `summary_en`, `when_en`, `notice_en` or `look_en` has a Telugu character, a `{` or a `}`.
+- `notice_en` or `look_en` has the word "Happy", in upper case or lower case.
+- `text_en` of the culture note has more than 3 paragraphs, or an empty paragraph. A line feed ends a paragraph. The error is on the note record.
+- A date that the calendar does not have. An `end` before its `start`. A row of more than 3 days.
+- 2 `fixed` rows of a festival with different months or days.
+- Rows that are not in the order of `start`, or 2 rows of a festival that hold the same day.
+- A festival ID in `content/shipped-ids.json`.
+- A `native-verified` festival without coverage of `festival`. For the kind `decorate`, also without coverage of `drawing`.
+
+They give these warnings:
+
+- An English field has a Latin-letter Telugu word that is not a spelling of the `name` lexeme, of an item of the note or of a greeting.
+- The festival has an `expected` row, and `notice_en` has the word "today".
+- From 1 December: the festival has 1 or more rows, it is not `yearly: false`, and no row starts in the next calendar year. The validator uses the local calendar date of the machine, so this warning can come on a PR that changes no festival. It never fails a run.
+
+Rows of 2 `decorate` festivals can hold the same day. That is no error and no warning (spec section 4, rule 8).
+
+A festival record is in the summary, in the [ready list](#ready-for-native-verified) and in the [rules against a base commit](#rules-against-a-base-commit), as each record with a `verification` block.
+
+#### Festival report
+
+With `--base`, the validator prints the festival report of a change that touches a festival ([specs/festivals.md](specs/festivals.md) section 2, rule 6). The Review Packet of such a pull request includes it. The report never changes the exit code. It stands after the verification report and before the `Checked` line. A change touches a festival in these cases:
+
+- It adds, changes or removes a festival record.
+- It changes a record that a festival names in `name`, `culture_note` or `greetings`. A promotion of such a record can start a decoration.
+
+This is its format:
+
+```text
+Festival report
+1. Festivals (kind, state in the pack, decoration)
+  - te-fest-harvest: decorate, agent-checked, decoration no
+      decoration blocked by: te-fest-harvest (agent-checked), te-ex-greeting (agent-checked)
+  - te-fest-later: decorate, not in the pack, decoration no
+      not in the pack because of: te-note-fest-later (draft)
+      decoration blocked by: te-note-fest-later (draft)
+  - te-fest-quiet: note-only, native-verified, decoration no
+2. Date rows changed
+  - te-fest-harvest: 2027-01-14 to 2027-01-15 (official), new or changed
+      source: A holiday order (te-src-order), row 3
+  - te-fest-harvest: 2027-01-16 (official), removed
+  - te-fest-old: the festival record was removed (te/festivals/te-fest-old.json)
+```
+
+| List | What it holds |
+|---|---|
+| 1. Festivals | Each festival record of your folder: its kind, its state in the pack and its decoration. The state is `agent-checked`, `native-verified` or `not in the pack`. A line names each record that keeps a festival out of the pack. For a `decorate` festival with no decoration, a line names each record that blocks it, with the state of that record. |
+| 2. Date rows changed | Each date row that the change adds, changes or removes. A new or changed row has one line for each citation: the title of the source record, its ID and the `locator`. A row with no citation prints `source: (none)`. A removed festival record has one line. |
+
+- The report prints no reader role and no count of readers. It gives the state of a record and no reason for that state.
+- The state and the decoration come from the same code as the pack rows (`packages/content-tools/src/festivals.ts`), so the report shows what the pack gets ([What goes into a pack](#what-goes-into-a-pack)).
+- A list with no item prints `(none)`. Control and format characters print as escapes.
+- A person reads the order itself before an `official` or `expected` row ships (spec section 4, rule 10). List 2 shows which rows to read.
 
 #### Audio rules
 
@@ -1383,7 +1461,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | File | Contents |
 |---|---|
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
-| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
+| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes`. Also `festivals`, if 1 or more festivals ship |
 
 Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio files and the credits file of a pack with audio ([Pack audio](#pack-audio)). For each font ID that a kept lesson uses, the list holds `fonts/<id>/<id>.woff2` and `fonts/<id>/ofl.txt`. Each entry includes the byte length and SHA-256 of the file. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
@@ -1419,10 +1497,48 @@ A request fails if it gets no data for 30 seconds. It also fails after a total t
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
 - Script items (`akshara` lexemes) ship as lexemes, with `akshara_kind`. The dictionary and search must not show them ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4, rule 13).
 - Strict mode keeps verified lessons. Alpha mode also keeps agent-checked lessons with `draft: true`. Both modes remove excluded lessons and empty units from the course. The report gives the reason for each excluded lesson.
-- A note ships only if a kept lesson has a step for it.
+- A note ships only if a kept lesson has a step for it, or if a festival row names it as `culture_note`.
 - The build removes links to items that do not ship, also from the `items` of a note.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
 - Only the fields in `SHIPPED` in `src/pack/build.ts` ship, also for tracks, units, lessons and notes. The build adds `draft` to each lesson. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
+- Festivals ship as rows of the list `festivals`, in the order of their IDs. See [Festival rows](#festival-rows).
+
+#### Festival rows
+
+The pack build makes one row for each festival that ships ([specs/festivals.md](specs/festivals.md) section 5). Strict mode and alpha mode give the same rows. A pack with no row has no key `festivals`, so a pack with no festival keeps its bytes and its version.
+
+A row has these keys, in this order: `id`, `name_en`, `name`, `skin`, `list_order`, `decoration`, `state`, `summary_en`, `when_en`, `culture_note`, `greetings`, `notice_en`, `look_en` and `dates`. A date row has `start`, `end` and `certainty`. The row of a `note-only` festival has no `skin`, no `list_order`, no `notice_en` and no `look_en`. The fields in `FESTIVAL_NOT_SHIPPED` (`kind` and `yearly`) and in `NOT_SHIPPED` do not ship. The citations of a date row do not ship. A row has no `verification`: the build makes `state` and `decoration` from the states of the records.
+
+| Case | Result |
+|---|---|
+| The festival record, its note or its `name` lexeme is `draft` | The festival is left out. The command prints `Festival left out of pack <pack id>: <festival id> (not shipped: <record IDs>)` |
+| A greeting or an item of the note is `draft` | The festival ships without that greeting or item |
+| The festival record or its note is `agent-checked` | `state` is `agent-checked` |
+| The festival record and its note are `native-verified` | `state` is `native-verified` |
+| The kind is `decorate`, and the festival record, its note, its `name` lexeme and each greeting are `native-verified` | `decoration` is `true`. A greeting that is `draft` blocks the decoration. An item of the note does not |
+| Each other case | `decoration` is `false` |
+
+A festival ID is not a shipped ID: `--register` does not write it to `content/shipped-ids.json`, and the validator gives an error if the file has one. The ID of the note is a shipped ID, as for each note. A festival is not an item, so `itemCount` of the manifest does not count it.
+
+A change that makes a festival ship, or that changes a row, changes the pack bytes. Then [raise the pack version](#pack-version).
+
+#### Pack format and the last release
+
+The manifest field `schemaVersion` is the version of the pack format (`PACK_SCHEMA_VERSION` in `packages/content-tools/src/pack/format.ts`). An installed app refuses a pack with another value. Thus a change that adds a part to the pack must not break the app of the last release.
+
+The test `apps/web/src/lib/packs/last-release.test.ts` checks this. It runs in `npm test -w apps/web` and in the CI job `Web tests`.
+
+1. It finds the newest release tag in the history of the commit (`git describe --tags --abbrev=0 --match "v[0-9]*"`).
+2. It takes `apps/web/src/lib` and `apps/web/package.json` of that tag into a new folder in `apps/web/.vitest/`. Git ignores that folder. The test does not change the index or the files of your checkout, and it removes the folder at its end.
+3. It builds a pack with the list `festivals` from a test fixture (`packages/content-tools/test/festival-pack-fixture.ts`), with the pack build of your checkout.
+4. It installs that pack with the installer of the tag (`installPack`), and reads the stored items.
+
+The test needs the release tags. If it reports that no release tag is in the history, run `git fetch --tags origin`. A shallow clone also needs `git fetch --unshallow`.
+
+If the test fails after your change, an installed app refuses the new pack. Then do one of these:
+
+- Keep the pack as the last release reads it, for example with a new optional key.
+- Raise `PACK_SCHEMA_VERSION`, and change the test and `apps/web/src/lib/packs/packs.ts` in the same PR. An installed app then keeps its old pack until the learner gets the new app.
 
 #### Pack mode and release check
 
@@ -1508,7 +1624,7 @@ With `--dev` (used by `npm run dev:web`), these failures are warnings, so the de
 
 #### Shipped IDs
 
-`content/shipped-ids.json` lists each shipped ID with its first pack ID and version: records, forms, tracks, units, lessons and notes. The build fails when an ID that the selected mode ships is not in the list. `--register` lists the IDs of both modes. The validator reports an entry that has no record or form.
+`content/shipped-ids.json` lists each shipped ID with its first pack ID and version: records, forms, tracks, units, lessons and notes. A festival ID is not in the list ([Festival rows](#festival-rows)). The build fails when an ID that the selected mode ships is not in the list. `--register` lists the IDs of both modes. The validator reports an entry that has no record or form.
 
 To prepare a content change with new IDs:
 

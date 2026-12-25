@@ -15,6 +15,7 @@ export const RECORD_SCHEMAS = [
   'unit',
   'lesson',
   'note',
+  'festival',
 ] as const;
 export const SINGLETON_SCHEMAS = ['reviewers', 'tags'] as const;
 export type SchemaName = (typeof RECORD_SCHEMAS)[number] | (typeof SINGLETON_SCHEMAS)[number];
@@ -94,6 +95,13 @@ function describe(e: ErrorObject): { field: string; problem: string } | null {
       return {
         field: fieldPath(e.instancePath),
         problem: `value does not match the pattern ${String(p.pattern)}`,
+      };
+    case 'false schema':
+      // A field that an `if` rule forbids: today, 4 fields of a `note-only` festival.
+      return {
+        field: fieldPath(e.instancePath),
+        problem:
+          'the field is not allowed in this record: another field forbids it (a festival of the kind "note-only" has no skin, list_order, notice_en or look_en)',
       };
     default:
       return { field: fieldPath(e.instancePath), problem: e.message ?? e.keyword };

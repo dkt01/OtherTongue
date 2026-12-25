@@ -1,8 +1,17 @@
 import { hasProvisionalPrefix, parsePath } from '@othertongue/lang-te/kinpath';
-import type { Corpus, Evidence, Example, KinRule, Lexeme, Note, Role } from './records.ts';
+import type {
+  Corpus,
+  Evidence,
+  Example,
+  Festival,
+  KinRule,
+  Lexeme,
+  Note,
+  Role,
+} from './records.ts';
 import type { Report } from './report.ts';
 
-export type Verified = Lexeme | Example | KinRule | Note;
+export type Verified = Lexeme | Example | KinRule | Note | Festival;
 
 /** Every aspect target a record requires for `native-verified` (section 10, rule 4). */
 export function requiredCoverage(rec: Verified): { aspect: string; target: string | null }[] {
@@ -23,6 +32,10 @@ export function requiredCoverage(rec: Verified): { aspect: string; target: strin
     out.push({ aspect: 'text', target: null }, { aspect: 'register', target: null });
   } else if (rec.type === 'note') {
     out.push({ aspect: 'note', target: null });
+  } else if (rec.type === 'festival') {
+    // Festival spec section 3, rule 8: a `decorate` festival also needs its drawings confirmed.
+    out.push({ aspect: 'festival', target: null });
+    if ((rec as Festival).kind === 'decorate') out.push({ aspect: 'drawing', target: null });
   } else if (rec.type === 'kin-rule') {
     for (const p of (rec as KinRule).paths) {
       for (const aspect of ['kin-term', 'kin-use', 'kin-path']) out.push({ aspect, target: p });
@@ -287,6 +300,7 @@ export function checkVerification(corpus: Corpus, r: Report): void {
     ...corpus.examples,
     ...corpus.kinRules,
     ...corpus.notes,
+    ...corpus.festivals,
   ];
   for (const { file, rec } of all) {
     checkEvidence(corpus, r, roles, file, rec);

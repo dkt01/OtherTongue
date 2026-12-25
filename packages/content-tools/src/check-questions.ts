@@ -84,7 +84,13 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
   const batchNumbers = new Set([...corpus.batches.files.values()].map((file) => file.batch));
   let planned: Set<string> | undefined;
 
-  const records = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes];
+  const records = [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+    ...corpus.festivals,
+  ];
   for (const { file, rec } of records) {
     (rec.questions ?? []).forEach((id, i) => {
       const field = `questions[${i}]`;

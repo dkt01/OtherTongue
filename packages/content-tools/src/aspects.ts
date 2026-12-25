@@ -1,4 +1,4 @@
-/** Which aspects a change touches (ADR-0008 section 10, aspect table and Amendment 1). */
+/** Which aspects a change touches (ADR-0008 section 10, aspect table, Amendments 1 and 5). */
 import { isDeepStrictEqual } from 'node:util';
 
 type Json = Record<string, unknown>;
@@ -30,6 +30,17 @@ const FIELDS: Record<string, string[]> = {
   forms: ['kind', 'features', 'script', 'accepted_spellings', 'gloss_en'],
   text: ['script', 'romanization_casual', 'translation_en', 'literal_en'],
   note: ['text_en', 'items'],
+  festival: [
+    'name_en',
+    'name',
+    'kind',
+    'summary_en',
+    'when_en',
+    'greetings',
+    'notice_en',
+    'look_en',
+  ],
+  drawing: ['skin'],
   'kin-term': ['terms'],
   'kin-use': ['terms'],
   'kin-path': ['speaker', 'rel_age_to_speaker'],
@@ -131,6 +142,9 @@ export function changedAspects(base: Json, head: Json): AspectChange[] {
       return kinChanges(base, head);
     case 'note':
       return whole('note');
+    case 'festival':
+      // A festival that has no `skin` now has no drawing to confirm, as a removed target has none.
+      return [...whole('festival'), ...(head.skin === undefined ? [] : whole('drawing'))];
     default:
       return [];
   }
