@@ -762,6 +762,19 @@ The new worker deletes the old precache files, and the server does not keep them
 
 A device that has a build from before this change has no notice. On that device, the new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
 
+### Content pack at app start
+
+The app start installs or updates the content pack (`apps/web/src/lib/packs/app-start.ts`).
+
+| Device | When the pack work starts |
+|---|---|
+| It has the database `ot-content` | At once. |
+| It has no `ot-content`: a first visit | At the first tap, key or filled-in text on the page. A screen that needs the pack, for example the home screen after a sign-in, also starts it. |
+
+A first visit has no pack to update or recover. The install is heavy work for a slow phone. It delayed the sign-in form (bead OtherTongue-6l7.253).
+
+Also until then, a first visit does not load Dexie and makes no database. `databaseExists` (`apps/web/src/lib/db/exists.ts`) gives the answer without Dexie. The read of the current user, the color setting and the keyboard settings use it. Code that runs before the sign-in form must not open a database that does not exist. The test "a first visit makes no database" in `apps/web/e2e/auth.spec.ts` checks this.
+
 ### Update needed
 
 When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A route of the API client does not throw. What it returns depends on the call:
@@ -819,7 +832,7 @@ How the test stays stable and honest:
 - It has no retry.
 - It fails if the network throttle is not active. It has no such check for the CPU throttle.
 
-The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
+The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. A first visit starts that work only after the first action of the person ([Content pack at app start](#content-pack-at-app-start)). Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
 
 If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
 
@@ -884,6 +897,20 @@ The runs for OtherTongue-6l7.252 are from 2026-12-24, with the same phone, metho
 | Home with the change, commit `7cd80e87` | 88, 90, 94, 84, 80 | **88, missed** | 100 | 403 ms | 0.003 |
 
 Before the change, one visit to the dictionary built the search index in long tasks of about 500 ms in total. Now the index build runs in short tasks. The elapsed time of the index build after the change was not measured (bead OtherTongue-6l7.255 covers that budget row). The median of 83 meets the lowered target (see [Targets](#targets)). It did not reach the old target of 90. In the runs with the change, the largest long tasks are the start of the app. These tasks are the main JavaScript chunk (230 to 500 ms) and the Dexie chunk (150 to 260 ms). All pages have this start. The home screen on the same build was below its target of 90, and its runs differed by 14 points.
+
+#### Results on 2026-12-25
+
+The runs for OtherTongue-6l7.253 (first visit) are from 2026-12-25, with the same phone, method and Lighthouse 13.9.1. They used content pack `te-core` version 42. Each run used a new origin.
+
+| First visit build | Performance (5 runs) | Median | Accessibility | Total blocking time (median) | Largest contentful paint |
+|---|---|---|---|---|---|
+| Before the change, commit `1e0fed76` | 77, 79, 76, 75, 75 | **76, missed** | 100 | 787 ms | 2.7 to 2.8 s |
+| With the change, first set | 94, 94, 91, 93, 94 | **94** | 100 | 257 ms | 1.2 to 2.3 s |
+| With the change, second set | 97, 94, 91, 95, 92 | **94** | 100 | 214 ms | 1.2 to 2.6 s |
+
+Before the change, the first visit loaded Dexie to read the current user, so the sign-in form waited for it. Then it installed the content pack during the load: the signature check, the item writes and the lesson fonts. Now a first visit does neither ([Content pack at app start](#content-pack-at-app-start)).
+
+The install still costs the same CPU time, after the first action. One check on the phone found the signed pack active 3.9 s after the first key. These runs do not measure the time from a first sign-in to the first screen of lessons, or the signed-in pages.
 
 #### How to measure
 

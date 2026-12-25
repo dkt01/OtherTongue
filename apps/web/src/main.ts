@@ -6,7 +6,8 @@ import './tokens/skin-te.css';
 import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
-import { packsReady, updatePack } from './lib/packs/startup';
+import { updatePackAtStart } from './lib/packs/app-start';
+import { packsReady } from './lib/packs/startup';
 import { captureInstallEvent } from './lib/pwa/install-event.svelte';
 import { appUpdate } from './lib/pwa/update.svelte';
 import { getThemeChoice } from './lib/settings/theme.svelte';
@@ -36,8 +37,9 @@ void import('./lib/sync/start.svelte')
 window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
 // public/theme.js showed the colors of its copy. The stored setting wins.
 void getThemeChoice().load();
-// The app shell works offline. A failed update leaves the installed pack active.
-void updatePack();
+// The app shell works offline. A failed update leaves the installed pack active. On a first
+// visit, the install waits until the person uses the page.
+void updatePackAtStart();
 // The service worker. The dev server has none.
 if (import.meta.env.PROD) {
   // After the page load, so that the precache download does not slow the first screen.

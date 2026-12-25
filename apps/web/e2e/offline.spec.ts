@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
+import { SIGNED_OUT } from './lib/signed-in';
 
 // ADR-0002, "Service worker caching" and test 2.
 
@@ -208,4 +209,19 @@ test('a second tab reads the installed pack while another tab installs', async (
   expect(
     await tab.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')),
   ).toEqual(rows);
+});
+
+test.describe('with nobody signed in', () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test('with no network, a cached first visit shows sign-in and makes no database', async ({
+    page,
+    context,
+  }) => {
+    await loadOnce(page);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+  });
 });
