@@ -34,7 +34,7 @@ Rules:
 
 ## Versions
 
-1. The standard has one version number: a whole number. This is version 3.
+1. The standard has one version number: a whole number. This is version 4.
 2. Each merged PR that changes a rule, a token name or a value raises the version by 1 and adds a line to the change log. A correction of words does not raise it.
 3. The index and each view show the version and the date. Each generated table of [`reference/`](reference/README.md) shows them also: the generator reads them from the index. Thus a PR that raises the version also runs the generator (`npm run tokens:generate`).
 4. An open decision that gets its answer is a change: the answer goes to its chapter, the line leaves the list below, and the change log names it.
@@ -43,6 +43,7 @@ Rules:
 
 | Version | Date | Change | Bead |
 | --- | --- | --- | --- |
+| 4 | 2026-12-24 | The retype after a miss on a typed step: a field in the result bar, its texts, buttons, focus and tab order, and the named exception to the rule that "Right" and "Not quite" have the same actions. The added parts of the result bar have the text color of the bar. No token changed. The static reference page (`design/standard/index.html`) does not show the retype and stays at version 3. The generated tables of `reference/` show version 4 | OtherTongue-cdta.55 |
 | 3 | 2026-12-23 | The token data is the source of each value: `packages/design-tokens` and the skin file of a language. A change of a value changes the data and the one table of its chapter, and a test fails if they differ. A build generates the tables of `reference/`, and each one shows the version. The source of the pair list is `pairs.json`. The recipe is in code, and its tests are built. The check of the recipe inputs refuses a main hue in the band from 65 to 125 degrees. No token changed its name or its value | OtherTongue-cdta.21 |
 | 2 | 2026-12-23 | The standard agrees with ADR-0021, and A1 has its answer. The forced-colors value of the scrim token is `Canvas`, and the sheet sets its opacity. A scrim in a `::backdrop` rule has a fallback value. A forced-colors block wins against each theme block. The floor of a key glyph wins against its cap. No token changed its name | OtherTongue-cdta.28 |
 | 1 | 2026-12-23 | First version, from option B "Word path" of the redesign mockups. D1, D22 and L3 have their answers in this version: the Telugu palette is the output of the recipe, the comparison with other products is done, and a script word at 200% text is never smaller than at 100% text. The `accessibility` agent reviewed R1 to R11 in panel run 1 of PR 490 | OtherTongue-cdta.3 |

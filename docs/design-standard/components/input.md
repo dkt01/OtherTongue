@@ -41,6 +41,30 @@ The field of a typed answer in a lesson step is larger.
 3. The hint below the field says: "Use the Telugu keys on the screen, or the keyboard of your device."
 4. The field has `inputmode="none"` while the on-screen keys are in view, so that the keyboard of the device does not open on top of them ([keyboard spec](../../specs/keyboard.md)).
 
+#### Retype field
+
+The field for the [retype after a miss](feedback.md#retype-after-a-miss) is a typed answer field with these differences.
+
+| Part | Value |
+| --- | --- |
+| Place | In the result bar, directly below the right answer. Not in the place of the first field |
+| Label | "Now type the right answer", for each step type and in each state |
+| Hint | The hint of the first field of the step type, below the text of the status region |
+| Start | Empty. After a check with no match, the typed text stays |
+| Colors | The label, the status text and the hint have the text color of the result bar ([rule 4 of the retype](feedback.md#retype-after-a-miss)). The field keeps its own colors |
+
+| State | Look of the field | Words and icon (in the status region) |
+| --- | --- | --- |
+| Open | The text field. Fill `--s-color-card`, text `--s-color-text`, edge `--s-color-line` | |
+| Open, after a check with no match | The same. No error edge and no `aria-invalid`: it is practice, not a form error | The info icon and the reason |
+| Right | Read-only: the off look ([States](README.md#states-of-a-control)). The typed text stays | The check icon and "That is right." |
+| Closed, after 3 checks with no match | The same | The info icon, the reason and "You can continue." An empty field has no reason |
+
+1. A read-only field has the `readonly` attribute. It stays in the tab order.
+2. Enter in the open field does the same as "Check". Enter that ends an input method composition does not.
+3. On a `typing` step, the on-screen keys and their switch work as for the first answer, while the retype is open. A read-only field has no keys.
+4. The keyboard of the device works on each step type.
+
 ## Search field
 
 1. A text field with the search icon in its box, at the left. Its label is in view: "Search words". Its hint says what the learner can type: "Telugu, romanized or English".
