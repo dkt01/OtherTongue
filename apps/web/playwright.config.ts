@@ -3,9 +3,11 @@ import { ports } from './e2e/lib/ports';
 import { previewServer } from './e2e/lib/preview';
 import { signedIn } from './e2e/lib/signed-in';
 import { BUILD_TIMEOUT_MS, FIREFOX_TEST_TIMEOUT_MS, testTimeouts } from './e2e/lib/timeouts';
+import { WEBKIT_ONLY } from './e2e/select/map';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
+const webkitOnly = WEBKIT_ONLY.map((file) => `**/${file}`);
 const preview = previewServer(PORT, `http://127.0.0.1:${API_PORT}`, '127.0.0.1');
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
@@ -25,11 +27,11 @@ export default defineConfig({
       use: chromium,
       // e2e/api/ needs the real API (playwright.api.config.ts), e2e/stack/ the Caddy image
       // (playwright.stack.config.ts).
-      // lesson-install.spec.ts needs WebKit: it is in the `webkit` project.
+      // The WebKit-only specs are in the `webkit` project.
       testIgnore: [
         '**/tti.spec.ts',
         '**/fold-time.spec.ts',
-        '**/lesson-install.spec.ts',
+        ...webkitOnly,
         '**/e2e/api/**',
         '**/e2e/stack/**',
       ],
@@ -75,7 +77,7 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch: [
-        '**/lesson-install.spec.ts',
+        ...webkitOnly,
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',
         '**/word-path.spec.ts',

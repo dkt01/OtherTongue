@@ -755,10 +755,11 @@ jobs:
             esac
           done
 
-  # The tests of the stub API: 14 parts with 3 workers each, and one browser for each part, so that
+  # The tests of the stub API: 14 parts with 3 workers each, and one browser for each job, so that
   # each job installs one browser only and ends in less than 3 minutes.
   # The 2 projects that measure time are in e2e-timing.
-  # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
+  # A new Playwright project must go into a shard job for its browser, or into e2e-timing
+  # (scripts/release.test.mjs checks).
   e2e-shard:
     name: End-to-end shard ${{ matrix.browser }} ${{ matrix.shard }} of ${{ matrix.total }}
     needs: [release-check, changes]

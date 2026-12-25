@@ -1,7 +1,7 @@
 // The split of the end-to-end tests into CI shards (docs/building.md, "CI jobs").
 //
 // Playwright `--shard` gives each shard one unbroken slice of the test list. The slow files are next
-// to each other (all of them, for Firefox), so one slice took 2 times as long as another. This split
+// to each other (all of them, for Firefox), so one slice took much longer than another. This split
 // deals the tests out one by one, so each shard gets about the same part of each file.
 
 /** The parts of the JSON report of `playwright test --list` that the split reads. */
@@ -22,11 +22,20 @@ export function testLines(files: Suite[]): string[] {
       if (path.some((title) => title.includes('›'))) {
         throw new Error(`A test title must not contain "›": ${suite.file}: ${path.join(' / ')}`);
       }
+      // Playwright trims each line of the list, so such a title would select no test too.
+      if (path.some((title) => title !== title.trim() || /[\r\n]/.test(title))) {
+        throw new Error(
+          `A test title must not have a line break or a space at an end: ${suite.file}: ${JSON.stringify(path)}`,
+        );
+      }
       for (const test of spec.tests) {
         lines.push([`[${test.projectName}]`, suite.file, ...path].join(' › '));
       }
     }
-    for (const child of suite.suites ?? []) walk(child, [...titles, child.title]);
+    // Playwright leaves the empty title of an anonymous describe out of the title of a test.
+    for (const child of suite.suites ?? []) {
+      walk(child, child.title ? [...titles, child.title] : titles);
+    }
   };
   // The title of a file suite is the file name, which the line has already.
   for (const file of files) walk(file, []);

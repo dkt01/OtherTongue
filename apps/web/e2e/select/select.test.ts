@@ -2,10 +2,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import base from '../../playwright.config';
 import { parseArgs } from './args';
-import { ALL, MAP, SMOKE } from './map';
+import { ALL, MAP, SMOKE, WEBKIT_ONLY } from './map';
 import { select, TIMING } from './select';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -27,6 +27,18 @@ describe('the map', () => {
   test('names only paths and specs that exist', () => {
     expect(Object.keys(MAP).filter((path) => !existsSync(join(root, path)))).toEqual([]);
     expect([...mapped, ...SMOKE].filter((spec) => !specs.includes(spec))).toEqual([]);
+  });
+});
+
+describe('the select config', () => {
+  test('runs each selected WebKit-only spec in a WebKit project', async () => {
+    const changed = WEBKIT_ONLY.map((spec) => `apps/web/e2e/${spec}`);
+    vi.stubEnv('OT_E2E_SELECT', JSON.stringify(select(changed, specs)));
+    const { default: config } = await import('../../playwright.select.config');
+    vi.unstubAllEnvs();
+    const webkit = config.projects!.filter((p) => p.use?.defaultBrowserType === 'webkit');
+    const run = webkit.flatMap((p) => p.testMatch);
+    for (const spec of WEBKIT_ONLY) expect(run).toContain(`**/e2e/${spec}`);
   });
 });
 

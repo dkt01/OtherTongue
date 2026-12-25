@@ -2,7 +2,7 @@
 //
 //   node e2e/shard/run.ts --shard=<current>/<total> [Playwright options...]
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,10 +33,12 @@ const lines = deal(all, current, total);
 if (!lines.length) throw new Error(`Shard ${current}/${total} has none of ${all.length} tests.`);
 console.log(`Shard ${current}/${total}: ${lines.length} of ${all.length} tests`);
 
-const list = join(mkdtempSync(join(tmpdir(), 'ot-e2e-shard-')), 'tests.txt');
+const temp = mkdtempSync(join(tmpdir(), 'ot-e2e-shard-'));
+const list = join(temp, 'tests.txt');
 writeFileSync(list, `${lines.join('\n')}\n`);
 const run = spawnSync(process.execPath, [cli, 'test', ...rest, `--test-list=${list}`], {
   cwd: web,
   stdio: 'inherit',
 });
+rmSync(temp, { recursive: true, force: true });
 process.exitCode = run.status ?? 1;

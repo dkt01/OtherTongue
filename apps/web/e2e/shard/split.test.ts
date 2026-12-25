@@ -37,6 +37,24 @@ describe('testLines', () => {
     const bad = [{ title: 'c.spec.ts', file: 'c.spec.ts', specs: [spec('a › b', 'chromium')] }];
     expect(() => testLines(bad)).toThrow('must not contain');
   });
+
+  test.each([' a', 'a ', 'a\nb', 'a\rb'])('refuses the title %j', (title) => {
+    const file = 'c.spec.ts';
+    const inSpec = [{ title: file, file, specs: [spec(title, 'chromium')] }];
+    const inDescribe = [
+      { title: file, file, suites: [{ title, file, specs: [spec('x', 'chromium')] }] },
+    ];
+    expect(() => testLines(inSpec)).toThrow('line break');
+    expect(() => testLines(inDescribe)).toThrow('line break');
+  });
+
+  test('leaves out the title of an anonymous describe', () => {
+    const file = 'c.spec.ts';
+    const anonymous = { title: '', file, specs: [spec('x', 'chromium')] };
+    expect(testLines([{ title: file, file, suites: [anonymous] }])).toEqual([
+      '[chromium] › c.spec.ts › x',
+    ]);
+  });
 });
 
 describe('deal', () => {

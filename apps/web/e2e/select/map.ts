@@ -5,6 +5,9 @@
 /** The specs that always run, in Chromium, Firefox and WebKit. */
 export const SMOKE = ['smoke.spec.ts', 'pack-signature.spec.ts'];
 
+/** The specs that need WebKit. They run in a WebKit project, not in Chromium. */
+export const WEBKIT_ONLY = ['lesson-install.spec.ts'];
+
 /** A change in this place can break any screen. */
 export const ALL = 'all';
 
