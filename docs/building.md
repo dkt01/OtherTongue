@@ -838,6 +838,8 @@ The human set these targets on 2026-12-22.
 
 The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, a lesson and the dictionary. The last three are signed-in repeat visits.
 
+On 2026-12-24 the human lowered the performance target of the dictionary and accepted a median of 83 (bead OtherTongue-6l7.252). The other targets do not change.
+
 #### Results on 2026-12-22
 
 Phone: Nexus 6 (3 GB memory), LineageOS, Android 13, Chrome 159.0.8154.112. Lighthouse 13.9.1 for the scores, 11.7.1 for PWA. The Lighthouse benchmark index of the phone was between 219 and 384. The build was commit `b5378c48` with content pack `te-core` version 39 in alpha mode. The lesson was `te-lesson-apology`.
@@ -876,7 +878,7 @@ The runs for OtherTongue-6l7.252 are from 2026-12-24, with the same phone, metho
 | Dictionary with the change, commit `7cd80e87` | 88, 80, 80, 89, 83 | **83, missed** | 100 | 597 ms | 0.039 |
 | Home with the change, commit `7cd80e87` | 88, 90, 94, 84, 80 | **88, missed** | 100 | 403 ms | 0.003 |
 
-Before the change, one visit to the dictionary built the search index in long tasks of about 500 ms in total. Now the index build runs in short tasks. The dictionary still misses the target. In the runs with the change, the largest long tasks are the start of the app: the main JavaScript chunk (230 to 500 ms) and the Dexie chunk (150 to 260 ms). All pages have this start. The home screen on the same build was also below the target, and its runs differed by 14 points.
+Before the change, one visit to the dictionary built the search index in long tasks of about 500 ms in total. Now the index build runs in short tasks. The dictionary still misses the target of 90. The human accepted the 83 (see [Targets](#targets)). In the runs with the change, the largest long tasks are the start of the app: the main JavaScript chunk (230 to 500 ms) and the Dexie chunk (150 to 260 ms). All pages have this start. The home screen on the same build was also below the target, and its runs differed by 14 points.
 
 The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
 
