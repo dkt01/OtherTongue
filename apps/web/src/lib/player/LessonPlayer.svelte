@@ -10,6 +10,7 @@
   import {
     createLessonEngine,
     hasAudioFacet,
+    isRetyping,
     LessonInputError,
     resolvableDueReviews,
   } from '../lesson/engine';
@@ -358,6 +359,10 @@
         history.reached(session.view);
         break;
       case 'check': {
+        if (isRetyping(session.engine.step)) {
+          checkRetype();
+          break;
+        }
         const result = run.check(engine, session, sound);
         const { position, step } = session.engine;
         const ask = run.needsListen(session)
@@ -374,6 +379,25 @@
       default:
         advance();
     }
+  }
+
+  /**
+   * "Check" of the retype. The focus is in the field after a check with no match, and on
+   * "Continue" after the retype closes (docs/design-standard, chapter 7, "Retype after a miss").
+   * It moves before the field becomes read-only, so that it is never lost.
+   */
+  function checkRetype() {
+    const result = run.check(engine, session!, sound);
+    clearMessages();
+    const open = isRetyping(result.session.engine.step);
+    const target = root.querySelector<HTMLElement>(open ? '.abar input' : '.abar [data-main]');
+    target?.focus({ preventScroll: !open });
+    apply(result);
+  }
+
+  /** "Continue without typing". It shares the press guard of the main button. */
+  function continueWithout(event: MouseEvent) {
+    if (accept('main', event.detail)) advance();
   }
 
   function back(event: MouseEvent) {
@@ -560,6 +584,8 @@
         message = '';
         session = run.setDraft(session!, draft);
       }}
+      onretype={(text) => (session = run.setRetype(session!, text))}
+      onwithout={continueWithout}
       children={reportEntry}
     />
   {:else if phase === 'end' && session && lesson}

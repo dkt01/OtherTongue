@@ -5,7 +5,7 @@
 <script lang="ts">
   import AnswerField from './AnswerField.svelte';
   import type { QuizItemProps } from './quiz-items';
-  import { typedLang } from './recall';
+  import { RECALL_HINT, typedLang } from './recall';
 
   let props: QuizItemProps = $props();
 </script>
@@ -13,7 +13,7 @@
 <AnswerField
   {...props}
   label="Type the Telugu word"
-  hint="English letters, or your phone’s Telugu keyboard."
+  hint={RECALL_HINT}
   langOf={typedLang}
   askAgain={['ambiguous', 'wrong-script']}
 />

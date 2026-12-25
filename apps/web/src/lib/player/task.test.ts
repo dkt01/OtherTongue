@@ -106,13 +106,17 @@ describe('showsResult', () => {
 });
 
 describe('hasKeyboard', () => {
-  it('is true only for an open typing step', () => {
+  it('is true only for a typing step that takes an answer or a retype', () => {
     const open = start([typing, recall]);
     expect(hasKeyboard(open)).toBe(true);
     const shown = reveal(open);
-    expect(hasKeyboard(shown)).toBe(false);
+    expect(hasKeyboard(shown)).toBe(true);
+    // 3 checks with no match close the retype.
+    let closed = shown;
+    for (let i = 0; i < 3; i += 1) closed = check(engine, closed, on).session;
+    expect(hasKeyboard(closed)).toBe(false);
     // A recall step uses the keyboard of the device.
-    expect(hasKeyboard(next(shown))).toBe(false);
+    expect(hasKeyboard(next(closed))).toBe(false);
     expect(hasKeyboard(start([recognition]))).toBe(false);
   });
 

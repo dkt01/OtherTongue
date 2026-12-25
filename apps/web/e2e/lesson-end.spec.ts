@@ -5,6 +5,7 @@ import {
   button,
   expectStep,
   finishLesson,
+  PASS_RETYPE,
   fixture,
   heading,
   openLesson,
@@ -27,7 +28,7 @@ const STEPS: [title: string, ...buttons: string[]][] = [
   ['Choose the meaning', 'Show answer', 'Continue'],
   ['Listen, then choose the word', 'Skip this step'],
   ['Match the pairs', 'Show answer', 'Continue'],
-  ['Type the word', 'Show answer', 'Continue'],
+  ['Type the word', 'Show answer', ...PASS_RETYPE],
   ['Trace the letter a', 'Done'],
 ];
 

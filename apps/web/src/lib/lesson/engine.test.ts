@@ -6,6 +6,7 @@ import {
   canContinue,
   createLessonEngine,
   hasAudioFacet,
+  isOpen,
   quizFacets,
   resolvableDueReviews,
   scoreOf,
@@ -250,11 +251,13 @@ describe('available actions', () => {
 
     expect(availableActions(engine.startLesson(fixtureInput()).state.step)).toEqual(['continue']);
     expect(of(recognition)).toEqual(['answer', 'reveal', 'look-back']);
-    expect(of(recall, reveal)).toEqual(['continue']);
+    // A retype after a miss: see the tests of the retype.
+    expect(of(recall, reveal)).toEqual(['answer']);
+    expect(of(recall, reveal, say(''))).toEqual(['continue', 'answer']);
     expect(of(matching)).toEqual(['answer', 'reveal', 'look-back', 'skip']);
     expect(of(matching, skip)).toEqual(['continue']);
     expect(of({ type: 'tracing', target: 'te-akshara-a' })).toEqual(['done']);
-    expect(of(recall, reveal, next)).toEqual([]);
+    expect(of(recall, reveal, say(''), next)).toEqual([]);
   });
 });
 
@@ -321,7 +324,7 @@ describe('skip and reveal', () => {
 
     expect(state.results).toEqual([{ step: 0, item: 'te-anna', outcome: 'hint' }]);
     expect(events.at(-1)).toMatchObject({ type: 'review', outcome: 'hint' });
-    expect(state.step && canContinue(state.step)).toBe(true);
+    expect(state.step).toMatchObject({ retype: { status: 'open' } });
   });
 
   it('keeps the outcomes that matching pairs already have', () => {
@@ -619,5 +622,143 @@ describe('typing outcomes', () => {
     const { state } = run(steps, [say('anna')]);
 
     expect(state.step).toMatchObject({ lastResult: { kind: 'ambiguous' } });
+  });
+});
+
+describe('retype after a miss', () => {
+  const typing: Quiz = { type: 'typing', target: 'te-anna', prompt: 'gloss' };
+  const exact: AnswerResult = { kind: 'exact' };
+  const variant: AnswerResult = { kind: 'variant', matched: 'anna' };
+  const near: AnswerResult = { kind: 'near', expected: 'అన్న', diff: [] };
+  const wrong: AnswerResult = { kind: 'wrong', expected: 'అన్న', diff: [] };
+  const wrongScript: AnswerResult = { kind: 'wrong-script' };
+  const fits: AnswerResult = { kind: 'ambiguous', siblings: ['x'], inTarget: true };
+  const other: AnswerResult = { kind: 'ambiguous', siblings: ['x'], inTarget: false };
+
+  /** A compare that gives each result in turn. */
+  function scripted(...results: AnswerResult[]) {
+    const compare = vi.fn<CompareAnswer>();
+    for (const result of results) compare.mockReturnValueOnce(result);
+    return { compare, using: createLessonEngine(compare) };
+  }
+  const miss = (quiz: Quiz = recall, ...retypes: AnswerResult[]) => {
+    const { using } = scripted(wrong, ...retypes);
+    return {
+      using,
+      ...run(quizzes(quiz), [say('typed'), ...retypes.map(() => say('again'))], using),
+    };
+  };
+  const retypeOf = (state: EngineState) =>
+    state.step?.kind === 'recall' ? state.step.retype : undefined;
+
+  it.each([
+    ['near', [near]],
+    ['wrong', [wrong]],
+    ['a second ambiguous answer', [other, other]],
+  ] as const)('asks for a retype after %s', (_, results) => {
+    for (const quiz of [recall, typing]) {
+      const { using } = scripted(...results);
+      const { state } = run(
+        quizzes(quiz),
+        results.map(() => say('typed')),
+        using,
+      );
+      expect(retypeOf(state)).toEqual({ status: 'open', misses: 0, lastResult: null });
+    }
+  });
+
+  it('asks for a retype after "Show answer", and not after a skip', () => {
+    const heard: Quiz = { type: 'recall', target: 'te-anna', prompt: 'audio' };
+    expect(retypeOf(run(quizzes(heard), [reveal]).state)).toMatchObject({ status: 'open' });
+    expect(retypeOf(run(quizzes(heard), [skip]).state)).toBeUndefined();
+    expect(retypeOf(run(quizzes(heard), [{ type: 'look-back' }, skip]).state)).toBeUndefined();
+  });
+
+  it.each([exact, variant])('asks for none after $kind, also on a hinted step', (result) => {
+    for (const before of [[], [{ type: 'look-back' } as const]]) {
+      const { using } = scripted(result);
+      const { state } = run(quizzes(recall), [...before, say('typed')], using);
+      expect(retypeOf(state)).toBeUndefined();
+      expect(canContinue(state.step!)).toBe(true);
+    }
+  });
+
+  it('asks for a retype after a miss on a hinted step', () => {
+    const { using } = scripted(wrong);
+    const { state } = run(quizzes(recall), [{ type: 'look-back' }, say('typed')], using);
+    expect(state.step).toMatchObject({ outcome: 'hint', retype: { status: 'open' } });
+  });
+
+  it.each([other, wrongScript])('asks for none while the first $kind answer asks again', (r) => {
+    const { using } = scripted(r);
+    expect(retypeOf(run(quizzes(recall), [say('typed')], using).state)).toBeUndefined();
+  });
+
+  it('gives exactly one review event for a miss and a right retype, and the same score', () => {
+    const without = miss();
+    const after = miss(recall, exact);
+    expect(after.events.filter((e) => e.type === 'review')).toMatchObject([{ outcome: 'wrong' }]);
+    expect(after.events).toEqual(without.events);
+    expect(after.state.results).toEqual(without.state.results);
+    expect(scoreOf(after.state)).toEqual({ correct: 0, wrong: 1, hint: 0, skipped: 0 });
+    // The first answer stays.
+    expect(after.state.step).toMatchObject({ outcome: 'wrong', lastResult: wrong, attempts: 1 });
+  });
+
+  it('gives no review event on a typing step', () => {
+    const { events, state } = miss(typing, wrong, exact);
+    expect(events.filter((e) => e.type === 'review')).toEqual([]);
+    expect(state.results).toEqual([]);
+  });
+
+  it.each([exact, variant, fits])('takes $kind as right', (result) => {
+    const { state } = miss(recall, result);
+    expect(retypeOf(state)).toEqual({ status: 'right', misses: 0, lastResult: result });
+  });
+
+  it.each([near, wrong, other, wrongScript])('counts $kind as a check with no match', (result) => {
+    const { state } = miss(recall, result);
+    expect(retypeOf(state)).toEqual({ status: 'open', misses: 1, lastResult: result });
+  });
+
+  it('counts an empty field, and does not compare it', () => {
+    const { compare, using } = scripted(wrong);
+    const { state } = run(quizzes(recall), [say('typed'), say(' \u200b ')], using);
+    expect(retypeOf(state)).toEqual({ status: 'open', misses: 1, lastResult: null });
+    expect(compare).toHaveBeenCalledTimes(1);
+  });
+
+  it('compares the retype as the first answer', () => {
+    const { compare, using } = scripted(wrong, exact);
+    run(quizzes(typing), [say('typed'), say('typed')], using);
+    expect(compare.mock.calls[1]).toEqual(compare.mock.calls[0]);
+  });
+
+  it('goes on after one check with no match, and after a right retype', () => {
+    const fresh = miss();
+    expect(canContinue(fresh.state.step!)).toBe(false);
+    expect(availableActions(fresh.state.step)).toEqual(['answer']);
+    expect(fresh.using.advance(fresh.state, next).state).toBe(fresh.state);
+    expect(isOpen(fresh.state.step)).toBe(false);
+
+    const once = miss(recall, wrong);
+    expect(availableActions(once.state.step)).toEqual(['continue', 'answer']);
+    expect(once.using.advance(once.state, next).state.position).toBe(1);
+
+    const right = miss(recall, exact);
+    expect(availableActions(right.state.step)).toEqual(['continue']);
+    expect(right.using.advance(right.state, say('x')).state).toBe(right.state);
+  });
+
+  it('closes after 3 checks with no match', () => {
+    const { state, using } = miss(recall, wrong, wrong, wrong);
+    expect(retypeOf(state)).toMatchObject({ status: 'closed', misses: 3 });
+    expect(availableActions(state.step)).toEqual(['continue']);
+    expect(using.advance(state, say('x')).state).toBe(state);
+  });
+
+  it.each<Action>([skip, reveal, { type: 'look-back' }])('ignores $type', (action) => {
+    const { state, using } = miss({ type: 'recall', target: 'te-anna', prompt: 'audio' });
+    expect(using.advance(state, action).state).toBe(state);
   });
 });

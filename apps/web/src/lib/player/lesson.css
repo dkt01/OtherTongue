@@ -379,6 +379,11 @@
   margin: 0;
 }
 
+/* A quiet button in a result has the text color of the bar. */
+.lesson .abar .feedback .link {
+  color: inherit;
+}
+
 /* Large buttons. The main button is in the same place on each step. */
 .lesson .abar .actions .btn {
   min-height: var(--c-size-control-large);

@@ -77,6 +77,8 @@ const step = (draft: boolean) =>
     namesNote: null,
     onletternames: () => {},
     ondraft: nothing,
+    onretype: nothing,
+    onwithout: nothing,
   });
 
 const end = (draft: boolean) =>

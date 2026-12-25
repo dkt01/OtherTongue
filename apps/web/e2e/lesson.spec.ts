@@ -7,6 +7,7 @@ import {
   finishLesson,
   fixture,
   goToStep,
+  passRetype,
   heading,
   LESSON_ID,
   openLesson,
@@ -429,7 +430,7 @@ test('with "Sound steps" off, a listening step is a reading version', async ({ p
   await press(page, 'Show answer');
   await press(page, 'Continue');
   await press(page, 'Show answer');
-  await press(page, 'Continue');
+  await passRetype(page);
   await press(page, 'Done');
   await expect(page.getByText('1 step read, not scored (sound off).')).toBeVisible();
   // The last event is stored, so all the events before it are stored too.
@@ -551,7 +552,8 @@ test('a lesson works with the keyboard only, and the focus follows', async ({ pa
   await activate(page, 'Show answer');
   await activate(page, 'Continue');
   await activate(page, 'Show answer');
-  await activate(page, 'Continue');
+  await activate(page, 'Check');
+  await activate(page, 'Continue without typing');
   await activate(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
   await expect(heading(page)).toBeFocused();
@@ -645,7 +647,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await press(page, 'Check');
     await check('recall');
     await press(page, 'Show answer');
-    await press(page, 'Continue');
+    await check('retype');
+    await passRetype(page);
     await check('tracing');
     await press(page, 'Leave lesson');
     await check('leave dialog');

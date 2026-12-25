@@ -100,6 +100,8 @@ function render(
     onworked: () => {},
     onplayed: () => {},
     ondraft: () => {},
+    onretype: () => {},
+    onwithout: () => {},
     letterNames,
     offered: [],
     namesNote: null,
