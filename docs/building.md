@@ -1734,7 +1734,8 @@ The job changes these items on its runner:
 - it unpacks the portable NVDA and installs the Chromium of Playwright;
 - it adds the firewall rule for `nvda.exe`;
 - it turns off the firewall notifications, and the firewall stays on;
-- it stops processes of Windows whose windows can hold the front.
+- it stops processes of Windows whose windows can hold the front;
+- it stops `wsl.exe` from starting, with an `Image File Execution Options` value in the registry.
 
 On a Windows machine (not verified on a local Windows 11 machine):
 
@@ -1752,8 +1753,8 @@ To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests
 To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
 
 - Import `nvdaTest` from `@guidepup/playwright`.
-- Open each page with `openWithNvda` from `open.ts`. It logs the window that is in front. If the Search window of Windows is in front, it clicks the tab bar of the browser to close it (`front.ts`). While Guidepup moves NVDA to the page, the page ignores the mouse and the Tab key (`ignore-input.ts`).
 - To log what NVDA said after a failure, call `logNvda` from `open.ts` in `test.afterEach`, as `sign-in.sr.ts` does.
+- Open each page with `openWithNvda` from `open.ts`. It logs the window that is in front. If the Search window of Windows is in front, it clicks the tab bar of the browser to close it (`front.ts`).
 - To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
 - To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
 

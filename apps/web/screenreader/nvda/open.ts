@@ -1,12 +1,28 @@
 // Opens a page of the app and puts NVDA in it.
 import { expect, type Page } from '@playwright/test';
 import { frontWindow, leaveWindowsSearch } from './front.ts';
-import { ignoreInput } from './ignore-input.ts';
 
 /** The part of the `nvda` fixture of `nvdaTest` that this needs. */
 interface Nvda {
   navigateToWebContent(): Promise<void>;
   spokenPhraseLog(): Promise<string[]>;
+}
+
+/**
+ * Stops the mouse events of the page before the app gets them, until the next load. Runs in the
+ * page.
+ */
+function ignoreMouse(): void {
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+    window.addEventListener(
+      type,
+      (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
 }
 
 /** What NVDA said, and the window in front. For the log of a failed run. */
@@ -24,8 +40,9 @@ export async function openWithNvda(
   const title = page.getByRole('heading', { level: 1 });
   await page.goto(path);
   await expect(title).toHaveText(heading);
-  // `navigateToWebContent` clicks the page and presses Tab (ignore-input.ts).
-  const ignored = await page.evaluateHandle(ignoreInput);
+  // `navigateToWebContent` clicks the middle of the page. That click could press a button or follow
+  // a link, and save data. So the page ignores the mouse until it loads again.
+  await page.evaluate(ignoreMouse);
   // Guidepup cannot leave the Search window of Windows (front.ts).
   leaveWindowsSearch(await page.title());
   try {
@@ -35,8 +52,6 @@ export async function openWithNvda(
     await logNvda(nvda);
     throw error;
   }
-  // Do not load the page again: NVDA might not be ready for the new document when the test sends
-  // its first key.
-  await ignored.evaluate((stop) => stop.abort());
+  await page.reload();
   await expect(title).toHaveText(heading);
 }
