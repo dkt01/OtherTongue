@@ -1,6 +1,7 @@
 /**
- * The index build in short tasks (spec section 9). One long task blocks input, and it was most of
- * the blocking time of the dictionary screen on the reference phone (docs/building.md).
+ * The index build in short tasks (docs/specs/dictionary.md section 3). One long task blocks input,
+ * and it was a large part of the blocking time of the dictionary screen on the reference phone
+ * (docs/building.md).
  */
 import { buildIndexSteps, type Index, type Language, type Lexeme } from './search';
 

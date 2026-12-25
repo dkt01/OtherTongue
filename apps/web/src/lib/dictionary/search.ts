@@ -51,7 +51,7 @@ const fieldNames: Field[][] = [
   ['gloss_en'],
 ];
 
-/** The work between two pauses of `buildIndexSteps`, in entries. */
+/** `buildIndexSteps` yields after this many entries, or after 20 times as many strings. */
 const STEP = 10;
 
 export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
@@ -148,7 +148,7 @@ export function* buildIndexSteps(
     return s;
   });
   // The bytes that the pool saves for each string. Count them once: an encode in the sort
-  // comparator was the largest part of the build on a slow phone.
+  // comparator costs much time on a slow phone.
   const encoder = new TextEncoder();
   const savings: [string, number][] = [];
   let seen = 0;

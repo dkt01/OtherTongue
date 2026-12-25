@@ -149,6 +149,32 @@ test('"Report a problem" comes after the words load, so it does not move', async
   });
 });
 
+test.describe('while the list still loads', () => {
+  // With a service worker, the route below does not get the request for the index code.
+  test.use({ serviceWorkers: 'block' });
+
+  test('an open report form stays at a change of page', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openCourse(page);
+    // The index code never arrives, so the list loads for the whole test. The entry does not need it.
+    await page.route(`**${indexCodePath()}`, () => {});
+    await page.goto('/dictionary/te-akka');
+    await expect(h1(page)).toHaveText('అక్క');
+
+    await dictionaryPlace(page).click();
+    await expect(page).toHaveURL('/dictionary');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Report a problem' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    // The browser goes to the search page, where the words still load.
+    await page.goForward();
+    await expect(page).toHaveURL('/dictionary');
+    await expect(page.locator('main .contents .skeleton').first()).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+});
+
 test('with no network, each kind of query finds the word, and "Back" returns to it', async ({
   page,
   context,
@@ -364,6 +390,7 @@ test('when the device storage fails, "Try again" reads the words again', async (
   const main = page.getByRole('main');
   await expect(main.getByText('Search did not start.')).toBeVisible();
   await expect(main.getByText('The word did not load. Try again.')).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Report a problem' })).toBeVisible();
 
   await page.evaluate(() => sessionStorage.setItem('works', 'yes'));
   await main.getByRole('button', { name: 'Try again' }).first().click();
@@ -473,6 +500,7 @@ test('with no pack, the dictionary asks for a first download', async ({ page }) 
   await expect(status(page)).toHaveText('The dictionary needs a first download.');
   await expect(field(page)).toHaveCount(0);
   await expect(h1(page)).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Report a problem' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
   await page.unroute('**/packs/te-core/**');

@@ -22,7 +22,9 @@ describe('buildIndexInSlices', () => {
   it('gives the same index as buildIndex, and pauses when a slice is over', async () => {
     const pause = vi.fn(() => Promise.resolve());
     expect(await buildIndexInSlices(rows, lang, clock(100), pause)).toEqual(buildIndex(rows, lang));
-    expect(pause.mock.calls.length).toBeGreaterThan(5);
+    // One before the work. Then one for each yield: 4 in the entries, 5 in each of the 2 walks
+    // and 1 before the sort.
+    expect(pause).toHaveBeenCalledTimes(16);
   });
 
   it('pauses one time, before the work, when the build is fast', async () => {

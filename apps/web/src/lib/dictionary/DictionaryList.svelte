@@ -35,7 +35,7 @@
     retries: number;
     onretry: () => void;
     onopen: (lexemeId: string) => void;
-    /** The first load ended, with words or with a message. */
+    /** A load ended, with words or with a message. */
     onsettled: () => void;
   } = $props();
 
