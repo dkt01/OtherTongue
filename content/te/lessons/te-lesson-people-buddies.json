@@ -78,7 +78,7 @@
         "type": "recall",
         "target": "te-snehitudu",
         "prompt": "gloss",
-        "accepts": []
+        "accepts": ["te-dostu"]
       }
     },
     {

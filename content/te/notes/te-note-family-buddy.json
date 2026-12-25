@@ -16,7 +16,7 @@
     {
       "source": "te-src-wikt-dostu",
       "locator": "Telugu section",
-      "supports": ["meaning"],
+      "supports": ["meaning", "region"],
       "note": "Labels the word as mainly Telangana."
     }
   ],

@@ -4,14 +4,14 @@
   "id": "te-note-family-photo",
   "language": "te",
   "revision": 1,
-  "text_en": "Eeyana means this man. It is a respectful word. Veellu means these people. Maa means our. In these lines, English often says my where Telugu says maa.",
+  "text_en": "Eeyana means this man. Veellu means these people. Maa means our.",
   "items": ["te-ex-fam-who-is-this-man", "te-ex-fam-our-relatives", "te-ex-fam-our-family"],
   "sources": [
     {
       "source": "te-src-telugu-course",
       "locator": "Pronouns, and how to say \"I am\"",
       "supports": ["meaning"],
-      "note": "Gives maa as our, and aayana as a respectful word for he. The words eeyana and veellu are agent knowledge: the page does not give them."
+      "note": "Gives maa as our. The words eeyana and veellu are agent knowledge: the page does not give them."
     }
   ],
   "verification": {

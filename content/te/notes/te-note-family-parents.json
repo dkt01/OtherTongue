@@ -4,7 +4,7 @@
   "id": "te-note-family-parents",
   "language": "te",
   "revision": 1,
-  "text_en": "Talli and tandri mean mother and father. They may be more usual in writing than in speech, but we have not checked this. For your own parents, use amma and nanna.",
+  "text_en": "Talli and tandri mean mother and father. Amma and nanna also mean mother and father.",
   "items": ["te-talli", "te-tandri", "te-amma", "te-nanna"],
   "sources": [
     {
@@ -17,13 +17,13 @@
       "source": "te-src-wikt-talli",
       "locator": "Telugu section",
       "supports": ["meaning"],
-      "note": "For talli. The page does not give the register."
+      "note": "For talli."
     },
     {
       "source": "te-src-wikt-tandri",
       "locator": "Telugu section",
       "supports": ["meaning"],
-      "note": "For tandri. The page does not give the register."
+      "note": "For tandri."
     }
   ],
   "verification": {

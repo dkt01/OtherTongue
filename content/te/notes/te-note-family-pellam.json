@@ -4,14 +4,14 @@
   "id": "te-note-family-pellam",
   "language": "te",
   "revision": 1,
-  "text_en": "Pellam is a casual word for a wife. It may sound rude, but we have not checked this. Be careful with it.",
+  "text_en": "Pellam means a wife.",
   "items": ["te-pellam"],
   "sources": [
     {
       "source": "te-src-wikt-pellam",
       "locator": "Telugu section",
       "supports": ["meaning"],
-      "note": "For the meaning. The tone is not on the page."
+      "note": "For the meaning."
     }
   ],
   "verification": {

@@ -5,7 +5,12 @@
   "language": "te",
   "script": "ఈయన మా నాన్న.",
   "romanization_iso15919": "īyana mā nānna.",
-  "romanization_casual": ["eeyana maa naanna", "eeyana ma nanna", "iyana maa nanna"],
+  "romanization_casual": [
+    "eeyana maa nanna",
+    "eeyana maa naanna",
+    "eeyana ma nanna",
+    "iyana maa nanna"
+  ],
   "translation_en": "This is my father.",
   "register": "neutral",
   "tags": ["family"],

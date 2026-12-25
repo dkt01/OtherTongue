@@ -4,14 +4,14 @@
   "id": "te-note-family-women",
   "language": "te",
   "revision": 1,
-  "text_en": "Stri, mahila and adadi all mean woman. You can meet mahila in news reports. We have not checked the tone of these words with a native speaker. Learn to understand adadi. Do not use it yourself yet.",
+  "text_en": "Stri, mahila and adadi all mean woman. You can meet mahila in news reports.",
   "items": ["te-stri", "te-mahila", "te-adadi"],
   "sources": [
     {
       "source": "te-src-andhrajyothy-council-2026",
       "locator": "News text",
-      "supports": ["meaning"],
-      "note": "A news report uses the word for a woman."
+      "supports": ["existence", "meaning"],
+      "note": "A news report uses mahila for a woman."
     },
     {
       "source": "te-src-wikt-stri",

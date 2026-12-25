@@ -4,7 +4,7 @@
   "id": "te-note-family-children",
   "language": "te",
   "revision": 1,
-  "text_en": "Papa means a baby or a little child. Babu is a word that calls a boy or a son. People may use the two words together for one boy and one girl, but we have not checked this.",
+  "text_en": "Papa means a baby or a little child. Babu is a word that calls a boy or a son.",
   "items": ["te-papa", "te-babu"],
   "sources": [
     {
@@ -14,10 +14,10 @@
       "note": "Gives child and baby. It does not say girl."
     },
     {
-      "source": "te-src-wikt-babu",
-      "locator": "Telugu section",
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
       "supports": ["meaning"],
-      "note": "For the call word. The use with the word for one child is agent-written."
+      "note": "For babu as a call word for a son or a boy."
     }
   ],
   "verification": {
