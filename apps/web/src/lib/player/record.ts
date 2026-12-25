@@ -35,19 +35,22 @@ export function toEventInput(event: EngineEvent, letterNames = false): EventInpu
  * the queue, so a later event is never stored before it. `onstatus(false)` tells the player to
  * tell the learner.
  */
-export function createRecorder(
-  append: (event: NewEvent) => Promise<unknown>,
+export function createRecorder<Stored>(
+  append: (event: NewEvent) => Promise<Stored>,
   onstatus: (saved: boolean) => void,
   /** The "Quiz letters as names" setting. It is read when the step is scored. */
   letterNames: () => boolean = () => false,
 ) {
-  const queue: NewEvent[] = [];
+  /** Each event with the list of its run, which gets the stored event. */
+  const queue: { event: NewEvent; run: Stored[] }[] = [];
+  let run: Stored[] = [];
   let writing: Promise<void> | null = null;
 
   async function drain() {
     while (queue.length > 0) {
       try {
-        await append(queue[0]!);
+        const { event, run: stored } = queue[0]!;
+        stored.push(await append(event));
       } catch (e) {
         console.warn('lesson player: could not save an event', e);
         onstatus(false);
@@ -67,9 +70,20 @@ export function createRecorder(
     if (events.length === 0) return writing ?? Promise.resolve();
     const occurredAt = new Date();
     const names = letterNames();
-    queue.push(...events.map((e) => ({ ...toEventInput(e, names), occurredAt })));
+    queue.push(...events.map((e) => ({ event: { ...toEventInput(e, names), occurredAt }, run })));
     return flush();
   }
 
-  return { record, retry: flush };
+  /** The events of the next `record` calls are of a new run. */
+  function startRun() {
+    run = [];
+  }
+
+  /** The stored events of this run, after the writes that have started end. */
+  async function saved(): Promise<readonly Stored[]> {
+    await writing;
+    return run;
+  }
+
+  return { record, retry: flush, startRun, saved };
 }

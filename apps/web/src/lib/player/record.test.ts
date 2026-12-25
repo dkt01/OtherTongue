@@ -62,6 +62,31 @@ describe('createRecorder', () => {
     expect(stored).toEqual(['lesson.started', 'srs.reviewed', 'lesson.completed']);
   });
 
+  it('gives the stored events of the run, after its writes end', async () => {
+    let count = 0;
+    const recorder = createRecorder(async (e) => `${(count += 1)} ${e.type}`, vi.fn());
+    void recorder.record([started]);
+    expect(await recorder.saved()).toEqual(['1 lesson.started']);
+    recorder.startRun();
+    expect(await recorder.saved()).toEqual([]);
+    void recorder.record([review, completed]);
+    expect(await recorder.saved()).toEqual(['2 srs.reviewed', '3 lesson.completed']);
+  });
+
+  it('keeps an event that failed in its own run, also when a later run saves it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fails = true;
+    const recorder = createRecorder(async (e) => {
+      if (fails) throw new Error('full');
+      return e.type;
+    }, vi.fn());
+    await recorder.record([review]);
+    recorder.startRun();
+    fails = false;
+    await recorder.record([started]);
+    expect(await recorder.saved()).toEqual(['lesson.started']);
+  });
+
   it('reads the letter-name setting when the step is scored', async () => {
     const stored: NewEvent[] = [];
     let names = false;

@@ -42,6 +42,24 @@ async function finishAgain(page: Page) {
   await expect(heading(page)).toHaveText('Lesson complete');
 }
 
+/**
+ * Notes, when the heading of the end first shows, if the list of gains is there too: the line is in
+ * the first render of the screen, so no content moves.
+ */
+const watchFirstRender = (page: Page) =>
+  page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('main h1')?.textContent !== 'Lesson complete') return;
+      observer.disconnect();
+      document.body.dataset.firstGains = document.querySelector('main ul.gains')?.textContent ?? '';
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+
+/** The line was there when the heading of the end first showed (`watchFirstRender`). */
+const expectFirstGains = (page: Page) =>
+  expect(page.locator('body')).toHaveAttribute('data-first-gains', /3 new words are now in review/);
+
 /** The fixture lesson with other fields for one record. It is test data, not course content. */
 const fixtureWith = (id: string, fields: Record<string, unknown>): LoadedLesson => ({
   ...fixture,
@@ -93,9 +111,11 @@ test('the lesson end has the drawing, the counts, the gains, the words and the b
     }
   });
   await openLesson(page);
+  await watchFirstRender(page);
   await finishLesson(page);
 
   await expect(heading(page)).toBeFocused();
+  await expectFirstGains(page);
   await expect(page.getByText('0 right, 5 to review, 1 step skipped.')).toBeVisible();
   // The 3 words of the fixture got their first review in this run.
   await expect(gains(page)).toHaveText(['3 new words are now in review']);
@@ -117,8 +137,10 @@ test('with no network, the gains show, and a second run has no line', async ({ p
   await context.setOffline(true);
   await page.reload();
 
+  await watchFirstRender(page);
   await finishLesson(page);
   await expect(gains(page)).toHaveText(['3 new words are now in review']);
+  await expectFirstGains(page);
 
   // Each word has a review now, so the second run puts no new word into review.
   await finishAgain(page);

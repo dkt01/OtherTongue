@@ -2,20 +2,9 @@
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { UserEvent } from '../events/types';
 import { records } from '../../test/lesson-fixtures';
 import { createItems } from './items';
 
-let stored: UserEvent[] = [];
-const listeners = new Set<() => void>();
-
-vi.mock('../events/log', () => ({
-  getEventLog: () => ({ events: async () => [...stored] }),
-  onEventAppended: (listener: () => void) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
-}));
 // The install box has its own tests (install.test.ts, e2e/install.spec.ts).
 vi.mock('../pwa/install-now', () => ({
   installNow: () => 'button',
@@ -26,8 +15,6 @@ import EndScreen from './EndScreen.svelte';
 let cleanup = () => {};
 afterEach(() => {
   cleanup();
-  stored = [];
-  listeners.clear();
   vi.restoreAllMocks();
 });
 
@@ -43,6 +30,7 @@ function render(props: Partial<ComponentProps<typeof EndScreen>> = {}) {
       draft: false,
       summary: '2 right, 1 to review.',
       words: WORDS,
+      newInReview: [],
       onpath: nothing,
       onagain: nothing,
       ...props,
@@ -61,35 +49,6 @@ const settle = async () => {
   flushSync();
 };
 
-let nextId = 0;
-/** An event `secondsAgo` before now, on one device. */
-function event(type: string, secondsAgo: number, payload: Record<string, unknown>): UserEvent {
-  nextId += 1;
-  return {
-    id: `0190-${String(nextId).padStart(6, '0')}`,
-    userId: 'user',
-    deviceId: 'device',
-    type,
-    v: 1,
-    occurredAt: new Date(Date.now() - secondsAgo * 1000).toISOString(),
-    payload,
-  };
-}
-const reviewed = (secondsAgo: number, itemRef: string) =>
-  event('srs.reviewed', secondsAgo, {
-    itemRef,
-    quizType: 'recognition',
-    promptFacet: 'script',
-    answerFacet: 'gloss',
-    grade: 'correct',
-    lessonId: 'lesson-1',
-  });
-const runOf = (...refs: string[]) => [
-  event('lesson.started', 60, { lessonId: 'lesson-1' }),
-  ...refs.map((ref, i) => reviewed(50 - i, ref)),
-  event('lesson.completed', 1, { lessonId: 'lesson-1' }),
-];
-
 /** The parts of the page, in the order of the DOM. */
 const order = (target: HTMLElement, selectors: string[]) =>
   selectors.map((selector) => {
@@ -99,10 +58,8 @@ const order = (target: HTMLElement, selectors: string[]) =>
   });
 
 describe('the lesson end', () => {
-  it('has its parts in the order of the design standard', async () => {
-    stored = runOf('te-amma');
-    const target = render({ draft: true, install: true });
-    await settle();
+  it('has its parts in the order of the design standard', () => {
+    const target = render({ draft: true, install: true, newInReview: ['te-amma'] });
     const parts = order(target, [
       '.draft-banner',
       'svg.marigold',
@@ -120,7 +77,7 @@ describe('the lesson end', () => {
     expect(target.querySelector('.counts')!.textContent).toBe('2 right, 1 to review.');
   });
 
-  it('has the 2 buttons from the start, before the event log answers', () => {
+  it('has the 2 buttons from the start', () => {
     const target = render();
     const names = [...target.querySelectorAll('.actions button')].map((b) => b.textContent);
     expect(names).toEqual(['Back to the path', 'Do the lesson again']);
@@ -172,10 +129,8 @@ describe('the lesson end', () => {
     }
   });
 
-  it('has no style attribute, so that the content security policy allows the page', async () => {
-    stored = runOf('te-amma');
-    const target = render({ draft: true, install: true });
-    await settle();
+  it('has no style attribute, so that the content security policy allows the page', () => {
+    const target = render({ draft: true, install: true, newInReview: ['te-amma'] });
     expect(target.querySelector('[style]')).toBeNull();
   });
 });
@@ -201,10 +156,8 @@ describe('the drawing', () => {
 });
 
 describe('the list of gains', () => {
-  it('shows the count of the items that this run put into review', async () => {
-    stored = runOf('te-amma', 'te-akka', 'te-amma');
-    const target = render();
-    await settle();
+  it('shows the count of the items in its first render', () => {
+    const target = render({ newInReview: ['te-amma', 'te-akka'] });
     const lines = [...target.querySelectorAll('ul.gains > li')];
     expect(lines.map((line) => line.textContent?.trim())).toEqual([
       '2 new words are now in review',
@@ -214,44 +167,12 @@ describe('the list of gains', () => {
     expect(target.querySelector('ul.gains')!.getAttribute('role')).toBe('list');
   });
 
-  it('shows no list for a count of 0', async () => {
-    stored = [
-      event('lesson.started', 500, { lessonId: 'lesson-1' }),
-      reviewed(400, 'te-amma'),
-      event('lesson.completed', 300, { lessonId: 'lesson-1' }),
-      ...runOf('te-amma'),
-    ];
-    const target = render();
-    await settle();
-    expect(target.querySelector('.gains')).toBeNull();
-    expect(listeners.size).toBe(0);
+  it('shows no list for a count of 0', () => {
+    expect(render().querySelector('.gains')).toBeNull();
   });
 
-  it('shows the line when the last event of the run is stored after the screen shows', async () => {
-    const events = runOf('te-amma');
-    stored = events.slice(0, -1);
-    const target = render();
-    await settle();
-    expect(target.querySelector('.gains')).toBeNull();
-    stored = events;
-    listeners.forEach((listener) => listener());
-    await settle();
-    expect(target.querySelector('.gains')!.textContent?.trim()).toBe('1 new word is now in review');
-  });
-
-  it('stops listening when the screen goes away', async () => {
-    render();
-    await settle();
-    expect(listeners.size).toBe(1);
-    cleanup();
-    cleanup = () => {};
-    expect(listeners.size).toBe(0);
-  });
-
-  it('has no score, percent, time or count of days on the page', async () => {
-    stored = runOf('te-amma');
-    const target = render();
-    await settle();
+  it('has no score, percent, time or count of days on the page', () => {
+    const target = render({ newInReview: ['te-amma'] });
     expect(target.textContent).not.toMatch(/%|percent|score|points|minute|streak|day|goal/i);
   });
 });

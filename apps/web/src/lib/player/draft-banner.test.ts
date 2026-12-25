@@ -82,7 +82,14 @@ const step = (draft: boolean) =>
   });
 
 const end = (draft: boolean) =>
-  render(EndScreen, { draft, summary: '', words: [], onpath: nothing, onagain: nothing });
+  render(EndScreen, {
+    draft,
+    summary: '',
+    words: [],
+    newInReview: [],
+    onpath: nothing,
+    onagain: nothing,
+  });
 
 describe.each([
   ['start', start],
