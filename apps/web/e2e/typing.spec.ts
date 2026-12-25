@@ -157,6 +157,8 @@ test('the on-screen keyboard types the word, and the step is scored with no revi
   await expect(said(page)).toContainText('That does not match.');
   await expect(retypeField(page)).toBeFocused();
   await typeRetype(page, 'అమ్మ');
+  // A second press inside the double-press guard of the player is not a try.
+  await page.waitForTimeout(PAUSE_MS);
   await key(page, 'enter').click();
   await expect(said(page)).toHaveText('That is right.');
   await expect(panel(page)).toHaveCount(0);
