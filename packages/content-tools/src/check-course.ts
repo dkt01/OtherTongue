@@ -78,13 +78,12 @@ function checkMembership(
 }
 
 /** Words of `s` for the note check. */
-export function wordsOf(s: string): string[] {
+function wordsOf(s: string): string[] {
   return s.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
 }
 
 /** A word without its marks and in lower case, for the compares of the note check. */
-export const plainWord = (s: string): string =>
-  s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+const plainWord = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /** Marks of ISO 15919. English words in a note have none. */
 const ISO_MARK = /[\u0303\u0304\u0307\u0323\u0325]/u;
 /** Short words match English too often. */
@@ -102,6 +101,17 @@ export function knownWords(corpus: Corpus): Set<string> {
     }
   }
   return known;
+}
+
+/** The words of each spelling of the items `refs`: the linked words of a text (`teluguWords`). */
+export function linkedWords(corpus: Corpus, refs: readonly string[]): Set<string> {
+  const linked = new Set<string>();
+  for (const ref of refs) {
+    for (const s of resolveItem(corpus, ref)?.spellings ?? []) {
+      for (const w of wordsOf(s)) linked.add(plainWord(w));
+    }
+  }
+  return linked;
 }
 
 /** The words of `text` that look Telugu and are not in `linked`. */
@@ -128,13 +138,7 @@ function checkNotes(corpus: Corpus, r: Report, known: Set<string>): void {
     if (/[{}]/.test(rec.text_en)) {
       r.error(file, rec.id, 'text_en', 'has a placeholder; a note has no placeholders');
     }
-    const linked = new Set<string>();
-    for (const ref of rec.items) {
-      for (const s of resolveItem(corpus, ref)?.spellings ?? []) {
-        for (const w of wordsOf(s)) linked.add(plainWord(w));
-      }
-    }
-    for (const w of teluguWords(rec.text_en, known, linked)) {
+    for (const w of teluguWords(rec.text_en, known, linkedWords(corpus, rec.items))) {
       r.warn(file, rec.id, 'text_en', `"${w}" looks like a Telugu word that items do not have`);
     }
   }

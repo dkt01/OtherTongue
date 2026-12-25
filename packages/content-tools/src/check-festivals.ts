@@ -4,15 +4,15 @@
  * `check-refs.ts` checks the citations of the date rows.
  */
 import { hasTelugu } from '@othertongue/lang-te/text';
-import { knownWords, plainWord, teluguWords, wordsOf } from './check-course.ts';
+import { knownWords, linkedWords, teluguWords } from './check-course.ts';
 import { checkRecordRef } from './check-refs.ts';
-import { noteById, resolveItem } from './lesson-model.ts';
+import { noteById } from './lesson-model.ts';
 import type { Corpus, Festival, Loaded } from './records.ts';
 import type { Report } from './report.ts';
 
 /** The English texts of a festival record (spec section 3, rule 5). */
 const ENGLISH_FIELDS = ['name_en', 'summary_en', 'when_en', 'notice_en', 'look_en'] as const;
-/** The texts of the notice and of the culture note that the app shows as its own words (rule 6). */
+/** The text of the notice and the text "Why the app looks different": the app says them (rule 6). */
 const APP_TEXT_FIELDS = ['notice_en', 'look_en'] as const;
 /** Spec section 4, rule 6. */
 export const MAX_ROW_DAYS = 3;
@@ -64,12 +64,7 @@ function checkEnglish(
 ): void {
   // The linked items: the `name` lexeme, the items of the note and the greetings.
   const note = noteById(corpus, rec.culture_note);
-  const linked = new Set<string>();
-  for (const ref of [rec.name, ...(note?.rec.items ?? []), ...rec.greetings]) {
-    for (const spelling of resolveItem(corpus, ref)?.spellings ?? []) {
-      for (const word of wordsOf(spelling)) linked.add(plainWord(word));
-    }
-  }
+  const linked = linkedWords(corpus, [rec.name, ...(note?.rec.items ?? []), ...rec.greetings]);
   for (const field of ENGLISH_FIELDS) {
     const text = rec[field];
     if (text === undefined) continue;
@@ -208,9 +203,12 @@ function checkDates(r: Report, { file, rec }: Loaded<Festival>, today: string): 
   }
 }
 
-/** `skin` and `list_order` are unique in a language (section 3, the field table). */
+/**
+ * `skin` and `list_order` are unique in a language (section 3, the field table). So is
+ * `culture_note`: a note is the culture note of one festival (ADR-0008 Amendment 5, row F9).
+ */
 function checkUnique(corpus: Corpus, r: Report): void {
-  for (const field of ['skin', 'list_order'] as const) {
+  for (const field of ['skin', 'list_order', 'culture_note'] as const) {
     const first = new Map<string, string>();
     for (const { file, rec } of corpus.festivals) {
       const value = rec[field];
@@ -249,7 +247,7 @@ export function checkFestivals(corpus: Corpus, r: Report, today: string = localD
         'shipped-ids.json',
         rec.id,
         'id',
-        'a festival ID is not in shipped-ids.json: no event names a festival, and a person can delete its record',
+        'the file must not list a festival ID: no event names a festival, and a person can delete its record',
       );
     }
   }

@@ -11,6 +11,7 @@ import { checkQuestionChanges } from './check-questions.ts';
 import type { Replaced } from './check-questions.ts';
 import { checkStates } from './check-states.ts';
 import type { Versioned } from './check-states.ts';
+import { verifiedRecords } from './check-verification.ts';
 import { isContentChange } from './content-change.ts';
 import { migrateRecord } from './migrate.ts';
 import type { Corpus, Loaded } from './records.ts';
@@ -164,13 +165,7 @@ export function checkChanges(
   if (headShipped !== null) checkShippedIds(base.shippedIds, headShipped, report);
   const shipped = new Set([...base.shippedIds, ...(headShipped ?? [])].map((entry) => entry.id));
 
-  const records = [
-    ...corpus.lexemes,
-    ...corpus.examples,
-    ...corpus.kinRules,
-    ...corpus.notes,
-    ...corpus.festivals,
-  ] as unknown as (Loaded & { rec: Versioned })[];
+  const records = verifiedRecords(corpus) as unknown as (Loaded & { rec: Versioned })[];
   // One missing script stops every record, so report each migration problem once.
   const migrationProblems = new Set<string>();
   for (const loaded of records) {

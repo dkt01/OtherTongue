@@ -429,15 +429,14 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
       unchecked: results.filter((r) => !r.clean && r.file.folder !== 'root').length,
     });
   const festivalReport =
-    (base &&
-      changes &&
-      buildFestivalReport({
-        corpus,
-        changes,
-        base,
-        headFiles: new Set(files.map((file) => file.rel)),
-      })) ||
-    undefined;
+    base &&
+    changes &&
+    buildFestivalReport({
+      corpus,
+      changes,
+      base,
+      headFiles: new Set(files.map((file) => file.rel)),
+    });
 
   return {
     errors,

@@ -344,34 +344,24 @@ function buildFestivals(
   for (const { rec } of corpus.festivals) {
     if (rec.language !== language) continue;
     const status = festivalStatus(corpus, rec);
-    // The name must be an item of this pack, or the row would point at nothing in the app.
-    const because = [
-      ...status.leftOutBy.map((record) => record.id),
-      ...(status.leftOutBy.length === 0 && !itemIds.has(rec.name) ? [rec.name] : []),
-    ];
-    if (status.state === null || because.length > 0) {
-      leftOut.push({ id: rec.id, because });
+    if (status.state === null) {
+      leftOut.push({ id: rec.id, because: status.leftOutBy.map((record) => record.id) });
       continue;
     }
-    const { name_en, name, skin, list_order, summary_en, when_en, culture_note } = rec;
-    // The schema check has passed, and `SHIPPED.festival` is typed by the pack type. The keys are
-    // in the order of the spec.
+    // `SHIPPED.festival` gives the source fields of the row and their order, so a field that the
+    // list gets also ships. The build puts `decoration` and `state` before `summary_en` (spec
+    // section 5, rule 1). The schema check has passed, and `SHIPPED` is typed by the pack types.
+    const built = SHIPPED.festival.indexOf('summary_en');
     festivals.push({
       id: rec.id,
-      name_en,
-      name,
-      ...(skin === undefined ? {} : { skin }),
-      ...(list_order === undefined ? {} : { list_order }),
+      ...pick(rec, SHIPPED.festival.slice(0, built)),
       decoration: status.decoration,
       state: status.state,
-      summary_en,
-      when_en,
-      culture_note,
+      ...pick(rec, SHIPPED.festival.slice(built)),
+      // A greeting that does not ship is removed. A date row ships without its `sources`.
       greetings: rec.greetings.filter((id) => itemIds.has(id)),
-      ...(rec.notice_en === undefined ? {} : { notice_en: rec.notice_en }),
-      ...(rec.look_en === undefined ? {} : { look_en: rec.look_en }),
       dates: rec.dates.map(({ start, end, certainty }) => ({ start, end, certainty })),
-    });
+    } as PackFestival);
   }
   festivals.sort((a, b) => compare(a.id, b.id));
   leftOut.sort((a, b) => compare(a.id, b.id));

@@ -13,11 +13,10 @@ import { festivalStatus } from './festivals.ts';
 import type { NeededRecord } from './festivals.ts';
 import type { Citation, Corpus, FestivalDate } from './records.ts';
 import { compareIds } from './sort.ts';
+import { listLines } from './verification-report.ts';
+import type { Entry } from './verification-report.ts';
 
 type Json = Record<string, unknown>;
-
-/** One item of a list: a headline, then its detail lines. */
-type Entry = string[];
 
 export interface FestivalReport {
   /** Each festival of the head: its kind, its state in the pack, and its decoration. */
@@ -93,7 +92,10 @@ function dateEntries(input: FestivalReportInput): Entry[] {
         entry: [`${id}: ${rowText(row)}, new or changed`, ...sourceLines(corpus, row.sources)],
       });
     }
+    // A row that keeps its days and gets other citations is one row: "new or changed" has it.
+    const kept = (row: FestivalDate) => head.some((other) => rowText(other) === rowText(row));
     for (const row of old.filter(missingIn(head))) {
+      if (kept(row)) continue;
       out.push({ id, start: String(row.start), entry: [`${id}: ${rowText(row)}, removed`] });
     }
   }
@@ -127,16 +129,11 @@ export function buildFestivalReport(input: FestivalReportInput): FestivalReport 
 }
 
 export function formatFestivalReport(report: FestivalReport): string {
-  const out = ['Festival report'];
-  const list = (title: string, entries: Entry[]) => {
-    out.push(title);
-    if (entries.length === 0) out.push('  (none)');
-    for (const [headline = '', ...details] of entries) {
-      out.push(`  - ${headline}`, ...details.map((line) => `      ${line}`));
-    }
-  };
-  list('1. Festivals (kind, state in the pack, decoration)', report.festivals);
-  list('2. Date rows changed', report.dates);
+  const out = [
+    'Festival report',
+    ...listLines('1. Festivals (kind, state in the pack, decoration)', report.festivals),
+    ...listLines('2. Date rows changed', report.dates),
+  ];
   // A field value cannot add a line or hide text.
   return out.map(escapeControl).join('\n');
 }

@@ -16,7 +16,7 @@ import type { PackFestival, PackMode } from '../src/pack/format.ts';
 import { validateContent } from '../src/validate.ts';
 import { AKKA, AMMA, course } from './course.ts';
 import {
-  decorate,
+  addDecorate,
   expected,
   FEST,
   festivalTree,
@@ -78,7 +78,14 @@ describe('pack festivals: the rows', () => {
       look_en: 'Kites on the Learn page.',
       dates: [{ start: '2027-01-14', end: '2027-01-15', certainty: 'official' }],
     });
-    assert.deepEqual(Object.keys(rowOf(result, HARVEST) ?? {}), [
+    const keys = Object.keys(rowOf(result, HARVEST) ?? {});
+    // The build takes each source field of the row from `SHIPPED.festival`. It adds only `id`,
+    // `decoration` and `state`. Thus a field that the list gets cannot stay out of the row.
+    assert.deepEqual(
+      keys.filter((key) => !['id', 'decoration', 'state'].includes(key)),
+      SHIPPED.festival,
+    );
+    assert.deepEqual(keys, [
       'id',
       'name_en',
       'name',
@@ -160,10 +167,7 @@ describe('pack festivals: the rows', () => {
 
   test('the rows are in the order of their IDs', () => {
     const result = built((tree) => {
-      tree.set(
-        'te/festivals/te-fest-a.json',
-        decorate('te-fest-a', { skin: 'a', list_order: 7, dates: [] }),
-      );
+      addDecorate(tree, 'te-fest-a', { skin: 'a', list_order: 7, dates: [] });
     });
     assert.deepEqual(
       result.pack.festivals?.map((festival) => festival.id),
@@ -358,11 +362,12 @@ describe('pack command with festivals', () => {
   test('it writes the rows, prints each festival that it leaves out, and registers no festival ID', () => {
     const tree = festivalTree();
     setState(rec(tree, FEST.quietNote), 'draft');
-    tree.set(
-      'te/festivals/te-fest-later.json',
-      decorate('te-fest-later', { skin: 'later', list_order: 2, dates: [official('2027-02-01')] }),
-    );
-    setState(rec(tree, 'te/festivals/te-fest-later.json'), 'draft');
+    const later = addDecorate(tree, 'te-fest-later', {
+      skin: 'later',
+      list_order: 2,
+      dates: [official('2027-02-01')],
+    });
+    setState(rec(tree, later), 'draft');
     const root = writeTree(tree);
     const out = join(tempFolder(), 'packs');
     const run = (...args: string[]) =>

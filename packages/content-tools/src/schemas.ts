@@ -97,11 +97,11 @@ function describe(e: ErrorObject): { field: string; problem: string } | null {
         problem: `value does not match the pattern ${String(p.pattern)}`,
       };
     case 'false schema':
-      // A field that an `if` rule forbids: today, 4 fields of a `note-only` festival.
+      // A field that an `if` rule of a schema forbids. Today, only `festival.json` has such a rule.
       return {
         field: fieldPath(e.instancePath),
         problem:
-          'the field is not allowed in this record: another field forbids it (a festival of the kind "note-only" has no skin, list_order, notice_en or look_en)',
+          'the field is not allowed in this record: the value of another field of the record forbids it',
       };
     default:
       return { field: fieldPath(e.instancePath), problem: e.message ?? e.keyword };

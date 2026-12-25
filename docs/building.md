@@ -1289,7 +1289,7 @@ The cross-entry checks give these errors:
 - An ID that does not start with `<lang>-fest-`. A lexeme ID that starts with it.
 - `name` is not a lexeme, `culture_note` is not a note, or a greeting is not an example. Each of them has the language of the record and is not superseded.
 - A citation of a date row names a source that does not exist, or a parent source.
-- 2 festivals of one language have the same `skin` or the same `list_order`.
+- 2 festivals of one language have the same `skin`, the same `list_order` or the same `culture_note`.
 - `name_en`, `summary_en`, `when_en`, `notice_en` or `look_en` has a Telugu character, a `{` or a `}`.
 - `notice_en` or `look_en` has the word "Happy", in upper case or lower case.
 - `text_en` of the culture note has more than 3 paragraphs, or an empty paragraph. A line feed ends a paragraph. The error is on the note record.
@@ -1336,8 +1336,8 @@ Festival report
 
 | List | What it holds |
 |---|---|
-| 1. Festivals | Each festival record of your folder: its kind, its state in the pack and its decoration. The state is `agent-checked`, `native-verified` or `not in the pack`. A line names each record that keeps a festival out of the pack. For a `decorate` festival with no decoration, a line names each record that blocks it, with the state of that record. |
-| 2. Date rows changed | Each date row that the change adds, changes or removes. A new or changed row has one line for each citation: the title of the source record, its ID and the `locator`. A row with no citation prints `source: (none)`. A removed festival record has one line. |
+| 1. Festivals | Each festival record in `content/` of your checkout: its kind, its state in the pack and its decoration. The state is `agent-checked`, `native-verified` or `not in the pack`. A line names each record that keeps a festival out of the pack. For a `decorate` festival with no decoration, a line names each record that blocks it, with the state of that record. |
+| 2. Date rows changed | Each date row that the change adds, changes or removes. A new or changed row has one line for each citation: the title of the source record, its ID and the `locator`. A row with no citation prints `source: (none)`. A row that keeps its days and its certainty and gets other citations prints one time, as `new or changed`. A removed festival record has one line, with the path of its file in `content/`. |
 
 - The report prints no reader role and no count of readers. It gives the state of a record and no reason for that state.
 - The state and the decoration come from the same code as the pack rows (`packages/content-tools/src/festivals.ts`), so the report shows what the pack gets ([What goes into a pack](#what-goes-into-a-pack)).
@@ -1515,7 +1515,7 @@ A row has these keys, in this order: `id`, `name_en`, `name`, `skin`, `list_orde
 | A greeting or an item of the note is `draft` | The festival ships without that greeting or item |
 | The festival record or its note is `agent-checked` | `state` is `agent-checked` |
 | The festival record and its note are `native-verified` | `state` is `native-verified` |
-| The kind is `decorate`, and the festival record, its note, its `name` lexeme and each greeting are `native-verified` | `decoration` is `true`. A greeting that is `draft` blocks the decoration. An item of the note does not |
+| The kind is `decorate`, and the festival record, its note, its `name` lexeme and each greeting are `native-verified` | `decoration` is `true`. A greeting that is `draft` or `agent-checked` blocks the decoration. An item of the note does not block it |
 | Each other case | `decoration` is `false` |
 
 A festival ID is not a shipped ID: `--register` does not write it to `content/shipped-ids.json`, and the validator gives an error if the file has one. The ID of the note is a shipped ID, as for each note. A festival is not an item, so `itemCount` of the manifest does not count it.
@@ -1533,12 +1533,16 @@ The test `apps/web/src/lib/packs/last-release.test.ts` checks this. It runs in `
 3. It builds a pack with the list `festivals` from a test fixture (`packages/content-tools/test/festival-pack-fixture.ts`), with the pack build of your checkout.
 4. It installs that pack with the installer of the tag (`installPack`), and reads the stored items.
 
+The test shows only that the app of the last release does not refuse the pack. It does not show that the learner gets the new part. That app stores the items and the lists that it knows, and it drops the list `festivals`. An app also does not install a pack version that is already the active version ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14). Thus a newer app does not get the list from a pack version that an older app installed, and the festivals stay absent on that device until a later pack version comes. Bead OtherTongue-cdta.80 holds the mechanism for this. No mechanism is selected yet ([ADR-0008](adr/0008-content-schema.md) Amendment 5, "The pack", point 6). That bead must be done before a release ships the first festival row.
+
 The test needs the release tags. If it reports that no release tag is in the history, run `git fetch --tags origin`. A shallow clone also needs `git fetch --unshallow`.
 
 If the test fails after your change, an installed app refuses the new pack. Then do one of these:
 
-- Keep the pack as the last release reads it, for example with a new optional key.
+- Keep the pack as the last release reads it.
 - Raise `PACK_SCHEMA_VERSION`, and change the test and `apps/web/src/lib/packs/packs.ts` in the same PR. An installed app then keeps its old pack until the learner gets the new app.
+
+A new key that the installer of the last release drops also passes the test. That does not make the key safe, as the paragraph after the 4 steps says.
 
 #### Pack mode and release check
 

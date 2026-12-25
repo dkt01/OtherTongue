@@ -6,12 +6,24 @@ import type {
   Festival,
   KinRule,
   Lexeme,
+  Loaded,
   Note,
   Role,
 } from './records.ts';
 import type { Report } from './report.ts';
 
 export type Verified = Lexeme | Example | KinRule | Note | Festival;
+
+/** Each record that has a `verification` block: the lexemes, examples, kin rules, notes and festivals. */
+export function verifiedRecords(corpus: Corpus): Loaded<Verified>[] {
+  return [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+    ...corpus.festivals,
+  ];
+}
 
 /** Every aspect target a record requires for `native-verified` (section 10, rule 4). */
 export function requiredCoverage(rec: Verified): { aspect: string; target: string | null }[] {
@@ -295,14 +307,7 @@ function checkNativeVerified(
 /** Check 7: verification, coverage, evidence and the batch file rules (ADR-0008 section 10). */
 export function checkVerification(corpus: Corpus, r: Report): void {
   const roles: Roles = new Map(corpus.roles.map((x) => [x.id, x]));
-  const all: { file: string; rec: Verified }[] = [
-    ...corpus.lexemes,
-    ...corpus.examples,
-    ...corpus.kinRules,
-    ...corpus.notes,
-    ...corpus.festivals,
-  ];
-  for (const { file, rec } of all) {
+  for (const { file, rec } of verifiedRecords(corpus)) {
     checkEvidence(corpus, r, roles, file, rec);
     checkReopened(r, file, rec);
     if (rec.verification.state === 'agent-checked') checkAgentChecked(r, roles, file, rec);

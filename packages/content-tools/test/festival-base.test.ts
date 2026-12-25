@@ -103,6 +103,19 @@ describe('festival record: change rules', () => {
     assert.deepEqual(errorLines, []);
   });
 
+  test('culture_note is outside all aspects (Amendment 5, point 3)', () => {
+    // The festival names another note and stays native-verified, with a new revision.
+    const { errorLines } = change(
+      (head) => {
+        Object.assign(harvest(head), { culture_note: 'te-note-other', revision: 2 });
+      },
+      (base) => {
+        base.set('te/notes/te-note-other.json', note('te-note-other', 'It is a day in January.'));
+      },
+    );
+    assert.deepEqual(errorLines, []);
+  });
+
   test('a change of a date row is a content change: it needs the next revision', () => {
     const { errorLines } = change((head) => {
       harvest(head).dates = [official('2027-01-15')];
@@ -353,6 +366,30 @@ describe('festival report', () => {
         '  - te-fest-harvest: 2028-01-15 (official), new or changed',
         '      source: A word list (te-src-web)',
         '      source: A second list (te-src-b)',
+      ].join('\n'),
+    );
+  });
+
+  test('a row that only gets another citation prints one time, as new or changed', () => {
+    const text = reportOf(
+      change((head) => {
+        Object.assign(harvest(head), {
+          dates: [
+            {
+              ...official('2027-01-14', '2027-01-15'),
+              sources: [{ source: 'te-src-web', locator: 'row 3' }],
+            },
+          ],
+          revision: 2,
+        });
+      }),
+    );
+    assert.equal(
+      text.slice(text.indexOf('2. Date rows changed')),
+      [
+        '2. Date rows changed',
+        '  - te-fest-harvest: 2027-01-14 to 2027-01-15 (official), new or changed',
+        '      source: A word list (te-src-web), row 3',
       ].join('\n'),
     );
   });

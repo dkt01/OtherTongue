@@ -9,12 +9,13 @@ import { dayNumber, localDate } from '../src/check-festivals.ts';
 import { formatReady } from '../src/ready.ts';
 import { AKKA, AMMA, NANNA, verified } from './course.ts';
 import {
-  decorate,
+  addDecorate,
   expected,
   FEST,
   fixed,
   GREETING,
   HARVEST,
+  HARVEST_NOTE,
   note,
   noteOnly,
   official,
@@ -60,10 +61,7 @@ describe('festival record: the valid tree', () => {
 describe('festival record: files, IDs and fields (spec section 3)', () => {
   test('a festival ID starts with the language code and "fest-"', () => {
     const { errorLines } = runFestivals((tree) => {
-      tree.set(
-        'te/festivals/te-harvest.json',
-        decorate('te-harvest', { skin: 'b', list_order: 2 }),
-      );
+      addDecorate(tree, 'te-harvest', { skin: 'b', list_order: 2 });
     });
     assertOnly(errorLines, /te-harvest: id: a festival ID must start with "te-fest-"/);
   });
@@ -181,10 +179,15 @@ describe('festival record: files, IDs and fields (spec section 3)', () => {
     }
   });
 
-  test('2 festivals of one language cannot have the same skin or the same list_order', () => {
-    const second = (extra: Json) => (tree: Tree) =>
-      void tree.set('te/festivals/te-fest-second.json', decorate('te-fest-second', extra));
+  test('2 festivals of one language cannot have the same skin, list_order or culture_note', () => {
+    const second = (extra: Json) => (tree: Tree) => void addDecorate(tree, 'te-fest-second', extra);
     assert.deepEqual(runFestivals(second({ skin: 'second', list_order: 2 })).errorLines, []);
+    // Amendment 5, row F9: a note is the culture note of one festival.
+    assertOnly(
+      runFestivals(second({ skin: 'second', list_order: 2, culture_note: HARVEST_NOTE }))
+        .errorLines,
+      /te-fest-second: culture_note: "te-note-fest-harvest" is also the culture_note of "te-fest-harvest"; 2 festivals of one language cannot have the same culture_note/,
+    );
     assertOnly(
       runFestivals(second({ skin: 'harvest', list_order: 2 })).errorLines,
       /te-fest-second: skin: "harvest" is also the skin of "te-fest-harvest"/,
@@ -463,7 +466,7 @@ describe('festival record: verification (spec section 3, rules 8 and 11)', () =>
     });
     assertSome(
       errorLines,
-      /shipped-ids\.json: te-fest-harvest: id: a festival ID is not in shipped-ids\.json/,
+      /shipped-ids\.json: te-fest-harvest: id: the file must not list a festival ID/,
     );
   });
 
@@ -654,14 +657,11 @@ describe('festival record: dates (spec section 4)', () => {
 
   test('2 decorate festivals on one day give no error and no warning', () => {
     const { errorLines, warningLines } = runFestivals((tree) => {
-      tree.set(
-        'te/festivals/te-fest-second.json',
-        decorate('te-fest-second', {
-          skin: 'second',
-          list_order: 2,
-          dates: [official('2027-01-15', '2027-01-17')],
-        }),
-      );
+      addDecorate(tree, 'te-fest-second', {
+        skin: 'second',
+        list_order: 2,
+        dates: [official('2027-01-15', '2027-01-17')],
+      });
     });
     assert.deepEqual(errorLines, []);
     assert.deepEqual(warningLines, []);

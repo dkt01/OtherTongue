@@ -4,6 +4,11 @@
  * section 5, rule 6). If this test fails, an installed app refuses the new pack: raise
  * `PACK_SCHEMA_VERSION` (`packages/content-tools/src/pack/format.ts`), or keep the pack as the
  * last release reads it. See docs/building.md, "Pack format and the last release".
+ *
+ * A pass shows only that the old app does not refuse the pack. The old installer stores the lists
+ * that it knows and drops the list `festivals`. The same pack version does not install again after
+ * an app update (ADR-0002, "Content packs", rule 14), so the festivals stay absent on that device
+ * until a later pack version. Bead OtherTongue-cdta.80 holds the mechanism for that gap.
  */
 import 'fake-indexeddb/auto';
 import { execFileSync } from 'node:child_process';
@@ -156,6 +161,7 @@ describe('the app of the last release and a pack of this commit', () => {
     expect(result, `the app of ${tag} accepts the pack`).toBe('installed');
 
     // The app reads the records that it knows. The culture note of a festival is one of them.
+    // The festival rows are not: the installer of the release dropped the list (see the top).
     const rows = await installer.readActivePack(PACK_ID, NO_KEYS);
     const ids = new Set((rows ?? []).map((row) => row.id));
     for (const item of pack.items) expect(ids.has(item.id), item.id).toBe(true);

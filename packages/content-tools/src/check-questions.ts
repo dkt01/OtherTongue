@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { BATCH_ID, isInGroup, splitRow } from './batches.ts';
 import type { BatchRow, BatchSet } from './batches.ts';
 import type { VersionedFile } from './check-states.ts';
+import { verifiedRecords } from './check-verification.ts';
 import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -84,14 +85,7 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
   const batchNumbers = new Set([...corpus.batches.files.values()].map((file) => file.batch));
   let planned: Set<string> | undefined;
 
-  const records = [
-    ...corpus.lexemes,
-    ...corpus.examples,
-    ...corpus.kinRules,
-    ...corpus.notes,
-    ...corpus.festivals,
-  ];
-  for (const { file, rec } of records) {
+  for (const { file, rec } of verifiedRecords(corpus)) {
     (rec.questions ?? []).forEach((id, i) => {
       const field = `questions[${i}]`;
       const error = (problem: string) => report.error(file, rec.id, field, problem);

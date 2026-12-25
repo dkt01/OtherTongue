@@ -1,3 +1,4 @@
+import { verifiedRecords } from './check-verification.ts';
 import type { Corpus } from './records.ts';
 
 export interface Summary {
@@ -19,14 +20,7 @@ function bump(o: Record<string, number>, k: string): void {
 /** Count entries by verification state, by record type and by topic tag (the G1 report uses this). */
 export function summarize(corpus: Corpus): Summary {
   const s: Summary = { entries: 0, byState: {}, byType: {}, byTag: {}, untagged: 0 };
-  const verified = [
-    ...corpus.lexemes,
-    ...corpus.examples,
-    ...corpus.kinRules,
-    ...corpus.notes,
-    ...corpus.festivals,
-  ];
-  for (const x of verified) {
+  for (const x of verifiedRecords(corpus)) {
     s.entries++;
     bump(s.byState, x.rec.verification.state);
   }

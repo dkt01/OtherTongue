@@ -77,6 +77,18 @@ export const decorate = (id: string, extra: Json = {}): Json => ({
   ...extra,
 });
 
+/**
+ * Add one more `decorate` festival to the tree, with a culture note of its own: 2 festivals
+ * cannot name the same note. Returns the path of the festival file.
+ */
+export function addDecorate(tree: Tree, id: string, extra: Json = {}): string {
+  const noteId = id.replace(/^te-(fest-)?/, 'te-note-');
+  const file = `te/festivals/${id}.json`;
+  tree.set(`te/notes/${noteId}.json`, note(noteId, 'It is a day for many families.'));
+  tree.set(file, decorate(id, { culture_note: noteId, ...extra }));
+  return file;
+}
+
 /** A festival of the kind `note-only`. */
 export const noteOnly = (id: string, extra: Json = {}): Json => ({
   ...base('festival', id),
