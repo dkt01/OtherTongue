@@ -1,20 +1,26 @@
-/* The sync panel of Settings (design/OtherTongue-uei.42, screen 12). */
+/*
+ * The sync panel of Settings (docs/design-standard/components/feedback.md, "Sync panel"). It has
+ * 2 looks. "Synced": the colors of a right answer and a solid edge. Each other state, and the
+ * notice for changes that could not sync: the colors of a draft and a dashed edge. The icon and
+ * the text also say the state.
+ */
 .path .syncpanel {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.625rem;
+  gap: var(--c-space-2) var(--c-space-3);
   align-items: flex-start;
-  margin: 0.375rem 0;
-  padding: 0.625rem 0.75rem;
-  border: 2px solid var(--s-color-line-soft);
+  margin: var(--c-space-2) 0;
+  padding: var(--c-space-3) var(--c-space-4);
+  border: var(--c-shape-line) dashed var(--c-color-draft);
   border-radius: var(--c-shape-radius-small);
-  background: var(--s-color-surface);
-}
-
-.path .syncpanel.warn {
-  border-color: var(--c-color-draft);
   background: var(--c-color-draft-fill);
   color: var(--c-color-draft);
+}
+
+.path .syncpanel.synced {
+  border: var(--c-shape-line) solid var(--c-color-ok);
+  background: var(--c-color-ok-fill);
+  color: var(--c-color-ok);
 }
 
 .path .syncpanel > .icon {

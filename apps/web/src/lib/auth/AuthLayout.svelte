@@ -1,4 +1,7 @@
-<!-- The frame of the account pages (design/OtherTongue-uei.42, screens 7 to 9). -->
+<!--
+  The frame of the account pages (docs/design-standard/layout-navigation.md, template "Form";
+  design/OtherTongue-cdta.1, option B, screens 12a and 12b).
+-->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import '../path/path.css';
@@ -47,6 +50,8 @@
   {/if}
   <div class="auth-body">
     <aside class="greeting" aria-label="A Telugu greeting">
+      <!-- The letter of the Telugu skin: a decoration (docs/design-standard/motifs.md). -->
+      <span class="ghost" lang="te" aria-hidden="true">అ</span>
       <p class="word" lang="te">నమస్కారం</p>
       <p>
         <span lang="te-Latn">namaskaaram</span>

@@ -1,6 +1,10 @@
 /*
- * Sign-in, sign-up and settings (design/OtherTongue-uei.42, option C screens 7, 8, 11 and 13).
- * The buttons and the masthead come from ../path/path.css.
+ * The account pages and Settings. An account page has the template "Form" of the design standard
+ * (docs/design-standard/layout-navigation.md; design/OtherTongue-cdta.1, option B, screens 12a
+ * and 12b): a panel in the main color with the greeting, then the form. The fields follow
+ * docs/design-standard/components/input.md. The buttons and the top bar come from
+ * ../path/path.css. The dialogs and the recovery codes keep the style of
+ * design/OtherTongue-uei.42 option C.
  */
 .path .auth-body {
   flex: 1;
@@ -8,53 +12,134 @@
   flex-direction: column;
 }
 
+/* The panel: the top bar and the greeting, in the main color (pair 11). */
+.path:has(> .auth-body) > .masthead,
+.path .greeting {
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+}
+
+.path:has(> .auth-body) > .masthead {
+  padding: var(--c-space-3) min(var(--c-space-4), 16px) 0;
+  border-bottom: 0;
+}
+
+/* The word reads the width of the panel as 100cqi. The panel cuts the large letter at its edge. */
+.path .greeting {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--c-space-1) min(var(--c-space-4), 16px) var(--c-space-4);
+}
+
 .path .greeting p {
   margin: 0;
 }
 
-/* On a phone, the greeting is one line under the masthead. */
-.path .greeting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-  padding: 0.25rem 1rem;
-  border-bottom: 1px solid var(--s-color-line-soft);
+/* With large text in a narrow panel, the size follows the panel, so that the word stays whole
+   (docs/design-standard/type.md, "Script sizes"). */
+.path .greeting .word:lang(te) {
+  font-size: min(var(--c-script-size-grid), 16cqi);
 }
 
-.path .greeting .wide-only {
+/* The line "Telugu for talking with family and friends, and for films." shows on desktop. */
+.path .greeting p.wide-only {
   display: none;
 }
 
+/* The large letter of the skin, behind the text (docs/design-standard/motifs.md, "Slots"). Its
+   size and its place are measures of this panel only. Text can cross it (pair 42). */
+.path .greeting .ghost {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -3rem;
+  z-index: -1;
+  color: var(--s-color-accent-faint);
+  font-size: 10rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The form is one column. Its sides do not grow with the text. */
+.path .auth-body .page {
+  max-width: var(--c-layout-width-form);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-6);
+}
+
 @media (min-width: 48rem) {
-  .path .auth-body {
+  /* 2 columns: the panel and the form. The panel starts at the edge of the window. The top bar
+     is at the top of the panel, above the panel in the stack. */
+  .path:has(> .auth-body) {
+    position: relative;
+    max-width: none;
     display: grid;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .path > .auth-body {
+    display: contents;
+  }
+
+  .path:has(> .auth-body) > .masthead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    padding: var(--c-space-6) min(var(--c-space-8), 32px) 0;
+    background: transparent;
+  }
+
+  /* A notice is above the form, not above the panel. */
+  .path:has(> .auth-body) > :not(.masthead, .auth-body) {
+    grid-column: 2;
   }
 
   .path .greeting {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 1.5rem;
-    text-align: center;
-    background: var(--s-color-surface);
-    border-bottom: 0;
-    border-right: 1px solid var(--s-color-text);
-  }
-
-  .path .greeting .wide-only {
-    display: inline;
+    grid-area: 1 / 1 / -1 / 2;
+    display: grid;
+    gap: var(--c-space-3);
+    align-content: center;
+    padding: 6rem min(var(--c-space-8), 32px) var(--c-space-12);
   }
 
   .path .greeting p.wide-only {
     display: block;
+    max-width: 22rem;
   }
 
-  .path .greeting .word:lang(te) {
-    font-size: min(var(--c-script-size-hero), 8vw);
+  .path .auth-body > main {
+    grid-column: 2;
   }
+
+  .path .auth-body .page {
+    margin-inline: 0;
+    padding: var(--c-space-8) min(var(--c-space-12), 48px);
+  }
+}
+
+/* Forced colors paint no fill: the panel is a box with an edge, and the letter is hidden. */
+@media (forced-colors: active) {
+  .path:has(> .auth-body) > .masthead,
+  .path .greeting {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .path .greeting {
+    border: var(--c-shape-line-thin) solid CanvasText;
+  }
+
+  .path .greeting .ghost {
+    display: none;
+  }
+}
+
+/* The line below the title of an account page: what the page is for. */
+.path .auth-body h1 + p:not([class], [role]) {
+  color: var(--s-color-text-muted);
 }
 
 /* A link under a form can wrap to its own line, where it starts at the edge of the text. */
@@ -62,37 +147,31 @@
   padding-inline: 0;
 }
 
+/* Each link is alone on its line. */
 .path .auth-body p.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
-}
-
-/* A link that is alone on its line starts at the edge of the text. */
-.path .auth-body p.links > .button.link {
-  text-align: start;
-  justify-content: flex-start;
+  display: grid;
+  justify-items: start;
 }
 
 .path .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin: 0.75rem 0;
+  gap: var(--c-space-1);
+  margin: var(--c-space-4) 0;
 }
 
 .path .field label {
-  font-weight: 600;
+  font-weight: var(--c-type-weight-strong);
 }
 
 .path .field input {
   font: inherit;
   color: var(--s-color-text);
   background: var(--s-color-card);
-  border: 1px solid var(--s-color-line);
+  border: var(--c-shape-line) solid var(--s-color-line);
   border-radius: var(--c-shape-radius-small);
-  min-height: 48px;
-  padding: 0.5rem 0.75rem;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-3);
   width: 100%;
 }
 
@@ -102,13 +181,21 @@
   font-size: var(--s-script-size-min);
 }
 
+/* The error text below the field, with its icon, says the same. */
 .path .field.bad input {
-  border: 3px solid var(--c-color-wrong-text);
+  border-color: var(--c-color-wrong-text);
+}
+
+/* Forced colors give each edge the same color. Then the edge of a field with an error is thicker. */
+@media (forced-colors: active) {
+  .path .field.bad input {
+    border-width: var(--c-shape-line-strong);
+  }
 }
 
 .path .field .hint,
 .path .setting .hint {
-  font-size: 0.875rem;
+  font-size: var(--c-type-size-small);
   color: var(--s-color-text-muted);
 }
 
@@ -116,8 +203,7 @@
   display: flex;
   gap: 0.375rem;
   align-items: flex-start;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--c-type-weight-emphasis);
   color: var(--c-color-wrong-text);
 }
 
@@ -156,12 +242,18 @@
   cursor: progress;
 }
 
+/* The button of an account form takes the full width of the form. */
+.path .auth-body form > .button.primary {
+  width: 100%;
+}
+
 .path .error .icon,
 .path .error-summary .icon,
 .path .offline .icon {
   margin-top: 0.2em;
 }
 
+/* The check box of the review portal. An account page has the check box of path.css. */
 .path .check {
   display: flex;
   gap: 0.625rem;
@@ -173,6 +265,11 @@
   width: 20px;
   height: 20px;
   accent-color: var(--s-color-accent);
+}
+
+/* "Show password" belongs to the field above it. */
+.path .auth-body .field + .check {
+  margin-top: calc(-1 * var(--c-space-2));
 }
 
 .path .field input:focus-visible,
@@ -205,6 +302,25 @@
   flex-direction: column;
   /* Not wider than the screen with large text. */
   min-width: min(9.5rem, 100%);
+}
+
+/*
+ * A group of Settings is a card (path.css, `.cards`), so a setting has no line below it. The
+ * name and the hint keep 13rem of the row: with less room, the control goes below them.
+ */
+.path .cards .group {
+  margin: 0;
+}
+
+.path .cards .setting {
+  gap: var(--c-space-2) var(--c-space-4);
+  padding: 0;
+  border-bottom: 0;
+}
+
+.path .cards .setting .grow {
+  flex: 1 1 13rem;
+  gap: 0.125rem;
 }
 
 /* The recovery codes (screen 9). The space before each column holds its numbers at 200% text. */
@@ -242,11 +358,6 @@
   max-width: none;
   max-height: calc(100dvh - 16px);
   overflow-y: auto;
-}
-
-.path dialog[open] {
-  display: flex;
-  flex-direction: column;
 }
 
 .path dialog[open] {

@@ -191,8 +191,8 @@ for (const { name, width, height, large } of SIZES) {
   });
 }
 
-// With 200% text, the size of the headword follows the free width of the page (dictionary.css).
-// The sides of the page must not take so much of a narrow screen that the headword gets smaller.
+// The size of the headword follows the width of the entry (dictionary.css). With 200% text, the
+// sides of the page must not take so much of a narrow screen that the headword gets smaller.
 for (const width of [320, 360]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 740 } });
@@ -211,8 +211,9 @@ for (const width of [320, 360]) {
       const size = () =>
         headword.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
       const normal = await size();
-      // The top size of the headword on a phone: 2.75rem.
-      expect(normal).toBe(44);
+      // On a phone, the size follows the width of the entry: the screen minus the 2 sides of the
+      // page, 16 px each (dictionary.css). The top size, 4rem, needs a wider entry.
+      expect(normal).toBeCloseTo((width - 32) / 6.2, 1);
 
       await page.addStyleTag({ content: LARGE_TEXT });
       expect(await size()).toBeGreaterThanOrEqual(normal);

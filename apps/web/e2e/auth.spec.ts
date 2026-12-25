@@ -241,7 +241,7 @@ test.describe('with nobody signed in', () => {
     await page.goto('/sign-up');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByLabel('Invite code')).toHaveCSS('border-top-width', '3px');
-    await expect(page.getByLabel('Email (optional)')).toHaveCSS('border-top-width', '1px');
+    await expect(page.getByLabel('Email (optional)')).toHaveCSS('border-top-width', '2px');
     await expect(summary(page)).toHaveCSS('border-top-width', '2px');
     await expectNoViolations(page);
   });

@@ -415,6 +415,35 @@ test.describe('with no service worker', () => {
     await expect(h1(page)).toHaveText('Script');
   });
 
+  test('while the file of a main page loads, the page has a title, blocks and the places', async ({
+    page,
+  }) => {
+    await openHome(page);
+    for (const [file, path, title, name] of [
+      ['YouPage', '/you', 'You', 'You'],
+      ['SettingsScreen', '/settings', 'Settings', 'You'],
+      ['Help', '/help', 'Help', null],
+    ] as const) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(`**/assets/${file}-*.js`, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(path);
+      // The text is the one `h1`, and it is in the status region. The blocks are a decoration.
+      await expect(h1(page)).toHaveText('Loading…');
+      await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(1);
+      await expect(page.locator('main [aria-hidden="true"] > .skeleton')).toHaveCount(3);
+      await expect(nav(page).getByRole('link')).toHaveCount(4);
+      await expect(current(page)).toHaveCount(name ? 1 : 0);
+      await expectNoViolations(page);
+      release();
+      await expect(h1(page)).toHaveText(title);
+      await expect(page.locator('main .skeleton')).toHaveCount(0);
+    }
+  });
+
   test('at 360 by 553 px, "Update needed" scrolls with the page, and the place bar stays pinned', async ({
     page,
   }) => {

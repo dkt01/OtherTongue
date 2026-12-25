@@ -64,7 +64,7 @@
 
 {#if unverified}
   <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
-  <p>A native speaker has not checked this yet.</p>
+  <p class="muted">A native speaker has not checked this yet.</p>
 {/if}
 {#if view.also.length > 0}
   <p class="muted legend">

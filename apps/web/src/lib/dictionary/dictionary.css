@@ -1,32 +1,42 @@
-/* The dictionary screens (design/OtherTongue-6l7.34, option A), on top of path.css. */
+/*
+ * The dictionary screens, on top of path.css. The structure is design/OtherTongue-6l7.34, option
+ * A. The look is the design standard: docs/design-standard/components/input.md ("Search field")
+ * and components/content.md ("Dictionary result", "Dictionary entry"), as
+ * design/OtherTongue-cdta.1, option B, draws them on screens 10a and 10b.
+ */
+
+/* Beside an entry, the title of the list is not the `h1`. It keeps the look of the page title. */
 .path .pane-title {
-  font-size: 2rem;
-  line-height: 1.25;
-  font-weight: 700;
+  font-size: var(--c-type-size-title);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-title);
+  letter-spacing: -0.01em;
   margin: 0.375rem 0 0.5rem;
 }
 
+/* --- The search field ------------------------------------------------------------------------ */
+
 .path .search-field label {
   display: block;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--c-type-weight-strong);
 }
 
 .path .search-field .hint {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--c-type-size-small);
   color: var(--s-color-text-muted);
 }
 
 .path .search-field .box {
-  margin-top: 0.25rem;
+  margin-top: var(--c-space-1);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 48px;
-  padding: 0 0.75rem;
-  border: 1px solid var(--s-color-line);
-  background: var(--s-color-surface);
+  gap: var(--c-space-2);
+  min-height: var(--c-size-control);
+  padding: 0 var(--c-space-3);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--s-color-card);
 }
 
 .path .search-field .box:focus-within {
@@ -37,7 +47,7 @@
 .path .search-field input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--c-size-target);
   font: inherit;
   color: inherit;
   background: transparent;
@@ -51,41 +61,62 @@
   line-height: 1.8;
 }
 
-.path .status-line {
-  font-weight: 600;
+/* "Only learned words" (spec section 8, rule 9) has the check box of path.css. */
+.path .show-all {
+  margin: var(--c-space-1) 0;
 }
 
+/*
+ * The status line (components/feedback.md): it keeps its height and its margins when it is
+ * empty, so the results do not move when its text comes. This rule must load after the rule for
+ * an empty status region in path.css, which has the same weight.
+ */
+.path p.status-line,
+.path p.status-line:empty {
+  min-height: 1.5rem;
+  margin: var(--c-space-2) 0;
+  color: var(--s-color-text-muted);
+}
+
+/* --- A result: a row that is one link -------------------------------------------------------- */
+
+/* A word reads the width of the list as 100cqi. */
 .path .results {
-  list-style: none;
+  container-type: inline-size;
+  display: grid;
+  gap: var(--c-space-2);
+  margin: var(--c-space-2) 0;
   padding: 0;
+  list-style: none;
 }
 
-.path .results li {
-  border-bottom: 1px solid var(--s-color-line-soft);
-}
-
+/* The side padding does not grow with the text, so a word has the same room at 200% text. */
 .path .result {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--c-space-2);
   align-items: center;
-  min-height: 52px;
-  padding: 0.375rem 0.25rem;
+  min-height: var(--c-size-control-large);
+  padding: var(--c-space-1) min(var(--c-space-3), 12px);
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
   color: inherit;
   text-decoration: none;
 }
 
-.path .result:focus-visible {
-  outline: 3px solid var(--s-color-accent);
-  outline-offset: -3px;
+/* The result beside its entry, on desktop. The bar at the left is a mark with no color name. */
+.path .result[aria-current='true'] {
+  border-color: var(--s-color-accent);
+  background: var(--s-color-accent-soft);
+  box-shadow: inset 4px 0 0 var(--s-color-accent);
+  /* `.path .muted` of path.css reads this property: the meaning has the text color on the fill. */
+  --_muted: var(--s-color-text);
 }
 
-.path .result[aria-current='true'] {
-  border-left: 8px solid var(--s-color-accent);
-  padding-left: 0.5rem;
-  background: var(--s-color-accent-soft);
-  /* The gray text does not have enough contrast on the fill. `.path .muted` of path.css reads
-     this property. */
-  --_muted: var(--s-color-text);
+@media (hover: hover) {
+  .path .result:hover {
+    border-color: var(--s-color-text);
+  }
 }
 
 .path .result .grow > span {
@@ -99,12 +130,13 @@
 }
 
 .path .result .roman,
-.path .headword + .roman {
-  font-weight: 700;
+.path .entry-list .roman {
+  font-weight: var(--c-type-weight-strong);
 }
 
 .path .matched {
-  font-size: 0.875rem;
+  font-size: var(--c-type-size-meta);
+  color: var(--_muted, var(--s-color-text-muted));
 }
 
 /* A large Telugu word breaks only if it does not fit. */
@@ -115,17 +147,17 @@
 
 /*
  * With large text on a narrow screen, the size of a word follows the free width of the row, so
- * that the word stays whole. The free width is the width of the screen minus 4.1rem. The 4.1rem
- * are the 2 sides of the page (1rem each), the 2 sides of the row (0.25rem each), the gap
+ * that the word stays whole. The free width is the width of the list minus 26px and 1.6rem. The
+ * 26px are the 2 sides of the row (12px each) and its 2 edges (1px each). The 1.6rem are the gap
  * (0.5rem) and the arrow (1.1rem).
  * The widest word of the course is 5.47 times as wide as its font size (te-enimidondalu, weight
  * 400, measured in Chromium). The divisor 5.8 leaves 6% for a wider word and for another browser.
- * Measured sizes of the large word: 30 px at 320 px and at 360 px with 100% text, and 39.4 px at
- * 360 px with 200% text. At these 3 sizes it is never smaller than with 100% text.
- * e2e/script-wrap.spec.ts fails if a word of the course does not fit.
+ * Sizes of the large word in a list of 288px (a screen of 320px): 30px with 100% text and 36.3px
+ * with 200% text. In a list of 328px (a screen of 360px): 30px and 43.2px. Thus the word is never
+ * smaller than with 100% text. e2e/script-wrap.spec.ts fails if a word of the course does not fit.
  */
 .path .result {
-  --_word-fit: calc((100vw - 4.1rem) / 5.8);
+  --_word-fit: calc((100cqi - 26px - 1.6rem) / 5.8);
 }
 
 .path .result .mid:lang(te) {
@@ -158,37 +190,12 @@
   width: 100%;
 }
 
-/*
- * The page of an entry on a phone. Its 2 sides do not grow with the text size, so that the
- * headword has room: with sides of 1rem, the headword at 320 px with 200% text was 41.3 px, which
- * is smaller than the 44 px with 100% text.
- */
-.path .page:has(h1.headword) {
-  padding-inline: min(1rem, 16px);
-}
-
-/*
- * With large text on a narrow screen, the size follows the free width of the page, so that the
- * word stays whole. The free width is the width of the screen minus the 2 sides of the page
- * (16 px each, or less). The widest word of the course is 5.84 times as wide as its font size
- * (te-enimidondalu, weight 700 with the letter spacing of `h1`, measured in Chromium). The
- * divisor 6.2 leaves 6% for a wider word and for another browser. Sizes with 100% text: 44 px at
- * 320 px and at 360 px. Sizes with 200% text: 46.5 px at 320 px and 52.9 px at 360 px. Thus the
- * headword is never smaller with 200% text than with 100% text. e2e/script-wrap.spec.ts fails if
- * it is smaller, or if a word of the course does not fit.
- */
-.path h1.headword:lang(te) {
-  font-size: min(2.75rem, calc((100vw - 32px) / 6.2));
-  line-height: 1.6;
-}
-
-.path.wide h1.headword:lang(te) {
-  font-size: 3.5rem;
-  line-height: 1.7;
-}
-
-.path .meanings {
-  padding-left: 1.25rem;
+/* The state is a check mark and a word, not color alone. "Learned" is not a draft: its edge is a
+   solid line. */
+.path .tag.learned {
+  border-style: solid;
+  background: var(--s-color-card);
+  color: var(--s-color-text);
 }
 
 @media (forced-colors: active) {
@@ -196,53 +203,136 @@
     border-bottom-color: CanvasText;
   }
 
+  /* Forced colors paint no shadow: the bar at the left is an edge. */
   .path .result[aria-current='true'] {
-    border-left-color: Highlight;
+    border-left: 6px solid Highlight;
   }
 }
 
-/* "Only learned words" (spec section 8, rule 9): a native checkbox with a visible label. */
-.path .search-field + .toggle {
+/* --- The entry page -------------------------------------------------------------------------- */
+
+/* The parts of the entry are below each other, with one gap. A part has the width of its text.
+   The headword reads the width of the entry as 100cqi. */
+.path .entry {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-2);
+  align-content: start;
+  justify-items: start;
+}
+
+.path .entry > *,
+.path .entry section > * {
+  margin-block: 0;
+}
+
+/* Beside the list, the entry starts at the line of the page title. */
+.path .panes > .entry {
+  padding-top: var(--c-space-2);
+}
+
+/*
+ * The headword has the top size of a script word. With large text or on a narrow screen, the size
+ * follows the width of the entry, so that the word stays whole. On a phone, that width is the
+ * width of the screen minus the 2 sides of the page (16px each, or less): they do not grow with
+ * the text. The widest word of the course is 5.84 times as wide as its font size
+ * (te-enimidondalu, weight 700 with the letter spacing of `h1`, measured in Chromium). The
+ * divisor 6.2 leaves 6% for a wider word and for another browser. Sizes on a phone, with 100%
+ * text and with 200% text: 46.5px at 320px and 52.9px at 360px. Thus the headword is never
+ * smaller with 200% text than with 100% text. e2e/script-wrap.spec.ts fails if it is smaller, or
+ * if a word of the course does not fit.
+ */
+.path h1.headword:lang(te) {
+  font-size: min(var(--c-script-size-hero), calc(100cqi / 6.2));
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+}
+
+/* The reading of the headword. */
+.path .headword + .roman {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-strong);
+}
+
+.path .roman:lang(te-Latn) {
+  overflow-wrap: break-word;
+}
+
+/* A line of small print. Telugu in it stays at the size of the line. */
+.path .entry .legend {
+  font-size: var(--c-type-size-small);
+}
+
+.path .legend [lang='te'] {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* The audio button (components/actions.md): the second button, with the speaker icon in the
+   accent color. The kind of voice is beside it or below it. */
+.path .audio {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1) var(--c-space-3);
   align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
 }
 
-.path .search-field + .toggle input {
-  width: 1.5rem;
-  height: 1.5rem;
-  margin: 0;
-  accent-color: var(--s-color-accent);
+.path .audio .button {
+  justify-content: flex-start;
+  text-align: start;
 }
 
-.path .show-all {
-  margin: 0.25rem 0 0.75rem;
+.path .audio .button .icon {
+  width: var(--c-icon-size-control);
+  height: var(--c-icon-size-control);
+  color: var(--s-color-accent-text);
 }
 
-/* The state is a check mark and a word, not color alone. */
-.path .tag.learned {
-  border-color: var(--s-color-line);
-  background: transparent;
-  color: inherit;
+/* A section has a thin rule above it, and its title. */
+.path .entry section {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-2);
+  margin-top: var(--c-space-1);
+  padding-top: var(--c-space-3);
+  border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft);
 }
 
-/* --- The entry page (design option A, screens 5 to 7) ----------------------------------------- */
+.path .entry section > h2 {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+}
+
+.path .meanings {
+  display: grid;
+  gap: var(--c-space-1);
+  padding-left: 1.5rem;
+}
+
+/* The forms and the examples. */
 .path .entry-list {
-  list-style: none;
+  display: grid;
+  gap: var(--c-space-3);
   padding: 0;
+  list-style: none;
 }
 
 .path .entry-list li {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--s-color-line-soft);
 }
 
+/* The kind of a form ("Plural") is a kicker (docs/design-standard/type.md, rule 1). */
 .path .entry-list .kind {
-  font-weight: 600;
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--s-color-text-muted);
 }
 
 .path .entry-list .line {
@@ -251,40 +341,13 @@
   gap: 0 0.625rem;
 }
 
-.path section > h2 {
-  font-size: 1.125rem;
-  border-bottom: 2px solid currentColor;
-  padding-bottom: 0.25rem;
-  margin-top: 1.25rem;
-}
-
-.path .audio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.375rem 0;
-}
-
-.path .audio .button {
-  justify-content: flex-start;
-  text-align: left;
-}
-
 .path .entry-list .noclip {
-  margin: 0.25rem 0;
+  margin: var(--c-space-1) 0;
 }
 
-.path .facts {
-  margin-top: 0.5rem;
-}
-
-.path .roman:lang(te-Latn) {
-  overflow-wrap: break-word;
-}
-
-/* Telugu in a line of small print stays at the size of the line. */
-.path .legend [lang='te'] {
-  font-size: 1rem;
-  line-height: 1.6;
+/* Forced colors paint no fill: the rule above a section takes the text color. */
+@media (forced-colors: active) {
+  .path .entry section {
+    border-top-color: CanvasText;
+  }
 }

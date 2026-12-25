@@ -30,12 +30,6 @@ async function settleSettings(page: Page) {
   await expect(page.getByRole('region', { name: 'Sync' })).toContainText(
     /Not synced yet|Syncing|Offline/,
   );
-  // The styles of the dictionary load at idle time and also change the headings of Settings
-  // (bead OtherTongue-3bdq). Remove this wait when that bug is fixed.
-  await expect(page.getByRole('heading', { name: 'Sync' })).toHaveCSS(
-    'border-bottom-style',
-    'solid',
-  );
 }
 
 async function expectColors(page: Page, theme: 'light' | 'dark') {

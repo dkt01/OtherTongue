@@ -357,10 +357,26 @@
   </main>
 {/snippet}
 
-<!-- A main page that loads: the place navigation stays. -->
+<!-- The blocks of a page that loads (docs/design-standard/components/feedback.md). -->
+{#snippet blocks()}
+  <div aria-hidden="true">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+{/snippet}
+
+<!--
+  A main page that loads: the place navigation stays. The text is the `h1`, so the page has a
+  title all the time. Its name is not the name of a page, so nothing takes it for the page that
+  comes.
+-->
 {#snippet loading(place: Place | null)}
   <PageShell {place} nav={shellNav} help={path === HELP_PATH}>
-    <div class="page"><p role="status">Loading…</p></div>
+    <div class="page" role="status">
+      <h1>Loading…</h1>
+      {@render blocks()}
+    </div>
   </PageShell>
 {/snippet}
 
@@ -371,7 +387,9 @@
       <h1 tabindex="-1" use:showLoadError>We could not load this page.</h1>
       <p role="alert">Connect to the internet, then try again.</p>
       <div class="actions">
-        <button type="button" onclick={() => location.reload()}>Try again</button>
+        <button type="button" class="button primary" onclick={() => location.reload()}>
+          Try again
+        </button>
       </div>
     </div>
   </PageShell>
@@ -506,10 +524,13 @@
         {#if dictionaryFailed}
           <p role="alert">Search did not start. Connect to the internet, then try again.</p>
           <div class="actions">
-            <button type="button" onclick={() => location.reload()}>Try again</button>
+            <button type="button" class="button primary" onclick={() => location.reload()}>
+              Try again
+            </button>
           </div>
         {:else}
           <p>Loading the dictionary…</p>
+          {@render blocks()}
         {/if}
       </div>
     </PageShell>
@@ -569,10 +590,18 @@
 <SyncAnnouncer />
 
 <style>
+  /* A page with no page shell: the app starts, or a file did not load. */
   .fallback {
-    max-width: 40rem;
+    max-width: var(--c-layout-width-page);
     margin: 0 auto;
-    padding: 1.5rem;
+    padding: var(--c-space-6) min(var(--c-space-4), 16px);
+  }
+  /* The title of the error block (docs/design-standard/components/feedback.md). */
+  .fallback h1 {
+    font-size: var(--c-type-size-title);
+    font-weight: var(--c-type-weight-title);
+    line-height: var(--c-type-leading-title);
+    letter-spacing: -0.01em;
   }
   p {
     color: var(--s-color-text-muted);
@@ -580,17 +609,27 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
   }
-  /* Not the button style of lesson.css: that file loads with the player, which failed here. */
-  button {
+  /*
+   * The second button of docs/design-standard/components/actions.md. Not the button style of
+   * path.css or lesson.css: that file is not on a page with no page shell, or it did not load.
+   */
+  .fallback button {
     font: inherit;
+    font-weight: var(--c-type-weight-control);
     color: var(--s-color-text);
     background: var(--s-color-card);
-    min-height: 44px;
-    padding: 0.375rem 0.875rem;
-    border: 1px solid var(--s-color-line);
+    min-height: var(--c-size-control);
+    padding: var(--c-space-2) min(var(--c-space-4), 16px);
+    border: var(--c-shape-line) solid var(--s-color-line);
     border-radius: var(--c-shape-radius-control);
     cursor: pointer;
+  }
+  /* The first action is the main button. */
+  .fallback button:first-child {
+    color: var(--s-color-on-accent);
+    background: var(--s-color-accent);
+    border-color: var(--s-color-accent);
   }
 </style>

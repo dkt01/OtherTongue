@@ -1,9 +1,10 @@
 /*
  * The styles of the main pages. The colors are tokens (src/tokens/). The page shell (the top bar
  * and the places) follows docs/design-standard/components/navigation.md. Learn and Script follow
- * docs/design-standard/layout-navigation.md, "Home on a phone" and "Home on desktop". The parts of
- * a page that are older than the design standard keep the style of design/OtherTongue-uei.42
- * option C.
+ * docs/design-standard/layout-navigation.md, "Home on a phone" and "Home on desktop". The section
+ * "The kit" gives the main pages, the account pages, the welcome page and the notice the parts of
+ * docs/design-standard/components/. The review portal, the privacy note, the form of "Report a
+ * problem" and each dialog keep the style of design/OtherTongue-uei.42 option C.
  */
 .path {
   display: flex;
@@ -141,21 +142,6 @@
   text-decoration: underline;
 }
 
-/* The quiet button (docs/design-standard/components/actions.md, "Button"): the way back of a
-   lesson, with the back icon (components/navigation.md, "Way back"). */
-.path .button.quiet {
-  justify-self: start;
-  min-height: var(--c-size-control);
-  padding: var(--c-space-2) var(--c-space-1);
-  border-color: transparent;
-  background: transparent;
-  color: var(--s-color-accent-text);
-  font-weight: var(--c-type-weight-emphasis);
-  line-height: var(--c-type-leading-heading);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 /* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
    its line, so it starts at the edge of the text. */
 .path .back {
@@ -200,19 +186,6 @@
 /* The page is as tall as its content: the ring goes inside, where it shows. */
 .path main:focus-visible {
   outline-offset: -3px;
-}
-
-/* The skip links show on focus only. */
-.path .button.skip:not(:focus) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* --- Top bar ------------------------------------------------------------------------------- */
@@ -315,20 +288,28 @@
 
 /* --- "Update ready" ------------------------------------------------------------------------- */
 
-/* A strip under the top bar, as the first item of `main` (PageShell.svelte). With no new version,
-   only the empty status region is there. */
+/* The notice (docs/design-standard/components/feedback.md, "Notice"): a row under the top bar, as
+   the first item of `main` (PageShell.svelte). With no new version, only the empty status region
+   is there. */
 .path .update {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--c-space-2) var(--c-space-3);
   align-items: center;
-  padding: 8px 16px;
-  border-bottom: 2px solid var(--s-color-accent);
+  padding: var(--c-space-2) var(--c-space-3);
+  border-bottom: var(--c-shape-line-strong) solid var(--s-color-accent);
   background: var(--s-color-accent-soft);
 }
 
+/* The text starts at the edge of the page column. */
 .path.wide .update {
-  padding: 8px 24px;
+  padding-inline: min(var(--c-space-8), 32px);
+}
+
+.path .update > .icon {
+  width: var(--c-icon-size-large);
+  height: var(--c-icon-size-large);
+  color: var(--s-color-accent-text);
 }
 
 /* The sentence takes the free space. On a narrow screen, the buttons go under it. */
@@ -340,7 +321,7 @@
 .path .update-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--c-space-2);
 }
 
 .path .update-actions .button.primary {
@@ -377,8 +358,16 @@
   margin-inline: auto;
 }
 
-.path.wide .page {
-  padding-top: 1.25rem;
+/* A page of one column in the page shell (docs/design-standard/layout-navigation.md, "Home on
+   desktop", rule 5). It has the sides of Learn (`.home`), so a title does not move between 2
+   places. The side padding does not grow with the text (type.md, "Large text and 200%"). */
+.path.shell .page {
+  max-width: var(--c-layout-width-page);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
+}
+
+.path.shell.wide .page {
+  padding: var(--c-space-2) min(var(--c-space-8), 32px) var(--c-space-8);
 }
 
 /* The list is taller than the screen. Until it is there, the page fills `main`, so that the
@@ -394,24 +383,21 @@
   min-height: 100dvh;
 }
 
-/* The 2 panes are 61rem wide at most. With the rail of 14rem, that is the width of the page
-   before: 75rem. */
+/* The 2 columns of the Dictionary on desktop (docs/design-standard/components/content.md,
+   "Dictionary result", rule 2): the results, 24rem wide or less, and the entry. The page has the
+   width and the sides of Learn on desktop (`.home.wide`). The sides and the gap do not grow with
+   the text. */
 .path .panes {
+  --_side-gap: min(var(--c-space-8), 32px);
   flex: 1;
   width: 100%;
   max-width: 61rem;
   margin-inline: auto;
+  padding: var(--c-space-2) var(--_side-gap) var(--c-space-8);
   display: grid;
-  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-}
-
-.path .list-pane {
-  padding: 1rem 1.5rem;
-  border-right: 1px solid var(--s-color-text);
-}
-
-.path .lesson-pane {
-  padding: 1rem 1.5rem;
+  grid-template-columns: minmax(0, min(24rem, 40%)) minmax(0, 1fr);
+  column-gap: var(--_side-gap);
+  align-items: start;
 }
 
 /* The wrapper of a page that needs its own root element. Its parts are parts of `main`. */
@@ -821,85 +807,14 @@
   font-weight: var(--c-type-weight-control);
 }
 
-/* The main button and the second button of the design standard (components/actions.md,
-   "Button"). The other buttons of the main pages get this look with their own redesign. The side
-   padding does not grow with the text: a long word of a label then has more room in a narrow
-   card. */
-.path .lesson-card > .button,
-.path .redo > .button {
-  width: auto;
-  min-height: var(--c-size-control);
-  padding: var(--c-space-2) min(var(--c-space-4), 16px);
-  border: var(--c-shape-line) solid var(--s-color-line);
-  font-weight: var(--c-type-weight-control);
-  line-height: var(--c-type-leading-heading);
-  text-align: center;
-}
-
-.path .lesson-card > .button.primary,
-.path .redo > .button.primary {
-  display: inline-flex;
-  margin: 0;
-  border-color: var(--s-color-accent);
-  box-shadow: var(--c-elev-action);
-}
-
-/* The second action of a done lesson has more room above it than its own note below it. */
+/* The buttons have the look of the section "The kit". The second action of a done lesson has
+   more room above it than its own note below it. */
 .path .redo > .button:not(.primary) {
   margin-top: var(--c-space-2);
 }
 
 .path .redo .sm {
   font-size: var(--c-type-size-small);
-}
-
-.path .button.quiet,
-.path .lesson-card > .button,
-.path .redo > .button {
-  transition: transform var(--c-motion-press) var(--c-ease-enter);
-}
-
-.path .button.quiet:active,
-.path .lesson-card > .button:active,
-.path .redo > .button:active {
-  transform: scale(var(--c-motion-press-scale));
-}
-
-/* Hover (components/README.md, "States of a control"): the edge of a button takes the text
-   color. A quiet button has no edge: its underline gets thicker. */
-@media (hover: hover) {
-  .path .lesson-card > .button:hover,
-  .path .redo > .button:hover {
-    border-color: var(--s-color-text);
-  }
-
-  .path .button.quiet:hover {
-    text-decoration-thickness: var(--c-shape-line);
-  }
-}
-
-/* Nothing changes size. The pressed button has the hover look. */
-@media (prefers-reduced-motion: reduce) {
-  .path .button.quiet,
-  .path .lesson-card > .button,
-  .path .redo > .button {
-    transition: none;
-  }
-
-  .path .button.quiet:active,
-  .path .lesson-card > .button:active,
-  .path .redo > .button:active {
-    transform: none;
-  }
-
-  .path .lesson-card > .button:active,
-  .path .redo > .button:active {
-    border-color: var(--s-color-text);
-  }
-
-  .path .button.quiet:active {
-    text-decoration-thickness: var(--c-shape-line);
-  }
 }
 
 /* The way back of the lesson beside the path is the last item of its card. */
@@ -1052,12 +967,41 @@
   font-size: 0.85rem;
 }
 
+/* The loading block (docs/design-standard/components/feedback.md). The text of the page says
+   that it loads. The blocks are a decoration: their box has `aria-hidden`. */
 .path .skeleton {
-  height: 56px;
+  height: 3.75rem;
+  margin: var(--c-space-4) 0;
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
   border-radius: var(--c-shape-radius-card);
   background: var(--s-color-surface);
-  border: 1px dashed var(--s-color-line-soft);
-  margin: 0.625rem 0;
+}
+
+/* On Learn and Script (Home.svelte), the first block has the place of the next-lesson card. */
+.path .contents > .page > div > .skeleton:first-child {
+  height: 11rem;
+}
+
+/* The blocks fade to 45% and back, 3 times, one after the other. Then they rest (docs/
+   design-standard/motion.md, motion 13). With reduced motion they do not fade. */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .path .skeleton {
+    animation: breathe var(--c-motion-load) var(--c-ease-both) 3;
+  }
+
+  .path .skeleton:nth-child(2) {
+    animation-delay: var(--c-motion-stagger);
+  }
+
+  .path .skeleton:nth-child(3) {
+    animation-delay: calc(2 * var(--c-motion-stagger));
+  }
 }
 
 @media (forced-colors: active) {
@@ -1102,19 +1046,6 @@
   .path .newmark {
     border: 1px solid CanvasText;
   }
-}
-
-/* A checkbox of Settings with its label. */
-.path .setting .toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-}
-
-.path .setting .toggle input {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 /* The result of a reset (screen 8). */
@@ -1196,4 +1127,254 @@
 
 .path ul.plain .grow {
   flex: 1 1 12rem;
+}
+
+/* --- The kit: the parts of the design standard --------------------------------------------- */
+
+/*
+ * These rules apply in 4 places: `main` of a main page (PageShell.svelte), an account page
+ * (.auth-body), the welcome page and the notice (.update). A dialog in these places keeps the
+ * style before, also the form of "Report a problem". `:where()` adds no weight to a selector, so
+ * each rule here has the weight of the rule before that it replaces, and a rule of one page still
+ * wins. When the review portal and the dialogs have the new style, these rules can replace the
+ * rules before.
+ */
+
+/* The page title (docs/design-standard/type.md, "Type for Latin text"). */
+.path :where(.shell main, .auth-body, .welcome) h1 {
+  font-size: var(--c-type-size-title);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-title);
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The second button (components/actions.md, "Button"). The side padding does not grow with the
+ * text: a long word of a label then has more room in a narrow box.
+ */
+.path :where(.shell main, .auth-body, .welcome, .update) .button:where(:not(dialog *)) {
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+  text-align: center;
+  transition: transform var(--c-motion-press) var(--c-ease-enter);
+}
+
+/* The main button has the width of its label. A wide one is a rule of its page. */
+.path :where(.shell main, .auth-body, .welcome, .update) .button.primary:where(:not(dialog *)) {
+  display: inline-flex;
+  width: auto;
+  margin: 0;
+  border-color: var(--s-color-accent);
+  font-weight: var(--c-type-weight-control);
+  box-shadow: var(--c-elev-action);
+}
+
+/*
+ * The quiet button: the way back of a lesson, with the back icon (components/navigation.md,
+ * "Way back"), and a link that is alone in its row.
+ */
+.path .button.quiet,
+.path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)) {
+  justify-self: start;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--s-color-accent-text);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: transform var(--c-motion-press) var(--c-ease-enter);
+}
+
+/*
+ * A large button: the one main action of a page that has only that action. These are the button
+ * of an account form, "Try again" of a page that did not load, and the 2 buttons of the welcome
+ * page.
+ */
+.path .button.big,
+.path .auth-body form > .button.primary,
+.path .page > .actions > .button.primary,
+.path .button.primary[data-focus='retry'] {
+  min-height: var(--c-size-control-large);
+  padding-inline: min(var(--c-space-6), 24px);
+  font-size: var(--c-type-size-lead);
+}
+
+/* Pressed (components/README.md, "States of a control"). A busy button does not move. */
+.path .button.quiet:active,
+.path
+  :where(.shell main, .auth-body, .welcome, .update)
+  .button:where(:not(dialog *, [aria-disabled='true'])):active {
+  transform: scale(var(--c-motion-press-scale));
+}
+
+/* Hover: the edge of a button takes the text color. A quiet button has no edge: its underline
+   gets thicker. */
+@media (hover: hover) {
+  .path
+    :where(.shell main, .auth-body, .welcome, .update)
+    .button:where(:not(.link, .quiet, dialog *)):hover {
+    border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:hover,
+  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)):hover {
+    text-decoration-thickness: var(--c-shape-line);
+  }
+}
+
+/* Nothing changes size. The pressed button has the hover look. */
+@media (prefers-reduced-motion: reduce) {
+  .path .button.quiet,
+  .path :where(.shell main, .auth-body, .welcome, .update) .button:where(:not(dialog *)) {
+    transition: none;
+  }
+
+  .path .button.quiet:active,
+  .path
+    :where(.shell main, .auth-body, .welcome, .update)
+    .button:where(:not(dialog *, [aria-disabled='true'])):active {
+    transform: none;
+  }
+
+  .path
+    :where(.shell main, .auth-body, .welcome, .update)
+    .button:where(:not(.link, .quiet, dialog *)):active {
+    border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:active,
+  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)):active {
+    text-decoration-thickness: var(--c-shape-line);
+  }
+}
+
+/* The helper switch (components/actions.md, "Helper switch"). The icon says the state too. */
+.path :where(.shell main) .chip {
+  gap: var(--c-space-1);
+  min-height: var(--c-size-target);
+  padding: var(--c-space-1) min(var(--c-space-3), 12px);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-chip);
+  font-size: var(--c-type-size-body);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-align: start;
+}
+
+.path :where(.shell main) .chip[aria-pressed='true'] {
+  border-color: var(--s-color-accent);
+}
+
+.path :where(.shell main) .chip[aria-pressed='true'] .icon {
+  color: var(--s-color-accent-text);
+}
+
+/*
+ * A tag (components/actions.md, "Tag"). The dashed edge and the alert icon are the signs of
+ * "Unverified" (components/feedback.md, "Draft banner", rule 4).
+ */
+.path :where(.shell main) .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-space-1);
+  padding: 0 var(--c-space-2);
+  border: var(--c-shape-line-thin) dashed currentColor;
+  border-radius: var(--c-shape-radius-chip);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-strong);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/*
+ * The check box and the radio button (components/input.md): the row is the target. `:is()` gives
+ * these 2 rules more weight than the rule of the review portal (auth.css, `.path .check`).
+ */
+.path :is(.shell main, .auth-body) :is(.check, .toggle, .radio) {
+  display: flex;
+  align-items: center;
+  gap: var(--c-space-2);
+  min-width: var(--c-size-target);
+  min-height: var(--c-size-target);
+  cursor: pointer;
+}
+
+.path :is(.shell main, .auth-body) :is(.check, .toggle, .radio) input {
+  flex: none;
+  width: var(--c-size-check);
+  height: var(--c-size-check);
+  margin: 0;
+  accent-color: var(--s-color-accent);
+}
+
+/*
+ * A card for one topic of a page (components/content.md, "Card" and "Settings group"). A page
+ * with the class `cards` has a gap between its parts, and each group of it is a card.
+ */
+.path .cards,
+.path .cards .group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+}
+
+.path .cards > *,
+.path .cards .group > * {
+  margin-block: 0;
+}
+
+.path .cards .group {
+  gap: var(--c-space-3);
+  padding: var(--c-space-4);
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+}
+
+.path .cards .group > h2 {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+}
+
+/* A button has the width of its label, not the width of the column. */
+.path .cards > .button,
+.path .cards .group > .button {
+  justify-self: start;
+}
+
+/* An empty status region or alert of a group takes no place, so it adds no gap. */
+.path .cards .group > p:empty {
+  position: absolute;
+}
+
+/* The skip links show on focus only. */
+.path .button.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The error block (components/feedback.md): the lessons did not load. The `h1` stays the name of
+ * the place, and this title is below it.
+ */
+.path h2[data-focus='error'] {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
 }
