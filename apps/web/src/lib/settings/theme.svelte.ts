@@ -6,6 +6,7 @@
  * "Local databases").
  */
 import { databaseExists } from '../db/exists';
+import { SETTINGS_DB } from '../db/names';
 import type { Theme } from './definitions';
 import { getSettings, type SettingsStore } from './settings.svelte';
 
@@ -52,5 +53,5 @@ export function createThemeChoice(
 let shared: ReturnType<typeof createThemeChoice> | undefined;
 /** The app-wide choice. */
 export function getThemeChoice() {
-  return (shared ??= createThemeChoice(getSettings, () => databaseExists('ot-settings')));
+  return (shared ??= createThemeChoice(getSettings, () => databaseExists(SETTINGS_DB)));
 }

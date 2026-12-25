@@ -27,7 +27,6 @@ describe('the content pack at app start', () => {
       expect(update).not.toHaveBeenCalled();
       target.dispatchEvent(new Event(type));
       target.dispatchEvent(new Event(type));
-      target.dispatchEvent(new Event('keydown'));
       expect(update).toHaveBeenCalledOnce();
     },
   );

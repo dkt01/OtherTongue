@@ -574,7 +574,7 @@ docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-cad
 npm run test:e2e:stack
 ```
 
-The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built JavaScript files in `apps/web/dist/assets` that hold the current key. In each copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs`. It mounts each copy of a JavaScript file over the same file in `/srv/assets`. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
+The script `scripts/stack-e2e.mjs` makes a new signing key in memory. It signs a copy of the built packs with that key. The app trusts only the keys in `signing-keys.json`. So the script also copies the built JavaScript files in `apps/web/dist/assets` that hold the current key. In each copy, it puts the public half of the new key in the place of the current key. A new container mounts the copy of the packs over `/srv/packs`. It mounts each copy of a JavaScript file over the same file in `/srv/assets`. So the build, the image and the key list do not change, and no private key is written. The test checks the cache headers. It checks the signature over the served manifest with the public half of the new key. Then it opens the sign-in form and types a username, because a first visit installs no pack before the first action ([Content pack at app start](#content-pack-at-app-start)). Then it waits until the app has installed the pack, so the app accepted the signature. Set `OT_STACK_IMAGE` to test an image with another tag. The image must come from the build in `apps/web/dist`.
 
 #### Tests against the real API
 
@@ -769,11 +769,11 @@ The app start installs or updates the content pack (`apps/web/src/lib/packs/app-
 | Device | When the pack work starts |
 |---|---|
 | It has the database `ot-content` | At once. |
-| It has no `ot-content`: a first visit | At the first tap, key or filled-in text on the page. A screen that needs the pack, for example the home screen after a sign-in, also starts it. |
+| It has no `ot-content`: a first visit | At the first tap, key or text entry on the page. A screen that needs the pack, for example the home screen after a sign-in, also starts it. |
 
 A first visit has no pack to update or recover. The install is heavy work for a slow phone. It delayed the sign-in form (bead OtherTongue-6l7.253).
 
-Also until then, a first visit does not load Dexie and makes no database. `databaseExists` (`apps/web/src/lib/db/exists.ts`) gives the answer without Dexie. The read of the current user, the color setting and the keyboard settings use it. Code that runs before the sign-in form must not open a database that does not exist. The test "a first visit makes no database" in `apps/web/e2e/auth.spec.ts` checks this.
+Before the first action, a first visit also makes no database. `databaseExists` (`apps/web/src/lib/db/exists.ts`) tells if a database exists, and it does not need Dexie. The read of the current user, the color setting and the keyboard settings use it. Code that runs before the sign-in form must not open a database that does not exist. The test "a first visit makes no database" in `apps/web/e2e/auth.spec.ts` checks this.
 
 ### Update needed
 
@@ -832,7 +832,7 @@ How the test stays stable and honest:
 - It has no retry.
 - It fails if the network throttle is not active. It has no such check for the CPU throttle.
 
-The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. A first visit starts that work only after the first action of the person ([Content pack at app start](#content-pack-at-app-start)). Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
+The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. A first visit starts that work only after the first action of the learner ([Content pack at app start](#content-pack-at-app-start)). Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
 
 If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
 
@@ -905,12 +905,14 @@ The runs for OtherTongue-6l7.253 (first visit) are from 2026-12-25, with the sam
 | First visit build | Performance (5 runs) | Median | Accessibility | Total blocking time (median) | Largest contentful paint |
 |---|---|---|---|---|---|
 | Before the change, commit `1e0fed76` | 77, 79, 76, 75, 75 | **76, missed** | 100 | 787 ms | 2.7 to 2.8 s |
-| With the change, first set | 94, 94, 91, 93, 94 | **94** | 100 | 257 ms | 1.2 to 2.3 s |
-| With the change, second set | 97, 94, 91, 95, 92 | **94** | 100 | 214 ms | 1.2 to 2.6 s |
+| With the change (commit `4d624179`, run before the commit), first set | 94, 94, 91, 93, 94 | **94** | 100 | 257 ms | 1.2 to 2.3 s |
+| With the change (commit `4d624179`, run before the commit), second set | 97, 94, 91, 95, 92 | **94** | 100 | 214 ms | 1.2 to 2.6 s |
 
 Before the change, the first visit loaded Dexie to read the current user, so the sign-in form waited for it. Then it installed the content pack during the load: the signature check, the item writes and the lesson fonts. Now a first visit does neither ([Content pack at app start](#content-pack-at-app-start)).
 
-The install still costs the same CPU time, after the first action. One check on the phone found the signed pack active 3.9 s after the first key. These runs do not measure the time from a first sign-in to the first screen of lessons, or the signed-in pages.
+Cumulative layout shift was 0 in each run.
+
+The install now runs after the first action, while the learner can be typing. Input delay during the install was not measured. In one check on the phone, the signed pack was active 3.9 s after the first key. These runs do not measure the time from a first sign-in to the first screen of lessons, or the signed-in pages.
 
 #### How to measure
 
@@ -1386,7 +1388,7 @@ Paths in `files` are relative to `<packId>/<version>/`. The list holds the audio
 
 The pack build reads the lesson font subsets and their licenses from `packages/content-tools/assets/lesson-fonts/`. In that folder, `sources.json` records the pinned Google Fonts inputs. The pack build needs no font tools or downloads.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. This is also true after a file with a wrong size or hash. The app removes the incomplete version if it has no stored file or if a later try cannot use it. If the device has no room, the app removes all incomplete versions and their files. At startup, the app removes retired versions and the items of incomplete versions. It also removes each incomplete version that a later try cannot use. No production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
+The app installs or updates the current `te-core` pack at startup. On a first visit, it waits for the first action ([Content pack at app start](#content-pack-at-app-start)). It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active. The files that passed the hash check stay for the next try, which downloads only the missing files. This is also true after a file with a wrong size or hash. The app removes the incomplete version if it has no stored file or if a later try cannot use it. If the device has no room, the app removes all incomplete versions and their files. At startup, the app removes retired versions and the items of incomplete versions. It also removes each incomplete version that a later try cannot use. No production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets. If another tab or window holds the `packs` Web Lock, the app skips this startup work and reads the installed pack at once.
 
 The pack build fails if a pack passes a size limit, because the app refuses such a pack. The limits are in `packages/content-tools/src/pack/format.ts` and `apps/web/src/lib/packs/limits.ts`. A content tool test keeps the two equal.
 

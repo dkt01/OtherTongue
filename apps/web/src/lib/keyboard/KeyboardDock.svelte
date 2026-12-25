@@ -6,6 +6,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { databaseExists } from '../db/exists';
+  import { SETTINGS_DB } from '../db/names';
   import { getSettings } from '../settings/settings.svelte';
   import { dock } from './dock.svelte';
   import { createPlacement, placeDock } from './placement';
@@ -15,7 +16,7 @@
   // Safari has no `requestIdleCallback`.
   onMount(() => {
     const start = async () => {
-      if (await databaseExists('ot-settings')) getSettings();
+      if (await databaseExists(SETTINGS_DB)) getSettings();
     };
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
     else setTimeout(start);

@@ -35,7 +35,7 @@ test.describe('with nobody signed in', () => {
     await expect(h1(page)).not.toHaveText('Sign in');
   });
 
-  test('a first visit makes no database, and installs the pack when the learner starts', async ({
+  test('a first visit makes no database, and requests the pack when the learner starts', async ({
     page,
   }) => {
     const packRequests: string[] = [];

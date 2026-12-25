@@ -1,6 +1,7 @@
 /** The `device` table of `ot-content` (ADR-0002, "Local databases", rules 1 and 2). */
 import { databaseExists } from '../db/exists';
 import type { KvRow } from '../db/kv';
+import { CONTENT_DB } from '../db/names';
 import { openContentDb } from '../packs/db';
 
 export interface DeviceState {
@@ -55,7 +56,7 @@ export function tooOld(since: string, now = new Date()): boolean {
 
 export async function readDevice(): Promise<DeviceState> {
   // A first visit: no user, and no need to load Dexie before the sign-in form.
-  if (!(await databaseExists('ot-content')))
+  if (!(await databaseExists(CONTENT_DB)))
     return { userId: null, pendingLogout: false, cleanUps: [], waiting: [] };
   const db = await openContentDb();
   try {

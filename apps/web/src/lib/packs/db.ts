@@ -1,6 +1,7 @@
 import type { Dexie, Table } from 'dexie';
 import { loadDexie } from '../db/dexie';
 import type { KvRow } from '../db/kv';
+import { CONTENT_DB } from '../db/names';
 
 export interface Asset {
   path: string;
@@ -48,7 +49,7 @@ export type ContentDb = Dexie & {
   device: Table<KvRow, string>;
 };
 
-export async function openContentDb(name = 'ot-content'): Promise<ContentDb> {
+export async function openContentDb(name = CONTENT_DB): Promise<ContentDb> {
   const Dexie = await loadDexie();
   const db = new Dexie(name) as ContentDb;
   db.version(1).stores({

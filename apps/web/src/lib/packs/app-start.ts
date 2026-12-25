@@ -3,9 +3,10 @@
  * start").
  */
 import { databaseExists } from '../db/exists';
+import { CONTENT_DB } from '../db/names';
 import { updatePack } from './startup';
 
-/** The first of these says that the person uses the page: a tap, a key or filled-in text. */
+/** The first of these says that the person uses the page: a tap, a key or text entry. */
 const FIRST_ACTIONS = ['pointerdown', 'keydown', 'input'] as const;
 
 /**
@@ -14,7 +15,10 @@ const FIRST_ACTIONS = ['pointerdown', 'keydown', 'input'] as const;
  * first action of the person. A screen that needs the pack calls `updatePack` itself.
  */
 export async function updatePackAtStart(target: EventTarget = window): Promise<void> {
-  if (await databaseExists('ot-content')) return void updatePack();
+  if (await databaseExists(CONTENT_DB)) {
+    void updatePack();
+    return;
+  }
   const listening = new AbortController();
   const start = () => {
     listening.abort();
