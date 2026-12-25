@@ -126,3 +126,11 @@ bd prime | wc -m
 ```
 
 ADR-0002, ADR-0003, ADR-0004, ADR-0006 and ADR-0012 name a project memory, or a `bd memories` search, as a source. If that memory no longer exists, the ADR is the record. The exact old texts are in the notes of bead `OtherTongue-bh9j.16` on the owner's machine. Do not run `bd gc` without `--skip-decay`. Without that flag, it deletes old closed beads, and these notes with them. In a new ADR, give a bead id or a doc as a source, not a memory.
+
+### Beads store size
+
+The local beads database is in `.beads/embeddeddolt` of the primary checkout. It does not collect its garbage automatically. As the store grows, each `bd` command uses more time and memory.
+
+[`/cleanup`](../.claude/skills/cleanup/SKILL.md#7b-collect-the-beads-store) runs `bd gc --skip-decay --force` when the store is larger than 250 MB and no other session works. You can also run that command yourself when no session works. It keeps all beads, and it does not push or export data.
+
+The collection does not remove history, so the store continues to grow. It can stay larger than 250 MB after a collection. Then each cleanup collects it again, which is quick (about 1 s for a 360 MB store on 2026-12-25).

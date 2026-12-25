@@ -244,6 +244,19 @@ Else, keep it and report it.
 
 Check each entry of `containers`. If its name starts with `ot-<short-id>-` and that bead is closed, run `docker rm -f <name>`. `<short-id>` is the bead id without `OtherTongue-`. Match the whole id: `ot-uei.5-` does not match a container of `uei.53`. Do not remove a container with another name. Report its name.
 
+## 7b. Collect the beads store
+
+Do this step in each run, with or without arguments. It keeps `bd` commands fast ([Beads store size](../../../docs/dev-setup.md#beads-store-size)).
+
+1. In the primary checkout, run `du -sm .beads/embeddeddolt`. If the size is 250 MB or less, do nothing more in this step.
+2. Make sure that no other session works:
+   - Run `claude agents --json`. No session other than yours can have the state `working`. A `blocked` or `done` session does not count.
+   - If the status report lists a Codex process without a bead id, ask the human if a Codex session works now.
+
+   If a session works, if the status report has a `claude` or `codex processes` warning, or if you cannot ask, skip this step. Report the reason.
+3. Run `bd gc --skip-decay --force`. Never run `bd gc` without `--skip-decay`, because it then deletes old closed beads. Never add `bd flatten`, because it removes the history.
+4. Run `du -sm .beads/embeddeddolt` again. Report both sizes.
+
 ## 8. Check the open PRs
 
 Do not fix anything in this step.
