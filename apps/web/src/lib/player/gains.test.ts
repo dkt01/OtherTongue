@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserEvent } from '../events/types';
-import { gainLines, newInReview, readNewInReview } from './gains';
+import { COUNT_LIMIT_MS, gainLines, newInReview, readNewInReview } from './gains';
 
 const START = Date.parse('2026-12-23T10:00:00.000Z');
 
@@ -28,10 +28,8 @@ function event(
   };
 }
 
-const started = (seconds: number, lessonId = 'lesson-2', more: Partial<UserEvent> = {}) =>
-  event('lesson.started', seconds, { lessonId }, more);
-const completed = (seconds: number, lessonId = 'lesson-2', more: Partial<UserEvent> = {}) =>
-  event('lesson.completed', seconds, { lessonId }, more);
+const started = (seconds: number) => event('lesson.started', seconds, { lessonId: 'lesson-2' });
+const completed = (seconds: number) => event('lesson.completed', seconds, { lessonId: 'lesson-2' });
 const reviewed = (seconds: number, itemRef: string, more: Partial<UserEvent> = {}) =>
   event(
     'srs.reviewed',
@@ -71,6 +69,16 @@ describe('newInReview', () => {
 
   it('does not use the order of the events in the list', () => {
     expect(count(run().reverse())).toHaveLength(3);
+  });
+
+  it('counts a hint and a wrong answer too: the item has a card', () => {
+    const events = [
+      started(0),
+      reviewed(10, 'te-amma', { payload: { ...reviewed(0, 'te-amma').payload, grade: 'hint' } }),
+      reviewed(20, 'te-akka', { payload: { ...reviewed(0, 'te-akka').payload, grade: 'wrong' } }),
+      completed(60),
+    ];
+    expect(count(events)).toHaveLength(2);
   });
 
   it('leaves out an item with a review before the run, from this device or another', () => {
@@ -129,7 +137,27 @@ describe('newInReview', () => {
 });
 
 describe('readNewInReview', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const never = () => new Promise<UserEvent[]>(() => {});
+
+  it.each([
+    ['the writes of the run do not end', never, async () => run()],
+    ['the log does not answer', async () => run(), never],
+  ])('gives no refs after the time limit when %s', async (_, saved, read) => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const done = vi.fn();
+    void readNewInReview(saved, read).then(done);
+    await vi.advanceTimersByTimeAsync(COUNT_LIMIT_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalledExactlyOnceWith([]);
+    expect(warn).toHaveBeenCalledOnce();
+  });
 
   it('gives the refs of the saved run', async () => {
     const events = run();

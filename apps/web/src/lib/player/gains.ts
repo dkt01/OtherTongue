@@ -15,13 +15,6 @@ interface Timed {
 const sortsAfter = (a: Timed, b: Timed) =>
   compareReplayKeys(a.time, a.event.id, b.time, b.event.id) > 0;
 
-/** The item of `list` that sorts last in replay order. */
-function last(list: readonly Timed[]): Timed | undefined {
-  let found: Timed | undefined;
-  for (const item of list) if (!found || sortsAfter(item, found)) found = item;
-  return found;
-}
-
 /**
  * The refs of the items whose first `srs.reviewed` event came in one run of a lesson. `run` has
  * the IDs of the events that the player saved for this run, and `events` is the event log. An item
@@ -33,9 +26,8 @@ export function newInReview(events: readonly UserEvent[], run: ReadonlySet<strin
     const time = parseOccurredAt(event.occurredAt);
     return event.rejected || Number.isNaN(time) ? [] : [{ event, time }];
   });
-  const done = last(
-    timed.filter(({ event }) => event.type === 'lesson.completed' && run.has(event.id)),
-  );
+  // A run has one end.
+  const done = timed.find(({ event }) => event.type === 'lesson.completed' && run.has(event.id));
   if (!done) return [];
 
   const inRun = new Set<string>();
@@ -50,23 +42,37 @@ export function newInReview(events: readonly UserEvent[], run: ReadonlySet<strin
   return [...inRun].filter((ref) => !earlier.has(ref));
 }
 
+/** The longest time that the end screen waits for the count. */
+export const COUNT_LIMIT_MS = 2000;
+
 /**
  * Reads the refs of `newInReview` for the end screen. The player calls it before that screen
  * renders, so the line is in its first render. `saved` gives the events of the run after their
- * writes end. A failure gives no refs, so the end screen shows no line.
+ * writes end. A failure, or no answer in `COUNT_LIMIT_MS`, gives no refs, so the end screen shows
+ * no line.
  */
 export async function readNewInReview(
   saved: () => Promise<readonly UserEvent[]>,
   readEvents: () => Promise<UserEvent[]>,
 ): Promise<string[]> {
-  try {
+  async function read() {
     const run = await saved();
-    // No read for a run that is not saved: a database that does not answer must not wait 2 times.
+    // No read for a run that is not saved: its count is 0.
     if (!run.some((event) => event.type === 'lesson.completed')) return [];
     return newInReview(await readEvents(), new Set(run.map((event) => event.id)));
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('storage: no answer')), COUNT_LIMIT_MS);
+  });
+  try {
+    return await Promise.race([read(), limit]);
   } catch (error) {
     console.warn('lesson end: cannot count the gains', error);
     return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 

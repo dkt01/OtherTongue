@@ -344,17 +344,15 @@
   }
 
   /**
-   * The end screen: decide about the install box and count the new items in review first, so that
-   * nothing shows later.
+   * The end screen: count the new items in review and then decide about the install box, so that
+   * nothing shows later. The decision saves that the box was shown, so it is the last wait.
    */
   async function finish() {
     if (phase === 'finishing') return;
     // The engine has no step now: no step screen can render while the app decides.
     phase = 'finishing';
-    const [box, refs] = await Promise.all([
-      decideInstallBox(() => destroyed),
-      readNewInReview(recorder.saved, () => getEventLog().events()),
-    ]);
+    const refs = await readNewInReview(recorder.saved, () => getEventLog().events());
+    const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
     installBox = box;
     newInReview = refs;

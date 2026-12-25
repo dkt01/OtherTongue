@@ -49,8 +49,8 @@ export function createRecorder<Stored>(
   async function drain() {
     while (queue.length > 0) {
       try {
-        const { event, run } = queue[0]!;
-        run.push(await append(event));
+        const { event, run: stored } = queue[0]!;
+        stored.push(await append(event));
       } catch (e) {
         console.warn('lesson player: could not save an event', e);
         onstatus(false);
