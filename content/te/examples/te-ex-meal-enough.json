@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-enough",
+  "language": "te",
+  "script": "వద్దమ్మా, చాలు.",
+  "romanization_iso15919": "vaddammā, cālu.",
+  "romanization_casual": ["vaddamma chaalu", "vaddamma chalu", "vaddammaa chaalu"],
+  "translation_en": "No, Amma. That is enough.",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "For the word cālu (that is enough) only. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-meal-refuse"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

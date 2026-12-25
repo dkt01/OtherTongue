@@ -430,6 +430,7 @@ Rules:
    - If `inTarget` is true, the quiz says that the answer fits more than one word. If `inTarget` is false, the quiz says that the spelling is another word (`siblings`). In both cases the quiz shows the Telugu target word.
    - After two `ambiguous` answers for one presentation of an item, the quiz shows the answer. The item counts as "hint used": it is scheduled again soon, like a wrong answer, and the streak does not change. The human accepted the two-answer limit. The "hint used" effect is an agent detail for the human to check.
    - True collision: if the pool has పదం and పాదం, `padam` typed for పదం matches the sets of both words. The result is `ambiguous` with `inTarget` true. The learner types `paadam` for పాదం, or the Telugu word.
+   - Exception: in a [retype after a miss](lessons.md#retype-after-a-miss), the right answer is in view. Then `ambiguous` with `inTarget` true counts as right.
 
 Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the Core track allow casual romanized answers (curriculum.md A8, H2).
 
