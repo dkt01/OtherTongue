@@ -155,7 +155,9 @@ A conjunct has no vowel sign. A syllable item and a vowel-sign item never have t
 
 ### Short and long vowels
 
-No listening step, matching step with `audio`, or recognition step with `audio` holds both a short vowel and its long partner (for example అ and ఆ). A device voice that says one letter alone can make the two sound the same length. The validator does not check this rule.
+No listening step, matching step with `audio`, or recognition step with `audio` holds two akshara that differ only in vowel length (bead OtherTongue-6l7.219). This applies to letters (అ and ఆ), signs and syllables (కి and కీ). A consonant has the short vowel a, so క and కా are such a pair. A device voice that says one akshara alone can make the two sound the same length (bead OtherTongue-6l7.199).
+
+The rule covers each akshara of the step: the target, the choices and the pairs. The exception: both akshara have a clip in state `approved`. The validator checks this rule for akshara items only. It does not check words.
 
 ### Clip text frames
 
@@ -279,6 +281,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` or `typing` target or `accepts` entry that is an akshara.                                                                                                                         |
 | Order           | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons.                                                                |
 | Typing          | A `typing` step is in a lesson whose `strand` is `speech`. A typing target is not met and has a `gloss` prompt (a word that is not met passes only as a decodable word with an `audio` prompt). A typing `accepts` entry is not met; a decodable word does not pass (ADR-0010 section 5, rule 14).                   |
+| Vowel length    | A sound step holds two akshara that differ only in vowel length, and they do not both have an `approved` clip (section 3, "Short and long vowels").                                                                                                                                                                      |
 | Files           | `shipped-ids.json` is not JSON.                                                                                                                                                                                                                                                                                      |
 
 ### Warnings

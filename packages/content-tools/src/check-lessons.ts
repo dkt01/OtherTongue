@@ -363,14 +363,15 @@ function checkTrack(corpus: Corpus, r: Report, course: Course): void {
   }
 }
 
-export function checkLessons(corpus: Corpus, r: Report): void {
+/** The lessons that are not retired. A retired lesson ships in no pack. */
+export function activeLessons(corpus: Corpus): Loaded<Lesson>[] {
   const listed = new Set(corpus.units.flatMap((u) => u.rec.lessons));
-  for (const lesson of corpus.lessons) {
-    // A retired lesson ships in no pack, so its refs can name superseded items.
-    const id = lesson.rec.id;
-    if (!listed.has(id) && corpus.shippedIds.has(id)) continue;
-    checkLesson(corpus, r, lesson);
-  }
+  return corpus.lessons.filter(({ rec }) => listed.has(rec.id) || !corpus.shippedIds.has(rec.id));
+}
+
+export function checkLessons(corpus: Corpus, r: Report): void {
+  // A retired lesson can name superseded items, so it gets no ref check.
+  for (const lesson of activeLessons(corpus)) checkLesson(corpus, r, lesson);
   for (const course of courses(corpus)) {
     checkOrder(corpus, r, course);
     checkTrack(corpus, r, course);

@@ -47,6 +47,7 @@ import type { Manifest } from './audio/manifest.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
 import { checkLessons } from './check-lessons.ts';
+import { checkVowelLength } from './check-vowel-length.ts';
 import { lessonStates } from './lesson-states.ts';
 import type { ClipStatus, LessonState } from './lesson-states.ts';
 import { readShippedIds } from './shipped-ids.ts';
@@ -385,6 +386,9 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     repoDir: opts.repoDir,
     repairs: repairs?.report,
   });
+  // The vowel length check needs the clip states, so it comes after the audio checks.
+  const clipStatus = opts.clipStatus ?? clipStatusOf(audio);
+  checkVowelLength(corpus, report, clipStatus);
   if (repairs) listReferences(corpus, repairs.report);
   const history = base && readHistory(base.commit, opts.root, opts.gitDir ?? opts.root);
   if (history && changes) checkOldAnswers(history, changes, base, report, opts.migrationsDir);
@@ -412,7 +416,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     filesChecked: files.length,
     summary: summarize(corpus),
     corpus,
-    lessons: lessonStates(corpus, opts.clipStatus ?? clipStatusOf(audio)),
+    lessons: lessonStates(corpus, clipStatus),
     audio,
     baseCommit: base?.commit,
     repairs: repairs?.report,
