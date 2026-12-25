@@ -1,7 +1,8 @@
 <!--
   The welcome page of the first-run tour (design/OtherTongue-6l7.36, option C, screens 1 and 2,
-  with the look of design/OtherTongue-cdta.1, option B, screen 11a): one page, no steps. The first run ends with "Start lesson 1" or "Skip to lessons". A page that
-  Help opens again ends with "Close". It works offline: it has no network call.
+  with the look of design/OtherTongue-cdta.1, option B, screen 11a): one page, no steps. The first
+  run ends with "Start lesson 1" or "Skip to lessons". A page that Help opens again ends with
+  "Close". It works offline: it has no network call.
 -->
 <script lang="ts">
   import ReportEntry from '../report/ReportEntry.svelte';
@@ -97,16 +98,26 @@
     font-weight: var(--c-type-weight-strong);
     line-height: var(--c-type-leading-section);
   }
-  /* The example of a fact, in a box. */
+  /* The example of a fact, in a box. Its sides do not grow with the text. The word reads the
+     width of the box as 100cqi. */
   .tip {
+    container-type: inline-size;
     margin: var(--c-space-2) 0;
-    padding: var(--c-space-2) var(--c-space-4) var(--c-space-3);
+    padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-3);
     border-radius: var(--c-shape-radius-small);
     background: var(--s-color-surface);
   }
+  /* With large text on a narrow screen, the size follows the box, so that the word stays whole
+     (docs/design-standard/type.md, "Script sizes"). */
   .telugu {
-    font-size: var(--c-script-size-list);
+    font-size: min(var(--c-script-size-list), 16cqi);
     line-height: 1.7;
+  }
+  /* Forced colors paint no fill: the box has an edge. */
+  @media (forced-colors: active) {
+    .tip {
+      border: var(--c-shape-line-thin) solid CanvasText;
+    }
   }
   /* The 2 buttons are side by side. With no room, the second button goes below the first. */
   .welcome-actions {

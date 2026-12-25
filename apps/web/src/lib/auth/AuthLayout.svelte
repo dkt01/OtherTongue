@@ -54,8 +54,7 @@
       <span class="ghost" lang="te" aria-hidden="true">అ</span>
       <p class="word" lang="te">నమస్కారం</p>
       <p>
-        <span lang="te-Latn">namaskaaram</span>
-        <span class="wide-only">· hello (respectful)</span>
+        <span lang="te-Latn">namaskaaram</span> · hello (respectful)
       </p>
       <p class="wide-only">Telugu for talking with family and friends, and for films.</p>
     </aside>

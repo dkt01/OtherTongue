@@ -1,7 +1,7 @@
 <!--
   A form field (docs/design-standard/components/input.md, "Text field"): the label, the hint, the
-  field, then the error. Only the name is in the label: the hint and the error are its description. The
-  `name` and `autocomplete` values let a password manager fill the field.
+  field, then the error. Only the name is in the label: the hint and the error are its
+  description. The `name` and `autocomplete` values let a password manager fill the field.
 -->
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';

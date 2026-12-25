@@ -367,9 +367,9 @@
 {/snippet}
 
 <!--
-  A main page that loads: the place navigation stays. The text is the `h1`, so the page has a
-  title all the time. Its name is not the name of a page, so nothing takes it for the page that
-  comes.
+  The file of "You", Settings or Help loads: the place navigation stays. "Loading…" is the `h1`
+  of this state, in a status region. No page has this title, so a test that waits for the title
+  of the page that comes does not find this one.
 -->
 {#snippet loading(place: Place | null)}
   <PageShell {place} nav={shellNav} help={path === HELP_PATH}>

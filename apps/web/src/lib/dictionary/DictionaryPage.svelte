@@ -142,7 +142,7 @@
         />
       </div>
       {#if entryId}
-        <div class="entry">
+        <div class="entry-page">
           <!-- A new entry is a new page: no state of the last one stays. -->
           {#key entryId}
             <DictionaryEntry
@@ -157,7 +157,7 @@
           {/key}
         </div>
       {:else if wide}
-        <div class="entry">
+        <div class="entry-page">
           <p class="muted">Choose a word to see more about it.</p>
         </div>
       {/if}

@@ -149,12 +149,12 @@
  * With large text on a narrow screen, the size of a word follows the free width of the row, so
  * that the word stays whole. The free width is the width of the list minus 26px and 1.6rem. The
  * 26px are the 2 sides of the row (12px each) and its 2 edges (1px each). The 1.6rem are the gap
- * (0.5rem) and the arrow (1.1rem).
- * The widest word of the course is 5.47 times as wide as its font size (te-enimidondalu, weight
- * 400, measured in Chromium). The divisor 5.8 leaves 6% for a wider word and for another browser.
- * Sizes of the large word in a list of 288px (a screen of 320px): 30px with 100% text and 36.3px
- * with 200% text. In a list of 328px (a screen of 360px): 30px and 43.2px. Thus the word is never
- * smaller than with 100% text. e2e/script-wrap.spec.ts fails if a word of the course does not fit.
+ * (0.5rem) and the arrow (1.1rem). The widest word of the course is 5.47 times as wide as its
+ * font size (te-enimidondalu, weight 400, measured in Chromium). The divisor 5.8 leaves 6% for a
+ * wider word and for another browser. Sizes of the large word in a list of 288px (a screen of
+ * 320px): 30px with 100% text and 36.3px with 200% text. In a list of 328px (a screen of 360px):
+ * 30px and 43.2px. Thus the word is never smaller than with 100% text. e2e/script-wrap.spec.ts
+ * fails if a word of the course does not fit.
  */
 .path .result {
   --_word-fit: calc((100cqi - 26px - 1.6rem) / 5.8);
@@ -213,7 +213,7 @@
 
 /* The parts of the entry are below each other, with one gap. A part has the width of its text.
    The headword reads the width of the entry as 100cqi. */
-.path .entry {
+.path .entry-page {
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -222,13 +222,18 @@
   justify-items: start;
 }
 
-.path .entry > *,
-.path .entry section > * {
+.path .entry-page > *,
+.path .entry-page section > * {
   margin-block: 0;
 }
 
+/* The blocks of an entry that loads have the width of the entry. */
+.path .entry-page > .blocks {
+  justify-self: stretch;
+}
+
 /* Beside the list, the entry starts at the line of the page title. */
-.path .panes > .entry {
+.path .panes > .entry-page {
   padding-top: var(--c-space-2);
 }
 
@@ -260,7 +265,7 @@
 }
 
 /* A line of small print. Telugu in it stays at the size of the line. */
-.path .entry .legend {
+.path .entry-page .legend {
   font-size: var(--c-type-size-small);
 }
 
@@ -290,7 +295,7 @@
 }
 
 /* A section has a thin rule above it, and its title. */
-.path .entry section {
+.path .entry-page section {
   justify-self: stretch;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -300,7 +305,7 @@
   border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft);
 }
 
-.path .entry section > h2 {
+.path .entry-page section > h2 {
   font-size: var(--c-type-size-section);
   font-weight: var(--c-type-weight-strong);
   line-height: var(--c-type-leading-section);
@@ -347,7 +352,7 @@
 
 /* Forced colors paint no fill: the rule above a section takes the text color. */
 @media (forced-colors: active) {
-  .path .entry section {
+  .path .entry-page section {
     border-top-color: CanvasText;
   }
 }

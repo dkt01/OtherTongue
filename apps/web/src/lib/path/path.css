@@ -967,41 +967,13 @@
   font-size: 0.85rem;
 }
 
-/* The loading block (docs/design-standard/components/feedback.md). The text of the page says
-   that it loads. The blocks are a decoration: their box has `aria-hidden`. */
+/* The loading block of the review portal. A main page has the block of the section "The kit". */
 .path .skeleton {
-  height: 3.75rem;
-  margin: var(--c-space-4) 0;
-  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  height: 56px;
   border-radius: var(--c-shape-radius-card);
   background: var(--s-color-surface);
-}
-
-/* On Learn and Script (Home.svelte), the first block has the place of the next-lesson card. */
-.path .contents > .page > div > .skeleton:first-child {
-  height: 11rem;
-}
-
-/* The blocks fade to 45% and back, 3 times, one after the other. Then they rest (docs/
-   design-standard/motion.md, motion 13). With reduced motion they do not fade. */
-@keyframes breathe {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .path .skeleton {
-    animation: breathe var(--c-motion-load) var(--c-ease-both) 3;
-  }
-
-  .path .skeleton:nth-child(2) {
-    animation-delay: var(--c-motion-stagger);
-  }
-
-  .path .skeleton:nth-child(3) {
-    animation-delay: calc(2 * var(--c-motion-stagger));
-  }
+  border: 1px dashed var(--s-color-line-soft);
+  margin: 0.625rem 0;
 }
 
 @media (forced-colors: active) {
@@ -1193,6 +1165,18 @@
 }
 
 /*
+ * A browser shows the edge of a quiet button with forced colors. With sides of 4px, the round
+ * ends of that edge go through the first and the last letter. Thus a quiet button has the sides
+ * that the way back has there (app.css).
+ */
+@media (forced-colors: active) {
+  .path .button.quiet,
+  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)) {
+    padding-inline: 0.875rem;
+  }
+}
+
+/*
  * A large button: the one main action of a page that has only that action. These are the button
  * of an account form, "Try again" of a page that did not load, and the 2 buttons of the welcome
  * page.
@@ -1294,10 +1278,10 @@
 }
 
 /*
- * The check box and the radio button (components/input.md): the row is the target. `:is()` gives
- * these 2 rules more weight than the rule of the review portal (auth.css, `.path .check`).
+ * The check box (components/input.md): the row is the target. `:is()` gives these 2 rules more
+ * weight than the rule of the review portal (auth.css, `.path .check`).
  */
-.path :is(.shell main, .auth-body) :is(.check, .toggle, .radio) {
+.path :is(.shell main, .auth-body) :is(.check, .toggle) {
   display: flex;
   align-items: center;
   gap: var(--c-space-2);
@@ -1306,7 +1290,7 @@
   cursor: pointer;
 }
 
-.path :is(.shell main, .auth-body) :is(.check, .toggle, .radio) input {
+.path :is(.shell main, .auth-body) :is(.check, .toggle) input {
   flex: none;
   width: var(--c-size-check);
   height: var(--c-size-check);
@@ -1318,20 +1302,20 @@
  * A card for one topic of a page (components/content.md, "Card" and "Settings group"). A page
  * with the class `cards` has a gap between its parts, and each group of it is a card.
  */
-.path .cards,
-.path .cards .group {
+.path :where(.shell main) .cards,
+.path :where(.shell main) .cards .group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--c-space-4);
   align-content: start;
 }
 
-.path .cards > *,
-.path .cards .group > * {
+.path :where(.shell main) .cards > *,
+.path :where(.shell main) .cards .group > * {
   margin-block: 0;
 }
 
-.path .cards .group {
+.path :where(.shell main) .cards .group {
   gap: var(--c-space-3);
   padding: var(--c-space-4);
   border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
@@ -1339,21 +1323,58 @@
   background: var(--s-color-card);
 }
 
-.path .cards .group > h2 {
+.path :where(.shell main) .cards .group > h2 {
   font-size: var(--c-type-size-section);
   font-weight: var(--c-type-weight-strong);
   line-height: var(--c-type-leading-section);
 }
 
 /* A button has the width of its label, not the width of the column. */
-.path .cards > .button,
-.path .cards .group > .button {
+.path :where(.shell main) .cards > .button,
+.path :where(.shell main) .cards .group > .button {
   justify-self: start;
 }
 
 /* An empty status region or alert of a group takes no place, so it adds no gap. */
-.path .cards .group > p:empty {
+.path :where(.shell main) .cards .group > p:empty {
   position: absolute;
+}
+
+/*
+ * The loading block (components/feedback.md, "Loading block"). The text of the page says that it
+ * loads. The blocks are a decoration: their box has `aria-hidden`.
+ */
+.path :where(.shell main) .skeleton {
+  height: 3.75rem;
+  margin: var(--c-space-4) 0;
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+}
+
+/* On Learn and Script (Home.svelte), the first block has the place of the next-lesson card. */
+.path .contents > .page > div > .skeleton:first-child {
+  height: 11rem;
+}
+
+/* The blocks fade to 45% and back, 3 times, one after the other. Then they rest
+   (docs/design-standard/motion.md, motion 13). With reduced motion they do not fade. */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .path :where(.shell main) .skeleton {
+    animation: breathe var(--c-motion-load) var(--c-ease-both) 3;
+  }
+
+  .path :where(.shell main) .skeleton:nth-child(2) {
+    animation-delay: var(--c-motion-stagger);
+  }
+
+  .path :where(.shell main) .skeleton:nth-child(3) {
+    animation-delay: calc(2 * var(--c-motion-stagger));
+  }
 }
 
 /* The skip links show on focus only. */

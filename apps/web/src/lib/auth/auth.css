@@ -70,7 +70,9 @@
 
 @media (min-width: 48rem) {
   /* 2 columns: the panel and the form. The panel starts at the edge of the window. The top bar
-     is at the top of the panel, above the panel in the stack. */
+     is at the top of the panel, above the panel in the stack. It is not wider than the panel,
+     which has 5 of the 11 parts of the width: with large text, the app name goes to a second
+     line and stays on the fill. */
   .path:has(> .auth-body) {
     position: relative;
     max-width: none;
@@ -88,6 +90,7 @@
     top: 0;
     left: 0;
     z-index: 1;
+    max-width: calc(100% * 5 / 11);
     padding: var(--c-space-6) min(var(--c-space-8), 32px) 0;
     background: transparent;
   }
@@ -137,6 +140,13 @@
   }
 }
 
+/* On desktop the top bar is above the panel. A fill there hides the edge of the panel. */
+@media (forced-colors: active) and (min-width: 48rem) {
+  .path:has(> .auth-body) > .masthead {
+    background: transparent;
+  }
+}
+
 /* The line below the title of an account page: what the page is for. */
 .path .auth-body h1 + p:not([class], [role]) {
   color: var(--s-color-text-muted);
@@ -145,6 +155,14 @@
 /* A link under a form can wrap to its own line, where it starts at the edge of the text. */
 .path .auth-body p > .button.link {
   padding-inline: 0;
+}
+
+/* With forced colors, a browser shows the edge of the link: the link keeps its sides (path.css,
+   "The kit"). */
+@media (forced-colors: active) {
+  .path .auth-body p > .button.link {
+    padding-inline: 0.875rem;
+  }
 }
 
 /* Each link is alone on its line. */
@@ -186,7 +204,8 @@
   border-color: var(--c-color-wrong-text);
 }
 
-/* Forced colors give each edge the same color. Then the edge of a field with an error is thicker. */
+/* Forced colors give each edge the same color. Then the edge of a field with an error is
+   thicker. */
 @media (forced-colors: active) {
   .path .field.bad input {
     border-width: var(--c-shape-line-strong);
@@ -283,44 +302,32 @@
   outline-offset: 2px;
 }
 
+/* A group of the page "You". A group of Settings or of Help is a card (path.css, `.cards`). */
 .path .group {
   border-top: 2px solid var(--s-color-text);
   margin-top: 1rem;
 }
 
-.path .setting {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  align-items: center;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--s-color-line-soft);
-}
-
-.path .setting .grow {
-  display: flex;
-  flex-direction: column;
-  /* Not wider than the screen with large text. */
-  min-width: min(9.5rem, 100%);
-}
-
-/*
- * A group of Settings is a card (path.css, `.cards`), so a setting has no line below it. The
- * name and the hint keep 13rem of the row: with less room, the control goes below them.
- */
-.path .cards .group {
+.path :where(.shell main) .cards .group {
   margin: 0;
 }
 
-.path .cards .setting {
+/* A setting is a row in a card of Settings. The name and the hint keep 13rem of the row: with
+   less room, the control goes below them. */
+.path .setting {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--c-space-2) var(--c-space-4);
-  padding: 0;
-  border-bottom: 0;
+  align-items: center;
 }
 
-.path .cards .setting .grow {
+.path .setting .grow {
   flex: 1 1 13rem;
+  display: flex;
+  flex-direction: column;
   gap: 0.125rem;
+  /* Not wider than the screen with large text. */
+  min-width: min(9.5rem, 100%);
 }
 
 /* The recovery codes (screen 9). The space before each column holds its numbers at 200% text. */
@@ -395,4 +402,18 @@
 .path .button.danger {
   color: var(--c-color-wrong-text);
   border-color: var(--c-color-wrong-text);
+}
+
+/* The rule above has the weight of the hover rule of path.css ("The kit") and loads after it. On
+   a main page, the danger button keeps the hover look, also while pressed with reduced motion. */
+@media (hover: hover) {
+  .path :where(.shell main) .button.danger:where(:not(dialog *)):hover {
+    border-color: var(--s-color-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path :where(.shell main) .button.danger:where(:not(dialog *)):active {
+    border-color: var(--s-color-text);
+  }
 }

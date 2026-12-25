@@ -685,6 +685,45 @@ test.describe('the item cards', () => {
     expect(corners.foot).toBe(0);
   });
 
+  // The portal keeps the style before the design standard (path.css, "The kit"). Its list has the
+  // class `cards` and a list entry of its text has the class `entry`: the main pages and the
+  // dictionary have rules for classes with these names.
+  test('keeps its own look when the styles of the main pages and the dictionary are there', async ({
+    page,
+  }) => {
+    const text = 'One row is one question.';
+    await cards(page, reviewSet({ intro: [...reviewSet().intro, { kind: 'li', text }] }));
+    // The styles of the dictionary load at idle time, also here (App.svelte).
+    await page.waitForFunction(() =>
+      [...document.styleSheets].some((sheet) =>
+        [...sheet.cssRules].some((rule) => rule.cssText.includes('.entry-list')),
+      ),
+    );
+    const list = page.locator('ul.cards');
+    await expect(list).toHaveCSS('display', 'block');
+    await expect(list).toHaveCSS('row-gap', 'normal');
+    await expect(list.locator('> li:not(.open)').first()).toHaveCSS('display', 'list-item');
+    const entry = page.locator('main p.entry').filter({ hasText: text });
+    await expect(entry).toHaveCSS('display', 'list-item');
+    await expect(entry).toHaveCSS('margin-left', '20px');
+
+    // The blocks of a set that loads.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/v1/review/assignments/*/items', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.reload();
+    const block = page.locator('main .skeleton').first();
+    await expect(block).toHaveCSS('height', '56px');
+    await expect(block).toHaveCSS('border-top-style', 'dashed');
+    await expect(block).toHaveCSS('animation-name', 'none');
+    release();
+    await expect(card(page, 1)).toBeVisible();
+    await expect(page.locator('main .skeleton')).toHaveCount(0);
+  });
+
   test('saves each part with a tap, and opens the next card', async ({ page }) => {
     const stub = await cards(page);
     await meaning(page).getByText('yes', { exact: true }).click();

@@ -8,7 +8,7 @@
 // the headword and of the word of a result row.
 //
 // The headword of an entry is also not smaller with 200% text than with 100% text, at 320 px and
-// at 360 px.
+// at 360 px. The same is true for the word of the example on the welcome page.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, rows } from './lib/course';
 import { courseWords, widestFirst } from './lib/course-words';
@@ -224,6 +224,25 @@ for (const width of [320, 360]) {
         })
         .toEqual([]);
       expect((await teluguWords(page, 'h1.headword')).count).toBe(WORDS.length);
+    });
+
+    // The size of the word follows the width of its box (Welcome.svelte).
+    test('the word of the example on the welcome page is whole, also with 200% text', async ({
+      page,
+    }) => {
+      await openHome(page);
+      await page.goto('/help');
+      await page.getByRole('button', { name: 'Show the welcome page again' }).click();
+      await expect(h1(page)).toHaveText('Before you start');
+      await expectWholeWords(page, 'the welcome page');
+      const word = page.locator('main :lang(te):not(:lang(te-Latn))');
+      const size = () => word.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+      // The size of a word in a list: 1.875rem.
+      expect(await size()).toBe(30);
+
+      await page.addStyleTag({ content: LARGE_TEXT });
+      await expectWholeWords(page, 'the welcome page with 200% text');
+      expect(await size()).toBeGreaterThanOrEqual(30);
     });
   });
 }
