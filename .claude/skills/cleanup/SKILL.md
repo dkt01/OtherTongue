@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, finds rogue processes, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
+description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, finds rogue processes, collects a large beads store, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
 ---
 
 # /cleanup [PR numbers or bead ids]
@@ -146,7 +146,7 @@ Remove each other worktree only if all of these are true. Else keep it and repor
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
    - If the bead notes give the worktree to a Codex session, no Codex process without a bead id runs.
 
-A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once whether a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), also ask in this question if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
 
 Then, for each worktree that you can remove:
 
@@ -250,10 +250,15 @@ Do this step in each run, with or without arguments. It keeps `bd` commands fast
 
 1. In the primary checkout, run `du -sm .beads/embeddeddolt`. If the size is 250 MB or less, do nothing more in this step.
 2. Make sure that no other session works:
-   - Run `claude agents --json`. No session other than yours can have the state `working`. A `blocked` or `done` session does not count.
-   - If the status report lists a Codex process without a bead id, ask the human if a Codex session works now.
+   - Run `claude agents --json`. No session other than yours can have the state `working` or the status `busy`. An interactive session has a `status` and no `state`. A `blocked` or `done` session does not count.
+   - A Codex process with a bead id in the status report means that a session works.
+   - Codex daemons without a bead id run all the time. For such a process, ask the human if a Codex session works now. If you asked this in step 5, use that answer.
 
-   If a session works, if the status report has a `claude` or `codex processes` warning, or if you cannot ask, skip this step. Report the reason.
+   Skip this step and report the reason if one of these is true:
+
+   - A session works.
+   - The status report has a `claude` or `codex processes` warning.
+   - You must ask the human about Codex, and you cannot ask.
 3. Run `bd gc --skip-decay --force`. Never run `bd gc` without `--skip-decay`, because it then deletes old closed beads. Never add `bd flatten`, because it removes the history.
 4. Run `du -sm .beads/embeddeddolt` again. Report both sizes.
 

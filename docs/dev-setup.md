@@ -133,4 +133,4 @@ The local beads database is in `.beads/embeddeddolt` of the primary checkout. It
 
 [`/cleanup`](../.claude/skills/cleanup/SKILL.md#7b-collect-the-beads-store) runs `bd gc --skip-decay --force` when the store is larger than 250 MB and no other session works. You can also run that command yourself when no session works. It keeps all beads, and it does not push or export data.
 
-The collection does not remove history, so the store continues to grow. It can stay larger than 250 MB after a collection. Then each cleanup collects it again, which is quick (about 1 s for a 360 MB store on 2026-12-25).
+The collection does not remove history, so the store continues to grow. It can stay larger than 250 MB after a collection. Then each cleanup collects it again, which is quick (0.8 s for a 364 MB store on 2026-12-25).
