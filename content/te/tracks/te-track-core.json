@@ -17,6 +17,7 @@
     "te-unit-time-places",
     "te-unit-body",
     "te-unit-meal-order",
+    "te-unit-meal-talk",
     "te-unit-big-numbers"
   ]
 }

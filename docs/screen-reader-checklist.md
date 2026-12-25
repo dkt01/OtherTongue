@@ -97,7 +97,7 @@ These rules apply to each step. A step fails if a rule fails.
 
 Open the lessons from the path. The step numbers apply to a lesson with no due reviews. A new account has none. If the lesson starts with due reviews, find the quiz type by its heading.
 
-- To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first.
+- To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first. If the step then asks you to type the right answer, activate "Check" with the field empty, and then "Continue without typing".
 - To do a step again, leave the lesson and open it again. It starts at step 1.
 - After "Check" or "Show answer", the result is in the action bar, below the step. The focus is on the heading of the result. The reader says the heading and then the text of the result, one time.
 
@@ -186,6 +186,8 @@ Use `te-lesson-hello-name`.
 | T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read. The focus moves to the heading "Not quite". |
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
 | T5 | On step 12, type or paste అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
+
+Rows T3 and T5 do not cover the retype. Bead OtherTongue-cdta.56 updates them.
 
 ### 6.6 Typing quiz (type in Telugu letters)
 

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-meal-fruit",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Pandu means a fruit. It is also the last part of the words for some fruits: aratipandu is a banana and mamidipandu is a mango.",
+  "items": ["te-pandu", "te-aratipandu", "te-mamidipandu"],
+  "sources": [
+    {
+      "source": "te-src-wikt-pandu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-aratipandu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-mamidipandu",
+      "locator": "Telugu section",
+      "supports": ["meaning", "form"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B95-21b"]
+}

@@ -39,9 +39,11 @@ test('doctor checks each tool that a local gate starts', () => {
       .replace(/ # .*$/, '')
       .split('&&')
       .map((part) => part.trim().split(/\s+/)),
-  ).map(([first, second]) =>
-    first === 'cargo' && ['sqlx', 'deny'].includes(second) ? `cargo ${second}` : first,
-  );
+  ).map((words) => {
+    // Leading NAME=value words set the environment. They are not the tool.
+    const [first, second] = words.slice(words.findIndex((word) => !/^[A-Za-z_]\w*=/.test(word)));
+    return first === 'cargo' && ['sqlx', 'deny'].includes(second) ? `cargo ${second}` : first;
+  });
   for (const tool of tools) {
     if (builtIn.has(tool)) continue;
     assert.ok(names.has(checkOf[tool]), `doctor has no check for ${tool}`);

@@ -50,6 +50,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Lesson complete, Unit complete | The titles of an end | Congratulations, You passed |
 | Right, Not quite | The 2 results of an answer | Correct, Wrong, Incorrect, Oops |
 | Check, Continue, Back, Next word | The actions of a step | Submit, Previous |
+| Continue without typing | The way on while a [retype](#retype-texts) is open | Skip, Give up, Skip typing |
 | review, items due, in review | A word that the learner answered comes back as an item. An item is due when its time comes | flashcards, overdue, backlog, to do |
 | Short review, Done for now | The review that starts from the due card, and its way out | Practice session, Quit, Give up |
 | Romanization, English, Sound | The 3 helpers of Telugu | Transliteration, Translation, Audio |
@@ -65,6 +66,24 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 The text "Draft lesson, not yet checked by a native speaker" belongs to [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). The texts of "Report a problem", of the review portal and of the sync states are the texts of the app today. A design bead does not change them.
 
 A new term enters this table in the PR that adds it.
+
+## Retype texts
+
+These are the texts of the [retype after a miss](components/feedback.md#retype-after-a-miss). "Retype" is the word of the documents. The app does not show it.
+
+| When | Text |
+| --- | --- |
+| Label of the field | "Now type the right answer" |
+| The result of a `recall` step, if the target has other spellings | "Also accepted: kalu." The text gives each casual romanization of the target after the first one, with a comma between them. The spellings have `lang="te-Latn"` |
+| No match, the result has differences | "That does not match." Then one sentence for each difference, as in the result: "Akshara 3: you typed మ, expected ను." Each akshara has `lang="te"`. A space is the word "space" |
+| No match, the result has no differences (English letters, or Telugu and English letters together) | "That does not match. Compare it with the answer above." |
+| The spelling is another word | "That spelling is another word." |
+| English letters on a typing step | "This step takes Telugu letters only." The language skin gives the name of the script |
+| Empty field, first and second check | "Type an answer." |
+| After the third check with no match | "You can continue." It follows the reason. An empty field has no reason, so this is then the only text |
+| Right | "That is right." |
+
+No text gives the number of tries, says "try again" or blames the learner.
 
 ## Text budgets
 
