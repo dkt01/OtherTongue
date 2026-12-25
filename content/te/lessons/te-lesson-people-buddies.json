@@ -21,7 +21,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-snehitudu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-snehituralu", "te-dostu"]
       }
     },
@@ -30,7 +30,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-snehituralu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-snehitudu", "te-dostu"]
       }
     },
@@ -39,7 +39,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-dostu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-snehitudu", "te-snehituralu"]
       }
     },
@@ -48,9 +48,9 @@
       "quiz": {
         "type": "recognition",
         "target": "te-snehitudu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
-        "choices": ["te-snehituralu", "te-dostu"]
+        "choices": ["te-snehituralu", "te-bandhuvulu"]
       }
     },
     {
@@ -58,9 +58,9 @@
       "quiz": {
         "type": "recognition",
         "target": "te-snehituralu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
-        "choices": ["te-snehitudu", "te-dostu"]
+        "choices": ["te-snehitudu", "te-bandhuvulu"]
       }
     },
     {
@@ -69,7 +69,7 @@
         "type": "matching",
         "pairs": ["te-snehitudu", "te-snehituralu", "te-dostu"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {

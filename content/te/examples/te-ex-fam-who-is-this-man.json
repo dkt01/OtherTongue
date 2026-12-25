@@ -6,7 +6,7 @@
   "script": "ఈయన ఎవరు?",
   "romanization_iso15919": "īyana evaru?",
   "romanization_casual": ["eeyana evaru", "iyana evaru"],
-  "translation_en": "Who is this man? (respectful)",
+  "translation_en": "Who is this man?",
   "register": "neutral",
   "tags": ["family"],
   "sources": [
@@ -14,7 +14,7 @@
       "source": "te-src-telugu-course",
       "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
       "supports": ["existence", "form"],
-      "note": "For the patterns: two nouns with no verb, maa before a noun, and a question with evaru. The sentence is agent-written."
+      "note": "For a question with evaru. The sentence is agent-written."
     }
   ],
   "questions": ["pending-fam-line-eeyana"],

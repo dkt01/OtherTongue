@@ -21,7 +21,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-pillalu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-papa", "te-babu"]
       }
     },
@@ -30,7 +30,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-papa",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-pillalu", "te-babu"]
       }
     },
@@ -39,7 +39,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-babu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-pillalu", "te-papa"]
       }
     },
@@ -48,7 +48,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-pillalu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-papa", "te-babu"]
       }
@@ -58,7 +58,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-papa",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-pillalu", "te-babu"]
       }
@@ -68,7 +68,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-babu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-pillalu", "te-papa"]
       }
@@ -79,7 +79,7 @@
         "type": "matching",
         "pairs": ["te-pillalu", "te-papa", "te-babu"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {

@@ -9,8 +9,13 @@
   "steps": [
     {
       "kind": "present",
-      "items": ["te-mahila", "te-stri", "te-adadi"],
+      "items": ["te-mahila", "te-stri"],
       "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": ["te-adadi"],
+      "say_aloud": false
     },
     {
       "kind": "note",
@@ -21,7 +26,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-mahila",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-stri", "te-adadi"]
       }
     },
@@ -30,7 +35,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-stri",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-mahila", "te-adadi"]
       }
     },
@@ -39,7 +44,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-adadi",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-mahila", "te-stri"]
       }
     },
@@ -48,7 +53,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-mahila",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-magavadu", "te-pillavadu"]
       }
@@ -58,7 +63,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-stri",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-magavadu", "te-pillavadu"]
       }
@@ -68,7 +73,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-adadi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-magavadu", "te-pillavadu"]
       }
@@ -79,7 +84,7 @@
         "type": "matching",
         "pairs": ["te-mahila", "te-stri", "te-adadi"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {

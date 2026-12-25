@@ -21,7 +21,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-kutumbam",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-talli", "te-tandri"]
       }
     },
@@ -30,7 +30,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-talli",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-kutumbam", "te-tandri"]
       }
     },
@@ -39,7 +39,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-tandri",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-kutumbam", "te-talli"]
       }
     },
@@ -48,7 +48,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-kutumbam",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-talli", "te-tandri"]
       }
@@ -58,7 +58,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-talli",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-kutumbam", "te-tandri"]
       }
@@ -68,7 +68,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-tandri",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-kutumbam", "te-talli"]
       }
@@ -79,7 +79,7 @@
         "type": "matching",
         "pairs": ["te-kutumbam", "te-talli", "te-tandri"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {

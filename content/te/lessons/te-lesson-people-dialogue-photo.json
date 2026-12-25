@@ -28,6 +28,10 @@
       "say_aloud": true
     },
     {
+      "kind": "note",
+      "note": "te-note-family-photo"
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "listening",

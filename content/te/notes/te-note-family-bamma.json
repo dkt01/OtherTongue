@@ -4,8 +4,8 @@
   "id": "te-note-family-bamma",
   "language": "te",
   "revision": 1,
-  "text_en": "Baamma is a word for a grandmother, mostly the father's mother. Families differ. Nanamma always means the father's mother.",
-  "items": ["te-bamma", "te-nanamma"],
+  "text_en": "Bamma is a word for a grandmother. A dictionary gives the father's mother, but families may differ. Nanamma means the father's mother. Tobuttuvu means a brother or a sister. It may be a formal or written word, but we have not checked this.",
+  "items": ["te-bamma", "te-nanamma", "te-tobuttuvu"],
   "sources": [
     {
       "source": "te-src-telugu-daily-phrases",
@@ -18,6 +18,12 @@
       "locator": "Telugu section",
       "supports": ["meaning"],
       "note": "Gives the father's mother."
+    },
+    {
+      "source": "te-src-wikt-tobuttuvu",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives sibling. It does not give the register."
     }
   ],
   "verification": {
@@ -27,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "questions": ["B2-18", "pending-fam-bamma-side"]
+  "questions": ["B2-18", "pending-fam-bamma-side", "pending-fam-tobuttuvu-register"]
 }

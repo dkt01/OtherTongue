@@ -4039,6 +4039,13 @@
     }
   },
   {
+    "id": "te-note-family-photo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
     "id": "te-note-family-women",
     "first_pack": {
       "packId": "te-core",

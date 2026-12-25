@@ -17,7 +17,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-manishi",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-magavadu", "te-pillavadu"]
       }
     },
@@ -26,7 +26,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-magavadu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-manishi", "te-pillavadu"]
       }
     },
@@ -35,7 +35,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-pillavadu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-manishi", "te-magavadu"]
       }
     },
@@ -44,7 +44,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-manishi",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-magavadu", "te-pillavadu"]
       }
@@ -54,7 +54,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-magavadu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-manishi", "te-pillavadu"]
       }
@@ -64,7 +64,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-pillavadu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-manishi", "te-magavadu"]
       }
@@ -75,7 +75,7 @@
         "type": "matching",
         "pairs": ["te-manishi", "te-magavadu", "te-pillavadu"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {
@@ -102,7 +102,7 @@
         "type": "recall",
         "target": "te-pillavadu",
         "prompt": "gloss",
-        "accepts": []
+        "accepts": ["te-babu"]
       }
     }
   ]

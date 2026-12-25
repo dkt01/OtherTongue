@@ -21,7 +21,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-bamma",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-tobuttuvu", "te-thathayya"]
       }
     },
@@ -30,7 +30,7 @@
       "quiz": {
         "type": "listening",
         "target": "te-tobuttuvu",
-        "answer": "script",
+        "answer": "romanization",
         "choices": ["te-bamma", "te-thathayya"]
       }
     },
@@ -39,7 +39,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-bamma",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-tobuttuvu", "te-thathayya"]
       }
@@ -49,7 +49,7 @@
       "quiz": {
         "type": "recognition",
         "target": "te-tobuttuvu",
-        "prompt": "script",
+        "prompt": "romanization",
         "answer": "gloss",
         "choices": ["te-bamma", "te-thathayya"]
       }
@@ -60,7 +60,7 @@
         "type": "matching",
         "pairs": ["te-bamma", "te-tobuttuvu"],
         "left": "audio",
-        "right": "script"
+        "right": "romanization"
       }
     },
     {
