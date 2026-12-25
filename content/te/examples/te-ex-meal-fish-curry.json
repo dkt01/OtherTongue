@@ -3,9 +3,9 @@
   "type": "example",
   "id": "te-ex-meal-fish-curry",
   "language": "te",
-  "script": "చేప కూర వండాను.",
-  "romanization_iso15919": "cēpa kūra vaṁḍānu.",
-  "romanization_casual": ["chepa koora vandaanu", "chepa kura vandanu"],
+  "script": "చేపల కూర వండాను.",
+  "romanization_iso15919": "cēpala kūra vaṁḍānu.",
+  "romanization_casual": ["chepala koora vandaanu", "chepala kura vandanu"],
   "translation_en": "I cooked fish curry.",
   "register": "neutral",
   "tags": ["phrases"],
@@ -15,6 +15,12 @@
       "locator": "Food & eating",
       "supports": [],
       "note": "The page is the reference for meal talk only. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-tv9-fish-curry",
+      "locator": "Article text",
+      "supports": [],
+      "note": "The page has the plural చేపల before పులుసు, a fish stew. No read page shows చేపల కూర."
     }
   ],
   "questions": ["pending-meal-fish-curry"],

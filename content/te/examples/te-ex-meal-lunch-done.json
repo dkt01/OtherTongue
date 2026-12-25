@@ -5,7 +5,12 @@
   "language": "te",
   "script": "భోజనం అయిందా?",
   "romanization_iso15919": "bhōjanaṁ ayiṁdā?",
-  "romanization_casual": ["bhojanam ayindaa", "bhojanam ayinda", "bojanam ayinda"],
+  "romanization_casual": [
+    "bhojanam ayindaa",
+    "bhojanam ayinda",
+    "bojanam ayinda",
+    "bhojanam ayyinda"
+  ],
   "translation_en": "Have you eaten?",
   "register": "colloquial",
   "tags": ["phrases"],

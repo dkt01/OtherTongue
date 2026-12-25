@@ -66,20 +66,11 @@
       "kind": "present",
       "items": [
         "te-ex-meal-how-is-it",
-        "te-ex-meal-very-good",
+        "te-ex-request-very-good",
         "te-ex-meal-little-more",
         "te-ex-meal-enough"
       ],
       "say_aloud": true
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-meal-lunch-done",
-        "answer": "gloss",
-        "choices": ["te-ex-meal-fish-curry", "te-ex-meal-very-good"]
-      }
     },
     {
       "kind": "quiz",
@@ -96,16 +87,7 @@
         "type": "listening",
         "target": "te-ex-meal-what-cooked",
         "answer": "gloss",
-        "choices": ["te-ex-meal-very-good", "te-ex-meal-enough"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-meal-fish-curry",
-        "answer": "gloss",
-        "choices": ["te-ex-meal-little-more", "te-ex-meal-lunch-done"]
+        "choices": ["te-ex-request-very-good", "te-ex-meal-enough"]
       }
     },
     {
@@ -115,24 +97,6 @@
         "target": "te-ex-meal-how-is-it",
         "answer": "gloss",
         "choices": ["te-ex-meal-enough", "te-ex-meal-not-yet-hungry"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-meal-very-good",
-        "answer": "gloss",
-        "choices": ["te-ex-meal-lunch-done", "te-ex-meal-what-cooked"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "listening",
-        "target": "te-ex-meal-little-more",
-        "answer": "gloss",
-        "choices": ["te-ex-meal-not-yet-hungry", "te-ex-meal-fish-curry"]
       }
     },
     {
@@ -158,30 +122,10 @@
       "kind": "quiz",
       "quiz": {
         "type": "recognition",
-        "target": "te-ex-meal-what-cooked",
-        "prompt": "gloss",
-        "answer": "romanization",
-        "choices": ["te-ex-meal-how-is-it", "te-ex-meal-lunch-done"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "recognition",
-        "target": "te-ex-meal-very-good",
-        "prompt": "gloss",
-        "answer": "romanization",
-        "choices": ["te-ex-meal-enough", "te-ex-meal-fish-curry"]
-      }
-    },
-    {
-      "kind": "quiz",
-      "quiz": {
-        "type": "recognition",
         "target": "te-ex-meal-enough",
         "prompt": "gloss",
         "answer": "romanization",
-        "choices": ["te-ex-meal-not-yet-hungry", "te-ex-meal-very-good"]
+        "choices": ["te-ex-meal-not-yet-hungry", "te-ex-request-very-good"]
       }
     },
     {
@@ -204,7 +148,7 @@
         "type": "matching",
         "pairs": [
           "te-ex-meal-how-is-it",
-          "te-ex-meal-very-good",
+          "te-ex-request-very-good",
           "te-ex-meal-little-more",
           "te-ex-meal-enough"
         ],

@@ -1841,13 +1841,6 @@
     }
   },
   {
-    "id": "te-ex-meal-very-good",
-    "first_pack": {
-      "packId": "te-core",
-      "version": 42
-    }
-  },
-  {
     "id": "te-ex-meal-what-cooked",
     "first_pack": {
       "packId": "te-core",

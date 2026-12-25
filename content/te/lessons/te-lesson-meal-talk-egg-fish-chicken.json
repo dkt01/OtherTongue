@@ -4,7 +4,7 @@
   "id": "te-lesson-meal-talk-egg-fish-chicken",
   "language": "te",
   "strand": "speech",
-  "title_en": "Egg, fish and poultry",
+  "title_en": "Egg, fish and chicken",
   "new_items": ["te-guddu", "te-chepa", "te-chicken"],
   "steps": [
     {
