@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-eat-rice",
+  "language": "te",
+  "script": "నేను అన్నం తింటాను.",
+  "romanization_iso15919": "nēnu annaṁ tiṁṭānu.",
+  "romanization_casual": ["nenu annam tintaanu", "nenu annam thintanu", "nenu annam tintanu"],
+  "translation_en": "I will eat rice.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "The page is the reference for meal talk only. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-meal-eat-verb"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

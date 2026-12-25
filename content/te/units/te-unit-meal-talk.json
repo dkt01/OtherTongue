@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-meal-talk",
+  "language": "te",
+  "title_en": "Talking about meals",
+  "lessons": [
+    "te-lesson-meal-talk-egg-fish-chicken",
+    "te-lesson-meal-talk-vegetables",
+    "te-lesson-meal-talk-fruit",
+    "te-lesson-meal-talk-cooking",
+    "te-lesson-meal-talk-eat-drink",
+    "te-lesson-meal-talk-at-the-table"
+  ]
+}
