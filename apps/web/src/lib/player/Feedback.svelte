@@ -6,22 +6,36 @@
 -->
 <script lang="ts">
   import type { Outcome } from '../lesson/types';
+  import AlsoAccepted from './AlsoAccepted.svelte';
   import { facetText } from './choices';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
   import { getLetterNaming, isScriptQuiz, namesForQuiz } from './letter-names';
   import MatchingResult from './MatchingResult.svelte';
-  import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
+  import { OUTCOME_TITLE, RESULT_ALSO_ID, RESULT_TEXT_ID, RETYPE } from './messages';
+  import { ignoreKeyRepeat } from './press';
   import type { QuizStepState } from './quiz-items';
   import RecallAskAgain from './RecallAskAgain.svelte';
   import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
+  import RetypeField from './RetypeField.svelte';
   import type { AnswerValue } from './session';
+  import type { RetypeControls } from './quiz-items';
   import { TYPING_SCRIPT_ONLY } from './typing';
 
-  let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
-    $props();
+  let {
+    step,
+    items,
+    draft,
+    retype,
+  }: {
+    step: QuizStepState;
+    items: Items;
+    draft?: AnswerValue[];
+    /** Given for the current step only: an earlier step shows no retype. */
+    retype?: RetypeControls;
+  } = $props();
 
   const naming = getLetterNaming();
   const typed = $derived(typedText(draft));
@@ -29,12 +43,18 @@
   const outcome = $derived<Outcome | null>(
     step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
   );
+  const retyping = $derived(step.kind === 'recall' && step.retype && retype ? step : null);
+
   const tone = (value: Outcome) =>
     value === 'correct' ? 'ok' : value === 'wrong' ? 'bad' : 'plain';
 </script>
 
 {#snippet title(value: Outcome)}
-  <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
+  <h2
+    class="fb-title"
+    tabindex="-1"
+    aria-describedby={retyping ? `${RESULT_TEXT_ID} ${RESULT_ALSO_ID}` : RESULT_TEXT_ID}
+  >
     {#if value === 'correct'}<Icon name="check" />{:else if value === 'wrong'}<Icon
         name="cross"
       />{:else}<Icon name="info" />{/if}
@@ -47,7 +67,7 @@
     {@render title(outcome)}
     <div id={RESULT_TEXT_ID}>
       {#if step.kind === 'recall' && outcome !== 'skipped'}
-        <RecallResult {step} {items} {typed} />
+        <RecallResult {step} {items} {typed} also={!retyping} />
       {:else if outcome !== 'skipped'}
         {#if step.kind === 'choice' && step.chosen === step.quiz.target}
           <p>You chose the right answer:</p>
@@ -67,6 +87,27 @@
         <ItemList items={[items.item(step.quiz.target)]} named={isScriptQuiz(step.quiz)} />
       {/if}
     </div>
+    {#if retyping && retype}
+      <RetypeField
+        step={retyping}
+        value={retype.value}
+        ontext={retype.ontext}
+        onsubmit={retype.onsubmit}
+      />
+      <div id={RESULT_ALSO_ID}><AlsoAccepted step={retyping} {items} /></div>
+      {#if retyping.retype?.status === 'open' && retyping.retype.misses > 0}
+        <p>
+          <button
+            type="button"
+            class="btn link"
+            onkeydown={ignoreKeyRepeat}
+            onclick={retype.onleave}
+          >
+            {RETYPE.without}
+          </button>
+        </p>
+      {/if}
+    {/if}
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
   <!-- The id also describes the answer field. -->

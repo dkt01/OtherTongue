@@ -541,7 +541,8 @@ const WAY = [
   'Show answer',
   'Continue',
   'Show answer',
-  'Continue',
+  'Check',
+  'Continue without typing',
   'Done',
 ];
 

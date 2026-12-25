@@ -62,6 +62,12 @@ async function enter(page: Page) {
   await page.keyboard.press('Enter');
 }
 
+const retypeField = (page: Page) =>
+  page.getByRole('textbox', { name: 'Now type the right answer' });
+/** The status region of the retype. */
+const said = (page: Page) => page.locator('.feedback').getByRole('status');
+const without = (page: Page) => button(page, 'Continue without typing');
+
 async function answer(page: Page, text: string) {
   await field(page).fill(text);
   await press(page, 'Check');
@@ -153,6 +159,18 @@ test('with no network, a Telugu answer is scored and saved', async ({ page, cont
   await expect
     .poll(() => reviews(page))
     .toEqual(['recall te-anna correct', 'recall te-kaalu wrong']);
+
+  // The retype needs no network either, and it adds no review record.
+  await retypeField(page).fill('కాలా');
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText('That does not match. Akshara 2: you typed లా, expected లు.');
+  await retypeField(page).fill('కాలు');
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText('That is right.');
+  await press(page, 'Continue');
+  await expect(heading(page)).toHaveText('Lesson complete');
+  await expect(page.getByText('1 right, 1 to review.', { exact: true })).toBeVisible();
+  expect(await reviews(page)).toEqual(['recall te-anna correct', 'recall te-kaalu wrong']);
 });
 
 test('a spelling of two words asks again, and the focus stays in the field', async ({ page }) => {
@@ -263,5 +281,169 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await answer(page, 'కాలా');
     await expect(feedback(page)).toContainText('Not quite');
     await scan(page, 'wrong Telugu answer');
+    await press(page, 'Check');
+    await expect(said(page)).toHaveText('Type an answer.');
+    await scan(page, 'wrong retype');
+    await retypeField(page).fill('kalu');
+    await press(page, 'Check');
+    await expect(said(page)).toHaveText('That is right.');
+    await scan(page, 'right retype');
+  });
+}
+
+test('after a miss, the keyboard alone types the right answer', async ({ page }) => {
+  await openRecall(page, 'te-anna', 'te-kaalu');
+  await answer(page, 'akka');
+  // The result shows first: the focus is on its heading, not in the field.
+  await expect(resultHeading(page)).toBeFocused();
+  await expect(resultHeading(page)).toHaveAccessibleDescription(/You typed akka\..*అన్న/);
+  await expect(field(page)).toHaveCount(0);
+  await expect(retypeField(page)).toHaveValue('');
+  await expect(retypeField(page)).toHaveAccessibleDescription(
+    'English letters, or your phone’s Telugu keyboard.',
+  );
+  await expect(said(page)).toBeEmpty();
+  await expect(without(page)).toHaveCount(0);
+  await expect(button(page, 'Continue')).toHaveCount(0);
+
+  await page.keyboard.press('Tab');
+  await expect(retypeField(page)).toBeFocused();
+  // Enter that ends an input method composition is not a check.
+  await retypeField(page).dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
+  await expect(said(page)).toBeEmpty();
+  await page.keyboard.type('akka');
+  await enter(page);
+  await expect(said(page)).toHaveText('That does not match. Compare it with the answer above.');
+  await expect(retypeField(page)).toBeFocused();
+  await expect(retypeField(page)).toHaveValue('akka');
+  await expect(retypeField(page)).not.toHaveAttribute('aria-invalid');
+  // The result still quotes the first answer.
+  await expect(feedback(page)).toContainText('You typed akka.');
+  await page.keyboard.press('Tab');
+  await expect(without(page)).toBeFocused();
+
+  await retypeField(page).fill('anna');
+  await enter(page);
+  await expect(said(page)).toHaveText('That is right.');
+  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(retypeField(page)).toHaveAttribute('readonly', '');
+  await expect(without(page)).toHaveCount(0);
+  await expect(resultHeading(page)).toHaveText('Not quite');
+
+  await enter(page);
+  await expect(page.locator('header')).toContainText('Step 2 of 2');
+  await expect(heading(page)).toBeFocused();
+  await expect.poll(() => reviews(page)).toEqual(['recall te-anna wrong']);
+});
+
+test('3 wrong retypes close the field, and each one says why', async ({ page }) => {
+  await openRecall(page, 'te-kaalu', 'te-kalu');
+  await press(page, 'Show answer');
+  await expect(feedback(page)).toContainText('Counted as a hint');
+  await expect(feedback(page)).toContainText('Also accepted: kalu.');
+
+  // An empty field is one of the tries.
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText('Type an answer.');
+  await expect(retypeField(page)).toBeFocused();
+  await retypeField(page).fill('akka');
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText('That does not match. Compare it with the answer above.');
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText(
+    'That does not match. Compare it with the answer above. You can continue.',
+  );
+  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(retypeField(page)).toHaveAttribute('readonly', '');
+  await expect(without(page)).toHaveCount(0);
+  await press(page, 'Continue');
+  await expect(page.locator('header')).toContainText('Step 2 of 2');
+});
+
+test('an open retype stays over "Back", and an earlier step shows the first answer', async ({
+  page,
+}) => {
+  await openRecall(page, 'te-anna', 'te-amma');
+  await answer(page, 'anna');
+  await press(page, 'Continue');
+  await answer(page, 'akka');
+  await retypeField(page).fill('am');
+  await press(page, 'Check');
+  await expect(said(page)).toContainText('That does not match.');
+  await retypeField(page).fill('amm');
+
+  await press(page, 'Back');
+  await expect(retypeField(page)).toHaveCount(0);
+  await press(page, 'Return to step 2');
+  await expect(retypeField(page)).toHaveValue('amm');
+  await expect(said(page)).toContainText('That does not match.');
+  await expect(without(page)).toBeVisible();
+
+  await press(page, 'Continue without typing');
+  await expect(heading(page)).toHaveText('Lesson complete');
+  await expect(page.getByText('1 right, 1 to review.', { exact: true })).toBeVisible();
+  expect(await reviews(page)).toEqual(['recall te-anna correct', 'recall te-amma wrong']);
+});
+
+test('the earlier view of a retyped step has the first answer, and no field', async ({ page }) => {
+  await openRecall(page, 'te-anna', 'te-amma');
+  await answer(page, 'akka');
+  await retypeField(page).fill('anna');
+  await press(page, 'Check');
+  await press(page, 'Continue');
+  await press(page, 'Back');
+  await expect(feedback(page)).toContainText('You typed akka.');
+  await expect(retypeField(page)).toHaveCount(0);
+  await expect(said(page)).toHaveCount(0);
+});
+
+test('"Leave lesson" works while the retype is open, and the miss stays saved', async ({
+  page,
+}) => {
+  await openRecall(page, 'te-anna');
+  await answer(page, 'akka');
+  await press(page, 'Leave lesson');
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
+  await expect(heading(page)).toHaveText('Learn');
+  expect(await reviews(page)).toEqual(['recall te-anna wrong']);
+});
+
+for (const [height, size] of [
+  [553, 100],
+  [740, 130],
+  [740, 200],
+] as const) {
+  test(`at 360 by ${height} and ${size}% text, the retype controls stay in view`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height });
+    await openRecall(page, 'te-kaalu');
+    await page.locator('html').evaluate((root, size) => (root.style.fontSize = `${size}%`), size);
+    await answer(page, 'కాలా');
+    await expect(resultHeading(page)).toBeFocused();
+    await expect(resultHeading(page)).toBeInViewport({ ratio: 1 });
+    await retypeField(page).fill('కాలా');
+    await press(page, 'Check');
+    await expect(said(page)).toContainText('That does not match.');
+    await expect(retypeField(page)).toBeFocused();
+    await expect(retypeField(page)).toBeInViewport({ ratio: 1 });
+    await expect(said(page)).toBeInViewport();
+    await expect.poll(() => covered(page)).toBe(false);
+    await retypeField(page).fill('కాలు');
+    await press(page, 'Check');
+    await expect(said(page)).toHaveText('That is right.');
+    await expect(button(page, 'Continue')).toBeFocused();
+    await expect(button(page, 'Continue')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => covered(page)).toBe(false);
+  });
+}
+
+/** True if another element is on top of the middle of the control that has the focus. */
+function covered(page: Page) {
+  return page.evaluate(() => {
+    const control = document.activeElement!;
+    const box = control.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return !hit || !control.contains(hit);
   });
 }

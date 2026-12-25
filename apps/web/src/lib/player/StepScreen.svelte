@@ -72,6 +72,8 @@
     onworked,
     onplayed,
     ondraft,
+    onretype,
+    onwithout,
     letterNames,
     offered,
     namesNote,
@@ -109,6 +111,10 @@
     onworked: () => void;
     onplayed: (ref: string) => void;
     ondraft: (draft: AnswerValue[]) => void;
+    /** The text of the retype after a miss. */
+    onretype: (text: string) => void;
+    /** "Continue without typing". */
+    onwithout: (event: MouseEvent) => void;
     /** The "Quiz letters as names" setting. */
     letterNames: boolean;
     /** The items of the offer "turned on late". Empty for no offer. */
@@ -185,8 +191,9 @@
     }
     const before = feedbackKey;
     onmain(event);
-    // A new key: the press checked the answer. The step keeps the keyboard: there is no result.
-    if (feedbackKey === before || !keys) return;
+    // A new key: the press checked the answer. The step is still open, so it has no result. A
+    // retype also keeps the keyboard, but the player moves its focus.
+    if (feedbackKey === before || !keys || !open) return;
     askRegion?.parentElement?.querySelector('input')?.focus({ preventScroll: true });
     void tick().then(showAsk);
   }
@@ -655,7 +662,21 @@
 <div class="abar" bind:this={bar} onkeydown={scrollTask}>
   {#if open && !keys}{@render ask()}{/if}
   <!-- Not a live region: the player moves the focus to the heading of the result. -->
-  {#if result && 'quiz' in step}<Feedback {step} {items} draft={session.drafts[view]} />{/if}
+  {#if result && 'quiz' in step}
+    <Feedback
+      {step}
+      {items}
+      draft={session.drafts[view]}
+      retype={earlier
+        ? undefined
+        : {
+            value: session.retypes[view] ?? '',
+            ontext: onretype,
+            onsubmit: () => mainElement?.click(),
+            onleave: onwithout,
+          }}
+    />
+  {/if}
   {#if warnBack}
     <p class="warn muted" id="back-warning"><Icon name="info" /> {messages.BACK_COUNTS}</p>
   {/if}

@@ -262,6 +262,8 @@ describe('the pool in a session', () => {
     const input = fixtureInput({ lesson: { ...lesson, steps }, dueReviews });
     let { state } = engine.startLesson(input);
     state = engine.advance(state, { type: 'reveal' }).state;
+    // One empty retype check, so that the step can go on.
+    state = engine.advance(state, { type: 'answer', value: '' }).state;
     state = engine.advance(state, { type: 'continue' }).state;
     state = engine.advance(state, kalu).state;
 

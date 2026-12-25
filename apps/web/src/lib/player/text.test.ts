@@ -54,7 +54,11 @@ describe('messages', () => {
         if (!current.reading[position]) {
           current = {
             ...current,
-            engine: engine.advance(current.engine, { type: 'reveal' }).state,
+            // One empty retype check, so that the step can go on.
+            engine: engine.advance(engine.advance(current.engine, { type: 'reveal' }).state, {
+              type: 'answer',
+              value: '',
+            }).state,
           };
         }
       }

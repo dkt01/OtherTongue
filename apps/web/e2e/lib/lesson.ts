@@ -287,6 +287,13 @@ export async function passWords(
   }
 }
 
+/** The buttons that leave a typed step with an open retype, with no retype typed. */
+export const PASS_RETYPE = ['Check', 'Continue without typing'];
+
+export async function passRetype(page: Page) {
+  for (const name of PASS_RETYPE) await press(page, name);
+}
+
 /**
  * From the start screen to the end screen, with no answer given.
  * `onScreen` runs on each step, on each word of the "New words" step, and on the end screen.
@@ -311,7 +318,7 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
   await press(page, 'Continue');
   await step(6, 'Type the word');
   await press(page, 'Show answer');
-  await press(page, 'Continue');
+  await passRetype(page);
   await step(7, 'Trace the letter a');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
@@ -328,7 +335,7 @@ export async function goToStep(page: Page, number: number, total = 7) {
     ['Show answer', 'Continue'],
     ['Skip this step'],
     ['Show answer', 'Continue'],
-    ['Show answer', 'Continue'],
+    ['Show answer', ...PASS_RETYPE],
   ];
   for (const names of ways.slice(0, number - 1)) {
     for (const name of names) await press(page, name);

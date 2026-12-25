@@ -19,6 +19,17 @@ import type { AnswerValue } from './session';
 
 export type QuizStepState = Extract<StepState, { quiz: unknown }>;
 
+/** What the result of the current step needs for its retype after a miss. */
+export interface RetypeControls {
+  /** The retype text that is not checked yet. */
+  value: string;
+  ontext: (text: string) => void;
+  /** The same as "Check". */
+  onsubmit: () => void;
+  /** "Continue without typing". */
+  onleave: (event: MouseEvent) => void;
+}
+
 export interface QuizItemProps {
   step: QuizStepState;
   items: Items;

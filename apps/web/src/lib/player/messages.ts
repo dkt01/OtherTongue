@@ -83,6 +83,18 @@ export function lookedBack(step: number): string {
   return `You looked back before you answered step ${step}. Step ${step} now counts as a hint.`;
 }
 
+/** The texts of the retype after a miss (docs/design-standard/words.md, "Retype texts"). */
+export const RETYPE = {
+  label: 'Now type the right answer',
+  noMatch: 'That does not match.',
+  compare: 'Compare it with the answer above.',
+  otherWord: 'That spelling is another word.',
+  empty: 'Type an answer.',
+  canContinue: 'You can continue.',
+  right: 'That is right.',
+  without: 'Continue without typing',
+} as const;
+
 export const LETTER_NAMES_FAILED =
   'The letter names did not load. Connect to the internet. Then try again.';
 
@@ -138,6 +150,8 @@ export const OUTCOME_TITLE: Record<Outcome, string> = {
  * reader says the title and then the answer. One step is on screen at a time, so one ID is enough.
  */
 export const RESULT_TEXT_ID = 'result-text';
+/** The "Also accepted" line of a result with a retype: the field is between it and the text. */
+export const RESULT_ALSO_ID = 'result-also';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 

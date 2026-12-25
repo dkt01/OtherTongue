@@ -3,10 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Lesson, Step } from '../src/lib/lesson/types';
 import type { PlayerRecord } from '../src/lib/player/types';
 import {
+  button,
   fixture,
   heading,
   LESSON_ID,
   openLesson,
+  passRetype,
   passWords,
   press,
   storedEvents,
@@ -135,7 +137,9 @@ const saved = async (page: Page) =>
 /** Ends the quiz step on screen without an answer, and goes on. */
 async function showAnswer(page: Page) {
   await press(page, 'Show answer');
-  await press(page, 'Continue');
+  // A recall step asks for a retype, and its main button is "Check".
+  if (await button(page, 'Check').isVisible()) await passRetype(page);
+  else await press(page, 'Continue');
 }
 
 /** From step 1 to the end: 10 due reviews, then the fixture lesson. */
