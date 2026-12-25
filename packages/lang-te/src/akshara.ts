@@ -211,6 +211,33 @@ export function aksharaId(language: string, script: string, kind: AksharaKind): 
   return { ok: true, id: `${prefix}${sign ? 'sign-' : ''}${folded}` };
 }
 
+/** Each long vowel letter or sign, and its short partner. Short a has no sign, so ా folds away. */
+const SHORT_VOWELS: Record<string, string> = {
+  ఆ: 'అ',
+  ఈ: 'ఇ',
+  ఊ: 'ఉ',
+  ౠ: 'ఋ',
+  ౡ: 'ఌ',
+  ఏ: 'ఎ',
+  ఓ: 'ఒ',
+  'ా': '',
+  'ీ': 'ి',
+  'ూ': 'ు',
+  'ౄ': 'ృ',
+  'ౣ': 'ౢ',
+  'ే': 'ె',
+  'ో': 'ొ',
+};
+
+/**
+ * `script` with each long vowel replaced by its short partner. Two texts with the same result and
+ * a different `script` differ only in vowel length (lesson spec, section 3).
+ */
+export function foldVowelLength(script: string): string {
+  const joined = script.normalize('NFC').replaceAll('\u0c46\u0c55', '\u0c47');
+  return [...joined].map((ch) => SHORT_VOWELS[ch] ?? ch).join('');
+}
+
 /** Curriculum A5: recognition only (ADR-0010 section 4, rule 14). */
 export const RARE_LETTERS = ['ఋ', 'ృ', 'ఘ', 'ఝ', 'ఠ', 'ఢ', 'ఙ', 'ఞ'] as const;
 

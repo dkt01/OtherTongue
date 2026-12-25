@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   aksharaId,
   fitsKind,
   foldIso,
+  foldVowelLength,
   hasRareLetter,
   isDecodable,
   toIso15919,
@@ -124,5 +125,34 @@ describe('decodable words', () => {
 
   test('a ZWJ has no effect', () => {
     assert.equal(isDecodable('అమ్\u200dమ', met), true);
+  });
+});
+
+describe('foldVowelLength', () => {
+  test.each([
+    ['అ', 'ఆ'],
+    ['ఇ', 'ఈ'],
+    ['ఉ', 'ఊ'],
+    ['ఋ', 'ౠ'],
+    ['ఎ', 'ఏ'],
+    ['ఒ', 'ఓ'],
+    ['క', 'కా'],
+    ['కి', 'కీ'],
+    ['కు', 'కూ'],
+    ['కృ', 'కౄ'],
+    ['కె', 'కే'],
+    ['కొ', 'కో'],
+  ])('%s and %s differ only in vowel length', (short, long) => {
+    expect(foldVowelLength(long)).toBe(foldVowelLength(short));
+  });
+
+  test.each([
+    ['అ', 'ఇ'],
+    ['ఎ', 'ఐ'],
+    ['ఒ', 'ఔ'],
+    ['కి', 'కు'],
+    ['కా', 'గా'],
+  ])('%s and %s differ in more than vowel length', (one, other) => {
+    expect(foldVowelLength(one)).not.toBe(foldVowelLength(other));
   });
 });

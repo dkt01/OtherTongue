@@ -1036,6 +1036,122 @@ test('the lesson example of the spec passes, with only the warnings that the spe
 
 // Alpha mode and strict mode (lesson spec, "Alpha mode", test cases 1 to 8).
 
+describe('akshara that differ only in vowel length (lesson spec, section 3)', () => {
+  const AA = 'te-akshara-aa';
+  const KI = 'te-akshara-ki';
+  const KII = 'te-akshara-kii';
+  const ERROR = /differ only in vowel length/;
+
+  /** The letters lesson shows these items too, and ends with `step`. */
+  const withStep =
+    (items: Json[], step: Json): Edit =>
+    (t) => {
+      for (const item of items) add(t, item);
+      steps(t, PATHS.letters).push(present(...items.map((i) => i.id as string)), step);
+    };
+  const aa = akshara(AA, 'ఆ', 'vowel', 'ā');
+  const ki = akshara(KI, 'కి', 'syllable', 'ki');
+  const kii = akshara(KII, 'కీ', 'syllable', 'kī');
+  const listenAa = quiz({ type: 'listening', target: AA, answer: 'script', choices: [A, MA] });
+
+  const errorsOf = (edit: Edit, clipStatus?: ClipStatus): string[] => {
+    const tree = course();
+    edit(tree);
+    const result = validateContent({ root: reusedTree(tree), schemaDir, clipStatus });
+    return lines(result.errors).filter((line) => ERROR.test(line));
+  };
+
+  const failing: [string, Edit][] = [
+    ['a listening step with a short and a long letter', withStep([aa], listenAa)],
+    [
+      'a recognition step that plays the prompt',
+      withStep([ki, kii], recognition(KI, [KII, MA], 'audio', 'script')),
+    ],
+    [
+      'a recognition step that plays the choices',
+      withStep([ki, kii], recognition(KI, [KII, MA], 'script', 'audio')),
+    ],
+    [
+      'two choices that differ, with another target',
+      withStep([ki, kii], recognition(MA, [KI, KII], 'script', 'audio')),
+    ],
+    [
+      'a matching step with audio',
+      withStep(
+        [ki, kii],
+        quiz({ type: 'matching', pairs: [KI, KII], left: 'audio', right: 'script' }),
+      ),
+    ],
+    [
+      'a consonant and the sign aa on it',
+      withStep(
+        [akshara('te-akshara-ka', 'క', 'consonant', 'ka'), sign],
+        quiz({
+          type: 'listening',
+          target: 'te-akshara-ka',
+          answer: 'script',
+          choices: ['te-akshara-sign-aa', MA],
+        }),
+      ),
+    ],
+  ];
+  for (const [name, edit] of failing) {
+    test(`fails: ${name}`, () => assert.equal(errorsOf(edit).length, 1));
+  }
+
+  test('the error names the step and both items', () => {
+    const [line] = errorsOf(withStep([aa], listenAa));
+    assert.match(
+      line ?? '',
+      /te-lesson-letters: steps\[\d+\]\.quiz: "te-akshara-aa" and "te-akshara-a"/,
+    );
+  });
+
+  test('passes: akshara that differ in more than vowel length', () => {
+    const kuu = akshara('te-akshara-kuu', 'కూ', 'syllable', 'kū');
+    assert.deepEqual(
+      errorsOf(withStep([ki, kuu], recognition(KI, ['te-akshara-kuu', MA], 'script', 'audio'))),
+      [],
+    );
+  });
+
+  test('passes: the two are in different steps', () => {
+    assert.deepEqual(
+      errorsOf(withStep([ki, kii], recognition(KI, [MA, NA], 'script', 'audio'))),
+      [],
+    );
+  });
+
+  const clips: Edit = (t) => {
+    giveClip(t, PATHS.word(A));
+    giveClip(t, PATHS.word(AA));
+  };
+  const withClips: Edit = (t) => {
+    withStep([aa], listenAa)(t);
+    clips(t);
+  };
+
+  test('passes: each of the two has an approved clip', () => {
+    assert.deepEqual(
+      errorsOf(withClips, () => 'approved'),
+      [],
+    );
+  });
+
+  test('fails: a clip that is not approved', () => {
+    assert.equal(errorsOf(withClips, () => 'screened').length, 1);
+  });
+
+  test('fails: only one of the two has an approved clip', () => {
+    const edit: Edit = (t) => {
+      withStep([aa], listenAa)(t);
+      giveClip(t, PATHS.word(AA));
+    };
+    const [line] = errorsOf(edit, () => 'approved');
+    assert.match(line ?? '', /none for "te-akshara-a"\)/);
+  });
+});
+
 const KEY = 'a'.repeat(64);
 
 /** `noEntry`: the one error is that an audio key has no entry (ADR-0009 rule 4.8.1). */
