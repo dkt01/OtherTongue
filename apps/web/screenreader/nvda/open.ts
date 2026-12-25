@@ -25,6 +25,12 @@ function ignoreMouse(): void {
   }
 }
 
+/** What NVDA said, and the window in front. For the log of a failed run. */
+export async function logNvda(nvda: Nvda): Promise<void> {
+  console.log(await nvda.spokenPhraseLog());
+  console.log(`Window in front after the failure: ${frontWindow()}`);
+}
+
 /** `heading` is the text of the level 1 heading of the page. */
 export async function openWithNvda(
   { page, nvda }: { page: Page; nvda: Nvda },
@@ -43,8 +49,7 @@ export async function openWithNvda(
     await nvda.navigateToWebContent();
   } catch (error) {
     // What NVDA said while it looked for the window.
-    console.log(await nvda.spokenPhraseLog());
-    console.log(`Window in front after the failure: ${frontWindow()}`);
+    await logNvda(nvda);
     throw error;
   }
   await page.reload();
