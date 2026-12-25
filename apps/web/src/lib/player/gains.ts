@@ -7,14 +7,6 @@ import { compareReplayKeys, parseOccurredAt } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { readSrsPayload } from '../srs/payload';
 
-/**
- * The longest time from the `lesson.completed` event to the end screen. The player stamps the
- * event and then decides about the install box, which is one read of the device database. An
- * older `lesson.completed` event is of another run, for example when the events of this run are
- * not saved.
- */
-export const RUN_END_WINDOW_MS = 15_000;
-
 interface Timed {
   event: UserEvent;
   time: number;
@@ -23,58 +15,28 @@ interface Timed {
 const sortsAfter = (a: Timed, b: Timed) =>
   compareReplayKeys(a.time, a.event.id, b.time, b.event.id) > 0;
 
-const lessonIdOf = ({ payload }: UserEvent) =>
-  typeof payload?.lessonId === 'string' ? payload.lessonId : null;
-
-/** The item of `list` that sorts last in replay order and passes `test`. */
-function last(list: readonly Timed[], test: (item: Timed) => boolean): Timed | undefined {
+/** The item of `list` that sorts last in replay order. */
+function last(list: readonly Timed[]): Timed | undefined {
   let found: Timed | undefined;
-  for (const item of list) if (test(item) && (!found || sortsAfter(item, found))) found = item;
+  for (const item of list) if (!found || sortsAfter(item, found)) found = item;
   return found;
 }
 
 /**
- * The refs of the items whose first `srs.reviewed` event came in the run of the lesson that ended
- * just before `endedAt` (ms since the epoch). An item with an earlier review, from this device or
- * another, is not in the list.
- *
- * The run is the events of one device from its `lesson.started` event to its `lesson.completed`
- * event. `null` means that the log does not have the `lesson.completed` event of this run. It can
- * come later: the player saves events one at a time.
+ * The refs of the items whose first `srs.reviewed` event came in one run of a lesson. `run` has
+ * the IDs of the events that the player saved for this run, and `events` is the event log. An item
+ * with an earlier review, from this device or another, is not in the list. A run with no saved
+ * `lesson.completed` event gives no refs: the log does not have the whole run.
  */
-export function newInReview(events: readonly UserEvent[], endedAt: number): string[] | null {
+export function newInReview(events: readonly UserEvent[], run: ReadonlySet<string>): string[] {
   const timed = events.flatMap((event): Timed[] => {
     const time = parseOccurredAt(event.occurredAt);
     return event.rejected || Number.isNaN(time) ? [] : [{ event, time }];
   });
   const done = last(
-    timed,
-    ({ event, time }) =>
-      event.type === 'lesson.completed' && time <= endedAt && time >= endedAt - RUN_END_WINDOW_MS,
+    timed.filter(({ event }) => event.type === 'lesson.completed' && run.has(event.id)),
   );
-  if (!done) return null;
-  const { deviceId } = done.event;
-  // A later start on this device: `done` is the end of an earlier run, and the end of the run on
-  // the screen is not in the log yet.
-  const startedLater = timed.some(
-    (item) =>
-      item.event.type === 'lesson.started' &&
-      item.event.deviceId === deviceId &&
-      item.time <= endedAt &&
-      sortsAfter(item, done),
-  );
-  if (startedLater) return null;
-  const lessonId = lessonIdOf(done.event);
-  const started = last(
-    timed,
-    (item) =>
-      item.event.type === 'lesson.started' &&
-      item.event.deviceId === deviceId &&
-      lessonIdOf(item.event) === lessonId &&
-      sortsAfter(done, item),
-  );
-  // A run with no start in the log: the app cannot tell its reviews from earlier ones.
-  if (!started) return [];
+  if (!done) return [];
 
   const inRun = new Set<string>();
   const earlier = new Set<string>();
@@ -83,10 +45,29 @@ export function newInReview(events: readonly UserEvent[], endedAt: number): stri
     // The check of the scheduler, so that the count has only items that have a card.
     const payload = readSrsPayload(item.event.payload, item.event.v);
     if (!payload) continue;
-    const ofRun = item.event.deviceId === deviceId && sortsAfter(item, started);
-    (ofRun ? inRun : earlier).add(payload.itemRef);
+    (run.has(item.event.id) ? inRun : earlier).add(payload.itemRef);
   }
   return [...inRun].filter((ref) => !earlier.has(ref));
+}
+
+/**
+ * Reads the refs of `newInReview` for the end screen. The player calls it before that screen
+ * renders, so the line is in its first render. `saved` gives the events of the run after their
+ * writes end. A failure gives no refs, so the end screen shows no line.
+ */
+export async function readNewInReview(
+  saved: () => Promise<readonly UserEvent[]>,
+  readEvents: () => Promise<UserEvent[]>,
+): Promise<string[]> {
+  try {
+    const run = await saved();
+    // No read for a run that is not saved: a database that does not answer must not wait 2 times.
+    if (!run.some((event) => event.type === 'lesson.completed')) return [];
+    return newInReview(await readEvents(), new Set(run.map((event) => event.id)));
+  } catch (error) {
+    console.warn('lesson end: cannot count the gains', error);
+    return [];
+  }
 }
 
 export interface GainLine {
@@ -133,51 +114,4 @@ export function gainLines({ newInReview: refs }: { newInReview: readonly string[
     },
   ];
   return lines.filter((line) => line.count > 0);
-}
-
-/** What `watchNewInReview` reads. The end screen gives the event log of the learner. */
-export interface RunEvents {
-  events(): Promise<UserEvent[]>;
-  /** Calls `listener` after each event that this tab stores. Returns the function that stops it. */
-  onAppended(listener: () => void): () => void;
-}
-
-/**
- * Reads the refs of `newInReview` for the end screen, and gives them to `report` one time. While
- * the log does not have the end of the run, it reads again after each stored event. A failure
- * gives no refs, so the end screen shows no line. Returns the function that stops it.
- */
-export function watchNewInReview(
-  open: () => RunEvents,
-  endedAt: number,
-  report: (refs: string[]) => void,
-): () => void {
-  let stopListening = () => {};
-  let stopped = false;
-  let reads = 0;
-  const stop = () => {
-    stopped = true;
-    stopListening();
-  };
-  const failed = (error: unknown) => console.warn('lesson end: cannot count the gains', error);
-
-  async function read(source: RunEvents) {
-    reads += 1;
-    const mine = reads;
-    const refs = newInReview(await source.events(), endedAt);
-    // A later read has newer events, so only the last one reports.
-    if (stopped || mine !== reads || refs === null) return;
-    stop();
-    report(refs);
-  }
-
-  try {
-    const source = open();
-    const check = () => void read(source).catch(failed);
-    stopListening = source.onAppended(check);
-    check();
-  } catch (error) {
-    failed(error);
-  }
-  return stop;
 }

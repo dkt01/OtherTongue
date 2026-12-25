@@ -21,6 +21,7 @@
   import { createDeviceVoice, setDeviceVoice } from './device-voice.svelte';
   import EndScreen from './EndScreen.svelte';
   import type { Helpers } from './HelperSwitches.svelte';
+  import { readNewInReview } from './gains';
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
   import LeaveDialog from './LeaveDialog.svelte';
@@ -83,6 +84,8 @@
   let leaveOpen = $state(false);
   /** The end screen has the install box. Decided before the screen renders. */
   let installBox = $state(false);
+  /** The items that this run put into review. Read before the end screen renders. */
+  let newInReview = $state.raw<string[]>([]);
   let message = $state('');
   let feedbackKey = $state(0);
   let announcement = $state('');
@@ -249,6 +252,7 @@
     offeredAt = null;
     offerMade = false;
     namesNote = null;
+    recorder.startRun();
     apply(run.startSession(engine, lesson!.input, sound));
     phase = 'step';
   }
@@ -339,14 +343,21 @@
     } else void finish();
   }
 
-  /** The end screen: decide about the install box first, so that nothing shows later. */
+  /**
+   * The end screen: decide about the install box and count the new items in review first, so that
+   * nothing shows later.
+   */
   async function finish() {
     if (phase === 'finishing') return;
     // The engine has no step now: no step screen can render while the app decides.
     phase = 'finishing';
-    const box = await decideInstallBox(() => destroyed);
+    const [box, refs] = await Promise.all([
+      decideInstallBox(() => destroyed),
+      readNewInReview(recorder.saved, () => getEventLog().events()),
+    ]);
     if (destroyed) return;
     installBox = box;
+    newInReview = refs;
     phase = 'end';
     void focus();
   }
@@ -593,6 +604,7 @@
       draft={lesson.draft}
       summary={summary(session)}
       {words}
+      {newInReview}
       install={installBox}
       onpath={() => history.leave()}
       onagain={() => void again()}

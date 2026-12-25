@@ -2,17 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserEvent } from '../events/types';
-import {
-  gainLines,
-  newInReview,
-  RUN_END_WINDOW_MS,
-  watchNewInReview,
-  type RunEvents,
-} from './gains';
+import { gainLines, newInReview, readNewInReview } from './gains';
 
 const START = Date.parse('2026-12-23T10:00:00.000Z');
-/** The end screen shows 1 s after the last event of the tests. */
-const ENDED = START + 61_000;
 
 let nextId = 0;
 
@@ -65,114 +57,105 @@ const run = () => [
   completed(60),
 ];
 
+/** The IDs of the events of one run, as the player saved them. */
+const idsOf = (events: readonly UserEvent[]) => new Set(events.map(({ id }) => id));
+
+/** The count for the log `events` and the saved events `saved` of one run. */
+const count = (events: readonly UserEvent[], saved: readonly UserEvent[] = events) =>
+  newInReview(events, idsOf(saved));
+
 describe('newInReview', () => {
   it('gives each item of the run one time', () => {
-    expect(newInReview(run(), ENDED)).toEqual(['te-amma', 'te-akka', 'te-anna']);
+    expect(count(run())).toEqual(['te-amma', 'te-akka', 'te-anna']);
   });
 
-  it('does not use the order of the events in the log', () => {
-    expect(newInReview(run().reverse(), ENDED)).toHaveLength(3);
+  it('does not use the order of the events in the list', () => {
+    expect(count(run().reverse())).toHaveLength(3);
   });
 
-  it('counts a hint and a wrong answer too: the item has a card', () => {
+  it('leaves out an item with a review before the run, from this device or another', () => {
+    const before = [reviewed(-500, 'te-amma')];
+    const other = [reviewed(-400, 'te-akka', { deviceId: 'other-device' })];
+    const ofRun = run();
+    expect(count([...before, ...other, ...ofRun], ofRun)).toEqual(['te-anna']);
+  });
+
+  it('gives no item for a second run of the same lesson', () => {
+    const first = run();
+    const second = [
+      started(100),
+      reviewed(110, 'te-amma'),
+      reviewed(120, 'te-akka'),
+      reviewed(130, 'te-anna'),
+      completed(160),
+    ];
+    expect(count([...first, ...second], second)).toEqual([]);
+  });
+
+  it('counts a review that is not of the run as an earlier one, also in the same seconds', () => {
+    const ofRun = run();
+    // Another tab of this device, or another device, while this run went on.
+    const tab = reviewed(15, 'te-amma');
+    const device = reviewed(25, 'te-akka', { deviceId: 'other-device' });
+    expect(count([...ofRun, tab, device], ofRun)).toEqual(['te-anna']);
+  });
+
+  it('does not count a review that sorts after the end of the run', () => {
+    const ofRun = run();
+    const later = reviewed(70, 'te-amma', { deviceId: 'other-device' });
+    expect(count([...ofRun, later], ofRun)).toHaveLength(3);
+  });
+
+  it('does not count a rejected or damaged review', () => {
     const events = [
       started(0),
-      reviewed(10, 'te-amma', { payload: { ...reviewed(0, 'te-amma').payload, grade: 'hint' } }),
-      reviewed(20, 'te-akka', { payload: { ...reviewed(0, 'te-akka').payload, grade: 'wrong' } }),
+      reviewed(10, 'te-amma', { rejected: 'schema' }),
+      reviewed(20, 'te-akka', { occurredAt: 'not a time' }),
+      event('srs.reviewed', 30, { itemRef: 'te-anna', lessonId: 'lesson-2' }),
       completed(60),
     ];
-    expect(newInReview(events, ENDED)).toHaveLength(2);
+    expect(count(events)).toEqual([]);
   });
 
-  it('leaves out an item that has an earlier review', () => {
-    const earlier = [
-      started(-500, 'lesson-1'),
-      reviewed(-400, 'te-amma'),
-      completed(-300, 'lesson-1'),
-    ];
-    expect(newInReview([...earlier, ...run()], ENDED)).toHaveLength(2);
+  it('gives no item for a run with no saved end', () => {
+    expect(count(run().slice(0, -1))).toEqual([]);
+    expect(count(run(), [])).toEqual([]);
+    expect(count([])).toEqual([]);
+    // The end of an earlier run is not the end of this one.
+    const first = run();
+    const second = [started(100), reviewed(110, 'te-nanna')];
+    expect(count([...first, ...second], second)).toEqual([]);
   });
+});
 
-  it('gives 0 for a second run of the same lesson', () => {
-    const first = [
-      started(-300),
-      reviewed(-250, 'te-amma'),
-      reviewed(-240, 'te-akka'),
-      completed(-200),
-    ];
-    const second = [started(0), reviewed(10, 'te-amma'), reviewed(20, 'te-akka'), completed(60)];
-    expect(newInReview([...first, ...second], ENDED)).toHaveLength(0);
-  });
+describe('readNewInReview', () => {
+  afterEach(() => vi.restoreAllMocks());
 
-  it('leaves out an item that another device reviewed first, also during the run', () => {
-    const other = reviewed(5, 'te-amma', { deviceId: 'other-device' });
-    expect(newInReview([...run(), other], ENDED)).toHaveLength(2);
-  });
-
-  it('does not count the reviews of another device as reviews of the run', () => {
-    const other = reviewed(15, 'te-kaalu', { deviceId: 'other-device' });
-    expect(newInReview([...run(), other], ENDED)).toHaveLength(3);
-  });
-
-  it('gives 0 for a run with no review', () => {
-    expect(newInReview([started(0), completed(60)], ENDED)).toHaveLength(0);
-  });
-
-  it('skips a rejected event, an event with a bad time and a review with a bad payload', () => {
-    const events = [
-      ...run(),
-      // If these counted as earlier reviews, the 3 items of the run would not be new.
-      reviewed(-10, 'te-amma', { rejected: 'schema' }),
-      reviewed(-10, 'te-akka', { occurredAt: 'yesterday' }),
-      reviewed(-10, 'te-anna', { payload: { itemRef: 'te-anna' } }),
-    ];
-    expect(newInReview(events, ENDED)).toHaveLength(3);
-  });
-
-  it('gives null while the log does not have the end of the run', () => {
-    expect(newInReview(run().slice(0, -1), ENDED)).toBeNull();
-    expect(newInReview([], ENDED)).toBeNull();
-  });
-
-  it('gives null for the end of an earlier run: the events of this run are not saved', () => {
-    const old = [started(-900), reviewed(-800, 'te-amma'), completed(-700)];
-    expect(newInReview(old, ENDED)).toBeNull();
-  });
-
-  it('uses a completion only inside the window before the end screen', () => {
+  it('gives the refs of the saved run', async () => {
     const events = run();
-    const done = Date.parse(events.at(-1)!.occurredAt);
-    expect(newInReview(events, done + RUN_END_WINDOW_MS)).toHaveLength(3);
-    expect(newInReview(events, done + RUN_END_WINDOW_MS + 1)).toBeNull();
-    // A completion after the end screen is of another run.
-    expect(newInReview(events, done - 1)).toBeNull();
+    await expect(
+      readNewInReview(
+        async () => events,
+        async () => events,
+      ),
+    ).resolves.toEqual(['te-amma', 'te-akka', 'te-anna']);
   });
 
-  it('gives null when this device started a run after that end: its end is not stored yet', () => {
-    // The first run ended 9 s before the end screen of the second run.
-    const first = [started(0), reviewed(10, 'te-amma'), completed(52)];
-    const second = [started(53), reviewed(55, 'te-amma'), reviewed(57, 'te-akka')];
-    expect(newInReview([...first, ...second], ENDED)).toBeNull();
-    expect(newInReview([...first, ...second, completed(60)], ENDED)).toEqual(['te-akka']);
-    // A start of another lesson is also a later run.
-    expect(newInReview([...first, started(53, 'lesson-3')], ENDED)).toBeNull();
+  it('does not read the log for a run that is not saved whole', async () => {
+    const read = vi.fn(async () => run());
+    await expect(readNewInReview(async () => run().slice(0, -1), read)).resolves.toEqual([]);
+    expect(read).not.toHaveBeenCalled();
   });
 
-  it('does not wait for a start of another device, or for a start after the end time', () => {
-    const other = started(61, 'lesson-2', { deviceId: 'other-device' });
-    expect(newInReview([...run(), other], ENDED)).toHaveLength(3);
-    // 62 s is after the end screen showed.
-    expect(newInReview([...run(), started(62)], ENDED)).toHaveLength(3);
-  });
-
-  it('gives 0 when the log has no start of the run', () => {
-    expect(newInReview(run().slice(1), ENDED)).toHaveLength(0);
-  });
-
-  it('starts the run at the last start of the same lesson', () => {
-    // The learner left the first try. Its review is earlier than this run.
-    const events = [started(-100), reviewed(-90, 'te-amma'), ...run()];
-    expect(newInReview(events, ENDED)).toHaveLength(2);
+  it('gives no refs when the log cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(
+      readNewInReview(
+        async () => run(),
+        () => Promise.reject(new Error('no database')),
+      ),
+    ).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
   });
 });
 
@@ -253,84 +236,5 @@ describe('gainLines', () => {
       .map(({ text }) => text)
       .join(' ');
     expect(text).not.toMatch(/%|percent|score|point|minute|second|day|streak|goal/i);
-  });
-});
-
-describe('watchNewInReview', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  /** A log that the test can add events to. */
-  function fakeLog(stored: UserEvent[]) {
-    const listeners = new Set<() => void>();
-    const source: RunEvents = {
-      events: async () => [...stored],
-      onAppended(listener) {
-        listeners.add(listener);
-        return () => void listeners.delete(listener);
-      },
-    };
-    const append = (event: UserEvent) => {
-      stored.push(event);
-      listeners.forEach((listener) => listener());
-    };
-    return { source, append, listeners };
-  }
-
-  const settle = async () => {
-    for (let i = 0; i < 10; i += 1) await Promise.resolve();
-  };
-
-  it('reports the count one time and then stops listening', async () => {
-    const log = fakeLog(run());
-    const report = vi.fn();
-    watchNewInReview(() => log.source, ENDED, report);
-    await settle();
-    expect(report).toHaveBeenCalledExactlyOnceWith(['te-amma', 'te-akka', 'te-anna']);
-    expect(log.listeners.size).toBe(0);
-  });
-
-  it('reads again when the end of the run is stored later', async () => {
-    const events = run();
-    const done = events.pop()!;
-    const log = fakeLog(events);
-    const report = vi.fn();
-    watchNewInReview(() => log.source, ENDED, report);
-    await settle();
-    expect(report).not.toHaveBeenCalled();
-    log.append(done);
-    await settle();
-    expect(report).toHaveBeenCalledExactlyOnceWith(['te-amma', 'te-akka', 'te-anna']);
-  });
-
-  it('reports nothing after it is stopped', async () => {
-    const events = run();
-    const done = events.pop()!;
-    const log = fakeLog(events);
-    const report = vi.fn();
-    const stop = watchNewInReview(() => log.source, ENDED, report);
-    await settle();
-    stop();
-    expect(log.listeners.size).toBe(0);
-    log.append(done);
-    await settle();
-    expect(report).not.toHaveBeenCalled();
-  });
-
-  it('reports nothing when the log cannot open or cannot be read', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const report = vi.fn();
-    watchNewInReview(
-      () => {
-        throw new Error('no user');
-      },
-      ENDED,
-      report,
-    );
-    const log = fakeLog(run());
-    log.source.events = () => Promise.reject(new Error('no database'));
-    watchNewInReview(() => log.source, ENDED, report);
-    await settle();
-    expect(report).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(2);
   });
 });

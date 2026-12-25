@@ -6,11 +6,10 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getEventLog, onEventAppended } from '../events/log';
   import InstallSteps from '../pwa/InstallSteps.svelte';
   import DraftBanner from './DraftBanner.svelte';
   import Gains from './Gains.svelte';
-  import { gainLines, watchNewInReview } from './gains';
+  import { gainLines } from './gains';
   import type { ItemView } from './items';
   import Marigold from './Marigold.svelte';
   import { hasLongWords, tabStopWhenScrolls } from './word-table';
@@ -19,6 +18,7 @@
     draft,
     summary,
     words,
+    newInReview,
     install = false,
     onpath,
     onagain,
@@ -26,6 +26,8 @@
     draft: boolean;
     summary: string;
     words: ItemView[];
+    /** The items that this run put into review. The player read them before this screen rendered. */
+    newInReview: string[];
     /** The install box shows. The player decided before this screen rendered. */
     install?: boolean;
     onpath: () => void;
@@ -44,19 +46,12 @@
   }
 
   let root: HTMLElement;
-  /** The items that this run put into review. The event log gives them after the first paint. */
-  let newInReview = $state<string[]>([]);
   onMount(() => {
     // The step before can leave the page scrolled down. The end starts at its top, so that the
     // drawing and the title are in view.
     if (root.getBoundingClientRect().top < 0) {
       root.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
-    return watchNewInReview(
-      () => ({ events: () => getEventLog().events(), onAppended: onEventAppended }),
-      Date.now(),
-      (refs) => (newInReview = refs),
-    );
   });
 
   const long = $derived(hasLongWords(words.map((word) => word.script)));
