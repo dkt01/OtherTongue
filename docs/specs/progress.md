@@ -23,7 +23,7 @@ Each row is one `(type, v)`. The envelope (`id`, `userId`, `deviceId`, `type`, `
 Rules:
 
 1. **No numbers.** No v1 payload in this table has a number. So no range applies. A later field with a number needs a new `v` and a range here (ADR-0002 event rule 4). The `version` of `release.seen` is a string. Its pattern limits each part.
-2. **No free text.** Payloads hold only IDs that match `^[a-z0-9-]{1,64}$` (ADR-0002, content packs, rule 15) and enum values. **One exception:** the `version` of `release.seen` is the ID of one release text, and it has dots. It matches the stricter pattern of section 2: digits, dots and the fixed word `alpha`, 25 characters at most.
+2. **No free text.** Payloads hold only IDs that match `^[a-z0-9-]{1,64}$` (ADR-0002, content packs, rule 15) and enum values. **One exception:** the `version` of `release.seen` is the ID of one release text, and it has dots. It matches the stricter pattern of section 2: digits, dots, hyphens and the fixed word `alpha`, 25 characters at most.
 3. **No score.** `lesson.completed` v1 has no `score`. The human decided this on 2026-12-08: "Drop score (Recommended)". The engine intents carry no score, and v1 has no pass mark (ADR-0010 section 10, rules 6 and 8). The chosen progress design shows counts only (design README, "What the 3 options share"). The server rejects a `score` field as an extra field.
 4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 8 does not need one.
 5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 8 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
@@ -192,12 +192,12 @@ Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bea
 
 ### 2.1 The last release text that the user saw
 
-`release.seen` keeps one fact in the account: the version of the newest "What's new" text that the user saw. The human decided on 2026-12-25 to keep it in the account. The spec of the popup (bead OtherTongue-6l7.271.2) says when the popup shows. This section gives the event.
+`release.seen` keeps one fact in the account: the version of the newest "What's new" text that the user saw. The human decided on 2026-12-25 to keep it in the account. The spec of the popup will be `docs/specs/whats-new.md` (bead OtherTongue-6l7.271.2, not written yet). It says when the popup shows. This section gives the event.
 
 1. **Form.** `version` is the release tag without the `v`: `X.Y.Z` or `X.Y.Z-alpha.N`, for example `0.1.0-alpha.3`. This is the form of [ADR-0014](../adr/0014-publish-only-from-a-github-release.md) section 2, rule 1. The schema adds one limit: each number has 4 digits at most. Another form (for example `-beta.N`) needs a new `v`. The release check refuses such a tag now.
 2. **Order of versions.** Compare the three numbers from left to right, as numbers. If they are equal, `-alpha.N` is lower than no suffix, and a larger `N` is higher. Example: `0.1.0-alpha.3`, `0.1.0-alpha.10`, `0.1.0`, `0.2.0-alpha.1`, from low to high.
-3. **Value.** The value is the highest `version` of all valid `release.seen` events in the log. `occurredAt`, the order of arrival and duplicates do not change it. A later event with a lower version does not lower it. With no valid event, there is no value (`null`).
-4. **Write.** The app writes the event when the user closes the popup, not when it opens. The `version` is that of the newest text that the popup showed. For a new account, the app shows no popup and writes the version of the newest text in the build. The app writes no event if the value is already the same or higher.
+3. **Value.** The value is the highest `version` of all valid `release.seen` events in the log. `occurredAt`, the order of arrival and duplicates do not change it. A later event with a lower version does not lower it. With no valid event, there is no value (`null`). A false high value hides the popup for that account only, and we accept this. No security notice may depend on this value.
+4. **Write.** The app writes the event when the user closes the popup, not when it opens. The `version` is that of the newest text that the popup showed. For a new account, the app shows no popup and writes the version of the newest text in the build. The app writes no event if the value is already the same or higher. A build with no release text writes no event. If the log has a rejected `release.seen` for a version, the app writes no second event for it. It also shows no popup for that version on this device.
 
 | Case | Result |
 |---|---|
@@ -205,28 +205,30 @@ Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bea
 | Two devices | After the second device pulls the event, it has the same value. If both devices are offline, each can show the popup one time and write its own event. Both events stay in the log, and the highest version wins. |
 | Sign-out with an event that is not sent | The app asks before it deletes the data, as for each other event: "Sign out and lose 1 change?". "Cancel" keeps the event. If the user signs out, the event is lost, and the popup can show one more time after the next sign-in. No progress of a lesson is lost with this event. |
 | Another user signs in after the session ended | The event stays in the outbox of the first user. It syncs when that user signs in again (ADR-0002, "Shared devices and sign-out", rule 1). |
-| New account | The app writes one event. So the popup shows first for a later release. |
-| Older API, for example after a roll back | The API answers `unknown_type_or_version`. The event stays in the outbox, and the app sends it again at each sync. It does not hold back other events. The value still applies on this device. A newer API then accepts the event. Events that the server stored before the roll back stay, and a pull returns them. The event that waits becomes permanently rejected 30 days after the first such answer ([sync.md](sync.md) section 3). |
+| New account | The app writes one event (rule 4). So the popup shows first for a later release. |
+| Older API, for example after a rollback | The API answers `unknown_type_or_version`. The event stays in the outbox, and the app sends it again at each sync. It does not hold back other events. The value still applies on this device. A newer API then accepts the event. Events that the server stored before the rollback stay, and a pull returns them. [sync.md](sync.md) section 3 rejects a waiting event permanently after 30 days. This limit is not built yet (see below). |
 | Older app that pulls the event | The app stores the event, and its fold skips the unknown type. Progress does not change. After an update, the app finds the event in its log and uses it. |
 | Older app that knows the type | Its newest text is not higher than the value. It shows no popup and writes no event. |
-| Rejected event | The fold skips it. The popup can show one more time for each rejected event. |
+| Rejected event | The fold skips it, and rule 4 stops a second event and popup on this device. Another device can show the popup. |
 | Account deletion | The server deletes the event with the other events of the user. |
 
 **Not built yet: the 30-day limit.** The app code keeps an event with `unknown_type_or_version` in the outbox with no time limit (`apps/web/src/lib/sync/engine.ts`, checked 2026-12-25). Bead OtherTongue-0mrv has this work. `release.seen` does not depend on it.
 
 **Sync panel.** The panel counts this event as each other change. It has no words for this event type. It needs no new text:
 
-- **Waiting, online:** "1 change waiting to sync" and "You are online. The app tries again by itself." This state has no warning style, and the user does not have to do anything. After a roll back of the API, it can stay for days.
+- **Waiting, online:** "1 change waiting to sync" and "You are online. The app tries again by itself." This state has no warning style, and the user does not have to do anything. After a rollback of the API, this state stays until the API accepts the event.
 - **Waiting, offline:** "Offline. 1 change waiting" and "Your progress is saved on this device. It syncs when you are online again."
 - **Rejected:** "1 change could not sync", in the warning style. The text says that the change does not count in the progress, that the other progress is fine and that the user does not need to do anything. This is true, because `release.seen` never changes the progress. The user closes the notice with "Got it".
 
-A rejection must be rare. The writer and the server check the same schema, so a valid event is rejected only after the 30 days or because of a fault.
+A rejection also shows in three other places until "Got it". The screen reader announces "1 change could not sync". "You" has the "!" mark. The install box says "The server refused some of your changes."
 
-**Accepted limit.** While the event waits, "Install the app" in Help says that the changes have not synced and that the user must not add the app yet. The sign-out question also counts the event. Both apply to every event type. A special rule for one type is not worth its code in v1.
+A rejection must be rare. The web app does not read the schema file at run time. Its writer has its own hand-written check (`apps/web/src/lib/events/payload.ts`), and a test compares the two (section 8). Thus a valid event is rejected only because of a fault, or by the 30-day limit after it is built.
+
+**Accepted limit.** While the event waits, the install box (for example under "Install the app" in Help) tells the user not to add the app yet. After a sync run, it says "Your changes have not synced yet" and "Check your internet connection." The sign-out question also counts the event. Both apply to every event type. A special rule for one type is not worth its code in v1.
 
 **ADRs.** This event needs no amendment:
 
-- **ADR-0002:** the `type` list in "User event log" is open. The `version` is the ID of a release text, not free text, so event rule 4 holds. The pattern `^[a-z0-9-]{1,64}$` is a rule of this spec for payloads, and section 1, rule 2 states the exception.
+- **ADR-0002:** the `type` list in "User event log" is open. Event rule 4 permits "only item IDs, numbers and enum values". A public release ID with a strict pattern counts as an ID, not free text. So rule 4 holds. The pattern `^[a-z0-9-]{1,64}$` is a rule of this spec for payloads, and section 1, rule 2 states the exception.
 - **ADR-0015** (Proposed): a new event type is not an API version change (section 2, rule 3). There is no new route, no new error code and no new rejection reason.
 
 The event needs no migration: `user_events.type` is `text` and `payload` is `jsonb`, with no check on their values.
@@ -389,6 +391,8 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | Only a rejected `release.seen`, or none | `releaseSeen` is `null` | 6l7.271.14 |
 | A log with and without `release.seen` events | All other fields of `Progress`, and `schedule(events)`, are the same | 6l7.271.14 |
 | The app closes the popup for a version that is the same as `releaseSeen` or lower | No new event | 6l7.271.14 |
+| The log has a rejected `release.seen` for the newest version in the build. The app closes the popup, or starts a new account. | No new event | 6l7.271.14 |
+| The pattern of the web writer and the `pattern` in `schemas/events/release.seen.v1.schema.json` (section 2, "Rules for the files") | Equal. Any difference fails the client test. | 6l7.271.14 |
 | `srs.reviewed` with `quizType` `recall` and `answerFacet` `romanization` | Rejected | 1k8 |
 | `lessonId` `Te-Lesson-1` | Rejected | 6l7.65 |
 | `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65, 1k8 |
