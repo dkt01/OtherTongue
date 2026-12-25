@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-kin",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu has separate words for many aunts, uncles, cousins and in-laws. The right word can depend on several things. One is the side of the family: mother or father. Others are who is older and who is speaking. For example, take a child of your mother's brother. Traditionally, you do not call this child your brother or sister. The same is true for a child of your father's sister.",
+  "items": [],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Family & people",
+      "supports": ["meaning"],
+      "note": "Says that the mother side and the father side have different words."
+    },
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Sister-in-law and brother-in-law rows",
+      "supports": ["meaning"],
+      "note": "For the cross-cousin claim: the list gives the children of a maternal uncle or paternal aunt words that are not the words for brother or sister."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-kin-note"]
+}

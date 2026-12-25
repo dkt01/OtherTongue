@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-our-relatives",
+  "language": "te",
+  "script": "వీళ్ళు మా బంధువులు.",
+  "romanization_iso15919": "vīḷḷu mā baṁdhuvulu.",
+  "romanization_casual": ["veellu maa bandhuvulu", "vellu ma bandhuvulu"],
+  "translation_en": "These people are our relatives.",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For two nouns with no verb, and maa before a noun. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-bandhuvulu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-line-bandhuvulu"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

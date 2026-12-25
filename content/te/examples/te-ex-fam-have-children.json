@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-have-children",
+  "language": "te",
+  "script": "మీకు ఎంతమంది పిల్లలు?",
+  "romanization_iso15919": "mīku eṁtamaṁdi pillalu?",
+  "romanization_casual": [
+    "meeku enthamandi pillalu",
+    "meeku entamandi pillalu",
+    "miku entha mandi pillalu"
+  ],
+  "translation_en": "How many children do you have?",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the dative form before a thing that a person has. The count word ఎంతమంది is agent knowledge, not read on the page. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-pillalu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-line-pillalu"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

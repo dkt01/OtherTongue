@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "script",
   "title_en": "The letters retroflex sha and dental dha",
-  "new_items": ["te-akshara-sxa", "te-akshara-dha", "te-manishi"],
+  "new_items": ["te-akshara-sxa", "te-akshara-dha"],
   "steps": [
     {
       "kind": "present",

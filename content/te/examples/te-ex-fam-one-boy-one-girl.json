@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-one-boy-one-girl",
+  "language": "te",
+  "script": "ఒక బాబు, ఒక పాప.",
+  "romanization_iso15919": "oka bābu, oka pāpa.",
+  "romanization_casual": ["oka babu oka papa", "oka baabu oka paapa"],
+  "translation_en": "One boy and one girl.",
+  "register": "colloquial",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For oka before a noun. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-babu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-papa-girl", "pending-fam-line-babu-paapa"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

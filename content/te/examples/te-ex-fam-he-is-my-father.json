@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-he-is-my-father",
+  "language": "te",
+  "script": "ఈయన మా నాన్న.",
+  "romanization_iso15919": "īyana mā nānna.",
+  "romanization_casual": [
+    "eeyana maa nanna",
+    "eeyana maa naanna",
+    "eeyana ma nanna",
+    "iyana maa nanna"
+  ],
+  "translation_en": "This is my father.",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For two nouns with no verb, and maa before a noun. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-nanna",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-line-eeyana"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
