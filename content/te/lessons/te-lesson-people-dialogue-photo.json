@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-dialogue-photo",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Looking at a family photo",
+  "new_items": [],
+  "steps": [
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-fam-our-family",
+        "te-ex-fam-who-is-this-man",
+        "te-ex-fam-he-is-my-father",
+        "te-ex-fam-who-is-this-child"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-fam-sisters-child",
+        "te-ex-fam-have-children",
+        "te-ex-fam-one-boy-one-girl",
+        "te-ex-fam-our-relatives"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-photo"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-our-family",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-who-is-this-man", "te-ex-fam-he-is-my-father"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-who-is-this-man",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-he-is-my-father", "te-ex-fam-who-is-this-child"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-he-is-my-father",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-who-is-this-child", "te-ex-fam-our-family"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-who-is-this-child",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-our-family", "te-ex-fam-who-is-this-man"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-sisters-child",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-have-children", "te-ex-fam-one-boy-one-girl"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-have-children",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-one-boy-one-girl", "te-ex-fam-our-relatives"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-one-boy-one-girl",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-our-relatives", "te-ex-fam-sisters-child"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fam-our-relatives",
+        "answer": "gloss",
+        "choices": ["te-ex-fam-sisters-child", "te-ex-fam-have-children"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-fam-have-children",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-fam-one-boy-one-girl", "te-ex-fam-our-relatives"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ex-fam-he-is-my-father",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ex-fam-who-is-this-man", "te-ex-fam-our-family"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-fam-our-family",
+          "te-ex-fam-who-is-this-man",
+          "te-ex-fam-he-is-my-father",
+          "te-ex-fam-who-is-this-child"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": [
+          "te-ex-fam-sisters-child",
+          "te-ex-fam-have-children",
+          "te-ex-fam-one-boy-one-girl",
+          "te-ex-fam-our-relatives"
+        ],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-pellam",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Pellam means a wife. It can sound rude. A native speaker has not checked this.",
+  "items": ["te-pellam"],
+  "sources": [
+    {
+      "source": "te-src-wikt-pellam",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "Story text",
+      "supports": ["existence"],
+      "note": "A character uses pellam in a bitter remark to her son. The page gives no tone label, and the story also has uses that are not angry."
+    },
+    {
+      "source": "te-src-eemaata-memories",
+      "locator": "Story text",
+      "supports": ["existence"],
+      "note": "The word appears in a passage with swearing. The page gives no tone label."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-pellam-tone"]
+}

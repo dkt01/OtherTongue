@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-who-is-this-man",
+  "language": "te",
+  "script": "ఈయన ఎవరు?",
+  "romanization_iso15919": "īyana evaru?",
+  "romanization_casual": ["eeyana evaru", "iyana evaru"],
+  "translation_en": "Who is this man?",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For a question with evaru. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-fam-line-eeyana"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
