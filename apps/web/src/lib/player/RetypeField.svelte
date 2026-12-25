@@ -99,6 +99,7 @@
       lang={typing ? typingLang(value) : typedLang(value)}
       readOnly={!open}
       keyboard={typing}
+      wraps
       describedBy="{id}-hint"
       mark={open ? undefined : 'off'}
       ondraft={ontext}
