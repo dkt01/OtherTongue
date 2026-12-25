@@ -5,10 +5,10 @@ A motivation element shows the learner what they did. This file gives each eleme
 ## Rules
 
 1. **Each number is a count of events.** The app shows no level, no duration and no percentage of the language. The app claims only what it measures.
-2. **No element shows a loss.** A count does not go down because the learner did not practice. No element has a message about missed days.
+2. **No element shows a loss.** A count does not go down because the learner did not practice. No element has a message about missed days. The human decided 2 exceptions: the streak (rule 5) and the text "Welcome back." ([Stage 2](#stage-2), rule 6). [Exceptions by the human](../principles.md#exceptions-by-the-human) gives the limits of each one.
 3. **No zero for a new learner.** A motivation element shows only when its count is 1 or more.
 4. The app sends no reminder and no notification.
-5. The app shows no count of days in a row. Proposal of the designer. **Open: the human decides ([D3](../changing-the-standard.md#open-decisions)).**
+5. **The app shows a streak: a count of days in a row.** The human decided it: "Add a streak" ([D3](../changing-the-standard.md#answered-decisions)). The answer differs from the proposal of the designer. The streak is the one count that goes down because the learner did not practice. Each other rule of this list applies to it ([The streak](#the-streak)).
 6. A motivation element is a text with a small drawing. It is not a prize: no badge to collect, no trophy and no rank.
 7. The learner can turn off each element that counts days or answers.
 8. A new motivation element needs the 5 answers of [How to add an element](#how-to-add-an-element), and the `accessibility` agent reviews it.
@@ -34,23 +34,48 @@ These elements need no new data. They read the derived state of the progress log
 
 ## Stage 2
 
-**Open: the human decides ([D2](../changing-the-standard.md#open-decisions)).** The human did not decide if the app gets a day count or a daily goal. The human decides with the real app of stage 1. The mockups draw the 2 elements so that the human can judge them. Stage 1 has none of the parts below.
+**Decided.** The app gets the days practiced and the daily goal: the human answered "Both" on 2026-12-23 ([D2](../changing-the-standard.md#answered-decisions)). The app also gets a streak: the human answered "Add a streak" on 2026-12-25 ([D3](../changing-the-standard.md#answered-decisions)). The mockups draw the days practiced and the daily goal. They draw no streak. Stage 1 has none of the parts below.
 
 | Element | Text | Data | After missed days |
 | --- | --- | --- | --- |
 | Days practiced | "12 days practiced" | The local days that have 1 or more `srs.reviewed` or `lesson.completed` events | The number does not go down. The chip does not change. No message about the gap |
+| Streak | **Not in this version** ([The streak](#the-streak)) | The practice days in a row. A practice day is a local day that has 1 or more `srs.reviewed` or `lesson.completed` events | The streak ends after 1 full local day with no practice. The next practice starts a new streak at 1. No text says that a streak ended, and no text names the missed days |
 | Daily goal | "14 of 20 answers today" | The count of `srs.reviewed` events of the local day. The goal is a new setting on the device: Off, 10, 20 or 30 answers | The ring starts empty each day. No message about the day before |
 
-If the human wants these elements, these rules apply:
+These rules apply:
 
 1. **The daily goal is Off by default.** The `accessibility` agent requires this.
-2. Settings has 2 controls in a group "Motivation": "Daily goal" and "Show the day count". Each control hides its element in 3 places: the chip in the top bar, the "Today" card on desktop, and the line at the lesson end. The hint of each control says so.
-3. The hint of the daily goal says: "Nothing happens when you miss it." The hint of the day count says: "The number does not go down when you miss a day." and "The app sends no reminders."
-4. A new learner sees no chip. After the first lesson, the chip "1 day practiced" comes in, and one note says "New: days practiced". **Open: [D5](../changing-the-standard.md#open-decisions)** (the note, or no note).
+2. Settings has 2 controls in a group "Motivation": "Daily goal" and "Show the day count". Each control hides its element in 3 places: the chip in the top bar, the "Today" card on desktop, and the line at the lesson end. The hint of each control says so. The control "Show the day count" hides the days practiced and the streak: the human decided one shared control ([The streak](#the-streak)).
+3. The hint of the daily goal says: "Nothing happens when you miss it." The hint of the day count says: "The number does not go down when you miss a day." and "The app sends no reminders." The first of these 2 sentences is not true for the streak. Thus the hint of the shared control gets a new text, and that text is **not in this version** ([L8](../changing-the-standard.md#open-decisions)).
+4. A new learner sees no chip. After the first lesson, the chip "1 day practiced" comes in, and one note says "New: days practiced". The human decided on the note: "One note (Recommended)" ([D5](../changing-the-standard.md#answered-decisions)).
 5. A goal that the learner reached has one line at the lesson end: "22 answers today. You reached your goal of 20." The app has no line for a goal that the learner did not reach.
-6. The text "Welcome back." at the first lesson end after missed days is the one text that depends on missed days. **Open: [D23](../changing-the-standard.md#open-decisions).** Proposal: remove it.
-7. **Local days.** The progress log has UTC times only. The device converts a time to its local day. Thus a day count can change by 1 after a change of time zone, and 2 devices can show different counts. A count that never changes needs the local day in each event, which is new data. **Open: [D4](../changing-the-standard.md#open-decisions).**
+6. **The text "Welcome back." stays.** The human decided it: "Keep it" ([D23](../changing-the-standard.md#answered-decisions)). The answer differs from the proposal of the designer. The text shows at the first lesson end after 7 or more missed days: the human set this limit ([The streak](#the-streak)). It is the one text that depends on missed days. It does not name the missed days or their count, and it does not say what the learner did not do. The exact test is in the spec (bead OtherTongue-cdta.74.6). The place of the text on the lesson end is **not in this version** ([L8](../changing-the-standard.md#open-decisions)).
+7. **Local days.** The progress log has UTC times only. The device converts a time to its local day. The human decided it: "Convert on device (Recommended)" ([D4](../changing-the-standard.md#answered-decisions)). Thus a day count can change by 1 after a change of time zone, and 2 devices can show different counts. This applies to the days practiced, to the streak and to the answers of today. A count that never changes needs the local day in each event, which is new data. The human did not select that.
 8. The goal is saved on the device only. A goal that syncs is new work.
+
+### The streak
+
+The streak is a count of practice days in a row. It is a named exception to the "no pressure" rule: [Exceptions by the human](../principles.md#exceptions-by-the-human).
+
+The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has the questions.
+
+| Point | Answer of the human | Thus |
+| --- | --- | --- |
+| Does the streak end after 1 day with no practice, or does it forgive a missed day? | "End after 1 day. I would like an animation showing the count go up or reset to 1 as a little recognition for the learner. Eventually, we can add celebrations for streak lengths like 7 days, 30 days, 90 days, etc (not needed for alpha.1)" | The streak ends after 1 full local day with no practice. The human wants a motion when the count goes up or starts again at 1. A celebration for a streak length comes later |
+| Does the streak have its own control in Settings? | "One shared switch (Recommended)" | The control "Show the day count" hides the days practiced and the streak |
+| After how many missed days does the lesson end say "Welcome back."? | "7 or more" | The text shows at the first lesson end after 7 or more missed days |
+
+Rules:
+
+1. The streak and the days practiced count the same practice days.
+2. The streak ends after 1 full local day with no practice. The day of today does not end it. The next practice starts a new streak at 1. The exact test for each case is in the spec (bead OtherTongue-cdta.74.6).
+3. The streak shows only when its count is 1 or more (rule 3 of [Rules](#rules)). A streak that ended shows no zero and no message.
+4. No text says that a streak ended, and no text names the missed days. The app gives no warning before a day ends, no countdown and no reminder (rules 2 and 4 of [Rules](#rules), and [the "no pressure" rule](../principles.md#the-no-pressure-rule)).
+5. The streak is not a prize: no badge to collect, no trophy and no rank (rule 6 of [Rules](#rules)). This rule applies also to a later celebration for a streak length.
+6. The streak does not use a sign of another product, for example a flame ([Own identity](../principles.md#own-identity)).
+7. The learner can turn the streak off with the control "Show the day count" (rule 7 of [Rules](#rules)).
+
+**Not in this version:** the look of the streak, its texts, its fixed term in the app, its states, its place beside the days practiced and the daily goal, and the motion of its count with its form for reduced motion. Bead OtherTongue-cdta.74.3 makes 3 options, the human selects one, and bead OtherTongue-cdta.74.5 adds it to the standard ([L8](../changing-the-standard.md#open-decisions)). A builder does not build the streak before then ([Change the standard](../changing-the-standard.md#a-design-bead-starts-from-the-standard), rule 6). A celebration for a streak length is also not in this version, and it needs its own design bead (rule 8 of [Rules](#rules)).
 
 ## How to add an element
 
@@ -58,7 +83,7 @@ A design bead that adds a motivation element answers these 5 questions in its RE
 
 1. Which events does it count? Are they in the progress log today?
 2. What does a new learner see? The answer cannot be a zero or an empty box.
-3. What changes after 30 days with no practice? The answer must be "nothing", or "a count of due items goes up".
+3. What changes after 30 days with no practice? The answer must be "nothing", or "a count of due items goes up". The streak is the one exception by the human: its count ends ([The streak](#the-streak)). A new element cannot use this exception.
 4. What changes after a lesson reset?
 5. Can the learner turn it off, and what does the hint of the setting say?
 

@@ -130,7 +130,7 @@ When a feature shows for the first time, one note says so.
 
 1. A row with a fill of `--s-color-deco-soft`, `--c-shape-radius-small`, padding `--c-space-2` and `--c-space-3`. An icon of `--c-icon-size-large`, then a text.
 2. The note shows one time, near the new part. It has no button, and it does not stop the learner.
-3. The mockups draw one note: "New: days practiced" (stage 2). Thus the texts of the notes for stage 1 are **not in this version**. A later design bead gives the list of the features that get a note.
+3. The mockups draw one note: "New: days practiced" (stage 2). The human decided that this note shows: "One note (Recommended)" ([D5](../changing-the-standard.md#answered-decisions)). The mockups draw no other note. Thus the texts of the notes for stage 1 are **not in this version**. A later design bead gives the list of the features that get a note.
 4. A quiet note is a row with an icon in `--s-color-accent-text` and a text in `--s-color-text-muted`. Use it for a fact that needs no action.
 
 ## Status line

@@ -88,6 +88,7 @@ The style sheet has 5 keyframe sets. A motion gives its start or end state with 
 Notes:
 
 - Motion 14 in the mockups also has 2 parts of stage 2: the chip "1 day practiced" grows in, and the note "New: days practiced" rises 8 px. Stage 1 does not have them ([Motivation](patterns/motivation.md#stage-2)).
+- The human wants a motion when the count of the streak goes up or starts again at 1 ([Motivation](patterns/motivation.md#the-streak)). The table has no such motion: it is **not in this version** ([L8](changing-the-standard.md#open-decisions)). A new named motion is an extension, and it has a form for reduced motion.
 - The 2 drawn Easter eggs use `pulse` with `--c-motion-pop` and `--c-ease-pop`. The flower gets 12% larger and turns 22.5 degrees. Each letter block jumps 0.22 em, one after the other ([Easter eggs](patterns/easter-eggs.md)).
 - The step change needs the old step and the new step in the page at the same time for `--c-motion-leave-step`. The old step takes no pointer input, and its action bar is hidden.
 - A change of page must know its direction: to a place, into a lesson, out of a lesson, forward or back.

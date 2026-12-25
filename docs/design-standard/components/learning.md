@@ -187,7 +187,7 @@ The lesson end and the review end list what the learner did.
 
 ## Day count and daily goal
 
-**Stage 2. Open: the human decides ([D2](../changing-the-standard.md#open-decisions)).** The human did not decide if the app gets these parts. Stage 1 does not have them. The mockups draw them as follows.
+**Stage 2.** The human decided that the app gets these parts: "Both" ([D2](../changing-the-standard.md#answered-decisions)). Stage 1 does not have them. The mockups draw them as follows.
 
 | Part | Drawn as |
 | --- | --- |
@@ -196,4 +196,6 @@ The lesson end and the review end list what the learner did.
 | "Today" card | Desktop only, in the side column. The 2 counts with a ring and a flower of 3.25 rem |
 | Lines at the lesson end | 2 lines in the list of gains |
 
-The rules for these parts, if the human wants them, are in [Motivation](../patterns/motivation.md#stage-2).
+The rules for these parts are in [Motivation](../patterns/motivation.md#stage-2).
+
+**The streak is not in this version.** The human decided that the app also shows a streak, which is a count of days in a row ([D3](../changing-the-standard.md#answered-decisions)). No mockup draws it. Bead OtherTongue-cdta.74.3 makes 3 options for it, in the 3 places of the table above: the top bar, the "Today" card and the lesson end. Bead OtherTongue-cdta.74.5 adds the selected design to this chapter ([L8](../changing-the-standard.md#open-decisions)). The limits of the streak are in [Motivation](../patterns/motivation.md#the-streak).

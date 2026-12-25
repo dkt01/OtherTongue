@@ -2,7 +2,7 @@
 
 <!-- Generated file. Do not edit it. Run `npm run tokens:generate` (docs/building.md, "Design token data"). -->
 
-- **Version of the design standard:** 4 (2026-12-24). [Change log](../changing-the-standard.md#change-log).
+- **Version of the design standard:** 5 (2026-12-25). [Change log](../changing-the-standard.md#change-log).
 
 A build generates each file of this folder from the token data. The token data is the source of each value of the [design standard](../README.md). A file here shows the data. It is not a check of the recipe: the recipe test compares the recipe with expected values that no build writes ([ADR-0021](../../adr/0021-design-token-architecture.md), section 5).
 
