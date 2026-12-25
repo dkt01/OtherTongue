@@ -157,7 +157,7 @@ A conjunct has no vowel sign. A syllable item and a vowel-sign item never have t
 
 No listening step, matching step with `audio`, or recognition step with `audio` holds two akshara that differ only in vowel length (bead OtherTongue-6l7.219). This applies to letters (అ and ఆ), signs and syllables (కి and కీ). A consonant has the short vowel a, so క and కా are such a pair. A device voice that says one akshara alone can make the two sound the same length (bead OtherTongue-6l7.199).
 
-The rule covers each akshara of the step: the target, the choices and the pairs. There is one exception: each of the two has a clip in state `approved`. The validator checks this rule. It does not check words.
+The rule covers each akshara of the step: the target, the choices and the pairs. The exception: both akshara have a clip in state `approved`. The validator checks this rule for akshara items only. It does not check words.
 
 ### Clip text frames
 

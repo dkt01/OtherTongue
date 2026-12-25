@@ -1094,6 +1094,13 @@ describe('akshara that differ only in vowel length (lesson spec, section 3)', ()
         }),
       ),
     ],
+    [
+      'a matching step with audio on the right',
+      withStep(
+        [ki, kii],
+        quiz({ type: 'matching', pairs: [KI, KII], left: 'script', right: 'audio' }),
+      ),
+    ],
   ];
   for (const [name, edit] of failing) {
     test(`fails: ${name}`, () => assert.equal(errorsOf(edit).length, 1));
@@ -1122,6 +1129,36 @@ describe('akshara that differ only in vowel length (lesson spec, section 3)', ()
     );
   });
 
+  // An akshara has no other facet than script and audio in a quiz, so these steps give another
+  // error. The vowel length check must add none.
+  const silent: [string, Json][] = [
+    ['a recognition step', recognition(KI, [KII, MA], 'script', 'romanization')],
+    [
+      'a matching step',
+      quiz({ type: 'matching', pairs: [KI, KII], left: 'script', right: 'gloss' }),
+    ],
+  ];
+  for (const [name, step] of silent) {
+    test(`passes: ${name} without sound`, () => {
+      assert.deepEqual(errorsOf(withStep([ki, kii], step)), []);
+    });
+  }
+
+  test('passes: a retired lesson', () => {
+    const retired: Edit = (t) => {
+      add(t, aa);
+      t.set(
+        'te/lessons/te-lesson-old.json',
+        lesson('te-lesson-old', 'script', [], [present(A, AA), listenAa]),
+      );
+      t.set(
+        'shipped-ids.json',
+        JSON.stringify([{ id: 'te-lesson-old', first_pack: { packId: 'te-core', version: 1 } }]),
+      );
+    };
+    assert.deepEqual(errorsOf(retired), []);
+  });
+
   const clips: Edit = (t) => {
     giveClip(t, PATHS.word(A));
     giveClip(t, PATHS.word(AA));
@@ -1148,7 +1185,7 @@ describe('akshara that differ only in vowel length (lesson spec, section 3)', ()
       giveClip(t, PATHS.word(AA));
     };
     const [line] = errorsOf(edit, () => 'approved');
-    assert.match(line ?? '', /none for "te-akshara-a"\)/);
+    assert.match(line ?? '', /No approved clip for "te-akshara-a"\./);
   });
 });
 

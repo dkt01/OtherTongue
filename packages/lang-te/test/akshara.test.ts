@@ -146,6 +146,10 @@ describe('foldVowelLength', () => {
     expect(foldVowelLength(long)).toBe(foldVowelLength(short));
   });
 
+  test('reads U+0C46 U+0C55 as the long e', () => {
+    expect(foldVowelLength('క\u0c46\u0c55')).toBe(foldVowelLength('కె'));
+  });
+
   test.each([
     ['అ', 'ఇ'],
     ['ఎ', 'ఐ'],
