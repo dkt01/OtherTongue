@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-our-family",
+  "language": "te",
+  "script": "ఇది మా కుటుంబం.",
+  "romanization_iso15919": "idi mā kuṭuṁbaṁ.",
+  "romanization_casual": ["idi maa kutumbam", "idi ma kutumbam", "idhi maa kutumbam"],
+  "translation_en": "This is my family.",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the patterns: two nouns with no verb, maa before a noun, and a question with evaru. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-kutumbam",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-line-kutumbam"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

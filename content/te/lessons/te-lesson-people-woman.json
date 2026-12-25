@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-woman",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Words for a woman",
+  "new_items": ["te-mahila", "te-stri", "te-adadi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-mahila", "te-stri", "te-adadi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-women"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mahila",
+        "answer": "script",
+        "choices": ["te-stri", "te-adadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-stri",
+        "answer": "script",
+        "choices": ["te-mahila", "te-adadi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-adadi",
+        "answer": "script",
+        "choices": ["te-mahila", "te-stri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mahila",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-magavadu", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-stri",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-magavadu", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-adadi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-magavadu", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-mahila", "te-stri", "te-adadi"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-mahila",
+        "prompt": "audio",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-stri",
+        "prompt": "audio",
+        "accepts": []
+      }
+    }
+  ]
+}

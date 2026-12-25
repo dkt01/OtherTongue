@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-bamma",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Baamma is a word for a grandmother, mostly the father's mother. Families differ. Nanamma always means the father's mother.",
+  "items": ["te-bamma", "te-nanamma"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Family & people",
+      "supports": ["meaning"],
+      "note": "Gives nanamma as the father's mother only. It does not give baamma."
+    },
+    {
+      "source": "te-src-wikt-bamma",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives the father's mother."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B2-18", "pending-fam-bamma-side"]
+}

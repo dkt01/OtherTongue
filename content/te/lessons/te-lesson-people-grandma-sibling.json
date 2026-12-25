@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-grandma-sibling",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Grandmother, sibling and wider family",
+  "new_items": ["te-bamma", "te-tobuttuvu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-bamma", "te-tobuttuvu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-bamma"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-bamma",
+        "answer": "script",
+        "choices": ["te-tobuttuvu", "te-thathayya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tobuttuvu",
+        "answer": "script",
+        "choices": ["te-bamma", "te-thathayya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bamma",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-tobuttuvu", "te-thathayya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tobuttuvu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-bamma", "te-thathayya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-bamma", "te-tobuttuvu"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tobuttuvu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-bamma",
+        "prompt": "audio",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-kin"
+    }
+  ]
+}

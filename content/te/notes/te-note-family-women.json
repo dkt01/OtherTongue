@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-women",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Stri and mahila are formal words for a woman. You meet mahila in the news and on signs and forms. Aadadi is a casual word, and it can sound rude. Learn to understand it, but do not use it yourself.",
+  "items": ["te-stri", "te-mahila", "te-adadi"],
+  "sources": [
+    {
+      "source": "te-src-wikt-stri",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning. The register is not on the page."
+    },
+    {
+      "source": "te-src-wikt-mahila",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning. The register is not on the page."
+    },
+    {
+      "source": "te-src-wikt-adadi",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives woman. It does not give the tone."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B2-17", "pending-fam-mahila-register", "pending-fam-stri-register"]
+}

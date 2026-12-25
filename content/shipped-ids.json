@@ -1505,6 +1505,62 @@
     }
   },
   {
+    "id": "te-ex-fam-have-children",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-he-is-my-father",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-one-boy-one-girl",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-our-family",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-our-relatives",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-sisters-child",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-who-is-this-child",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-ex-fam-who-is-this-man",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
     "id": "te-ex-fine-casual",
     "first_pack": {
       "packId": "te-core",
@@ -3122,6 +3178,55 @@
     }
   },
   {
+    "id": "te-lesson-people-buddies",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-children",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-dialogue-photo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-family",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-grandma-sibling",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-man-boy",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-lesson-people-marriage",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
     "id": "te-lesson-people-script-reading-1",
     "first_pack": {
       "packId": "te-core",
@@ -3147,6 +3252,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 35
+    }
+  },
+  {
+    "id": "te-lesson-people-woman",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
     }
   },
   {
@@ -3882,6 +3994,55 @@
     "first_pack": {
       "packId": "te-core",
       "version": 22
+    }
+  },
+  {
+    "id": "te-note-family-bamma",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-buddy",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-children",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-kin",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-parents",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-pellam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
+    }
+  },
+  {
+    "id": "te-note-family-women",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
     }
   },
   {
@@ -4869,6 +5030,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 25
+    }
+  },
+  {
+    "id": "te-unit-people",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 43
     }
   },
   {

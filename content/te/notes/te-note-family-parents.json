@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-parents",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Talli and tandri mean mother and father. You meet them often in writing and in stories. At home, to your own parents or about them, say amma and naanna.",
+  "items": ["te-talli", "te-tandri", "te-amma", "te-nanna"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Family & people",
+      "supports": ["meaning"],
+      "note": "Gives amma for mother and nanna for father. It does not give talli or tandri."
+    },
+    {
+      "source": "te-src-wikt-talli",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For talli. The page does not give the register."
+    },
+    {
+      "source": "te-src-wikt-tandri",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For tandri. The page does not give the register."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-talli-tandri-register"]
+}

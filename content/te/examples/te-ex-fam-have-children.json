@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-have-children",
+  "language": "te",
+  "script": "మీకు పిల్లలు ఉన్నారా?",
+  "romanization_iso15919": "mīku pillalu unnārā?",
+  "romanization_casual": ["meeku pillalu unnaaraa", "meeku pillalu unnara", "miku pillalu unnara"],
+  "translation_en": "Do you have children? (polite)",
+  "register": "neutral",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the patterns: two nouns with no verb, maa before a noun, and a question with evaru. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-pillalu",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-line-pillalu"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

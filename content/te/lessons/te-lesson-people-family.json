@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-family",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Family, mother and father",
+  "new_items": ["te-kutumbam", "te-talli", "te-tandri"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-kutumbam", "te-talli", "te-tandri"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-parents"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-kutumbam",
+        "answer": "script",
+        "choices": ["te-talli", "te-tandri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-talli",
+        "answer": "script",
+        "choices": ["te-kutumbam", "te-tandri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tandri",
+        "answer": "script",
+        "choices": ["te-kutumbam", "te-talli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kutumbam",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-talli", "te-tandri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-talli",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-kutumbam", "te-tandri"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tandri",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-kutumbam", "te-talli"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-kutumbam", "te-talli", "te-tandri"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-kutumbam",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-talli",
+        "prompt": "audio",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tandri",
+        "prompt": "audio",
+        "accepts": []
+      }
+    }
+  ]
+}

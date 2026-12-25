@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-pellam",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Pellaam is a casual word for a wife. It can sound rude, so be careful with it.",
+  "items": ["te-pellam"],
+  "sources": [
+    {
+      "source": "te-src-wikt-pellam",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning. The tone is not on the page."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-pellam-tone"]
+}

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-man-boy",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Person, man and boy",
+  "new_items": ["te-manishi", "te-magavadu", "te-pillavadu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-manishi", "te-magavadu", "te-pillavadu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-manishi",
+        "answer": "script",
+        "choices": ["te-magavadu", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-magavadu",
+        "answer": "script",
+        "choices": ["te-manishi", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillavadu",
+        "answer": "script",
+        "choices": ["te-manishi", "te-magavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-manishi",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-magavadu", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-magavadu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-manishi", "te-pillavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pillavadu",
+        "prompt": "script",
+        "answer": "gloss",
+        "choices": ["te-manishi", "te-magavadu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-manishi", "te-magavadu", "te-pillavadu"],
+        "left": "audio",
+        "right": "script"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-manishi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-magavadu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pillavadu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    }
+  ]
+}

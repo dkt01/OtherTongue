@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fam-sisters-child",
+  "language": "te",
+  "script": "మా అక్క పాప.",
+  "romanization_iso15919": "mā akka pāpa.",
+  "romanization_casual": ["maa akka paapa", "ma akka papa"],
+  "translation_en": "My older sister's little one.",
+  "register": "colloquial",
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"; Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the patterns: two nouns with no verb, maa before a noun, and a question with evaru. The sentence is agent-written."
+    },
+    {
+      "source": "te-src-wikt-papa",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "For the family word in the line."
+    }
+  ],
+  "questions": ["pending-fam-papa-girl", "pending-fam-line-akka-paapa"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

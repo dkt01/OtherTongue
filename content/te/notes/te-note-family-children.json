@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-children",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Paapa is a baby or a little child. Baabu is a word to call a little boy or a son. People often use the two words together for one boy and one girl.",
+  "items": ["te-papa", "te-babu"],
+  "sources": [
+    {
+      "source": "te-src-wikt-papa",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives child and baby. It does not say girl."
+    },
+    {
+      "source": "te-src-wikt-babu",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the call word. The use with the word for one child is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-papa-girl", "pending-fam-babu-meanings"]
+}
