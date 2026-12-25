@@ -15,7 +15,7 @@ const CADDY =
   'docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
 
 const E2E_SHARD_CI =
-  'npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4';
+  'npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}';
 const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1';
 
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file

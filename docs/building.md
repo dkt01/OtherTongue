@@ -1897,7 +1897,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test, layout groups of the word path and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | `End-to-end shard 1 of 4` to `4 of 4` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test, layout groups of the word path and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`) | No | The `End-to-end shard` jobs |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
 | [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |
@@ -1965,7 +1965,7 @@ The `Changed files`, three required gate, `Release builds and tests passed`, `Se
 |---|---|
 | `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
 | `Web (format, lint, check, test, build)` | `Web tests`, `Web checks (format, lint, check, build)` |
-| `End-to-end (Playwright, axe, TTI)` | `End-to-end shard 1 of 4` to `4 of 4`, `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
+| `End-to-end (Playwright, axe, TTI)` | The 13 `End-to-end shard` jobs (`chromium` 1 to 7, `firefox` 1 to 5, `webkit`), `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
 
 Rules for `ci.yml`:
 
@@ -1974,12 +1974,13 @@ Rules for `ci.yml`:
 - A job that a pull request can skip needs `changes`, and its `if` tests the output `skip` for its own job ID. Its ID is also in `JOBS` of `scripts/ci-changes.mjs`. `npm run test:scripts` checks this.
 - A new job must be in the `needs` list of `release-ready`. A new build or test job must also be in the `needs` list of `sign-packs`. `npm run test:release` checks both. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
-- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --shard=1/4`. In CI each shard also has `--workers=3`. The Playwright default is half of the cores.
+- Each shard job runs one browser with 3 workers (the Playwright default is half of the cores). It uses `npm run test:e2e:shard`, not the `--shard` of Playwright: that gives each shard an unbroken slice of the tests, and the slow files are next to each other. [`apps/web/e2e/shard/`](../apps/web/e2e/shard/split.ts) deals the tests out one by one. To run one job on your machine, use `npm run test:e2e:shard -- --project=firefox --fully-parallel --shard=1/5`. The `webkit` job also has `--project=webkit-keyboard`.
+- Keep each shard job under 3 minutes. If one takes longer, add a shard for its browser in `ci.yml`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
 - `Caddy image (amd64)` needs `Sign content packs`, which needs the build and test jobs. A pull request and a push skip `Sign content packs`, but GitHub decides that only after the jobs that it needs end. So `Caddy image (amd64)` starts after them.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
-- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 18 at the same time, so runs of two pull requests can wait for each other.
+- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 27 at the same time, so some jobs of one run wait, also when no other run is active.
 
 ### Jobs that a pull request skips
 
@@ -1998,7 +1999,7 @@ The filter fails closed. A file that no rule names runs every job. Some examples
 | `.rs` and `.sql` files in `apps/api/`, `.sqlx/` | The 2 Rust jobs, the 2 `API image` jobs, `End-to-end real API`, `Caddy image (amd64)` and `Web tests` |
 | `apps/api/Cargo.toml` | The jobs of the row above and `Rust dependencies (cargo-deny)` |
 
-The web jobs are `Web tests`, `Web checks`, all 4 `End-to-end shard` jobs, `End-to-end timing`, `End-to-end real API` and `Caddy image (amd64)`. The 2 Rust jobs are `Rust tests` and `Rust checks`.
+The web jobs are `Web tests`, `Web checks`, all `End-to-end shard` jobs, `End-to-end timing`, `End-to-end real API` and `Caddy image (amd64)`. The 2 Rust jobs are `Rust tests` and `Rust checks`.
 
 `Secret scan (gitleaks)` and `Content (schema, validate)` always run. For the content job, [ADR-0008](adr/0008-content-schema.md) section 14, CI job rule 2 requires this. The secret scan job has no skip test. A skipped required check counts as passed, so all 7 required checks report.
 

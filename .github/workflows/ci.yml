@@ -755,11 +755,12 @@ jobs:
             esac
           done
 
-  # The tests of the stub API, in 4 parts with 3 workers each.
+  # The tests of the stub API: 13 parts with 3 workers each, and one browser for each part, so that
+  # each job installs one browser only and ends in less than 3 minutes.
   # The 2 projects that measure time are in e2e-timing.
   # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
   e2e-shard:
-    name: End-to-end shard ${{ matrix.shard }} of 4
+    name: End-to-end shard ${{ matrix.browser }} ${{ matrix.shard }} of ${{ matrix.total }}
     needs: [release-check, changes]
     if: >-
       ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
@@ -767,7 +768,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - { browser: chromium, shard: 1, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 2, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 3, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 4, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 5, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 6, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 7, total: 7, projects: '--project=chromium' }
+          - { browser: firefox, shard: 1, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 2, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 3, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 4, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 5, total: 5, projects: '--project=firefox' }
+          - { browser: webkit, shard: 1, total: 1, projects: '--project=webkit --project=webkit-keyboard' }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -785,9 +799,9 @@ jobs:
         run: sudo sh scripts/ensure-apt-source.sh
       - name: Install the Playwright browsers
         timeout-minutes: 20
-        run: sh scripts/ci-playwright-install.sh chromium firefox webkit
-      # --fully-parallel splits the tests of one file, so that the parts have about equal size.
-      - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
+        run: sh scripts/ci-playwright-install.sh ${{ matrix.browser }}
+      # Not the --shard of Playwright: its parts took very different times (apps/web/e2e/shard/).
+      - run: npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}
 
   # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
   e2e-timing:

@@ -227,6 +227,6 @@ export const NOT_APP = [
   // Vitest tests. The other files of src/test/ are fixtures that the specs import.
   /\.test\.ts$/,
   // These have their own commands and configurations.
-  /^apps\/web\/(e2e\/(api|select|stack|shots)|screenreader)\//,
+  /^apps\/web\/(e2e\/(api|select|shard|stack|shots)|screenreader)\//,
   /^apps\/web\/(playwright\.(api|stack|nvda|talkback)|screenshots)\.config\.ts$/,
 ];
