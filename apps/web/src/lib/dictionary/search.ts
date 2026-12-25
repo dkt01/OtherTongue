@@ -51,7 +51,21 @@ const fieldNames: Field[][] = [
   ['gloss_en'],
 ];
 
+/** `buildIndexSteps` yields after this many entries, or after 20 times as many strings. */
+const STEP = 10;
+
 export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
+  const steps = buildIndexSteps(lexemes, lang);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** `buildIndex` in parts, so that the caller can let the browser work between two of them. */
+export function* buildIndexSteps(
+  lexemes: readonly Lexeme[],
+  lang: Language,
+): Generator<void, Index> {
   const makeHolder = (item: Spelling): Holder => {
     const searches = item.search_spellings ?? [];
     const fields = [
@@ -97,15 +111,16 @@ export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
       return output;
     });
   };
-  const entries: Entry[] = lexemes
-    .filter((l) => l.part_of_speech !== 'akshara')
-    .map((l) => {
-      const entry: Entry = [l.id, l.tags ?? [], makeHolder(l)];
-      if (l.forms?.length) entry.push(l.forms.map((f): [Atom, Holder] => [f.id, makeHolder(f)]));
-      return entry;
-    });
+  const entries: Entry[] = [];
+  for (const l of lexemes) {
+    if (l.part_of_speech === 'akshara') continue;
+    const entry: Entry = [l.id, l.tags ?? [], makeHolder(l)];
+    if (l.forms?.length) entry.push(l.forms.map((f): [Atom, Holder] => [f.id, makeHolder(f)]));
+    entries.push(entry);
+    if (entries.length % STEP === 0) yield;
+  }
   const counts = new Map<string, number>();
-  const walk = (fn: (s: string) => Atom) => {
+  const walk = function* (fn: (s: string) => Atom) {
     const visitHolder = (h: Holder) =>
       h.forEach((group) => {
         for (let i = 1; i < group.length; i += 2) {
@@ -117,7 +132,8 @@ export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
             });
         }
       });
-    entries.forEach((e) => {
+    for (const [at, e] of entries.entries()) {
+      if (at % STEP === 0) yield;
       if (typeof e[0] === 'string') e[0] = fn(e[0]);
       e[1] = e[1].map((s) => (typeof s === 'string' ? fn(s) : s));
       visitHolder(e[2]);
@@ -125,22 +141,26 @@ export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
         if (typeof f[0] === 'string') f[0] = fn(f[0]);
         visitHolder(f[1]);
       });
-    });
+    }
   };
-  walk((s) => {
+  yield* walk((s) => {
     counts.set(s, (counts.get(s) ?? 0) + 1);
     return s;
   });
-  const pool = [...counts]
-    .filter(([s, n]) => (new TextEncoder().encode(s).length - 3) * (n - 1) > 5)
-    .sort(
-      (a, b) =>
-        (new TextEncoder().encode(b[0]).length - 3) * (b[1] - 1) -
-        (new TextEncoder().encode(a[0]).length - 3) * (a[1] - 1),
-    )
-    .map(([s]) => s);
+  // The bytes that the pool saves for each string. Count them once: an encode in the sort
+  // comparator costs much time on a slow phone.
+  const encoder = new TextEncoder();
+  const savings: [string, number][] = [];
+  let seen = 0;
+  for (const [s, n] of counts) {
+    if (++seen % (STEP * 20) === 0) yield;
+    const saved = (encoder.encode(s).length - 3) * (n - 1);
+    if (saved > 5) savings.push([s, saved]);
+  }
+  yield;
+  const pool = savings.sort((a, b) => b[1] - a[1]).map(([s]) => s);
   const ids = new Map(pool.map((s, i) => [s, i + 1]));
-  walk((s) => ids.get(s) ?? s);
+  yield* walk((s) => ids.get(s) ?? s);
   return [pool, entries];
 }
 

@@ -28,12 +28,15 @@
     retries,
     onretry,
     onopen,
+    onsettled,
   }: {
     visit: Visit;
     /** How often the learner asked to try again, on this page. */
     retries: number;
     onretry: () => void;
     onopen: (lexemeId: string) => void;
+    /** A load ended, with words or with a message. */
+    onsettled: () => void;
   } = $props();
 
   /** A screen reader gets a message this long after the last key. */
@@ -127,6 +130,7 @@
       console.warn('dictionary: search did not start', error);
       await leaveField('error');
     }
+    onsettled();
     // A learner who types while the words load hears the result after the last key.
     announce(Math.max(0, typedAt + SETTLE_MS - Date.now()));
   }

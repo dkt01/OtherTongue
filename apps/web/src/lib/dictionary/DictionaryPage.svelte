@@ -34,6 +34,15 @@
   }
 
   const entryId = $derived(visit.entryId);
+  /**
+   * "Report a problem" is on the page. On the search page, it comes when the first load of the list
+   * ends, with words or with a message, so it does not move. An entry page has it at once. Then it
+   * stays: a new one would lose an open report form.
+   */
+  let reportShown = $state(false);
+  $effect(() => {
+    if (entryId) reportShown = true;
+  });
   /** The title of the page. On an entry page, it is the heading of the entry. */
   const title = () => root.querySelector<HTMLElement>('h1');
   /** Counts "Try again". The list and the entry beside it both try again. */
@@ -123,7 +132,13 @@
         {:else}
           <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
         {/if}
-        <DictionaryList {visit} {retries} onretry={retry} onopen={openEntry} />
+        <DictionaryList
+          {visit}
+          {retries}
+          onretry={retry}
+          onopen={openEntry}
+          onsettled={() => (reportShown = true)}
+        />
       </div>
       {#if entryId}
         <div class={wide ? 'lesson-pane' : undefined}>
@@ -146,6 +161,8 @@
         </div>
       {/if}
     </div>
-    <ReportEntry place={{ screen: 'dictionary' }} />
+    {#if reportShown || entryId}
+      <ReportEntry place={{ screen: 'dictionary' }} />
+    {/if}
   </div>
 </PageShell>
