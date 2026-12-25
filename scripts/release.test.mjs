@@ -913,7 +913,7 @@ describe('workflow', () => {
     }
     const entries = [
       ...job('e2e-shard').matchAll(
-        /- \{ browser: (\w+), shard: (\d+), total: (\d+), projects: '([^']+)' \}/g,
+        /- \{\s*browser: (\w+),\s*shard: (\d+),\s*total: (\d+),\s*projects: '([^']+)',?\s*\}/g,
       ),
     ];
     for (const browser of new Set(entries.map((entry) => entry[1]))) {
@@ -929,7 +929,9 @@ describe('workflow', () => {
         assert.ok(project === browser || project.startsWith(`${browser}-`), project);
       }
     }
+    // No entry of the matrix escapes the checks above.
     assert.ok(entries.length > 0);
+    assert.equal(entries.length, job('e2e-shard').match(/\bbrowser: /g).length);
     assert.ok(job('e2e-shard').includes('--shard=${{ matrix.shard }}/${{ matrix.total }}'));
   });
 

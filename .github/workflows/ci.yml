@@ -781,7 +781,12 @@ jobs:
           - { browser: firefox, shard: 3, total: 5, projects: '--project=firefox' }
           - { browser: firefox, shard: 4, total: 5, projects: '--project=firefox' }
           - { browser: firefox, shard: 5, total: 5, projects: '--project=firefox' }
-          - { browser: webkit, shard: 1, total: 1, projects: '--project=webkit --project=webkit-keyboard' }
+          - {
+              browser: webkit,
+              shard: 1,
+              total: 1,
+              projects: '--project=webkit --project=webkit-keyboard',
+            }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
