@@ -755,7 +755,7 @@ jobs:
             esac
           done
 
-  # The tests of the stub API: 13 parts with 3 workers each, and one browser for each part, so that
+  # The tests of the stub API: 14 parts with 3 workers each, and one browser for each part, so that
   # each job installs one browser only and ends in less than 3 minutes.
   # The 2 projects that measure time are in e2e-timing.
   # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
@@ -784,7 +784,13 @@ jobs:
           - {
               browser: webkit,
               shard: 1,
-              total: 1,
+              total: 2,
+              projects: '--project=webkit --project=webkit-keyboard',
+            }
+          - {
+              browser: webkit,
+              shard: 2,
+              total: 2,
               projects: '--project=webkit --project=webkit-keyboard',
             }
     runs-on: ubuntu-latest

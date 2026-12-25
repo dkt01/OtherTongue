@@ -25,7 +25,14 @@ export default defineConfig({
       use: chromium,
       // e2e/api/ needs the real API (playwright.api.config.ts), e2e/stack/ the Caddy image
       // (playwright.stack.config.ts).
-      testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**', '**/e2e/stack/**'],
+      // lesson-install.spec.ts needs WebKit: it is in the `webkit` project.
+      testIgnore: [
+        '**/tti.spec.ts',
+        '**/fold-time.spec.ts',
+        '**/lesson-install.spec.ts',
+        '**/e2e/api/**',
+        '**/e2e/stack/**',
+      ],
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
     // the privacy note, the links to and from /review, the color choice of Settings, the on-screen
@@ -68,6 +75,7 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch: [
+        '**/lesson-install.spec.ts',
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',
         '**/word-path.spec.ts',

@@ -1965,7 +1965,7 @@ The `Changed files`, three required gate, `Release builds and tests passed`, `Se
 |---|---|
 | `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
 | `Web (format, lint, check, test, build)` | `Web tests`, `Web checks (format, lint, check, build)` |
-| `End-to-end (Playwright, axe, TTI)` | The 13 `End-to-end shard` jobs (`chromium` 1 to 7, `firefox` 1 to 5, `webkit`), `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
+| `End-to-end (Playwright, axe, TTI)` | The 14 `End-to-end shard` jobs (`chromium` 1 to 7, `firefox` 1 to 5, `webkit` 1 and 2), `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
 
 Rules for `ci.yml`:
 
@@ -1974,13 +1974,13 @@ Rules for `ci.yml`:
 - A job that a pull request can skip needs `changes`, and its `if` tests the output `skip` for its own job ID. Its ID is also in `JOBS` of `scripts/ci-changes.mjs`. `npm run test:scripts` checks this.
 - A new job must be in the `needs` list of `release-ready`. A new build or test job must also be in the `needs` list of `sign-packs`. `npm run test:release` checks both. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
-- Each shard job runs one browser with 3 workers (the Playwright default is half of the cores). It uses `npm run test:e2e:shard`, not the `--shard` of Playwright: that gives each shard an unbroken slice of the tests, and the slow files are next to each other. [`apps/web/e2e/shard/`](../apps/web/e2e/shard/split.ts) deals the tests out one by one. To run one job on your machine, use `npm run test:e2e:shard -- --project=firefox --fully-parallel --shard=1/5`. The `webkit` job also has `--project=webkit-keyboard`.
+- Each shard job runs one browser with 3 workers (the Playwright default is half of the cores). It uses `npm run test:e2e:shard`, not the `--shard` of Playwright: that gives each shard an unbroken slice of the tests, and the slow files are next to each other. [`apps/web/e2e/shard/`](../apps/web/e2e/shard/split.ts) deals the tests out one by one. To run one job on your machine, use `npm run test:e2e:shard -- --project=firefox --fully-parallel --shard=1/5`. The `webkit` jobs also have `--project=webkit-keyboard`.
 - Keep each shard job under 3 minutes. If one takes longer, add a shard for its browser in `ci.yml`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
 - `Caddy image (amd64)` needs `Sign content packs`, which needs the build and test jobs. A pull request and a push skip `Sign content packs`, but GitHub decides that only after the jobs that it needs end. So `Caddy image (amd64)` starts after them.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
-- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 27 at the same time, so some jobs of one run wait, also when no other run is active.
+- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 28 at the same time, so some jobs of one run wait, also when no other run is active.
 
 ### Jobs that a pull request skips
 

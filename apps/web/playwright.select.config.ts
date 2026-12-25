@@ -23,6 +23,10 @@ const tests: Project[] = [
   project('webkit', selection.smoke, 'smoke-webkit'),
   // No Chromium project when the changes select no spec for it.
   ...(selection.chromium.length ? [project('chromium', selection.chromium)] : []),
+  // The `chromium` project ignores this spec: it needs WebKit.
+  ...(selection.chromium.includes('lesson-install.spec.ts')
+    ? [project('webkit', ['lesson-install.spec.ts'], 'webkit-lesson-install')]
+    : []),
 ];
 
 // Without its spec, the voice check page is not built. Its server is the one on its port.
