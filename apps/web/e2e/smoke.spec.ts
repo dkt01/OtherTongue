@@ -4,6 +4,13 @@
 import { expect, test } from '@playwright/test';
 import { finishCourseLesson, h1, link, openHome, place } from './lib/course';
 
+// In WebKit, `page.route` misses a request of a page that a service worker controls. The pack
+// request of `serveCourse` then gets the HTML of the preview server, and "The lessons could not
+// load" shows if the worker takes control before the first install (bead OtherTongue-g3mm).
+test.use({
+  serviceWorkers: async ({ browserName }, use) => use(browserName === 'webkit' ? 'block' : 'allow'),
+});
+
 test('the app starts and runs a lesson', async ({ page }) => {
   await openHome(page);
   await link(page, 'Open lesson 1').click();
