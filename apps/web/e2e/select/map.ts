@@ -5,6 +5,9 @@
 /** The specs that always run, in Chromium, Firefox and WebKit. */
 export const SMOKE = ['smoke.spec.ts', 'pack-signature.spec.ts'];
 
+/** The specs that need WebKit. They run in a WebKit project, not in Chromium. */
+export const WEBKIT_ONLY = ['lesson-install.spec.ts'];
+
 /** A change in this place can break any screen. */
 export const ALL = 'all';
 
@@ -227,6 +230,6 @@ export const NOT_APP = [
   // Vitest tests. The other files of src/test/ are fixtures that the specs import.
   /\.test\.ts$/,
   // These have their own commands and configurations.
-  /^apps\/web\/(e2e\/(api|select|stack|shots)|screenreader)\//,
+  /^apps\/web\/(e2e\/(api|select|shard|stack|shots)|screenreader)\//,
   /^apps\/web\/(playwright\.(api|stack|nvda|talkback)|screenshots)\.config\.ts$/,
 ];

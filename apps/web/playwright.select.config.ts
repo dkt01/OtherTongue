@@ -3,7 +3,7 @@
 import { defineConfig, type Project } from '@playwright/test';
 import base from './playwright.config';
 import { ports } from './e2e/lib/ports';
-import { SMOKE } from './e2e/select/map';
+import { SMOKE, WEBKIT_ONLY } from './e2e/select/map';
 import type { Selection } from './e2e/select/select';
 
 const selection: Selection = process.env.OT_E2E_SELECT
@@ -17,12 +17,16 @@ function project(name: string, files: string[], as = name): Project {
   return { ...found, name: as, testMatch: files.map((file) => `**/e2e/${file}`), dependencies: [] };
 }
 
+const webkitOnly = WEBKIT_ONLY.filter((file) => selection.chromium.includes(file));
+
 const tests: Project[] = [
   project('chromium', selection.smoke, 'smoke-chromium'),
   project('firefox', selection.smoke, 'smoke-firefox'),
   project('webkit', selection.smoke, 'smoke-webkit'),
   // No Chromium project when the changes select no spec for it.
   ...(selection.chromium.length ? [project('chromium', selection.chromium)] : []),
+  // The `chromium` project ignores these specs.
+  ...(webkitOnly.length ? [project('webkit', webkitOnly, 'webkit-only')] : []),
 ];
 
 // Without its spec, the voice check page is not built. Its server is the one on its port.

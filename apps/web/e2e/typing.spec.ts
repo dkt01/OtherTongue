@@ -153,6 +153,8 @@ test('the on-screen keyboard types the word, and the step is scored with no revi
   await expect(retypeField(page)).toBeFocused();
   await typeRetype(page, '');
   await key(page, 'ka').click();
+  // Not inside the double-press guard of the Enter above, which would drop this press.
+  await page.waitForTimeout(PAUSE_MS);
   await key(page, 'enter').click();
   await expect(said(page)).toContainText('That does not match.');
   await expect(retypeField(page)).toBeFocused();

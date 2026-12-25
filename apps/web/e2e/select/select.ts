@@ -6,7 +6,10 @@ export const TIMING = ['fold-time.spec.ts', 'tti.spec.ts'];
 export interface Selection {
   /** Specs that run in Chromium, Firefox and WebKit. */
   smoke: string[];
-  /** Specs that run in Chromium. A smoke spec is not repeated here. */
+  /**
+   * Specs that run in Chromium. A smoke spec is not repeated here. A spec of `WEBKIT_ONLY` in map.ts,
+   * such as lesson-install.spec.ts, runs in WebKit instead.
+   */
   chromium: string[];
   /** Timing specs that run, each in its own project. */
   timing: string[];

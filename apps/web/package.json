@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:e2e": "node ../../scripts/gate.mjs npm run test:e2e:ungated --",
     "test:e2e:ungated": "playwright test",
+    "test:e2e:shard": "node ../../scripts/gate.mjs node e2e/shard/run.ts",
     "test:e2e:select": "node ../../scripts/gate.mjs node e2e/select/run.ts",
     "test:e2e:api": "node ../../scripts/gate.mjs npm run test:e2e:api:ungated --",
     "test:e2e:api:ungated": "playwright test -c playwright.api.config.ts",

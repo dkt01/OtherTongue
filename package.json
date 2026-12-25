@@ -23,6 +23,7 @@
     "test:ungated": "node scripts/run-all.mjs test:hooks --then test:workspaces test:infra test:config test:release test:scripts",
     "test:workspaces": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/web --",
+    "test:e2e:shard": "npm run test:e2e:shard -w apps/web --",
     "test:e2e:select": "npm run test:e2e:select -w apps/web --",
     "test:e2e:api": "npm run test:e2e:api -w apps/web --",
     "test:e2e:stack": "npm run test:e2e:stack -w apps/web --",
