@@ -151,20 +151,28 @@
    * comes up.
    */
   const RESULT_MOTION = 'data-up';
+  /** The number of results that got the focus. A change makes `pin` measure its parts at once. */
+  let resultCount = $state(0);
 
   async function focus(selector = 'h1') {
     await tick();
     const result = selector === RESULT_HEADING;
     if (!result) root.removeAttribute(RESULT_MOTION);
     root.querySelector<HTMLElement>(selector)?.focus();
+    if (!result) return;
     // After the focus: the browser scrolls to the heading at its place, not to the place below
     // the edge where the bar starts.
+    // A result makes the bar higher, and the bars can then stop to be pinned. The page measures
+    // its parts again in a later frame. That is too late for the mark, so `pin` measures now: it
+    // reads `resultCount`. This wait ends before the browser shows the result.
+    resultCount += 1;
+    await tick();
     // While the bars are not pinned (large text, or an open Telugu keyboard on a short phone), the
     // bar is the last part of the page, not a bar at the bottom edge of the window. It does not
-    // come up then. So the field of a retype is at its place when it gets the focus, and
-    // reveal.ts scrolls to that place.
+    // come up then. So the heading stays where the layout keeps it, the field of a retype is at
+    // its place when it gets the focus, and reveal.ts scrolls to that place.
     const pinned = root.getAttribute(PINNED_ATTRIBUTE) !== 'false';
-    if (result) root.setAttribute(RESULT_MOTION, pinned ? 'bar' : '');
+    root.setAttribute(RESULT_MOTION, pinned ? 'bar' : '');
   }
 
   /**
@@ -194,13 +202,14 @@
    * On a step with the Telugu keyboard, the open keyboard panel counts too (`keysPart`): the bars
    * stay in view only while the content keeps 30% of the viewport height. The helper reads
    * `keysHeight`, so it starts again, and measures at once, when the panel opens, closes or changes
-   * its height.
+   * its height. It reads `resultCount` for the same effect when a result comes (`focus`).
    */
   const pin = $derived(
     barPage
       ? pinnedParts(
           () => {
             void keysHeight;
+            void resultCount;
             return [
               saveBanner,
               keysPart,

@@ -18,6 +18,8 @@ import { look, measured, quizThenTyping, walk } from './lib/task-layout';
 // With motion on, as most learners have it (docs/building.md, "Motion in the tests"): each part is
 // in its place, and the control with the focus is in view, also after a step or a result came in.
 // The copy of the old step is in the page while it goes out, so a locator names `main > .panes`.
+// The 3 runs of the pinned parts run again with reduced motion, so each form of the motion has a
+// run.
 test.use({ reducedMotion: 'no-preference' });
 
 const main = (page: Page) => page.locator('main.lesson');
@@ -32,11 +34,16 @@ const RUNS = [
   ['run 3', '200%', { width: 360, height: 740 }],
 ] as const;
 
-for (const [name, textSize, viewport] of RUNS) {
-  test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus`, async ({
+for (const [name, textSize, viewport, reducedMotion] of [
+  ...RUNS.map((run) => [...run, 'no-preference'] as const),
+  ...RUNS.map((run) => [...run, 'reduce'] as const),
+]) {
+  const motion = reducedMotion === 'reduce' ? ', with reduced motion' : '';
+  test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus${motion}`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion });
     await page.setViewportSize(viewport);
     await openLesson(page, { data: quizThenTyping });
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);

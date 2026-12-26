@@ -1149,8 +1149,8 @@
    * to the heading of the result. So the browser scrolls to the heading at its place, not to the
    * place where the bar starts. The mark stays until the next screen: a retype adds no motion,
    * and a result that the learner comes back to shows at once. The mark has the value `bar` if
-   * the bars were pinned when the result came. If they were not, the bar is the last part of the
-   * page, and it is in its place at once. The value does not change later, so a change of the
+   * the bars are pinned with the result in the bar: the player measures that first. If they are
+   * not, the bar is the last part of the page, and it is in its place at once. The value does not change later, so a change of the
    * layout does not start the motion again.
    *
    * The bar starts with its top edge in view, as high as its padding and 0.5rem of the heading.

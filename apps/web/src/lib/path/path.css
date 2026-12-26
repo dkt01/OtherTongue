@@ -1431,8 +1431,9 @@
  * To stop a motion of an earlier rule, a rule here gives the private properties the state of the
  * part (`--_motion-from: none`, `--_motion-o: 1`). The motion then shows nothing. Such a rule does
  * not set `animation: none`: when it goes away, the browser would start the earlier motion again.
- * Only the rules for the page of Script, and for the page of a lesson with reduced motion, set
- * `animation: none`. Each one says why.
+ * Only 2 kinds of rule set `animation: none`: the rules for the page of Script, and the rule of
+ * reduced motion for the page that shows the card of one lesson (motion 2, in one column). Each
+ * one says why.
  */
 
 @media (prefers-reduced-motion: no-preference) {

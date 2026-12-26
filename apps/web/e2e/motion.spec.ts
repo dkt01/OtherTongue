@@ -490,9 +490,11 @@ test.describe('with motion', () => {
     expect([...of(moved, 'div.abar'), ...of(moved, 'li.opt')]).toEqual([]);
   });
 
-  test('on a short screen, the result is in view after its bar came up', async ({ page }) => {
+  test('on a short screen, the result bar does not come up, and the result is in view', async ({
+    page,
+  }) => {
     // The result bar is too high for this screen, so the bars stop to stay in view
-    // (layout/pinned.ts) while the bar comes up.
+    // (layout/pinned.ts). The bar is then the last part of the page, in its place at once.
     await page.setViewportSize({ width: 360, height: 520 });
     await openLesson(page);
     await goToStep(page, 3);
@@ -501,6 +503,7 @@ test.describe('with motion', () => {
     await press(page, 'Check');
     await expect(resultHeading(page)).toBeFocused();
     await expect(page.locator('main.lesson')).toHaveAttribute('data-pinned', 'false');
+    await expect(page.locator('.abar')).toHaveCSS('animation-name', 'none');
     await motionEnd(page);
     await expect(resultHeading(page)).toBeInViewport({ ratio: 1 });
     await expect(button(page, 'Continue')).toBeInViewport({ ratio: 1 });

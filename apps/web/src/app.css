@@ -167,9 +167,10 @@ body {
  * switches of a lesson, and the helper switches of a main page. A busy control does not change.
  *
  * The pressed control is smaller than at rest. Without the `::after` part, a press at its edge
- * would end outside the control, and the browser would not count it. The part is 7% larger than
- * the control at each side, so it covers the box that the control has at rest. The rules are here,
- * not in lesson.css and path.css, so that each such control has the same part.
+ * would end outside the control, and the browser would not count it. The part starts at the
+ * inner edge of the line around the control. At each side, it goes out by the width of a line
+ * (`--c-shape-line`) and by 7% more, so it covers the box that the control has at rest. The rules
+ * are here, not in lesson.css and path.css, so that each such control has the same part.
  */
 @media (prefers-reduced-motion: no-preference) {
   :is(.lesson :is(.btn, .chip), .path.shell main .chip) {
@@ -184,7 +185,7 @@ body {
   :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active::after {
     content: '';
     position: absolute;
-    inset: -7%;
+    inset: calc(-7% - var(--c-shape-line));
   }
 }
 

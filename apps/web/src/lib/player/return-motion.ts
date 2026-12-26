@@ -10,8 +10,9 @@
  * - `data-fresh` on the tile of the lesson, when the path shows it, after the lesson end.
  *
  * The marks go away after the next press, key or activation, and after the next step in the
- * history of the browser. So a later change of the path does not start the motion again. No timer
- * holds a duration: each duration is a token of the style sheet.
+ * history of the browser. If a motion runs at that time, they wait until no motion runs: without
+ * the marks, that motion would jump. So a later change of the path does not start the motion
+ * again. No timer holds a duration: each duration is a token of the style sheet.
  */
 
 /** The attribute of the root element. */
