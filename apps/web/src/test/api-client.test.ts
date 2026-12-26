@@ -58,4 +58,5 @@ it('the API client sends the build number as OT-App-Build on a request', async (
     buildNumber(web),
     buildNumber(web),
   ]);
-});
+  // It generates a client. On a loaded computer that takes more than the default 5 s (OtherTongue-hb93).
+}, 30_000);
