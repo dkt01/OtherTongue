@@ -1,13 +1,14 @@
 # The "What's new" popup: 3 options
 
 - **Bead:** OtherTongue-6l7.271.3. The choice bead is OtherTongue-6l7.271.10. Bead OtherTongue-6l7.271.11 adds the selected design to the standard.
-- **Date:** 2026-12-25
+- **Date:** 2026-12-25. Changed on 2026-12-26 after review panel run 1 of PR #551: see [Checks by the designer](#checks-by-the-designer).
 - **Status:** Options ready for the choice of the human. The `accessibility` agent reviewed them: see [Accessibility notes](#accessibility-notes).
 - **Designer:** the `ux-designer` agent ran with the model fable, as the human asked ("Design options and use fable because this may expand the design standard").
 - **Inputs:** epic OtherTongue-6l7.271 (the behavior defaults), the [spec](../../docs/specs/whats-new.md), version 6 of the [design standard](../../docs/design-standard/README.md), and the Settings page of `apps/web`.
 - **Sample release text.** Each release text in the mockups is sample text. It is not a plan, and it is not the text of a release. Bead OtherTongue-6l7.271.9 writes the real text of 0.1.0-alpha.3. Each sample text obeys the rules of the spec (section 2): the pattern, and 140 characters or less.
 - **Telugu text.** Each Telugu word comes from `content/te/`. The page below the popup shows 4 lessons of the unit "People and family". Option C shows the word <span lang="te">కొత్త</span> (kotha, new), lexeme `te-kotta`. Each word is agent-checked. No native speaker has verified a word.
-- **Generated markup.** A script that is not in the repo makes the 3 HTML files. Nobody edits them by hand. The build copies the design, not the markup. In a frame, the title of a page is a heading of level 3, the title of the popup is level 4 and a release is level 5, because the option page uses the levels 1 and 2. In the app they are the levels 1, 2 and 3.
+- **Generated markup.** A generator script writes the 3 HTML files. The generator is not committed: it is not in this repository, and the repository cannot make the files again. Nobody edits the HTML files by hand. To change a mockup, the designer changes the generator and writes the 3 files again. The build copies the design, not the markup.
+- **Heading levels.** In a frame, the title of a page is a heading of level 3, the title of the popup is level 4 and a release is level 5, because the option page uses the levels 1 and 2. In the app they are the levels 1, 2 and 3.
 
 ## How to open
 
@@ -29,7 +30,7 @@ The 3 files have the same screen numbers.
 | 2 | Three releases, on Learn, with the line about Settings | Phone and desktop, light and dark. B: one more frame with an older release open. C: one more frame after "Older changes" |
 | 3 | 320 px with 200% text | 1 release and 3 releases, light and dark. The dark frames show the end of the scroll |
 | 4 | Forced colors | Phone with 1 release (with the focus ring on the title), desktop with 3 releases |
-| 5 | The row in Settings, and the popup from that row with 5 releases | Phone and desktop, light and dark |
+| 5 | The row in Settings, and the popup from that row with 5 releases. The row opens each release text of the build, so the limit of 3 releases does not apply (spec, section 5, "Settings"). The sample build has 5 release texts | Phone and desktop, light and dark |
 | 6 | Focus: on open, on close on Learn, on close in Settings | Phone, light, with the tab order as text |
 | 7 | Motion: the row for the motion table, the live popup, the middle of the motion, and reduced motion | Phone and desktop |
 
@@ -73,15 +74,15 @@ The standard does **not** answer these points. The 3 options differ in the first
 
 The spec gives the behavior: when the popup shows, which releases show, and what the app stores. The mockups do not change it.
 
-- **Title:** "What's new". It is the accessible name of the dialog.
+- **Title:** "What's new". It is the accessible name of the dialog. The apostrophe is the straight one (U+0027) in each text of the popup, as in the spec. The quotation marks around a name in a text of the app are curly ([Words](../../docs/design-standard/words.md#form), rule 9). Thus the line for older releases has “What's new”.
 - **Heading of a release:** "Version 0.1.0-alpha.3". The data file has a version and no date, so no date shows.
-- **Line for older releases:** "You can read older changes in Settings, under “What's new”." It shows only when the learner did not see more than 3 releases.
-- **Row in Settings:** the group "About" has the row "What's new", the hint "The changes in each version of the app." and the second button "Show what's new". The button opens the same popup with each release of the build, newest first. The row is not in the page when the build has no release text. Beads OtherTongue-6l7.271.6 and OtherTongue-a8tg own the group "About" and its place in the page.
+- **Line for older releases:** "You can read older changes in Settings, under “What's new”." It shows only when there are more than 3 releases that the learner did not see. The popup then shows the 3 newest (spec, section 3).
+- **Row in Settings:** the group "About" has the row "What's new", the hint "The changes in each version of the app." and the second button "Show what's new". The button opens the same popup with each release of the build, newest first (spec, section 5, "Settings"). The limit of 3 releases applies only to the popup that opens by itself. The row is not in the page when the build has no release text. Beads OtherTongue-6l7.271.6 and OtherTongue-a8tg own the group "About" and its place in the page.
 - **Focus when it opens:** the title of the popup. The title has `tabindex="-1"`. Thus a screen reader starts at the top, and the arrow keys scroll the popup.
 - **Focus when it closes on Learn:** the title of the page below, "Learn" (the `h1`, with `tabindex="-1"`). No control opened the popup, so there is no control to go back to. The rule for a change of page gives the same place ([Accessibility](../../docs/design-standard/accessibility.md#focus), rule 4). The focus does not go to "Open next lesson": a second press of Enter must not start a lesson. The focus never goes to the body element.
 - **Focus when it closes in Settings:** the button "Show what's new".
 - **How it closes:** the Escape key and each close button. A press on the scrim does not close it. It never closes by itself.
-- **Motion and controls:** the controls work while the motion plays. The focus moves at once.
+- **Motion and controls:** the controls work while the motion plays. The focus moves at once. Open point 10 asks if the popup must ignore a press for a short time after it opens.
 - **States.** Loading: none. The texts are in the build, and the popup opens only after its code loaded (spec, section 4, rule 7). Empty: with no release text, there is no popup and no row in Settings. Error: none. A failure shows nothing and never stops Learn. Offline: no difference.
 - **Side padding at 200% text:** the side padding of the popup keeps its 100% value (`min(var(--c-space-4), 16px)`), so the text has room at 320 px.
 
@@ -91,25 +92,29 @@ The spec gives the behavior: when the popup shows, which releases show, and what
 | --- | --- | --- | --- |
 | 1. Form of the overlay | The sheet and side panel of the standard. Phone: at the bottom edge. Desktop: a panel at the right edge | New: a card in the middle of the window, on a phone and on desktop. Width `--c-layout-width-sheet` or less | New: a page. Phone: it covers the window. Desktop: a panel in the middle, `--c-layout-width-task` wide |
 | 2. How the changes show | A plain list. A rule between the rows. A small dot before each row. No icon, no drawing | A small card for each change, with the icon of its place (Learn, Script, Dictionary, Settings) or the spark icon. No drawing | The first change is a lead: a box with large text. The other changes are rows. No icon. One word of the language is at the top: <span lang="te">కొత్త</span> (kotha, new) |
-| 3. More than one release | Each release is a part with a heading. All parts are in one list that scrolls | The newest release is open. Each older release is a closed header in the form of a unit header. A press opens it | One release on each screen. "Older changes" and "Newer changes" change the release. Step dots and "Release 1 of 3" show the place |
+| 3. More than one release | Each release is a part with a heading. All parts are in one list that scrolls | The newest release is open. Each older release is a closed header in the form of a unit header. A press opens it | One release on each screen. "Older changes" and "Newer changes" change the release. Step dots and a status line show the place: "Version 0.1.0-alpha.7, release 1 of 3" |
 | 4. Motion | Motion 11, no change: the sheet moves in from its edge | New: the card grows from 94% with a small spring and a fade | New, in the form of motion 1: the page comes in 24 px from the right with a fade. A change of release is motion 4 |
 | 5. Buttons and links | "Close" in the bar. One main button "Close" at the end. No change leads to a place | "Close" in the bar. One main button "Close" at the end. A link on each change that has a place: "Go to Dictionary" | A way back first ("Back to Learn"). The 2 buttons for the releases. One main button "Back to Learn" at the end. No change leads to a place |
 | Data file | No change | One optional field for each text: the place | No new field. One rule: the first text is the most important change |
 
-Measured in Chromium, with the sample texts:
+Measured in Chromium 160 on 2026-12-26. A phone frame is 360 by 740 px. The 2 rows "spec maximum" have texts of the largest length that the spec permits. Each other row has the sample texts. A different text, a different font or a different window gives different numbers.
 
 | Measure | A | B | C |
 | --- | --- | --- | --- |
-| Phone 360 by 740 px, 1 release with 4 changes: height of the popup | 469 px. Learn stays in view above it | 704 px of 708 px. Learn shows only as a margin of 16 px | 740 px. The page covers Learn |
-| Phone, 3 releases (10 changes): length of the content | 991 px in a sheet of 696 px. It scrolls | 769 px in a card of 708 px. It scrolls. 2 releases are closed | 740 px. No scroll. 2 releases are on other screens |
-| Phone, from Settings, 5 releases (16 changes) | 1,473 px. It scrolls | 852 px. It scrolls. 4 releases are closed | 740 px. No scroll. 4 releases are on other screens |
+| Phone, 1 release with 4 changes: height of the popup | 469 px. 271 px of the page below stay in view above it | 708 px, its largest height. The content (704 px) fills the card and does not scroll. Learn shows only as a margin of 16 px | 740 px. The page covers Learn. The content is 634 px, with no scroll |
+| Phone, 3 releases (10 changes): length of the content | 991 px in a sheet of 696 px. It scrolls. 44 px of the page below stay in view | 769 px in a card of 708 px. It scrolls. 2 releases are closed | One release on each screen of 740 px: 737 px, 635 px and 812 px. The third release (5 changes) scrolls |
+| Phone, from Settings, 5 releases (16 changes) | 1,473 px. It scrolls | 852 px. It scrolls. 4 releases are closed | One release on each screen: 574 px to 752 px. The releases with 4 and 5 changes scroll (752 px and 751 px) |
+| Phone, spec maximum for 1 release: 5 changes of 140 characters | 780 px in a sheet of 696 px. It scrolls. 44 px of the page below stay in view | 1,162 px in a card of 708 px. It scrolls | 966 px on a screen of 740 px. It scrolls |
+| Phone, spec maximum for 3 releases: 15 changes of 140 characters | 2,148 px in a sheet of 696 px. It scrolls | 1,401 px in a card of 708 px. It scrolls. 2 releases are closed | 1,145 px for each release. Each release scrolls |
 | Desktop 1120 by 720 px, 1 release: size of the popup | 416 by 720 px (the full height) | 416 by 636 px | 576 by 569 px |
-| 320 px with 200% text, 1 release: length of the content | 1,577 px | 2,485 px | 2,083 px |
-| 320 px with 200% text, 3 releases: length of the content | 3,095 px | 2,574 px | 2,186 px |
+| 320 px with 200% text, 1 release: length of the content | 1,577 px | 2,437 px | 2,083 px |
+| 320 px with 200% text, 3 releases: length of the content | 3,095 px | 2,574 px | 2,282 px for the first release. 2,028 px and 2,633 px for the 2 others |
 | Tab stops, 1 release | 2 | 5 | 2 |
 | Tab stops, 3 releases | 2 | 7 | 4 |
 | Presses to read each change of 3 releases | 0 (scroll) | 2 | 2 |
 | Parts that move when it opens | 1, and the scrim | 1, and the scrim | 1, and the scrim on desktop |
+
+The 2 rows "spec maximum" are not frames of the files. For these rows, the designer put a text of 140 characters in each change of a phone frame, in the browser. In B, each of these changes has a link. The sheet of A is never higher than 94% of the window, and the card of B is never higher than the window less 16 px at each edge.
 
 ## Option A: Sheet
 
@@ -118,7 +123,7 @@ Measured in Chromium, with the sample texts:
 **Strengths**
 
 1. It is the standard with no new form, no new motion and no change to the data file. The report form has the same sheet, so the build can share its code. This is the smallest risk for 0.1.0-alpha.3.
-2. It is the quietest interruption. On a phone, Learn stays in view above the sheet, so the learner sees where the app is. The sheet has 2 tab stops, and the text has one reading order.
+2. It is the quietest interruption. On a phone, a part of Learn stays in view above the sheet, so the learner sees where the app is. With the 4 sample changes of 1 release on a phone of 360 by 740 px, this part is 271 px high. With 1 release at the spec maximum, or with the 3 sample releases, the sheet has its largest height. The part is then 44 px high. The sheet has 2 tab stops, and the text has one reading order.
 3. Each change of each release is in view with no press. The text in the app and the text of the GitHub release are the same strings in the same order.
 
 **Weaknesses**
@@ -133,7 +138,7 @@ Measured in Chromium, with the sample texts:
 
 - [Sheet and side panel](../../docs/design-standard/components/feedback.md#sheet-and-side-panel): a sheet can open with no press of a control, for "What's new" only. Rule 2 gets the place of the focus after the close in that case.
 - Motion 11: one sentence. The motion also applies to a sheet that opens by itself. No new row.
-- A component "List of changes": a `ul`. A row has a padding of `--c-space-3` up and down, a rule of `--c-shape-line-thin` in `--s-color-line-soft` above it (not above the first row), and a dot of 0.5 rem in `--s-color-accent` before the text. The dot is a decoration. With forced colors it is `CanvasText`.
+- A component "List of changes": a `ul`. A row has a padding of `--c-space-3` up and down. A rule of `--c-shape-line-thin` in `--s-color-line-soft` is above each row but the first. A dot of 0.5 rem in `--s-color-accent` is before the text. The dot is a decoration. With forced colors it is `CanvasText`.
 - The heading of a release: `--c-type-size-section`, `--c-type-weight-control`. A gap of `--c-space-6` is between 2 releases.
 - One main button "Close" at the end of the body, the full width. The Overlay template has the part "Actions" for it.
 
@@ -153,8 +158,8 @@ Measured in Chromium, with the sample texts:
 
 **Weaknesses**
 
-1. It is the most new work: a new overlay form, a new motion, a change card, a variant of the unit header and a new field in the data file. The spec, the file check, the release-notes script and the text of alpha.3 change.
-2. It hides the older releases behind a press, although the learner did not see them. It has the most tab stops (5 for 1 release, 7 for 3). The newest release alone fills a phone: 704 px of 708 px with 4 changes. With 5 changes it scrolls.
+1. It is the most new work. It needs a new overlay form, a new motion, a change card and a variant of the unit header. It also needs a new field in the data file. Thus the spec, the file check, the release-notes script and the text of alpha.3 change.
+2. It hides the older releases behind a press, although the learner did not see them. It has the most tab stops (5 for 1 release, 7 for 3). The newest release alone fills a phone: with the 4 sample changes, the card has its largest height (708 px). With 5 changes it scrolls.
 3. A link takes the learner away from Learn, where the app wanted to start a lesson. On Learn, "Go to Learn" only closes the card. A card in the middle with a spring looks more like an advertisement than a sheet does.
 
 **Suits.** A learner who likes to look at each new part. A release with large new parts in more than one place.
@@ -181,7 +186,7 @@ Measured in Chromium, with the sample texts:
 **Strengths**
 
 1. The language comes first, as principle 2 asks: the page opens with a Telugu word and its helpers, so the news also teaches a word. It is the option with the most character of this app.
-2. Nothing scrolls at 100% text: each release fits one phone screen (740 px), also from Settings with 5 releases. The lead tells the learner the main news in one look.
+2. One screen has one release, so a screen stays short. With the sample texts on a phone of 360 by 740 px, a release with 3 changes or fewer fits the screen with no scroll. A release with 4 or 5 changes scrolls when the release control shows (751 px to 812 px). A release at the spec maximum scrolls on this phone (966 px or more). The lead tells the learner the main news in one look.
 3. It is one page in 2 places: the row in Settings opens "a page", as the standard says for a second button of Settings. The way back and the main button name the page that the learner goes to: "Back to Learn", "Back to Settings".
 
 **Weaknesses**
@@ -194,10 +199,10 @@ Measured in Chromium, with the sample texts:
 
 **Additions to the standard that C needs**
 
-- A new overlay form "Page overlay" in [feedback](../../docs/design-standard/components/feedback.md) and in the row "Overlay" of the page templates: a native modal dialog. Phone: it covers the window, with no edge and no radius. Desktop: a panel in the middle, the window less `--c-space-8` at each side and `--c-layout-width-task` or less, with an edge of `--c-shape-line` in `--s-color-line`, `--c-shape-radius-card` and the scrim. Its parts, in DOM order: the way back, the title (`h2`, in the type of a page title), the word, the release control, the release, the line for older releases, the main button.
+- A new overlay form "Page overlay" in [feedback](../../docs/design-standard/components/feedback.md) and in the row "Overlay" of the page templates: a native modal dialog. Phone: it covers the window, with no edge and no radius. Desktop: a panel in the middle. Its width is the window less `--c-space-8` at each side, and `--c-layout-width-task` or less. It has an edge of `--c-shape-line` in `--s-color-line`, `--c-shape-radius-card` and the scrim. The overlay has 7 parts. In DOM order, the first 4 are the way back, the title, the word and the release control. The last 3 are the release, the line for older releases and the main button. The title is an `h2` in the type of a page title.
 - A new value of the language skin: the word for "new" as the id of a lexeme of the content (here `te-kotta`). The content gives the script, the romanization and the meaning. The word has the type of a small word card (`--c-script-size-grid` with the fit rule, the romanization in `--c-type-weight-strong`, the meaning in `--s-color-text-muted`). A native speaker confirms the word before it ships. A skin with no confirmed word has no word, and the header has the title only. This also needs a sentence in [Layers](../../docs/design-standard/layers.md), because rule 7 of the components says that a component does not know the language.
 - A component "Lead": the first `li` of the list. Fill `--s-color-accent-soft`, `--c-shape-radius-small`, padding `--c-space-3` and `--c-space-4`, text in `--c-type-size-strong` and `--c-type-weight-strong`. With forced colors it has an edge of 1 px. The other rows are in `--c-type-size-lead` with a rule between them.
-- The release control: the step dots and the words "Release 1 of 3" in a polite status line, then the 2 second buttons "Newer changes" and "Older changes". The buttons are above the release, so they do not move when the release changes. A press keeps the focus on the button. The status line then says "Version 0.1.0-alpha.6, release 2 of 3". At the first and the last release, one button is off. With 1 release the control is not there.
+- The release control: the step dots and a polite status line, then the 2 second buttons "Newer changes" and "Older changes". The status line is in view and says the version and the place: "Version 0.1.0-alpha.7, release 1 of 3". On a phone of 360 px, its text is on a line of its own below the dots. The buttons are above the release, so they do not move when the release changes. A press keeps the focus on the button. The status line then says "Version 0.1.0-alpha.6, release 2 of 3". At the first and the last release, one button is off. With 1 release the control is not there.
 - One new named motion, and one use of motion 4 (the rows below).
 - The spec: the first text of a release is its most important change.
 
@@ -210,13 +215,14 @@ Measured in Chromium, with the sample texts:
 
 Bead OtherTongue-6l7.271.11 changes the standard after the choice. These additions are the same for the 3 options.
 
-1. A part "What's new" in [feedback](../../docs/design-standard/components/feedback.md): the one overlay that opens with no press of a control. It names the spec for the moment. It says how it differs from the "Notice" (a row of the page, for a fact that needs an action) and from the "Note for a new feature" (one line near a new part, with no button).
-2. [The first run](../../docs/design-standard/patterns/README.md#the-first-run), rule 8, says that the app does not tell about a new feature with a dialog. The rule needs one sentence: "What's new" is a dialog, by decision of the human (2026-12-25), and it shows after an update of the app, not when one feature shows for the first time.
+1. A part "What's new" in [feedback](../../docs/design-standard/components/feedback.md): the one overlay that opens with no press of a control. It names the spec for the moment. It says how it differs from 2 other parts. The "Notice" is a row of the page, for a fact that needs an action. The "Note for a new feature" is one line near a new part, with no button.
+2. [The first run](../../docs/design-standard/patterns/README.md#the-first-run), rule 8, says that the app does not tell about a new feature with a dialog. The rule needs 2 sentences. "What's new" is a dialog, by decision of the human (2026-12-25). It shows after an update of the app, not when one feature shows for the first time.
 3. [Accessibility](../../docs/design-standard/accessibility.md#focus), rule 7: when an overlay closes and no control opened it, the focus goes to the title of the page below. It never goes to the body element.
 4. [Words](../../docs/design-standard/words.md): the fixed term "What's new" (do not write "Release notes", "Changelog", "Updates"). The fixed texts: the title, "Version 0.1.0-alpha.3", the line for older releases, the row in Settings with its hint and its button, and the buttons of the selected option. A text budget for a change: 140 characters, as in the spec.
 5. [Settings group](../../docs/design-standard/components/content.md#settings-group): the group "About" and the row "What's new".
 6. Sheet and side panel: the side padding of the body keeps its 100% value at large text.
 7. The rules for 200% text, forced colors and reduced motion of the selected option, as the screens 3, 4 and 7 show them.
+8. The part "What's new" of item 1: the work at the close is in the handler of the `close` event of the dialog, not in the handler of `cancel`. This work is the move of the focus and the write of `release.seen`. The reason is the MAJOR finding for all 3 options in the [Accessibility notes](#accessibility-notes).
 
 ## Effect on the spec and on the build beads
 
@@ -234,7 +240,7 @@ The popup chunk has a limit of 6 KiB of gzip for JS, CSS and texts (spec, sectio
 
 **Option A, "Sheet".**
 
-1. The popup is an interruption. The learner opened the app to learn, and the popup has 2 to 5 short texts. A is the quietest of the 3: on a phone, Learn stays in view, the sheet has 2 tab stops, and one "Close" ends it.
+1. The popup is an interruption. The learner opened the app to learn, and the popup has 2 to 5 short texts. A is the quietest of the 3: the sheet has 2 tab stops, and one "Close" ends it. On a phone, a part of Learn stays in view above the sheet. This part is large only for a short release. It is 271 px high with the 4 sample changes of 1 release. It is 44 px high with a release at the spec maximum.
 2. A is the standard with no new form. It needs no new motion, no new component with a control and no change to the data file. The build can share the sheet of the report form. The initial JS of the app has almost no room (spec, section 6), and 0.1.0-alpha.3 is near.
 3. A shows each change of each release with no press. B and C put the older releases behind a press, although the learner did not see them.
 4. The text in the app and the text of the GitHub release stay the same plain strings. This was the reason for one source.
@@ -256,12 +262,26 @@ Choose B if the way to the new part is more important than a short interruption.
 7. **C: the word.** <span lang="te">కొత్త</span> (kotha, new) is agent-checked. A native speaker must confirm that it fits as the word for the news of an app. A dictionary entry that is not verified has the tag "Unverified" in the app today. The mockup shows no tag on the word.
 8. **Digits in a release text.** The example of the spec says "four places". The words chapter asks for digits ("4 places"). The sample texts use digits. The author of the text of alpha.3 needs one rule.
 9. **Reduced motion.** Decision D6 of the standard (one fade, or no motion) is open. The popup takes its answer.
+10. **A late press: must the popup ignore a press for a short time after it opens, yes or no?** The popup can open up to 4 seconds after Learn shows (spec, section 4, rule 7). A press that the learner aimed at Learn can then land on a control of the popup. The table below shows which control that is. The `accessibility` agent proposes "yes". The mockups show "no": each control works at once.
+    - **Yes:** a press of a pointer on a control of the popup does nothing for a short time after the popup opens. The designer advises that the keys work at once. The focus goes to the title, which is not a control, so a key press has no such risk. The build bead gives the time. The sentence "the controls work while the motion plays" then gets this exception.
+    - **No:** a press that comes too late can close the popup before the learner read it, and the app stores the release as seen. In B it can also open a different place. The learner can read the text again in Settings.
+
+    Measured on a phone frame of 360 by 740 px with the sample texts, before a scroll of the popup:
+
+    | Control of Learn below | A | B | C |
+    | --- | --- | --- | --- |
+    | The place bar, 1 release | The main button "Close" covers the 4 places | The main button "Close" covers the 4 places | No control |
+    | The place bar, 3 releases | No control | No control (2 px of "Close") | The main button "Back to Learn" covers the 4 places |
+    | "Open next lesson", 1 release | No control | The link "Go to Dictionary", 3 px high | No control |
+    | "Open next lesson", 3 releases | No control | The link "Go to Settings" (20 px high) and the header of a release (11 px high) | No control |
+
+    On desktop, B has a link over "Open next lesson" (36 px high with 1 release, 44 px high with 3 releases). A and C have no control over it.
 
 ## Accessibility notes
 
 The `accessibility` agent reviewed the 3 options on 2026-12-25.
 
-**Result.** No option has a BLOCKER. **Option A is the best for accessibility. C is second and B is third.** No mockup defect must be fixed before the human selects. The review found 2 MAJOR items. The build must fix them: the `close` event (all options) and the pinned bar (B, and the same rule for A).
+**Result.** No option has a BLOCKER. **Option A is the best for accessibility. C is second and B is third.** No mockup defect must be fixed before the human selects. The review found 2 MAJOR items. The build must fix them: the `close` event (all options) and the pinned bar of B. The pinned bar of A is a MINOR item with the same fix.
 
 | Rank | Option | Main reason |
 | --- | --- | --- |
@@ -271,9 +291,9 @@ The `accessibility` agent reviewed the 3 options on 2026-12-25.
 
 ### Findings for all 3 options (requirements for the build)
 
-- **MAJOR.** The focus move and the store of the seen version must not depend on the `cancel` event. In Firefox, a page cannot cancel `cancel` for a dialog that opened with no user action. Escape then closes the dialog and the focus goes to the body element (WCAG 2.4.3). Fix: move the focus and write `release.seen` in the handler of the `close` event, for each way to close. Add a test in Chromium and Firefox.
+- **MAJOR.** The focus move and the store of the seen version must not depend on the `cancel` event. In Firefox and in Chromium, a page cannot cancel `cancel` for a dialog that opened with no user action. Escape then closes the dialog at once, and the focus goes to the body element (WCAG 2.4.3). The designer saw this on 2026-12-26 in Firefox 162 and in Chromium 160 ([Checks by the designer](#checks-by-the-designer)). Fix: move the focus and write `release.seen` in the handler of the `close` event, for each way to close. Add a test in Chromium and Firefox. The test must let the popup open by itself, as on Learn: no click and no key press comes before the Escape key. In Chromium, a `page.evaluate` call of Playwright before the Escape key also counts as a user action. Thus the test also checks that the `cancel` event was not cancelable.
 - MINOR. A popup that opens by itself can take a screen reader user away from the place that they read. Fix: test this path with NVDA and TalkBack.
-- MINOR. A popup that opens late can take a tap that the learner aimed at "Open next lesson". Fix: ignore a press on a control of the popup for a short time after it opens. This changes "the controls work at once", so it needs a decision.
+- MINOR. A popup that opens late can take a tap that the learner aimed at a control of Learn. In A and B with 1 release, the control of the popup at that place is the main button "Close", which is over the place bar. In C with 3 releases, it is the main button "Back to Learn", also over the place bar. Only B has a control over "Open next lesson": a link or the header of a release. The table of open point 10 has the measured cases. Fix: ignore a press on a control of the popup for a short time after it opens. This changes "the controls work at once", so it needs a decision of the human: [open point 10](#open-points-for-the-human).
 - MINOR. `list-style: none` can remove the list role in VoiceOver on Safari. Fix: `role="list"` on each list of changes.
 - Test with NVDA and TalkBack: the name of the popup can be spoken 2 times. On Android, the Back gesture must store the version and place the focus.
 
@@ -298,6 +318,7 @@ Good: each release header is a button in a heading with the correct `aria-expand
 - MINOR. With the helpers off, a learner who cannot read the script gets nothing from <span lang="te">కొత్త</span>. Fix: always show the English meaning there, or remove the whole line.
 - MINOR. At 320 px with 200% text, the first screen shows no change. Fix: put the word after the release, or omit it at this size.
 - MINOR. The older releases are behind a press. No fix is required.
+- MINOR. The status line must say the version, as the description of C says: "Version 0.1.0-alpha.6, release 2 of 3". At the review, the mockup said only "Release 2 of 3". The designer changed the mockup on 2026-12-26: the frames and the live popup now say the version. Fix (build): keep the version in the status line.
 
 Good: the focus stays on "Older changes", and the current step dot differs by width, not only by color.
 
@@ -306,13 +327,13 @@ Good: the focus stays on "Older changes", and the current step dot differs by wi
 1. The focus on the title "Learn" after a close: agreed.
 2. A popup up to 4 seconds after Learn shows is not a failure of WCAG AA. The risk is real for NVDA in browse mode and for TalkBack. Test it on both.
 3. B, 5 to 7 tab stops and a link: acceptable. The problems are the covered control at large text and a press by mistake.
-4. C, the off button and the status line: acceptable. The status line must include the version, as the description of C says. The mockup says only "Release 2 of 3".
+4. C, the off button and the status line: acceptable. The status line must include the version, as the description of C says. At the review, the mockup said only "Release 2 of 3". It now says the version: see the last MINOR item of option C.
 5. C, Telugu text before the list: it does not block. A native speaker must still confirm the word.
 6. A and B, 2 buttons "Close": keep both. The second one helps at large text.
 
 ### Measured by the reviewer
 
-Text contrast in the live popups with 3 releases: 4.93:1 or more in light, 7.09:1 or more in dark. Focus ring: 5.95:1 light, 12.16:1 dark. axe: no violation in the 3 live popups. No sideways scroll or clipped box with the text spacing of WCAG 1.4.12 or with emulated forced colors. Escape gives the focus back to the button that opened the popup, in Chromium and Firefox.
+Text contrast in the live popups with 3 releases: 4.93:1 or more in light, 7.09:1 or more in dark. Focus ring: 5.95:1 light, 12.16:1 dark. axe: no violation in the 3 live popups. No sideways scroll or clipped box with the text spacing of WCAG 1.4.12 or with emulated forced colors. Escape gives the focus back to the button that opened the popup, in Chromium and Firefox. This result is only for a popup that a button opened. For a popup that opens with no user action, the MAJOR finding for all 3 options applies.
 
 Not tested: NVDA, TalkBack, VoiceOver, JAWS, braille, voice control, switch devices, a real phone, Safari, a real contrast theme of Windows, the Android Back gesture and the automatic open of the real app. Firefox was tested only for focus, tab order, scroll keys and Escape.
 
@@ -320,7 +341,15 @@ In the comparison table, "Tab stops" counts controls. A popup that scrolls can a
 
 ## Checks by the designer
 
-Run on 2026-12-25 in Chromium 160 with Playwright, on one Windows computer. The script and the screenshots are not in the repo.
+Run on 2026-12-25 in Chromium 160 with Playwright 1.65.2, on one Windows computer. The scripts and the screenshots are not in the repo.
+
+**Changes on 2026-12-26, after review panel run 1 of PR #551.** The designer changed the generator and wrote the 3 HTML files again. Before the change, the generator gave the committed files, byte for byte. The mockups have 3 changes:
+
+1. One sample text of 0.1.0-alpha.3 is different. The old text was about a streak, which this version of the app does not have. The new text is about the control "Colors" of Settings, which the [Settings group](../../docs/design-standard/components/content.md#settings-group) of the standard has.
+2. The status line of C says the version and the place, in each frame and in the live popup.
+3. One caption of screen 2 of C is a full sentence.
+
+The designer then ran the check script again on the new files (frames, forced colors, live popup). It found no new failure. The designer also measured each number of the [Comparison](#comparison) again. A row below that names 2026-12-26 is new.
 
 | Check | Result |
 | --- | --- |
@@ -328,10 +357,15 @@ Run on 2026-12-25 in Chromium 160 with Playwright, on one Windows computer. The 
 | A part of the popup outside its side edges, or a box that cuts its content | None |
 | Targets in the popup | Each is 44 px or more, and 88 px or more at 200% text. The one exception is the frames of the middle of a motion in B, where the card is drawn at 97% |
 | Telugu text | Each word is on one line. Each word that a learner reads is 22 px or more. The word of C is 40 px at 100% text and 80 px at 200% text |
-| Live popup at 360 by 740 px and at 1280 by 800 px, light and dark | It opens with the motion of the option. The focus is on the title. The ring is 3 px. Escape closes it, and the focus goes back to the button. After the open with no control, the focus goes to the title "Learn" of the demo |
-| C: "Older changes" in the live popup | The release changes, the focus stays on the button, and the status text is "Release 2 of 3" |
+| Live popup at 360 by 740 px and at 1280 by 800 px, light and dark | It opens with the motion of the option. The focus is on the title. The ring is 3 px. Escape closes it, and the focus goes back to the button. After the open with no control, the focus goes to the title "Learn" of the demo. The test closed that popup with the button "Close", not with Escape. In the demo, a click starts the timer, so the demo does not show a popup that opens with no user action |
+| C: "Older changes" in the live popup | The release changes, the focus stays on the button, and the status text is "Version 0.1.0-alpha.6, release 2 of 3" (2026-12-26) |
 | Reduced motion (the device setting, emulated) | The only animations are the fade of 120 ms on the popup and on the scrim |
 | Forced colors (emulated, light and dark) | The popup has its edge of 2 px (A on desktop: the left edge). The focus ring is `CanvasText`. Each fill box has an edge. One defect was found and fixed: a main button with a `Highlight` fill had a label that a person could not read, because Chromium draws a plate in the page color behind the text. A button is now a system button, as the standard says |
 | Sample texts | Each one passes the pattern of the spec and has 140 characters or less |
+| 2026-12-26: Escape on a modal dialog that a timer opened, with no user action before. A test page that cancels `cancel`, in Chromium 160 and Firefox 162 | In the 2 browsers, `cancel` was not cancelable. The dialog closed at once, and the focus went to the body element |
+| 2026-12-26: the same test, but a mouse click came before the dialog opened | In the 2 browsers, the page canceled the first Escape. A second Escape closed the dialog at once |
+| 2026-12-26: the same test with no click, but with a `page.evaluate` call of Playwright before Escape | Chromium: the page canceled the first Escape, as after a click. Firefox: `cancel` was not cancelable |
+| 2026-12-26: the spec maximum (5 changes of 140 characters in each release) in a phone frame | Each option scrolls. The numbers are in the [Comparison](#comparison) |
+| 2026-12-26: which control of the popup is over a control of Learn, in a phone frame and a desktop frame | The table of [open point 10](#open-points-for-the-human) |
 
-Not tested: Firefox, Safari, a real phone, a real contrast theme of Windows, a screen reader, a braille display, and the text spacing of WCAG 1.4.12. No person measured a contrast ratio: each pair is a pair of the list that CI checks. The static reference page of the standard (`design/standard/index.html`) has no forced-colors rule for a button. Bead OtherTongue-cdta.79 updates that page.
+Not tested: Safari, a real phone, a real contrast theme of Windows, a screen reader, a braille display, and the text spacing of WCAG 1.4.12. Firefox was used only for the `cancel` test. No person measured a contrast ratio: each pair is a pair of the list that CI checks. The static reference page of the standard (`design/standard/index.html`) has no forced-colors rule for a button. Bead OtherTongue-cdta.79 updates that page.
