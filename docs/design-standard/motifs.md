@@ -30,7 +30,7 @@ Rules:
 6. The drawing on the next-lesson card is the one drawing behind text ([the declared case](color/pairs.md#the-declared-case)). It has one flat color and no opacity.
 7. A task page has no motif: a lesson step, a quiz, a review item, a form and the review portal. The one exception is the small flower in the result "Right".
 8. With forced colors, each festival drawing and the letter on the card are hidden. The lesson-end drawing is an outline in `CanvasText`. This outline is not drawn in the mockups.
-9. A language with no confirmed motif uses core with no motif: the logo tile has the letter, and the lesson end has no drawing.
+9. A language with no confirmed motif uses core with no motif: the logo tile has the letter, and the lesson end has no drawing. The Telugu skin has a [named exception](#named-exception-the-telugu-skin).
 
 ## Drawing rules
 
@@ -75,10 +75,21 @@ Rules for the drawing of each skin:
 2. No flag, no map, no religious symbol, no costume, no food cliché and no monument.
 3. A language that many countries share gets a motif that does not belong to one country only.
 4. No person, no face, no mascot and no animal as a character.
-5. **A native speaker of the language confirms the motif and its name before it ships.** Until then, the language uses core with no motif (rule 9 of [Slots](#slots)).
+5. **A native speaker of the language confirms the motif and its name before it ships.** Until then, the language uses core with no motif (rule 9 of [Slots](#slots)). The one exception is below.
 6. The letter of `s-motif-letter` is the first letter of the script in its usual order, or the letter that a native speaker selects. It is not a letter with a second meaning.
 
-The motif of the Telugu skin is not confirmed by a native speaker. The motifs of the 4 sample skins are placeholders. The designer made them to show the slot. They make no claim about a culture.
+The motifs of the 4 sample skins are placeholders. The designer made them to show the slot. They make no claim about a culture.
+
+### Named exception: the Telugu skin
+
+No native speaker has confirmed the marigold or the letter అ of the Telugu skin. The human decided that 3 parts ship without the confirmation:
+
+| What the decision names | Human decision, 2026-12-25 (local date), exact words |
+| --- | --- |
+| The marigold of the lesson end | "Ship it unconfirmed". The text of that choice: "keep the marigold in alpha.3 and confirm it with the speaker later" |
+| The marigold of the lesson end, the small marigold in the result "Right", and the letter అ on the logo tile | "Yes, all ship (Recommended)" |
+
+Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these 3 parts of the Telugu skin only. It does not name the other places of the letter అ or of the small marigold ([Slots](#slots)). Rules 5 and 9 stay in force for each other motif and for each other language.
 
 ## Illustration
 

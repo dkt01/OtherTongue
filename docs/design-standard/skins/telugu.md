@@ -2,7 +2,7 @@
 
 Telugu is the first language skin, and it is complete. A new skin has the same sections ([Add a language](../add-a-language.md)).
 
-**Not native-verified.** Each Telugu word, each festival name, each greeting, the festival list and each culture note in this file is a draft. No native speaker has verified it. The motif and the letter are a proposal of the designer. A native speaker confirms each before it ships.
+**Not native-verified.** Each Telugu word, each festival name, each greeting, the festival list and each culture note in this file is a draft. No native speaker has verified it. The motif and the letter are a proposal of the designer. A native speaker confirms each before it ships. There is a named exception: on 2026-12-25 the human decided that the marigold of the lesson end ships unconfirmed ("Ship it unconfirmed"). On the same date, the human decided the same for that marigold, the small marigold in the result "Right" and the letter అ on the logo tile ("Yes, all ship (Recommended)"). No native speaker has confirmed them. Bead OtherTongue-cdta.76 gets the confirmation ([the exception](../motifs.md#named-exception-the-telugu-skin)).
 
 | Fact | Value |
 | --- | --- |
@@ -190,7 +190,7 @@ The layout is the design of this project. No person has checked it against the T
 | `s-motif-end` | A marigold, seen from above: 3 rings of petals around a center ([Motifs](../motifs.md#the-lesson-end-drawing)) | Proposal of the designer. The mockups give no reason. A native speaker says if the flower fits |
 | The small form of `s-motif-end` | A small marigold, in `--s-color-deco` | It marks the result "Right" |
 
-1. The 2 motifs are a proposal. A native speaker confirms the letter, the flower and its name before stage 1 ships.
+1. The 2 motifs are a proposal. A native speaker confirms the letter, the flower and its name before stage 1 ships. The [named exception](../motifs.md#named-exception-the-telugu-skin) is for the marigold of the lesson end, the small marigold in the result "Right" and the letter అ on the logo tile. The human decided on 2026-12-25: "Ship it unconfirmed" and "Yes, all ship (Recommended)". No native speaker has confirmed the marigold or the letter. Bead OtherTongue-cdta.76 gets the confirmation.
 2. The path, the tiles and the unit stamp are core. They are not Telugu motifs.
 3. The proposed Easter eggs of this skin are in [Easter eggs](../patterns/easter-eggs.md#the-ideas-of-the-telugu-skin).
 
