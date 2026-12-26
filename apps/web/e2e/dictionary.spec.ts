@@ -266,6 +266,8 @@ test('a vowel letter shows no akshara, and a match marks whole aksharas', async 
 test('with no network, one letter finds words and opens one', async ({ page, context }) => {
   await openCourse(page);
   await waitForServiceWorker(page);
+  // The wait above can load the page again, and the new page has its own preload.
+  await waitForDictionaryPreload(page);
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await dictionaryPlace(page).press('Enter');
