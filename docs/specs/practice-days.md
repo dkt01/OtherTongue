@@ -38,7 +38,7 @@ The marigold is only a drawing. No rule of this spec depends on it.
    - Its day is not after today.
    - Copies with one ID count one time, by the rule of `rebuildProgress`.
 5. **Practice day.** A practice day is a day with 1 or more counted events. The grade does not matter. No other event type makes a practice day. The counts do not read the content pack, so a retired lesson also counts.
-6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day. The next pull writes the moved time into the local log. The counts then use the moved time. The server does not move a time between these limits. Thus, if the clock was slow, the event usually keeps its wrong, earlier day.
+6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day. The next pull writes the moved time into the local log. The counts then use the moved time. The server does not move a time between these limits. Thus a slow clock leaves the event on its wrong, earlier day, unless its time is before the earliest value.
 7. **Time zone.** Each read converts all times again, with the zone that the browser gives at that moment. The app stores no zone and no count as a source.
 
 ## 3. The counts
@@ -124,7 +124,7 @@ type StreakChange = { kind: 'none' | 'start' | 'other' } | { kind: 'rise'; from:
 | No. | Test | Result |
 |---|---|---|
 | 1 | `now` is `null` | `none` |
-| 2 | `seen` has the same `count`. Also, it has the same `start`, or the count is 2 or more | `none` |
+| 2 | `seen.count` is `now.count`, and 1 or both of these are true: `seen.start` is `now.start`, or `now.count` is 2 or more | `none` |
 | 3 | `now.count` is 1 | `start` |
 | 4 | `seen` has the same `start`, and `now.count` is `seen.count + 1` | `rise`, with `from` = `seen.count` |
 | 5 | Each other case: a change by more than 1, a lower count, another start with another count, or no `seen` with a count of 2 or more | `other` |
@@ -134,12 +134,12 @@ Rules:
 1. **Old number.** At a `rise`, the motion shows `from` as it goes out, and then the new count as it comes in. The human decided this (section 1). Only `rise` gives an old number. It is always the new count minus 1, in the same streak. Thus no place can show an old count after a break. `start` and `other` show only the new count.
 2. **Motion.** A place plays the motion if the kind is not `none` when a page view or an end starts. A page view starts when a main page opens: at the app start, at a change of page and after a lesson. `other` uses the motion of `start`.
 3. **Save.** When a place shows a streak, the app saves it as seen for that place at once. It does this also for the kind `none`, because the start can be new. It does not wait for the end of the motion. A streak of `null` saves nothing, so the last value stays. A place that does not show saves nothing.
-4. **A change while the page is in view.** This can follow a sync, a return into view or a change of a setting. The place shows the new count with no motion, and it saves it as seen.
+4. **A change while the page is in view.** This can follow a sync, a return into view or a change of a setting. The place shows the new count with no motion, and it saves it as seen. A page view that started without the chips is different (section 8, rule 7).
 5. **Reduced motion.** The new count shows at once. The app saves it in the same way.
 6. **Failed save.** The motion can play again at the next page view. The app shows no error.
 7. **Sign-out.** The values go away with the user database. After the next sign-in, a streak of 2 or more gives `other` one time in each place.
 
-**The same number with another start.** A change of time zone can move the start and keep the count. The number in view does not change, so test 2 gives `none`. A count of 1 with another start is different: it is usually the first practice after a break. Thus test 3 gives `start`. We accept that a change of time zone can also play this motion one more time.
+**The same number with another start.** A change of time zone can move the start and keep the count. The number in view does not change, so test 2 gives `none`. A count of 1 with another start is different: it can be the first practice after a break. Thus test 3 gives `start`. We accept that a change of time zone can also play this motion one more time.
 
 ### Screen reader
 
@@ -206,9 +206,10 @@ The top bar and the "Today" card read the same store, so they always show the sa
 4. **Hint for the build.** Do not call `Intl.DateTimeFormat` for each event. Use the `Date` getters (section 2, rule 1).
 5. **Chunks.** The code is in `apps/web/src/lib/practice/`. No file of the initial load has a static import of it. It loads with `path/load.ts` and with the lesson player. Both load lazily. The other main pages load it with a dynamic import.
 6. **Initial JS.** Bead cdta.74.7 adds nothing to it, and it adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load. Bead cdta.74.8 puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room.
-7. **First paint.** On Learn and Script, the chips show in the same paint as the page content. The store keeps the counts between main pages, so the next page has the chips in its first paint. After a cold start on another main page, the store has no counts:
-   - The frame of the page (the places and the top bar) paints at once. The content of the page waits for the counts, for 500 ms at most. The chips and the content then show in the same paint.
-   - If the counts are later than that or the read fails, the content shows without the chips. The chips then wait for the next page view, also if a sync changes the counts before that. Thus a late chip never moves content that the learner reads.
+7. **First paint.** A page never waits for the counts.
+   - The chips show with the page content only if the counts are ready when the content is ready. Then both show in the same paint. On Learn and Script, the load step gives both. The store keeps the counts between main pages, so the next page has the chips in its first paint.
+   - If the counts are not ready then, or the read fails, the content shows without the chips. This can occur after a cold start on another main page. The chips wait for the next page view. Thus a late chip never moves content that the learner reads.
+   - In that page view, a sync or a change of a setting also shows no chip. On Settings, the control shows the new value and the app saves it. The chips show the effect at the next page view.
 8. **Offline.** All of this works with no network. The precache holds the new chunks. There is no new cache rule. If the chunk does not load, the page shows without the chips.
 
 ## 9. What does not change
@@ -269,9 +270,9 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 84 | A summer time that the app reads in winter, in N. Practice on 9 July 2026 at 12:00 and on 10 July 2026 at 00:30, local (04:30 UTC). `now` is 10 January 2027, 12:00 local | `days` 2, `streak` `null` | U | 7 |
 | 25 | An event of tomorrow, after the learner corrected a clock that was fast | It counts in nothing today. It counts when its day comes | U | 7 |
 | 26 | An event later today than `now` | It counts today | U | 7 |
-| 27 | The real day is 10 January, and the clock says 13 January. The first practice of the learner. No sync | `days` 1. The streak is 1, with the start 13 January | U | 7 |
-| 28 | As row 27. Then the learner corrects the clock, and the app does a push and a pull on 10 January at 12:00 | The time is now 10 January, 12:05. `days` 1. The streak is 1, with the start 10 January | U | 7 |
-| 29 | The real day is 10 January, and the clock says 8 January. The first practice, with an account from December 2026. Then the learner corrects the clock, and the app does a push and a pull | The event stays on 8 January. `days` 1, `streak` `null` | U | 7 |
+| 27 | The real day is 10 January, and the clock says 13 January. The first practice of the learner. No sync. `now` is 13 January 12:00 | `days` 1. The streak is 1, with the start 13 January | U | 7 |
+| 28 | As row 27. Then the learner corrects the clock, and the app does a push and a pull on 10 January at 12:00. `now` is 10 January 12:00 | The server moves the time to its latest value, the push plus 5 minutes (section 2, rule 6): 10 January, 12:05. `days` 1. The streak is 1, with the start 10 January | U | 7 |
+| 29 | The real day is 10 January, and the clock says 8 January. The first practice, with an account from December 2026: `now` is 8 January 12:00. Then the learner corrects the clock, and the app does a push and a pull: `now` is 10 January 12:00 | At first: `days` 1, streak 1. After the pull: the event stays on 8 January, `days` 1, `streak` `null` | U | 7 |
 
 ### Midnight
 
@@ -294,7 +295,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 39 | Practice on 2 January. Lesson ends on 10, 11 and 15 January | 10 January: "Welcome back.". 11 January: no text. 15 January (3 missed days): no text | U | 7 |
 | 40 | A sync changes the days while the end screen shows | The end screen does not change | E | 10 |
 | 41 | Practice on 2 January, on another device. This device did not get that event. Its first lesson end is on 10 January | No text, because this device knows no gap | U | 7 |
-| 85 | Practice on 2 January. A lesson end on 10 January at 09:00 on another device, which this device did not get. A lesson end on this device at 12:00 | "Welcome back.", one more time than on one device | U | 7 |
+| 85 | Practice on 2 January. A lesson end on 10 January at 09:00 on another device, which this device did not get. A lesson end on this device at 12:00 | "Welcome back.". Thus the learner sees the text 2 times, one time on each device | U | 7 |
 | 42 | "Show the day count" is off, else as row 35 | "Welcome back." | E | 11 |
 
 ### The note
@@ -340,8 +341,9 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 68 | Lesson end with the kind `rise`, `start` or `other` | The region is empty in the first render. The focus is on the title. Then the region gets the text with the new count, one time. The screen reader says the title, and then the new count one time | E, M | 10 |
 | 69 | Lesson end with the kind `none`, or with the day count off | The region stays empty | E | 10, 11 |
 | 70 | The Tab key goes through the top bar | No stop on a chip. The text of the day chip is "12 days practiced, 5 in a row" | E | 8 |
-| 90 | A cold start on the Dictionary with the goal on, at 320 px width. Practice is in the log | The chips and the content show in the same paint. The content does not move after that | E | 8 |
-| 91 | As row 90, but the counts take more than 500 ms | The content shows with no chips. The chips show at the next page view | E | 8 |
+| 90 | A cold start on the Dictionary with the goal on, at 320 px width. Practice is in the log. The counts are ready when the content is ready | The chips and the content show in the same paint. The content does not move after that | E | 8 |
+| 91 | As row 90, but the counts are not ready when the content is ready (the test holds the read) | The content shows at once, with no chips. The end of the read shows no chip and moves no content. The chips show at the next page view | E | 8 |
+| 92 | A cold start on Settings as in row 91, with 14 answers today and the goal at 10. After the read ends, the learner sets the goal to 20 | The control shows 20, and the app saves it. No chip shows in this page view. The next page view has the goal chip with 14 of 20 | E | 8, 11 |
 
 ### Settings and store
 
