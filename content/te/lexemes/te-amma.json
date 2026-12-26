@@ -17,7 +17,8 @@
       },
       "script": "అమ్మలు",
       "romanization_iso15919": "ammalu",
-      "romanization_casual": ["ammalu"]
+      "romanization_casual": ["ammalu"],
+      "audio": ["175574a806dfb001a135006abf021b8084e77cbb4add4c71ee33ac4c09b91e83"]
     },
     {
       "id": "te-amma-vocative",
@@ -28,7 +29,8 @@
       },
       "script": "అమ్మా",
       "romanization_iso15919": "ammā",
-      "romanization_casual": ["ammaa", "amma"]
+      "romanization_casual": ["ammaa", "amma"],
+      "audio": ["e6db9001e1c58e212bb4c300cea4ee2433d9e012c112eb234e49780b02ee0dd5"]
     }
   ],
   "register": "neutral",
@@ -71,5 +73,6 @@
       }
     ]
   },
-  "revision": 5
+  "revision": 5,
+  "audio": ["61ccf186bb7083e800b594a9adc86d27aaf07aa1010b20b226b7b771b14ab768"]
 }
