@@ -204,9 +204,12 @@ describe('the decision of a page load', () => {
   });
 
   it('decides again when the popup did not open', async () => {
-    const first = question();
+    const first = question({ ended: ['u2'] });
     await expect(askAfterWait(first)).resolves.toBe('show');
     popupNotOpened('u1', first.ended);
+    expect(first.ended).toEqual(['u2']);
+    popupNotOpened('u1', first.ended);
+    expect(first.ended).toEqual(['u2']);
     await expect(askAfterWait(first)).resolves.toBe('show');
   });
 
