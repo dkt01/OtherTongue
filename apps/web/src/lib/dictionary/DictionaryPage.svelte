@@ -1,6 +1,7 @@
 <!--
-  /dictionary and /dictionary/<id> (design/OtherTongue-6l7.34, option A). On a wide screen the
-  entry is beside the list. On a phone the list stays in the page, hidden, so it keeps its state.
+  /dictionary and /dictionary/<id> (design/OtherTongue-6l7.34, option A, with the look of
+  design/OtherTongue-cdta.1, option B, screens 10a and 10b). On a wide screen the entry is beside
+  the list. On a phone the list stays in the page, hidden, so it keeps its state.
 -->
 <script lang="ts">
   import ReportEntry from '../report/ReportEntry.svelte';
@@ -126,7 +127,7 @@
 <PageShell place="dictionary" nav={places}>
   <div class="contents" bind:this={root}>
     <div class={wide ? 'panes' : 'page'}>
-      <div class={wide ? 'list-pane' : undefined} hidden={!wide && !!entryId}>
+      <div hidden={!wide && !!entryId}>
         {#if entryId}
           <p class="pane-title">Dictionary</p>
         {:else}
@@ -141,7 +142,7 @@
         />
       </div>
       {#if entryId}
-        <div class={wide ? 'lesson-pane' : undefined}>
+        <div class="entry-page">
           <!-- A new entry is a new page: no state of the last one stays. -->
           {#key entryId}
             <DictionaryEntry
@@ -156,7 +157,7 @@
           {/key}
         </div>
       {:else if wide}
-        <div class="lesson-pane">
+        <div class="entry-page">
           <p class="muted">Choose a word to see more about it.</p>
         </div>
       {/if}

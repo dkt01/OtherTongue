@@ -35,9 +35,8 @@
 <style>
   fieldset {
     border: 0;
-    border-bottom: 1px solid var(--s-color-line-soft);
     margin: 0;
-    padding: 0.5rem 0;
+    padding: 0;
     min-width: 0;
   }
   /* A floated legend takes part in the padding of the fieldset. */
@@ -49,35 +48,33 @@
   .hint {
     clear: left;
     display: block;
-    font-size: 0.875rem;
+    font-size: var(--c-type-size-small);
     color: var(--s-color-text-muted);
   }
+  /* A radio group of short choices: one row that wraps (docs/design-standard/components/
+     input.md, "Check box and radio group"). The row of a choice is the target. */
   .options {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.375rem;
+    gap: 0 var(--c-space-6);
+    margin-top: var(--c-space-1);
   }
   label {
     display: flex;
-    flex: 1 0 auto;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
     align-items: center;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0.375rem 0.75rem;
-    border: 1px solid var(--s-color-line);
-    border-radius: var(--c-shape-radius-small);
+    min-height: var(--c-size-target);
+    min-width: var(--c-size-target);
     cursor: pointer;
   }
+  /* The chosen row has the mark of its control and bold text. */
   label:has(:checked) {
-    background: var(--s-color-accent-soft);
-    font-weight: 700;
+    font-weight: var(--c-type-weight-strong);
   }
   input {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: var(--c-size-check);
+    height: var(--c-size-check);
     margin: 0;
     accent-color: var(--s-color-accent);
   }

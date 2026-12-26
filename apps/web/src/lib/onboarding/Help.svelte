@@ -1,5 +1,6 @@
 <!--
-  The Help page (design/OtherTongue-6l7.36, option C, screen 4). This bead has the way to see the
+  The Help page (design/OtherTongue-6l7.36, option C, screen 4, with the look of
+  design/OtherTongue-cdta.1, option B, screen 11b). This bead has the way to see the
   welcome page again. The topics come with bead OtherTongue-6l7.77. The page works offline.
 -->
 <script lang="ts">
@@ -35,13 +36,13 @@
 
 <!-- Help is in no place. Its button in the top bar is the current one. -->
 <PageShell place={null} help {nav}>
-  <div class="page">
+  <div class="page cards">
     <h1 tabindex="-1" bind:this={heading}>Help</h1>
     <button type="button" class="button" bind:this={again} onclick={onwelcome}>
       Show the welcome page again
     </button>
     {#if installNow() !== 'installed'}
-      <section aria-labelledby="install-title">
+      <section class="group" aria-labelledby="install-title">
         <h2 id="install-title">Install the app</h2>
         <InstallSteps where="help" />
       </section>

@@ -1,5 +1,6 @@
 <!--
-  Settings (design/OtherTongue-uei.42, screens 11 to 13). It has the sync state, the account and
+  Settings (design/OtherTongue-uei.42, screens 11 to 13, with the look of
+  design/OtherTongue-cdta.1, option B, screen 13). It has the sync state, the account and
   the colors: each other group or setting comes with the bead that builds it. The page is below
   the place "You". It is a lazy chunk, and the service worker precaches it, so it opens offline.
 -->
@@ -101,7 +102,7 @@
 
 <!-- Settings is below "You", so that place is the current one. -->
 <PageShell place="you" {nav}>
-  <div class="page">
+  <div class="page cards">
     <p class="back"><PageLink href={YOU_PATH} {onnavigate}>Back to You</PageLink></p>
     <h1 tabindex="-1" bind:this={heading}>Settings</h1>
     <SyncPanel {onnavigate} />
@@ -158,7 +159,7 @@
         <button
           bind:this={signOutButton}
           type="button"
-          class="button"
+          class="button danger"
           aria-disabled={busy ? 'true' : undefined}
           onclick={askSignOut}
         >

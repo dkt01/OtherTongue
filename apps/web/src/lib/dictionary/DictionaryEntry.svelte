@@ -120,6 +120,11 @@
 {#if phase === 'loading'}
   <h1 tabindex="-1" bind:this={heading}>Dictionary</h1>
   <p>{LOADING}</p>
+  <div class="blocks" aria-hidden="true">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
 {:else if word}
   <h1 class="headword" tabindex="-1" lang="te" bind:this={heading}>{word.script}</h1>
   <p class="roman" lang="te-Latn">{word.romanization_casual[0]}</p>
@@ -141,5 +146,5 @@
   {:else}
     <p role="alert">The word did not load. Try again.</p>
   {/if}
-  <button type="button" class="button" onclick={onretry}>Try again</button>
+  <button type="button" class="button primary" onclick={onretry}>Try again</button>
 {/if}

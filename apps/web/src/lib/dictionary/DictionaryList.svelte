@@ -333,12 +333,12 @@
     {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,
     the dictionary works offline.
   </p>
-  <button type="button" class="button" onclick={retry}>Try again</button>
+  <button type="button" class="button primary" onclick={retry}>Try again</button>
 {:else if phase === 'error'}
   <div class="notice" role="alert">
     <p><strong>Search did not start.</strong></p>
     <p>Your progress is not affected. Try again.</p>
-    <button type="button" class="button" onclick={retry}>Try again</button>
+    <button type="button" class="button primary" onclick={retry}>Try again</button>
   </div>
 {:else if rows.length > 0}
   <ul class="results" bind:this={list}>

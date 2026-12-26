@@ -461,7 +461,12 @@
     </svelte:element>
     {#if lessonFailed}
       <p role="alert">This lesson could not load. Connect to the internet, then try again.</p>
-      <button type="button" class="button" data-focus="retry" onclick={() => void focusLesson()}>
+      <button
+        type="button"
+        class="button primary"
+        data-focus="retry"
+        onclick={() => void focusLesson()}
+      >
         Try again
       </button>
     {/if}

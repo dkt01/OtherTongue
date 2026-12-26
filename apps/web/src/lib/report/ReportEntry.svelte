@@ -68,17 +68,24 @@
     text-align: center;
     padding: 1rem 1rem 0.75rem;
   }
+  /* The report button (docs/design-standard/components/actions.md, "Button", variant "Report"). */
   button {
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--c-type-size-meta);
+    font-weight: var(--c-type-weight-emphasis);
     color: var(--s-color-text);
-    background: var(--s-color-card);
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.375rem 0.875rem;
-    border: 1px solid var(--s-color-line);
+    background: none;
+    min-width: var(--c-size-target);
+    min-height: var(--c-size-target);
+    padding: var(--c-space-1) 0.875rem;
+    border: var(--c-shape-line-thin) solid var(--s-color-line);
     border-radius: var(--c-shape-radius-control);
     cursor: pointer;
+  }
+  @media (hover: hover) {
+    button:hover {
+      border-color: var(--s-color-text);
+    }
   }
   p {
     margin: 0;

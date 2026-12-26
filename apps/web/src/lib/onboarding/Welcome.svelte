@@ -1,7 +1,8 @@
 <!--
-  The welcome page of the first-run tour (design/OtherTongue-6l7.36, option C, screens 1 and 2):
-  one page, no steps. The first run ends with "Start lesson 1" or "Skip to lessons". A page that
-  Help opens again ends with "Close". It works offline: it has no network call.
+  The welcome page of the first-run tour (design/OtherTongue-6l7.36, option C, screens 1 and 2,
+  with the look of design/OtherTongue-cdta.1, option B, screen 11a): one page, no steps. The first
+  run ends with "Start lesson 1" or "Skip to lessons". A page that Help opens again ends with
+  "Close". It works offline: it has no network call.
 -->
 <script lang="ts">
   import ReportEntry from '../report/ReportEntry.svelte';
@@ -52,7 +53,7 @@
       </p>
       <h2>English letters are fine</h2>
       <p>Type how you would text it. The app accepts the spellings on its list, not only one.</p>
-      <p>
+      <p class="tip">
         <span lang="te" class="telugu">నమస్కారం</span><br />
         <span lang="te-Latn">namaskaaram</span> or <span lang="te-Latn">namaskaram</span>: both are
         right.
@@ -64,15 +65,15 @@
       </p>
       <div class="welcome-actions">
         {#if mode.kind === 'again'}
-          <button type="button" class="button primary" onclick={mode.onclose}>Close</button>
+          <button type="button" class="button big primary" onclick={mode.onclose}>Close</button>
         {:else}
           {@const { firstLesson, onstart, onskip } = mode}
           {#if firstLesson}
-            <button type="button" class="button primary" onclick={() => onstart(firstLesson)}>
+            <button type="button" class="button big primary" onclick={() => onstart(firstLesson)}>
               Start lesson 1
             </button>
           {/if}
-          <button type="button" class="button" onclick={onskip}>Skip to lessons</button>
+          <button type="button" class="button big" onclick={onskip}>Skip to lessons</button>
         {/if}
       </div>
     </div>
@@ -81,14 +82,56 @@
 </div>
 
 <style>
+  /* The page has one column of text. Its sides do not grow with the text. */
+  .welcome {
+    max-width: var(--c-layout-width-page);
+    padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-6);
+  }
+  /* The top bar has no line below it: the page has no other part to divide from it. */
+  .path > :global(.masthead) {
+    padding-inline: min(var(--c-space-4), 16px);
+    border-bottom: 0;
+  }
+  h2 {
+    margin: var(--c-space-4) 0 0;
+    font-size: var(--c-type-size-section);
+    font-weight: var(--c-type-weight-strong);
+    line-height: var(--c-type-leading-section);
+  }
+  /* The example of a fact, in a box. Its sides do not grow with the text. The word reads the
+     width of the box as 100cqi. */
+  .tip {
+    container-type: inline-size;
+    margin: var(--c-space-2) 0;
+    padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-3);
+    border-radius: var(--c-shape-radius-small);
+    background: var(--s-color-surface);
+  }
+  /* With large text on a narrow screen, the size follows the box, so that the word stays whole
+     (docs/design-standard/type.md, "Script sizes"). */
+  .telugu {
+    font-size: min(var(--c-script-size-list), 16cqi);
+    line-height: 1.7;
+  }
+  /* Forced colors paint no fill: the box has an edge. */
+  @media (forced-colors: active) {
+    .tip {
+      border: var(--c-shape-line-thin) solid CanvasText;
+    }
+  }
+  /* The 2 buttons are side by side. With no room, the second button goes below the first. */
   .welcome-actions {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    flex-wrap: wrap;
+    gap: var(--c-space-3);
+    margin-top: var(--c-space-6);
   }
-  .telugu {
-    font-size: 1.5rem;
-    line-height: 1.8;
+  @media (min-width: 48rem) {
+    .welcome {
+      padding: var(--c-space-4) min(var(--c-space-8), 32px) var(--c-space-8);
+    }
+    .path > :global(.masthead) {
+      padding-inline: min(var(--c-space-8), 32px);
+    }
   }
 </style>

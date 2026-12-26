@@ -1,6 +1,7 @@
 <!--
   The sync state at the top of Settings, and the notice for changes that could not sync
-  (design/OtherTongue-uei.42, screen 12).
+  (design/OtherTongue-uei.42, screen 12; docs/design-standard/components/feedback.md, "Sync
+  panel").
 -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -39,7 +40,7 @@
 <section class="group" aria-labelledby="sync-title">
   <h2 id="sync-title">Sync</h2>
   {#if view}
-    <div class="syncpanel" class:warn={view.warn}>
+    <div class="syncpanel" class:synced={view.state === 'synced'}>
       <Icon name={view.icon} />
       <span class="grow">
         <strong>{view.line}</strong>
@@ -56,7 +57,7 @@
       {/if}
     </div>
     {#if notice && view.newNotice}
-      <div class="syncpanel warn">
+      <div class="syncpanel">
         <Icon name="alert" />
         <span class="grow" id="sync-rejected">
           <strong>{notice.title}</strong>

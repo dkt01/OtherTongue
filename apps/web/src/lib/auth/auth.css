@@ -1,6 +1,10 @@
 /*
- * Sign-in, sign-up and settings (design/OtherTongue-uei.42, option C screens 7, 8, 11 and 13).
- * The buttons and the masthead come from ../path/path.css.
+ * The account pages and Settings. An account page has the template "Form" of the design standard
+ * (docs/design-standard/layout-navigation.md; design/OtherTongue-cdta.1, option B, screens 12a
+ * and 12b): a panel in the main color with the greeting, then the form. The fields follow
+ * docs/design-standard/components/input.md. The buttons and the top bar come from
+ * ../path/path.css. The dialogs and the recovery codes keep the style of
+ * design/OtherTongue-uei.42 option C.
  */
 .path .auth-body {
   flex: 1;
@@ -8,53 +12,144 @@
   flex-direction: column;
 }
 
+/* The panel: the top bar and the greeting, in the main color (pair 11). */
+.path:has(> .auth-body) > .masthead,
+.path .greeting {
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+}
+
+.path:has(> .auth-body) > .masthead {
+  padding: var(--c-space-3) min(var(--c-space-4), 16px) 0;
+  border-bottom: 0;
+}
+
+/* The word reads the width of the panel as 100cqi. The panel cuts the large letter at its edge. */
+.path .greeting {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--c-space-1) min(var(--c-space-4), 16px) var(--c-space-4);
+}
+
 .path .greeting p {
   margin: 0;
 }
 
-/* On a phone, the greeting is one line under the masthead. */
-.path .greeting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-  padding: 0.25rem 1rem;
-  border-bottom: 1px solid var(--s-color-line-soft);
+/* With large text in a narrow panel, the size follows the panel, so that the word stays whole
+   (docs/design-standard/type.md, "Script sizes"). */
+.path .greeting .word:lang(te) {
+  font-size: min(var(--c-script-size-grid), 16cqi);
 }
 
-.path .greeting .wide-only {
+/* The line "Telugu for talking with family and friends, and for films." shows on desktop. */
+.path .greeting p.wide-only {
   display: none;
 }
 
+/* The large letter of the skin, behind the text (docs/design-standard/motifs.md, "Slots"). Its
+   size and its place are measures of this panel only. Text can cross it (pair 42). */
+.path .greeting .ghost {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -3rem;
+  z-index: -1;
+  color: var(--s-color-accent-faint);
+  font-size: 10rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The form is one column. Its sides do not grow with the text. */
+.path .auth-body .page {
+  max-width: var(--c-layout-width-form);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-6);
+}
+
 @media (min-width: 48rem) {
-  .path .auth-body {
+  /* 2 columns: the panel and the form. The panel starts at the edge of the window. The top bar
+     is at the top of the panel, above the panel in the stack. It is not wider than the panel,
+     which has 5 of the 11 parts of the width: with large text, the app name goes to a second
+     line and stays on the fill. */
+  .path:has(> .auth-body) {
+    position: relative;
+    max-width: none;
     display: grid;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .path > .auth-body {
+    display: contents;
+  }
+
+  .path:has(> .auth-body) > .masthead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    max-width: calc(100% * 5 / 11);
+    padding: var(--c-space-6) min(var(--c-space-8), 32px) 0;
+    background: transparent;
+  }
+
+  /* A notice is above the form, not above the panel. */
+  .path:has(> .auth-body) > :not(.masthead, .auth-body) {
+    grid-column: 2;
   }
 
   .path .greeting {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 1.5rem;
-    text-align: center;
-    background: var(--s-color-surface);
-    border-bottom: 0;
-    border-right: 1px solid var(--s-color-text);
-  }
-
-  .path .greeting .wide-only {
-    display: inline;
+    grid-area: 1 / 1 / -1 / 2;
+    display: grid;
+    gap: var(--c-space-3);
+    align-content: center;
+    padding: 6rem min(var(--c-space-8), 32px) var(--c-space-12);
   }
 
   .path .greeting p.wide-only {
     display: block;
+    max-width: 22rem;
   }
 
-  .path .greeting .word:lang(te) {
-    font-size: min(var(--c-script-size-hero), 8vw);
+  .path .auth-body > main {
+    grid-column: 2;
   }
+
+  .path .auth-body .page {
+    margin-inline: 0;
+    padding: var(--c-space-8) min(var(--c-space-12), 48px);
+  }
+}
+
+/* Forced colors paint no fill: the panel is a box with an edge, and the letter is hidden. */
+@media (forced-colors: active) {
+  .path:has(> .auth-body) > .masthead,
+  .path .greeting {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .path .greeting {
+    border: var(--c-shape-line-thin) solid CanvasText;
+  }
+
+  .path .greeting .ghost {
+    display: none;
+  }
+}
+
+/* On desktop the top bar is above the panel. A fill there hides the edge of the panel. */
+@media (forced-colors: active) and (min-width: 48rem) {
+  .path:has(> .auth-body) > .masthead {
+    background: transparent;
+  }
+}
+
+/* The line below the title of an account page: what the page is for. */
+.path .auth-body h1 + p:not([class], [role]) {
+  color: var(--s-color-text-muted);
 }
 
 /* A link under a form can wrap to its own line, where it starts at the edge of the text. */
@@ -62,37 +157,39 @@
   padding-inline: 0;
 }
 
-.path .auth-body p.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
+/* With forced colors, a browser shows the edge of the link: the link keeps its sides (path.css,
+   "The kit"). */
+@media (forced-colors: active) {
+  .path .auth-body p > .button.link {
+    padding-inline: 0.875rem;
+  }
 }
 
-/* A link that is alone on its line starts at the edge of the text. */
-.path .auth-body p.links > .button.link {
-  text-align: start;
-  justify-content: flex-start;
+/* Each link is alone on its line. */
+.path .auth-body p.links {
+  display: grid;
+  justify-items: start;
 }
 
 .path .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin: 0.75rem 0;
+  gap: var(--c-space-1);
+  margin: var(--c-space-4) 0;
 }
 
 .path .field label {
-  font-weight: 600;
+  font-weight: var(--c-type-weight-strong);
 }
 
 .path .field input {
   font: inherit;
   color: var(--s-color-text);
   background: var(--s-color-card);
-  border: 1px solid var(--s-color-line);
+  border: var(--c-shape-line) solid var(--s-color-line);
   border-radius: var(--c-shape-radius-small);
-  min-height: 48px;
-  padding: 0.5rem 0.75rem;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-3);
   width: 100%;
 }
 
@@ -102,13 +199,22 @@
   font-size: var(--s-script-size-min);
 }
 
+/* The error text below the field, with its icon, says the same. */
 .path .field.bad input {
-  border: 3px solid var(--c-color-wrong-text);
+  border-color: var(--c-color-wrong-text);
+}
+
+/* Forced colors give each edge the same color. Then the edge of a field with an error is
+   thicker. */
+@media (forced-colors: active) {
+  .path .field.bad input {
+    border-width: var(--c-shape-line-strong);
+  }
 }
 
 .path .field .hint,
 .path .setting .hint {
-  font-size: 0.875rem;
+  font-size: var(--c-type-size-small);
   color: var(--s-color-text-muted);
 }
 
@@ -116,8 +222,7 @@
   display: flex;
   gap: 0.375rem;
   align-items: flex-start;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--c-type-weight-emphasis);
   color: var(--c-color-wrong-text);
 }
 
@@ -156,12 +261,18 @@
   cursor: progress;
 }
 
+/* The button of an account form takes the full width of the form. */
+.path .auth-body form > .button.primary {
+  width: 100%;
+}
+
 .path .error .icon,
 .path .error-summary .icon,
 .path .offline .icon {
   margin-top: 0.2em;
 }
 
+/* The check box of the review portal. An account page has the check box of path.css. */
 .path .check {
   display: flex;
   gap: 0.625rem;
@@ -175,6 +286,11 @@
   accent-color: var(--s-color-accent);
 }
 
+/* "Show password" belongs to the field above it. */
+.path .auth-body .field + .check {
+  margin-top: calc(-1 * var(--c-space-2));
+}
+
 .path .field input:focus-visible,
 .path .check input:focus-visible,
 .path .error-summary:focus-visible,
@@ -186,23 +302,30 @@
   outline-offset: 2px;
 }
 
+/* A group of the page "You". A group of Settings or of Help is a card (path.css, `.cards`). */
 .path .group {
   border-top: 2px solid var(--s-color-text);
   margin-top: 1rem;
 }
 
+.path :where(.shell main) .cards .group {
+  margin: 0;
+}
+
+/* A setting is a row in a card of Settings. The name and the hint keep 13rem of the row: with
+   less room, the control goes below them. */
 .path .setting {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
+  gap: var(--c-space-2) var(--c-space-4);
   align-items: center;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--s-color-line-soft);
 }
 
 .path .setting .grow {
+  flex: 1 1 13rem;
   display: flex;
   flex-direction: column;
+  gap: 0.125rem;
   /* Not wider than the screen with large text. */
   min-width: min(9.5rem, 100%);
 }
@@ -249,11 +372,6 @@
   flex-direction: column;
 }
 
-.path dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
 .path .dialog-text {
   overflow-y: auto;
   min-height: 6rem;
@@ -284,4 +402,18 @@
 .path .button.danger {
   color: var(--c-color-wrong-text);
   border-color: var(--c-color-wrong-text);
+}
+
+/* The rule above has the weight of the hover rule of path.css ("The kit") and loads after it. On
+   a main page, the danger button keeps the hover look, also while pressed with reduced motion. */
+@media (hover: hover) {
+  .path :where(.shell main) .button.danger:where(:not(dialog *)):hover {
+    border-color: var(--s-color-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path :where(.shell main) .button.danger:where(:not(dialog *)):active {
+    border-color: var(--s-color-text);
+  }
 }
