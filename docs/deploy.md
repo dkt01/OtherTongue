@@ -284,7 +284,7 @@ Give each release a higher version than every other published release, also high
 
 ### Problem report allowlists
 
-A [problem report](specs/problem-report.md) shows the app build only if the API lists it. Each release adds its build number to `PUBLIC_BUILDS` in `apps/api/src/reports/mod.rs` (step 1 of [Steps](#steps)). Without it, a report shows `unknown`. The API takes the lesson IDs from `content/shipped-ids.json` when it is built, so they need no step.
+A [problem report](specs/problem-report.md) shows the app build only if the API lists it. Each release adds its build number to `PUBLIC_BUILDS` in `apps/api/src/reports/mod.rs` (step 2 of [Steps](#steps)). Without it, a report shows `unknown`. The API takes the lesson IDs from `content/shipped-ids.json` when it is built, so they need no step.
 
 ### Alpha and strict releases
 
@@ -311,18 +311,20 @@ npm run content:pack -- --bump --register --advance
 
 ### Steps
 
-1. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
-2. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
-3. On GitHub, open **Releases** and click **Draft a new release**.
-4. Make a new tag with the version, and choose the commit (or `main`) as its target.
-5. Set the pre-release flag as in the table above. Add no files.
-6. Click **Publish release**. A draft starts nothing.
-7. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-8. Each release needs two approvals. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
-9. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
-10. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
-11. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
-12. For a running stack, [update with the script](#update-to-a-newer-release). For a new host, [deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
+1. When the changes of the release are merged, and before the last check of the app, run `/release-notes summary X.Y.Z-alpha.N` ([the skill](../.claude/skills/release-notes/SKILL.md)). Merge its PR. It adds the "What's new" entry of the release, which the build ships. With no change that users can see, there is no entry and no PR.
+2. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
+3. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
+4. Run `/release-notes notes X.Y.Z-alpha.N <commit>` with the commit of step 3. It builds and checks the release text, and gives you its path. The file is in `.release-notes/`, which git ignores. Read the text, and each change whose category the skill says is not clear.
+5. On GitHub, open **Releases** and click **Draft a new release**.
+6. Make a new tag with the version, and choose the commit of step 3 as its target.
+7. Set the pre-release flag as in the table above. Paste the text of step 4 into the description. Do not click **Generate release notes**. Add no files.
+8. Click **Publish release**. A draft starts nothing.
+9. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
+10. Each release needs two approvals. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
+11. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
+12. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
+13. Compare the `App build: <number>` line of the release notes with the run summary. If they differ, edit the release on GitHub and put the number of the run summary in the line. The number is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). An edit starts no new run.
+14. For a running stack, [update with the script](#update-to-a-newer-release). For a new host, [deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 
@@ -1235,7 +1237,7 @@ The minimum must never be higher than the build number of the web app that is de
 
 ### Read the build number of a release
 
-Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. A person adds this line ([Make a release](#steps), step 11). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
+Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. The release text holds this line, and a person compares it with the run summary ([Make a release](#steps), step 13). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
 
 ### Raise the minimum
 
