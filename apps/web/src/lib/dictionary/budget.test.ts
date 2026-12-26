@@ -35,11 +35,12 @@ function buildPacks(): Lexeme[][] {
 describe('dictionary budgets', () => {
   let packs: Lexeme[][];
   beforeAll(() => {
-    packs = buildPacks();
+    // The larger pack goes first: two tests measure packs[0].
+    packs = buildPacks().sort((a, b) => bytes(b) - bytes(a));
   }, 30000);
 
   it('fits the full pack and scale fixture, and keeps the index on serialization', () => {
-    const rows = packs.sort((a, b) => bytes(b) - bytes(a))[0] as Lexeme[];
+    const rows = packs[0]!;
     const full = buildIndex(rows, lang);
     expect(bytes(serializeIndex(full))).toBeLessThanOrEqual(bytes(rows) / 2);
     expect(bytes(serializeIndex(full))).toBeLessThanOrEqual(1024 * 1024);

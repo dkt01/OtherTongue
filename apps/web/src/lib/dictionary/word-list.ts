@@ -37,7 +37,9 @@ export function wordList<T extends Listed>(
   let learnedDigit = false;
   for (const word of words) {
     if (word.part_of_speech === 'akshara') continue;
-    // A card for a form counts for its lexeme (section 8, rule 2).
+    // A card for a form counts for its lexeme (section 8, rule 2). `hasLearnedWord` in data.ts has
+    // the same rule. A module that both import goes into the screens chunk, and the dictionary module
+    // then counts that chunk against its budget.
     const learned =
       learnedIds.has(word.id) || !!word.forms?.some((form) => learnedIds.has(form.id));
     if (digitsOnly.test(word.script)) {
@@ -55,7 +57,10 @@ export function wordList<T extends Listed>(
   for (const { word, learned, text } of rows) {
     const letter = text ? text.charAt(0).toUpperCase() : 'Other';
     let group = groups.at(-1);
-    if (group?.letter !== letter) groups.push((group = { letter, words: [] }));
+    if (group?.letter !== letter) {
+      group = { letter, words: [] };
+      groups.push(group);
+    }
     group.words.push({ word, learned });
   }
   return { groups, count: rows.length, learnedDigit };
