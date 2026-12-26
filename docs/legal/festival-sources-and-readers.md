@@ -334,7 +334,7 @@ If the kind is not clear, the row is a row about a festival.
 
 | Step | Who | What | When |
 |---|---|---|---|
-| 1 | The linguist (bead OtherTongue-cdta.32) | Writes the drafts of the name records and of the greeting records. Writes the complete batch 1, with the rows about festivals and the batch line of section 3.5, in `content/review/`. The file passes the batch checks (the `content-batch` skill, steps 4 and 5) | Before release 0.1.0-alpha.3 (H8). The file can merge, because the human answered H2. This matters because a row in `main` cannot be removed (ADR-0008, batch file rule 5) |
+| 1 | The linguist (bead OtherTongue-cdta.32) | Writes the drafts of the name records and of the greeting records. Writes the complete batch 1, with the rows about festivals and the batch line of section 3.5, in `content/review/`. The file passes the batch checks (the `content-batch` skill, steps 4 and 5) | Before release 0.1.0-alpha.3 (H8). The file merges only after the answer to H2 (given 2026-12-26), because a row in `main` cannot be removed (ADR-0008, batch file rule 5) |
 | 2 | An agent, then the human | Changes the reviewer notice (row P10). The human merges and deploys it | Before the first festival question, if no reader accepted the notice yet (H4). If a reader accepted it, the agent stops and asks the human |
 | 3 | The human | Gives the note to the reader and gets the agreement (R2). Tells the first reader also the fact of H6 | After the release |
 | 4 | The human | Sends the batch, or puts it into the portal for the reader | After step 3 |
