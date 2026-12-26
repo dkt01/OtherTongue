@@ -18,8 +18,14 @@ const observed = () => new Promise((resolve) => setTimeout(resolve));
 
 const press = () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 
+/** Gives the page these motions, as a browser that has the style sheet does. */
+function withMotions(list: () => unknown[]) {
+  Object.defineProperty(document, 'getAnimations', { value: list, configurable: true });
+}
+
 afterEach(() => {
-  // Ends the marks of the test.
+  // No motion runs, so the press ends the marks of the test at once.
+  delete (document as { getAnimations?: unknown }).getAnimations;
   press();
   document.body.innerHTML = '';
 });
@@ -62,6 +68,68 @@ describe('markReturn', () => {
     markReturn('greetings-1', false);
     document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
     expect(root.hasAttribute(RETURN_ATTRIBUTE)).toBe(false);
+  });
+
+  it('removes the marks at an activation with no press and no key', () => {
+    markReturn('greetings-1', false);
+    document.body.dispatchEvent(new Event('click', { bubbles: true }));
+    expect(root.hasAttribute(RETURN_ATTRIBUTE)).toBe(false);
+  });
+
+  it('removes the marks at a step in the history of the browser', () => {
+    markReturn('greetings-1', false);
+    window.dispatchEvent(new Event('popstate'));
+    expect(root.hasAttribute(RETURN_ATTRIBUTE)).toBe(false);
+  });
+
+  it('keeps the marks while a motion runs, also a motion that started after the press', async () => {
+    const motion = (playState: string) => {
+      let end: () => void = () => {};
+      const finished = new Promise<void>((resolve) => (end = resolve));
+      return { playState, finished, end };
+    };
+    const first = motion('running');
+    const second = motion('running');
+    const list = [first, motion('finished')];
+    withMotions(() => list);
+    markReturn('greetings-1', true);
+    const tile = showTile('greetings-1');
+    await observed();
+
+    press();
+    expect(root.getAttribute(RETURN_ATTRIBUTE)).toBe('done');
+    expect(tile.hasAttribute(FRESH_ATTRIBUTE)).toBe(true);
+
+    // The first motion ends, and a motion of a new page runs.
+    first.playState = 'finished';
+    list.push(second);
+    first.end();
+    await observed();
+    expect(root.getAttribute(RETURN_ATTRIBUTE)).toBe('done');
+
+    second.playState = 'finished';
+    second.end();
+    await observed();
+    expect(root.hasAttribute(RETURN_ATTRIBUTE)).toBe(false);
+    expect(tile.hasAttribute(FRESH_ATTRIBUTE)).toBe(false);
+  });
+
+  it('does not remove the mark of a later return when the motions of an earlier one end', async () => {
+    let end: () => void = () => {};
+    const motion = {
+      playState: 'running',
+      finished: new Promise<void>((resolve) => (end = resolve)),
+    };
+    withMotions(() => [motion]);
+    markReturn('greetings-1', false);
+    press();
+
+    markReturn('greetings-2', true);
+    motion.playState = 'finished';
+    end();
+    await observed();
+
+    expect(root.getAttribute(RETURN_ATTRIBUTE)).toBe('done');
   });
 
   it('marks no tile that shows after the marks went away', async () => {

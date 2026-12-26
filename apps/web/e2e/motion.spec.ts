@@ -31,6 +31,12 @@ import { motionEnd, release, takeMotions, watchMotion, type Motion } from './lib
 // The values of the motion tokens (apps/web/src/tokens/core.css).
 const MS = { press: 110, quick: 140, tab: 260, open: 340, leaveStep: 160, step: 280 };
 const MORE_MS = { result: 300, grow: 450, sheet: 320, pop: 420, fade: 120, stagger: 45 };
+/**
+ * A motion takes this time or less, with its delay (motion.md, "Rules", rule 3). The loading
+ * blocks are an exception of that rule: 3 beats and 2 delays.
+ */
+const LONGEST_MS = 1500;
+const LOADING_MS = 3 * 480 + 2 * MORE_MS.stagger;
 const EASE = {
   enter: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
   exit: 'cubic-bezier(0.4, 0, 1, 1)',
@@ -38,8 +44,15 @@ const EASE = {
   fade: 'linear',
 };
 const PRESSED = 'matrix(0.94, 0, 0, 0.94, 0, 0)';
+/** The transform of a part at the end of a motion that moved it. */
+const AT_REST = 'matrix(1, 0, 0, 1, 0, 0)';
 /** The start of the result bar: below the bottom edge, but for its padding and 0.5rem. */
 const BAR_START = 'translateY(calc(100% - 24px))';
+
+/** A motion on a part with no box shows nothing: each motion is on a part that has a box. */
+function expectBoxes(list: Motion[]) {
+  expect(list.filter((motion) => !motion.box)).toEqual([]);
+}
 
 /** Collects the motions of the page until `done` says that the list is complete. */
 async function collect(page: Page, done: (list: Motion[]) => boolean): Promise<Motion[]> {
@@ -50,6 +63,7 @@ async function collect(page: Page, done: (list: Motion[]) => boolean): Promise<M
       return done(all);
     })
     .toBe(true);
+  expectBoxes(all);
   return all;
 }
 
@@ -59,14 +73,17 @@ const has = (part: string) => (list: Motion[]) => of(list, part).length > 0;
 
 /**
  * The rules for each motion (motion.md, "Rules"): only `opacity` and `transform` change, a motion
- * plays a fixed number of times, and it takes 1.6 s or less with its delay.
+ * plays a fixed number of times, and it takes 1.5 s or less with its delay. A loading block of
+ * a page that comes takes 1.53 s.
  */
 function expectRules(list: Motion[]) {
   expect(
     list.filter((motion) => !/^(opacity|transform|opacity transform)$/.test(motion.props)),
   ).toEqual([]);
   expect(list.filter((motion) => !Number.isFinite(motion.iterations))).toEqual([]);
-  expect(list.filter((motion) => motion.end > 1600)).toEqual([]);
+  expect(
+    list.filter((motion) => motion.end > (motion.name === 'breathe' ? LOADING_MS : LONGEST_MS)),
+  ).toEqual([]);
 }
 
 const entry = (page: Page) => page.getByRole('button', { name: 'Report a problem' });
@@ -97,12 +114,13 @@ test('with reduced motion, the first lesson and each kind of step move no part',
   const all = [...first, ...(await takeMotions(page))];
 
   // No animation and no transition changes `transform`. A part only fades, one time.
+  expectBoxes(all);
   expect(all.filter((motion) => motion.props !== 'opacity')).toEqual([]);
   expect([...new Set(all.map((motion) => motion.name))]).toEqual(['fade']);
   expect(all.every((motion) => motion.duration === MORE_MS.fade)).toBe(true);
   expect(all.every((motion) => motion.easing === EASE.fade && motion.iterations === 1)).toBe(true);
   // A new page, a new step, a new word card and a sheet that opens have the fade.
-  for (const part of ['div.contents', 'div.page', 'div.stim', 'div.resp', 'div.word', 'dialog']) {
+  for (const part of ['div.home', 'div.page', 'div.stim', 'div.resp', 'div.word', 'dialog']) {
     expect(of(all, part), part).not.toEqual([]);
   }
   // The copy of the old step has no fade, so it is never in the page.
@@ -119,6 +137,22 @@ test('with reduced motion, a pressed control keeps its size', async ({ page }) =
   await expect(start).toHaveCSS('transition-duration', '0s');
   await page.mouse.up();
   await expectStep(page, 1, 'New words');
+});
+
+test('with reduced motion, the page cuts no part: only a page with motion cuts a part that comes in', async ({
+  page,
+}) => {
+  // A part that is too wide must scroll, not go out of view (WCAG 1.4.10).
+  await openHome(page);
+  await expect(page.locator('main')).toHaveCSS('overflow-x', 'auto');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('main')).toHaveCSS('overflow-x', 'clip');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLesson(page);
+  await expect(page.locator('main.lesson')).toHaveCSS('overflow-x', 'visible');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('main.lesson')).toHaveCSS('overflow-x', 'clip');
 });
 
 test.describe('with motion', () => {
@@ -158,8 +192,11 @@ test.describe('with motion', () => {
     // "Learn" is in the left half: its page comes in from the left.
     await place(page, 'Learn').click();
     await settleHome(page);
-    moved = await collect(page, has('div.contents'));
-    expect(of(moved, 'div.contents')[0]).toMatchObject({ from: 'translateX(-24px)' });
+    moved = await collect(page, has('div.home'));
+    expect(of(moved, 'div.home')).toHaveLength(1);
+    expect(of(moved, 'div.home')[0]).toMatchObject({ from: 'translateX(-24px)' });
+    // The page that shows only the loading blocks has no motion: the page after it has.
+    expect(of(moved, 'div.page')).toEqual([]);
     await motionEnd(page);
     await takeMotions(page);
 
@@ -178,13 +215,38 @@ test.describe('with motion', () => {
 
     await place(page, 'Learn').click();
     await expect(h1(page)).toHaveText('Learn');
-    moved = await collect(page, has('div.contents'));
-    expect(of(moved, 'div.contents')[0]).toMatchObject({
+    moved = await collect(page, has('div.home'));
+    expect(of(moved, 'div.home')[0]).toMatchObject({
       from: 'translateX(-24px)',
       focus: 'h1: Learn',
     });
     expect(of(moved, 'a.place')).toHaveLength(1);
     expectRules(moved);
+  });
+
+  test('the page of each place shows its motion: it starts at the side of its place, with no opacity', async ({
+    page,
+  }) => {
+    // Each motion stops at its start. A part with no box would show its end state there.
+    await watchMotion(page, { hold: true });
+    await openHome(page);
+    const inContents = page.locator('main > .contents > :first-child');
+    for (const [name, part, x] of [
+      ['Learn', inContents, -24],
+      ['Dictionary', inContents, 24],
+      ['Script', page.locator('main'), -24],
+      ['You', page.locator('main > .page'), 24],
+    ] as const) {
+      if (name !== 'Learn') await place(page, name).click();
+      await expect(h1(page)).toHaveText(name);
+      await expect(part, name).toHaveCSS('opacity', '0');
+      await expect(part, name).toHaveCSS('transform', `matrix(1, 0, 0, 1, ${x}, 0)`);
+      const box = (await part.boundingBox())!;
+      expect(box.width * box.height, name).toBeGreaterThan(0);
+      await release(page);
+      await expect(part, name).toHaveCSS('opacity', '1');
+      await expect(part, name).toHaveCSS('transform', AT_REST);
+    }
   });
 
   test('a control works while the page comes in', async ({ page }) => {
@@ -542,6 +604,23 @@ test.describe('with motion', () => {
     });
   });
 
+  test('a helper switch of the path gets smaller, and a press at its edge counts', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await motionEnd(page);
+    const chip = page.getByRole('button', { name: 'Romanization' });
+    await expect(chip).toHaveCSS('transition-duration', `${MS.press / 1000}s`);
+    const before = await chip.getAttribute('aria-pressed');
+    const box = (await chip.boundingBox())!;
+    // 2 px from the left edge: the pressed switch is 6% smaller, so its edge moves away.
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(chip).toHaveCSS('transform', PRESSED);
+    await page.mouse.up();
+    await expect(chip).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+  });
+
   for (const [device, viewport, from] of [
     ['a phone', PHONE, 'translateY(100%)'],
     ['desktop', DESKTOP, 'translateX(100%)'],
@@ -605,7 +684,7 @@ test.describe('with motion', () => {
       page,
       (list) => has('a.ptile.next')(list) && has('span.ptile-mark')(list),
     );
-    const path = of(moved, 'div.contents').at(-1);
+    const path = of(moved, 'div.home').at(-1);
     // The path reads its data before it gives the focus to its title: no motion holds that back.
     expect(path).toMatchObject({
       name: 'from',
@@ -663,11 +742,71 @@ test.describe('with motion', () => {
     await expect(h1(page)).toHaveText('Learn');
     await expect(page.locator('html')).toHaveAttribute('data-return', 'left');
     await settleHome(page);
-    const moved = await collect(page, has('div.contents'));
+    const moved = await collect(page, has('div.home'));
     await motionEnd(page);
     moved.push(...(await takeMotions(page)));
-    expect(of(moved, 'div.contents').at(-1)).toMatchObject({ from: 'scale(1.04)' });
+    expect(of(moved, 'div.home').at(-1)).toMatchObject({ from: 'scale(1.04)' });
     expect(moved.filter((motion) => /ptile|uhead/.test(motion.on))).toEqual([]);
+  });
+
+  test('the return to Script shows one motion: the page comes in from 104%, and `main` does not move', async ({
+    page,
+  }) => {
+    await watchMotion(page);
+    await openHome(page);
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await link(page, 'Open script lesson').click();
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    await motionEnd(page);
+    await takeMotions(page);
+    // The return takes long enough for a look at the page while it comes in.
+    await page.addStyleTag({ content: ':root { --c-motion-open: 60s; }' });
+    await press(page, 'Back');
+    await expect(h1(page)).toHaveText('Script');
+    await expect(page.locator('html')).toHaveAttribute('data-return', 'left');
+
+    const moved = await collect(page, (list) => has('div.home')(list) && has('main')(list));
+    // The motion of a change of place is there, but its start state is the state of the part.
+    expect(of(moved, 'main')).toHaveLength(1);
+    expect(of(moved, 'main')[0]).toMatchObject({ from: 'none', fromOpacity: '1' });
+    expect(of(moved, 'a.place').at(-1)).toMatchObject({ from: 'none', fromOpacity: '1' });
+    expect(of(moved, 'div.home')).toHaveLength(1);
+    expect(of(moved, 'div.home')[0]).toMatchObject({
+      from: 'scale(1.04)',
+      fromOpacity: '0',
+      easing: EASE.enter,
+    });
+    // The page shows the motion: it is larger than at rest, and not opaque yet.
+    const [scale, opacity] = await page
+      .locator('main > .contents > :first-child')
+      .evaluate((part) => {
+        const style = getComputedStyle(part);
+        return [new DOMMatrix(style.transform).a, Number(style.opacity)];
+      });
+    expect(scale).toBeGreaterThan(1);
+    expect(scale).toBeLessThanOrEqual(1.04);
+    expect(opacity).toBeLessThan(1);
+    expect(await page.locator('main').evaluate((part) => getComputedStyle(part).transform)).toBe(
+      'none',
+    );
+
+    // A press while the page comes in changes no value of the motion: the mark stays to its end.
+    // At the right edge of the page, where no control is.
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width - 40, height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.locator('html')).toHaveAttribute('data-return', 'left');
+    await release(page);
+    await expect(page.locator('html')).not.toHaveAttribute('data-return');
+    // Without the mark, the motion of a change of place has its values again. It does not start.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+    expect(
+      await page.evaluate(() => document.getAnimations().map((motion) => motion.playState)),
+    ).not.toContain('running');
+    await expect(page.locator('main')).toHaveCSS('opacity', '1');
+    await expect(page.locator('main')).toHaveCSS('transform', AT_REST);
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {

@@ -15,6 +15,11 @@ import {
 } from './lib/lesson';
 import { look, measured, quizThenTyping, walk } from './lib/task-layout';
 
+// With motion on, as most learners have it (docs/building.md, "Motion in the tests"): each part is
+// in its place, and the control with the focus is in view, also after a step or a result came in.
+// The copy of the old step is in the page while it goes out, so a locator names `main > .panes`.
+test.use({ reducedMotion: 'no-preference' });
+
 const main = (page: Page) => page.locator('main.lesson');
 const bar = (page: Page) => page.locator('.abar');
 const result = (page: Page, name: string) => bar(page).getByRole('heading', { level: 2, name });
@@ -274,7 +279,7 @@ test('a new step starts at the top of the part that scrolls', async ({ page }) =
   await press(page, 'Start lesson');
   await expect(heading(page)).toHaveText('New words');
   await expect(main(page)).toHaveAttribute('data-pinned', 'true');
-  const top = () => page.locator('.panes').evaluate((panes) => panes.scrollTop);
+  const top = () => page.locator('main > .panes').evaluate((panes) => panes.scrollTop);
   // To the last word of the step.
   await press(page, 'Next word');
   await press(page, 'Next word');
@@ -284,7 +289,7 @@ test('a new step starts at the top of the part that scrolls', async ({ page }) =
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
   expect(await top()).toBe(0);
-  await expect(page.locator('.draft-banner')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('main > .panes .draft-banner')).toBeInViewport({ ratio: 1 });
 });
 
 test('in the pinned layout, the scroll keys in the action bar scroll the task', async ({
@@ -399,7 +404,7 @@ test('"Report a problem" is the last item of the part that scrolls, on the start
 }) => {
   await openLesson(page);
   const ends = () =>
-    page.locator('.panes').evaluate((panes) => ({
+    page.locator('main > .panes').evaluate((panes) => ({
       last: panes.lastElementChild?.textContent?.trim(),
       barIsAfter:
         (panes.compareDocumentPosition(document.querySelector('.abar')!) &

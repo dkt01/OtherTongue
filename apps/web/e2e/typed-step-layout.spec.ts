@@ -14,6 +14,14 @@ import {
   walk,
 } from './lib/task-layout';
 
+// In Chromium, with motion on, as most learners have it (docs/building.md, "Motion in the
+// tests"). Firefox runs the spec with reduced motion, so each form of the motion has a run.
+test.use({
+  reducedMotion: async ({ browserName }, use) => {
+    await use(browserName === 'chromium' ? 'no-preference' : 'reduce');
+  },
+});
+
 type Size = { width: number; height: number };
 
 const main = (page: Page) => page.locator('main.lesson');

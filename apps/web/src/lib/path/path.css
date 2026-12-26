@@ -1425,48 +1425,67 @@
  * the motion of a main page is in this style sheet only. It reads the state that the page has
  * already: the current place of the bar, and the parts that a change of page makes new.
  *
- * A rule here that must stop a motion of an earlier rule sets a private property (`--_motion-from`,
- * `--_motion-o`). It never sets `animation: none`: when the later rule goes away, the browser would
- * start the motion of the earlier rule one more time.
+ * A motion is on a part that has a box. The wrapper `.contents` has none, so the motion is on the
+ * page in it: its first part.
+ *
+ * To stop a motion of an earlier rule, a rule here gives the private properties the state of the
+ * part (`--_motion-from: none`, `--_motion-o: 1`). The motion then shows nothing. Such a rule does
+ * not set `animation: none`: when it goes away, the browser would start the earlier motion again.
+ * Only the rules for the page of Script, and for the page of a lesson with reduced motion, set
+ * `animation: none`. Each one says why.
  */
 
-/* A page that comes in from the right must not give `main` a scroll bar for that time. */
-.path.shell main {
-  overflow-x: clip;
-}
-
 @media (prefers-reduced-motion: no-preference) {
+  /*
+   * A page that comes in from the right must not give `main` a scroll bar for that time. Only
+   * with motion: with reduced motion no part moves, so `main` cuts nothing.
+   */
+  .path.shell main {
+    overflow-x: clip;
+  }
+
   /*
    * Motion 1, a change of place. The new page comes in 24 px from the side of its place in the
    * bar: Learn and Script from the left, Dictionary, You and Help from the right. Each main page
    * has a new page shell, so the motion starts when the page comes. Not the notice of an update
-   * (the first part of `main`), and not the page "Loading…" (App.svelte): the page that follows
-   * it has the motion.
+   * (the first part of `main`), and not a page that shows only the loading blocks: the page that
+   * follows it has the motion.
    */
-  .path.shell main > :is(.contents, .page:not([role='status'])) {
+  .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ) {
     --_motion-from: translateX(-24px);
     --_motion-o: 0;
     animation: from var(--c-motion-tab) var(--c-ease-enter) both;
   }
 
-  .path.shell:has(.place:nth-last-child(-n + 2)[aria-current='page'], .help[aria-current='page'])
-    main
-    > :is(.contents, .page:not([role='status'])) {
+  .path.shell:where(
+      :has(
+        :is([data-focus='place-dictionary'], [data-focus='place-you'], .help)[aria-current='page']
+      )
+    )
+    :is(main > .page, main > .contents > :first-child) {
     --_motion-from: translateX(24px);
   }
 
   /*
    * Learn and Script are one page (Home.svelte), so a change between them makes no new part. On
    * Script, `main` has the motion and its page has none. Thus a change between the 2 places
-   * always gives the motion to a part that did not have it, and the browser starts it.
+   * always gives the motion to a part that did not have it, and the browser starts it. The page
+   * has `animation: none` here: its motion must start again on Learn.
    */
-  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main {
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main:where(:not(:has(> .contents > :first-child > [aria-hidden] > .skeleton))) {
     --_motion-from: translateX(-24px);
     --_motion-o: 0;
     animation: from var(--c-motion-tab) var(--c-ease-enter) both;
   }
 
-  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main > .contents {
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main
+    > .contents
+    > :first-child {
     animation: none;
   }
 
@@ -1478,9 +1497,15 @@
   }
 
   /*
-   * Motion 2, on a phone: the page of a lesson of the path grows from 92%. The lesson itself has
+   * Motion 2, in one column (a phone, or a narrow window): the card of a lesson of the path grows
+   * from 92%. Its page is new too, but it does not come in from the side. The lesson itself has
    * its motion in lesson.css.
    */
+  .path.shell main > .contents > .home:first-child:where(:has(> .plain-card)) {
+    --_motion-from: none;
+    --_motion-o: 1;
+  }
+
   .path .home > .plain-card {
     --_motion-from: scale(0.92);
     --_motion-o: 0;
@@ -1488,14 +1513,7 @@
     animation: from var(--c-motion-open) var(--c-ease-pop) both;
   }
 
-  /* Motion 6: a helper switch gets smaller while it is pressed, as a button does. */
-  .path :where(.shell main) .chip {
-    transition: transform var(--c-motion-press) var(--c-ease-enter);
-  }
-
-  .path :where(.shell main) .chip:active {
-    transform: scale(var(--c-motion-press-scale));
-  }
+  /* Motion 6, a helper switch that gets smaller while it is pressed: see app.css. */
 
   /* Motion 12: the check mark of a switch that is on grows from 50%. The lines change at once. */
   .path :where(.shell main) .chip[aria-pressed='true'] .icon {
@@ -1506,9 +1524,10 @@
 
   /*
    * Motion 14, the return to the path from a lesson. The lesson player sets `data-return` on the
-   * root element when the learner leaves it, and removes it at the next press or key
+   * root element when the learner leaves it, and removes it after the next press or key
    * (../player/return-motion.ts). The path comes in from 104%. The motion of a change of place
-   * shows nothing then: its start state is the state of the part.
+   * shows nothing then: its start state is the state of the part. These rules have more weight
+   * than each rule of motion 1 and motion 2, also than the rules of Script.
    */
   :root[data-return] .path.shell main,
   :root[data-return] .path .place[aria-current='page'],
@@ -1517,8 +1536,11 @@
     --_motion-o: 1;
   }
 
-  /* After the rule of Script above, with the same weight: the page has the motion in each place. */
-  :root[data-return] .path.shell main > :is(.contents, .page:not([role='status'])) {
+  :root[data-return]
+    .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ) {
     /* The middle of the view while the page is at its top. The content can be much higher. */
     transform-origin: 50% 50vh;
     --_motion-from: scale(1.04);
@@ -1555,16 +1577,26 @@
 
 /*
  * Reduced motion: a new page gets the one fade, also after a lesson. Nothing moves, no mark grows
- * and no control changes size.
+ * and no control changes size. The parts are those of motion 1 and motion 2. The page of a lesson
+ * of the path has no fade of its own, because its card has the fade. That page stays as it is
+ * while it is in the document, so `animation: none` starts no motion again.
  */
 @media (prefers-reduced-motion: reduce) {
-  .path.shell main > :is(.contents, .page:not([role='status'])),
-  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main,
+  .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ),
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main:where(:not(:has(> .contents > :first-child > [aria-hidden] > .skeleton))),
   .path .home > .plain-card {
     animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
   }
 
-  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main > .contents {
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main
+    > .contents
+    > :first-child,
+  .path.shell main > .contents > .home:first-child:where(:has(> .plain-card)) {
     animation: none;
   }
 }

@@ -162,6 +162,32 @@ body {
   }
 }
 
+/*
+ * Motion 6: a control gets 6% smaller while it is pressed. These are the buttons and the helper
+ * switches of a lesson, and the helper switches of a main page. A busy control does not change.
+ *
+ * The pressed control is smaller than at rest. Without the `::after` part, a press at its edge
+ * would end outside the control, and the browser would not count it. The part is 7% larger than
+ * the control at each side, so it covers the box that the control has at rest. The rules are here,
+ * not in lesson.css and path.css, so that each such control has the same part.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip) {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active {
+    position: relative;
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active::after {
+    content: '';
+    position: absolute;
+    inset: -7%;
+  }
+}
+
 /* The page title, on every screen. Each screen sets its own margin. */
 h1 {
   font-size: 2rem;

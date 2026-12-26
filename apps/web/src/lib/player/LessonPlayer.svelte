@@ -6,7 +6,7 @@
   import { compareAnswer } from '@othertongue/lang-te/text';
   import { onDestroy, tick } from 'svelte';
   import { getEventLog } from '../events/log';
-  import { pinnedParts } from '../layout/pinned';
+  import { PINNED_ATTRIBUTE, pinnedParts } from '../layout/pinned';
   import {
     createLessonEngine,
     hasAudioFacet,
@@ -147,7 +147,8 @@
 
   /**
    * The mark of a new result on the page, for its motion (lesson.css, motions 7 and 8). Each other
-   * move of the focus is a new screen, and removes it.
+   * move of the focus is a new screen, and removes it. The value `bar` says that the result bar
+   * comes up.
    */
   const RESULT_MOTION = 'data-up';
 
@@ -158,7 +159,12 @@
     root.querySelector<HTMLElement>(selector)?.focus();
     // After the focus: the browser scrolls to the heading at its place, not to the place below
     // the edge where the bar starts.
-    if (result) root.setAttribute(RESULT_MOTION, '');
+    // While the bars are not pinned (large text, or an open Telugu keyboard on a short phone), the
+    // bar is the last part of the page, not a bar at the bottom edge of the window. It does not
+    // come up then. So the field of a retype is at its place when it gets the focus, and
+    // reveal.ts scrolls to that place.
+    const pinned = root.getAttribute(PINNED_ATTRIBUTE) !== 'false';
+    if (result) root.setAttribute(RESULT_MOTION, pinned ? 'bar' : '');
   }
 
   /**

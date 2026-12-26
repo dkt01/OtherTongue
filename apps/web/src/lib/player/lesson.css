@@ -1045,15 +1045,6 @@
  * that would give a wrong measure. The action bar only moves up.
  */
 
-/* A part that comes in from an edge is cut at the edge of the page. It makes no scroll bar. */
-.lesson {
-  overflow: clip;
-}
-
-.lesson .panes {
-  overflow-x: clip;
-}
-
 /*
  * The old step, for the time of its way out (step-motion.ts). It is a copy with no function: it
  * takes no input, and a screen reader does not find it. Its script gives it the box of the part
@@ -1077,26 +1068,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Motion 6: a button or a switch gets smaller while it is pressed. A busy button does not. */
-  .lesson :is(.btn, .chip) {
-    transition: transform var(--c-motion-press) var(--c-ease-enter);
-  }
-
-  .lesson :is(.btn, .chip):not([aria-disabled='true']):active {
-    position: relative;
-    transform: scale(var(--c-motion-press-scale));
-  }
-
   /*
-   * The pressed control is smaller than at rest. Without this part, a press at its edge would end
-   * outside the control, and the browser would not count it. The part is 7% larger than the
-   * control at each side, so it covers the box that the control has at rest.
+   * A part that comes in from an edge is cut at the edge of the page. It makes no scroll bar.
+   * Only with motion: with reduced motion no part moves, so the page cuts nothing.
    */
-  .lesson :is(.btn, .chip):not([aria-disabled='true']):active::after {
-    content: '';
-    position: absolute;
-    inset: -7%;
+  .lesson {
+    overflow: clip;
   }
+
+  .lesson .panes {
+    overflow-x: clip;
+  }
+
+  /* Motion 6, a button or a switch that gets smaller while it is pressed: see app.css. */
 
   /* Motion 2: the lesson grows from 92%, with the small spring. Its action bar does not move. */
   .lesson .panes.opens {
@@ -1164,12 +1148,15 @@
    * way. LessonPlayer.svelte sets `data-up` on the page for a new result, after it gave the focus
    * to the heading of the result. So the browser scrolls to the heading at its place, not to the
    * place where the bar starts. The mark stays until the next screen: a retype adds no motion,
-   * and a result that the learner comes back to shows at once.
+   * and a result that the learner comes back to shows at once. The mark has the value `bar` if
+   * the bars were pinned when the result came. If they were not, the bar is the last part of the
+   * page, and it is in its place at once. The value does not change later, so a change of the
+   * layout does not start the motion again.
    *
    * The bar starts with its top edge in view, as high as its padding and 0.5rem of the heading.
    * layout/pinned.ts keeps a control with the focus in view only if a part of it shows.
    */
-  .lesson[data-up] > .abar {
+  .lesson[data-up='bar'] > .abar {
     --_motion-from: translateY(calc(100% - var(--c-space-4) - 0.5rem));
     --_motion-o: 1;
     animation: from var(--c-motion-result) var(--c-ease-enter) both;

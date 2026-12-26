@@ -115,6 +115,26 @@ describe('copyStep', () => {
     expect(panes.querySelector('#answer')?.getAttribute('name')).toBe('choice');
     expect(panes.dataset.move).toBe('next');
   });
+
+  it('shows the lines that the learner traced: the copy of a canvas gets its picture', () => {
+    const panes = page();
+    const traced = document.createElement('canvas');
+    traced.width = 200;
+    traced.height = 120;
+    const empty = document.createElement('canvas');
+    empty.width = 0;
+    panes.querySelector('.resp')!.append(traced, empty);
+    const drawImage = vi.fn();
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
+
+    const host = copyStep(panes, 'next', box);
+
+    const [copy] = host.querySelectorAll('canvas');
+    expect(getContext.mock.contexts).toEqual([copy]);
+    expect(drawImage).toHaveBeenCalledExactlyOnceWith(traced, 0, 0);
+  });
 });
 
 describe('leaveStep', () => {

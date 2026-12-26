@@ -5,7 +5,7 @@
  * never reads a part while it moves. A part then only fades. `motionEnd` waits for that fade.
  * motion.spec.ts turns the motion on.
  */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** One motion that started in the page: an animation or a transition. */
 export interface Motion {
@@ -31,6 +31,11 @@ export interface Motion {
   focus: string;
   /** True if the part is in a part that takes no input (`inert`). */
   inert: boolean;
+  /**
+   * True if the part has a box. A part with no box (`display: contents`) shows no motion, although
+   * the browser lists its animation.
+   */
+  box: boolean;
 }
 
 interface MotionWindow {
@@ -73,6 +78,7 @@ export async function watchMotion(page: Page, { hold = false } = {}): Promise<vo
         iterations: Number(timing.iterations),
         focus: active ? `${active.localName}: ${active.textContent?.trim().slice(0, 40)}` : '',
         inert: !!target?.closest('[inert]'),
+        box: !!target && target.getClientRects().length > 0,
       });
     };
     /** True for a motion that is new, and for one that the app started again. */
@@ -137,10 +143,18 @@ export const motionEnd = (page: Page): Promise<void> =>
     }
   });
 
+/** The loading blocks of Learn or Script, while the lessons load (Home.svelte). */
+const HOME_LOADS = 'main > .contents > .page > [aria-hidden] > .skeleton';
+
 /**
  * The page, when no part of it moves or fades: `new AxeBuilder({ page: await atRest(page) })`.
+ *
+ * Learn and Script show their title while the lessons load. The page that follows fades in. So a
+ * test that waits for the title only can start its scan before that fade. This waits for that
+ * page first.
  */
 export async function atRest(page: Page): Promise<Page> {
+  await expect(page.locator(HOME_LOADS)).toHaveCount(0);
   await motionEnd(page);
   return page;
 }

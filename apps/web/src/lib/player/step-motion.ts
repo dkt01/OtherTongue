@@ -59,6 +59,13 @@ export function copyStep(panes: HTMLElement, move: Move, box: Box): HTMLElement 
   for (const part of copy.querySelectorAll('[id], [name], [for], [data-turn]')) {
     for (const name of ['id', 'name', 'for', 'data-turn']) part.removeAttribute(name);
   }
+  // The copy of a canvas is empty. It gets the lines that the learner traced.
+  const drawn = panes.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((canvas, at) => {
+    const from = drawn[at]!;
+    // An empty canvas cannot be a source.
+    if (from.width && from.height) canvas.getContext('2d')?.drawImage(from, 0, 0);
+  });
   host.append(copy);
   return host;
 }
@@ -76,7 +83,8 @@ export function leaveStep(panes: HTMLElement, move: Move): () => void {
   if (!page) return () => {};
   const host = copyStep(panes, move, panes.getBoundingClientRect());
   page.append(host);
-  // The copy shows the same part of the step as the page did.
+  // The copy shows the same part of the step as the page did. Its wrapper is the box that
+  // scrolls: the copy in it is as high as its content.
   host.scrollTop = panes.scrollTop;
   const remove = (): void => host.remove();
   const running = animationsOf(host, true);
