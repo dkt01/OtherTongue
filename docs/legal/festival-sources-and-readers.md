@@ -16,7 +16,7 @@ In this file, "the plan" and "the spec" are the 2 files above. "The standard" is
 1. **A date with a source line can ship.** A festival date is a fact. A date row holds the date and a citation, and no text of the source. The risk is Low. Conditions C1 to C9 apply ([section 1](#1-can-a-date-with-a-source-line-ship)). The human accepted them (H3).
 2. **The 3 government sources allow it.** The terms of the 2 state order sites and of the central department site do not forbid a date with a citation ([section 2](#2-result-for-each-date-source)). The pages of the 2 state order sites were read only as archive copies of 2022 to 2025. Thus the person who reads an order also reads the copyright page of that day (C3).
 3. **The questions of part 1 stay rows of a batch file.** The human decided this (H1). There is no private question and no private list of festivals. Each answer is public beside the role ID of the reader. This includes each "no". This check recommended another way. [Section 3.3](#the-risk-that-remains-after-h1) gives the risk that remains.
-4. **The reader agrees first.** Before the reader gets a festival batch, the reader gets the note of [section 3.5](#35-note-for-the-reader-draft) and agrees (R2). The human approved the note (H2).
+4. **The reader agrees first.** Before the reader gets a festival batch, the reader gets the note of [section 3.5](#35-note-for-the-reader) and agrees (R2). The human approved the note (H2).
 5. **Rows F-07, F-13, F-15 and F-40 change.** Each row asks about the language or about what people do. No row asks what the reader says or does (R8).
 6. **The role ID stays.** The `**Reviewer:**` line, the `reviewer` of an evidence item and `verification.reviewer` keep the role ID of the reader, as ADR-0008 has it. A shared role ID or a second role ID hides nothing while 1 reader does festival work, and each has a cost ([section 4](#4-how-festival-content-names-a-reader)).
 7. **ADR-0008 needs no amendment. ADR-0007 section 5 records the accepted risk (H9). The reviewer notice needs a change** ([section 5](#5-does-h1-need-a-change-of-adr-0008-adr-0007-or-the-reviewer-notice)). The human decided when (H4).
@@ -201,7 +201,7 @@ A role ID is a pseudonym. It is not anonymous. `content/reviewers.json` shows ho
 
 1. The role ID of the first reader hides less than a role ID with no other public fact. Thus a person can more easily connect a pattern below that role ID to one person.
 2. The human accepted that exposure for the data of that time. The answer did not include a pattern across festivals. Thus festival work under the same role ID was a new decision for the human. The human decided it (H6).
-3. A consent is informed only if the person knows the facts that matter (DPDP Act, section 6(1)). Thus the first reader must have that item in view before the agreement of R2 ([section 3.5](#35-note-for-the-reader-draft)).
+3. A consent is informed only if the person knows the facts that matter (DPDP Act, section 6(1)). Thus the first reader must have that item in view before the agreement of R2 ([section 3.5](#35-note-for-the-reader)).
 
 For a later reader, no such item exists today. If one appears, this check weighs that reader again ("Revisit when").
 
@@ -232,7 +232,7 @@ These rules apply to each festival question, each festival batch file and each r
 | # | Rule |
 |---|---|
 | R1 | **Not in force (H1).** There is no private question. The question of the spec, section 2, rule 3, is one row for each festival in a batch file (the plan, section 7, part 1). The answer is public. |
-| R2 | **The reader agrees first.** Before the reader gets a festival batch, in the portal or by email, the human gives the reader the note of section 3.5. The human sends the batch only after the reader agrees. The human writes the date of the agreement into the private document. If the reader does not agree, the human sends that reader no festival batch. The open rows stay, and no text gives the reason. |
+| R2 | **The reader agrees first.** Before the reader gets a festival batch, in the portal or by email, the human gives the reader the note of section 3.5. The human sends the batch only after the reader agrees. The human writes the date of the agreement into the private document. The private document keeps this date and each request to stop (R5) as long as the public answers of the reader are in use (H2). If the reader does not agree, the human sends that reader no festival batch. The open rows stay, and no text gives the reason. |
 | R3 | **Not in force (H1).** No private list of festivals exists. The answer cells of the batch files are the record. |
 | R4 | **Not in force (H1).** A batch file can hold rows about a festival before the reader answers part 1. Section 3.6 says which rows a later batch can hold. |
 | R5 | **Evidence follows the answers.** A PR adds an evidence item for a festival only if the reader of that batch answered "yes" to the confirm row of that festival (part 1 of batch 1, or a confirm row of a later batch) (the spec, section 2, rule 3). A "no", "not sure", "skipped", "-" or an empty cell gives no evidence. This applies to the festival record, its note, its `name` lexeme and each greeting. The reader can ask the admin to stop festival work for a festival. The admin records the request in the private document. After that, no PR adds new evidence of that reader for it. No tool can check this rule. The human checks it at merge, with the batch file. |
@@ -288,7 +288,7 @@ The rows F-07, F-13, F-15, F-18, F-22 and F-30 are general rows. The choice "no"
 
 The plan asks if "a possible change is to ask which word people use" (section 7, "Privacy"). The answer is yes for F-07. For F-13 and F-15 it is not sufficient, because the reader still selects one word of a region. One row for each word asks a fact about the language, and a reader can say "yes" to each word.
 
-### 3.5 Note for the reader (draft)
+### 3.5 Note for the reader
 
 **The note.** The human gives it to the reader before the reader gets the first festival batch, in a talk or in a message (R2). The human approved it and the batch line below (H2). A lawyer has not checked it (L-F5, L-F6). It is English. A written Telugu text needs a check by a native speaker.
 
@@ -410,7 +410,7 @@ A shared role ID or a second role ID (section 4.1) needs an amendment of ADR-000
 
 ## 6. Proposed changes to other files
 
-This bead changes no other file but its own entry in `docs/README.md`. Each row is a proposal for the bead in the last column.
+Bead OtherTongue-cdta.30 changed no other file but its own entry in `docs/README.md`. Each row is a proposal for the bead in the last column.
 
 | # | File | Proposed change | Bead |
 |---|---|---|---|
