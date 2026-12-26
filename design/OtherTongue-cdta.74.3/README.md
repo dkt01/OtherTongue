@@ -1,0 +1,295 @@
+# The streak beside the days practiced and the daily goal: 3 options
+
+- **Bead:** OtherTongue-cdta.74.3. The choice bead is OtherTongue-cdta.74.4.
+- **Date:** 2026-12-25
+- **Status:** Options ready for the review by the `accessibility` agent. That review is not done yet. See [Accessibility notes](#accessibility-notes).
+- **Designer:** the `ux-designer` agent ran with the model fable, as the human asked.
+- **Inputs:** version 6 of the [design standard](../../docs/design-standard/README.md), mainly [Motivation](../../docs/design-standard/patterns/motivation.md#the-streak), [Exceptions by the human](../../docs/design-standard/principles.md#exceptions-by-the-human), [Day count and daily goal](../../docs/design-standard/components/learning.md#day-count-and-daily-goal) and [Motion](../../docs/design-standard/motion.md). The answers of the human of 2026-12-25 are in the notes of beads cdta.74.2 and cdta.74.1.
+- **Telugu text.** Each word comes from `content/te/` (unit 4 "Asking and pointing", unit 1 "Greetings and my name"). The state of each word is `agent-checked`. No native speaker has verified it.
+- **Generated markup.** A script that is not in the repo makes the 3 HTML files. Nobody edits them by hand. The build copies the design, not the markup.
+
+"Streak" is the word of the documents. No frame of the 3 options shows that word. The text in view is "days in a row" ([open point 1](#open-points-for-the-human)).
+
+## How to open
+
+Open `option-a.html`, `option-b.html` and `option-c.html` in a browser. Each file is self-contained: inline CSS, inline SVG, one inline script, no network.
+
+- Each screen has 4 frames: phone light, phone dark, desktop light, desktop dark. A phone frame is 360 px wide and 740 px high. A desktop frame is 1120 px wide. Screen 11 has 4 phone frames with 200% text.
+- The "Page tools" hide a kind of frame and show the reduced-motion form.
+- A frame that has a motion plays it one time when it comes into view. "Replay the motion" plays it again. With JavaScript off, each frame shows its end state.
+- The pages are static. A chip, a button and a link do nothing.
+- The home page is in a short form: the line of the path is not drawn.
+
+## Screens
+
+The 3 files have the same screen numbers.
+
+| No. | Screen | State of the bead |
+| --- | --- | --- |
+| 1 | Home on a usual day: 12 days practiced, 5 days in a row | The daily goal is Off (the default). 360 px. Light and dark |
+| 2 | Home with a long streak: 143 days practiced, 128 days in a row | A long streak. The daily goal is on |
+| 3 | Home on the first day | A streak of 1 |
+| 4 | Lesson end: the count goes up from 4 to 5 | The motion of a rise. The daily goal is on, and the learner reached it |
+| 5 | Home after a day with no practice, before the next practice | The streak does not show |
+| 6 | Lesson end: the first practice after a break of 1 to 6 days | The first practice after a break |
+| 7 | Lesson end: the first practice after 7 or more days | The first practice after a break, with "Welcome back." |
+| 8 | Home after the first practice after a break | A streak of 1 beside 13 days practiced |
+| 9 | Settings: the group "Motivation" | The one control for the 2 day counts |
+| 10 | The day count is turned off | The streak is turned off |
+| 11 | 200% text at 360 px: home and lesson end | 200% text |
+
+After screen 11, each file has the row of its motion for the motion table of the standard.
+
+## What the standard answers
+
+The mockups apply these answers. They are not options.
+
+| Point | Answer of the standard |
+| --- | --- |
+| The day chip, the goal chip, the "Today" card, the 2 lines at the lesson end | [Day count and daily goal](../../docs/design-standard/components/learning.md#day-count-and-daily-goal). The options do not change the goal chip, the ring or the marigold of the "Today" card |
+| When the streak shows | Only when its count is 1 or more. A streak that ended shows no zero and no message ([The streak](../../docs/design-standard/patterns/motivation.md#the-streak), rule 3) |
+| The end of a streak | No element shows it: no text, no old count, no fall, no break sign, no change of color, no sound, no announcement (rule 4) |
+| A start at 1 | Only the new count comes in. The human decided it: "Yes, only 1 comes in (Recommended)" |
+| The control | "Show the day count" hides the days practiced and the streak: "One shared switch (Recommended)" |
+| "Welcome back." | It shows at the first lesson end after 7 or more missed days: "7 or more" |
+| The daily goal | Off by default. Off, 10, 20 or 30 answers |
+| The note for a new feature | One note when the day chip comes in: "One note (Recommended)" (D5) |
+| The announcement | A screen reader says a change of the count one time, in a polite [status line](../../docs/design-standard/components/feedback.md#status-line). The focus does not move |
+| Motion | Only `opacity` and `transform` change. A motion plays one time. Each time and each easing is a token. With reduced motion, the new state shows at once ([Motion](../../docs/design-standard/motion.md)) |
+| No flame, no sign of another product | [Own identity](../../docs/design-standard/principles.md#own-identity). The streak is not a prize: no badge, no trophy, no rank |
+| Colors, both themes, forced colors, targets of 44 px, Telugu type | The tokens, [accessibility](../../docs/design-standard/accessibility.md) and [type](../../docs/design-standard/type.md). The Telugu text has a line height of 1.8 |
+
+## What is the same in the 3 options
+
+The designer made these points. Each one is a proposal, and each one is in the 3 options.
+
+1. **The words.** "5 days in a row", and "1 day in a row" for a count of 1. A count has its noun, and the app does not use the word "streak".
+2. **A count of 1 shows.** The human wants a motion when the count starts at 1. Thus the streak shows from the first day.
+3. **Before the next practice.** After a full day with no practice, the streak has no count. It does not show until the learner practices again (screen 5). Rule 3 of the streak gives this. The days practiced do not change. The 3 options differ in how much the page changes then.
+4. **When the motion plays.** One time after the count changes: at the first lesson end of the day, and one time in the top bar and on the "Today" card at the next return to a main page. It does not play on a later page load. A later lesson end of the same day shows the line with no motion.
+5. **The place in the motion of the lesson end.** The motion of the streak is the last part of motion 10. It starts after the lines of the list rise (a delay of 24 times `--c-motion-end-gap`). It ends inside the 1.6 s of the lesson end. The buttons are there from the start.
+6. **A count that changes by more than 1.** After a change of time zone, the app shows only the new count, with the motion of a start at 1.
+7. **Screen reader.** The text of the streak at the lesson end is in a polite status region. The build moves the focus to the title first. Then it writes the text into the region. Thus a screen reader says the title and then the new count, one time. The return to the path does not say the count again. No name and no announcement has the old count.
+8. **"Welcome back."** A line below the title "Lesson complete", before the line "6 right, 2 to review." (screen 7). It is not near the day counts. The streak line of that lesson end has the same look as on screen 6.
+9. **The note for a new feature.** The one note "New: days practiced." stays (D5). Its text names the 2 counts. The streak gets no second note.
+10. **The hint of "Show the day count".** New text: "Counts the days on which you answered 1 item or more, and the days in a row up to today. When this is off, the app hides the 2 counts in 3 places: the top of the page, the “Today” card on desktop, and the end of a lesson. The app sends no reminders. Saved on this device." The sentence "The number does not go down when you miss a day." is not in it, because it is not true for the days in a row.
+11. **Turned off.** With the control off, no part of the day counts shows, and nothing is in their place (screen 10).
+12. **Forced colors.** Each chip, card and line has an edge of `CanvasText`. An icon and a mark are `CanvasText`. The small flower is hidden, as its token says. The words carry each count.
+
+## Comparison
+
+| Question | A: Second line | B: Own chip | C: Path of days |
+| --- | --- | --- | --- |
+| The top bar on a phone | The day chip has 2 lines: "12 days", "5 in a row" | A third chip: an icon, "5 days", "in a row" | A second line of the top bar: a row of marks, then "5 days in a row" |
+| The top bar on desktop | One chip: "12 days practiced · 5 in a row" | A third chip: "5 days in a row" | A pill with the row and the text, at the left of the chips |
+| The "Today" card | A third line in the row of the marigold: "5 in a row" | A third row: the icon, "5 days", "in a row" | A larger row of marks, then "5 days in a row" |
+| The lesson end | The days line has the 2 facts: "12 days practiced · 5 in a row" | Its own line, the last of the list | Its own line, the last of the list: the row of marks and the text |
+| The drawing | None that is new. The small flower of the day chip | A new core icon: 3 dots that 2 short lines join | A new part: one round mark for each day, joined by the line of the path, 7 marks at most |
+| The motion | The text of the streak grows in with the small spring, and the flower turns | The old number goes up and out, the new number comes up, and the last dot of the icon grows in | The link to the last mark grows from the left, and the last mark grows in |
+| A start at 1 | The same motion | The new number comes up. Nothing goes out | One mark grows in |
+| What the shared control hides | 1 element in each place | 2 elements in each place | The day chip and the row |
+| Before the next practice (screen 5) | The second line of the chip says "practiced" again. Nothing moves | One chip is not there | The second line of the top bar is not there. The page starts 22 px higher |
+
+Measured in Chromium, in the phone frame (360 px wide), at 100% text if the row does not say 200%:
+
+| Measure | A | B | C |
+| --- | --- | --- | --- |
+| Height of the top bar, the daily goal Off | 60 px | 60 px | 82 px |
+| Height of the top bar, the daily goal on | 60 px | 109 px (the goal chip goes to a second row) | 82 px |
+| Height of the top bar at 200% text, the daily goal on | 312 px | 408 px | 387 px |
+| Bottom edge of the button "Open next lesson", from the top of the window | 467 px | 467 px. With the daily goal on: 515 px | 488 px |
+| The same on the first day (the note shows, and the word has 2 lines) | 666 px | 666 px | 711 px |
+| Lines in the list of the lesson end, with a goal that the learner reached | 3 | 4 | 4 |
+| End of the motion at the lesson end | 1.50 s | 1.59 s | 1.59 s |
+| End of the motion in the top bar | 0.65 s | 0.74 s | 0.74 s |
+
+The place bar of the frames is 66 px high. Thus the button must end at 674 px or less in a window of 740 px, and at 487 px or less in a window of 553 px ([Home on a phone](../../docs/design-standard/layout-navigation.md#home-on-a-phone), rule 6).
+
+- A keeps the button in the first screen in each case that the frames show.
+- B does not keep it in a window of 553 px when the daily goal is on (515 px).
+- C does not keep it in a window of 553 px (488 px, 1 px too low). On the first day C does not keep it in a window of 740 px (711 px).
+
+These numbers come from the short home page of the mockups. They show the difference between the options. The app can differ by some px.
+
+## Option A: Second line
+
+**Idea:** the streak is the second fact of the day count, so one chip, one row and one line hold the 2 counts.
+
+Strengths:
+
+1. It fits a phone of 360 px in each state. The top bar stays 60 px high, also with 3 digits in each count and with the daily goal on.
+2. It is the smallest change. It adds no drawing, no chip and no line. The one control "Show the day count" hides one element in each place.
+3. It gives the streak the least presence on a main page. Before the next practice, only the text of one line changes, and nothing moves.
+
+Weaknesses:
+
+1. The recognition is small. The streak is a short text beside a larger count, and the motion is the growth of that text.
+2. On a phone the word "practiced" is not in view when the streak shows. The chip says "12 days", then "5 in a row". A screen reader says "practiced".
+3. The 2 numbers are in one element. After a break, "13" and "1" are side by side. On the first day, "1 day" and "1 in a row" say the same thing.
+
+**Who it suits:** a learner who wants a calm page and looks at the count from time to time, and a learner with a small phone.
+
+## Option B: Own chip
+
+**Idea:** the streak is a third element with its own icon, beside the 2 parts of the standard, which do not change.
+
+Strengths:
+
+1. Each count is easy to read: one chip, one row and one line for each count, with the words "practiced" and "in a row" always in view.
+2. The streak has its own line at the lesson end. That line is a clear place for the motion that the human asked for, and for a later celebration of a streak length.
+3. The icon is a core part: 3 dots that the line of the path joins. It is not a part of a language skin, so it needs no check by a native speaker, and each language gets it.
+
+Weaknesses:
+
+1. A phone of 360 px does not hold 3 chips in one row. With the daily goal on, the top bar is 49 px higher on each main page, and the button of the next-lesson card is below the first screen in a window of 553 px.
+2. The page shows more numbers about the learner: 3 counts in the top bar, and 4 lines at the lesson end. Before the next practice, one of the chips is not there, and the learner can see that.
+3. The motion of a rise and the motion of a start at 1 differ: at a start at 1 no old number goes out. The human decided that only the new count shows. A learner who looks with care can see the difference.
+
+**Who it suits:** a learner who follows the streak as its own number, on a large phone or on desktop.
+
+## Option C: Path of days
+
+**Idea:** the streak is a drawn row of round marks, one for each day and 7 at most, with the number and the words beside it.
+
+Strengths:
+
+1. It gives the most recognition. The learner sees the row get one mark longer, and the new mark grows in. No number moves, so no old number can show.
+2. It uses the identity of the app: the line of the path and its round stops. It does not change the chips of the standard.
+3. The words "5 days in a row" are always in view as one text, on a phone also.
+
+Weaknesses:
+
+1. It has the most presence of the 3 options. A short row after a break is in view on each main page, and the top bar loses its second line before the next practice. This is the option that is nearest to a loss.
+2. It costs height on a phone: 22 px on each main page. The button of the next-lesson card is 1 px below the first screen in a window of 553 px, and 37 px below it on the first day in a window of 740 px.
+3. It is the most new work: a new part with 3 sizes, a second line of the top bar, and a rule for more than 7 days (a short line before the first mark). A row of round marks for days is also a form that other products use, so a person must compare it before the build ([open point 9](#open-points-for-the-human)).
+
+**Who it suits:** a learner who gets energy from a row that grows and who wants to see it on each page.
+
+## The 5 answers of "How to add an element"
+
+[Motivation](../../docs/design-standard/patterns/motivation.md#how-to-add-an-element) asks these 5 questions. The answers are the same for the 3 options, if the table does not say otherwise.
+
+| No. | Question | Answer |
+| --- | --- | --- |
+| 1 | Which events does it count? Are they in the progress log today? | It counts practice days in a row. A practice day is a local day that has 1 or more `srs.reviewed` or `lesson.completed` events. The 2 events are in the progress log today. The device converts each UTC time to its local day (D4). No new event, no API change and no database migration |
+| 2 | What does a new learner see? | Nothing. No chip, no row and no line show before the first practice. After the first practice the count is 1, and it comes in with the day chip. No option has a zero, an empty ring or an empty place for a mark |
+| 3 | What changes after 30 days with no practice? | The streak is the one exception by the human: its count ends. After the first full day with no practice, the streak does not show. No text, no old count, no sign and no empty place say so. A: the second line of the day chip says "practiced" again. B: the streak chip is not there. C: the row is not there. The days practiced do not change. At the next practice the count 1 comes in, with the same respect as a rise. If 7 or more days passed, that lesson end also says "Welcome back." |
+| 4 | What changes after a lesson reset? | Nothing. A reset adds one `lesson.reset` event. It removes no `srs.reviewed` or `lesson.completed` event ([progress spec](../../docs/specs/progress.md)), so each practice day stays |
+| 5 | Can the learner turn it off, and what does the hint of the setting say? | Yes, with "Show the day count", the one control for the days practiced and the streak. The proposed hint: "Counts the days on which you answered 1 item or more, and the days in a row up to today. When this is off, the app hides the 2 counts in 3 places: the top of the page, the “Today” card on desktop, and the end of a lesson. The app sends no reminders. Saved on this device." |
+
+No option needs a table of other learners, a rank, a prize, a time limit or a notification.
+
+## The acceptance criterion on texts
+
+No frame has a text about a lost streak, a warning before a day ends or a countdown. A script searched the text of each frame for the words "lost", "lose", "missed", "broke", "broken", "ended", "left", "keep it", "streak", "hurry" and "expire". It found none. The one text that depends on missed days is "Welcome back.", which the human decided to keep.
+
+## The motion of each option
+
+Each row is for the table of [named motions](../../docs/design-standard/motion.md#named-motions). The moment is the same: the count of the streak changes.
+
+| Option | What moves | Time | Easing | With reduced motion |
+| --- | --- | --- | --- | --- |
+| A | The text of the streak grows from 40% with a fade. The small flower beside it turns half a turn. On the first day, the chip grows in as one part (motion 14). No old number shows at any time | `--c-motion-pop` | `--c-ease-pop`, `--c-ease-enter` | None: the new count shows at once |
+| B | The new number comes up 12 px from below with a fade. At a rise by 1, the old number goes up 12 px and fades out first. At a start at 1, and after a change by more than 1, nothing goes out. With the new number, the last link of the icon grows from the left, and the last dot grows from 0 with a spring | `--c-motion-leave-step`, `--c-motion-step`, `--c-motion-quick`, `--c-motion-pop` | `--c-ease-exit`, `--c-ease-enter`, `--c-ease-pop` | None: the new count shows at once |
+| C | The link to the last mark grows from the left. Then the last mark grows from 0 with a spring. At a start at 1, only the one mark grows in. The number does not move | `--c-motion-quick`, `--c-motion-pop` | `--c-ease-enter`, `--c-ease-pop` | None: the new count shows at once |
+
+Each delay is a multiple of `--c-motion-end-gap` (lesson end) or of `--c-motion-stagger` (top bar). No option adds a motion token.
+
+## Additions to the standard that the choice needs
+
+Bead cdta.74.5 changes the standard after the choice.
+
+For each option:
+
+1. The fixed term "days in a row" in [Words](../../docs/design-standard/words.md#fixed-terms), with the form for a count of 1.
+2. One row in the motion table.
+3. The hint of the shared control, the text of the note for a new feature, and the place of "Welcome back.".
+4. The rule for the status region at the lesson end.
+5. The rule "before the next practice, the streak does not show" as a drawn state.
+
+For one option only:
+
+| Option | Addition |
+| --- | --- |
+| A | The day chip gets a second fact. On a phone the word "practiced" is then for a screen reader only. The row of the "Today" card and the days line of the list of gains get the second fact |
+| B | One new icon (the mockups of the standard have 34). A third chip, a third row of the "Today" card and a fourth line of the list. A rule for 3 chips on a phone: the chips wrap, and "Help" stays at the top |
+| C | A new part "row of days" with its measures as private properties: a mark of 0.75 rem, 0.875 rem or 1 rem, and a link of 0.5 rem or 0.625 rem, `--c-shape-line-strong` high. A second line of the top bar on a phone, and a pill on desktop. The rule for more than 7 days. The forced-colors look of a mark |
+
+Each color pair of the 3 options is in the [pair list](../../docs/design-standard/color/pairs.md#the-list): pairs 1, 3, 4, 6, 9, 11 and 15 for text, and pairs 29 and 47 for the marks of C. No option adds a pair or a color.
+
+## Recommendation
+
+**Option A, "Second line".**
+
+1. It obeys the limits of the streak with the least risk. The designer and the `accessibility` agent advised against a streak, because a smaller number can feel like a loss. The human decided to have it. A gives the human the streak and its motion, and it gives the count the least room to hurt. Before the next practice, only one line of text changes.
+2. It is the one option that fits a phone of 360 px in each state. B and C make the top bar higher on each main page. In a window of 553 px they move the button of the next-lesson card out of the first screen (B with the daily goal on).
+3. It is the smallest change to the standard and to the build: no new drawing, no new chip, no new line, and one control for one element. Stage 2 must ship in alpha.3 with no migration, so a small change helps.
+4. The motion that the human asked for has a clear place: the last beat of the lesson end, on the text of the streak.
+
+The cost of A is a smaller recognition, and the missing word "practiced" on a phone.
+
+Choose B if the streak must be its own count with its own line. B is the better base for a later celebration of 7, 30 or 90 days. Its cost is the second row of chips on a small phone when the daily goal is on.
+
+Choose C if the recognition is more important than a calm page. C keeps the largest risk for the "no pressure" rule, and it is the most work.
+
+The parts of the options are independent in one way: the chip of A and the own line of B at the lesson end can go together. If the human wants A in the top bar and a stronger moment at the lesson end, that is a possible change request for bead cdta.74.4.
+
+## Open points for the human
+
+1. **The words in view.** The mockups say "days in a row". The alternative is "streak" ("5 day streak"), which is the phrase of other products.
+2. **A count of 1.** "1 day in a row" is the regular form, but it is not natural English. An alternative for a count of 1 only is "Day 1".
+3. **The hint of the shared control.** The proposal does not say that the days in a row start again at 1 after a day with no practice. That sentence is true, but it is a text about the end of a streak. The `accessibility` agent must review each alternative.
+4. **The place of "Welcome back.".** Below the title of the lesson end, not near the counts.
+5. **The note for a new feature.** One note for the 2 counts. The text of D5 changes a little.
+6. **The motion of B at a rise.** The old number goes out. The human can ask for one motion for each case: only the new number comes up.
+7. **The end of a short review.** The first practice of a day can be a short review. The proposal: the end of a short review shows the same line and the same motion. The standard names only the lesson end. The spec (bead cdta.74.6) decides.
+8. **Before the next practice.** The streak does not show, because rule 3 forbids a zero. The learner can see that a part is not there. No option can prevent this while rule 3 stays.
+9. **C and other products.** A row of round marks for days is a common form. C has no weekday names, no empty places and no check marks. A person must compare it with other products before the build, as for D22.
+10. **The small flower of the day chip.** No native speaker has confirmed the marigold, and the named exception of the Telugu skin does not name the day chip ([Motifs](../../docs/design-standard/motifs.md#named-exception-the-telugu-skin)). This applies to the day chip of the standard in each option. Bead cdta.76 gets the confirmation.
+11. **The chips are links.** In the cdta.1 mockups each chip is a link to Settings. The options keep that. The standard does not say it, so the spec decides.
+
+## Accessibility notes
+
+**Not reviewed yet.** The orchestrator runs the `accessibility` agent on this version and adds its notes here.
+
+The designer asks the agent to look at these points:
+
+1. **All:** the limits of rule 4 of the streak in each frame, mainly screens 5 to 8.
+2. **All:** the status region at the lesson end, and the order "focus first, then the text".
+3. **A:** on a phone the word "practiced" is for a screen reader only. The name of the chip is "12 days practiced · 5 in a row", and the text in view is "12 days", "5 in a row" (WCAG 2.5.3).
+4. **A:** "13" and "1" in one line after a break.
+5. **B:** the motion of a rise shows an old number, and the motion of a start at 1 does not.
+6. **B:** with 3 chips on a phone, the third chip is on a second row, and "Help" is after it in the DOM but above it in view.
+7. **C:** the row of marks is a decoration (`aria-hidden`), and the text beside it carries the count. On desktop the row is before the chips in view, and after "Help" in the DOM. It is text, not a control.
+8. **C:** the page moves by 22 px when the row comes in or is not there.
+9. **All:** with forced colors the small flower is hidden, so the days line has an empty place for its icon.
+
+## For the spec and the build
+
+1. No option needs an inline style. The count of marks of C and the old number of B are elements in the markup. The ring of the goal uses an SVG attribute.
+2. The old number of B is in the markup only during the motion, with `aria-hidden="true"`. It is never in the markup at a start at 1 or after a change by more than 1.
+3. The build must know that the count changed since the last time that the learner saw it. The mockups do not say where that fact is saved. It must not need a new event.
+4. Tests that the screens need ([Accessibility](../../docs/design-standard/accessibility.md#tests)): reduced motion (2), forced colors (3), sideways scroll (5), axe (6), script word size at 200% text (7), keyboard only (8), NVDA (9) for the status region, and the tests for pinned parts with the daily goal on. A new test must check that no element has the old count after a break.
+5. The top bar with the day counts is on each main page. The "Today" card is on Learn only.
+
+## Checks
+
+Run on 2026-12-25 with Playwright and Chromium, on the 3 files of this version (44 frames in each file).
+
+| Check | Result |
+| --- | --- |
+| The look of the screens. The designer looked at a picture of the 2 phone frames of each screen in 1 option or more, and at 5 desktop frames (3 light, 2 dark). The designer did not look at each of the 132 frames | No defect in the pictures that the designer looked at |
+| Sideways scroll in a frame, and in the page at a window of 360 px and of 320 px | None |
+| A part outside its frame | None |
+| A control smaller than 44 by 44 px | None |
+| A Telugu word wider than its box, also at 200% text | None |
+| 200% text at 360 px: a Telugu word smaller than at 100% text | None. 44 px becomes 88 px, and 30 px becomes 60 px |
+| Contrast of each text in each frame, against 4.5 to 1 | No text below the limit. The lowest ratio is 4.93 to 1 (pair 11) |
+| The motion plays. It changes only `opacity` and `transform` | Pass |
+| The motion ends inside 1.6 s at the lesson end, and inside 1.1 s in the top bar | Pass. See [Comparison](#comparison) |
+| Reduced motion (the setting of the system, and the page tool): no animation runs | Pass |
+| Forced colors, light and dark (screens 2 and 4 on a phone, screen 2 on desktop). The designer looked at 3 of the 18 pictures | The chips, the lines, the icon of B and the marks of C show |
+| A word about a loss in a frame | None. See [The acceptance criterion on texts](#the-acceptance-criterion-on-texts) |
+| Network requests, `style` attributes | None |
+
+Not tested: a screen reader, Firefox, WebKit, a real phone, axe, the text spacing of WCAG 1.4.12, and the widths between 360 px and 1120 px.
