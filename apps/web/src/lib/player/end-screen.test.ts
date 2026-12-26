@@ -49,6 +49,9 @@ const settle = async () => {
   flushSync();
 };
 
+/** A stand-in for "Report a problem". */
+const report = createRawSnippet(() => ({ render: () => '<p class="report">Report</p>' }));
+
 /** The parts of the page, in the order of the DOM. */
 const order = (target: HTMLElement, selectors: string[]) =>
   selectors.map((selector) => {
@@ -59,7 +62,6 @@ const order = (target: HTMLElement, selectors: string[]) =>
 
 describe('the lesson end', () => {
   it('has its parts in the order of the design standard', () => {
-    const report = createRawSnippet(() => ({ render: () => '<p class="report">Report</p>' }));
     const target = render({
       draft: true,
       install: true,
@@ -86,7 +88,6 @@ describe('the lesson end', () => {
 
   // The parts that lesson.css and layout/pinned.ts read, as on a step.
   it('has the buttons in the action bar, after the part that scrolls', () => {
-    const report = createRawSnippet(() => ({ render: () => '<p class="report">Report</p>' }));
     const target = render({ children: report });
     expect([...target.children].map((part) => part.classList[0])).toEqual(['panes', 'abar']);
     expect(target.querySelector('.panes > :last-child')!.className).toBe('report');

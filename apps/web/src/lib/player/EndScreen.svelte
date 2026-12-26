@@ -12,6 +12,7 @@
   import { gainLines } from './gains';
   import type { ItemView } from './items';
   import Marigold from './Marigold.svelte';
+  import { scrollFromBar } from './reveal';
   import { hasLongWords, tabStopWhenScrolls } from './word-table';
 
   let {
@@ -40,8 +41,8 @@
   let boxOpen = $state(true);
   let pathButton: HTMLButtonElement;
   /**
-   * The box goes away: the button after it takes the focus. The heading is above the table of
-   * words, so the focus does not go back to it.
+   * The box goes away: the main button in the action bar takes the focus. The heading is above the
+   * table of words, so the focus does not go back to it.
    */
   function closeBox() {
     boxOpen = false;
@@ -49,6 +50,7 @@
   }
 
   let root: HTMLElement;
+  let scroller = $state<HTMLElement>();
   onMount(() => {
     // The step before can leave the page scrolled down. The end starts at its top, so that the
     // drawing and the title are in view.
@@ -61,7 +63,7 @@
 </script>
 
 <!-- The part that scrolls, with "Report a problem" as its last item. -->
-<div class="panes end-panes">
+<div class="panes end-panes" bind:this={scroller}>
   <div class="end" bind:this={root}>
     <div class="column">
       {#if draft}<DraftBanner />{/if}
@@ -106,7 +108,8 @@
 </div>
 
 <!-- The action bar of the lesson layout (lesson.css). -->
-<div class="abar">
+<!-- svelte-ignore a11y_no_static_element_interactions (a scroll key from a button of the bar) -->
+<div class="abar" onkeydown={(event) => scrollFromBar(event, scroller)}>
   <div class="actions">
     <button type="button" class="btn primary" bind:this={pathButton} onclick={onpath}>
       Back to the path
@@ -232,9 +235,10 @@
   }
 
   /* The second action is quiet and lower, so that the bar takes less of a phone. */
-  .abar .actions .link {
+  .abar .actions .btn.link {
     min-height: var(--c-size-target);
     font-size: var(--c-type-size-body);
+    font-weight: var(--c-type-weight-emphasis);
   }
 
   /*

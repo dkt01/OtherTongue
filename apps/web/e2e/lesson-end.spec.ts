@@ -159,8 +159,20 @@ test('on a phone, the 2 buttons are in the action bar and stay in view while the
     await expect(bar(page).getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
 
+  // The second action is quiet: it is one target high, and lower than the main button.
+  const main = await button(page, 'Back to the path').boundingBox();
+  const second = await button(page, 'Do the lesson again').boundingBox();
+  expect(second!.height).toBe(44);
+  expect(second!.height).toBeLessThan(main!.height);
+
   // The part that scrolls holds the table and "Report a problem". The document does not scroll.
   const panes = page.locator('main > .panes');
+  expect(
+    await page.evaluate(() => {
+      const { scrollHeight, clientHeight } = document.documentElement;
+      return scrollHeight - clientHeight;
+    }),
+  ).toBeLessThanOrEqual(1);
   expect(await panes.evaluate((one) => one.scrollHeight - one.clientHeight)).toBeGreaterThan(0);
   expect(await underBar(page)).toBeLessThanOrEqual(0);
   expect(await panes.evaluate((one) => one.scrollTop)).toBeGreaterThan(0);
@@ -170,6 +182,28 @@ test('on a phone, the 2 buttons are in the action bar and stay in view while the
   expect(Math.abs(edge - height)).toBeLessThanOrEqual(1);
   for (const name of ['Back to the path', 'Do the lesson again']) {
     await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('with the focus on a button of the action bar, the scroll keys scroll the end', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 553 });
+  await openLesson(page);
+  await finishLesson(page);
+  await expect(lessonPage(page)).toHaveAttribute('data-pinned', 'true');
+  const panes = page.locator('main > .panes');
+  const top = () => panes.evaluate((one) => one.scrollTop);
+  expect(await top()).toBe(0);
+  for (const name of ['Back to the path', 'Do the lesson again']) {
+    await button(page, name).focus();
+    for (const key of ['ArrowDown', 'PageDown', 'End']) {
+      await page.keyboard.press(key);
+      await expect.poll(top, { message: `${key} on ${name}` }).toBeGreaterThan(0);
+      await page.keyboard.press('Home');
+      await expect.poll(top, { message: `Home on ${name}` }).toBe(0);
+    }
+    await expect(button(page, name)).toBeFocused();
   }
 });
 

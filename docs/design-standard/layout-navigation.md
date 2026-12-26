@@ -61,7 +61,7 @@ Rules for each template:
 
 1. Each page has one `main` landmark, one `h1` and a unique page title.
 2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note.
-3. "Report a problem" is the last item of each signed-in page. In a lesson step it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
+3. "Report a problem" is the last item of each signed-in page. On a lesson step and on the lesson end, it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
 4. The DOM order is the visual order.
 
 ### Home on a phone
