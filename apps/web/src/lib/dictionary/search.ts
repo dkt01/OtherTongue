@@ -1,4 +1,6 @@
 /** Pure dictionary index. Supply lexemes from the pack read layer. */
+import { fold as english } from './fold';
+
 export interface Spelling {
   script: string;
   accepted_spellings?: string[];
@@ -36,14 +38,6 @@ type Entry = [id: Atom, tags: Atom[], holder: Holder, forms?: [Atom, Holder][]];
 export type Index = [pool: string[], entries: Entry[]];
 export const serializeIndex = (index: Index): Index => index;
 const digits = /\p{Nd}/u;
-const english = (s: string) =>
-  s
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/['\u2019]/g, '')
-    .replace(/[^a-z]+/g, ' ')
-    .trim();
 const latin = (s: string, lang: Language) => lang.normalizeLatin(s.replace(/[.,?!]/g, ''));
 const fieldNames: Field[][] = [
   ['script', 'accepted_spellings', 'search_spellings'],
