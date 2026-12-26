@@ -11,7 +11,7 @@ import type { UserEvent } from './types';
  */
 export function markReleaseSeen(log: EventLog, version: string): Promise<UserEvent | null> {
   const covers = (value: string | null) => value !== null && compareReleases(value, version) >= 0;
-  return log.appendEvent(
+  return log.append(
     { type: 'release.seen', payload: { version } },
     (stored) => covers(rebuildProgress(stored).releaseSeen) || covers(rejectedRelease(stored)),
   );

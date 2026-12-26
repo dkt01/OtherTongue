@@ -76,12 +76,7 @@ export function createEventLog(userId: string) {
    * it writes nothing, and gives null, if `covered` is true for the stored events of the same
    * type. That check runs in the same transaction, so no other tab can write between them.
    */
-  function appendEvent(input: NewEvent): Promise<UserEvent>;
-  function appendEvent(
-    input: NewEvent,
-    covered: (stored: UserEvent[]) => boolean,
-  ): Promise<UserEvent | null>;
-  async function appendEvent(
+  async function append(
     input: NewEvent,
     covered?: (stored: UserEvent[]) => boolean,
   ): Promise<UserEvent | null> {
@@ -114,6 +109,9 @@ export function createEventLog(userId: string) {
     return event;
   }
 
+  /** `append` with no check: it always writes, so it never gives null. */
+  const appendEvent = append as (input: NewEvent) => Promise<UserEvent>;
+
   /** All stored events, in no special order. */
   async function events(): Promise<UserEvent[]> {
     const { db } = await connect();
@@ -142,7 +140,7 @@ export function createEventLog(userId: string) {
   /** The connection of this log, for the sync. It is closed after `close`. */
   const database = async (): Promise<UserDb> => (await connect()).db;
 
-  return { ready, appendEvent, events, progress, database, close };
+  return { ready, appendEvent, append, events, progress, database, close };
 }
 
 export type EventLog = ReturnType<typeof createEventLog>;

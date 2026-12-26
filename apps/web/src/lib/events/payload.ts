@@ -7,9 +7,6 @@ import { EVENT_VERSIONS, type EventType, type FeatureId } from './types';
  * `appendEvent` both use them, so the fold skips exactly what the writer refuses.
  */
 
-/** The `feature` values of `feature.unlocked` v1. */
-const FEATURES: Record<FeatureId, true> = { dictionary: true };
-
 type Payload = Record<string, unknown> | undefined;
 
 /** The one field of a payload that is exactly `{ [key]: string }` with a value that matches. */
@@ -29,13 +26,8 @@ export const readReleaseVersion = (payload: Payload) =>
 export const isOnboardingPayload = (payload: Payload): boolean => hasOnlyKeys(payload, []);
 
 /** The `feature` of a `feature.unlocked` payload, or null if the payload is bad. */
-export function readFeature(payload: Payload): FeatureId | null {
-  if (!hasOnlyKeys(payload, ['feature'])) return null;
-  const feature = payload?.['feature'];
-  return typeof feature === 'string' && Object.hasOwn(FEATURES, feature)
-    ? (feature as FeatureId)
-    : null;
-}
+export const readFeature = (payload: Payload) =>
+  readText(payload, 'feature', /^dictionary$/) as FeatureId | null;
 
 /** The `v` that the writer gives to this event. Only `srs.reviewed` has a v2. */
 export function payloadVersion(type: EventType, payload: Payload): number {
