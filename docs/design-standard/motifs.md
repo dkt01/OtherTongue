@@ -84,12 +84,13 @@ The motifs of the 4 sample skins are placeholders. The designer made them to sho
 
 No native speaker has confirmed the marigold or the letter అ of the Telugu skin. The human decided that 3 parts ship without the confirmation:
 
-| What the decision names | Human decision, 2026-12-25 (local date), exact words |
+| What the decision adds to the exception | Human decision, 2026-12-25 (local date), exact words |
 | --- | --- |
-| The marigold of the lesson end | "Ship it unconfirmed". The text of that choice: "keep the marigold in alpha.3 and confirm it with the speaker later" |
-| The marigold of the lesson end, the small marigold in the result "Right", and the letter అ on the logo tile | "Yes, all ship (Recommended)" |
+| The marigold of the lesson end | "Ship it unconfirmed" |
+| The small marigold in the result "Right", and the letter అ on the logo tile. This decision also names the marigold of the lesson end | "Yes, all ship (Recommended)" |
+| The letter అ in its other places: the next-lesson card, the sign-in pages and the icon of the Script place | "Yes, ship all 3 (Recommended)" |
 
-Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these 3 parts of the Telugu skin only. It does not name the other places of the letter అ or of the small marigold ([Slots](#slots)). Rules 5 and 9 stay in force for each other motif and for each other language.
+Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these 3 parts of the Telugu skin only. It covers each place of the letter అ as a motif. No decision names the other uses of the small marigold: the note for a new feature and the day chip ([Slots](#slots)). Rules 5 and 9 stay in force for each other motif and for each other language.
 
 ## Illustration
 
