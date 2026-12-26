@@ -41,6 +41,7 @@ const BEADS = [
   },
   { id: 'OtherTongue-s4n2', issue_type: 'task', title: MARKER },
   { id: 'OtherTongue-cap', issue_type: 'task', title: MARKER },
+  { id: 'OtherTongue-641', issue_type: 'task', title: MARKER },
 ];
 
 /** Real git, fake gh and bd. No network. */
@@ -118,6 +119,33 @@ describe('collect, build and check', () => {
   let data;
   let notes;
 
+  // Each test can run alone: the changes and the text are made here.
+  before(() => {
+    assert.equal(cli(['collect', '--to', 'main']).code, 0);
+    data = JSON.parse(read('changes.json'));
+    const result = build();
+    assert.equal(result.code, 0, result.err);
+    notes = read('0.1.0-alpha.3.md');
+  });
+
+  /** Makes a release commit with this "What's new" file (null: no file), then goes back. */
+  function releaseWith(releases, name) {
+    const path = 'apps/web/src/lib/whats-new/releases.json';
+    git('checkout', '-q', '-b', name);
+    if (releases === null) git('rm', '-q', path);
+    else write(path, JSON.stringify(releases));
+    git('add', '-A');
+    git('commit', '-q', '-m', 'Change the entry');
+    const to = git('rev-parse', 'HEAD');
+    git('checkout', '-q', 'main');
+    write(`${FOLDER}/${name}.json`, JSON.stringify({ from: to, to, changes: [] }));
+    write(`${FOLDER}/empty-categories.json`, '{}');
+    return cli([
+      ...['build', '--version', '0.1.0-alpha.3', '--changes', file(`${name}.json`)],
+      ...['--categories', file('empty-categories.json'), '--out', file(`${name}.md`)],
+    ]);
+  }
+
   const categories = () => ({
     '#10': 'features',
     '#9': { category: 'features', line: 'Packs are installed again.' },
@@ -137,7 +165,6 @@ describe('collect, build and check', () => {
   test('collect lists the changes since the last release tag', () => {
     const result = cli(['collect', '--to', 'main']);
     assert.equal(result.code, 0, result.err);
-    data = JSON.parse(read('changes.json'));
     assert.equal(data.fromName, 'v0.1.0-alpha.2');
     assert.equal(data.to, git('rev-parse', 'HEAD'));
     const [first, byHand, last] = data.changes;
@@ -165,9 +192,6 @@ describe('collect, build and check', () => {
   });
 
   test('build makes the summary, the categories and the build number', () => {
-    const result = build();
-    assert.equal(result.code, 0, result.err);
-    notes = read('0.1.0-alpha.3.md');
     const sha = data.changes[1].ref;
     assert.equal(
       notes,
@@ -195,6 +219,16 @@ describe('collect, build and check', () => {
     assert.equal(checkText(notes.replaceAll('\n', '\r\n')).code, 0);
   });
 
+  test('no PR text and no title is in the arguments of a command', () => {
+    const calls = [...cli(['collect', '--to', 'main']).calls, ...build().calls];
+    assert.ok(calls.some(([command]) => command === 'gh'));
+    for (const arg of calls.flat()) {
+      for (const text of ['touch pwned', 'add a look', 'Reinstall', 'Fix a note']) {
+        assert.ok(!arg.includes(text), arg);
+      }
+    }
+  });
+
   test('no bead text goes to the output', () => {
     for (const name of ['changes.json', '0.1.0-alpha.3.md']) {
       assert.ok(!read(name).includes(MARKER), name);
@@ -207,14 +241,25 @@ describe('collect, build and check', () => {
     assert.match(read('0.1.0-alpha.3.md'), /Reinstall \\<b>packs\\<\/b> \\\[x] \(#9\)/);
   });
 
+  test('a backslash does not cancel an escape', () => {
+    const line = String.raw`Match \n and \<i> and \[y]`;
+    const result = build({ ...categories(), '#9': { category: 'bugs', line } });
+    assert.equal(result.code, 0, result.err);
+    const escaped = String.raw`- Match \n and \\\<i> and \\\[y] (#9)`;
+    assert.ok(read('0.1.0-alpha.3.md').split('\n').includes(escaped));
+  });
+
   test('build fails with no category and writes no file', () => {
-    rmSync(file('0.1.0-alpha.3.md'));
+    rmSync(file('0.1.0-alpha.3.md'), { force: true });
     const missing = build({ ...categories(), '#10': undefined, '#77': 'bugs' });
     assert.equal(missing.code, 1);
     assert.match(missing.err, /change #10 has no category/);
     assert.match(missing.err, /names #77/);
+    for (const value of [null, { category: null }]) {
+      assert.match(build({ ...categories(), '#10': value }).err, /change #10 has no category/);
+    }
     const unknown = build({ ...categories(), '#10': 'other' });
-    assert.match(unknown.err, /change #10 has no category/);
+    assert.match(unknown.err, /change #10 has an unknown category \(--help/);
     const bad = build({ ...categories(), '#10': { category: 'bugs', line: 'Ask @someone' } });
     assert.equal(bad.code, 1);
     assert.match(bad.err, /has an "@" name \(change #10\)/);
@@ -273,6 +318,30 @@ describe('collect, build and check', () => {
     assert.equal(checkText(text, '0.1.0-alpha.4').code, 0);
   });
 
+  test('an entry with no items says that users see no change', () => {
+    const result = releaseWith([{ version: '0.1.0-alpha.3', items: [] }], 'no-items');
+    assert.equal(result.code, 0, result.err);
+    assert.match(read('no-items.md'), /Users see no change in this release\./);
+    assert.doesNotMatch(result.err, /has no entry/);
+  });
+
+  test('an entry with no list of items is an error', () => {
+    const result = releaseWith([{ version: '0.1.0-alpha.3' }], 'no-list');
+    assert.equal(result.code, 1);
+    assert.match(result.err, /has no list of items/);
+  });
+
+  test('no entry gives one warning, also with an empty or absent file', () => {
+    for (const [releases, name] of [
+      [[], 'empty-file'],
+      [null, 'absent-file'],
+    ]) {
+      const result = releaseWith(releases, name);
+      assert.equal(result.code, 0, result.err);
+      assert.equal(result.err.match(/has no entry/g)?.length, 1, name);
+    }
+  });
+
   test('a range with no file says that users see no change', () => {
     const range = ['--from', 'v0.1.0-alpha.1', '--to', 'v0.1.0-alpha.2'];
     assert.equal(cli(['collect', ...range, '--out', file('old.json')]).code, 0);
@@ -297,6 +366,25 @@ describe('collect, build and check', () => {
     assert.match(none.err, /warning: no deny list/);
   });
 
+  const checkWithList = (list) => {
+    write(`${FOLDER}/other-list.txt`, list);
+    write(`${FOLDER}/listed.md`, notes);
+    return cli([
+      ...['check', file('listed.md'), '--version', '0.1.0-alpha.3'],
+      ...['--deny', file('other-list.txt')],
+    ]);
+  };
+
+  test('a deny list with no word gives a warning', () => {
+    assert.match(checkWithList('# only a comment\n\n').err, /warning: no deny list/);
+  });
+
+  test('a UTF-16 deny list fails', () => {
+    const result = checkWithList(Buffer.from('\ufeffzorblax\r\n', 'utf16le'));
+    assert.equal(result.code, 1);
+    assert.match(result.err, /not UTF-8/);
+  });
+
   test('wrong arguments exit with 2', () => {
     for (const args of [[], ['publish'], ['build'], ['check'], ['collect', '--nope']]) {
       assert.equal(cli(args).code, 2, args.join(' '));
@@ -313,10 +401,16 @@ describe('collect, build and check', () => {
 });
 
 describe('forbidden strings', () => {
-  const beadIds = new Set(['s4n2', 'cap', 'yfzd', 'qrs.4']);
+  const beadIds = new Set(['s4n2', 'cap', 'yfzd', 'qrs.4', '641', '009.1']);
   const deny = [{ word: 'Quux Widget', number: 3 }];
   const cases = {
-    'an IP address': ['at 192.0.2.7 now', 'at 2001:db8::1 now', 'fe80::1', 'See 198.51.100.200.'],
+    'an IP address': [
+      'at 192.0.2.7 now',
+      'at 2001:db8::1 now',
+      'at 2001:db8::1: broken',
+      'fe80::1',
+      'See 198.51.100.200.',
+    ],
     'an email address': ['mail someone@example.invalid'],
     'an "@" name': ['thanks @someone', 'Bump @scope/package'],
     'a local file path': [
@@ -327,6 +421,7 @@ describe('forbidden strings', () => {
       'in ~/notes',
       'in /c/Users/x',
       'file://host/a',
+      'file:/x/a',
       '\\\\host\\share',
       'in %APPDATA%',
     ],
@@ -339,6 +434,9 @@ describe('forbidden strings', () => {
       'See bead yfzd',
       'Clean up (cap, s4n2)',
       'Part of the qrs epic',
+      'Clean up (641)',
+      'See bead 641',
+      'Clean up (009.1)',
     ],
     'the word of deny list line 3': ['on a quux widget.'],
   };
@@ -357,6 +455,11 @@ describe('forbidden strings', () => {
       'Change apps/web/src and docs/dev-setup.md',
       'Quux Widgets',
       'Update Node.js to 24.1.0',
+      '- X (#641)',
+      'App build: 641',
+      'Show 641 words and 009 lines',
+      'Report a corrupt file: retry',
+      'The timer shows 3:45:00: then stops',
     ]) {
       assert.deepEqual(forbidden(line, { beadIds, deny }), [], line);
     }

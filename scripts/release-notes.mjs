@@ -95,7 +95,10 @@ function readBeads(context) {
       ]),
     );
   } catch {
-    context.err('release-notes: no bead data (bd did not answer). The hints are missing.');
+    context.err(
+      'release-notes: no bead data (bd did not answer). ' +
+        'The hints are missing and the bead-id check is weaker.',
+    );
     return null;
   }
 }
@@ -240,28 +243,34 @@ export function collect(context, { from, to = 'origin/main' } = {}) {
 
 // ---- The parts of the text ----
 
-/** The items of the version in the "What's new" file of the release commit, or null. */
+/** The items of the version in the "What's new" file of the release commit, or null with no entry. */
 function summary(context, to, version) {
   if (!git(context, 'ls-tree', '--name-only', to, '--', RELEASES)) return null;
   const releases = JSON.parse(git(context, 'show', `${to}:${RELEASES}`));
   const entry = releases.find((release) => release.version === version);
-  if (!entry && releases.length > 0) {
-    context.err(`release-notes: warning: the "What's new" file has no entry for ${version}.`);
+  if (!entry) return null;
+  if (!Array.isArray(entry.items)) {
+    throw new Error(`The "What's new" entry of ${version} has no list of items.`);
   }
-  return entry?.items ?? null;
+  return entry.items;
 }
 
-const summaryLines = (items) => (items ? items.map((item) => `- ${item}`) : [NO_CHANGE]);
+const summaryLines = (items) => (items?.length ? items.map((item) => `- ${item}`) : [NO_CHANGE]);
 
 function buildNumber(context, to) {
   if (git(context, 'rev-parse', '--is-shallow-repository') !== 'false') {
-    throw new Error('This clone is shallow, so the build number is wrong. Fetch all history.');
+    throw new Error(
+      'This clone is shallow, so the build number is wrong. Run git fetch --unshallow --tags.',
+    );
   }
   return git(context, 'rev-list', '--count', to);
 }
 
-// A title is data: no HTML and no link of its own on the release page.
-const escape = (line) => line.replace(/[<[]/g, '\\$&');
+// A title is data: no HTML and no link of its own on the release page. A backslash before
+// "<" or "[" is doubled, so that it cannot cancel the added one. Other backslashes stay, because
+// two of them look like a network share to the check.
+const escape = (line) =>
+  line.replace(/(\\*)([<[])/g, (match, slashes, mark) => `${slashes}${slashes}\\${mark}`);
 
 /** The Markdown text. `categories` maps each ref to a key or to `{category, line}`. */
 export function build(context, { data, categories, version }) {
@@ -273,8 +282,11 @@ export function build(context, { data, categories, version }) {
   const entries = data.changes.map((change) => {
     const value = categories[change.ref];
     const { category, line = change.line } =
-      typeof value === 'object' ? value : { category: value };
-    if (!keys.has(category)) problems.push(`change ${change.ref} has no category`);
+      value && typeof value === 'object' ? value : { category: value };
+    if (!category) problems.push(`change ${change.ref} has no category`);
+    else if (!keys.has(category)) {
+      problems.push(`change ${change.ref} has an unknown category (--help lists them)`);
+    }
     return { ...change, category, line: String(line).replace(/\s+/g, ' ').trim() };
   });
   if (problems.length > 0) throw new Error(problems.join('\n'));
@@ -300,30 +312,38 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function hasIpAddress(line) {
   if (/(?<![\d.])(\d{1,3}\.){3}\d{1,3}(?!\.?\d)/.test(line)) return true;
   const groups = line.match(/(?<![\w:])[\dA-Fa-f]{0,4}(:[\dA-Fa-f]{0,4}){2,7}(?![\w:])/g) ?? [];
-  return groups.some((group) => group !== '::' && isIP(group) === 6);
+  // A colon can follow an address, for example "at 2001:db8::1: broken".
+  return groups
+    .map((group) => group.replace(/(?<!:):$/, ''))
+    .some((group) => group !== '::' && isIP(group) === 6);
 }
 
 const LOCAL_PATH = new RegExp(
   [
     String.raw`(?<![A-Za-z0-9])[A-Za-z]:[\\/]`, // a Windows drive
     String.raw`\\\\[A-Za-z0-9]`, // a network share
-    String.raw`\bfile:`,
+    String.raw`\bfile:[\\/]`,
     String.raw`(?<![\w/])~[\\/]`,
     String.raw`\$HOME\b|%[A-Z]+%`,
     String.raw`(?<![\w.:/-])(/[a-z])?/(home|Users|root|etc|var|tmp|opt|srv|mnt|media|usr|proc|dev|data|share|volume\d*)/`,
   ].join('|'),
 );
 
-/** True if the line names a bead. A short id with no digit counts only where an id stands. */
+/**
+ * True if the line names a bead. A short id with only letters or only digits counts only where
+ * an id stands, because it can also be a word or a number of the text.
+ */
 function hasBeadId(line, beadIds) {
   if (/OtherTongue-[a-z0-9]/.test(line)) return true;
   if (/(?<![\w.-])(?=[a-z0-9]*[a-z])[a-z0-9]{3,4}(\.\d+)+(?!\w)/.test(line)) return true;
   const epics = new Set([...beadIds].flatMap((id) => (id.includes('.') ? [id.split('.')[0]] : [])));
   return [...beadIds, ...epics].some((id) => {
-    if (id.includes('.')) return false;
+    const numeric = /^[\d.]+$/.test(id);
+    // The pattern above finds a child id that has a letter.
+    if (id.includes('.') && !numeric) return false;
     const word = `(?<![\\w.-])${escapeRegExp(id)}(?![\\w-])`;
-    if (/\d/.test(id) || epics.has(id)) return new RegExp(word).test(line);
-    // Such an id can also be an English word, for example "cap".
+    if (!numeric && (/\d/.test(id) || epics.has(id))) return new RegExp(word).test(line);
+    // Such an id can be an English word ("cap"), a PR number or a build number.
     const inList = `\\(([a-z0-9.]+, ?)*${word}(, ?[a-z0-9.]+)*\\)`;
     return new RegExp(`\\bbeads? ${word}|${inList}`).test(line);
   });
@@ -332,7 +352,10 @@ function hasBeadId(line, beadIds) {
 /** The words of the deny list, or null if there is no list. */
 function denyWords(file) {
   if (!existsSync(file)) return null;
-  return readFileSync(file, 'utf8')
+  const content = readFileSync(file, 'utf8');
+  // UTF-16, which PowerShell 5.1 writes with ">", would give words that never match.
+  if (content.includes('\0')) throw new Error(`${file} is not UTF-8 text. Save it as UTF-8.`);
+  return content
     .split('\n')
     .map((text, i) => ({ word: text.trim(), number: i + 1 }))
     .filter(({ word }) => word && !word.startsWith('#'));
@@ -362,9 +385,9 @@ export function check(context, { text, data, version, denyFile }) {
   const expected = commits(context, data.from, data.to);
   const beadIds = knownBeadIds(context, data.to, readBeads(context));
   const deny = denyWords(denyFile);
-  if (!deny) {
+  if (!deny?.length) {
     context.err(
-      `release-notes: warning: no deny list at ${denyFile}. ` +
+      `release-notes: warning: no deny list words at ${denyFile}. ` +
         'Home-network words and product names are not checked.',
     );
   }
@@ -418,7 +441,11 @@ export function check(context, { text, data, version, denyFile }) {
     if (!seen.has(ref)) problems.push(`change ${ref} is missing or has no category`);
     else if (seen.get(ref) > 1) problems.push(`change ${ref} is there ${seen.get(ref)} times`);
   }
-  if (items.join('\n') !== summaryLines(summary(context, data.to, version)).join('\n')) {
+  const entry = summary(context, data.to, version);
+  if (!entry) {
+    context.err(`release-notes: warning: the "What's new" file has no entry for ${version}.`);
+  }
+  if (items.join('\n') !== summaryLines(entry).join('\n')) {
     problems.push(`the summary is not equal to the entry of ${version} in the "What's new" file`);
   }
   const build = `App build: ${buildNumber(context, data.to)}`;
@@ -472,7 +499,7 @@ function command(context, argv) {
     return 0;
   }
   if (!['collect', 'build', 'check'].includes(name) || rest.length !== (name === 'check' ? 1 : 0)) {
-    throw new Usage('Give collect, build, or check with one text file.');
+    throw new Usage('Give collect, build or check. Only check takes a text file.');
   }
   const root = git(context, 'rev-parse', '--show-toplevel');
   const path = (value, fallback) =>
