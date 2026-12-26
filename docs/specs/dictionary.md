@@ -71,16 +71,15 @@ The `search` function first gives the query one of these outcomes. Only `hits` h
 
 | Outcome | When | Screen shows |
 |---|---|---|
-| `empty` | Nothing is left after trimming and normalization | The start state (design) |
+| `empty` | Nothing is left after trimming and normalization, or the query has no letter and no digit (for example `-`) | The start state (design) |
 | `digits` | The query has a digit (Unicode `Nd`: `0`-`9`, `౦`-`౯` and others) | A message that asks for the number as a word (H1). No results. |
 | `other-script` | The query has a letter that is not Latin and not Telugu (for example Devanagari) | A message: use Telugu or Latin letters. No results. |
 | `mixed` | The query has Telugu letters and Latin letters | A message: use one kind of letters. No results. |
-| `short` | A Latin query with fewer than 2 letters (`a` to `z`) after Latin normalization | A message: type 2 or more letters. No results. |
 | `hits` | Any other query. The list can be empty. | Results, or the "no words found" state |
 
-1. **Order of checks.** `empty`, then `digits`, then `other-script`, then `mixed`, then `short`. So `30`, `౩౦`, `thirty 30` and `30s` give `digits` and no result. [keyboard.md](keyboard.md) question Q16 says that Telugu and ASCII digits compare as equal in search. That stays true, but it has no effect: no query with a digit matches. The interactive number module is not part of this spec (bead OtherTongue-glz).
+1. **Order of checks.** An empty query (nothing left) gives `empty`. Then `digits`. Then a query with no letter also gives `empty`. Then `other-script`, then `mixed`. So `30`, `౩౦`, `thirty 30` and `30s` give `digits` and no result. [keyboard.md](keyboard.md) question Q16 says that Telugu and ASCII digits compare as equal in search. That stays true, but it has no effect: no query with a digit matches. The interactive number module is not part of this spec (bead OtherTongue-glz).
 2. **Kind of query.** After the `empty`, `digits`, `other-script` and `mixed` checks, a query with a Telugu letter (U+0C00 to U+0C7F) is a script query. Each other query is a Latin query. A Latin query is matched as romanized Telugu and as English at the same time.
-3. **Minimum length.** A script query needs 1 character after `normalizeTelugu`. A Latin query needs 2 letters after Latin normalization.
+3. **Minimum length.** One letter is enough, in Latin or in Telugu (human, 2026-12-24, bead OtherTongue-cdta.73.5). A vowel sign alone is not a letter, so it gives `empty`. A short query matches many words. The ranks (section 6), the order and the size of the list (section 7) do not change. Latin case does not change the results.
 4. **Search as you type.** The screen searches on each change of the field. It can wait up to 150 ms after the last change. It does not need a submit button.
 5. **Same functions.** The screen passes the raw field text to `search`. It does not change the text in the field (keyboard.md section 6.1).
 
@@ -90,7 +89,7 @@ These rules apply to search and to category lists (WCAG 4.1.3).
 
 1. **One status region.** The screen has one `role="status"` region. It is in the page before its text changes.
 2. **What it announces.** The result count and the shown count, the outcome messages of the table, "no words found" and the messages of section 8, rules 5 and 6. It announces after "Show 50 more" and after each settled change (typing that stopped, or a filter change).
-3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So `short` is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message. The empty region must reach the page before the screen writes the message (`await tick()` or a short delay). This also applies to a message that repeats, for example a clip failure. The region keeps the old message until the new one is due, so that the results below it do not move at each key.
+3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So a count or a message is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message. The empty region must reach the page before the screen writes the message (`await tick()` or a short delay). This also applies to a message that repeats, for example a clip failure. The region keeps the old message until the new one is due, so that the results below it do not move at each key.
 4. **Index error.** It uses `role="alert"`.
 5. **No side effect.** An announcement does not move the focus and does not change the field.
 
@@ -172,7 +171,7 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 | `lang-te/text` with `searchKey` | The existing 3 KiB JS gzip budget (keyboard.md section 9) | Existing lang-te size test |
 | Initial JS, with the focus rule of section 11.3, rule 7 | The existing 64 KiB JS gzip budget | `scripts/check-bundle-size.mjs`, bead OtherTongue-6l7.72 |
 | Build, scale fixture (CI guard) | Median of 5 runs at most 300 ms | Vitest, Node thread CPU time, no throttle |
-| Query, scale fixture (CI guard) | The 2-letter Latin query `ka`: median of 20 batches, at most 20 ms per query | Vitest, Node thread CPU time, 10 queries per batch, no throttle |
+| Query, scale fixture (CI guard) | The 2-letter Latin query `ka` and the 1-letter Latin query `t`, each: median of 20 batches, at most 20 ms per query | Vitest, Node thread CPU time, 10 queries per batch, no throttle |
 | Build, full pack, reference phone | At most 300 ms | Measured once (section 12, rule 3) |
 | Key change to updated results, reference phone | At most 100 ms | Measured once (section 12, rule 3) |
 
@@ -186,7 +185,7 @@ Definitions:
 6. **A miss.** If a budget fails, the builder stops and reports to `architect-frontend`. Do not raise a budget in the same PR.
 7. **Memory.** The index is the only new long-lived structure. Its heap use is not a CI gate. Bead OtherTongue-6l7.71 reports the heap growth after a build of the scale fixture in its PR.
 8. **Reference phone.** The low-end Android phone of Gate G3 (ADR-0002, context).
-9. **CI timing.** Both Node CI rows are loose guards against growth. The reference-phone rows are the real budget, and they measure elapsed time. The Node checks measure CPU time of the test thread. This time excludes the time that the thread waits for the CPU. Load from other processes can still raise it somewhat. It does not count GC work on V8 helper threads. On Windows it moves in steps of about 15.6 ms. So the query check divides each batch time of 10 queries by 10 before it finds the median. Baseline, on a Windows dev machine on 2026-12-16: the scale build took about 80-125 ms of thread CPU time against about 190-275 ms elapsed. One query took about 2-8 ms of CPU time. On this basis `architect-frontend` accepted 300 ms and 20 ms (bead OtherTongue-drzw).
+9. **CI timing.** Both Node CI rows are loose guards against growth. The reference-phone rows are the real budget, and they measure elapsed time. The Node checks measure CPU time of the test thread. This time excludes the time that the thread waits for the CPU. Load from other processes can still raise it somewhat. It does not count GC work on V8 helper threads. On Windows it moves in steps of about 15.6 ms. So the query check divides each batch time of 10 queries by 10 before it finds the median. Baseline, on a Windows dev machine on 2026-12-16: the scale build took about 80-125 ms of thread CPU time against about 190-275 ms elapsed. One query took about 2-8 ms of CPU time. On this basis `architect-frontend` accepted 300 ms and 20 ms (bead OtherTongue-drzw). On such a machine on 2026-12-25, the query `a` (814 hits) took about 8-10 ms of CPU time. The letter with the most hits, `t` (1,513 hits), took about 13-14 ms (bead OtherTongue-cdta.73.5). So the query check uses `t` as its 1-letter query.
 
 ## 10. Categories
 
@@ -327,7 +326,11 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | `kalu` | కాలు rank 1, before కన్ను (form కళ్ళు, `kallu`) rank 4 | 6l7.71 |
 | `wanda` | వంద, rank 4 | 6l7.71 |
 | `midu` | No మూడు hit | 6l7.71 |
-| `k` | Outcome `short` | 6l7.71 |
+| `k` | Outcome `hits`: the words that match from 1 letter | cdta.73.5 |
+| `A` and `a` | The same hits | cdta.73.5 |
+| `-` | Outcome `empty`, no message | cdta.73.5 |
+| "Only learned words" on, a query of 1 letter | The learned matches, and the count of the other matches | cdta.73.5 |
+| No network, type 1 letter, open a result | The entry page of the word shows | cdta.73.5 |
 | `తమ్ముడు` | తమ్ముడు, rank 1 | 6l7.71 |
 | `తమ్ము` | తమ్ముడు, rank 3. A screen marks whole aksharas only. | 6l7.71, 6l7.72 |
 | `కళ్ళు` | కన్ను, rank 1, `matched` names the form `te-kallu-plural` | 6l7.71 |

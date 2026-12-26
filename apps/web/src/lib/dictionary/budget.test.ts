@@ -52,13 +52,16 @@ describe('dictionary budgets', () => {
     expect(median(times)).toBeLessThanOrEqual(300);
     const restored = JSON.parse(JSON.stringify(serializeIndex(scaled))) as typeof scaled;
     expect(search(restored, 'ka', lang)).toEqual(search(scaled, 'ka', lang));
-    const queryTimes: number[] = [];
-    for (let i = 0; i < 20; i++) {
-      const start = process.threadCpuUsage();
-      for (let j = 0; j < 10; j++) search(scaled, 'ka', lang);
-      queryTimes.push(cpuMilliseconds(start) / 10);
+    // `t` is the letter with the most hits, so it is the slowest one-letter query.
+    for (const query of ['ka', 't']) {
+      const queryTimes: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        const start = process.threadCpuUsage();
+        for (let j = 0; j < 10; j++) search(scaled, query, lang);
+        queryTimes.push(cpuMilliseconds(start) / 10);
+      }
+      expect(median(queryTimes), query).toBeLessThanOrEqual(20);
     }
-    expect(median(queryTimes)).toBeLessThanOrEqual(20);
   }, 30000);
 
   it('keeps the minified module within 4 KiB gzip', async () => {

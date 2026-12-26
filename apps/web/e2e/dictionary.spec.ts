@@ -263,12 +263,41 @@ test('a vowel letter shows no akshara, and a match marks whole aksharas', async 
   expect(await size('.small mark')).toBe('22px');
 });
 
+test('with no network, one letter finds words and opens one', async ({ page, context }) => {
+  await openCourse(page);
+  await waitForServiceWorker(page);
+  await page.unroute('**/packs/te-core/**');
+  await context.setOffline(true);
+  await dictionaryPlace(page).press('Enter');
+  await expect(field(page)).toBeFocused();
+
+  // Punctuation alone is as an empty field. A message shows first, so that its removal is seen.
+  await page.keyboard.type('30');
+  await expect(status(page)).toHaveText('Type the number as a word, for example "thirty".');
+  await field(page).fill('-');
+  await expect(status(page)).toHaveText('');
+  await expect(results(page)).toHaveCount(0);
+
+  await field(page).fill('t');
+  await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
+  const lower = await results(page).allTextContents();
+  await field(page).fill('T');
+  await expect(results(page)).toHaveText(lower);
+  await expect(status(page)).toHaveText(/^\d+ words?\.$/);
+
+  const opened = result(page, 'తమ్ముడు');
+  await expect(opened.locator('[lang="te"]').first()).toBeVisible();
+  await expect(opened.locator('[lang="te-Latn"]')).toHaveText('tammudu');
+  await opened.press('Enter');
+  await expect(h1(page)).toHaveText('తమ్ముడు');
+  await expect(h1(page)).toBeFocused();
+});
+
 test('the status region says why there is no result', async ({ page }) => {
   await openCourse(page);
   await dictionaryPlace(page).click();
   for (const [query, message] of [
     ['30', 'Type the number as a word, for example "thirty".'],
-    ['k', 'Type 2 or more letters.'],
     ['qqqq', 'No words found. Check the spelling, or try the English word.'],
   ] as const) {
     await field(page).fill(query);
@@ -516,6 +545,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize(viewport);
       await openCourse(page);
       await dictionaryPlace(page).click();
+      expect(await axe(page)).toEqual([]);
+      await field(page).fill('t');
+      await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
       expect(await axe(page)).toEqual([]);
       await field(page).fill('తమ్');
       await expect(results(page)).toHaveCount(1);

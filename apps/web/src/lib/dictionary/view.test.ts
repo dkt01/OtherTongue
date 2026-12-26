@@ -108,7 +108,7 @@ describe('status text', () => {
   it('says why there is no result', () => {
     expect(statusText(hits(0), PAGE_SIZE)).toContain('No words found.');
     expect(statusText({ kind: 'empty' }, PAGE_SIZE)).toBe('');
-    for (const kind of ['digits', 'short', 'mixed', 'other-script'] as const) {
+    for (const kind of ['digits', 'mixed', 'other-script'] as const) {
       expect(statusText({ kind }, PAGE_SIZE)).not.toBe('');
     }
   });

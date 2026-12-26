@@ -232,7 +232,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | D1 | On the home screen, activate the place "Dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
 | D2 | Read "Only learned words". | A checkbox, checked. |
-| D3 | Type `a`. Wait. | "Type 2 or more letters." is read once. |
+| D3 | Type `a`. Wait. | One message with the count of words is read once. If you learned no words, it says so. |
 | D4 | Type `30` in place of `a`. Wait. | The message 'Type the number as a word, for example "thirty".' is read. |
 | D5 | Type `water`. Wait. | One message with the count of words. The focus stays in the field. If you learned no words, it says so. |
 | D6 | Activate "Show all words", if it shows. If not, turn "Only learned words" off. | The new count is read. After "Show all words", the focus is on the first result. After the checkbox, it stays there. |
