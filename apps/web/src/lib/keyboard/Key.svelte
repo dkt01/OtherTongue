@@ -50,7 +50,14 @@
     min-width: 0;
     height: var(--key-h);
     padding: 0;
+    /* For `cqi`: the key width caps a label (design standard, input.md, rule 7). */
+    container-type: inline-size;
     font: inherit;
+    /*
+     * The line box of the key, in px: a size that grows with the text makes it taller than the
+     * key, and the glyph then drops below the key (WCAG 1.4.4).
+     */
+    font-size: 16px;
     color: var(--key-fg);
     background: var(--key-bg);
     border: var(--key-border) solid var(--key-line);
@@ -72,13 +79,30 @@
   }
   .glyph {
     font-family: var(--s-script-font);
-    /* The glyph follows the key height, to 1.5rem. ADR-0003 rule 4: 1.8 for Telugu text. */
-    font-size: min(1.5rem, calc(var(--key-h) * 0.55));
+    /*
+     * The glyph follows the key height, to 1.5rem. The key width also caps it (design standard,
+     * input.md, rule 7), but not below the size at 100% text. ADR-0003 rule 4: 1.8 for Telugu.
+     */
+    font-size: max(min(22px, var(--key-h) * 0.55), min(1.5rem, var(--key-h) * 0.55, 64cqi));
     line-height: 1.8;
+  }
+  /*
+   * The dotted circle of a sign. `:lang(te)` in app.css also matches it, and its rem size grows
+   * with the text past the key. Keep the size that it has at 100% text.
+   */
+  .glyph span {
+    font-size: min(var(--s-script-size-min), 22px);
   }
   .joiner,
   .space {
-    font-size: 0.875rem;
+    font-size: 14px;
+  }
+  /* A label grows with the text while it fits, and it is never smaller than at 100% text. */
+  .joiner span {
+    font-size: max(14px, min(0.875rem, 32cqi));
+  }
+  .space span {
+    font-size: max(14px, min(0.875rem, calc(var(--key-h) * 0.5)));
   }
   .key:not([aria-disabled='true']):is(:active, [data-pressed]) {
     color: var(--on-press);
