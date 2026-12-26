@@ -2,7 +2,7 @@
 
 <!-- Generated file. Do not edit it. Run `npm run tokens:generate` (docs/building.md, "Design token data"). -->
 
-- **Version of the design standard:** 5 (2026-12-25). [Change log](../changing-the-standard.md#change-log).
+- **Version of the design standard:** 6 (2026-12-25). [Change log](../changing-the-standard.md#change-log).
 
 This file lists each design token. The source is `packages/design-tokens/tokens/tokens.json`. A value "Skin" or "Festival skin" means that the skin gives the value: see [the skin `te`](skin-te.md).
 

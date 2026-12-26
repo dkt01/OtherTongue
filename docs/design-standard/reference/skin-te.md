@@ -2,7 +2,7 @@
 
 <!-- Generated file. Do not edit it. Run `npm run tokens:generate` (docs/building.md, "Design token data"). -->
 
-- **Version of the design standard:** 5 (2026-12-25). [Change log](../changing-the-standard.md#change-log).
+- **Version of the design standard:** 6 (2026-12-25). [Change log](../changing-the-standard.md#change-log).
 
 This file lists each value of the language skin `te`. The sources are `packages/lang-te/skin/skin.json` and [the palette recipe](../color/recipe.md), version 1.
 
