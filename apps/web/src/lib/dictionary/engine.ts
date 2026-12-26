@@ -5,3 +5,4 @@
 export * as lang from '@othertongue/lang-te/text';
 export { search } from './search';
 export { buildIndexInSlices } from './slices';
+export { wordList } from './word-list';
