@@ -45,7 +45,7 @@ Each warning starts with its source:
 | `bd`, `gh merged PRs`, `gh open PRs` or `git branches` | Data for the proofs is missing. | Stop and report. |
 | `git status in <name>`, `git directory in <name>` or `git operations in <name>` | The state of the worktree `<name>` is unknown. | Keep only that worktree. Continue. |
 | `gh runs on main` | The CI state of `main` is unknown. This skill does not use it. | Continue. |
-| `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5. Stop no process or session. Report the processes. |
+| `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5 and no image in step 7. Stop no process or session. Report the processes. |
 | `codex` | The `codex --version` command failed (for example, Codex is not installed). | If there is also a `codex processes` warning, that row applies: remove no worktree. Otherwise, continue. |
 | `docker` | The container list is unknown. | Skip step 7. |
 
@@ -242,11 +242,18 @@ Else, keep it and report it.
 
 ## 7. Remove test containers and images
 
-The human decided on 2026-12-25 that a cleanup removes these without a question.
+This skill needs no question to remove test containers and test images (the human decided this on 2026-12-25). This applies only when each condition below holds.
 
 ### Containers
 
-Check each entry of `containers`. If its name starts with `ot-<short-id>-` and that bead is closed, run `docker rm -f <name>`. `<short-id>` is the bead id without `OtherTongue-`. Match the whole id: `ot-uei.5-` does not match a container of `uei.53`. Do not remove a container with another name. Report its name.
+Check each entry of `containers`. `<short-id>` is a bead id without `OtherTongue-`. `<dashed-id>` is the `<short-id>` with each `.` changed to `-`. A container name identifies a bead if one of these is true:
+
+- It starts with `ot-<short-id>-`.
+- It is `ot-pg-<dashed-id>` or `ot-mail-<dashed-id>`. If the `<dashed-id>` ends in a digit, one letter can follow it. For example, `ot-pg-6l7-271-2f` identifies the bead `6l7.271.2`.
+
+Match the whole id: `ot-uei.5-` does not match a container of `uei.53`, and `ot-pg-cdta-7` does not match `ot-pg-cdta-73-5`.
+
+If the name identifies one bead and that bead is closed, run `docker rm -f <name>`. Else, keep the container and report its name. This includes a name that can mean two beads, and a name for which you cannot identify a bead.
 
 ### Images
 
@@ -256,11 +263,13 @@ List the tags with `docker image ls ot-compose-caddy-test --format '{{.Tag}}'`. 
 
 1. Its tag identifies a bead, and that bead is closed. For `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
 2. No worktree folder has the name of the tag.
-3. Check 5 of "Check each worktree" (step 5) passes for the bead: no live session uses it.
+3. No live session uses it. Ignore your own session and each Claude session with state `done`. No other entry of `sessions` names the bead (for a stack, each bead of the stack). `claude agents --json` shows no other session with a `cwd` in the path `<factory-root>/<tag>`. A Codex process with no bead id does not block the removal.
+
+If the status report has a `claude` or `codex processes` warning, keep all the images and report them.
 
 Then run `docker image rm ot-compose-caddy-test:<tag>`. Do not add `-f`. If Docker refuses, keep the image and report its message.
 
-Do not remove an image of another repository. Do not run `docker image prune` or `docker system prune`. Report each `ot-compose-caddy-test` image that you keep.
+Do not remove an image with another name. Do not run `docker image prune` or `docker system prune`. Report each `ot-compose-caddy-test` image that you keep.
 
 ## 7b. Collect the beads store
 
