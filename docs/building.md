@@ -2189,7 +2189,7 @@ The filter fails closed. A file that no rule names runs every job. Some examples
 | Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
-| `romanization.md`, `kinship.md` and `keyboard.md` of `docs/specs/`, `docs/legal/alpha-1-privacy-note.md` | The web jobs |
+| `docs/specs/romanization.md`, `docs/specs/kinship.md`, `docs/specs/keyboard.md` and `docs/legal/alpha-1-privacy-note.md` | The web jobs |
 | `docs/specs/lessons.md` | `Web tests` |
 | `docs/specs/progress.md` | The 2 Rust jobs |
 | `docs/legal/reviewer-notice.md` | The 2 Rust jobs and `Web tests` |

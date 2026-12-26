@@ -82,13 +82,21 @@ describe('filter', () => {
 
   test('a test or a build reads these documents, so its jobs run', () => {
     assertRuns('docs/configuration.md', ['rust-test', 'rust-check', 'web-test']);
-    assertRuns('docs/specs/progress.md', ['rust-test', 'rust-check']);
     for (const name of ['romanization', 'kinship', 'keyboard']) {
       assertRuns(`docs/specs/${name}.md`, WEB);
     }
-    assertRuns('docs/specs/lessons.md', ['web-test']);
     assertRuns('docs/legal/alpha-1-privacy-note.md', WEB);
-    assertRuns('docs/legal/reviewer-notice.md', ['rust-test', 'web-test']);
+    for (const [file, jobs] of [
+      ['docs/specs/lessons.md', ['web-test']],
+      ['docs/specs/progress.md', ['rust-test', 'rust-check']],
+      ['docs/legal/reviewer-notice.md', ['rust-test', 'rust-check', 'web-test']],
+    ]) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => !jobs.includes(job)),
+        file,
+      );
+    }
     for (const file of [
       'docs/factory.md',
       'docs/review-rules.md',
