@@ -34,7 +34,7 @@ The first run is light. The app does not force a tutorial.
 3. The 3 facts: lessons are short and each is open; English letters are fine for a typed answer; Help is always at the top of a main page.
 4. The learner can see the welcome page again from Help: "Show the welcome page again".
 5. The home page of a new learner starts with "Welcome. Your first lesson starts with one word." The next-lesson card says "Start here" and has the first word of the course.
-6. **A new learner sees no zero and no empty box.** No day count, no goal and no due card show.
+6. **A new learner sees no zero and no empty box.** No day count, no streak, no goal and no due card show.
 7. On desktop, the card "Good to know" has 3 facts: each lesson is open, words come back for review, and the app works offline.
 8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog.
 

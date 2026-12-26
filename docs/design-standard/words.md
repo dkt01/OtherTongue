@@ -60,12 +60,16 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
 | Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
-| days practiced | The day count of stage 2 | streak, days in a row |
+| days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it | streak, days in a row. These words are for a different count: [the streak](#the-streak) |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
 
 The text "Draft lesson, not yet checked by a native speaker" belongs to [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). The texts of "Report a problem", of the review portal and of the sync states are the texts of the app today. A design bead does not change them.
 
 A new term enters this table in the PR that adds it.
+
+### The streak
+
+The streak is a count of practice days in a row. The human decided that the app shows it ([D3](changing-the-standard.md#answered-decisions)). "Streak" is the word of the documents. The fixed term in the app is **not in this version**: bead OtherTongue-cdta.74.5 adds it to the table ([L8](changing-the-standard.md#open-decisions)). The rules of the voice apply to each text of the streak. Thus no text says that a streak ended, and no text says "Keep it up" or "Do not miss" ([Motivation](patterns/motivation.md#the-streak)).
 
 ## Retype texts
 

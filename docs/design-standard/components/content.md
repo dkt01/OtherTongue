@@ -98,7 +98,7 @@ Settings is a detail page below "You". Each group is a card with an `h2` in `--c
 | Hint | Says what the setting changes, and where it is saved: "Saved on this device." |
 | Control | A check box, a radio group, or a second button that opens a page |
 
-The groups of the mockups, in this order: "Sync", "Motivation" (stage 2: [D2](../changing-the-standard.md#open-decisions)), "Festivals", "Account", "This device", "Reading".
+The groups of the mockups, in this order: "Sync", "Motivation" (stage 2: [its 2 controls](../patterns/motivation.md#stage-2)), "Festivals", "Account", "This device", "Reading".
 
 1. A setting that hides a part says each place where the part goes away.
 2. The control "Colors" has 3 choices: "System", "Light", "Dark".

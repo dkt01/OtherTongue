@@ -19,7 +19,6 @@ The app never makes the learner feel a loss or a debt.
 
 | The app never shows | Reason |
 | --- | --- |
-| A count of days in a row | The number falls after a missed day, and the learner sees the loss |
 | A message about missed days, a countdown or a loss message | These blame the learner |
 | Points, hearts, gems, leagues or levels | These reward the count, not the language |
 | A score, a pass mark or a timer in a lesson | A result is "Right" or "Not quite". It is not a grade |
@@ -32,14 +31,28 @@ The app never makes the learner feel a loss or a debt.
 
 More rules:
 
-1. A count never goes down because the learner did not practice.
+1. A count never goes down because the learner did not practice. The one exception is the streak ([Exceptions by the human](#exceptions-by-the-human)).
 2. Each motivation element says what the learner did. It does not say what the learner did not do.
-3. A commercial tone is not permitted: no offer, no count of days, no "do not miss".
+3. A commercial tone is not permitted: no offer, no count of days, no "do not miss". This rule is about a text that sells or urges, for example "3 days left". The days practiced and the streak are counts of what the learner did, and [Motivation](patterns/motivation.md) governs them.
 4. An Easter egg gives no points, no progress and no count ([Easter eggs](patterns/easter-eggs.md)).
 
 The motivation elements and their data are in [Motivation](patterns/motivation.md).
 
-The mockups of option B obey each row of the table. One row is also a question that the human did not answer: the human can ask for a count of days in a row ([D3](changing-the-standard.md#open-decisions)). The designer and the `accessibility` agent advise against it.
+### Exceptions by the human
+
+The rule has 2 exceptions. The human decided each one on 2026-12-25, and each answer differs from the proposal of the designer. The rule has no other exception. Only the human can add an exception ([Change the standard](changing-the-standard.md#kinds-of-change)).
+
+| Exception | Answer of the human | The limits that stay |
+| --- | --- | --- |
+| **The streak:** a count of days in a row | "Add a streak" ([D3](changing-the-standard.md#answered-decisions)) | The streak is the one count that goes down because the learner did not practice. A change of time zone can also end a streak, although the learner practiced on each day ([Motivation](patterns/motivation.md#stage-2), rule 7). No element shows that a streak ended. Thus the app has no text about the end, no count of the streak that ended and no motion of a fall. It has no break sign, no change of color and no sound for the end. No accessible name and no announcement for a screen reader says it. After a missed day, the next practice shows only the new count, 1, with the same respect as a rise. The human decided that only the new count shows, with no old count and no fall: "Yes, only 1 comes in (Recommended)". After a change of time zone, the new count can be more than 1, and the app shows only that count. No text names the missed days. The app gives no warning before a day ends, no countdown and no reminder. The streak shows no zero. The learner can turn it off |
+| **The text "Welcome back."** at the first lesson end after 7 or more missed days | "Keep it" ([D23](changing-the-standard.md#answered-decisions)) | It is the one text that depends on missed days. It does not name the missed days or their count. It does not say what the learner did not do |
+
+1. Each exception is narrow. The streak is an exception to rule 1 of "More rules" only. The text "Welcome back." depends on missed days. Thus it is an exception to one row only: "A message about missed days, a countdown or a loss message". It is not a countdown and not a loss message. Each other row of the table above and each other rule of "More rules" applies to the 2 exceptions.
+2. An exception does not permit a new element. A design bead cannot use the streak as a reason for a second count that goes down. It cannot use "Welcome back." as a reason for a second text that depends on missed days.
+3. The designer and the `accessibility` agent advised against the streak. The number is smaller after a missed day, and the learner can feel that as a loss. Thus each limit of the third column is a rule, and the `accessibility` agent reviews the design of the streak.
+4. The look of the streak is **not in this version**. Bead OtherTongue-cdta.74.3 makes its 3 options ([L8](changing-the-standard.md#open-decisions)). The data and the rules of the 2 exceptions are in [Motivation](patterns/motivation.md#the-streak).
+
+The mockups of option B obey each row of the table. They draw no streak. The notes of the mockups have the text "Welcome back.". No drawing of the lesson end shows that text.
 
 ## Own identity
 
@@ -58,7 +71,7 @@ For each new screen, answer these questions. Each answer must be "yes".
 
 1. Does the screen show the language before it shows a number?
 2. Can the learner do the task with each helper off?
-3. Does no count go down after missed days, and does no motivation element show a zero?
+3. Does no count other than the streak go down after missed days, and does no motivation element show a zero?
 4. Does each state have words or an icon in addition to its color?
 5. Is each control in the same place with the festival skin on and off, when the festival notice is closed?
 6. Is the screen correct with reduced motion, with forced colors and at 200% text?
