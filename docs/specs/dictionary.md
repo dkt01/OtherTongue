@@ -100,8 +100,8 @@ These rules apply to search, to the word list and to category lists (WCAG 4.1.3)
 
 1. **One status region.** The screen has one `role="status"` region. It is in the page before its text changes.
 2. **What it announces.** The result count and the shown count, the outcome messages of the table, "no words found", the messages of section 8, rules 5 and 6, and the messages of the word list (section 16.4). It announces after "Show 50 more" and after each settled change (typing that stopped, or a filter change).
-3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So a count or a message is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message. The empty region must reach the page before the screen writes the message (`await tick()` or a short delay). This also applies to a message that repeats, for example a clip failure. The region keeps the old message until the new one is due, so that the results below it do not move at each key. One exception: when the field becomes empty, the message of the word list comes at once (section 16.4, rule 3).
-4. **Index error.** It uses `role="alert"`.
+3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So a count or a message is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message. The empty region must reach the page before the screen writes the message (`await tick()` or a short delay). This also applies to a message that repeats, for example a clip failure. The region keeps the old message until the new one is due, so that the results below it do not move at each key. One exception: when the outcome becomes `empty`, the message of the word list comes at once (section 16.4, rule 3).
+4. **Errors.** The index error and the error of the word list chunk (section 16.4) use `role="alert"`.
 5. **No side effect.** An announcement does not move the focus and does not change the field.
 
 ## 6. Match ranks
@@ -150,7 +150,7 @@ The order is the same on every device and does not depend on locale. The learned
 1. The script, with `lang="te"`.
 2. The main romanization, with `lang="te-Latn"`.
 3. The main gloss.
-4. "Unverified", when section 11.1 applies.
+4. The tags, after the meaning in the DOM order: "Learned", when the row shows it, and then "Unverified", when section 11.1 applies.
 
 **Matched line (H17).** A search result row can also show the line `Matched: <meaning>`. It shows when the matched string is an English meaning that is not the main gloss. The main gloss is the first `gloss_en` item of the lexeme. This includes a `gloss_en` item of a form. `<meaning>` is the whole matched item as the content writes it, not the normalized string of section 4. The line is visible text and part of the accessible name of the link. A Latin or script match gives no such line, so it never shows a `search_spellings` item. Rows of the word list, category rows and synonym links do not have it.
 
@@ -162,7 +162,7 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 2. **Learned.** The rule of progress.md section 6 (H4). The filter maps a form card to its lexeme with the index. A card for an ID that is not in the index does not count.
 3. **Entry types.** The filter acts only on entries (section 2). An akshara is never in a list, with the filter on or off, also when the learner has a card for it (H5).
 4. **What the filter acts on.** The word list, search results and category lists. It does not act on the entry page. An entry page shows all forms, examples and synonym links, learned or not. A direct link opens any entry.
-5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action is above the status region. So the message, which arrives later (section 5.1, rule 3), does not move the action during a tap. The word list gives no such number. It has the action in 2 other places (section 16.4, rule 1). The action turns the toggle off, so the new state is saved (rule 8, H14). Later searches then show all words too. The checkbox agrees with the list, and one press sets it back. The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
+5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action is above the status region. So the message, which arrives later (section 5.1, rule 3), does not move the action during a tap. The word list gives no such number. It has the action in two other places (section 16.4, rule 1). The action turns the toggle off, so the new state is saved (rule 8, H14). Later searches then show all words too. The checkbox agrees with the list, and one press sets it back. The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
 6. **No learned words.** With the filter on and no learned word, the screen says that the learner has not learned words yet and offers the action "Show all words". The word list says it also with no query (H23, section 16.4).
 7. **Live update.** The learned set comes from the schedule fold of the local event log. It changes after a lesson and after a sync pull brings new events. The filter works offline. A word learned on another device shows after the next pull. Section 16.4, rule 6 says how the word list changes while it is in view.
 8. **Persist.** The toggle state persists in `kv` of `ot-user-<userId>` (H8, bead OtherTongue-6l7.75). Learned words belong to one user, so the toggle does too. It goes away at sign-out with the user database. It does not sync. It is a personal app setting (ADR-0002), so ADR-0002 needs no amendment.
@@ -176,7 +176,7 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 | Index size, scale fixture | At most 50 % of the size of its lexeme rows | Vitest, bead OtherTongue-6l7.71 |
 | Dictionary module (index, search, English words) | 4 KiB JS gzip, without `lang-te` | Vitest size test, bead OtherTongue-6l7.71 (definition 2) |
 | Dictionary module chunk, as shipped | At most 7 KiB JS gzip (the 4 KiB and 3 KiB budgets together). The initial app shell does not hold the module. | Build check, bead OtherTongue-6l7.72 (definition 2) |
-| Dictionary screen chunk, as shipped | At most 8 KiB JS gzip, without the module chunk. Proposed by bead OtherTongue-6l7.72; `architect-frontend` owns the number. The word list does not raise it: its parts go into the 2 chunks of section 16.7. The chunk was 5.7 KiB when bead OtherTongue-6l7.72 added the first entry page. Bead OtherTongue-6l7.73 moves the entry body and the audio buttons to lazy chunks of their own (the next two rows). The screens preload the entry body. The screen chunk was 7.5 KiB after that. It was 7.3 KiB on 2026-12-25 (commit `cab626b6`). | Build check, bead OtherTongue-6l7.72 |
+| Dictionary screen chunk, as shipped | At most 8 KiB JS gzip, without the module chunk. Proposed by bead OtherTongue-6l7.72; `architect-frontend` owns the number. The word list does not raise it. This chunk gets only the small part of the word list that section 16.7 names, and about 0.7 KiB is left for it. Section 16.7 also says what to do if it does not fit. The chunk was 5.7 KiB when bead OtherTongue-6l7.72 added the first entry page. Bead OtherTongue-6l7.73 moves the entry body and the audio buttons to lazy chunks of their own (the next two rows). The screens preload the entry body. The screen chunk was 7.5 KiB after that. It was 7.3 KiB on 2026-12-25 (commit `cab626b6`). | Build check, bead OtherTongue-6l7.72 |
 | Dictionary entry body chunk, as shipped | At most 4 KiB JS gzip. The chunk is `EntryBody.svelte` with its static imports that the initial load and the screen chunk do not have. It was 3.2 KiB in bead OtherTongue-6l7.73. | Build check, bead OtherTongue-6l7.73 |
 | Dictionary audio chunks, as shipped | At most 2 KiB JS gzip. The chunks are `ClipButton.svelte` and `SlowSwitch.svelte` with their static imports that the initial load, the screen chunk, the entry body chunk and `LessonPlayer.svelte` do not have. They were 1.3 KiB in bead OtherTongue-6l7.73. | Build check, bead OtherTongue-6l7.73 |
 | Dictionary word list chunk, as shipped | At most 3 KiB JS gzip (definition 10). It is a lazy chunk of its own | Build check, bead OtherTongue-cdta.73.7 |
@@ -186,10 +186,12 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 | Query, scale fixture (CI guard) | The 2-letter Latin query `ka` and the 1-letter Latin query `t`, each: median of 20 batches, at most 20 ms per query | Vitest, Node thread CPU time, 10 queries per batch, no throttle |
 | Order and letter groups, scale fixture (CI guard) | Median of 5 runs at most 50 ms | Vitest, Node thread CPU time, no throttle, bead OtherTongue-cdta.73.6 |
 | Word list, DOM size | At most 16 elements for each word (its `li` included) and 12 for each letter part. With 278 words and 22 letters, that is at most 4,712 elements | Vitest or Playwright, bead OtherTongue-cdta.73.7 |
+| Word list, full pack, number of words | At most 1,000 (section 16.3, rule 6) | Vitest, bead OtherTongue-cdta.73.6 |
 | Build, full pack, reference phone | At most 300 ms | Measured once (section 12, rule 3) |
 | Key change to updated results, reference phone | At most 100 ms | Measured once (section 12, rule 3) |
-| Word list, full pack, check box off, reference phone: from the end of the load to the first rows in view | At most 500 ms | Measured once, bead OtherTongue-cdta.73.11 |
-| The same list, reference phone: from the end of the load to all rows in the DOM | At most 3 s | Measured once, bead OtherTongue-cdta.73.11 |
+| Word list, full pack, check box off, reference phone: from the start of the index build to the first rows in view (definition 11) | At most 800 ms: 300 ms for the index build and 500 ms for the rest | Measured once, bead OtherTongue-cdta.73.11 |
+| The same list, reference phone: from the start of the index build to all rows in the DOM | At most 3 s | Measured once, bead OtherTongue-cdta.73.11 |
+| The same list, reference phone, before all rows are in the DOM: from a press on a far letter, or from "Back" to a word far down, to its rows in view | At most 500 ms | Measured once, bead OtherTongue-cdta.73.11 |
 | Performance score of `/dictionary`, reference phone, check box on and off | 83 or higher ([targets](../building.md#targets)) | Median of 5 runs, bead OtherTongue-cdta.73.11 |
 
 Definitions:
@@ -204,7 +206,7 @@ Definitions:
 8. **Reference phone.** The low-end Android phone of Gate G3 (ADR-0002, context).
 9. **CI timing.** Both Node CI rows are loose guards against growth. The reference-phone rows are the real budget, and they measure elapsed time. The Node checks measure CPU time of the test thread. This time excludes the time that the thread waits for the CPU. Load from other processes can still raise it somewhat. It does not count GC work on V8 helper threads. On Windows it moves in steps of about 15.6 ms. So the query check divides each batch time of 10 queries by 10 before it finds the median. Baseline, on a Windows dev machine on 2026-12-16: the scale build took about 80-125 ms of thread CPU time against about 190-275 ms elapsed. One query took about 2-8 ms of CPU time. On this basis `architect-frontend` accepted 300 ms and 20 ms (bead OtherTongue-drzw). On such a machine on 2026-12-25, the query `a` (814 hits) took about 8-10 ms of CPU time. The letter with the most hits, `t` (1,513 hits), took about 13-14 ms (bead OtherTongue-cdta.73.5). So the query check uses `t` as its 1-letter query.
 10. **Word list chunk.** The chunk is the component of the word list with its static imports that the initial load and the screen chunk do not have. The sheet "Go to a letter" is in it. The check fails if the component is not a lazy chunk of its own. Bead OtherTongue-cdta.73.7 adds the check to `scripts/check-bundle-size.mjs` and the budget to [building.md](../building.md). A prototype of the list and the sheet was 2.1 KiB (2026-12-25, without the row).
-11. **Basis of the word list limits.** A prototype on 2026-12-25 showed the 278 words with the styles of the app, 360 px wide. It ran in Chromium on a dev machine, with the CPU slowed 6 times. With all rows in one step, the first rows came after about 1.7 s. With `content-visibility` they came after about 0.9 s. With `content-visibility` and 20 rows in each step, they came after about 0.3 s, and all rows were in the DOM after about 0.9 s. The list had 3,983 elements. The numbers differ much between runs, so they show the direction only. The end of the load is the moment when the words, the index, the learned IDs and the filter state are ready.
+11. **Basis of the word list limits.** A prototype on 2026-12-25 showed the 278 words with the styles of the app, 360 px wide. It ran in Chromium on a dev machine, with the CPU slowed 6 times. With all rows in one step, the first rows came after about 1.7 s. With `content-visibility` they came after about 0.9 s. With `content-visibility` and 20 rows in each step, they came after about 0.3 s, and all rows were in the DOM after about 0.9 s. The list had 3,983 elements. The numbers differ much between runs, so they show the direction only. The times of the prototype do not include an index build. The two limits that start with the index build do. Their clock starts when the words of the pack are in memory and the chunks are loaded. So the time includes the index build, the read of the learned IDs and of the filter state, and the render.
 12. **Scale fixture and the word list.** For the 5,000 words, the limits are the CI guard of the order, the elements for each word and the rows for each step (section 16.3, rule 2). There is no time limit for their rendering.
 
 ## 10. Categories
@@ -270,19 +272,19 @@ The entry page shows one lexeme. It reads the lexeme, its examples and its synon
    - **On the landing page.** The place moves the focus to the search field and adds no history entry. The `click` handler focuses the field before it returns. iOS opens the keyboard only for a focus inside the handler of a tap. So the handler cannot wait for `import()`, a fetch or a timer. The field is in the DOM already, so the handler does not need `flushSync()`.
    - **No field.** Some states of the landing page have no field: loading of the screen chunk, no pack and index error. In these states, the place moves the focus to the `h1`. The button "Try again" is the action. If the `h1` is not in the DOM yet, the screen focuses it when it renders, unless the learner moved the focus first. The field can go away while it has the focus. For example, the screen learns after an async read that no pack is installed. Then the focus also moves to the `h1`.
    - **Preload.** The app loads the screen chunk after the first route renders, at idle time or after 5 seconds, and keeps it. A dictionary path loads it at once. So the page opens with no wait. The chunk then imports the module chunk of section 9, the entry body chunk and the word list chunk. So an update of the app cannot remove these files from under an open page. The preload does not build the index (section 3, rule 1). The module of section 9 stays a lazy chunk of its own, and the screen chunk has its own budget (section 9). The initial JS stays within the existing 64 KiB budget. It was 63.9 KiB on 2026-12-25, so bead OtherTongue-cdta.73.10 must not make it larger.
-   - **One search control.** Each dictionary page has the place navigation, and "Dictionary" is the current place. This replaces a rule of design option A ("One search control", H15). That rule gave a page with the search field no search link. The place is not a second search control, because it is the navigation of each main page.
+   - **One search control.** Each dictionary page has the place navigation, and "Dictionary" is the current place. This replaces a rule of design option A ("One search control", H15). With that rule, a page that has the search field had no search link. The place is not a second search control, because it is the navigation of each main page.
    - **Until bead OtherTongue-cdta.73.10 merges,** the app obeys H16: the place moves the focus to the search field from each page, inside the tap.
    - **Tests.** Section 14.
 
 8. **Entry structure.** Forms, Examples and Synonyms each have an `h2` and a list. A part with no items has no heading.
 9. **Focus in lists.** After "Show 50 more", the focus moves to the first new row. After "Show all words", it moves to the first row of the results or of the word list. Section 16.6 has the other focus rules of the word list.
-10. **Back.** "Back" from an entry restores the query and the number of shown rows, or the place in the word list (section 16.5). It puts the focus on the row that opened the entry. If that row is gone, the focus goes to the `h1`. This rule wins over rule 7.
+10. **Back.** "Back" from an entry restores the query and the number of shown rows, or the place in the word list (section 16.5). It puts the focus on the row that opened the entry. If that row is gone, the focus goes to the `h1`. This rule wins over rule 7. When "Back" or "Forward" opens an entry page, rule 7 applies: the focus goes to the `h1` of the entry.
 
 ### 11.4 Links into reference tools
 
 The reference tools are the family tree, the numbers guide and the script combiner. These rules come from design option A (H15).
 
-1. **Dictionary page.** With no query, the links to the tools are under the search field and its check box, and above the status line and the word list. So a learner does not scroll past the list to find them. The bead that ships the first tool gets a design for them, because they push the list down.
+1. **Dictionary page.** With no query, the links to the tools are under the search field and its check box, and above the status line and the word list. So a learner finds them with no scroll past the list. The links push the list down, so the bead that ships the first tool needs a design for them.
 2. **Entry page.** An entry links to a tool that fits the word. The tag `family` gives the family tree. The tag `numbers` gives the numbers guide. The script combiner has no entry link.
 3. **Digits.** With the `digits` outcome (section 5), a link to the numbers guide follows the status region. The link is not part of the region (section 5.1), so the region announces only the message.
 4. **Hidden until the tool ships.** No link to a tool shows before the tool exists. So Alpha 1 has no tool links.
@@ -326,6 +328,9 @@ State owners:
 10. **Word list.** The `pm` agent changes these beads to match section 16:
     - OtherTongue-cdta.73.11: the reference-phone rows of the word list in section 9. The check of find-in-page in 3 browsers (section 16.3, rule 5).
     - OtherTongue-cdta.73.7: the check of the word list chunk (section 9, definition 10).
+    - OtherTongue-cdta.73.6: the check of the 1,000 words (section 16.3, rule 6).
+    - OtherTongue-cdta.73.10: row D1 of [screen-reader-checklist.md](../screen-reader-checklist.md). It says that the focus is in the search field after the place "Dictionary". With H21, the focus is on the `h1`.
+    - OtherTongue-2pjs: the state "learned words cannot be read" (section 16.4, rule 8) also in the word list.
     - OtherTongue-cdta.73.9 and OtherTongue-cdta.64: the place is a row and its distance, not only a number of pixels (section 16.5, rule 5).
 11. **Design standard.** Bead OtherTongue-cdta.73.4 adds the letter heading, its pin, the entrance motion, the end of a learned list and the fixed words. The standard owns the look. This spec owns the behavior.
 
@@ -408,24 +413,41 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | Word list, check box on, a card only for `te-kallu-plural` | కన్ను is in the list. The form is not a row. | cdta.73.6 |
 | Word list, scale fixture | The time of the order, the elements for each word and the rows for each step are within section 9 and section 16.3. All 5,000 rows are in the DOM at the end. | cdta.73.6, cdta.73.7 |
 | Word list, no network: scroll from the first word to the last, open the last word | Each word is in the list, with no action to load more. The entry page shows. | cdta.73.7 |
+| Word list: a tap on a word (H22) | The entry page shows, with no quiz. The event log has no new event, so the review schedule does not change. | cdta.73.7 |
+| Word list, an `agent-checked` word that is learned: check box off, then on | Off: the row has "Learned" and "Unverified", and the name of its link has both after the meaning. On: only "Unverified". | cdta.73.7 |
+| Word list: 1 learned word, check box on | "1 learned word, A to Z." | cdta.73.7 |
+| Word list at 320 px, at 360 px with 200% text, and with the text spacing of WCAG 1.4.12 | No sideways scroll. No text is cut or covered. No Telugu word is on 2 lines. This is also true for the letter headings and the sheet. | cdta.73.7, cdta.73.12 |
+| Word list: the word list chunk does not load, then type `amma` | The error with "Try again" shows in place of the list. The search still gives results. | cdta.73.7 |
 | Word list: type a letter, then empty the field | The results replace the list. Then the list shows from its first letter, with its message at once. | cdta.73.7 |
 | Word list: the page is scrolled down a little and the focus is in the field or on the check box. Type a query with 1 result, empty the field, change the check box. | The control is at the same place in the window after each change | cdta.73.7 |
 | Word list, check box on, the learner is in the middle: a sync brings a card for a word above | The word is in the list. The row in view and the focus do not move. The count changes. | cdta.73.7 |
+| Word list, no learned words, the focus is on "Show all words": a sync brings the first card | The list shows. The focus is on the check box. | cdta.73.8 |
 | Word list: the status message arrives | No row moves | cdta.73.7 |
 | "Show all words" in the empty state and at the end of a learned list | The check box is off and saved. The list has all words. The focus is on the first row. | cdta.73.7, cdta.73.8 |
 | Word list: a learner with no learned words | The text of H23 and "Show all words". No zero and no letter heading. The check box is on. | cdta.73.8 |
+| Word list, check box on, a card only for `te-digit-1` | "No learned words to show here yet. Words that you learn in a lesson come here.", and "Show all words" | cdta.73.8 |
+| Word list, check box on, the event log cannot be read | "Your learned words could not be read.", and "Show all words". The text of H23 does not show. | 2pjs |
 | Word list: load the page, with reduced motion and without | One loading look, then the list. No flash of the empty state or of words that are not learned. | cdta.73.8 |
 | Word list: open a word far down, then "Back", also with no network. Also "Forward" and "Back" of the browser. | The row is at the same place, plus or minus one row, and has the focus | cdta.73.9 |
 | Word list: scroll, then reload. Scroll, open the place You, then "Back". | The same part shows. After the reload no focus moves. After "Back" the focus is on a row in view. | cdta.73.9 |
+| Word list: reload with no scroll before it | The page is at its top. No focus moves. | cdta.73.9 |
+| "Back" and "Forward" of the browser to an entry page | The focus is on the `h1` of the entry | cdta.73.9 |
+| Word list, before all rows are in the DOM: "Back" to a word far down, and a press on a far letter | The first task renders only the rows of section 16.3, rule 4. The target does not move when the other rows come. | cdta.73.9, cdta.73.12 |
 | Word list, 2 columns: open a word | The list does not move. The row has `aria-current`. The focus is on the `h1` of the entry. | cdta.73.9 |
+| Word list, 2 columns: scroll the list beside an entry, then reload. Then open an entry from a direct link. | After the reload, the same part of the list shows. With the direct link, the list starts at its first letter. | cdta.73.9 |
 | Word list: "Back" to a word that is not in the list any more | The list starts at its first letter. The focus is on the `h1`. | cdta.73.9 |
 | Word list of 20 words, and of 19 words | With 20, each letter heading is a button. With 19, it is plain text. | cdta.73.12 |
 | Keyboard only: open the sheet from a letter heading, press a far letter | The sheet closes. The letter part is at the top, and its heading button has the focus. The address and the length of the history do not change. | cdta.73.12 |
 | Keyboard only: open the sheet, press Escape | The focus is on the heading button that opened the sheet | cdta.73.12 |
 | Keyboard only: Tab and Shift+Tab through the word list | No pinned part covers the focus. "Skip the word list" goes to the first item after the list. | cdta.73.7, cdta.73.12 |
+| Word list, a phone on its side, and large text: the pinned parts with the letter heading take more than 50% of the visible height | The letter heading is not pinned. The focus is not covered. | cdta.73.12 |
 | Find-in-page of the browser, for a word far down that was never in view | The browser finds the word and shows it, in Chromium, Firefox and WebKit | cdta.73.11 |
 | Screen reader: the word list | Each letter is a heading of level 2 with its name and count. Each letter part is a list with the count of its words. | cdta.73.11 |
+| Screen reader: open the sheet, go through its letters, press a letter | The dialog has the name "Go to a letter". Each button has its letter and count, for example "Letter M, 28 words". After the press, the reader says the name of the heading button. | cdta.73.11 |
+| Screen reader: the status line after the load, after a change of the check box and after a cleared field | It says the new message one time for each. The focus does not move. | cdta.73.11 |
 | Build of the app, then the chunk check | The word list chunk is within section 9 and is not in the initial load. No budget of an existing chunk is higher. | cdta.73.7 |
+
+The screen reader rows run in NVDA with Chromium and in TalkBack with Chrome for Android ([building.md](../building.md)).
 
 ## 15. Open questions for the human
 
@@ -461,7 +483,7 @@ On 2026-12-25, `content/te/` has 287 entries that ship. So the list has 278 word
 
 The order is the same on each device. It uses no locale: no `Intl.Collator` and no `localeCompare`.
 
-1. **Sort text.** Take the main display form (the first item of `romanization_casual`, the romanization of the row). Apply the normalization of section 4, rule 3: NFKD, no combining marks, lower case, no apostrophes, and one space for each run of other characters. Remove a space at the start or the end.
+1. **Sort text.** Take the main display form (the first item of `romanization_casual`, the romanization of the row). Apply the normalization of section 4, rule 3: NFKD, no combining marks, lower case, no apostrophes, and one space for each run of characters that are not `a` to `z`. This is not the normalized Latin string of section 4, rule 2, which has no spaces. Remove a space at the start or the end.
 2. **Sort keys,** in this order:
    1. An entry with a sort text before an entry with an empty sort text.
    2. The sort text, in code unit order.
@@ -471,16 +493,16 @@ The order is the same on each device. It uses no locale: no `Intl.Collator` and 
 5. **Phrases.** A phrase is one entry, in the letter of its first word. A space comes before each letter in the order. So the order goes word by word: `naa peru`, then `naaku vaddu`, then `naaluka`. A hyphen counts as a space.
 6. **The romanization decides.** ఎనిమిది is in Y, because its main display form is `yenimidhi`. A Telugu letter table is not necessary (H20).
 
-This order differs from key 5 of section 7, which removes spaces.
+Key 5 of section 7 uses the normalized Latin string, so search results can have a different order.
 
 ### 16.3 Rendering
 
 1. **All rows, no paging.** The list has no "Show 50 more" and is not a windowed list. When the render ends, all rows are in the DOM and stay there. So find-in-page, a screen reader and the Tab key get to each word.
-2. **Steps.** The first step renders 20 rows, or up to 20 rows after the row of section 16.5. Each next step adds at most 20 rows, in the order of the list. Each step is a task of its own, and the browser can paint between two steps. So one long task does not block input. All letter headings with their counts are there from the first step.
-3. **`content-visibility: auto`.** Each letter part has it. The browser then does no layout and no paint for a part that is far from view. Each part also has a `contain-intrinsic-size` with an estimated height from its number of words. A script sets that number as a custom property. A part has its estimated height until its rows are in the DOM. An old browser without the property shows the same list, but slower.
-4. **A jump before the end.** A press on a letter in the sheet first renders the rows up to 20 rows after the start of that letter, in the same task. The other steps continue after it.
+2. **Steps.** The first step renders the first 20 rows, or the rows of rule 4. Each next step adds at most 20 of the rows that are not there yet, in the order of the list. Each step is a task of its own, and the browser can paint between two steps. So one long task does not block input. All letter headings with their counts are there from the first step.
+3. **`content-visibility: auto`.** Each letter part has it. The browser then does no layout and no paint for a part that is far from view. Each part also has `contain-intrinsic-size: auto <estimate>`. The estimate is a height that comes from the number of words of the part. A script sets that number as a custom property. With `auto`, the browser keeps the real height of a part that was in view. The browser does not use this property for a part in view. So a part also has the estimate as its `min-height`, until all its rows are in the DOM. An old browser without the property shows the same list, but slower.
+4. **A jump or a return before the end.** The target is the first word of the letter (section 16.6, rule 5) or the row of the place (section 16.5). One task renders the rows from the start of the letter part of the target up to 20 rows after the target. It does not render the parts before that part, which keep their estimated height. With 35 words in the largest letter, this is at most 55 rows. The other steps continue after it. When a part above gets its rows, the target stays at the same place in the window (section 16.4, rule 6).
 5. **Structure.** Each letter part is a heading of level 2 and a native `ul` with `role="list"`. WebKit drops the role of a list that has no marker, so the role is written. The screen reader then gives the count of the words of the letter. The status line gives the count of all words. In a prototype on 2026-12-25, find-in-page found a word in a part that was never in view, in Chromium, Firefox and WebKit. The accessibility tree had each row.
-6. **Limits.** Section 9 has the limits for the time and the DOM size. This design is for a list of 1,000 words or fewer. Before a pack gives more, `architect-frontend` looks at the list again. The points are the DOM size and a second way to get to the heading of a large letter. In v1, the list has no such second way, because the largest letter has 35 words.
+6. **Limits.** Section 9 has the limits for the time and the DOM size. This design is for a list of 1,000 words or fewer. A Vitest test counts the words of the list in the full pack, and it fails above 1,000. Then `architect-frontend` examines two points: the DOM size, and a second way to get to the heading of a large letter. In v1 there is no second way, because the largest letter has 35 words.
 
 ### 16.4 States
 
@@ -489,18 +511,22 @@ This order differs from key 5 of section 7, which removes spaces.
 | Loading | The title, the field, the check box and one loading look. The field and the check box work. | Loading |
 | List, check box on | The learned words. After the last word: a text that says where learned words come from, and "Show all words". | "54 learned words, A to Z." |
 | List, check box off | All words of section 16.1. Learned words have the tag "Learned". | "278 words, A to Z." |
-| Check box on, no word in the list (H23) | "Show all words". No letter heading, no zero and no empty box. | "You have no learned words yet. Words that you learn in a lesson come here." |
+| Check box on, no word in the list (H23) | "Show all words". No letter heading, no zero and no empty box. | "You have no learned words yet. Words that you learn in a lesson come here." If a digit entry (section 16.1, rule 2) is learned: "No learned words to show here yet. Words that you learn in a lesson come here." |
+| Check box on, learned words cannot be read (rule 8) | "Show all words". No letter heading, no zero and no empty box. | "Your learned words could not be read." |
 | Search (each outcome that is not `empty`) | The results or the message of section 5. The list and its headings are not in the DOM. | Section 5.1 |
-| No pack, index error | Section 11.3, rules 5 and 6. No list. If the word list chunk does not load, the screen shows the error too. | Section 11.3 |
+| No pack, index error | Section 11.3, rules 5 and 6. No list. | Section 11.3 |
+| The word list chunk does not load | The field and the check box stay, and search works. In place of the list: an error and "Try again", which loads the chunk again. After the press, the focus goes to the `h1`, because the button goes away. | None. The error is an alert (section 5.1, rule 4) |
+
+A count of 1 has the singular: "1 learned word, A to Z." and "1 word, A to Z."
 
 1. **"Show all words".** In the empty state, the button is below the status line. At the end of a learned list, it is after the last word. Both do what section 8, rule 5 says: the check box goes off and the app saves it (H14).
-2. **Ready.** The list shows when the words, the index, the learned IDs and the filter state are ready. So the screen never shows words that the filter then removes. If the first reference-phone row of the word list in section 9 fails, the first remedy is a list that does not wait for the index.
-3. **Message with the list.** The message and the list come in the same frame: after the load, after a change of the check box, after "Show all words" and when the field becomes empty. So a message does not move a row. This is the exception to section 5.1, rule 3. The region is still empty first, and then has the message (`await tick()`, with no frame between them).
+2. **Ready.** The list shows when the word list chunk, the words, the index, the learned IDs and the filter state are ready. So the screen never shows words that the filter then removes. The limit of 800 ms in section 9 includes the index build. If the list misses it, measure the index build and the render separately. If the index build is too slow, the list does not wait for the index. It then finds the lexeme of a form card with the words in memory. If the render is too slow, the first step renders fewer rows.
+3. **Message with the list.** The message and the list come in the same frame: after the load, after a change of the check box, after "Show all words" and when the outcome becomes `empty`. So a message does not move a row. This is the exception to section 5.1, rule 3. The region is still empty first, and then has the message (`await tick()`, with no frame between them).
 4. **Check box.** The list changes at once and starts at its first letter. The focus stays on the check box.
-5. **No scroll during a change.** The page does not scroll while the focus is in the search field or on the check box. After each change, the control is at the same place in the window. New content can be shorter than the old content, and the browser then moves the page. To prevent this, the part below the status line keeps the height that it needs, until the next change or the next page.
-6. **New learned words during a visit** (section 8, rule 7). With the check box on, the new word goes to its place in the order. With the check box off, its row gets the tag. The first row in view and the focus stay at the same place in the window, also if the word comes in above them. The app moves the scroll position itself, because not each browser does it. The message changes after about 1 second. The empty state changes to the list. If the control that has the focus goes away, the focus goes to the `h1`.
-7. **Cleared field.** The list shows from its first letter. The app does not go back to an earlier place in the list, because the field is above the list and the page does not scroll (rule 5). The focus stays in the field.
-8. **Learned words that the app cannot read.** The screen does not say that the learner has no learned words. It says that it could not read them, and it offers "Show all words". Bead OtherTongue-2pjs owns this case for search and for the list.
+5. **No scroll during a change.** The app does not scroll the page while the focus is in the search field or on the check box. After each change, the control is at the same place in the window. New content can be shorter than the old content, and the browser then moves the page. To prevent this, the part below the status line keeps the height that it needs, until the next change or the next page.
+6. **New learned words during a visit** (section 8, rule 7). With the check box on, the new word goes to its place in the order. With the check box off, its row gets the tag. The first row in view and the focus stay at the same place in the window, also if the word comes in above them. The app moves the scroll position itself, because not each browser does it. The message changes after about 1 second. The empty state changes to the list. If the control that has the focus goes away, the focus goes to a control near it. From "Show all words" in the empty state, it goes to the check box. From a row, it goes to the next row, or to the row before it if there is no next row. It goes to the `h1` only if there is no such control.
+7. **Cleared field.** When the outcome becomes `empty`, the list shows from its first letter. The app does not go back to an earlier place in the list, because the field is above the list and the app does not scroll the page (rule 5). The focus stays in the field.
+8. **Learned words that the app cannot read.** The screen does not say that the learner has no learned words. It says that it could not read them, and it offers "Show all words". With the check box off, the list has all words and no tag "Learned". If only a later read fails, the screen keeps the learned words that it has. Bead OtherTongue-2pjs owns this case for search and for the list.
 9. **Entrance.** The motion of the design plays one time, after the first load of a visit. It does not play after "Back", a change of the check box, a search or a cleared field. A row takes a tap and the focus while it moves.
 
 ### 16.5 Return to the same place
@@ -508,17 +534,17 @@ This order differs from key 5 of section 7, which removes spaces.
 1. **What the app keeps.** `history.state` keeps the place of the word list: the lexeme ID of one row and the distance in px from the top of the visible part of the scroll box to the top of that row. It is a new field beside the query, the shown rows and the opened row (section 11.3, rule 2). It is not in the URL, and it does not sync.
 2. **When.** The app writes the place when the learner opens a word: then it is the row of that word. It also writes it when a scroll stops, not at each scroll event: then it is the first row that is fully in view. A pinned heading does not count as view. A scroll back to the start of the list removes the place. A search, a cleared field and a change of the check box remove it too.
 3. **"Back" and "Forward".** The app puts the row at the same distance again and gives it the focus, with no motion. This is also the rule after the learner left the list in another way, for example with the place You. With no place, the focus goes to the `h1`. If the word is not in the list any more, the list starts at its first letter and the focus goes to the `h1`.
-4. **Reload.** The app restores the place and moves no focus.
+4. **Reload.** The app restores the place and moves no focus. With no place, the page starts at its top.
 5. **One mechanism.** Bead OtherTongue-cdta.64 restores the scroll position of each page. The word list uses it and gives it the place. A number of pixels alone is not sufficient, because the parts out of view have an estimated height (section 16.3, rule 3). Only one part of the code writes the scroll position.
 6. **Phone.** The list stays in the page, hidden, while an entry is open. "Back" shows it again and applies rule 3.
-7. **2 columns.** The list stays in view beside the entry. Opening a word does not move the list. The row has `aria-current`, and the focus goes to the `h1` of the entry (section 11.3, rule 7). A scroll of the list beside an entry writes the place to the history entry of that entry page. So a reload of the entry page shows the same part of the list. An entry page from a direct link shows the list from its first letter.
+7. **2 columns.** The list stays in view beside the entry. Opening a word does not move the list. The entry column stays in view while the list scrolls, but only while the window is high enough for it. If not, the entry scrolls with the page. The row has `aria-current`, and the focus goes to the `h1` of the entry (section 11.3, rule 7). A scroll of the list beside an entry writes the place to the history entry of that entry page. So a reload of the entry page shows the same part of the list. An entry page from a direct link shows the list from its first letter.
 
 ### 16.6 Focus, letter headings and the sheet
 
 1. **Arrival.** Section 11.3, rule 7: the `h1` gets the focus, and no keyboard opens (H21).
 2. **Letter heading.** The name is "Letter M, 28 words", or "Letter F, 1 word". In the group "Other" the name is "Other, 2 words". With 20 words or more in the list, the heading holds a button, and the name goes on: "Letter M, 28 words. Go to a letter". With fewer words, the heading is plain text.
-3. **Pin.** The heading of the letter in view stays at the top of the part that scrolls, as the design standard says. It must not cover the control that has the focus (WCAG 2.4.11).
-4. **The sheet "Go to a letter".** It is a native modal dialog with one button for each letter of the list in view, with its count. The letter that opened it has `aria-current="true"`. Escape, "Close" and a press on the scrim close it, and the focus goes back to the heading button that opened it.
+3. **Pin.** The heading of the letter in view stays at the top of the part that scrolls, as the design standard says. The heading counts as a pinned part in the 50% rule of [Pinned parts](../design-standard/layout-navigation.md#pinned-parts). When the pinned parts take more than 50% of the visible height, the heading is not pinned. While it is pinned, the part that scrolls has a `scroll-padding-top` of the height of the heading or more. So the heading does not cover the control that has the focus (WCAG 2.4.11).
+4. **The sheet "Go to a letter".** It is a native modal dialog. Its title "Go to a letter" is a heading of level 2 and gives the dialog its name. It has one button for each letter that has words in the list. The name of a button is the letter and the count, as in rule 2: "Letter M, 28 words". The letter that opened it has `aria-current="true"`. Escape, "Close" and a press on the scrim close it, and the focus goes back to the heading button that opened it.
 5. **Jump.** After a press on a letter, the sheet closes. The start of that letter part goes to the top of the part that scrolls, with no motion. The focus goes to the button of its heading. The address does not change, and the history has no new entry.
 6. **Skip link.** The link "Skip the word list" is before the first letter heading. It shows when it has the focus. It moves the focus to the first item after the last word.
 7. **"Show all words".** The focus goes to the first word of the list (section 11.3, rule 9).
@@ -529,12 +555,12 @@ This order differs from key 5 of section 7, which removes spaces.
 | Part | Chunk | Bead |
 |---|---|---|
 | The order and the letter groups, a pure function with no clock, no database and no settings | The dictionary module chunk (4.3 of 7 KiB on 2026-12-25), in a file of its own. It shares the normalization of section 4, rule 3 with `search.ts`. | cdta.73.6 |
-| The list, its letter headings and the sheet | The word list chunk (section 9, definition 10), a new lazy chunk | cdta.73.7, cdta.73.12 |
+| The list, its letter headings and the sheet. The empty state, the end of a learned list, the entrance, the texts of the messages of section 16.4, and the code that finds and restores the place | The word list chunk (section 9, definition 10), a new lazy chunk. The prototype of the list and the sheet was 2.1 of 3 KiB. | cdta.73.7 to cdta.73.9, cdta.73.12 |
 | The row | One component for the results and the list. It stays in the screen chunk. | cdta.73.7 |
-| The states, the messages and `history.state` | The screen chunk (7.3 of 8 KiB on 2026-12-25) | cdta.73.7 to cdta.73.9 |
+| The choice between the results and the list, the `import()` of the word list chunk, the loading look, the error of that chunk, the status region and the new field of `history.state` | The screen chunk (7.3 of 8 KiB on 2026-12-25, so about 0.7 KiB is left) | cdta.73.7 to cdta.73.9 |
 | The focus on arrival | The initial JS and the screen chunk | cdta.73.10 |
 
-If a budget fails, obey section 9, definition 6. The initial load has no code of the list.
+If the screen chunk is too large, first move code that only the word list uses to the word list chunk. If one of the two chunks is still too large, obey section 9, definition 6: stop and report, and do not raise the budget. The initial load has no code of the list.
 
 ## Links
 
