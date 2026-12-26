@@ -24,6 +24,7 @@
   import { readNewInReview } from './gains';
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
+  import { followKeys } from './keys-room';
   import LeaveDialog from './LeaveDialog.svelte';
   import {
     requireNames,
@@ -150,16 +151,34 @@
   /** The banner of a failed save. It is a pinned part while it shows. */
   let saveBanner = $state<HTMLElement>();
   /**
+   * On a step with the Telugu keyboard: the element that counts the open keyboard panel as a
+   * pinned part (keys-room.ts), and the height of the panel.
+   */
+  let keysPart = $state<HTMLElement>();
+  let keysHeight = $state(0);
+  const watchKeys = followKeys((height) => (keysHeight = height));
+  /**
    * The header and the action bar of a task page stay in view while they fit (layout/pinned.ts).
    * The banner of a failed save is above the header, so it counts as a part too. The helper reads
    * `saveBanner`, so it starts again when the banner comes or goes. A new screen has new parts, so
-   * it gets a new attachment. On a step with the Telugu keyboard no part is pinned, as before: the
-   * keyboard panel is at the bottom edge.
+   * it gets a new attachment.
+   *
+   * On a step with the Telugu keyboard, the open keyboard panel counts too (`keysPart`): the bars
+   * stay in view only while the content keeps 30% of the viewport height. The helper reads
+   * `keysHeight`, so it starts again, and measures at once, when the panel opens, closes or changes
+   * its height.
    */
   const pin = $derived(
-    task && !keys
+    task
       ? pinnedParts(
-          () => [saveBanner, ...root.querySelectorAll(':scope > header, :scope > .abar')],
+          () => {
+            void keysHeight;
+            return [
+              saveBanner,
+              keysPart,
+              ...root.querySelectorAll(':scope > header, :scope > .abar'),
+            ];
+          },
           { scrollBox: () => root.querySelector(':scope > .panes') },
         )
       : null,
@@ -509,6 +528,10 @@
     </div>
   {/if}
   <p class="visually-hidden" role="status">{savedMessage}</p>
+  <!-- It only measures: the style sheet hides it, and it has no content. -->
+  {#if keys && task === 'step'}
+    <div class="keys-part" bind:this={keysPart} {@attach watchKeys}></div>
+  {/if}
 
   {#if phase === 'loading'}
     <p class="plain-page" role="status">Loading lesson…</p>

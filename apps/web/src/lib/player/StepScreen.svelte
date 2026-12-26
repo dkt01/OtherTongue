@@ -33,7 +33,7 @@
     type Session,
     type Sound,
   } from './session';
-  import { RING_PX, showInFree, watchCovered } from './reveal';
+  import { RING_PX, showInTask, watchCovered } from './reveal';
   import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
   import WordCard from './WordCard.svelte';
   import {
@@ -139,7 +139,11 @@
   const main = $derived(mainButton(session));
   const warnBack = $derived(view > 0 && backCountsAsHint(session));
   const result = $derived(showsResult(session));
-  /** The step has the Telugu keyboard: its panel is at the bottom edge, and no part is pinned. */
+  /**
+   * The step has the Telugu keyboard. While its panel is open, the bars stay pinned only if the
+   * content keeps 30% of the viewport height (keys-room.ts). The action bar is then directly above
+   * the panel. In the other case nothing is pinned, and the panel is on top of the page.
+   */
   const keys = $derived(hasKeyboard(session));
 
   let scroller = $state<HTMLElement>();
@@ -154,15 +158,20 @@
   let askRegion = $state<HTMLElement>();
   /**
    * With the Telugu keyboard, the text that asks again is directly after the answer field, in one
-   * box with it (AnswerField.svelte). The keyboard panel is on top of the lower part of the page,
-   * and the page has a `scroll-padding-bottom` of the panel height (keyboard/placement.ts). This
-   * scrolls the page so that the box shows above the panel. With no text, the page stays.
+   * box with it (AnswerField.svelte), in each layout. This scrolls so that the box shows. With no
+   * text, nothing scrolls.
+   *
+   * - The bars are pinned: the task scrolls. The action bar is in view, above the keyboard panel.
+   * - The bars are not pinned: the page scrolls. The keyboard panel is on top of the lower part of
+   *   the page, and the page has a `scroll-padding-bottom` of the panel height
+   *   (keyboard/placement.ts), so the box shows above the panel.
    */
   function showAsk() {
     const box = askRegion?.parentElement;
-    if (!keys || !box || !askRegion?.textContent?.trim()) return;
+    if (!keys || !scroller || !box || !askRegion?.textContent?.trim()) return;
     const { top, bottom } = box.getBoundingClientRect();
-    showInFree({ top: top - RING_PX, bottom });
+    const pinned = !!scroller.closest(`[${PINNED_ATTRIBUTE}="true"]`);
+    showInTask({ top: top - RING_PX, bottom }, scroller, pinned);
   }
 
   /**
@@ -186,9 +195,10 @@
   }
 
   // A press on "Check" with a mouse or a finger takes the focus from the field, so the keyboard
-  // panel closes. The panel opens again some time after the field has the focus, and only then
-  // the page has its padding. So the page shows the box again each time that a keyboard covers
-  // more of the window: the panel is open then, or it is higher than before.
+  // panel closes. The panel opens again some time after the field has the focus. Only then the
+  // page has its padding, and the bars can change between pinned and not pinned. So the box shows
+  // again each time that a keyboard covers more of the window: the panel is open then, or it is
+  // higher than before.
   $effect(() => {
     if (keys) return watchCovered(showAsk);
   });
@@ -445,8 +455,11 @@
 <!--
   The text that asks again: what "Check" needs first ("Choose an answer."), or why the typed answer
   got no score. The region is in the page before it has text, so that a screen reader says the
-  text. It is in the action bar. With the Telugu keyboard, the keyboard panel is on top of the
-  action bar, so the answer field puts the region directly after the field (`ask` of QuizItemProps).
+  text. It is in the action bar. With the Telugu keyboard, the answer field puts the region
+  directly after the field (`ask` of QuizItemProps). The focus goes to the field then, so that the
+  keyboard panel stays open, and the learner reads the text where the answer goes. The region does
+  not move when the bars change between pinned and not pinned: a screen reader says only a text
+  that comes into a region that is already in the page.
 -->
 {#snippet ask()}
   <div class="ask" role="status" aria-atomic="true" bind:this={askRegion}>

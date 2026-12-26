@@ -18,6 +18,8 @@
  *   are not pinned, the document scrolls.
  *
  * The exception for the Telugu keyboard ("The Telugu keyboard" in the same section) is not here.
+ * It is in player/keys-room.ts, which loads with the lesson: the keyboard panel counts as one more
+ * part there.
  */
 // The only import. The end-to-end test page gives the browser this file alone, with a stub for
 // `svelte` (e2e/pinned-parts.spec.ts). A second import needs a stub there too.

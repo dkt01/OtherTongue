@@ -72,7 +72,8 @@ export function showsResult(session: Session): boolean {
 
 /**
  * True while the screen has the Telugu keyboard: the current step is a typing step that takes an
- * answer or a retype. The keyboard panel is at the bottom edge then, so the screen pins no other part.
+ * answer or a retype. While the keyboard panel is open, it is at the bottom edge, and the bars of
+ * the screen have the rule of keys-room.ts.
  */
 export function hasKeyboard(session: Session): boolean {
   const { position, step } = session.engine;
