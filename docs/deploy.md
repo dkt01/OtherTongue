@@ -311,7 +311,7 @@ npm run content:pack -- --bump --register --advance
 
 ### Steps
 
-1. When the changes of the release are merged, and before the last check of the app, run `/release-notes summary <version>` ([the skill](../.claude/skills/release-notes/SKILL.md)). Merge its PR. It adds the "What's new" entry of the release, which the build ships. `<version>` has no `v`, for example `0.1.0-alpha.3` or `0.1.0`. With no change that users can see, there is no entry and no PR. With exactly one such change, the skill stops. Then write two true items about that change, or wait for a second change. An entry with one item needs a spec change in its own bead.
+1. Merge the changes of the release. Then, before the last check of the app, run `/release-notes summary <version>` ([the skill](../.claude/skills/release-notes/SKILL.md)). `<version>` has no `v`, for example `0.1.0-alpha.3` or `0.1.0`. The skill opens a PR with the "What's new" entry of the release. The build ships this entry. Merge the PR. If users can see no change, there is no entry and no PR. With exactly one such change, the skill stops. Then write two true items about that change, or wait for a second change. An entry with one item needs a spec change in its own bead.
 2. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
 3. Use the commit of step 2. Its CI run must have passed, and it must contain this release workflow.
 4. Run `/release-notes notes <version> <commit>` with the commit of step 3. It builds and checks the release text, and gives you its path. The file is in `.release-notes/`, which git ignores. Read the text. Check each change whose category the skill says is not clear.
@@ -328,7 +328,7 @@ npm run content:pack -- --bump --register --advance
 
 ### If a release run fails
 
-Before you publish a new version number, change the version of the entry in `apps/web/src/lib/whats-new/releases.json` in a pull request, if the release has an entry. Merge each fix too. Then start again at step 2 of [Steps](#steps), the build number.
+Do these steps before you publish a new version number. Merge the pull request of each fix that the list below needs. If the release has a "What's new" entry, change its version in `apps/web/src/lib/whats-new/releases.json` in a pull request. Merge that pull request. Then start again at step 2 of [Steps](#steps), the build number.
 
 - If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
 - If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
