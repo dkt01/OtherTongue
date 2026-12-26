@@ -685,10 +685,10 @@ test.describe('the item cards', () => {
     expect(corners.foot).toBe(0);
   });
 
-  // The portal keeps the style before the design standard (path.css, "The kit"). Its list has the
-  // class `cards` and a list entry of its text has the class `entry`: the main pages and the
-  // dictionary have rules for classes with these names.
-  test('keeps its own look when the styles of the main pages and the dictionary are there', async ({
+  // The look of the design standard (components/content.md, "Review portal card"). The list of the
+  // portal has the class `cards` and a list entry of its text has the class `entry`: the main pages
+  // and the dictionary have rules for classes with these names, and the portal does not take them.
+  test('shows round cards, and keeps its text when the styles of the dictionary are there', async ({
     page,
   }) => {
     const text = 'One row is one question.';
@@ -699,15 +699,28 @@ test.describe('the item cards', () => {
         [...sheet.cssRules].some((rule) => rule.cssText.includes('.entry-list')),
       ),
     );
+    // A closed card is a round card with a thin edge. The gap is the gap of the portal (8 px), not
+    // the gap of the cards of a main page (16 px).
     const list = page.locator('ul.cards');
-    await expect(list).toHaveCSS('display', 'block');
-    await expect(list).toHaveCSS('row-gap', 'normal');
-    await expect(list.locator('> li:not(.open)').first()).toHaveCSS('display', 'list-item');
+    await expect(list).toHaveCSS('display', 'grid');
+    await expect(list).toHaveCSS('row-gap', '8px');
+    const closed = list.locator('> li:not(.open)').first();
+    await expect(closed).toHaveCSS('border-top-left-radius', '22px');
+    await expect(closed).toHaveCSS('border-bottom-right-radius', '22px');
+    await expect(closed).toHaveCSS('border-top-width', '1px');
+    // No card clips its content, so the focus ring of its row is fully in view.
+    await expect(closed).toHaveCSS('overflow', 'visible');
+    await expect(list.locator('> li.open')).toHaveCSS('overflow', 'visible');
+    await expect(list.locator('> li.open')).toHaveCSS('border-top-width', '3px');
     const entry = page.locator('main p.entry').filter({ hasText: text });
     await expect(entry).toHaveCSS('display', 'list-item');
     await expect(entry).toHaveCSS('margin-left', '20px');
+    // The bar for the cards with an answer is a pill.
+    const progress = page.getByRole('progressbar', { name: 'Cards answered' });
+    await expect(progress).toHaveCSS('height', '12px');
+    await expect(progress).toHaveCSS('border-top-left-radius', '999px');
 
-    // The blocks of a set that loads.
+    // The blocks of a set that loads are the loading block of the main pages.
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route('**/api/v1/review/assignments/*/items', async (route) => {
@@ -716,12 +729,78 @@ test.describe('the item cards', () => {
     });
     await page.reload();
     const block = page.locator('main .skeleton').first();
-    await expect(block).toHaveCSS('height', '56px');
-    await expect(block).toHaveCSS('border-top-style', 'dashed');
-    await expect(block).toHaveCSS('animation-name', 'none');
+    await expect(block).toHaveCSS('height', '60px');
+    await expect(block).toHaveCSS('border-top-style', 'solid');
+    await expect(block).toHaveCSS('animation-name', 'breathe');
     release();
     await expect(card(page, 1)).toBeVisible();
     await expect(page.locator('main .skeleton')).toHaveCount(0);
+  });
+
+  test('has the logo tile, "Review" and the way back in its top bar', async ({ page }) => {
+    await cards(page);
+    const bar = page.getByRole('banner');
+    await expect(bar).toHaveText(/Other Tongue\s*Review\s*Back to lessons/);
+    // The letter of the tile is a decoration. The app name is the text.
+    const tile = bar.locator('.tile');
+    await expect(tile).toHaveAttribute('aria-hidden', 'true');
+    await expect(tile.locator('[lang="te"]')).toHaveCount(1);
+    await expect(bar.locator('svg')).toHaveCount(0);
+    await expect(bar).toHaveCSS('border-bottom-width', '0px');
+    // On a wide screen, the way back is at the end of the row.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const name = (await bar.getByText('Review', { exact: true }).boundingBox())!;
+    const link = (await bar.getByRole('link').boundingBox())!;
+    const row = (await bar.boundingBox())!;
+    expect(link.y).toBeLessThan(name.y + name.height);
+    expect(link.x + link.width).toBeGreaterThan(row.x + row.width - 40);
+  });
+
+  test('gives each control a target of 48 px or more', async ({ page }) => {
+    await cards(page);
+    // Card 1 has choices and the context switches. Card 3 has a text field with its button.
+    const small = () =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'header a, main :is(a, button, textarea, label.choice, label.check)',
+          ),
+        ]
+          .map((control) => ({ control, box: control.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 0 && (box.width < 48 || box.height < 48))
+          .map(({ control }) => control.textContent!.trim() || control.tagName),
+      );
+    await expect(button(page, 'Show romanization')).toBeVisible();
+    expect(await small()).toEqual([]);
+    await button(page, 'Skip').click();
+    await expect(page.getByRole('button', { name: /^Undo card 1/ })).toBeVisible();
+    expect(await small()).toEqual([]);
+    await card(page, 3).click();
+    await expect(page.getByLabel('Your answer')).toBeVisible();
+    expect(await small()).toEqual([]);
+    await button(page, 'My answers').click();
+    expect(await small()).toEqual([]);
+  });
+
+  test('shows "Done" in the color of a done state, as a pill', async ({ page }) => {
+    await cards(page);
+    await radio(page, 'yes').click();
+    await radio(page, 'casual').click();
+    await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'true');
+    const tag = card(page, 1).locator('.tag');
+    await expect(tag).toHaveText('Done');
+    const ok = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'color: var(--c-color-ok); background: var(--c-color-ok-fill)';
+      const { color, backgroundColor } = getComputedStyle(probe);
+      probe.remove();
+      return { color, backgroundColor };
+    });
+    await expect(tag).toHaveCSS('color', ok.color);
+    await expect(tag).toHaveCSS('background-color', ok.backgroundColor);
+    await expect(tag).toHaveCSS('border-top-color', ok.color);
+    await expect(tag).toHaveCSS('border-top-left-radius', '999px');
+    await expect(tag.locator('svg')).toHaveCount(1);
   });
 
   test('saves each part with a tap, and opens the next card', async ({ page }) => {
@@ -964,6 +1043,16 @@ test.describe('the item cards', () => {
     await card(page, 3).click();
     await expect(page.getByLabel('Your answer')).toBeDisabled();
     await expect(button(page, 'Send this answer')).toHaveCount(0);
+    // The field has the fill and the text color of a control that is off.
+    const off = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'color: var(--s-color-text-muted); background: var(--s-color-surface)';
+      const { color, backgroundColor } = getComputedStyle(probe);
+      probe.remove();
+      return { color, backgroundColor };
+    });
+    await expect(page.getByLabel('Your answer')).toHaveCSS('color', off.color);
+    await expect(page.getByLabel('Your answer')).toHaveCSS('background-color', off.backgroundColor);
   });
 
   test('reads the items again after a refused choice, and forgets it', async ({ page }) => {
@@ -985,7 +1074,10 @@ test.describe('the item cards', () => {
     await expect(card(page, 3)).toContainText('Check your text');
     await card(page, 3).click();
     await expect(page.getByLabel('Your answer')).toHaveValue('mava');
-    await expect(page.getByText('This text was not saved.')).toBeVisible();
+    const problem = page.getByText('This text was not saved.');
+    await expect(problem).toBeVisible();
+    // The alert icon is a decoration.
+    await expect(problem.locator('svg[aria-hidden="true"]')).toHaveCount(1);
     await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
   });
 

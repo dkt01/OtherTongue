@@ -52,12 +52,7 @@
 {/if}
 <Blocks blocks={NOTICE} />
 <p>
-  <a
-    class="button link privacy"
-    href={privacyHref}
-    bind:this={link}
-    onclick={plainClick(onprivacy)}
-  >
+  <a class="button link" href={privacyHref} bind:this={link} onclick={plainClick(onprivacy)}>
     {PRIVACY_LINK}
   </a>
 </p>
@@ -89,18 +84,16 @@
 <p role="status">{saving ? 'Saving…' : ''}</p>
 
 <style>
-  /* It starts at the edge of the text. */
-  .privacy {
-    padding-inline: 0;
-  }
   .check {
-    min-height: 48px;
+    min-height: var(--c-size-target-portal);
   }
   .check input {
     flex: none;
+    width: var(--c-size-check);
+    height: var(--c-size-check);
   }
   .agree {
-    min-height: 48px;
+    min-height: var(--c-size-target-portal);
   }
   /* Not yet possible: no accent fill. Its text keeps the contrast of muted text. `.path` makes
      these rules stronger than the primary button of path.css. */

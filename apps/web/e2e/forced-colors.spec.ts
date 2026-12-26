@@ -12,6 +12,7 @@ import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
+import { items, reviewSet, setQueue } from './lib/review-set';
 import { serveSync } from './lib/sync';
 
 // The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
@@ -46,6 +47,9 @@ async function expectTheme(page: Page, { choice }: Scenario) {
   if (choice) await expect(page.locator('html')).toHaveAttribute('data-theme', choice);
   else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 }
+
+/** A second set for the review portal. The first one is `SET_ID` of `lib/review-set.ts`. */
+const OTHER_SET_ID = '6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e70';
 
 /** The count of pixels of one color in the picture of a part. */
 const painted = async (page: Page, part: Locator | Box, color: string) =>
@@ -343,10 +347,22 @@ for (const scenario of THEMES) {
       await page.goto('/settings');
       await page.getByRole('button', { name: 'Report a problem' }).click();
       const system = await systemColors(page);
+      // The fill of the sheet does not show: the sheet has an edge on each side. The scrim is
+      // `Canvas` at 70%, so the page below stays in view (design standard, "Sheet and side
+      // panel", rule 5).
+      const sheet = page.getByRole('dialog', { name: 'Report a problem' });
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        await expect(sheet).toHaveCSS(`border-${side}-color`, system.CanvasText);
+        await expect(sheet).toHaveCSS(`border-${side}-width`, '2px');
+      }
+      expect(
+        await sheet.evaluate((dialog) => {
+          const { opacity, backgroundColor } = getComputedStyle(dialog, '::backdrop');
+          return [opacity, backgroundColor];
+        }),
+      ).toEqual(['0.7', system.Canvas]);
       // A system button, as the main button of a page (ReportSheet.svelte has its own rule).
-      const send = page
-        .getByRole('dialog', { name: 'Report a problem' })
-        .getByRole('button', { name: 'Send public report' });
+      const send = sheet.getByRole('button', { name: 'Send public report' });
       await send.scrollIntoViewIfNeeded();
       await expect(send).toHaveCSS('color', system.ButtonText);
       await expect(send).toHaveCSS('background-color', system.ButtonFace);
@@ -355,6 +371,73 @@ for (const scenario of THEMES) {
       await expect
         .poll(async () => inked(page, await textBox(send), system.ButtonFace, system.ButtonText))
         .toBeGreaterThan(LABEL_AREA);
+    });
+
+    test('the current view, the open card and the progress bar of the review portal are in view', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      // 2 sets, so that the page has the row of the sets. Card 2 of 3 has an answer, so that the
+      // bar has a fill and an empty part.
+      const queue = setQueue();
+      const first = queue.assignments[0]!;
+      queue.assignments.push({ ...first, assignment_id: OTHER_SET_ID, batch_number: '901' });
+      const rows = items();
+      rows[2] = {
+        ...rows[2]!,
+        state: 'sent',
+        answer: { client_answer_id: 'k3', kind: 'choice', choice: 'తాతయ్య', text: null },
+      };
+      await page.route('**/api/v1/review/queue', (route) => route.fulfill({ json: queue }));
+      await page.route('**/api/v1/review/assignments/*/items', (route) =>
+        route.fulfill({ json: reviewSet({ items: rows }) }),
+      );
+      await page.goto('/review');
+      await expect(h1(page)).toHaveText('Review queue');
+      await expectTheme(page, scenario);
+      const system = await systemColors(page);
+      // The current view has a fill and an underline. Only it has them (design standard,
+      // "Segmented control", rule 5).
+      const current = page.getByRole('button', { name: 'Queue', exact: true });
+      await expect(current).toHaveAttribute('aria-current', 'page');
+      await expect(current).toHaveCSS('background-color', system.Highlight);
+      await expect(current).toHaveCSS('text-decoration-line', 'underline');
+      expect(
+        await inked(page, await textBox(current), system.Highlight, system.HighlightText),
+      ).toBeGreaterThan(LABEL_AREA);
+      const other = page.getByRole('button', { name: 'My answers', exact: true });
+      await expect(other).toHaveCSS('text-decoration-line', 'none');
+      expect(await painted(page, other, system.Highlight)).toBe(0);
+      // The current set is not a view. It has a thick edge of `Highlight`, no fill and no
+      // underline.
+      const set = page.getByRole('button', { name: 'Set 900', exact: true });
+      await expect(set).toHaveAttribute('aria-current', 'true');
+      await expect(set).toHaveCSS('background-color', system.Canvas);
+      await expect(set).toHaveCSS('border-top-color', system.Highlight);
+      await expect(set).toHaveCSS('border-top-width', '3px');
+      await expect(set).toHaveCSS('text-decoration-line', 'none');
+      expect(
+        await inked(page, await textBox(set), system.Canvas, system.CanvasText),
+      ).toBeGreaterThan(LABEL_AREA);
+      // The open card has an edge of `Highlight`. A closed card has an edge of `CanvasText`.
+      await expect(page.locator('ul.cards > li.open')).toHaveCSS(
+        'border-top-color',
+        system.Highlight,
+      );
+      await expect(page.locator('ul.cards > li:not(.open)').first()).toHaveCSS(
+        'border-top-color',
+        system.CanvasText,
+      );
+      // 1 of 3 cards has an answer: the bar has a fill of `Highlight`, an empty part of `Canvas`
+      // and an edge of `CanvasText`. Without the edge, the empty part is not in view.
+      const bar = page.getByRole('progressbar', { name: 'Cards answered' });
+      await expect(bar).toHaveAttribute('value', '1');
+      const colors = await paintedColors(page, bar);
+      expect(colors[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(colors[system.Canvas] ?? 0).toBeGreaterThan(100);
+      expect(colors[system.CanvasText] ?? 0).toBeGreaterThan(100);
+      await expect(bar).toHaveCSS('border-top-color', system.CanvasText);
+      await expect(bar).toHaveCSS('border-top-width', '1px');
     });
 
     test('the current keyboard page and a pressed key show their label on the fill', async ({

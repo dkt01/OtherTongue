@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Icon from '../player/Icon.svelte';
   import { checkText, TEXT_PROBLEMS } from './text-rules';
 
   let {
@@ -75,7 +76,7 @@
 <p id="{id}-hint" class="muted hint">Telugu letters or English letters are both fine.</p>
 <!-- Always in the page, so that a screen reader says the reason when it comes. -->
 <div role="status">
-  {#if problem}<p id="{id}-problem" class="problem">{problem}</p>{/if}
+  {#if problem}<p id="{id}-problem" class="problem"><Icon name="alert" /> {problem}</p>{/if}
 </div>
 {#if !readonly}
   <button
@@ -90,35 +91,45 @@
 {/if}
 
 <style>
+  /* A text field (docs/design-standard/components/input.md). */
   label {
     display: block;
-    font-weight: 600;
-    margin: 0.5rem 0 0.25rem;
+    font-weight: var(--c-type-weight-strong);
+    margin: var(--c-space-2) 0 var(--c-space-1);
   }
   textarea {
     display: block;
     width: 100%;
     min-height: 6rem;
-    padding: 0.625rem 0.75rem;
+    padding: var(--c-space-2) var(--c-space-3);
     font: inherit;
     /* The Telugu size, also for typed Telugu: the field has no `lang`. */
     font-size: var(--s-script-size-min);
     line-height: 1.8;
     color: var(--s-color-text);
     background: var(--s-color-card);
-    border: 2px solid var(--s-color-text);
+    border: var(--c-shape-line) solid var(--s-color-line);
     border-radius: var(--c-shape-radius-small);
   }
+  textarea[aria-invalid='true'] {
+    border-color: var(--c-color-wrong-text);
+  }
+  /* A part that takes no more answers: the off look (components/README.md, "Off"). */
+  textarea:disabled {
+    color: var(--s-color-text-muted);
+    background: var(--s-color-surface);
+    border-color: var(--s-color-line-soft);
+  }
   textarea:focus-visible {
-    outline: 3px solid var(--s-color-accent);
-    outline-offset: 2px;
+    outline: var(--c-shape-focus-width) solid var(--s-color-accent);
+    outline-offset: var(--c-shape-focus-gap);
   }
   .hint {
-    font-size: 0.875rem;
+    font-size: var(--c-type-size-meta);
   }
   .problem {
     color: var(--c-color-wrong-text);
-    font-weight: 600;
+    font-weight: var(--c-type-weight-emphasis);
   }
   /* Not yet possible: no accent fill. */
   :global(.path) .button.unready {
@@ -127,6 +138,7 @@
     color: var(--s-color-text-muted);
   }
   @media (forced-colors: active) {
+    textarea:disabled,
     :global(.path) .button.unready {
       color: GrayText;
       border-color: GrayText;
