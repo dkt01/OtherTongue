@@ -135,17 +135,16 @@
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
     justify-content: flex-end;
-    margin-inline: -0.75rem;
-    padding: 0.5rem 0.75rem;
+    margin-inline: calc(-1 * var(--c-space-3));
+    padding: var(--c-space-2) var(--c-space-3);
     background: var(--s-color-accent-soft);
-    border-bottom: 1px solid var(--s-color-line-soft);
+    border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
   }
   .card-actions .button {
-    min-height: 48px;
+    min-height: var(--c-size-target-portal);
     min-width: 6rem;
-    font-weight: 600;
   }
   /* On a short screen, the row must not take most of the view. */
   @media (max-height: 30rem) {
@@ -154,7 +153,7 @@
     }
   }
   .part + .part {
-    border-top: 2px solid var(--s-color-line-soft);
-    margin-top: 1rem;
+    border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+    margin-top: var(--c-space-4);
   }
 </style>
