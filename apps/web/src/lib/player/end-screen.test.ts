@@ -1,5 +1,5 @@
 // The lesson end: its parts and their order, the drawing, the list of gains and the table of words.
-import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { records } from '../../test/lesson-fixtures';
@@ -49,6 +49,9 @@ const settle = async () => {
   flushSync();
 };
 
+/** A stand-in for "Report a problem". */
+const report = createRawSnippet(() => ({ render: () => '<p class="report">Report</p>' }));
+
 /** The parts of the page, in the order of the DOM. */
 const order = (target: HTMLElement, selectors: string[]) =>
   selectors.map((selector) => {
@@ -59,7 +62,12 @@ const order = (target: HTMLElement, selectors: string[]) =>
 
 describe('the lesson end', () => {
   it('has its parts in the order of the design standard', () => {
-    const target = render({ draft: true, install: true, newInReview: ['te-amma'] });
+    const target = render({
+      draft: true,
+      install: true,
+      newInReview: ['te-amma'],
+      children: report,
+    });
     const parts = order(target, [
       '.draft-banner',
       'svg.marigold',
@@ -68,6 +76,7 @@ describe('the lesson end', () => {
       'ul.gains',
       'table',
       '.install-box',
+      '.report',
       '.actions',
     ]);
     parts.slice(1).forEach((part, i) => {
@@ -75,6 +84,14 @@ describe('the lesson end', () => {
     });
     expect(target.querySelector('h1')!.textContent).toBe('Lesson complete');
     expect(target.querySelector('.counts')!.textContent).toBe('2 right, 1 to review.');
+  });
+
+  // The parts that lesson.css and layout/pinned.ts read, as on a step.
+  it('has the buttons in the action bar, after the part that scrolls', () => {
+    const target = render({ children: report });
+    expect([...target.children].map((part) => part.classList[0])).toEqual(['panes', 'abar']);
+    expect(target.querySelector('.panes > :last-child')!.className).toBe('report');
+    expect(target.querySelectorAll('.abar .actions button')).toHaveLength(2);
   });
 
   it('has the 2 buttons from the start', () => {

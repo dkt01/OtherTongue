@@ -145,8 +145,13 @@
     root.querySelector<HTMLElement>(selector)?.focus();
   }
 
-  /** A task page has "Report a problem" in the part that scrolls: the start and each step. */
-  const task = $derived(phase === 'start' ? 'start' : phase === 'step' && !notice ? 'step' : null);
+  /**
+   * The pages with an action bar: the lesson start, each step and the lesson end. Each one has
+   * "Report a problem" in the part that scrolls.
+   */
+  const barPage = $derived(
+    phase === 'start' || phase === 'end' ? phase : phase === 'step' && !notice ? 'step' : null,
+  );
   const keys = $derived(!!session && hasKeyboard(session));
   /** The banner of a failed save. It is a pinned part while it shows. */
   let saveBanner = $state<HTMLElement>();
@@ -158,7 +163,8 @@
   let keysHeight = $state(0);
   const watchKeys = followKeys((height) => (keysHeight = height));
   /**
-   * The header and the action bar of a task page stay in view while they fit (layout/pinned.ts).
+   * The header and the action bar of such a page stay in view while they fit (layout/pinned.ts).
+   * The lesson end has no header.
    * The banner of a failed save is above the header, so it counts as a part too. The helper reads
    * `saveBanner`, so it starts again when the banner comes or goes. A new screen has new parts, so
    * it gets a new attachment.
@@ -169,7 +175,7 @@
    * its height.
    */
   const pin = $derived(
-    task
+    barPage
       ? pinnedParts(
           () => {
             void keysHeight;
@@ -529,7 +535,7 @@
   {/if}
   <p class="visually-hidden" role="status">{savedMessage}</p>
   <!-- It only measures: the style sheet hides it, and it has no content. -->
-  {#if keys && task === 'step'}
+  {#if keys && barPage === 'step'}
     <div class="keys-part" bind:this={keysPart} {@attach watchKeys}></div>
   {/if}
 
@@ -629,6 +635,7 @@
       install={installBox}
       onpath={() => history.leave()}
       onagain={() => void again()}
+      children={reportEntry}
     />
   {/if}
 
@@ -648,6 +655,6 @@
       history.leave();
     }}
   />
-  <!-- A task page has it as the last item of its part that scrolls, above the action bar. -->
-  {#if !task}{@render reportEntry()}{/if}
+  <!-- A page with an action bar has it as the last item of its part that scrolls. -->
+  {#if !barPage}{@render reportEntry()}{/if}
 </main>

@@ -4,8 +4,9 @@
  * the device, which makes only the visual viewport smaller.
  */
 import { tick } from 'svelte';
+import { PINNED_ATTRIBUTE } from '../layout/pinned';
 import { keyboardInset } from '../report/report';
-import { revealScroll, type Span } from './task';
+import { revealScroll, scrollKeyDelta, type Span } from './task';
 
 /** The focus ring of a field is outside its box. */
 export const RING_PX = 8;
@@ -49,6 +50,25 @@ export function showInTask(box: Span, panes: Element, pinned: boolean) {
     bottom: Math.min(bottom, free.bottom),
   });
   if (down !== 0) panes.scrollBy({ top: down });
+}
+
+/**
+ * The key handler of an action bar. While the bars are pinned, the document does not scroll. So a
+ * scroll key that is pressed in the action bar scrolls `panes`, the part of the page that scrolls.
+ * While they are not pinned, the browser scrolls the page.
+ */
+export function scrollFromBar(event: KeyboardEvent, panes: Element | undefined) {
+  if (!panes?.closest(`[${PINNED_ATTRIBUTE}="true"]`)) return;
+  // The field of the retype is in the bar. Its keys type a space and move its cursor.
+  if (event.target instanceof HTMLInputElement) return;
+  const delta = scrollKeyDelta(event, {
+    page: panes.clientHeight,
+    all: panes.scrollHeight,
+    onButton: event.target instanceof HTMLButtonElement,
+  });
+  if (delta === null) return;
+  event.preventDefault();
+  panes.scrollBy({ top: delta });
 }
 
 /**

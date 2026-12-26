@@ -33,8 +33,8 @@
     type Session,
     type Sound,
   } from './session';
-  import { RING_PX, showInTask, watchCovered } from './reveal';
-  import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
+  import { RING_PX, scrollFromBar, showInTask, watchCovered } from './reveal';
+  import { hasKeyboard, revealScroll, showsResult } from './task';
   import WordCard from './WordCard.svelte';
   import {
     dotStates,
@@ -202,24 +202,6 @@
   $effect(() => {
     if (keys) return watchCovered(showAsk);
   });
-
-  /**
-   * While the bars are pinned, the document does not scroll. So a scroll key that is pressed in
-   * the action bar scrolls the task. While they are not pinned, the browser scrolls the page.
-   */
-  function scrollTask(event: KeyboardEvent) {
-    if (!scroller?.closest(`[${PINNED_ATTRIBUTE}="true"]`)) return;
-    // The field of the retype is in the bar. Its keys type a space and move its cursor.
-    if (event.target instanceof HTMLInputElement) return;
-    const delta = scrollKeyDelta(event, {
-      page: scroller.clientHeight,
-      all: scroller.scrollHeight,
-      onButton: event.target instanceof HTMLButtonElement,
-    });
-    if (delta === null) return;
-    event.preventDefault();
-    scroller.scrollBy({ top: delta });
-  }
 
   /**
    * A "New words" step shows one word on each screen (word-pager.ts). The engine has one step for
@@ -653,7 +635,7 @@
 </p>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the keys only scroll, as in the browser) -->
-<div class="abar" bind:this={bar} onkeydown={scrollTask}>
+<div class="abar" bind:this={bar} onkeydown={(event) => scrollFromBar(event, scroller)}>
   {#if open && !keys}{@render ask()}{/if}
   <!-- Not a live region: the player moves the focus to the heading of the result. -->
   {#if result && 'quiz' in step}
