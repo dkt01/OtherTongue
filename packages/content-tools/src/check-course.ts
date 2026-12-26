@@ -78,34 +78,50 @@ function checkMembership(
 }
 
 /** Words of `s` for the note check. */
-function words(s: string): string[] {
+function wordsOf(s: string): string[] {
   return s.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
 }
 
-const plain = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+/** A word without its marks and in lower case, for the compares of the note check. */
+const plainWord = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /** Marks of ISO 15919. English words in a note have none. */
 const ISO_MARK = /[\u0303\u0304\u0307\u0323\u0325]/u;
 /** Short words match English too often. */
 const MIN_WORD = 3;
 
 /** One-word spellings of the words in `content/`. */
-function knownWords(corpus: Corpus): Set<string> {
+export function knownWords(corpus: Corpus): Set<string> {
   const known = new Set<string>();
   for (const { rec } of corpus.lexemes) {
     if (rec.part_of_speech === 'akshara') continue;
     for (const part of [rec, ...(rec.forms ?? [])]) {
       for (const s of [...part.romanization_casual, part.romanization_iso15919]) {
-        if (!s.includes(' ')) known.add(plain(s));
+        if (!s.includes(' ')) known.add(plainWord(s));
       }
     }
   }
   return known;
 }
 
+/** The words of each spelling of the items `refs`: the linked words of a text (`teluguWords`). */
+export function linkedWords(corpus: Corpus, refs: readonly string[]): Set<string> {
+  const linked = new Set<string>();
+  for (const ref of refs) {
+    for (const s of resolveItem(corpus, ref)?.spellings ?? []) {
+      for (const w of wordsOf(s)) linked.add(plainWord(w));
+    }
+  }
+  return linked;
+}
+
 /** The words of `text` that look Telugu and are not in `linked`. */
-function teluguWords(text: string, known: Set<string>, linked = new Set<string>()): string[] {
-  return [...new Set(words(text))].filter((w) => {
-    const key = plain(w);
+export function teluguWords(
+  text: string,
+  known: Set<string>,
+  linked = new Set<string>(),
+): string[] {
+  return [...new Set(wordsOf(text))].filter((w) => {
+    const key = plainWord(w);
     if (linked.has(key)) return false;
     return ISO_MARK.test(w.normalize('NFD')) || (key.length >= MIN_WORD && known.has(key));
   });
@@ -122,13 +138,7 @@ function checkNotes(corpus: Corpus, r: Report, known: Set<string>): void {
     if (/[{}]/.test(rec.text_en)) {
       r.error(file, rec.id, 'text_en', 'has a placeholder; a note has no placeholders');
     }
-    const linked = new Set<string>();
-    for (const ref of rec.items) {
-      for (const s of resolveItem(corpus, ref)?.spellings ?? []) {
-        for (const w of words(s)) linked.add(plain(w));
-      }
-    }
-    for (const w of teluguWords(rec.text_en, known, linked)) {
+    for (const w of teluguWords(rec.text_en, known, linkedWords(corpus, rec.items))) {
       r.warn(file, rec.id, 'text_en', `"${w}" looks like a Telugu word that items do not have`);
     }
   }

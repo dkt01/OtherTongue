@@ -10,11 +10,48 @@ function stateOf(corpus: Corpus, id: string): string | null {
   return corpus.formOwner.get(id)?.lexeme.rec.verification.state ?? null;
 }
 
+/**
+ * A reference to a record of `type` in the language `lang`. Reports a missing target, a wrong type,
+ * a wrong language or a superseded target. Returns the target when the reference is good.
+ */
+export function checkRecordRef(
+  corpus: Corpus,
+  r: Report,
+  at: { file: string; id: string; field: string },
+  target: string,
+  type: string,
+  lang: string,
+): Loaded | undefined {
+  const { file, id, field } = at;
+  const t = corpus.byId.get(target);
+  if (!t) {
+    if (!corpus.skippedIds.has(target)) r.error(file, id, field, `"${target}" does not exist`);
+    return undefined;
+  }
+  if (t.rec.type !== type) {
+    r.error(file, id, field, `"${target}" is a ${t.rec.type}; this field needs a ${type}`);
+    return undefined;
+  }
+  if (t.rec.language !== lang) {
+    r.error(file, id, field, `"${target}" is a ${t.rec.language} record; it must be ${lang}`);
+    return undefined;
+  }
+  if (t.rec.superseded_by !== undefined) {
+    r.error(
+      file,
+      id,
+      field,
+      `"${target}" is superseded by "${t.rec.superseded_by}"; refer to the new item`,
+    );
+    return undefined;
+  }
+  return t;
+}
+
 /** Check 4: references resolve to the right type and language (ADR-0008 section 14, check 4). */
 export function checkRefs(corpus: Corpus, r: Report): void {
   const roleById = new Map<string, Role>(corpus.roles.map((x) => [x.id, x]));
 
-  /** A reference to a record of `type` in `language`. Reports missing, wrong type or superseded targets. */
   const ref = (
     file: string,
     id: string,
@@ -22,31 +59,7 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     target: string,
     type: string,
     lang: string,
-  ): Loaded | undefined => {
-    const t = corpus.byId.get(target);
-    if (!t) {
-      if (!corpus.skippedIds.has(target)) r.error(file, id, field, `"${target}" does not exist`);
-      return undefined;
-    }
-    if (t.rec.type !== type) {
-      r.error(file, id, field, `"${target}" is a ${t.rec.type}; this field needs a ${type}`);
-      return undefined;
-    }
-    if (t.rec.language !== lang) {
-      r.error(file, id, field, `"${target}" is a ${t.rec.language} record; it must be ${lang}`);
-      return undefined;
-    }
-    if (t.rec.superseded_by !== undefined) {
-      r.error(
-        file,
-        id,
-        field,
-        `"${target}" is superseded by "${t.rec.superseded_by}"; refer to the new item`,
-      );
-      return undefined;
-    }
-    return t;
-  };
+  ): Loaded | undefined => checkRecordRef(corpus, r, { file, id, field }, target, type, lang);
 
   const parents = new Set<string>();
   for (const { file, rec } of corpus.sources) {
@@ -71,18 +84,22 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     ...corpus.examples,
     ...corpus.kinRules,
     ...corpus.notes,
+    ...corpus.festivals,
   ];
+  /** One citation: the source exists in the language, and it is not a parent (Amendment 4, V3). */
+  const citation = (file: string, id: string, field: string, source: string, lang: string) => {
+    if (ref(file, id, field, source, 'source', lang) && parents.has(source)) {
+      r.error(file, id, field, `"${source}" is a parent source; cite a child source`);
+    }
+  };
   for (const { file, rec } of withVerification) {
     const id = rec.id;
     // A superseded record is frozen: its links are not checked, or it could not be fixed.
     const frozen = rec.superseded_by !== undefined;
     if (!frozen) {
-      rec.sources?.forEach((c, i) => {
-        const field = `sources[${i}].source`;
-        if (ref(file, id, field, c.source, 'source', rec.language) && parents.has(c.source)) {
-          r.error(file, id, field, `"${c.source}" is a parent source; cite a child source`);
-        }
-      });
+      rec.sources?.forEach((c, i) =>
+        citation(file, id, `sources[${i}].source`, c.source, rec.language),
+      );
     }
     rec.tags?.forEach((t, i) => {
       if (!corpus.tags.has(t)) r.error(file, id, `tags[${i}]`, `tag "${t}" is not in tags.json`);
@@ -118,6 +135,15 @@ export function checkRefs(corpus: Corpus, r: Report): void {
         }
       }
     });
+  }
+
+  // The citations of the date rows of a festival (festival spec section 4).
+  for (const { file, rec } of corpus.festivals) {
+    rec.dates.forEach((row, i) =>
+      row.sources?.forEach((c, j) =>
+        citation(file, rec.id, `dates[${i}].sources[${j}].source`, c.source, rec.language),
+      ),
+    );
   }
 
   for (const { file, rec } of corpus.kinRules) {

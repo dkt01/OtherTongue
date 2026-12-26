@@ -5,6 +5,7 @@ import { lessonStates } from '../lesson-states.ts';
 import { facetsByRef, lessonRefs } from '../lesson-model.ts';
 import { clipStatusOf } from '../audio/check-status.ts';
 import type { ClipStatus } from '../lesson-states.ts';
+import { festivalStatus } from '../festivals.ts';
 import { sha256 } from '../hash.ts';
 import { clipsOf, CREDITS_PATH, creditsFile, entryCounts } from './audio.ts';
 import type { AudioReport, NoAudio, PackClip } from './audio.ts';
@@ -24,6 +25,7 @@ import type {
   Pack,
   PackAlias,
   PackExample,
+  PackFestival,
   PackFileEntry,
   PackForm,
   PackItem,
@@ -95,7 +97,25 @@ export const SHIPPED = {
   unit: ['title_en', 'lessons'] satisfies (keyof PackUnit)[],
   lesson: ['title_en', 'strand', 'new_items', 'steps'] satisfies (keyof PackLesson)[],
   note: ['text_en', 'items'] satisfies (keyof PackNote)[],
+  // In the order of the pack row (festival spec section 5, rule 1). A date row ships without its
+  // `sources`. The build adds `decoration` and `state`.
+  festival: [
+    'name_en',
+    'name',
+    'skin',
+    'list_order',
+    'summary_en',
+    'when_en',
+    'culture_note',
+    'greetings',
+    'notice_en',
+    'look_en',
+    'dates',
+  ] satisfies (keyof PackFestival)[],
 };
+
+/** Source fields of a festival that the pack drops, next to `NOT_SHIPPED` (spec section 5, rule 1). */
+export const FESTIVAL_NOT_SHIPPED = ['kind', 'yearly'] as const;
 
 /** Source fields that the pack drops, or writes in another shape (`id`, `type`, `verification`). */
 export const NOT_SHIPPED = [
@@ -158,6 +178,8 @@ export interface BuiltPack {
   /** Hash of everything that ships, except the version. `content/pack-version.json` records it. */
   contentSha256: string;
   leftOut: LeftOut[];
+  /** The festivals that the pack leaves out. The pack build prints each ID. */
+  festivalsLeftOut: FestivalLeftOut[];
   audio: AudioReport;
   /** Why a release check would stop this strict pack, when this build does not apply the limits. */
   releaseStop?: string;
@@ -167,6 +189,12 @@ export interface BuiltPack {
 export interface LeftOut {
   id: string;
   reason: 'draft' | 'kin-term-not-shipped' | 'alias-target-not-shipped';
+}
+
+/** A festival that did not ship, with the records that keep it out (`draft`, or not in the pack). */
+export interface FestivalLeftOut {
+  id: string;
+  because: string[];
 }
 
 /** A pack that cannot be built from this input. */
@@ -296,9 +324,54 @@ function assertShipLimits(
   }
 }
 
+/** The IDs of the items and forms that a pack ships. An alias is not an item that a record can show. */
+const liveIds = (items: PackItem[]): Set<string> =>
+  new Set(items.filter((item) => item.type !== 'alias').flatMap(idsOf));
+
+/**
+ * The festivals of one language, in ID order (festival spec section 5). Both modes use the same
+ * rules. `draft` records never ship: a festival with a `draft` record, note or name is left out,
+ * and a `draft` greeting is removed from its festival.
+ */
+function buildFestivals(
+  corpus: Corpus,
+  language: string,
+  items: PackItem[],
+): { festivals: PackFestival[]; leftOut: FestivalLeftOut[] } {
+  const itemIds = liveIds(items);
+  const festivals: PackFestival[] = [];
+  const leftOut: FestivalLeftOut[] = [];
+  for (const { rec } of corpus.festivals) {
+    if (rec.language !== language) continue;
+    const status = festivalStatus(corpus, rec);
+    if (status.state === null) {
+      leftOut.push({ id: rec.id, because: status.leftOutBy.map((record) => record.id) });
+      continue;
+    }
+    // `SHIPPED.festival` gives the source fields of the row and their order, so a field that the
+    // list gets also ships. The build puts `decoration` and `state` before `summary_en` (spec
+    // section 5, rule 1). The schema check has passed, and `SHIPPED` is typed by the pack types.
+    const built = SHIPPED.festival.indexOf('summary_en');
+    festivals.push({
+      id: rec.id,
+      ...pick(rec, SHIPPED.festival.slice(0, built)),
+      decoration: status.decoration,
+      state: status.state,
+      ...pick(rec, SHIPPED.festival.slice(built)),
+      // A greeting that does not ship is removed. A date row ships without its `sources`.
+      greetings: rec.greetings.filter((id) => itemIds.has(id)),
+      dates: rec.dates.map(({ start, end, certainty }) => ({ start, end, certainty })),
+    } as PackFestival);
+  }
+  festivals.sort((a, b) => compare(a.id, b.id));
+  leftOut.sort((a, b) => compare(a.id, b.id));
+  return { festivals, leftOut };
+}
+
 /**
  * The tracks, units, lessons and notes of one language. A lesson that the mode leaves out is also
- * removed from its unit, and an empty unit from its track.
+ * removed from its unit, and an empty unit from its track. `festivalNotes` holds the culture notes
+ * of the festivals that ship: the pack ships them too.
  */
 function buildCourse(
   corpus: Corpus,
@@ -306,6 +379,7 @@ function buildCourse(
   items: PackItem[],
   mode: PackMode,
   clipStatus: ClipStatus | undefined,
+  festivalNotes: readonly string[] = [],
 ): Pick<Pack, 'tracks' | 'units' | 'lessons' | 'notes'> {
   /** The shipped records of one course record type, in ID order. */
   const ship = <T extends { id: string }>(
@@ -334,13 +408,13 @@ function buildCourse(
     ...track,
     units: track.units.filter((id) => unitIds.has(id)),
   }));
-  const noteIds = new Set(
-    lessons.flatMap((lesson) =>
+  const noteIds = new Set([
+    ...lessons.flatMap((lesson) =>
       lesson.steps.flatMap((step) => (step.kind === 'note' ? [step.note] : [])),
     ),
-  );
-  // An alias is not an item that a note can show.
-  const itemIds = new Set(items.filter((item) => item.type !== 'alias').flatMap(idsOf));
+    ...festivalNotes,
+  ]);
+  const itemIds = liveIds(items);
   const notes = ship<PackNote>(corpus.notes, SHIPPED.note)
     .filter((note) => noteIds.has(note.id))
     .map((note) => ({ ...note, items: note.items.filter((id) => itemIds.has(id)) }));
@@ -556,7 +630,15 @@ export function buildPack({
   const packId = `${language}-core`;
   const clips = audio ? packClips(corpus, language, audio.manifest) : new Map<string, PackClip>();
   const { items, leftOut } = buildItems(corpus, language, clips);
-  const course = buildCourse(corpus, language, items, mode, clipStatus);
+  const festivals = buildFestivals(corpus, language, items);
+  const course = buildCourse(
+    corpus,
+    language,
+    items,
+    mode,
+    clipStatus,
+    festivals.festivals.map((festival) => festival.culture_note),
+  );
   const { lessons } = course;
   assertNoDraft(mode, lessons);
   const slots = audioSlots(items);
@@ -584,6 +666,8 @@ export function buildPack({
     attribution: PACK_ATTRIBUTION,
     items,
     ...course,
+    // No key for an empty list: a pack with no festival keeps the bytes that it had before.
+    ...(festivals.festivals.length > 0 ? { festivals: festivals.festivals } : {}),
   };
   // JSON.stringify writes Telugu characters as they are. Do not normalize the text here.
   const packBytes = Buffer.from(JSON.stringify(pack), 'utf8');
@@ -629,6 +713,7 @@ export function buildPack({
     assets: sorted,
     contentSha256,
     leftOut,
+    festivalsLeftOut: festivals.leftOut,
     audio: { ...counts, ...entryCounts(audio?.manifest, language) },
     releaseStop,
   };

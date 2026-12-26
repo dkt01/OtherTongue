@@ -63,13 +63,14 @@ function reusedRepo(tree: Tree): string {
 
 /**
  * Commit a valid tree (after `setup`) as the base, apply `edit` to a copy of it, and validate the
- * result against the base.
+ * result against the base. `today` is the day of the run for the festival date warning.
  */
 export function compare(
   edit: (head: Tree) => void,
   setup: (base: Tree) => void = () => {},
   migrationsDir?: string,
   tree: () => Tree = validTree,
+  today?: string,
 ) {
   const base = tree();
   setup(base);
@@ -83,6 +84,7 @@ export function compare(
     base: 'HEAD',
     schemaDir,
     migrationsDir,
+    today,
   });
   return { ...result, errorLines: lines(result.errors) };
 }

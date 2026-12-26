@@ -122,6 +122,38 @@ export interface PackNote {
   items: string[];
 }
 
+/** One date row of a festival. The app ignores a row with a `certainty` that it does not know. */
+export interface PackFestivalDate {
+  start: string;
+  end: string;
+  certainty: string;
+}
+
+/**
+ * A festival (festival spec section 5). The pack build makes `decoration` and `state`: the app
+ * has no state logic of its own. A row of the kind `note-only` has no `skin`, `list_order`,
+ * `notice_en` or `look_en`, and its `decoration` is `false`.
+ */
+export interface PackFestival {
+  id: string;
+  name_en: string;
+  /** The ID of the lexeme that is the name. It is in `items`. */
+  name: string;
+  skin?: string;
+  list_order?: number;
+  decoration: boolean;
+  state: ShippedState;
+  summary_en: string;
+  when_en: string;
+  /** The ID of the culture note. It is in `notes`. */
+  culture_note: string;
+  /** Example IDs. Each one is in `items`. */
+  greetings: string[];
+  notice_en?: string;
+  look_en?: string;
+  dates: PackFestivalDate[];
+}
+
 export interface Pack {
   schemaVersion: number;
   packId: string;
@@ -134,6 +166,11 @@ export interface Pack {
   units: PackUnit[];
   lessons: PackLesson[];
   notes: PackNote[];
+  /**
+   * Absent when no festival ships, so that a pack with no festival keeps its bytes. An app from
+   * before this list ignores it (a test in `apps/web` runs the installer of the last release).
+   */
+  festivals?: PackFestival[];
 }
 
 export interface PackFileEntry {

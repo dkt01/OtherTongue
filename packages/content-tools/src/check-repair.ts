@@ -12,6 +12,7 @@ import type { BaseTree } from './base.ts';
 import { BATCH_ID, isInGroup, isSeparator, splitRow } from './batches.ts';
 import type { BatchSet } from './batches.ts';
 import { plannedIds, readSpec } from './check-questions.ts';
+import { verifiedRecords } from './check-verification.ts';
 import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -415,8 +416,7 @@ export function listReferences(corpus: Corpus, out: RepairReport): void {
   // A group ID (no letter) names each row with that ID and one letter.
   const names = (question: string) =>
     changed.has(question) || [...changed].some((id) => isInGroup(id, question));
-  const records = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes];
-  for (const { file, rec } of records) {
+  for (const { file, rec } of verifiedRecords(corpus)) {
     for (const question of rec.questions ?? [])
       if (names(question)) out.questions.push({ file, id: rec.id, question });
     for (const { batch, item } of rec.verification.evidence)

@@ -15,6 +15,7 @@ export const RECORD_SCHEMAS = [
   'unit',
   'lesson',
   'note',
+  'festival',
 ] as const;
 export const SINGLETON_SCHEMAS = ['reviewers', 'tags'] as const;
 export type SchemaName = (typeof RECORD_SCHEMAS)[number] | (typeof SINGLETON_SCHEMAS)[number];
@@ -94,6 +95,13 @@ function describe(e: ErrorObject): { field: string; problem: string } | null {
       return {
         field: fieldPath(e.instancePath),
         problem: `value does not match the pattern ${String(p.pattern)}`,
+      };
+    case 'false schema':
+      // A field that an `if` rule of a schema forbids. Today, only `festival.json` has such a rule.
+      return {
+        field: fieldPath(e.instancePath),
+        problem:
+          'the field is not allowed in this record: the value of another field of the record forbids it',
       };
     default:
       return { field: fieldPath(e.instancePath), problem: e.message ?? e.keyword };

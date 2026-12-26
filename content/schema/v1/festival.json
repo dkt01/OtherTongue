@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "festival.json",
+  "title": "Festival record (ADR-0008 Amendment 5; docs/specs/festivals.md sections 3 and 4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "revision",
+    "name_en",
+    "name",
+    "kind",
+    "summary_en",
+    "when_en",
+    "culture_note",
+    "greetings",
+    "dates",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "festival" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "revision": { "$ref": "common.json#/$defs/revision" },
+    "name_en": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "name": { "$ref": "common.json#/$defs/id" },
+    "kind": { "enum": ["decorate", "note-only"] },
+    "skin": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
+    "list_order": { "type": "integer", "minimum": 1, "maximum": 999 },
+    "summary_en": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "when_en": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "culture_note": { "$ref": "common.json#/$defs/id" },
+    "greetings": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": { "$ref": "common.json#/$defs/id" }
+    },
+    "notice_en": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "look_en": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "dates": { "type": "array", "items": { "$ref": "#/$defs/dateRow" } },
+    "yearly": { "type": "boolean" },
+    "tags": { "type": "array", "items": { "$ref": "common.json#/$defs/tagId" } },
+    "sources": { "$ref": "common.json#/$defs/sources" },
+    "questions": { "$ref": "common.json#/$defs/questions" },
+    "note": { "type": "string" },
+    "verification": { "$ref": "common.json#/$defs/verification" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "decorate" } }, "required": ["kind"] },
+      "then": { "required": ["skin", "list_order", "notice_en", "look_en"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "note-only" } }, "required": ["kind"] },
+      "then": {
+        "properties": {
+          "skin": false,
+          "list_order": false,
+          "notice_en": false,
+          "look_en": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "dateRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "certainty"],
+      "properties": {
+        "start": { "$ref": "#/$defs/date" },
+        "end": { "$ref": "#/$defs/date" },
+        "certainty": { "enum": ["fixed", "official", "expected"] },
+        "sources": { "$ref": "common.json#/$defs/sources" }
+      },
+      "if": {
+        "properties": { "certainty": { "enum": ["official", "expected"] } },
+        "required": ["certainty"]
+      },
+      "then": {
+        "required": ["sources"],
+        "properties": { "sources": { "type": "array", "minItems": 1 } }
+      }
+    }
+  }
+}

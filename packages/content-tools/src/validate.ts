@@ -31,6 +31,7 @@ import type {
   Base,
   Corpus,
   Example,
+  Festival,
   KinRule,
   Lesson,
   Lexeme,
@@ -46,6 +47,9 @@ import { clipStatusOf } from './audio/check-status.ts';
 import type { Manifest } from './audio/manifest.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
+import { checkFestivals } from './check-festivals.ts';
+import { buildFestivalReport } from './festival-report.ts';
+import type { FestivalReport } from './festival-report.ts';
 import { checkLessons } from './check-lessons.ts';
 import { checkVowelLength } from './check-vowel-length.ts';
 import { lessonStates } from './lesson-states.ts';
@@ -75,6 +79,11 @@ export interface ValidateOptions {
   migrationsDir?: string;
   /** Folder of the spec documents that question IDs name. Default: `docs/specs` of this repository. */
   specsDir?: string;
+  /**
+   * The day of the run, as `YYYY-MM-DD`. Default: the local date of this machine. Only the warning
+   * for the festival dates of the next year reads it (festival spec section 4, rule 9).
+   */
+  today?: string;
 }
 
 export interface ValidateResult {
@@ -95,6 +104,11 @@ export interface ValidateResult {
   repairs?: RepairReport;
   /** The verification report of the change. Only with `base`. It never adds an error. */
   verification?: VerificationReport;
+  /**
+   * The festival report. Only with `base`, and only if the change touches a festival record or a
+   * record that a festival names (festival spec section 2, rule 6). It never adds an error.
+   */
+  festivalReport?: FestivalReport;
   /** The items that are ready for `native-verified`, sorted by ID. */
   ready: ReadyItem[];
 }
@@ -254,6 +268,7 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
     units: [],
     lessons: [],
     notes: [],
+    festivals: [],
     shippedIds: new Set(),
     roles: [],
     tags: new Set(),
@@ -307,6 +322,9 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
         break;
       case 'note':
         corpus.notes.push(loaded as unknown as Loaded<Note>);
+        break;
+      case 'festival':
+        corpus.festivals.push(loaded as unknown as Loaded<Festival>);
         break;
       case 'language':
         corpus.languages.push(loaded);
@@ -371,6 +389,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkAkshara(corpus, report);
   checkCourse(corpus, report);
   checkLessons(corpus, report);
+  checkFestivals(corpus, report, opts.today);
   const repairs = base && findRepairs(opts.root, set, base, specsDir, report);
   const changes =
     base && checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
@@ -409,6 +428,15 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
       migrationsDir: opts.migrationsDir,
       unchecked: results.filter((r) => !r.clean && r.file.folder !== 'root').length,
     });
+  const festivalReport =
+    base &&
+    changes &&
+    buildFestivalReport({
+      corpus,
+      changes,
+      base,
+      headFiles: new Set(files.map((file) => file.rel)),
+    });
 
   return {
     errors,
@@ -421,6 +449,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     baseCommit: base?.commit,
     repairs: repairs?.report,
     verification,
+    festivalReport,
     ready: readyItems(corpus, new Set(errors.map((e) => e.file))),
   };
 }

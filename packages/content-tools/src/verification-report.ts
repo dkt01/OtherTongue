@@ -27,6 +27,16 @@ type Json = Record<string, unknown>;
 /** One item of a list: a headline, then its detail lines. */
 export type Entry = string[];
 
+/** The lines of one list of a report: its title, then each entry, or `(none)`. */
+export function listLines(title: string, entries: Entry[]): string[] {
+  const out = [title];
+  if (entries.length === 0) out.push('  (none)');
+  for (const [headline = '', ...details] of entries) {
+    out.push(`  - ${headline}`, ...details.map((line) => `      ${line}`));
+  }
+  return out;
+}
+
 export interface VerificationReport {
   anomalies: Entry[];
   answers: Entry[];
@@ -288,13 +298,7 @@ export function formatReport(report: VerificationReport): string {
       'Notice: this shallow checkout has no complete history, so the run skips the git-history warning (H13) and the history of a re-promotion. To run them, fetch the full history (git fetch --unshallow).',
     );
   }
-  const list = (title: string, entries: Entry[]) => {
-    out.push(title);
-    if (entries.length === 0) out.push('  (none)');
-    for (const [headline = '', ...details] of entries) {
-      out.push(`  - ${headline}`, ...details.map((line) => `      ${line}`));
-    }
-  };
+  const list = (title: string, entries: Entry[]) => void out.push(...listLines(title, entries));
   list('1. Anomalies (check these first)', report.anomalies);
   list('2. Answer cells filled', report.answers);
   list('3. Evidence added', report.evidence);

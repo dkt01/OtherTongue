@@ -9,6 +9,7 @@ import type { BaseTree } from '../base.ts';
 import type { BatchSet } from '../batches.ts';
 import { baseNamedBatches, noRepair } from '../check-repair.ts';
 import type { RepairReport } from '../check-repair.ts';
+import { verifiedRecords } from '../check-verification.ts';
 import type { Corpus } from '../records.ts';
 import type { Report } from '../report.ts';
 import { splitBatch } from './batch.ts';
@@ -49,7 +50,7 @@ function namedBatches({ manifest, corpus, base }: ChangeInput): Set<string> {
   const names = baseNamedBatches(base);
   for (const { entry } of manifest.entries.values())
     for (const r of entry.reviews) names.add(r.batch);
-  for (const loaded of [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes])
+  for (const loaded of verifiedRecords(corpus))
     for (const e of loaded.rec.verification.evidence) names.add(e.batch);
   return names;
 }

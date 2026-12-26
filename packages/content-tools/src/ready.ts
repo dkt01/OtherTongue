@@ -4,7 +4,7 @@
  * check of section 10. A promotion itself writes `state`, `reviewer` and `promoted_by`, so the
  * checks on those three fields are not part of this test.
  */
-import { nativeGaps } from './check-verification.ts';
+import { nativeGaps, verifiedRecords } from './check-verification.ts';
 import type { NativeGap, Verified } from './check-verification.ts';
 import type { Corpus } from './records.ts';
 import { compareIds } from './sort.ts';
@@ -50,7 +50,7 @@ export function notReadyReasons(rec: Verified, corpus: Corpus): string[] {
 
 /** The ready items, sorted by ID. `failed` holds the record files that have an error. */
 export function readyItems(corpus: Corpus, failed: ReadonlySet<string>): ReadyItem[] {
-  return [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes]
+  return verifiedRecords(corpus)
     .filter(
       ({ file, rec }) =>
         rec.verification.state !== 'native-verified' &&
