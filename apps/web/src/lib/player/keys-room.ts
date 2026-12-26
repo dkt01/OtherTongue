@@ -10,7 +10,7 @@
  * loads with the lesson, not with the app shell.
  */
 import { tick } from 'svelte';
-import { KEYBOARD_PANEL_ID } from '../keyboard/controller.svelte';
+import { KEYBOARD_PANEL_ID, keyboard } from '../keyboard/controller.svelte';
 
 /** The share of the viewport height that the content keeps while the keyboard panel is open. */
 export const KEYS_CONTENT_SHARE = 0.3;
@@ -87,16 +87,16 @@ export function followKeys(onHeight: (height: number) => void) {
     const lesson = part.parentElement!;
     const page = document.documentElement;
     let last = 0;
-    /** The last field of the lesson page that had the focus: the keys of the panel type in it. */
-    let field: HTMLInputElement | undefined;
 
     /** The control to keep in view: the one with the focus, or the field of a focused key. */
     const inUse = (): Element | undefined => {
       const control = document.activeElement;
       if (!control) return;
       if (control !== lesson && lesson.contains(control)) return control;
-      const key = document.getElementById(KEYBOARD_PANEL_ID)?.contains(control);
-      return key && field && lesson.contains(field) ? field : undefined;
+      const inPanel = document.getElementById(KEYBOARD_PANEL_ID)?.contains(control);
+      // The keys type in the target of the keyboard, which can be a field that never had the focus.
+      const field = keyboard.target;
+      return inPanel && field && lesson.contains(field) ? field : undefined;
     };
 
     const measure = (): void => {
@@ -117,7 +117,6 @@ export function followKeys(onHeight: (height: number) => void) {
 
     const focused = (event: FocusEvent): void => {
       const control = event.target;
-      if (control instanceof HTMLInputElement) field = control;
       if (control instanceof Element && control.matches(':focus-visible')) show(control);
     };
 

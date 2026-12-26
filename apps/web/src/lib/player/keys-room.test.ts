@@ -1,5 +1,6 @@
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { KEYBOARD_PANEL_ID, keyboard } from '../keyboard/controller.svelte';
 import { fitsPinned, PINNED_SHARE } from '../layout/pinned';
 import {
   followKeys,
@@ -100,6 +101,7 @@ describe('followKeys', () => {
   }
 
   afterEach(() => {
+    keyboard.target = null;
     page.style.scrollPaddingBottom = '';
     document.body.replaceChildren();
     vi.unstubAllGlobals();
@@ -178,15 +180,22 @@ describe('followKeys', () => {
     end();
   });
 
-  it('shows the field again when the focus is on a key as the panel opens', async () => {
-    const { field, end } = mount();
+  /** A key of the keyboard panel, outside the lesson page. */
+  function panelKey() {
     const keys = document.createElement('div');
-    keys.id = 'ot-keyboard-panel';
+    keys.id = KEYBOARD_PANEL_ID;
     const key = document.createElement('button');
     keys.append(key);
     document.body.append(keys);
+    return key;
+  }
+
+  it('shows the field again when the focus is on a key as the panel opens', async () => {
+    const { field, end } = mount();
+    const key = panelKey();
     const scroll = vi.spyOn(field, 'scrollIntoView').mockImplementation(() => {});
     field.focus();
+    keyboard.target = field;
     key.focus();
     scroll.mockClear();
     await panel(400);
@@ -195,6 +204,18 @@ describe('followKeys', () => {
     field.remove();
     await panel(450);
     expect(scroll).toHaveBeenCalledTimes(1);
+    end();
+  });
+
+  it('shows the target field of a focused key, also if the field never had the focus', async () => {
+    const { field, end } = mount();
+    const key = panelKey();
+    const scroll = vi.spyOn(field, 'scrollIntoView').mockImplementation(() => {});
+    // The switch "Telugu keys" makes the field the target and moves the focus to a key.
+    keyboard.target = field;
+    key.focus();
+    await panel(400);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
     end();
   });
 

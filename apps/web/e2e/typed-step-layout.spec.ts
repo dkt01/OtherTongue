@@ -206,17 +206,30 @@ for (const [name, textSize, viewport] of RUNS) {
 }
 
 const EARLY = [
-  ['the bars stay pinned', { width: 390, height: 844 }],
-  ['the bars become not pinned', { width: 360, height: 553 }],
+  ['the bars stay pinned', { width: 390, height: 844 }, 'true'],
+  ['the bars become not pinned', { width: 360, height: 553 }, 'false'],
 ] as const;
 
-for (const [name, viewport] of EARLY) {
+for (const [name, viewport, pinned] of EARLY) {
   test(`a key gets the focus as the panel opens, and ${name}: the answer field shows`, async ({
     page,
   }) => {
     await openTyping(page, viewport);
     await focusKeyAsPanelOpens(field(page));
     await expectFieldWithKey(page, 'Alt+ArrowDown as the panel opens');
+    await expect(main(page)).toHaveAttribute('data-pinned', pinned);
+  });
+
+  test(`the switch opens the panel before the field had the focus, and ${name}: the answer field shows`, async ({
+    page,
+  }) => {
+    await openTyping(page, viewport);
+    await button(page, 'Show answer').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(toggle(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expectFieldWithKey(page, 'the switch "Telugu keys" with no focus in the field before');
+    await expect(main(page)).toHaveAttribute('data-pinned', pinned);
   });
 }
 
