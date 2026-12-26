@@ -80,26 +80,32 @@
   .glyph {
     font-family: var(--s-script-font);
     /*
-     * The glyph follows the key height, to 1.5rem. The key width also caps it (design standard,
-     * input.md, rule 7), but not below the size at 100% text. ADR-0003 rule 4: 1.8 for Telugu.
+     * The glyph follows the key height, to 24px (1.5rem at 100% text). It is in px, so it has
+     * one size at each text size: a key does not grow with the text, and a larger glyph does not
+     * fit. The key width caps it (design standard, input.md, rule 7) at 64cqi, so a glyph of up
+     * to about 1.5em fits, but not below 22px (`--s-script-size-min` at 100% text).
+     * ADR-0003 rule 4: 1.8 for Telugu.
      */
-    font-size: max(min(22px, var(--key-h) * 0.55), min(1.5rem, var(--key-h) * 0.55, 64cqi));
+    font-size: max(min(22px, var(--key-h) * 0.55), min(24px, var(--key-h) * 0.55, 64cqi));
     line-height: 1.8;
   }
   /*
-   * The dotted circle of a sign. `:lang(te)` in app.css also matches it, and its rem size grows
-   * with the text past the key. Keep the size that it has at 100% text.
+   * The dotted circle of a sign. `:lang(te)` in app.css also matches it and gives it a rem size.
+   * The circle and the sign must have one size: else the font draws the sign on a second circle.
    */
   .glyph span {
-    font-size: min(var(--s-script-size-min), 22px);
+    font-size: inherit;
   }
   .joiner,
   .space {
     font-size: 14px;
   }
-  /* A label grows with the text while it fits, and it is never smaller than at 100% text. */
+  /*
+   * A label grows with the text while it fits, and it is never smaller than at 100% text.
+   * 32cqi: "ZWNJ" is about 3em wide. Half the key height keeps its line inside a short key.
+   */
   .joiner span {
-    font-size: max(14px, min(0.875rem, 32cqi));
+    font-size: max(14px, min(0.875rem, 32cqi, var(--key-h) * 0.5));
   }
   .space span {
     font-size: max(14px, min(0.875rem, calc(var(--key-h) * 0.5)));

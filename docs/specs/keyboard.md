@@ -535,7 +535,7 @@ Sign-row layout. One row of 12 keys at 320 px is (320 − 12 − 11 × 5) / 12 =
 
 - If the panel is narrower than 480 px, the sign row has two rows. The panel width is measured in script, not by a container query. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows and one gap.
 - If the panel is 480 px or wider, the sign row has one row of 12 keys.
-- Key glyphs: 1.5 rem, or 55% of the key height if that is smaller. Line height 1.8 (ADR-0003 rule 4).
+- Key glyphs: 24 px, or 55% of the key height if that is smaller. A narrow key caps a glyph at 64% of its width, but not below 22 px (or 55% of the key height). A glyph does not grow with the text size. Line height 1.8 (ADR-0003 rule 4).
 - The key order is the binding order in both layouts. The design allows key-size changes ("Open to polish"), so this change needs no new approval.
 
 Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 640, 568 x 320 and 1280 x 800. The test fails if a key is less than 24 x 24 CSS px. It prints every key that is less than 40 CSS px wide or high.
