@@ -120,6 +120,7 @@ describe('rebuildProgress', () => {
       skills: { listening: zero, readingScript: zero, typedRecall: zero },
       onboardingDone: false,
       featureNotices: [],
+      releaseSeen: null,
     });
   });
 

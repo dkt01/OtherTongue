@@ -1,5 +1,6 @@
 import { readSrsPayload } from '../srs/payload';
-import { isOnboardingPayload, readFeature, readLessonId } from './payload';
+import { isOnboardingPayload, readFeature, readLessonId, readReleaseVersion } from './payload';
+import { higherRelease } from './release';
 import { EVENT_VERSIONS, type EventType, type UserEvent } from './types';
 
 export interface LessonProgress {
@@ -26,6 +27,8 @@ export interface Progress {
   onboardingDone: boolean;
   /** `feature` values of `feature.unlocked` events, sorted, each once. */
   featureNotices: string[];
+  /** The highest version of `release.seen`, or null (spec section 2.1, rule 3). */
+  releaseSeen: string | null;
 }
 
 /** ECMAScript date time string format with `Z` (ADR-0011 section 3). */
@@ -90,6 +93,7 @@ const noCounts = (): AnswerCounts => ({ correct: 0, hint: 0, wrong: 0 });
  * - `lesson.*` events fold in `(occurredAt, id)` order and change `lessons` only.
  * - `srs.reviewed` counts once by grade in the skill rows. It never makes a lesson entry.
  * - `onboarding.done` and `feature.unlocked` set `onboardingDone` and `featureNotices`.
+ * - `release.seen` sets `releaseSeen`, the highest version, and nothing else.
  * - Duplicate IDs count once. Rejected events are skipped.
  * - Unknown types, unknown versions, bad times and bad payloads are skipped, never an error.
  */
@@ -110,6 +114,7 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
   const skills = { listening: noCounts(), readingScript: noCounts(), typedRecall: noCounts() };
   const features = new Set<string>();
   let onboardingDone = false;
+  let releaseSeen: string | null = null;
   const lessonEvents: { e: UserEvent; t: number; lessonId: string }[] = [];
 
   for (const e of unique.values()) {
@@ -132,6 +137,11 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
       case 'feature.unlocked': {
         const feature = readFeature(e.payload);
         if (feature !== null) features.add(feature);
+        break;
+      }
+      case 'release.seen': {
+        const version = readReleaseVersion(e.payload);
+        if (version) releaseSeen = higherRelease(releaseSeen, version);
         break;
       }
       case 'lesson.started':
@@ -173,7 +183,23 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
     skills,
     onboardingDone,
     featureNotices: [...features].sort(),
+    releaseSeen,
   };
+}
+
+/**
+ * The highest version of the rejected `release.seen` events with a valid payload, or null (spec
+ * section 2.1, rule 3). `rebuildProgress` skips rejected events. Only the popup and the write
+ * decision of rule 4 read this value.
+ */
+export function rejectedRelease(events: Iterable<UserEvent>): string | null {
+  let highest: string | null = null;
+  for (const e of events) {
+    if (!e.rejected || e.type !== 'release.seen' || !isKnown(e)) continue;
+    const version = readReleaseVersion(e.payload);
+    if (version !== null) highest = higherRelease(highest, version);
+  }
+  return highest;
 }
 
 /** Lessons that were ever completed, also before a reset (progress spec section 4, rule 3). */
