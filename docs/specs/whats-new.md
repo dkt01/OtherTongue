@@ -1,6 +1,6 @@
 # Spec: the "What's new" popup and the release texts
 
-- **Status:** Proposed (bead 6l7.271.2). Nothing is built yet. Bead 6l7.271.4 builds the file, its check and the decision. Beads 6l7.271.13 and 6l7.271.14 build the event, 6l7.271.5 the popup, 6l7.271.6 the row in Settings and 6l7.271.7 the release-notes script. This spec writes each bead ID without its prefix `OtherTongue-`.
+- **Status:** Proposed (bead 6l7.271.2). The event is built: bead 6l7.271.13 built the server check, and bead 6l7.271.14 builds the client part. The rest is not built yet. Bead 6l7.271.4 builds the file, its check and the decision, 6l7.271.5 the popup, 6l7.271.6 the row in Settings and 6l7.271.7 the release-notes script. This spec writes each bead ID without its prefix `OtherTongue-`.
 - **Decisions:** the human answered on 2026-12-25: the popup shows in a new app version, the account keeps what the user saw, and the look comes from 3 design options.
 - **Not in this spec:** the look, the fixed texts, the focus and the motion (bead 6l7.271.11, design standard). The event `release.seen`, the order of versions, `releaseSeen` and `rejectedRelease` are in [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw).
 

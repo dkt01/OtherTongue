@@ -140,7 +140,7 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 
 `EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. At v1, it holds `lesson.started`, `lesson.completed`, `lesson.reset`, `srs.reviewed`, `onboarding.done`, `feature.unlocked` and `release.seen`. It also holds `srs.reviewed` v2, for an answer that used letter names. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types. Deploy the server that accepts `srs.reviewed` v2 before, or with, the first app that writes it. See [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 4, rule 7.
 
-`release.seen` v1 holds the version of the last "What's new" text that the user saw. [specs/progress.md](progress.md) section 2.1 gives its rules. Deploy the server that accepts it before, or with, the first app that writes it. An older server answers this event with `unknown_type_or_version`, and the app keeps it (section 3). A new app release needs no change to the schema or to `EVENT_TYPES`.
+`release.seen` v1 holds the version of the last "What's new" text that the user saw. [specs/progress.md](progress.md) section 2.1 gives its rules. Deploy the server that accepts it before, or with, the first app that writes it. An older server answers this event with `unknown_type_or_version`, and the app keeps it (section 3 of this file). A new app release needs no change to the schema or to `EVENT_TYPES`.
 
 To add a type:
 

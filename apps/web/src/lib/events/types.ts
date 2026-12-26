@@ -42,6 +42,7 @@ export const EVENT_VERSIONS = {
   'srs.reviewed': 1,
   'onboarding.done': 1,
   'feature.unlocked': 1,
+  'release.seen': 1,
 } as const;
 
 export type EventType = keyof typeof EVENT_VERSIONS;
@@ -59,4 +60,6 @@ export type EventInput =
   | { type: 'lesson.reset'; payload: { lessonId: string } }
   | { type: 'srs.reviewed'; payload: SrsReviewedPayload }
   | { type: 'onboarding.done'; payload: Record<string, never> }
-  | { type: 'feature.unlocked'; payload: { feature: FeatureId } };
+  | { type: 'feature.unlocked'; payload: { feature: FeatureId } }
+  /** Write it with `markReleaseSeen` (release-seen.ts), which adds no second event. */
+  | { type: 'release.seen'; payload: { version: string } };

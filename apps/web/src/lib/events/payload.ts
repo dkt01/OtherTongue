@@ -1,4 +1,5 @@
 import { hasOnlyKeys, ID, readSrsPayload, srsVersion } from '../srs/payload';
+import { RELEASE_VERSION } from './release';
 import { EVENT_VERSIONS, type EventType, type FeatureId } from './types';
 
 /**
@@ -11,12 +12,19 @@ const FEATURES: Record<FeatureId, true> = { dictionary: true };
 
 type Payload = Record<string, unknown> | undefined;
 
-/** The `lessonId` of a `lesson.*` payload, or null if the payload is not exactly `{ lessonId }`. */
-export function readLessonId(payload: Payload): string | null {
-  if (!hasOnlyKeys(payload, ['lessonId'])) return null;
-  const id = payload?.['lessonId'];
-  return typeof id === 'string' && ID.test(id) ? id : null;
+/** The one field of a payload that is exactly `{ [key]: string }` with a value that matches. */
+function readText(payload: Payload, key: string, pattern: RegExp): string | null {
+  if (!hasOnlyKeys(payload, [key])) return null;
+  const value = payload?.[key];
+  return typeof value === 'string' && pattern.test(value) ? value : null;
 }
+
+/** The `lessonId` of a `lesson.*` payload, or null if the payload is not exactly `{ lessonId }`. */
+export const readLessonId = (payload: Payload) => readText(payload, 'lessonId', ID);
+
+/** The `version` of a `release.seen` payload, or null if the payload is bad. */
+export const readReleaseVersion = (payload: Payload) =>
+  readText(payload, 'version', RELEASE_VERSION);
 
 export const isOnboardingPayload = (payload: Payload): boolean => hasOnlyKeys(payload, []);
 
@@ -48,5 +56,7 @@ export function isValidPayload(type: string, payload: Payload): boolean {
       return isOnboardingPayload(payload);
     case 'feature.unlocked':
       return readFeature(payload) !== null;
+    case 'release.seen':
+      return readReleaseVersion(payload) !== null;
   }
 }
