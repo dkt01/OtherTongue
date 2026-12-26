@@ -12,7 +12,7 @@ Core owns each motion token. A language skin and a festival skin cannot change m
 4. No sound.
 5. **A motion never carries meaning alone.** Each state also has words, an icon or an ARIA state.
 6. **A right answer and a wrong answer get the same respect.** Nothing shakes for a wrong answer.
-7. Each duration and each easing is a token. A component has no duration and no easing as a number. A delay is a multiple of a token.
+7. Each duration and each easing is a token. A component has no duration and no easing as a number. A delay is a multiple of a token. The one exception is the 500 ms of "What's new" in rule 8. That time is not a motion, so it is not a motion token.
 8. A motion does not hold back a control. A control works while a motion plays. The one exception is ["What's new"](components/feedback.md#a-late-press): it ignores a press of a pointer for 500 ms after it opens. The keys work at once. That time is not a motion, and reduced motion does not change it.
 9. No spinner turns without end ([Loading block](components/feedback.md#loading-block)).
 10. A festival has no motion in version 1 ([Festivals](festivals.md#rules)).

@@ -36,7 +36,7 @@ The first run is light. The app does not force a tutorial.
 5. The home page of a new learner starts with "Welcome. Your first lesson starts with one word." The next-lesson card says "Start here" and has the first word of the course.
 6. **A new learner sees no zero and no empty box.** No day count, no streak, no goal and no due card show.
 7. On desktop, the card "Good to know" has 3 facts: each lesson is open, words come back for review, and the app works offline.
-8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog. ["What's new"](../components/feedback.md#whats-new) is a dialog, by decision of the human (2026-12-25). It shows after an update of the app, not when one feature shows for the first time.
+8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog, except ["What's new"](../components/feedback.md#whats-new). "What's new" is a dialog, by decision of the human (2026-12-25). It shows after an update of the app, not when one feature shows for the first time.
 
 ## A lesson
 

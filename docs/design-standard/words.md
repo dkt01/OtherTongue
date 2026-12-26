@@ -105,7 +105,7 @@ These are the fixed texts of ["What's new"](components/feedback.md#whats-new) an
 | Row in Settings: the hint | "The changes in each version of the app." |
 | Row in Settings: the button | "Show what's new" |
 
-1. The apostrophe in "What's new" is the straight one (U+0027), in each of these texts. The release texts have the same character ([spec](../specs/whats-new.md), section 2).
+1. The apostrophe in "What's new" is the straight one (U+0027), in each of these texts. The check of the release texts permits the same character, and no curly apostrophe ([spec](../specs/whats-new.md), section 2, rule 5 of the check).
 2. The quotation marks in the line for older releases are curly, because they are around the name of a row (rule 9 of [Form](#form)).
 3. The text of a change is not a fixed text. The data file gives it, and the spec has its rules and its check. It is a text of the app, so the [Voice](#voice) and the [Form](#form) apply: digits for each number, no exclamation mark and no jargon.
 4. No text of the popup says how many releases the learner did not see, or how long the learner was away.
