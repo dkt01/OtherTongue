@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: Draft the texts of a release. The mode summary picks the 2 to 5 changes that matter most to a learner and writes the "What's new" entry for a PR. The mode notes puts each change in a category, then builds and checks the release text. It never makes a tag or a release. Arguments are summary <version>, or notes <version> <commit>.
+description: Draft the texts of a release. The summary mode picks the 2 to 5 changes that matter most to a learner and writes the "What's new" entry for a PR. The notes mode puts each change in a category, then builds and checks the release text. It never makes a tag or a release. Arguments are summary <version>, or notes <version> <commit>.
 ---
 
 # release-notes
