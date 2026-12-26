@@ -92,6 +92,25 @@ async function walkKeys(page: Page, input: ReturnType<typeof field>) {
 }
 
 /**
+ * Presses Alt+ArrowDown in the frame that adds the keyboard panel to the page, so the focus is on a
+ * key before the page has the height of the panel. A fast learner does this, and so does this spec
+ * on a slow computer.
+ */
+function focusKeyAsPanelOpens(input: ReturnType<typeof field>) {
+  return input.evaluate((element) => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('#ot-keyboard-panel button')) return;
+      observer.disconnect();
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
+      );
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    (element as HTMLInputElement).focus();
+  });
+}
+
+/**
  * The focus ring of the answer field that has the focus. `null` if all of the ring shows: it is in
  * the window, above the keyboard panel, and inside each box that clips it. Otherwise the problem.
  */
@@ -183,6 +202,34 @@ for (const [name, textSize, viewport] of RUNS) {
     await walkKeys(page, field(page));
     await miss(page);
     await walkKeys(page, retype(page));
+  });
+}
+
+const EARLY = [
+  ['the bars stay pinned', { width: 390, height: 844 }, 'true'],
+  ['the bars become not pinned', { width: 360, height: 553 }, 'false'],
+] as const;
+
+for (const [name, viewport, pinned] of EARLY) {
+  test(`a key gets the focus as the panel opens, and ${name}: the answer field shows`, async ({
+    page,
+  }) => {
+    await openTyping(page, viewport);
+    await focusKeyAsPanelOpens(field(page));
+    await expectFieldWithKey(page, 'Alt+ArrowDown as the panel opens');
+    await expect(main(page)).toHaveAttribute('data-pinned', pinned);
+  });
+
+  test(`the switch opens the panel before the field had the focus, and ${name}: the answer field shows`, async ({
+    page,
+  }) => {
+    await openTyping(page, viewport);
+    await button(page, 'Show answer').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(toggle(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expectFieldWithKey(page, 'the switch "Telugu keys" with no focus in the field before');
+    await expect(main(page)).toHaveAttribute('data-pinned', pinned);
   });
 }
 

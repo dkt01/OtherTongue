@@ -10,6 +10,7 @@
  * loads with the lesson, not with the app shell.
  */
 import { tick } from 'svelte';
+import { KEYBOARD_PANEL_ID, keyboard } from '../keyboard/controller.svelte';
 
 /** The share of the viewport height that the content keeps while the keyboard panel is open. */
 export const KEYS_CONTENT_SHARE = 0.3;
@@ -74,7 +75,8 @@ const show = (control: Element): void =>
  *   `pinnedParts` again then, so that the bars are measured before the browser paints. Without
  *   that, the old layout shows for one or two frames below a new panel.
  * - After the panel opens or grows, the control that has the focus is fully in view again. The
- *   keyboard dock scrolls its field into view before the page has its new height.
+ *   keyboard dock scrolls its field into view before the page has its new height. If the focus is
+ *   then already on a key of the panel, the field of those keys is in view again.
  * - A control that gets the focus from the keyboard scrolls fully into view. Firefox does not
  *   scroll for a control that is partly in view, so an edge of the page or the panel can cover a
  *   part of it (WCAG 2.4.11). A press with a mouse or a finger does not scroll: the control must
@@ -85,6 +87,17 @@ export function followKeys(onHeight: (height: number) => void) {
     const lesson = part.parentElement!;
     const page = document.documentElement;
     let last = 0;
+
+    /** The control to keep in view: the one with the focus, or the field of a focused key. */
+    const inUse = (): Element | undefined => {
+      const control = document.activeElement;
+      if (!control) return;
+      if (control !== lesson && lesson.contains(control)) return control;
+      const inPanel = document.getElementById(KEYBOARD_PANEL_ID)?.contains(control);
+      // The keys type in the target of the keyboard, which can be a field that never had the focus.
+      const field = keyboard.target;
+      return inPanel && field && lesson.contains(field) ? field : undefined;
+    };
 
     const measure = (): void => {
       const keys = keysHeight(page.style.scrollPaddingBottom);
@@ -97,8 +110,8 @@ export function followKeys(onHeight: (height: number) => void) {
       if (!grew) return;
       // After the caller measured the bars again.
       void tick().then(() => {
-        const control = document.activeElement;
-        if (control && control !== lesson && lesson.contains(control)) show(control);
+        const control = inUse();
+        if (control) show(control);
       });
     };
 
