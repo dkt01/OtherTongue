@@ -12,6 +12,7 @@ import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
+import { reviewSet, setQueue } from './lib/review-set';
 import { serveSync } from './lib/sync';
 
 // The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
@@ -343,10 +344,22 @@ for (const scenario of THEMES) {
       await page.goto('/settings');
       await page.getByRole('button', { name: 'Report a problem' }).click();
       const system = await systemColors(page);
+      // The fill of the sheet does not show: the sheet has an edge on each side. The scrim is
+      // `Canvas` at 70%, so the page below stays in view (design standard, "Sheet and side
+      // panel", rule 5).
+      const sheet = page.getByRole('dialog', { name: 'Report a problem' });
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        await expect(sheet).toHaveCSS(`border-${side}-color`, system.CanvasText);
+        await expect(sheet).toHaveCSS(`border-${side}-width`, '2px');
+      }
+      expect(
+        await sheet.evaluate((dialog) => {
+          const { opacity, backgroundColor } = getComputedStyle(dialog, '::backdrop');
+          return [opacity, backgroundColor];
+        }),
+      ).toEqual(['0.7', system.Canvas]);
       // A system button, as the main button of a page (ReportSheet.svelte has its own rule).
-      const send = page
-        .getByRole('dialog', { name: 'Report a problem' })
-        .getByRole('button', { name: 'Send public report' });
+      const send = sheet.getByRole('button', { name: 'Send public report' });
       await send.scrollIntoViewIfNeeded();
       await expect(send).toHaveCSS('color', system.ButtonText);
       await expect(send).toHaveCSS('background-color', system.ButtonFace);
@@ -355,6 +368,46 @@ for (const scenario of THEMES) {
       await expect
         .poll(async () => inked(page, await textBox(send), system.ButtonFace, system.ButtonText))
         .toBeGreaterThan(LABEL_AREA);
+    });
+
+    test('the current view, the open card and the progress bar of the review portal are in view', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await page.route('**/api/v1/review/queue', (route) => route.fulfill({ json: setQueue() }));
+      await page.route('**/api/v1/review/assignments/*/items', (route) =>
+        route.fulfill({ json: reviewSet() }),
+      );
+      await page.goto('/review');
+      await expect(h1(page)).toHaveText('Review queue');
+      await expectTheme(page, scenario);
+      const system = await systemColors(page);
+      // The current view has a fill and an underline. Only it has them (design standard,
+      // "Segmented control", rule 5).
+      const current = page.getByRole('button', { name: 'Queue', exact: true });
+      await expect(current).toHaveAttribute('aria-current', 'page');
+      await expect(current).toHaveCSS('background-color', system.Highlight);
+      await expect(current).toHaveCSS('text-decoration-line', 'underline');
+      expect(
+        await inked(page, await textBox(current), system.Highlight, system.HighlightText),
+      ).toBeGreaterThan(LABEL_AREA);
+      const other = page.getByRole('button', { name: 'My answers', exact: true });
+      await expect(other).toHaveCSS('text-decoration-line', 'none');
+      expect(await painted(page, other, system.Highlight)).toBe(0);
+      // The open card has an edge of `Highlight`. A closed card has an edge of `CanvasText`.
+      await expect(page.locator('ul.cards > li.open')).toHaveCSS(
+        'border-top-color',
+        system.Highlight,
+      );
+      await expect(page.locator('ul.cards > li:not(.open)').first()).toHaveCSS(
+        'border-top-color',
+        system.CanvasText,
+      );
+      // The bar is the bar of the system, which shows its fill.
+      await expect(page.getByRole('progressbar', { name: 'Cards answered' })).toHaveCSS(
+        'appearance',
+        'auto',
+      );
     });
 
     test('the current keyboard page and a pressed key show their label on the fill', async ({

@@ -472,66 +472,92 @@
 {/snippet}
 
 <style>
+  /* The look: docs/design-standard/components/content.md, "Review portal card". */
   .sets,
   .views {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
+    gap: var(--c-space-2);
+    margin-bottom: var(--c-space-2);
   }
   .views .button {
     flex: 1 1 8rem;
-    min-height: 48px;
+    min-height: var(--c-size-target-portal);
   }
   .sets [aria-current='true'],
   .views [aria-current='page'] {
     background: var(--s-color-accent-soft);
-    border-width: 3px;
+    border-width: var(--c-shape-line-strong);
     border-color: var(--s-color-accent);
-    font-weight: 600;
   }
+  /* A pill. With forced colors it is the bar of the system, which shows its fill. */
   .progress progress {
+    appearance: none;
     display: block;
     width: 100%;
-    accent-color: var(--s-color-accent);
+    height: 0.75rem;
+    border: 0;
+    border-radius: var(--c-shape-radius-chip);
+    background: var(--s-color-track);
+    overflow: hidden;
+  }
+  .progress progress::-webkit-progress-bar {
+    background: var(--s-color-track);
+  }
+  .progress progress::-webkit-progress-value {
+    border-radius: var(--c-shape-radius-chip);
+    background: var(--s-color-accent);
+  }
+  .progress progress::-moz-progress-bar {
+    border-radius: var(--c-shape-radius-chip);
+    background: var(--s-color-accent);
   }
   .progress p {
-    margin: 0.25rem 0;
+    margin: var(--c-space-1) 0;
   }
   .far-undo {
-    margin: 0.5rem 0.75rem;
+    margin: var(--c-space-2) var(--c-space-3);
   }
   .cards {
+    display: grid;
+    gap: var(--c-space-2);
     list-style: none;
-    margin: 0.5rem 0;
+    margin: var(--c-space-2) 0;
     padding: 0;
   }
+  /* A card does not clip its content, so the focus ring of its row is fully in view. */
   li {
-    border-bottom: 1px solid var(--s-color-line-soft);
-  }
-  li.open {
-    border: 3px solid var(--s-color-accent);
+    min-width: 0;
+    border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
     border-radius: var(--c-shape-radius-card);
-    margin: 0.5rem 0;
+    background: var(--s-color-card);
   }
-  /* The fill follows the round top corners of the card, inside its edge of 3 px. */
+  /* The word of the open card reads the width of the card as 100cqi (Context.svelte). */
+  li.open {
+    container-type: inline-size;
+    border: var(--c-shape-line-strong) solid var(--s-color-accent);
+  }
+  /* The fill follows the round top corners of the card, inside its edge. */
   li.open > :global(.head) {
-    --_inner: calc(var(--c-shape-radius-card) - 3px);
+    --_inner: calc(var(--c-shape-radius-card) - var(--c-shape-line-strong));
     background: var(--s-color-accent-soft);
     border-radius: var(--_inner) var(--_inner) 0 0;
   }
   li.open :global(.kind) {
     color: var(--s-color-text);
-    font-weight: 600;
+    font-weight: var(--c-type-weight-strong);
   }
   .body {
-    padding: 0 0.75rem 0.75rem;
+    padding: 0 var(--c-space-3) var(--c-space-3);
   }
   /* The sticky "Not sure" and "Skip" row must not hide the control that has the focus. */
   .body :global(:is(button, input, textarea, a):not(.card-actions *)) {
     scroll-margin-top: calc(var(--actions-height, 6rem) + 0.5rem);
   }
   @media (forced-colors: active) {
+    .progress progress {
+      appearance: auto;
+    }
     li.open {
       border-color: Highlight;
     }

@@ -2,9 +2,10 @@
  * The styles of the main pages. The colors are tokens (src/tokens/). The page shell (the top bar
  * and the places) follows docs/design-standard/components/navigation.md. Learn and Script follow
  * docs/design-standard/layout-navigation.md, "Home on a phone" and "Home on desktop". The section
- * "The kit" gives the main pages, the account pages, the welcome page and the notice the parts of
- * docs/design-standard/components/. The review portal, the privacy note, the form of "Report a
- * problem" and each dialog keep the style of design/OtherTongue-uei.42 option C.
+ * "The kit" gives the main pages, the account pages, the welcome page, the notice and the review
+ * portal the parts of docs/design-standard/components/. The form of "Report a problem" has its
+ * own file (../report/ReportSheet.svelte). The privacy note and each other dialog keep the style
+ * of design/OtherTongue-uei.42 option C.
  */
 .path {
   display: flex;
@@ -209,15 +210,12 @@
   font-weight: 700;
 }
 
-/* The review portal still draws the logo of the style before. */
-.path .logo {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  fill: none;
-  stroke: var(--s-color-accent);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
+/* The top bar of the review portal (docs/design-standard/layout-navigation.md, "Page templates",
+   Portal). It has no fill and no line: the page title is the next part. */
+.path.review > .masthead {
+  gap: var(--c-space-1) var(--c-space-2);
+  padding: var(--c-space-2) var(--c-space-3);
+  border-bottom: 0;
 }
 
 /* The logo tile. No other part of the app is turned. */
@@ -360,8 +358,10 @@
 
 /* A page of one column in the page shell (docs/design-standard/layout-navigation.md, "Home on
    desktop", rule 5). It has the sides of Learn (`.home`), so a title does not move between 2
-   places. The side padding does not grow with the text (type.md, "Large text and 200%"). */
-.path.shell .page {
+   places. The side padding does not grow with the text (type.md, "Large text and 200%"). The
+   review portal has the same column (components/content.md, "Review portal card"). */
+.path.shell .page,
+.path.review .page {
   max-width: var(--c-layout-width-page);
   padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
 }
@@ -967,7 +967,7 @@
   font-size: 0.85rem;
 }
 
-/* The loading block of the review portal. A main page has the block of the section "The kit". */
+/* The loading block. The section "The kit" gives its size, its edge and its motion. */
 .path .skeleton {
   height: 56px;
   border-radius: var(--c-shape-radius-card);
@@ -986,8 +986,10 @@
     border-color: Highlight;
   }
 
-  /* Forced colors paint no fill. The current place keeps one, with an underline. */
-  .path .place[aria-current='page'] {
+  /* Forced colors paint no fill. The current place keeps one, with an underline. So does the
+     current view of the review portal (components/actions.md, "Segmented control", rule 5). */
+  .path .place[aria-current='page'],
+  .path.review nav .button[aria-current] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
@@ -1104,16 +1106,20 @@
 /* --- The kit: the parts of the design standard --------------------------------------------- */
 
 /*
- * These rules apply in 4 places: `main` of a main page (PageShell.svelte), an account page
- * (.auth-body), the welcome page and the notice (.update). A dialog in these places keeps the
- * style before, also the form of "Report a problem". `:where()` adds no weight to a selector, so
- * each rule here has the weight of the rule before that it replaces, and a rule of one page still
- * wins. When the review portal and the dialogs have the new style, these rules can replace the
+ * These rules apply in 5 places: `main` of a main page (PageShell.svelte), an account page
+ * (.auth-body), the welcome page, the notice (.update) and the review portal (each child of
+ * `.review`: its top bar and its `main`). A dialog in these places keeps the style before. The
+ * form of "Report a problem" has its own style (../report/ReportSheet.svelte). `:where()` adds no
+ * weight to a selector, so each rule here has the weight of the rule before that it replaces, and
+ * a rule of one page still wins. When the dialogs have the new style, these rules can replace the
  * rules before.
+ *
+ * The main button of the review portal does not take the rule of the main button here: it has
+ * the 2 rules after that rule.
  */
 
 /* The page title (docs/design-standard/type.md, "Type for Latin text"). */
-.path :where(.shell main, .auth-body, .welcome) h1 {
+.path :where(.shell main, .auth-body, .welcome, .review > *) h1 {
   font-size: var(--c-type-size-title);
   font-weight: var(--c-type-weight-title);
   line-height: var(--c-type-leading-title);
@@ -1124,7 +1130,9 @@
  * The second button (components/actions.md, "Button"). The side padding does not grow with the
  * text: a long word of a label then has more room in a narrow box.
  */
-.path :where(.shell main, .auth-body, .welcome, .update) .button:where(:not(dialog *)) {
+.path
+  :where(.shell main, .auth-body, .welcome, .update, .review > *)
+  .button:where(:not(dialog *)) {
   min-height: var(--c-size-control);
   padding: var(--c-space-2) min(var(--c-space-4), 16px);
   border: var(--c-shape-line) solid var(--s-color-line);
@@ -1144,12 +1152,22 @@
   box-shadow: var(--c-elev-action);
 }
 
+/* The main button of the review portal keeps the full width of its box and its margin. */
+.path.review .button.primary {
+  font-weight: var(--c-type-weight-control);
+}
+
+/* A button that is not yet possible has no accent fill (review/TextField.svelte), so no shadow. */
+.path.review .button.primary:not(.unready) {
+  box-shadow: var(--c-elev-action);
+}
+
 /*
  * The quiet button: the way back of a lesson, with the back icon (components/navigation.md,
  * "Way back"), and a link that is alone in its row.
  */
 .path .button.quiet,
-.path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)) {
+.path :where(.shell main, .auth-body, .welcome, .review > *) .button.link:where(:not(dialog *)) {
   justify-self: start;
   min-height: var(--c-size-control);
   padding: var(--c-space-2) var(--c-space-1);
@@ -1171,7 +1189,7 @@
  */
 @media (forced-colors: active) {
   .path .button.quiet,
-  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)) {
+  .path :where(.shell main, .auth-body, .welcome, .review > *) .button.link:where(:not(dialog *)) {
     padding-inline: 0.875rem;
   }
 }
@@ -1193,7 +1211,7 @@
 /* Pressed (components/README.md, "States of a control"). A busy button does not move. */
 .path .button.quiet:active,
 .path
-  :where(.shell main, .auth-body, .welcome, .update)
+  :where(.shell main, .auth-body, .welcome, .update, .review > *)
   .button:where(:not(dialog *, [aria-disabled='true'])):active {
   transform: scale(var(--c-motion-press-scale));
 }
@@ -1202,13 +1220,15 @@
    gets thicker. */
 @media (hover: hover) {
   .path
-    :where(.shell main, .auth-body, .welcome, .update)
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
     .button:where(:not(.link, .quiet, dialog *)):hover {
     border-color: var(--s-color-text);
   }
 
   .path .button.quiet:hover,
-  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)):hover {
+  .path
+    :where(.shell main, .auth-body, .welcome, .review > *)
+    .button.link:where(:not(dialog *)):hover {
     text-decoration-thickness: var(--c-shape-line);
   }
 }
@@ -1216,31 +1236,35 @@
 /* Nothing changes size. The pressed button has the hover look. */
 @media (prefers-reduced-motion: reduce) {
   .path .button.quiet,
-  .path :where(.shell main, .auth-body, .welcome, .update) .button:where(:not(dialog *)) {
+  .path
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
+    .button:where(:not(dialog *)) {
     transition: none;
   }
 
   .path .button.quiet:active,
   .path
-    :where(.shell main, .auth-body, .welcome, .update)
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
     .button:where(:not(dialog *, [aria-disabled='true'])):active {
     transform: none;
   }
 
   .path
-    :where(.shell main, .auth-body, .welcome, .update)
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
     .button:where(:not(.link, .quiet, dialog *)):active {
     border-color: var(--s-color-text);
   }
 
   .path .button.quiet:active,
-  .path :where(.shell main, .auth-body, .welcome) .button.link:where(:not(dialog *)):active {
+  .path
+    :where(.shell main, .auth-body, .welcome, .review > *)
+    .button.link:where(:not(dialog *)):active {
     text-decoration-thickness: var(--c-shape-line);
   }
 }
 
 /* The helper switch (components/actions.md, "Helper switch"). The icon says the state too. */
-.path :where(.shell main) .chip {
+.path :where(.shell main, .review > *) .chip {
   gap: var(--c-space-1);
   min-height: var(--c-size-target);
   padding: var(--c-space-1) min(var(--c-space-3), 12px);
@@ -1252,11 +1276,11 @@
   text-align: start;
 }
 
-.path :where(.shell main) .chip[aria-pressed='true'] {
+.path :where(.shell main, .review > *) .chip[aria-pressed='true'] {
   border-color: var(--s-color-accent);
 }
 
-.path :where(.shell main) .chip[aria-pressed='true'] .icon {
+.path :where(.shell main, .review > *) .chip[aria-pressed='true'] .icon {
   color: var(--s-color-accent-text);
 }
 
@@ -1344,7 +1368,7 @@
  * The loading block (components/feedback.md, "Loading block"). The text of the page says that it
  * loads. The blocks are a decoration: their box has `aria-hidden`.
  */
-.path :where(.shell main) .skeleton {
+.path :where(.shell main, .review > *) .skeleton {
   height: 3.75rem;
   margin: var(--c-space-4) 0;
   border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
@@ -1364,15 +1388,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .path :where(.shell main) .skeleton {
+  .path :where(.shell main, .review > *) .skeleton {
     animation: breathe var(--c-motion-load) var(--c-ease-both) 3;
   }
 
-  .path :where(.shell main) .skeleton:nth-child(2) {
+  .path :where(.shell main, .review > *) .skeleton:nth-child(2) {
     animation-delay: var(--c-motion-stagger);
   }
 
-  .path :where(.shell main) .skeleton:nth-child(3) {
+  .path :where(.shell main, .review > *) .skeleton:nth-child(3) {
     animation-delay: calc(2 * var(--c-motion-stagger));
   }
 }

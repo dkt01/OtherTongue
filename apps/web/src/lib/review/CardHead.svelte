@@ -99,7 +99,8 @@
         onclick={ontoggle}
       >
         {#if tag}
-          <span class="tag" class:bad={tag.bad} class:plain={answers && !tag.bad}>
+          <!-- In the queue, only "Done" has an icon, and it has the color of a done state. -->
+          <span class="tag {tag.bad ? 'bad' : answers ? 'plain' : tag.icon ? 'ok' : ''}">
             {#if tag.icon}<Icon name={tag.icon} />{/if}
             {tag.text}
           </span>
@@ -132,28 +133,30 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
   }
   h2 {
     flex: 1 1 12rem;
     min-width: 0;
     margin: 0;
-    font-size: 1rem;
-    font-weight: 400;
+    font-size: var(--c-type-size-body);
+    font-weight: var(--c-type-weight-body);
   }
+  /* The round corners are for the focus ring: it follows the shape of the card. */
   .row-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
     width: 100%;
-    min-height: 56px;
-    padding: 0.375rem 0.5rem;
+    min-height: var(--c-size-control-large);
+    padding: 0.375rem var(--c-space-3);
     font: inherit;
     color: inherit;
     text-align: left;
     background: none;
     border: 0;
+    border-radius: var(--c-shape-radius-card);
   }
   button.row-head {
     cursor: pointer;
@@ -170,34 +173,50 @@
     flex-basis: 100%;
   }
   .kind {
-    font-size: 0.875rem;
+    font-size: var(--c-type-size-meta);
     color: var(--s-color-text-muted);
   }
   .answer {
     display: block;
-    margin-top: 0.25rem;
-    font-size: 0.95rem;
+    margin-top: var(--c-space-1);
+    font-size: var(--c-type-size-small);
   }
   .given {
     display: block;
-    font-weight: 600;
+    font-weight: var(--c-type-weight-strong);
   }
   .action {
     color: var(--s-color-accent-text);
-    font-weight: 600;
+    font-weight: var(--c-type-weight-strong);
     text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .side {
-    min-height: 48px;
-    margin-right: 0.25rem;
+  /* Inside the round corner of the card, also when it is alone on its line. */
+  .head .side {
+    min-height: var(--c-size-target-portal);
+    margin: 0 var(--c-space-2) 0.375rem 0;
+  }
+  /* A tag (docs/design-standard/components/actions.md, "Tag"): a pill with an edge in the color
+     of its text. With no other class it has the colors of a state that is not final. */
+  :global(.path) .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-space-1);
+    padding: 0 var(--c-space-2);
+    border: var(--c-shape-line-thin) solid;
+    border-radius: var(--c-shape-radius-chip);
+    font-size: var(--c-type-size-label);
+    white-space: nowrap;
+  }
+  :global(.path) .tag.ok {
+    background: var(--c-color-ok-fill);
+    color: var(--c-color-ok);
   }
   :global(.path) .tag.plain {
-    border-color: var(--s-color-line);
     background: var(--s-color-card);
     color: var(--s-color-text);
   }
   :global(.path) .tag.bad {
-    border-color: var(--c-color-wrong);
     background: var(--c-color-wrong-fill);
     color: var(--c-color-wrong);
   }

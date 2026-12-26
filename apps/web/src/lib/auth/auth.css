@@ -152,15 +152,18 @@
   color: var(--s-color-text-muted);
 }
 
-/* A link under a form can wrap to its own line, where it starts at the edge of the text. */
-.path .auth-body p > .button.link {
+/* A link under a form can wrap to its own line, where it starts at the edge of the text. So does
+   the link to the privacy text of the review portal (review/Notice.svelte). */
+.path .auth-body p > .button.link,
+.path.review p > .button.link {
   padding-inline: 0;
 }
 
 /* With forced colors, a browser shows the edge of the link: the link keeps its sides (path.css,
    "The kit"). */
 @media (forced-colors: active) {
-  .path .auth-body p > .button.link {
+  .path .auth-body p > .button.link,
+  .path.review p > .button.link {
     padding-inline: 0.875rem;
   }
 }

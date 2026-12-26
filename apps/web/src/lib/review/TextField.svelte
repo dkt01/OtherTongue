@@ -90,35 +90,39 @@
 {/if}
 
 <style>
+  /* A text field (docs/design-standard/components/input.md). */
   label {
     display: block;
-    font-weight: 600;
-    margin: 0.5rem 0 0.25rem;
+    font-weight: var(--c-type-weight-strong);
+    margin: var(--c-space-2) 0 var(--c-space-1);
   }
   textarea {
     display: block;
     width: 100%;
     min-height: 6rem;
-    padding: 0.625rem 0.75rem;
+    padding: var(--c-space-2) var(--c-space-3);
     font: inherit;
     /* The Telugu size, also for typed Telugu: the field has no `lang`. */
     font-size: var(--s-script-size-min);
     line-height: 1.8;
     color: var(--s-color-text);
     background: var(--s-color-card);
-    border: 2px solid var(--s-color-text);
+    border: var(--c-shape-line) solid var(--s-color-line);
     border-radius: var(--c-shape-radius-small);
   }
+  textarea[aria-invalid='true'] {
+    border-color: var(--c-color-wrong-text);
+  }
   textarea:focus-visible {
-    outline: 3px solid var(--s-color-accent);
-    outline-offset: 2px;
+    outline: var(--c-shape-focus-width) solid var(--s-color-accent);
+    outline-offset: var(--c-shape-focus-gap);
   }
   .hint {
-    font-size: 0.875rem;
+    font-size: var(--c-type-size-meta);
   }
   .problem {
     color: var(--c-color-wrong-text);
-    font-weight: 600;
+    font-weight: var(--c-type-weight-emphasis);
   }
   /* Not yet possible: no accent fill. */
   :global(.path) .button.unready {

@@ -81,21 +81,26 @@
 
 <style>
   .context {
-    border: 1px solid var(--s-color-line-soft);
+    border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
     border-radius: var(--c-shape-radius-small);
     background: var(--s-color-surface);
-    padding: 0.375rem 0.75rem;
-    margin: 0.5rem 0 0.75rem;
+    padding: 0.375rem var(--c-space-3);
+    margin: var(--c-space-2) 0 var(--c-space-3);
   }
   .context p {
-    margin: 0.25rem 0;
+    margin: var(--c-space-1) 0;
+  }
+  /* A switch of the portal is a target of the portal. Its label can use 2 lines. */
+  .switches .chip {
+    min-height: var(--c-size-target-portal);
   }
   .record + .record {
-    border-top: 1px solid var(--s-color-line-soft);
+    border-top: var(--c-shape-line-thin) solid var(--s-color-line-soft);
   }
+  /* 12% of the width of the open card (QuestionSet.svelte), so that a word stays whole. */
   .word:lang(te) {
-    font-size: min(var(--c-script-size-grid), 15vw);
-    font-weight: 600;
+    font-size: min(var(--c-script-size-grid), 12cqi);
+    font-weight: var(--c-type-weight-emphasis);
   }
   .word.sentence:lang(te) {
     font-size: var(--c-script-size-list);
@@ -109,7 +114,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 0.75rem;
+    column-gap: var(--c-space-3);
   }
   .many .word:lang(te) {
     font-size: var(--c-script-size-list);
