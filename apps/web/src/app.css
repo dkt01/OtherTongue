@@ -98,6 +98,97 @@ body {
   }
 }
 
+/*
+ * The 5 keyframe sets of the motion standard (docs/design-standard/motion.md, "Keyframes"). A
+ * motion gives its start state, its end state or its middle state with a private property. A
+ * duration and an easing are tokens of the rule that starts the motion, never numbers here.
+ */
+
+/* A part does not get the state of the motion of a part around it. */
+@property --_motion-from {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-to {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-mid {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-o {
+  syntax: '*';
+  inherits: false;
+}
+
+/* From a start state to the state of the element. `--_motion-o: 1` keeps the part opaque. */
+@keyframes from {
+  from {
+    opacity: var(--_motion-o, 0);
+    transform: var(--_motion-from, none);
+  }
+}
+
+/* From the state of the element to an end state. */
+@keyframes to {
+  to {
+    opacity: var(--_motion-o, 0);
+    transform: var(--_motion-to, none);
+  }
+}
+
+/* To a middle state, and back. */
+@keyframes pulse {
+  50% {
+    transform: var(--_motion-mid, scale(1.03));
+  }
+}
+
+/* The one fade of reduced motion, and a part that only fades in. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A loading block (motion 13). */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/*
+ * Motion 6: a control gets 6% smaller while it is pressed. These are the buttons and the helper
+ * switches of a lesson, and the helper switches of a main page. A busy control does not change.
+ *
+ * The pressed control is smaller than at rest. Without the `::after` part, a press at its edge
+ * would end outside the control, and the browser would not count it. The part starts at the
+ * inner edge of the line around the control. At each side, it goes out by the width of a line
+ * (`--c-shape-line`) and by 7% more, so it covers the box that the control has at rest. The rules
+ * are here, not in lesson.css and path.css, so that each such control has the same part.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip) {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active {
+    position: relative;
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active::after {
+    content: '';
+    position: absolute;
+    inset: calc(-7% - var(--c-shape-line));
+  }
+}
+
 /* The page title, on every screen. Each screen sets its own margin. */
 h1 {
   font-size: 2rem;

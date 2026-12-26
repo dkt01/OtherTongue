@@ -29,6 +29,7 @@ const QUIZ = [
   'lesson-layout.spec.ts',
   'listening.spec.ts',
   'matching.spec.ts',
+  'motion.spec.ts',
   'recall.spec.ts',
   'recognition.spec.ts',
   'tracing.spec.ts',
@@ -40,6 +41,7 @@ const QUIZ = [
 const HOME = [
   'axe.spec.ts',
   'forced-colors.spec.ts',
+  'motion.spec.ts',
   'onboarding.spec.ts',
   'path.spec.ts',
   'path-focus.spec.ts',
@@ -168,6 +170,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'email.spec.ts',
     'forced-colors.spec.ts',
     'lesson.spec.ts',
+    'motion.spec.ts',
     'new-codes.spec.ts',
     'onboarding.spec.ts',
     'path.spec.ts',

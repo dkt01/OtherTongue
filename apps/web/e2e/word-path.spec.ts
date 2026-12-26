@@ -13,6 +13,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { box, tokenColor } from './lib/computed';
 import { contrast } from './lib/contrast';
 import { DESKTOP, link, PHONE, serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 import { systemColors } from './lib/pixels';
 
 const NARROW = { width: 320, height: 740 };
@@ -585,6 +586,8 @@ test.describe('pressed', () => {
   };
 
   test('a pressed tile gets 3% smaller, and a pressed header 6%', async ({ page }) => {
+    // The tests run with reduced motion (docs/building.md, "Motion in the tests").
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await open(page);
     await hold(page, next(page));
     await expect(next(page)).toHaveCSS('transform', 'matrix(0.97, 0, 0, 0.97, 0, 0)');
@@ -672,7 +675,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       .click();
     await page.mouse.move(0, 0);
     await expect(path(page).locator('[aria-current]')).toHaveCount(1);
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .include('[data-testid="path-harness"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

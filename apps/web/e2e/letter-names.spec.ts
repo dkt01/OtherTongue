@@ -14,6 +14,7 @@ import {
   storedSetting,
   writeSettings,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TELUGU = /[ఀ-౿]/;
@@ -24,7 +25,8 @@ const NOTICE = 'Learn letters by name?';
 const noTelugu = async (page: Page) =>
   expect(await page.locator('body').ariaSnapshot()).not.toMatch(TELUGU);
 
-const violations = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
+const violations = async (page: Page) =>
+  (await new AxeBuilder({ page: await atRest(page) }).analyze()).violations;
 
 const answers = async (page: Page) =>
   (await storedEvents(page))

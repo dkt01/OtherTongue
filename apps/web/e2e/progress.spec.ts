@@ -15,6 +15,7 @@ import {
   serveCourse,
   settleHome,
 } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const review = (quizType: string, promptFacet: string, answerFacet: string, grade: string) => ({
@@ -41,7 +42,7 @@ const EVENTS = [
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   expect(
     results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)),
   ).toEqual([]);

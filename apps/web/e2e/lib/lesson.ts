@@ -9,6 +9,7 @@ import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
+import { motionEnd } from './motion';
 import { fakeSpeech, type SpeechMode } from './speech';
 import { E2E_USER_DB } from './signed-in';
 
@@ -252,6 +253,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * this run does not check: the caller says why.
  */
 export async function scan(page: Page, screen: string, disabled: string[] = []) {
+  // A part that fades in has less contrast than at rest.
+  await motionEnd(page);
   const results = await new AxeBuilder({ page }).withTags(TAGS).disableRules(disabled).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),

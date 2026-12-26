@@ -14,6 +14,7 @@ import {
   resultHeading,
   reviews,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { spoken, type SpeechMode } from './lib/speech';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -356,7 +357,7 @@ test('a skipped step has no rows in the earlier view', async ({ page }) => {
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );

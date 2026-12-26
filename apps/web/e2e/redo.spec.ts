@@ -12,6 +12,7 @@ import {
   PHONE,
   row,
 } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const reset = (page: Page) => page.getByRole('button', { name: 'Start again from scratch' });
@@ -81,7 +82,7 @@ for (const [layout, viewport] of [
     await reset(page).focus();
     await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations).toEqual([]);

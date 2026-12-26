@@ -5,6 +5,7 @@
 // in Firefox, which does not scroll a control that is partly in view when it gets the focus.
 import { expect, test, type Page } from '@playwright/test';
 import { button, heading, openLesson, PAUSE_MS, press, resultHeading, scan } from './lib/lesson';
+import { motionEnd } from './lib/motion';
 import {
   KEYS_CONTENT_SHARE,
   KEYS_SHARE,
@@ -13,6 +14,14 @@ import {
   typingOnly,
   walk,
 } from './lib/task-layout';
+
+// In Chromium, with motion on, as most learners have it (docs/building.md, "Motion in the
+// tests"). Firefox runs the spec with reduced motion, so each form of the motion has a run.
+test.use({
+  reducedMotion: async ({ browserName }, use) => {
+    await use(browserName === 'chromium' ? 'no-preference' : 'reduce');
+  },
+});
 
 type Size = { width: number; height: number };
 
@@ -406,6 +415,32 @@ test('on a short phone, the bars are pinned only while the keyboard panel is clo
   await expect.poll(() => fieldProblem(page)).toBeNull();
   await expect(bar(page)).toBeVisible();
 });
+
+// --- A result that is too high for the pinned bars ------------------------------------------
+
+for (const how of ['"Show answer"', 'a wrong answer'] as const) {
+  test(`at 200% text, the heading of the result is in view after ${how}`, async ({ page }) => {
+    // The bars are pinned before the result. The bar of the result is too high for them, so it
+    // becomes the last part of the page. The page measures this when the result comes
+    // (LessonPlayer.svelte). So the bar does not come up from the bottom edge: that motion would
+    // take the heading out of view, and the layout would not bring it back.
+    await openTyping(page, { width: 360, height: 740 }, '200%');
+    if (how === 'a wrong answer') {
+      await field(page).fill('క');
+      // The focus leaves the field, so the keyboard panel closes before the result comes.
+      await button(page, 'Check').focus();
+    }
+    await expectBarAtBottom(page);
+    await press(page, how === 'a wrong answer' ? 'Check' : 'Show answer');
+    await expect(resultHeading(page)).toBeFocused();
+    await expect(main(page)).toHaveAttribute('data-pinned', 'false');
+    await expect(bar(page)).toHaveCSS('animation-name', 'none');
+    await motionEnd(page);
+    await measured(page);
+    await expect(resultHeading(page)).toBeInViewport({ ratio: 1 });
+    expect((await look(page)).problem).toBeNull();
+  });
+}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the pinned step with the keyboard has no axe violations in the ${colorScheme} theme`, async ({

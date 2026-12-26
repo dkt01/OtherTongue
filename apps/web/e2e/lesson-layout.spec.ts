@@ -15,6 +15,13 @@ import {
 } from './lib/lesson';
 import { look, measured, quizThenTyping, walk } from './lib/task-layout';
 
+// With motion on, as most learners have it (docs/building.md, "Motion in the tests"): each part is
+// in its place, and the control with the focus is in view, also after a step or a result came in.
+// The copy of the old step is in the page while it goes out, so a locator names `main > .panes`.
+// The 3 runs of the pinned parts run again with reduced motion, so each form of the motion has a
+// run.
+test.use({ reducedMotion: 'no-preference' });
+
 const main = (page: Page) => page.locator('main.lesson');
 const bar = (page: Page) => page.locator('.abar');
 const result = (page: Page, name: string) => bar(page).getByRole('heading', { level: 2, name });
@@ -27,11 +34,16 @@ const RUNS = [
   ['run 3', '200%', { width: 360, height: 740 }],
 ] as const;
 
-for (const [name, textSize, viewport] of RUNS) {
-  test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus`, async ({
+for (const [name, textSize, viewport, reducedMotion] of [
+  ...RUNS.map((run) => [...run, 'no-preference'] as const),
+  ...RUNS.map((run) => [...run, 'reduce'] as const),
+]) {
+  const motion = reducedMotion === 'reduce' ? ', with reduced motion' : '';
+  test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus${motion}`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion });
     await page.setViewportSize(viewport);
     await openLesson(page, { data: quizThenTyping });
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
@@ -274,7 +286,7 @@ test('a new step starts at the top of the part that scrolls', async ({ page }) =
   await press(page, 'Start lesson');
   await expect(heading(page)).toHaveText('New words');
   await expect(main(page)).toHaveAttribute('data-pinned', 'true');
-  const top = () => page.locator('.panes').evaluate((panes) => panes.scrollTop);
+  const top = () => page.locator('main > .panes').evaluate((panes) => panes.scrollTop);
   // To the last word of the step.
   await press(page, 'Next word');
   await press(page, 'Next word');
@@ -284,7 +296,7 @@ test('a new step starts at the top of the part that scrolls', async ({ page }) =
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
   expect(await top()).toBe(0);
-  await expect(page.locator('.draft-banner')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('main > .panes .draft-banner')).toBeInViewport({ ratio: 1 });
 });
 
 test('in the pinned layout, the scroll keys in the action bar scroll the task', async ({
@@ -399,7 +411,7 @@ test('"Report a problem" is the last item of the part that scrolls, on the start
 }) => {
   await openLesson(page);
   const ends = () =>
-    page.locator('.panes').evaluate((panes) => ({
+    page.locator('main > .panes').evaluate((panes) => ({
       last: panes.lastElementChild?.textContent?.trim(),
       barIsAfter:
         (panes.compareDocumentPosition(document.querySelector('.abar')!) &
