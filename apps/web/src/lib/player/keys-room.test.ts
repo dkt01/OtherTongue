@@ -178,6 +178,26 @@ describe('followKeys', () => {
     end();
   });
 
+  it('shows the field again when the focus is on a key as the panel opens', async () => {
+    const { field, end } = mount();
+    const keys = document.createElement('div');
+    keys.id = 'ot-keyboard-panel';
+    const key = document.createElement('button');
+    keys.append(key);
+    document.body.append(keys);
+    const scroll = vi.spyOn(field, 'scrollIntoView').mockImplementation(() => {});
+    field.focus();
+    key.focus();
+    scroll.mockClear();
+    await panel(400);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    // A field that left the page does not scroll.
+    field.remove();
+    await panel(450);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    end();
+  });
+
   it('does not scroll for a focus outside the lesson page', async () => {
     const { end } = mount();
     const key = document.createElement('button');
