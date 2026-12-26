@@ -1,6 +1,6 @@
 # Spec: days practiced, the streak, the daily goal and "Welcome back."
 
-- **Status:** Proposed (bead OtherTongue-cdta.74.6). Nothing is built. Bead OtherTongue-cdta.74.7 builds the counts and the store. Beads cdta.74.8 to cdta.74.11 build the screens.
+- **Status:** Proposed (bead OtherTongue-cdta.74.6). Nothing is built. These beads build it: OtherTongue-cdta.74.7 (the counts and the store), cdta.74.8 (the top bar and the note), cdta.74.9 (the "Today" card), cdta.74.10 (the lesson end), cdta.74.11 (the settings) and OtherTongue-6l7.67 (the review end).
 - **Decisions:** the answers of the human (section 1). [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, derived state, local databases). If this spec and an ADR disagree, the ADR wins.
 - **Limits:** [Motivation](../design-standard/patterns/motivation.md) of the design standard, mainly "Stage 2" and "The streak".
 - **Look:** not in this spec. The human selected option A of [design/OtherTongue-cdta.74.3](../../design/OtherTongue-cdta.74.3/README.md). Bead cdta.74.5 puts the look and the exact texts into the standard. The texts in this spec are examples.
@@ -22,6 +22,10 @@
 | After how many missed days does the lesson end say "Welcome back."? | "7 or more" | 2026-12-25 | cdta.74.2 |
 | Is "reset to 1" only the new count 1 that comes in? | "Yes, only 1 comes in (Recommended)" | 2026-12-25 | cdta.74.1 |
 | Which design? | "I choose option a for 6l7.271.3 and option a for cdta.74.3." | 2026-12-26 | cdta.74.4 |
+| At a rise in option A, does the old number move up and out, and then the new number come in? | "Yes, old then new" | 2026-12-26 | cdta.74.4 |
+| Does the small marigold ship in the day chip, the "Today" card and the note before a native speaker confirms it? | "Yes, ship it" | 2026-12-26 | cdta.74.4 |
+
+The marigold is only a drawing. No rule of this spec depends on it.
 
 ## 2. Days
 
@@ -34,7 +38,7 @@
    - Its day is not after today.
    - Copies with one ID count one time, by the rule of `rebuildProgress`.
 5. **Practice day.** A practice day is a day with 1 or more counted events. The grade does not matter. No other event type makes a practice day. The counts do not read the content pack, so a retired lesson also counts.
-6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day. The next pull writes the moved time into the local log. The counts then use the moved time.
+6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day. The next pull writes the moved time into the local log. The counts then use the moved time. The server does not move a time between these limits. Thus, if the clock was slow, the event usually keeps its wrong, earlier day.
 7. **Time zone.** Each read converts all times again, with the zone that the browser gives at that moment. The app stores no zone and no count as a source.
 
 ## 3. The counts
@@ -81,19 +85,19 @@ The app does not limit `answersToday` to the goal: 22 answers with a goal of 20 
 
 1. When a main page loads its data, and at a lesson end and a review end.
 2. When `syncStore.version` changes, on a main page.
-3. When a main page comes back into view on another day, or with another offset of the time zone, than at the last read. The browser events are `visibilitychange` to `visible`, and `pageshow` from the back-forward cache.
+3. When a main page comes back into view, and the local day or the offset of the time zone changed since the last read. The browser events are `visibilitychange` to `visible`, and `pageshow` from the back-forward cache.
 4. When the learner changes a setting of section 7. This needs no new read of the events.
 
 There is no timer. A main page that stays in view over midnight keeps its counts until the next of these moments. An end screen does not change after its first render.
 
-A pull that only moves the time of an event does not change `syncStore.version`. The counts then change at the next other moment.
+A pull that only moves the time of an event does not change `syncStore.version`. The counts then change at the next moment of the list above.
 
 ## 4. The ends of a lesson and of a short review
 
 1. **One read.** The player reads the events one time, before the end screen renders, for the gains and the counts. The limit of 2 s stays (`COUNT_LIMIT_MS`, `apps/web/src/lib/player/gains.ts`). The visible lines are in the first render.
 2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run.
 3. **Short review: yes.** The end of a short review shows the same day line, goal line and motion as a lesson end. A day can start with a short review, and it is a practice day. These lines are counts, so they agree with "counts only" in rule 8 of [A lesson](../design-standard/patterns/README.md#a-lesson). A short review never shows "Welcome back.", because the human decided the text for the lesson end only.
-4. **Who builds it.** The review screen is not built (bead OtherTongue-6l7.67). Bead cdta.74.10 makes the lines one component. Of these 2 beads, the one that merges second connects the component to the review end.
+4. **Who builds it.** Bead cdta.74.10 makes the lines one component and connects it to the lesson end. Bead OtherTongue-6l7.67 builds the review screen after that. It connects the component to the review end, and it owns the tests of rows 64 to 66.
 
 ### "Welcome back."
 
@@ -120,33 +124,30 @@ type StreakChange = { kind: 'none' | 'start' | 'other' } | { kind: 'rise'; from:
 | No. | Test | Result |
 |---|---|---|
 | 1 | `now` is `null` | `none` |
-| 2 | `seen` has the same `start` and the same `count` | `none` |
+| 2 | `seen` has the same `count`. Also, it has the same `start`, or the count is 2 or more | `none` |
 | 3 | `now.count` is 1 | `start` |
 | 4 | `seen` has the same `start`, and `now.count` is `seen.count + 1` | `rise`, with `from` = `seen.count` |
-| 5 | Each other case: a change by more than 1, a lower count, another start, or no `seen` with a count of 2 or more | `other` |
+| 5 | Each other case: a change by more than 1, a lower count, another start with another count, or no `seen` with a count of 2 or more | `other` |
 
 Rules:
 
-1. **Old number.** Only `rise` gives an old number. It is always the new count minus 1, in the same streak. Thus no place can show an old count after a break. `start` and `other` show only the new count.
+1. **Old number.** At a `rise`, the motion shows `from` as it goes out, and then the new count as it comes in. The human decided this (section 1). Only `rise` gives an old number. It is always the new count minus 1, in the same streak. Thus no place can show an old count after a break. `start` and `other` show only the new count.
 2. **Motion.** A place plays the motion if the kind is not `none` when a page view or an end starts. A page view starts when a main page opens: at the app start, at a change of page and after a lesson. `other` uses the motion of `start`.
-3. **Save.** When a place shows a streak, the app saves it as seen for that place at once. It does not wait for the end of the motion. A streak of `null` saves nothing, so the last value stays. A place that does not show saves nothing.
+3. **Save.** When a place shows a streak, the app saves it as seen for that place at once. It does this also for the kind `none`, because the start can be new. It does not wait for the end of the motion. A streak of `null` saves nothing, so the last value stays. A place that does not show saves nothing.
 4. **A change while the page is in view.** This can follow a sync, a return into view or a change of a setting. The place shows the new count with no motion, and it saves it as seen.
 5. **Reduced motion.** The new count shows at once. The app saves it in the same way.
 6. **Failed save.** The motion can play again at the next page view. The app shows no error.
 7. **Sign-out.** The values go away with the user database. After the next sign-in, a streak of 2 or more gives `other` one time in each place.
 
-**Two open answers of the human (bead cdta.74.4).** The rules above fit each answer:
-
-- **The old number at a rise.** If yes, the motion of `rise` uses `from`. If no, the build ignores `from`, and `rise` looks like `start`. Bead cdta.74.5 writes the answer into the motion table of the standard.
-- **The marigold in the day chip, on the card and in the note.** This is only a drawing. No rule of this spec depends on it.
+**The same number with another start.** A change of time zone can move the start and keep the count. The number in view does not change, so test 2 gives `none`. A count of 1 with another start is different: it is usually the first practice after a break. Thus test 3 gives `start`. We accept that a change of time zone can also play this motion one more time.
 
 ### Screen reader
 
 1. The end screen has 1 visually hidden region with `role="status"`. It is in the first render, and it is empty. The visible day line is not in a live region.
 2. The app moves the focus to the title. Then, in a later task, it writes the days practiced and the streak into the region, for example "12 days practiced, 5 in a row".
 3. It writes only if the kind is not `none` and the day count shows. The text has only the new count, never `from`. The app writes it one time.
-4. The top bar and the card have no live region. So the return to a main page does not say the count again.
-5. An old number in view has `aria-hidden="true"`, and it is in the markup only during the motion.
+4. Only an end screen announces a change of the count. The top bar and the card have no live region, also when a sync changes the count in view. So the return to a main page does not say the count again.
+5. An old number in view has `aria-hidden="true"`, and it is in the markup only during the motion. It is never in the status region. With reduced motion, it is never in the markup.
 6. The region keeps its text until the learner leaves the screen. So a learner who reads the whole page finds the count 2 times. We accept this. A timer that clears the text can stop a braille reader.
 
 ### The chips are text, not links
@@ -162,7 +163,7 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 3. The top bar of another main page does not use up the note.
 4. A learner who has practice days before the update also gets the note one time.
 5. **Where it is kept.** The key `dayNoteSeen` in `kv` of the user database (section 7). `feature.unlocked` is not possible: a second `feature` value needs a new `v` and an API change ([progress.md](progress.md), section 2, server rule 7).
-6. **Accepted limit.** The value does not sync, and sign-out deletes it. So the note can show again after a new sign-in and on a second device.
+6. **Limit.** The value does not sync, and sign-out deletes it. So the note can show again after a new sign-in and on a second device. The answer to D5 does not cover this. It is a part of the open consequence in section 7, rule 3.
 7. If the save fails, the note can show again.
 
 ## 7. Settings and store
@@ -178,7 +179,9 @@ All values are in `kv` of `ot-user-<userId>`:
 
 1. **Why this database.** ADR-0002, "Local databases", puts personal app settings there. `ot-settings` holds device and keyboard preferences only, and no personal data. A goal is a choice of one learner, and a streak is personal data. ADR-0002 calls "hint seen" a preference, so a seen mark of one learner is a personal one. The sync state already keeps such a mark there (`rejectedSeen`, `apps/web/src/lib/sync/counts.ts`). `kv` is an existing table, so its version does not change.
 2. **Device only.** The values do not sync, and the app sends them to no server.
-3. **Sign-out.** Sign-out deletes the values, and so does a sign-in of another user (ADR-0002, "Shared devices and sign-out", rules 1 and 5). After the next sign-in, each value has its default: the goal is Off, and the day count shows. We accept this in v1. A goal that stays needs an amendment of ADR-0002 or a sync event.
+3. **Sign-out.** Sign-out deletes the values, and so does a sign-in of another user (ADR-0002, "Shared devices and sign-out", rules 1 and 5). After the next sign-in, each value has its default. The same is true on a second device.
+   - **Open consequence for the human.** A learner turns the day count off, signs out and signs in. The days practiced and the streak then show again, and the learner must turn them off again. The goal is Off again. No answer in section 1 covers this.
+   - This spec obeys ADR-0002 as it is now. A choice that stays needs an amendment of ADR-0002 or a sync event. Only the human can decide that.
 4. **Bad value.** A missing or bad value gives the default.
 5. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
 6. **Connection.** Use `getEventLog().database()`. Do not open a second connection: a late write could make a deleted database again.
@@ -197,13 +200,15 @@ The top bar and the "Today" card read the same store, so they always show the sa
 
 ## 8. Read time, chunks and offline use
 
-1. **Read.** The counts use the events that the load step or the player already read. Learn and Script do not read the log a second time. The Dictionary, "You", Settings and Help read it after their first paint. They do this if the store has no counts, or at a moment of section 3.
+1. **Read.** The counts use the events that the load step or the player already read. Learn and Script do not read the log a second time. The Dictionary, "You", Settings and Help read it if the store has no counts (rule 7), or at a moment of section 3.
 2. **Budget with 10,000 events.** `practiceCounts` has a CI guard: a median of 150 ms or less at 4x CPU throttle, 10 runs, with the fixture of `apps/web/e2e/fold-time.spec.ts`. Bead cdta.74.7 adds it to that file and to [building.md](../building.md). The guard of the full rebuild (300 ms) does not change.
 3. **Reference phone.** The time also counts for the 100 ms of ADR-0002 question Q4. Bead OtherTongue-6l7.164 measures it with the rebuild.
-4. **Hint for the build.** Do not call `Intl.DateTimeFormat` for each event. A rough test on a desktop with no throttle used 10,000 events (2026-12-26). It took about 17 ms with the `Date` getters, and about 45 ms with `Intl.DateTimeFormat`.
-5. **Chunks.** The code is in `apps/web/src/lib/practice/`. No file of the initial load has a static import of it. It loads with `path/load.ts` and with the lesson player, which are lazy. The other main pages load it after their first paint.
+4. **Hint for the build.** Do not call `Intl.DateTimeFormat` for each event. Use the `Date` getters (section 2, rule 1).
+5. **Chunks.** The code is in `apps/web/src/lib/practice/`. No file of the initial load has a static import of it. It loads with `path/load.ts` and with the lesson player. Both load lazily. The other main pages load it with a dynamic import.
 6. **Initial JS.** Bead cdta.74.7 adds nothing to it, and it adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load. Bead cdta.74.8 puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room.
-7. **First paint.** On Learn and Script, the chips show in the same paint as the page content. The store keeps the counts between main pages, so the next page has the chips in its first paint. After a cold start on another main page, the chips can come after the first paint.
+7. **First paint.** On Learn and Script, the chips show in the same paint as the page content. The store keeps the counts between main pages, so the next page has the chips in its first paint. After a cold start on another main page, the store has no counts:
+   - The frame of the page (the places and the top bar) paints at once. The content of the page waits for the counts, for 500 ms at most. The chips and the content then show in the same paint.
+   - If the counts are later than that or the read fails, the content shows without the chips. The chips then wait for the next page view, also if a sync changes the counts before that. Thus a late chip never moves content that the learner reads.
 8. **Offline.** All of this works with no network. The precache holds the new chunks. There is no new cache rule. If the chunk does not load, the page shows without the chips.
 
 ## 9. What does not change
@@ -220,7 +225,11 @@ The top bar and the "Today" card read the same store, so they always show the sa
 
 Each row has one result. The time zone is UTC and today is 2027-01-10, if the row does not say otherwise. "Practice on" a day is one `lesson.completed` event at 12:00 of that day. K is `Asia/Kolkata` (UTC+5:30). N is `America/New_York` (UTC-5 in January).
 
-Tests: **U** is a Vitest unit test in `apps/web/src/lib/practice/`. A unit test gives the zone with the parameter `dayOf`. **E** is a Playwright test with a fixed clock, in `apps/web/e2e/practice-days.spec.ts`. Bead cdta.74.7 covers each row that names it. The column "Bead" has the last number of `cdta.74.<n>`.
+Tests: **U** is a Vitest unit test in `apps/web/src/lib/practice/`. A unit test gives the zone with the parameter `dayOf`, but not in rows 23, 24 and 84. **E** is a Playwright test with a fixed clock, in `apps/web/e2e/practice-days.spec.ts`. **M** is a manual check with NVDA and with TalkBack. The bead adds its steps to [screen-reader-checklist.md](../screen-reader-checklist.md). **S** is a check of the build by a script in `scripts/`.
+
+The column "Bead" has the last number of `cdta.74.<n>`, or the ID `6l7.67`. Each bead that a row names covers the row for its own part. A row number does not change, so a new row has the next free number and can be out of order.
+
+**The real `localDay`.** Rows 23, 24 and 84 call the counts with the default `dayOf`. The test sets `process.env.TZ` to `America/New_York` and restores it after the test. It first checks that the zone applies: `getTimezoneOffset()` is 300 for a time in January and 240 for a time in July. A `localDay` that uses one fixed offset fails these rows.
 
 ### Days and counts
 
@@ -230,7 +239,7 @@ Tests: **U** is a Vitest unit test in `apps/web/src/lib/practice/`. A unit test 
 | 2 | 1 event today: `srs.reviewed` with the grade `wrong` | `days` 1, streak 1, `answersToday` 1 | U | 7 |
 | 3 | 2 lessons on one day | `days` 1, streak 1 | U | 7 |
 | 4 | Practice on 8 and 9 January, not today | `days` 2, streak 2 | U, E | 7, 8 |
-| 5 | Practice on 7 and 8 January, not on 9 January, not today | `days` 2, `streak` `null`. The day chip shows only the days practiced | U, E | 7, 8 |
+| 5 | 1 missed day: practice on 7 and 8 January, not on 9 January, not today | `days` 2, `streak` `null`. The day chip shows only the days practiced | U, E | 7, 8 |
 | 6 | As row 5, then practice today | `days` 3, streak 1 | U | 7 |
 | 7 | Only `lesson.started`, `lesson.reset`, `onboarding.done` or `release.seen` today | No practice day | U | 7 |
 | 8 | A rejected event, a duplicate ID, a bad payload, a bad time or an unknown `v` | The event does not add to a count. A duplicate counts one time | U | 7 |
@@ -255,13 +264,14 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 20 | From N to K, a streak ends: 4th 14:30, 5th 20:00. `now` is 5th 20:30 | In N: `days` 2, streak 2. In K: `days` 2, streak 1 | U | 7 |
 | 21 | From N to K, 2 streaks join: 5th 02:30, 6th 14:30. `now` is 6th 15:00 | In N: `days` 2, streak 1. In K: `days` 2, streak 2 | U | 7 |
 | 22 | 2 devices with the same events, one in K and one in N | Each device shows the counts of its own zone | U | 7 |
-| 23 | DST starts in N on 14 March 2027 (23 hours). Practice at 23:30 on the 13th, 00:30 and 23:30 on the 14th, and 00:30 on the 15th, local | `days` 3, streak 3 | U | 7 |
-| 24 | DST ends in N on 7 November 2027 (25 hours). Practice at 23:30 on the 6th, 23:30 on the 7th and 00:30 on the 8th, local | `days` 3, streak 3 | U | 7 |
+| 23 | DST starts in N on 14 March 2027 (23 hours). Practice at 23:30 on the 13th, 00:30 and 23:30 on the 14th, and 00:30 on the 15th, local. `now` is the 15th 01:00 local (05:00 UTC) | `days` 3, streak 3 | U | 7 |
+| 24 | DST ends in N on 7 November 2027 (25 hours). Practice at 23:30 on the 6th, 23:30 on the 7th and 00:30 on the 8th, local. `now` is the 8th 01:00 local (06:00 UTC) | `days` 3, streak 3 | U | 7 |
+| 84 | A summer time that the app reads in winter, in N. Practice on 9 July 2026 at 12:00 and on 10 July 2026 at 00:30, local (04:30 UTC). `now` is 10 January 2027, 12:00 local | `days` 2, `streak` `null` | U | 7 |
 | 25 | An event of tomorrow, after the learner corrected a clock that was fast | It counts in nothing today. It counts when its day comes | U | 7 |
 | 26 | An event later today than `now` | It counts today | U | 7 |
-| 27 | The clock is 3 days fast, and the learner practices | The events count on the wrong day, which is the today of the device | U | 7 |
-| 28 | The event of row 27, after a push and a pull | It counts on the day of the time that the server gave | U | 7 |
-| 29 | The clock is slow, and the learner practices | The events count on the wrong, earlier day until a pull gives another time | U | 7 |
+| 27 | The real day is 10 January, and the clock says 13 January. The first practice of the learner. No sync | `days` 1. The streak is 1, with the start 13 January | U | 7 |
+| 28 | As row 27. Then the learner corrects the clock, and the app does a push and a pull on 10 January at 12:00 | The time is now 10 January, 12:05. `days` 1. The streak is 1, with the start 10 January | U | 7 |
+| 29 | The real day is 10 January, and the clock says 8 January. The first practice, with an account from December 2026. Then the learner corrects the clock, and the app does a push and a pull | The event stays on 8 January. `days` 1, `streak` `null` | U | 7 |
 
 ### Midnight
 
@@ -281,9 +291,10 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 36 | As row 35, then a second lesson end, on the same day or later | No text | U, E | 7, 10 |
 | 37 | Practice on 2 January. A short review on 10 January, then a lesson end on 10 or 11 January | No text at the review end. "Welcome back." at the lesson end | U | 7 |
 | 38 | Practice on 2 January. A lesson starts on 10 January at 23:50 and ends on 11 January at 00:05 | "Welcome back." | U | 7 |
-| 39 | A gap of 7 missed days in the past, with a lesson end after it. No gap after that | No text | U | 7 |
+| 39 | Practice on 2 January. Lesson ends on 10, 11 and 15 January | 10 January: "Welcome back.". 11 January: no text. 15 January (3 missed days): no text | U | 7 |
 | 40 | A sync changes the days while the end screen shows | The end screen does not change | E | 10 |
-| 41 | A new device has only a part of the log at the lesson end | The test uses the events that the device has. The text can be missing, or show one time too many | U | 7 |
+| 41 | Practice on 2 January, on another device. This device did not get that event. Its first lesson end is on 10 January | No text, because this device knows no gap | U | 7 |
+| 85 | Practice on 2 January. A lesson end on 10 January at 09:00 on another device, which this device did not get. A lesson end on this device at 12:00 | "Welcome back.", one more time than on one device | U | 7 |
 | 42 | "Show the day count" is off, else as row 35 | "Welcome back." | E | 11 |
 
 ### The note
@@ -312,19 +323,25 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 55 | Seen 5 from 3 January. Now 7 from 3 January | `other` | U | 7 |
 | 56 | Seen 3 from 8 January. A sync adds 7 January. Now 4 from 7 January | `other` | U | 7 |
 | 57 | Seen 6. A change of time zone gives a lower count of 2 or more | `other`. Only the new count shows | U | 7 |
+| 86 | Seen 5 from 3 January. A change of time zone gives 5 from 4 January. Then 6 from 4 January | First `none`, and the app saves the new start. Then `rise`, `from` 5 | U | 7 |
 | 58 | No seen value. Now 5 (an update of the app, or a new sign-in) | `other` | U | 7 |
 | 59 | The first lesson end of a day, then the return to Learn on desktop | The motion plays one time at the end, one time in the top bar and one time on the card | E | 8, 9, 10 |
 | 60 | A reload of Learn, or a second lesson end on the same day | No motion | E | 8, 10 |
-| 61 | A sync changes the count while Learn is in view | The new count, no motion. No motion at the next page view for this count | E | 8 |
-| 62 | Reduced motion | The new count at once. No motion later for this count | E | 8, 10 |
+| 61 | A sync changes the count while Learn is in view | The new count, no motion. No motion at the next page view for this count | E | 8, 9 |
+| 62 | Reduced motion | The new count at once. No motion later for this count | E | 8, 9, 10 |
+| 87 | The kind `rise`, from 5 to 6, with motion | The 5 shows, then the 6. The 5 has `aria-hidden="true"`, and it is not in the markup after the motion. No live region has the 5 | E | 8, 9, 10 |
+| 88 | The kind `rise`, from 5 to 6, with reduced motion | The 5 is never in the markup | E | 8, 9, 10 |
+| 89 | The learner returns to Learn after a change of the count, or a sync changes it in view | No live region has the count. The screen reader does not announce it | E, M | 8, 9 |
 | 63 | The save of a seen value fails | The page works. The motion can play again | U | 7 |
-| 64 | The first practice of the day is a short review | Its end has the day line, the goal line if the goal is reached, and the motion | E | 10, or 6l7.67 |
-| 65 | A lesson end after row 64, on the same day | The day line, no motion | E | 10, or 6l7.67 |
-| 66 | All steps of a short review are skipped | No day line and no goal line | E | 10, or 6l7.67 |
+| 64 | The first practice of the day is a short review | Its end has the day line, the goal line if the goal is reached, and the motion | E | 6l7.67 |
+| 65 | A lesson end after row 64, on the same day | The day line, no motion | E | 6l7.67 |
+| 66 | All steps of a short review are skipped | No day line and no goal line | E | 6l7.67 |
 | 67 | The events of a run are not saved, or the read fails or takes more than 2 s | The end shows with no day line, no goal line and no "Welcome back." | U, E | 10 |
-| 68 | Lesson end with the kind `rise`, `start` or `other` | The region is empty in the first render. The focus is on the title. Then the region gets the text with the new count, one time | E | 10 |
+| 68 | Lesson end with the kind `rise`, `start` or `other` | The region is empty in the first render. The focus is on the title. Then the region gets the text with the new count, one time. The screen reader says the title, and then the new count one time | E, M | 10 |
 | 69 | Lesson end with the kind `none`, or with the day count off | The region stays empty | E | 10, 11 |
 | 70 | The Tab key goes through the top bar | No stop on a chip. The text of the day chip is "12 days practiced, 5 in a row" | E | 8 |
+| 90 | A cold start on the Dictionary with the goal on, at 320 px width. Practice is in the log | The chips and the content show in the same paint. The content does not move after that | E | 8 |
+| 91 | As row 90, but the counts take more than 500 ms | The content shows with no chips. The chips show at the next page view | E | 8 |
 
 ### Settings and store
 
@@ -341,7 +358,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 79 | The goal is 20, with 0 answers today | No goal chip, no ring and no goal line | U, E | 7, 8, 9 |
 | 80 | 14 answers today. The learner changes the goal from 20 to 10 | The chip has 14 of 10. The next end has the goal line | E | 11 |
 | 81 | The 10,000 events of section 8 | The median is 150 ms or less at 4x CPU throttle | E | 7 |
-| 82 | The build of the app | The counts module is not in the initial load, and each new chunk is in the precache | Script | 7 |
+| 82 | The build of the app | The counts module is not in the initial load, and each new chunk is in the precache | S | 7 |
 | 83 | No network | Each count, setting and seen value works | E | 8, 10, 11 |
 
 ## 11. Changes to other documents
@@ -352,6 +369,7 @@ Bead cdta.74.5 changes the standard for these points:
 2. [Patterns](../design-standard/patterns/README.md#a-lesson), rule 8: the end of a short review can also have the day line and the goal line (section 4).
 3. The chips are text, not links (section 5).
 4. The hint of each control: the choice is on this device, and sign-out removes it (section 7).
+5. [The streak](../design-standard/patterns/motivation.md#the-streak), the limits of the announcement: only an end screen announces a change of the count. The top bar and the "Today" card do not (section 5).
 
 ## Links
 
