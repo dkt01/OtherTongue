@@ -38,7 +38,7 @@ These elements need no new data. They read the derived state of the progress log
 
 | Element | Text | Data | After missed days |
 | --- | --- | --- | --- |
-| Days practiced | "12 days practiced" | The local days that have 1 or more `srs.reviewed` or `lesson.completed` events | The number does not go down. The chip does not change. No message about the gap |
+| Days practiced | "12 days practiced" | The local days that have 1 or more `srs.reviewed` or `lesson.completed` events | The number does not go down after a missed day. The chip does not change. No message about the gap. A change of time zone can decrease the number (rule 7 below) |
 | Streak | **Not in this version** ([The streak](#the-streak)) | The practice days in a row. A practice day is a local day that has 1 or more `srs.reviewed` or `lesson.completed` events | The streak ends after 1 full local day with no practice. The next practice starts a new streak at 1. No element shows that a streak ended, and no text names the missed days ([The streak](#the-streak), rule 4) |
 | Daily goal | "14 of 20 answers today" | The count of `srs.reviewed` events of the local day. The goal is a new setting on the device: Off, 10, 20 or 30 answers | The ring starts empty each day. No message about the day before |
 
@@ -50,8 +50,8 @@ These rules apply:
 4. A new learner sees no chip. After the first lesson, the chip "1 day practiced" comes in, and one note says "New: days practiced". The human decided on the note: "One note (Recommended)" ([D5](../changing-the-standard.md#answered-decisions)).
 5. A goal that the learner reached has one line at the lesson end: "22 answers today. You reached your goal of 20." The app has no line for a goal that the learner did not reach.
 6. **The text "Welcome back." stays.** The human decided it: "Keep it" ([D23](../changing-the-standard.md#answered-decisions)). The answer differs from the proposal of the designer. The text shows at the first lesson end after 7 or more missed days: the human set this limit ([The streak](#the-streak)). It is the one text that depends on missed days. It does not name the missed days or their count, and it does not say what the learner did not do. The exact test is in the spec (bead OtherTongue-cdta.74.6). The place of the text on the lesson end is **not in this version** ([L8](../changing-the-standard.md#open-decisions)).
-7. **Local days.** The progress log has UTC times only. The device converts a time to its local day. The human decided it: "Convert on device (Recommended)" ([D4](../changing-the-standard.md#answered-decisions)). A count that never changes needs the local day in each event, which is new data. The human did not select that. The question of D4 says: "a count can change by 1 with the time zone". The effect can be larger. After a change of time zone, a past time can convert to a different local day. The spec (bead OtherTongue-cdta.74.6) gives the result for each of these cases:
-   - The days practiced can go up or down, and by more than 1. For example, 2 practice days can become 1 practice day.
+7. **Local days.** The progress log has UTC times only. The device converts a time to its local day. The human decided it: "Convert on device (Recommended)" ([D4](../changing-the-standard.md#answered-decisions)). A count that never changes needs the local day in each event, which is new data. The human did not select that. The first question of D4 says: "a count can change by 1 with the time zone". The effect can be larger, and the cases are below. The human got the question again on 2026-12-25, with the larger effect. The human confirmed the answer: "Keep convert on device (Recommended)". After a change of time zone, a past time can convert to a different local day. The spec (bead OtherTongue-cdta.74.6) gives the result for each of these cases:
+   - The days practiced can go up or down, and by more than 1. For example, 6 practice days can become 3 practice days.
    - A streak can end, although the learner practiced on each day. The converted times then leave a local day with no practice.
    - 2 streaks can join, although the learner missed a day between them.
    - The count of the streak can thus change by more than 1.
@@ -63,13 +63,14 @@ These rules apply:
 
 The streak is a count of practice days in a row. It is a named exception to the "no pressure" rule: [Exceptions by the human](../principles.md#exceptions-by-the-human).
 
-The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has the questions.
+The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has the questions. The human answered a fourth point on the same day, about the words "reset to 1" of the answer in the first row. It is the last row of the table, and the notes of bead OtherTongue-cdta.74.1 have the question.
 
 | Point | Answer of the human | Thus |
 | --- | --- | --- |
 | Does the streak end after 1 day with no practice, or does it forgive a missed day? | "End after 1 day. I would like an animation showing the count go up or reset to 1 as a little recognition for the learner. Eventually, we can add celebrations for streak lengths like 7 days, 30 days, 90 days, etc (not needed for alpha.1)" | The streak ends after 1 full local day with no practice. The human wants a motion when the count goes up or starts again at 1. A celebration for a streak length comes later |
 | Does the streak have its own control in Settings? | "One shared switch (Recommended)" | The control "Show the day count" hides the days practiced and the streak |
 | After how many missed days does the lesson end say "Welcome back."? | "7 or more" | The text shows at the first lesson end after 7 or more missed days |
+| Is "reset to 1" shown as only the new count 1 coming in, with no old count and no fall? | "Yes, only 1 comes in (Recommended)" | After a missed day, the motion shows only the new count, 1, come in. It shows no old count and no fall (rule 4 below) |
 
 Rules:
 
@@ -84,7 +85,7 @@ Rules:
    - No color changes because a streak ended.
    - No sound plays.
    - No accessible name and no announcement for a screen reader says that a streak ended.
-   - **A start at 1 gets the same respect as a rise.** The next practice shows only the new count, 1. The human wants a motion for this count "as a little recognition for the learner". Thus the motion shows the new count come in, as it does for a rise. It does not show the old count, and it does not show a fall to 1. The words of the human are "reset to 1". This reading of them is a limit by the `accessibility` agent, and the human can change it.
+   - **A start at 1 gets the same motion as a rise.** After a missed day, the next practice shows only the new count, 1. The human wants a motion for this count "as a little recognition for the learner". Thus the motion shows the new count come in, as it does for a rise. It does not show the old count, and it does not show a fall to 1. The answer in the first row of the table above has the words "reset to 1". The human decided this meaning of them on 2026-12-25: "Yes, only 1 comes in (Recommended)". Thus this line is a decision of the human, and it is not only a limit by the `accessibility` agent. After a change of time zone, the new count can be more than 1 ([Stage 2](#stage-2), rule 7). The app then shows only that count.
 5. The streak is not a prize: no badge to collect, no trophy and no rank (rule 6 of [Rules](#rules)). This rule applies also to a later celebration for a streak length. Such a celebration shows only the length that the learner reached. It does not show the next length, and it does not show the days left to a length.
 6. The streak does not use a sign of another product, for example a flame ([Own identity](../principles.md#own-identity)).
 7. The learner can turn the streak off with the control "Show the day count" (rule 7 of [Rules](#rules)).
@@ -97,7 +98,7 @@ Rules:
 - The motion of its count, with its form for reduced motion.
 - Its accessible name and its announcement for a screen reader.
 
-The name and the announcement have these limits. The text says the new count, and rule 4 applies to it. A screen reader says a change of the count one time, in a polite [status line](../components/feedback.md#status-line). The focus does not move.
+The name and the announcement have these limits. The text of each one shows the new count, and rule 4 applies to it. A screen reader says a change of the count one time, in a polite [status line](../components/feedback.md#status-line). The focus does not move.
 
 Bead OtherTongue-cdta.74.3 makes 3 options, the human selects one, and bead OtherTongue-cdta.74.5 adds it to the standard ([L8](../changing-the-standard.md#open-decisions)). A builder does not build the streak before then ([Change the standard](../changing-the-standard.md#a-design-bead-starts-from-the-standard), rule 6). A celebration for a streak length is also not in this version, and it needs its own design bead (rule 8 of [Rules](#rules)).
 
