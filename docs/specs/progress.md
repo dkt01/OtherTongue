@@ -4,7 +4,7 @@
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
-This spec gives the Phase 3 event types, the output of the progress fold, the learned-word rule, the two redo actions and the time budget. It does not repeat the event shape, the sync protocol or the scheduler. It links to them. Section 10 says what happens to Alpha 0 progress when a user gets an account.
+This spec gives the Phase 3 event types, the output of the progress fold, the learned-word rule, the two redo actions and the time budget. It does not repeat the event shape, the sync protocol or the scheduler. It links to them. Section 10 says what happens to Alpha 0 progress when a user gets an account. The days practiced, the streak, the daily goal and "Welcome back." come from the same events. Their spec is [practice-days.md](practice-days.md).
 
 ## 1. Event types
 
@@ -446,5 +446,6 @@ Alpha 0 has no accounts. It stores each event with `userId` `local` in the datab
 - [ADR-0002](../adr/0002-offline-storage-and-sync.md): event log, sync protocol, derived state, question Q4
 - [ADR-0010](../adr/0010-lesson-and-quiz-format.md): lesson engine intents and completion
 - [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) and [spaced-repetition.md](spaced-repetition.md): scheduler and `srs.reviewed`
+- [practice-days.md](practice-days.md): days practiced, the streak, the daily goal and "Welcome back."
 - [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md): home, progress and redo (option B)
 - [curriculum.md](../curriculum.md) section 8, principles P6 and P14
