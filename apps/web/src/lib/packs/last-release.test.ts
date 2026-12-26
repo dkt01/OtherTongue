@@ -111,10 +111,24 @@ describe('the app of the last release and a pack of this commit', () => {
     mkdirSync(join(appDir, '.vitest'), { recursive: true });
     folder = mkdtempSync(join(appDir, '.vitest', 'last-release-'));
     // A temporary index: the index and the files of this checkout do not change.
-    git(['--work-tree', folder, 'checkout', tag, '--', ...RELEASE_PATHS], {
-      ...process.env,
-      GIT_INDEX_FILE: join(folder, 'index'),
-    });
+    // No hooks: the `post-checkout` hook would run with its current directory in `folder`. A process
+    // that it leaves behind (the metrics upload of `bd`) then stops the removal on Windows (EPERM).
+    git(
+      [
+        '-c',
+        'core.hooksPath=/dev/null',
+        '--work-tree',
+        folder,
+        'checkout',
+        tag,
+        '--',
+        ...RELEASE_PATHS,
+      ],
+      {
+        ...process.env,
+        GIT_INDEX_FILE: join(folder, 'index'),
+      },
+    );
     const module = join(folder, 'apps', 'web', 'src', 'lib', 'packs', 'packs.ts');
     installer = (await import(/* @vite-ignore */ pathToFileURL(module).href)) as Installer;
     fixture = JSON.parse(
