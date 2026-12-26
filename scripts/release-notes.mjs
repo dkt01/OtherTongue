@@ -243,7 +243,7 @@ export function collect(context, { from, to = 'origin/main' } = {}) {
 
 // ---- The parts of the text ----
 
-/** The items of the version in the "What's new" file of the release commit, or null with no entry. */
+/** The items of the version in the "What's new" file of the release commit, or null if the version has no entry. */
 function summary(context, to, version) {
   if (!git(context, 'ls-tree', '--name-only', to, '--', RELEASES)) return null;
   const releases = JSON.parse(git(context, 'show', `${to}:${RELEASES}`));
@@ -311,7 +311,7 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function hasIpAddress(line) {
   if (/(?<![\d.])(\d{1,3}\.){3}\d{1,3}(?!\.?\d)/.test(line)) return true;
-  const groups = line.match(/(?<![\w:])[\dA-Fa-f]{0,4}(:[\dA-Fa-f]{0,4}){2,7}(?![\w:])/g) ?? [];
+  const groups = line.match(/(?<![\w:])[\dA-Fa-f]{0,4}(:[\dA-Fa-f]{0,4}){2,8}(?![\w:])/g) ?? [];
   // A colon can follow an address, for example "at 2001:db8::1: broken".
   return groups
     .map((group) => group.replace(/(?<!:):$/, ''))
@@ -345,7 +345,7 @@ function hasBeadId(line, beadIds) {
     if (!numeric && (/\d/.test(id) || epics.has(id))) return new RegExp(word).test(line);
     // Such an id can be an English word ("cap"), a PR number or a build number.
     const inList = `\\(([a-z0-9.]+, ?)*${word}(, ?[a-z0-9.]+)*\\)`;
-    return new RegExp(`\\bbeads? ${word}|${inList}`).test(line);
+    return new RegExp(`\\b[Bb]eads? #?${word}|${inList}`).test(line);
   });
 }
 

@@ -153,7 +153,7 @@ A person or an agent writes `categories.json`. It gives each change a category k
 }
 ```
 
-The check fails if a change is missing, appears twice or has no category. It also fails if the summary or the `App build` line is wrong. It fails on an IP address, an email address, a local file path, a bead ID, an `@` name and each word of the deny list.
+The check fails if a change is missing, appears more than once or has no known category. It also fails if the summary or the `App build` line is wrong. It fails on an IP address, an email address, a local file path, a bead ID, an `@` name and each word of the deny list.
 
 **Deny list.** Put the home-network words and other product names in `.release-notes/deny-list.txt` of the main checkout. Write one word or phrase on each line. Save the file as UTF-8. A line that starts with `#` is a comment. All worktrees use this file. To use a different file, give `--deny <file>`. Never commit this list. With no word in the list, the check gives a warning and does not check these words. A failure names the line of the list, not the word.
 
