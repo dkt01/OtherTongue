@@ -40,17 +40,23 @@
     exported: 'Final',
   };
 
+  /**
+   * The tag of the card. `tone` is the class for its colors: `bad` for a failure, `plain` in "My
+   * answers", `ok` for "Done" in the queue. With no tone, a tag has the colors of a state that is
+   * not final.
+   */
   const tag = $derived.by(() => {
-    if (view.refused) return { text: 'Check your text', icon: 'alert' as const, bad: true };
-    if (view.note?.tone === 'bad') return { text: 'Not sent', icon: 'alert' as const, bad: true };
+    if (view.refused) return { text: 'Check your text', icon: 'alert' as const, tone: 'bad' };
+    if (view.note?.tone === 'bad') return { text: 'Not sent', icon: 'alert' as const, tone: 'bad' };
+    const done = view.status === 'done';
+    const tone = answers ? 'plain' : done ? 'ok' : '';
     if (answers && view.status !== 'exported') {
       return view.note?.tone === 'wait'
-        ? { text: 'Sending', icon: null, bad: false }
-        : { text: 'Sent', icon: 'check' as const, bad: false };
+        ? { text: 'Sending', icon: null, tone }
+        : { text: 'Sent', icon: 'check' as const, tone };
     }
     const text = view.status ? TAGS[view.status] : '';
-    const icon = view.status === 'done' ? ('check' as const) : null;
-    return text ? { text, icon, bad: false } : null;
+    return text ? { text, icon: done ? ('check' as const) : null, tone } : null;
   });
   const action = $derived.by(() => {
     if (!answers || open || closed) return '';
@@ -99,8 +105,7 @@
         onclick={ontoggle}
       >
         {#if tag}
-          <!-- In the queue, only "Done" has an icon, and it has the color of a done state. -->
-          <span class="tag {tag.bad ? 'bad' : answers ? 'plain' : tag.icon ? 'ok' : ''}">
+          <span class="tag {tag.tone}">
             {#if tag.icon}<Icon name={tag.icon} />{/if}
             {tag.text}
           </span>

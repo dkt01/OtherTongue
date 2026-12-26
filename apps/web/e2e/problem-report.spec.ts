@@ -183,9 +183,13 @@ test.describe('with the pretend API', () => {
     await send(page).click();
     await expect(category(page, 'App problem')).toBeFocused();
     await expect(sheet(page)).toContainText('Choose what kind of problem it is.');
+    // Each error text has the alert icon, which is a decoration.
+    const icon = (id: string) => sheet(page).locator(`#${id} svg[aria-hidden="true"]`);
+    await expect(icon('report-category-error')).toHaveCount(1);
     await category(page).check();
     await send(page).click();
     await expect(field(page)).toBeFocused();
+    await expect(icon('report-text-error')).toHaveCount(1);
     await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(field(page)).toHaveAccessibleDescription(/Write a message of 1 to 2,000/);
     expect(await violations(page)).toEqual([]);
@@ -462,6 +466,16 @@ test.describe('with the pretend API', () => {
     await openForm(page);
     await sheet(page).evaluate((dialog) => (dialog.scrollTop = dialog.scrollHeight));
     await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+    // A choice that takes the focus comes into view with its whole box below the header. A
+    // browser can bring a control that takes the focus only to the nearest edge. This scroll
+    // does the same.
+    await category(page, 'App problem').evaluate((el) => {
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'nearest' });
+    });
+    const bar = (await sheet(page).locator('.bar').boundingBox())!;
+    const box = (await sheet(page).locator('label.option').first().boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
   });
 
   test('each signed-in screen has the entry, with its screen name', async ({ page }) => {
@@ -553,17 +567,23 @@ test.describe('with the pretend API', () => {
           field: read(part('textarea'), 'border-top-width', 'line-height', 'padding-left'),
           send: read(part('button[type="submit"]'), 'min-height', 'font-size', 'margin-top'),
           link: read(part('.links a'), 'min-height', 'text-underline-offset'),
+          icon: read(part('.error .icon'), 'width', 'fill', 'stroke-width'),
         };
       });
     await openForm(page);
+    // A send with no category shows an error text, which has an icon.
+    await send(page).click();
     const inPage = await look();
     expect(inPage.sheet).toEqual(['block', '0px', '2px', '100%']);
     expect(inPage.title).toEqual(['18px', '700', '8px', '23.4px']);
     await page.goto('/');
     await page.getByRole('link', { name: 'Open lesson 1' }).click();
     await expect(page).toHaveURL(/\/lesson\//);
+    // While the lesson loads, the page has another entry, which the start screen replaces.
+    await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
     await entry(page).click();
     await expect(sheet(page)).toBeVisible();
+    await send(page).click();
     expect(await look()).toEqual(inPage);
   });
 

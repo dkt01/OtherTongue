@@ -12,7 +12,7 @@ import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
-import { reviewSet, setQueue } from './lib/review-set';
+import { items, reviewSet, setQueue } from './lib/review-set';
 import { serveSync } from './lib/sync';
 
 // The standard asks for the full Chromium, not the headless shell (chapter 13, test 3).
@@ -47,6 +47,9 @@ async function expectTheme(page: Page, { choice }: Scenario) {
   if (choice) await expect(page.locator('html')).toHaveAttribute('data-theme', choice);
   else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 }
+
+/** A second set for the review portal. The first one is `SET_ID` of `lib/review-set.ts`. */
+const OTHER_SET_ID = '6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e70';
 
 /** The count of pixels of one color in the picture of a part. */
 const painted = async (page: Page, part: Locator | Box, color: string) =>
@@ -374,9 +377,20 @@ for (const scenario of THEMES) {
       page,
     }) => {
       await start(page, scenario);
-      await page.route('**/api/v1/review/queue', (route) => route.fulfill({ json: setQueue() }));
+      // 2 sets, so that the page has the row of the sets. Card 2 of 3 has an answer, so that the
+      // bar has a fill and an empty part.
+      const queue = setQueue();
+      const first = queue.assignments[0]!;
+      queue.assignments.push({ ...first, assignment_id: OTHER_SET_ID, batch_number: '901' });
+      const rows = items();
+      rows[2] = {
+        ...rows[2]!,
+        state: 'sent',
+        answer: { client_answer_id: 'k3', kind: 'choice', choice: 'తాతయ్య', text: null },
+      };
+      await page.route('**/api/v1/review/queue', (route) => route.fulfill({ json: queue }));
       await page.route('**/api/v1/review/assignments/*/items', (route) =>
-        route.fulfill({ json: reviewSet() }),
+        route.fulfill({ json: reviewSet({ items: rows }) }),
       );
       await page.goto('/review');
       await expect(h1(page)).toHaveText('Review queue');
@@ -394,6 +408,17 @@ for (const scenario of THEMES) {
       const other = page.getByRole('button', { name: 'My answers', exact: true });
       await expect(other).toHaveCSS('text-decoration-line', 'none');
       expect(await painted(page, other, system.Highlight)).toBe(0);
+      // The current set is not a view. It has a thick edge of `Highlight`, no fill and no
+      // underline.
+      const set = page.getByRole('button', { name: 'Set 900', exact: true });
+      await expect(set).toHaveAttribute('aria-current', 'true');
+      await expect(set).toHaveCSS('background-color', system.Canvas);
+      await expect(set).toHaveCSS('border-top-color', system.Highlight);
+      await expect(set).toHaveCSS('border-top-width', '3px');
+      await expect(set).toHaveCSS('text-decoration-line', 'none');
+      expect(
+        await inked(page, await textBox(set), system.Canvas, system.CanvasText),
+      ).toBeGreaterThan(LABEL_AREA);
       // The open card has an edge of `Highlight`. A closed card has an edge of `CanvasText`.
       await expect(page.locator('ul.cards > li.open')).toHaveCSS(
         'border-top-color',
@@ -403,11 +428,16 @@ for (const scenario of THEMES) {
         'border-top-color',
         system.CanvasText,
       );
-      // The bar is the bar of the system, which shows its fill.
-      await expect(page.getByRole('progressbar', { name: 'Cards answered' })).toHaveCSS(
-        'appearance',
-        'auto',
-      );
+      // 1 of 3 cards has an answer: the bar has a fill of `Highlight`, an empty part of `Canvas`
+      // and an edge of `CanvasText`. Without the edge, the empty part is not in view.
+      const bar = page.getByRole('progressbar', { name: 'Cards answered' });
+      await expect(bar).toHaveAttribute('value', '1');
+      const colors = await paintedColors(page, bar);
+      expect(colors[system.Highlight] ?? 0).toBeGreaterThan(100);
+      expect(colors[system.Canvas] ?? 0).toBeGreaterThan(100);
+      expect(colors[system.CanvasText] ?? 0).toBeGreaterThan(100);
+      await expect(bar).toHaveCSS('border-top-color', system.CanvasText);
+      await expect(bar).toHaveCSS('border-top-width', '1px');
     });
 
     test('the current keyboard page and a pressed key show their label on the fill', async ({

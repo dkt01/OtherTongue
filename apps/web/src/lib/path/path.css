@@ -969,11 +969,8 @@
 
 /* The loading block. The section "The kit" gives its size, its edge and its motion. */
 .path .skeleton {
-  height: 56px;
   border-radius: var(--c-shape-radius-card);
   background: var(--s-color-surface);
-  border: 1px dashed var(--s-color-line-soft);
-  margin: 0.625rem 0;
 }
 
 @media (forced-colors: active) {
@@ -987,9 +984,10 @@
   }
 
   /* Forced colors paint no fill. The current place keeps one, with an underline. So does the
-     current view of the review portal (components/actions.md, "Segmented control", rule 5). */
+     current view of the review portal (components/actions.md, "Segmented control", rule 5). The
+     current question set (`aria-current="true"`) is not a view: it keeps only its thick edge. */
   .path .place[aria-current='page'],
-  .path.review nav .button[aria-current] {
+  .path.review nav .button[aria-current='page'] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
@@ -1152,7 +1150,8 @@
   box-shadow: var(--c-elev-action);
 }
 
-/* The main button of the review portal keeps the full width of its box and its margin. */
+/* The rule above is not for the review portal: the main button there keeps the full width of its
+   box and its margin. It gets only the weight of a control. */
 .path.review .button.primary {
   font-weight: var(--c-type-weight-control);
 }

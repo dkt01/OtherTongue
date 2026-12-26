@@ -1043,6 +1043,16 @@ test.describe('the item cards', () => {
     await card(page, 3).click();
     await expect(page.getByLabel('Your answer')).toBeDisabled();
     await expect(button(page, 'Send this answer')).toHaveCount(0);
+    // The field has the fill and the text color of a control that is off.
+    const off = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'color: var(--s-color-text-muted); background: var(--s-color-surface)';
+      const { color, backgroundColor } = getComputedStyle(probe);
+      probe.remove();
+      return { color, backgroundColor };
+    });
+    await expect(page.getByLabel('Your answer')).toHaveCSS('color', off.color);
+    await expect(page.getByLabel('Your answer')).toHaveCSS('background-color', off.backgroundColor);
   });
 
   test('reads the items again after a refused choice, and forgets it', async ({ page }) => {
@@ -1064,7 +1074,10 @@ test.describe('the item cards', () => {
     await expect(card(page, 3)).toContainText('Check your text');
     await card(page, 3).click();
     await expect(page.getByLabel('Your answer')).toHaveValue('mava');
-    await expect(page.getByText('This text was not saved.')).toBeVisible();
+    const problem = page.getByText('This text was not saved.');
+    await expect(problem).toBeVisible();
+    // The alert icon is a decoration.
+    await expect(problem.locator('svg[aria-hidden="true"]')).toHaveCount(1);
     await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
   });
 

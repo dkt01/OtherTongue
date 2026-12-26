@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Icon from '../player/Icon.svelte';
   import { checkText, TEXT_PROBLEMS } from './text-rules';
 
   let {
@@ -75,7 +76,7 @@
 <p id="{id}-hint" class="muted hint">Telugu letters or English letters are both fine.</p>
 <!-- Always in the page, so that a screen reader says the reason when it comes. -->
 <div role="status">
-  {#if problem}<p id="{id}-problem" class="problem">{problem}</p>{/if}
+  {#if problem}<p id="{id}-problem" class="problem"><Icon name="alert" /> {problem}</p>{/if}
 </div>
 {#if !readonly}
   <button
@@ -113,6 +114,12 @@
   textarea[aria-invalid='true'] {
     border-color: var(--c-color-wrong-text);
   }
+  /* A part that takes no more answers: the off look (components/README.md, "Off"). */
+  textarea:disabled {
+    color: var(--s-color-text-muted);
+    background: var(--s-color-surface);
+    border-color: var(--s-color-line-soft);
+  }
   textarea:focus-visible {
     outline: var(--c-shape-focus-width) solid var(--s-color-accent);
     outline-offset: var(--c-shape-focus-gap);
@@ -131,6 +138,7 @@
     color: var(--s-color-text-muted);
   }
   @media (forced-colors: active) {
+    textarea:disabled,
     :global(.path) .button.unready {
       color: GrayText;
       border-color: GrayText;

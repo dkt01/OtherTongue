@@ -9,6 +9,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
   import { PRIVACY_PATH } from '../path/routes';
+  import Icon from '../player/Icon.svelte';
   import { createDraft } from './draft.svelte';
   import {
     appBuild,
@@ -243,7 +244,9 @@
             {/each}
           </fieldset>
           {#if draft.missing.category}
-            <p class="error" id="report-category-error">Choose what kind of problem it is.</p>
+            <p class="error" id="report-category-error">
+              <Icon name="alert" /> Choose what kind of problem it is.
+            </p>
           {/if}
 
           <label class="title" for="report-text">What happened?</label>
@@ -260,7 +263,9 @@
               : ''}report-count"
             oninput={(event) => (draft.text = event.currentTarget.value)}></textarea>
           {#if draft.missing.text}
-            <p class="error" id="report-text-error">Write a message of 1 to 2,000 characters.</p>
+            <p class="error" id="report-text-error">
+              <Icon name="alert" /> Write a message of 1 to 2,000 characters.
+            </p>
           {/if}
           <p class="muted" class:error={count > MAX_TEXT} id="report-count">
             {count.toLocaleString('en')} of {MAX_TEXT.toLocaleString('en')} characters
@@ -456,12 +461,15 @@
   .sheet .option:has(input:focus-visible) input {
     outline: none;
   }
+  /* The margin is for the scroll to a choice that takes the focus: its box is larger than its
+     radio button, and the top of the box must not stop under the header that stays. */
   .sheet input {
     width: var(--c-size-check);
     height: var(--c-size-check);
     flex: none;
     margin: 0;
     accent-color: var(--s-color-accent);
+    scroll-margin-block: var(--c-size-target);
   }
   .sheet textarea {
     display: block;
@@ -495,6 +503,11 @@
   .sheet .error {
     color: var(--c-color-wrong-text);
     font-weight: var(--c-type-weight-emphasis);
+  }
+  /* The alert icon of an error text. A main page and a lesson give an icon different sizes. */
+  .sheet :global(.icon) {
+    width: 1.1em;
+    height: 1.1em;
   }
   .sheet .box {
     border: var(--c-shape-line-thin) solid var(--s-color-line-soft);

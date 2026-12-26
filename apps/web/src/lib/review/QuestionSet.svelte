@@ -490,7 +490,7 @@
     border-width: var(--c-shape-line-strong);
     border-color: var(--s-color-accent);
   }
-  /* A pill. With forced colors it is the bar of the system, which shows its fill. */
+  /* A pill. With forced colors its fills are `Highlight` and `Canvas`, so it gets an edge. */
   .progress progress {
     appearance: none;
     display: block;
@@ -556,7 +556,7 @@
   }
   @media (forced-colors: active) {
     .progress progress {
-      appearance: auto;
+      border: 1px solid CanvasText;
     }
     li.open {
       border-color: Highlight;
