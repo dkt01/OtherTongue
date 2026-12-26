@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-24. Changed on 2026-12-26 with the answers of the human (bead OtherTongue-cdta.77)
 - **Bead:** OtherTongue-cdta.30 (bead F2 of the festival spec)
-- **Status:** The human answered H1 and H3 to H8. H2 (the note for the reader) is open ([section 7](#7-open-points), bead OtherTongue-cdta.70). A lawyer checks the lawyer items of section 7 before gate G6.
+- **Status:** The human answered H1 and H3 to H8. H2 (the note for the reader) and H9 (ADR-0007 section 5) are open ([section 7](#7-open-points), bead OtherTongue-cdta.70). A lawyer checks the lawyer items of section 7 before gate G6.
 - **Author:** legal-privacy review (an agent, not a lawyer)
 - **Texts checked:** [the plan](../../content/plans/2026-12-23-festivals.md), sections 3, 4, 7 and 8. [The spec](../specs/festivals.md): section 2, rules 3, 4, 6 and 7, and sections 3 to 5 and 15. Also [ADR-0007](../adr/0007-content-licence-and-source-use.md) (sections 2 to 5), [ADR-0008](../adr/0008-content-schema.md) (sections 8 to 11, amendments 2 to 4) and the [reviewer notice](reviewer-notice.md).
 - **Not in this check:** the terms of a source of computed dates. They belong to bead OtherTongue-cdta.41 (the spec, section 4, rules 9 and 12).
@@ -15,11 +15,11 @@ In this file, "the plan" and "the spec" are the 2 files above. "The standard" is
 
 1. **A date with a source line can ship.** A festival date is a fact. A date row holds the date and a citation, and no text of the source. The risk is Low. Conditions C1 to C9 apply ([section 1](#1-can-a-date-with-a-source-line-ship)). The human accepted them (H3).
 2. **The 3 government sources allow it.** The terms of the 2 state order sites and of the central department site do not forbid a date with a citation ([section 2](#2-result-for-each-date-source)). The pages of the 2 state order sites were read only as archive copies of 2022 to 2025. Thus the person who reads an order also reads the copyright page of that day (C3).
-3. **The questions of part 1 stay rows of a batch file.** The human decided this (H1). There is no private question and no private list of festivals. Each answer is public beside the role ID of the reader, also each "no". This check recommended another way. [Section 3.3](#the-risk-that-remains-after-h1) gives the risk that remains.
-4. **The reader agrees first.** Before the reader gets a festival batch, the reader gets the note of [section 3.5](#35-note-for-the-reader-draft) and agrees (R2). The human approves the note (H2).
+3. **The questions of part 1 stay rows of a batch file.** The human decided this (H1). There is no private question and no private list of festivals. Each answer is public beside the role ID of the reader. This includes each "no". This check recommended another way. [Section 3.3](#the-risk-that-remains-after-h1) gives the risk that remains.
+4. **The reader agrees first.** Before the reader gets a festival batch, the reader gets the note of [section 3.5](#35-note-for-the-reader-draft) and agrees (R2). The human must approve the note before the reader gets it (H2).
 5. **Rows F-07, F-13, F-15 and F-40 change.** Each row asks about the language or about what people do. No row asks what the reader says or does (R8).
 6. **The role ID stays.** The `**Reviewer:**` line, the `reviewer` of an evidence item and `verification.reviewer` keep the role ID of the reader, as ADR-0008 has it. A shared role ID or a second role ID hides nothing while 1 reader does festival work, and each has a cost ([section 4](#4-how-festival-content-names-a-reader)).
-7. **ADR-0008 and ADR-0007 need no amendment. The reviewer notice needs a change** ([section 5](#5-does-h1-need-a-change-of-adr-0008-adr-0007-or-the-reviewer-notice)). The human decided when (H4).
+7. **ADR-0008 needs no amendment. ADR-0007 section 5 is a point for the human (H9). The reviewer notice needs a change** ([section 5](#5-does-h1-need-a-change-of-adr-0008-adr-0007-or-the-reviewer-notice)). The human decided when (H4).
 8. **The limit of the human stays.** No festival batch goes to a reader before release 0.1.0-alpha.3 is out. The human decided this on 2026-12-23 (Q9; the spec, section 15, rule 4).
 9. **Bead OtherTongue-cdta.32 delivers the complete batch 1 before that release,** with the rows about festivals (H8, [section 3.6](#36-from-the-draft-rows-to-the-batch-file-of-a-reader)).
 10. **The first reader needs more care.** ADR-0007 section 5 has the item "Existing exposure". The first reader does festival work under the same role ID, and the human tells that reader the fact before the agreement (H6).
@@ -232,11 +232,11 @@ These rules apply to each festival question, each festival batch file and each r
 | # | Rule |
 |---|---|
 | R1 | **Not in force (H1).** There is no private question. The question of the spec, section 2, rule 3, is one row for each festival in a batch file (the plan, section 7, part 1). The answer is public. |
-| R2 | **The reader agrees first.** Before the reader gets a festival batch, in the portal or by email, the human gives the reader the note of section 3.5. The human sends the batch only after the reader agrees. The human writes the date of the agreement into the private document. If the reader does not agree, the human sends that reader no festival batch. |
+| R2 | **The reader agrees first.** Before the reader gets a festival batch, in the portal or by email, the human gives the reader the note of section 3.5. The human sends the batch only after the reader agrees. The human writes the date of the agreement into the private document. If the reader does not agree, the human sends that reader no festival batch. The open rows stay, and no text gives the reason. |
 | R3 | **Not in force (H1).** No private list of festivals exists. The answer cells of the batch files are the record. |
 | R4 | **Not in force (H1).** A batch file can hold rows about a festival before the reader answers part 1. Section 3.6 says which rows a later batch can hold. |
-| R5 | **Evidence follows the answers.** A PR adds an evidence item for a festival only if the reader of that batch answered "yes" to the confirm row of that festival (part 1 of batch 1, or a confirm row of a later batch) (the spec, section 2, rule 3). A "no", "not sure", "skipped", "-" or an empty cell gives no evidence. This applies to the festival record, its note, its `name` lexeme and each greeting. The reader can ask the admin to stop festival work for a festival. After that, no PR adds new evidence of that reader for it. No tool can check this rule. The human checks it at merge, with the batch file. |
-| R6 | **No words about a reader.** No text says something about the faith, the home region, the community, the family or the tradition of a reader. No text gives a reason why a festival has no reader. The answer cells of a batch file show which festivals a reader can confirm. No other text repeats or sums up these answers. Here, "text" is each file, PR text, commit message, bead and report, and each message to an agent. The one description is "a reader who says they can confirm this festival" (the spec, section 2, rule 3). The name and the title of a batch file name no faith, no region and no community. |
+| R5 | **Evidence follows the answers.** A PR adds an evidence item for a festival only if the reader of that batch answered "yes" to the confirm row of that festival (part 1 of batch 1, or a confirm row of a later batch) (the spec, section 2, rule 3). A "no", "not sure", "skipped", "-" or an empty cell gives no evidence. This applies to the festival record, its note, its `name` lexeme and each greeting. The reader can ask the admin to stop festival work for a festival. The admin records the request in the private document. After that, no PR adds new evidence of that reader for it. No tool can check this rule. The human checks it at merge, with the batch file. |
+| R6 | **No words about a reader.** No text says something about the faith, the home region, the community, the family or the tradition of a reader. No text gives a reason why a festival has no reader. The answer cells of a batch file show which festivals a reader can confirm. No other text repeats or sums up these answers. The exceptions are the texts that ADR-0008 requires: the evidence items and the verification report. Here, "text" is each file, PR text, commit message, bead and report, and each message to an agent. The one description is "a reader who says they can confirm this festival" (the spec, section 2, rule 3). The name and the title of a batch file name no faith, no region and no community. |
 | R7 | **Free text.** The intro of each festival batch file has the batch line of section 3.5. Before the human commits answers, the human reads each free text (ADR-0008, rule P7), also the reason after a "no". A text can say something about the faith, the community, the family or the home place of the reader. Then the human does not write that answer into the batch file, and does not edit it. The cell stays empty, and the row stays open. The list below this table says how the human asks again. |
 | R8 | **A row asks about the language or about what people do.** It does not ask what the reader says, does or keeps. It does not have the words "at home", "your family" or "in your town". A row that asks "which word" about words that differ by region becomes one "yes; no" row for each word. An open question about a custom becomes "yes; no" rows about the statements of the draft. |
 
@@ -253,15 +253,16 @@ R8 is a rule for festival batches. Other batches also have rows that ask which w
 
 #### The risk that remains after H1
 
-This check recommended a private question and a private "yes" list. The human decided to keep the rows in the batch file (H1). This part gives the risk of that decision one time. This check does not ask the question again.
+This check recommended a private question and a private "yes" list. The human decided to keep the rows in the batch file (H1). This part gives the risk of that decision once. This check does not ask the question again.
 
 - Each answer to part 1 is public beside the role ID for good: "yes", "no", "not sure" and "skipped". With the table of the plan, section 1, a person can try to work out the faith or the home region of the reader. A "no" for a festival that most Telugu speakers know points more strongly. A reason after a "no" says more (R7).
 - A reader who skips a row about a festival in batch 1 also puts "skipped" beside the name of that festival.
+- Batch 1 is in `main` with the role ID before the reader agrees (section 3.6). If the reader does not agree, the open rows stay, and a person can guess that the reader refused.
 - For the first reader, the pattern is easier to connect to one person (section 3.1).
 - The reader cannot take a public answer back (the reviewer notice, "The licence cannot be taken back").
 - A public answer is not necessary to check a note. **Lawyer** (L-F5, L-F6).
 
-The controls are R2 with the note of section 3.5, the extra words for the first reader (H6), R6 and R7.
+The controls are R2 with the note of section 3.5, the talk with the first reader (H6), R6 and R7.
 
 ### 3.4 Result for each row of the plan, section 7
 
@@ -299,16 +300,17 @@ The plan asks if "a possible change is to ask which word people use" (section 7,
 > - **Each answer becomes public on GitHub, beside your reader code (for example "ns-1").** This is true for each yes and each no. It is also true for "not sure" and for a question that you skip.
 > - So people can see which festivals your code said yes to and which it said no to. A person can try to guess something about you from that, for example your faith or where you are from. We do not publish your name, but a code does not hide everything.
 > - A public answer stays public for good. You cannot take it back.
-> - A "no" needs no reason. Please do not write one.
+> - A "no" needs no reason. Please do not write one. Leave the text box empty, or in an email write only "no".
 > - The first set of questions also has other rows about festivals. You can skip a row about a festival that you say no to.
-> - You can ask us to stop using your answers about a festival. Then we send you no more questions about it, and we do not use your answers for new content about it. Public answers stay public.
-> - If you do not want your answers to be public in this way, tell us. Then we send you no festival questions.
+> - You can ask us to stop using your answers about a festival. Then we send you no more questions about it. We do not use your answers about it in new content or to check new content. A note or a drawing that you already checked can stay. Public answers stay public.
+> - If you do not want your answers to be public in this way, tell us. Then we send you no festival questions. The questions can already be public beside your code. If you do not answer them, people can see that there is no answer.
+> - The admin writes down, in a private document, the date on which you agreed. The admin also writes down a request to stop.
 
 **For the first reader.** Before the agreement of R2, the human also tells the first reader what the item "Existing exposure" of ADR-0007 section 5 records. The human also says that each yes and each no is public for good (H6). The human says both in the talk. The note does not hold the fact of the item, and no file gets a new text about it. Reason: the reader then decides with that fact in view (section 3.1).
 
 **The batch line.** The intro of each festival batch file has this line (R7):
 
-> Tell us what people say and do. Do not write about your own family, your faith, your community or your home place. Each answer becomes public, also a "no". A "no" needs no reason. If you say "no" for a festival, you can skip the other rows about it.
+> Tell us what people say and do. Do not write about your own family, your faith, your community or your home place. Each answer becomes public, also a "no". A "no" needs no reason: leave the text box empty, or in an email write only "no". If you say "no" for a festival, you can skip the other rows about it.
 
 ### 3.6 From the draft rows to the batch file of a reader
 
@@ -325,15 +327,15 @@ If the kind is not clear, the row is a row about a festival.
 
 | Batch | Rows that it can hold |
 |---|---|
-| Batch 1, written before any answer (H8) | Part 1, general rows and rows about festivals. The reader can skip a row about a festival that the reader said "no" to. If the reader answers it, the answer is not evidence for that festival (R5) |
-| A later batch of a reader | General rows, and rows about a festival with the answer "yes". No row about a festival with "no", "not sure", "skipped" or no answer, unless the reader asks for it. A row about 2 festivals needs a "yes" for the 2. A new festival or a candidate gets its confirm row first |
+| The first festival batch of a reader, written before any answer (for the first reader: batch 1, H8) | Part 1, general rows and rows about festivals. The reader can skip a row about a festival that the reader said "no" to. If the reader answers it, the answer is not evidence for that festival (R5) |
+| A later batch of a reader | General rows, and rows about a festival with the answer "yes". No row about a festival with "no", "not sure", "skipped" or no answer, unless the reader asks for it. A row about 2 festivals needs a "yes" for the 2. No row about a festival that the reader asked to stop: the human removes such a row before the file merges. A new festival or a candidate gets its confirm row first |
 
 **The steps.**
 
 | Step | Who | What | When |
 |---|---|---|---|
 | 1 | The linguist (bead OtherTongue-cdta.32) | Writes the drafts of the name records and of the greeting records. Writes the complete batch 1, with the rows about festivals and the batch line of section 3.5, in `content/review/`. The file passes the batch checks (the `content-batch` skill, steps 4 and 5) | Before release 0.1.0-alpha.3 (H8). The file merges only after the answer to H2, because a row in `main` cannot be removed (ADR-0008, batch file rule 5) |
-| 2 | An agent, then the human | Changes the reviewer notice (row P10). The human merges and deploys it | Before the first festival question, if no reader accepted the notice yet (H4) |
+| 2 | An agent, then the human | Changes the reviewer notice (row P10). The human merges and deploys it | Before the first festival question, if no reader accepted the notice yet (H4). If a reader accepted it, the agent stops and asks the human |
 | 3 | The human | Gives the note to the reader and gets the agreement (R2). Tells the first reader also the fact of H6 | After the release |
 | 4 | The human | Sends the batch, or puts it into the portal for the reader | After step 3 |
 | 5 | The human | Applies the answers (R7) | After the reader answers |
@@ -399,10 +401,10 @@ No rule about a role ID removes this. The human decided that the decorations sta
 | Document | Change | Reason |
 |---|---|---|
 | ADR-0008 | **None** | The questions of part 1 are rows with the choices "yes; no", as sections 10 and 13 have them. R5 is a check of the human at merge. ADR-0008 already has a list of such checks (section 10, "Protections that depend on the human merge"). R7 changes no answer and writes no changed answer. It obeys rule P7. Amendment 5 (the `festival` record) is the amendment that the spec already plans |
-| ADR-0007 section 5 | **None** | It forbids a detail that can identify the speaker together with other public facts. An answer to part 1 says which note a reader is happy to check. It names no faith and no region. A pattern of answers can let a person guess. The human accepted that risk (H1), also for the first reader (H6). The rules for the role ID and for region labels do not change. A lawyer checks L-F5 |
-| The [reviewer notice](reviewer-notice.md) | **Yes** (row P10) | Part 2 says that the portal does not use the answers to learn anything about the reader. That is not correct for part 1: the answers select the later questions. The reader must also know that a "no" is public |
+| ADR-0007 section 5 | **For the human** (H9) | It forbids a detail that can identify the speaker together with other public facts. An answer to part 1 names no faith and no region, but a pattern of answers can let a person guess. The human accepted that risk (H1), also for the first reader (H6). The ADR does not record this, as it records the item "Existing exposure". The rules for the role ID and for region labels do not change. A lawyer checks L-F5 |
+| The [reviewer notice](reviewer-notice.md) | **Yes** (row P10) | Part 1 says that the answers are used only for the Telugu content. Part 2 says that the portal does not use the answers to learn anything about the reader. Neither is correct for part 1 of batch 1: the answers select the later questions. The reader must also know that a "no" is public |
 
-The human already decided when the notice changes (H4): before the first festival question, if no reader accepted the notice yet, with no new terms version. If a reader accepted it first, the notice does not change before the festival question. The note of section 3.5 is then sufficient until gate G6, and the sentence of Part 2 stays not correct until then.
+The human already decided when the notice changes (H4): before the first festival question, if no reader accepted the notice yet, with no new terms version. The answer does not cover the case that a reader accepted the notice first. In that case, the agent of row P10 stops and asks the human, because the change then needs a new terms version (reviewer notice, "Terms version").
 
 A shared role ID or a second role ID (section 4.1) needs an amendment of ADR-0008. The human did not select one.
 
@@ -414,36 +416,37 @@ This bead changes no other file but its own entry in `docs/README.md`. Each row 
 |---|---|---|---|
 | P1 | `docs/specs/festivals.md`, section 2, rule 3 | Keep the rule: the first festival batch of a reader starts with one question for each festival. Add R2 (the reader agrees first), that each answer is public beside the role ID, and R5. | OtherTongue-cdta.71 |
 | P2 | `docs/specs/festivals.md`, section 2, rule 4 | Give the result. The parts keep the role ID. The answer to a question of rule 3 is a public row of a batch file. R6 and R7 apply. Link to this file. | OtherTongue-cdta.71 |
-| P3 | `content/plans/2026-12-23-festivals.md`, section 7 | Part 1 stays. Say that each answer is public and that a "no" needs no reason. Change F-07, F-13, F-15 and F-40 as in section 3.4. Put in the batch line of section 3.5. Change the row counts: F-13 becomes 2 rows of batch 1, F-15 becomes 4 deferred rows, and F-40 becomes one row for each statement. The rows of part 1 stay in "Trim batch 1". Write the paragraph "Privacy" again with a link to section 3.3. | OtherTongue-cdta.71 |
+| P3 | `content/plans/2026-12-23-festivals.md`, section 7 | Part 1 stays. Say that each answer is public and that a "no" needs no reason and no text. Change F-07, F-13, F-15 and F-40 as in section 3.4. Put in the batch line of section 3.5. Change the row counts: F-13 becomes 2 rows of batch 1, F-15 becomes 4 deferred rows, and F-40 becomes one row for each statement. The rows of part 1 stay in "Trim batch 1". Write the paragraph "Privacy" again with a link to section 3.3. | OtherTongue-cdta.71 |
 | P4 | `.claude/skills/content-batch/SKILL.md` | A part for a festival batch: R2 before the batch is sent, R6 for the file name and the title, the batch line of section 3.5, R8 and the table of section 3.6 for the rows of a batch. | OtherTongue-cdta.71 |
-| P5 | `docs/review-email.md`: a step before "Send the email", step 6 of "Steps" and step 2 of "Answers from the portal". The last 2 steps have the name "Check the proposal" | Before a festival batch is sent or put into the portal: R2. In the 2 checks: a free text can also say something about the faith, the community, the family or the home place of the reader. Then do R7. | OtherTongue-cdta.71 |
+| P5 | `docs/review-email.md`: a step before "Send the email", step 6 of "Steps" and step 2 of "Answers from the portal" (the last 2 have the name "Check the proposal"). `docs/review-portal.md`, "2. Make and load a review set" | Before a festival batch is sent: R2. Before `review load` of a festival batch: R2, and check that the notice of row P10 is deployed. In the 2 checks: a free text can also say something about the faith, the community, the family or the home place of the reader. Then do R7. | OtherTongue-cdta.71 |
 | P6 | The real batch files | Batch 1 and each later festival batch obey R6 to R8, have the batch line, and hold the rows of section 3.6. | OtherTongue-cdta.32, OtherTongue-cdta.39 |
 | P7 | `docs/design-standard/festivals.md` (rule of respect 5), `docs/design-standard/add-a-festival.md` (lines 13 and 71) | Row S8 of the spec: "a reader who says they can confirm the festival", with no word about a tradition or a region of a reader. Merge it before a festival record gets evidence. | OtherTongue-cdta.38 |
 | P8 | The source records of the orders, and the citations of the date rows | Conditions C2, C3 and C5. | OtherTongue-cdta.33, OtherTongue-cdta.37 |
 | P9 | The credits list | Condition C4 has 2 ways. The first way: the credits list counts a citation in a date row of a shipped festival, and a test shows it. Of beads OtherTongue-vjtr.7 and OtherTongue-cdta.31, the one that merges later builds it. The second way: the About screen has one sentence that names the orders of the year. If the first way is not in `main` in time, bead OtherTongue-cdta.33 makes a bead for the second way. | OtherTongue-cdta.33 owns C4. OtherTongue-vjtr.7 and OtherTongue-cdta.31 build the first way |
-| P10 | `docs/legal/reviewer-notice.md`, Part 1 and Part 2, and the same strings in `apps/web/src/lib/review/notice.ts` | Part 1, "Keep in mind", gets: "You also check short notes about Telugu culture. Your answers about festivals become public, also a "no". A person can try to guess something about you from them." In Part 2, the sentence "It does not use the answers to learn anything about you." becomes: "It does not use the answers to learn anything about you, with one exception. Your answers about festivals say which festival notes you are happy to check. We use them to select your later questions." No new row in "How long it is kept". No new terms version if no reader accepted the notice (H4). Check that first. Merge and deploy before the first festival question. | OtherTongue-cdta.71 |
+| P10 | `docs/legal/reviewer-notice.md`, Part 1 and Part 2, and the same strings in `apps/web/src/lib/review/notice.ts` | Part 1, "Why": the sentence "We do not use them for anything else." becomes: "We also use your answers about festivals to select your later questions. We do not use your answers for anything else." Part 1, "Keep in mind", gets: "You also check short notes about Telugu culture. Your answers about festivals become public, also a "no". A person can try to guess something about you from them." In Part 2, the sentence "It does not use the answers to learn anything about you." becomes: "It does not use the answers to learn anything about you, with one exception. Your answers about festivals say which festival notes you are happy to check. We use them to select your later questions." No new row in "How long it is kept". No new terms version if no reader accepted the notice (H4). Check that first. If a reader accepted it, stop and ask the human. Also check the purpose table of Part 2. Merge and deploy before the first festival question. | OtherTongue-cdta.71 |
 | P11 | `docs/specs/festivals.md`, section 15: rule 4, and row F4 of the table | The sentence "Bead F4 can write the drafts and the batch file before that release" is correct with H8 and stays. Add: the batch file is the complete batch 1. The human sends a festival batch only after the agreement of R2 and after step 2 of section 3.6. | OtherTongue-cdta.71 |
-| P12 | `content/plans/2026-12-23-festivals.md`, section 7, "When the batch is sent" | The same as P11. | OtherTongue-cdta.71 |
+| P12 | `content/plans/2026-12-23-festivals.md`, section 7, "When the batch is sent" | Add the 2 new sentences of P11. | OtherTongue-cdta.71 |
 | P13 | `docs/specs/festivals.md`, section 4, rules 4, 5, 10 and 12 | Rule 4 gets condition C2. Rule 5 gets condition C5. Rule 10 gets the steps of C3. Rule 12 gets condition C4 and a link to section 1 of this file. | OtherTongue-cdta.71 |
 
 ## 7. Open points
 
 ### For the human (bead OtherTongue-cdta.70)
 
-Only H2 is open. The words in quotation marks are the exact words of the answer that the human selected.
+H2 and H9 are open. The words in quotation marks are the exact words of the answer that the human selected.
 
 | # | Point | Recommended | Answer of the human |
 |---|---|---|---|
 | H1 | Accept R1 to R4 (a private question and a private "yes" list), or keep the 16 questions as rows of a batch file | Accept R1 to R4 | "Keep 16 rows in batch" (2026-12-25). R1, R3 and R4 are not in force |
-| H2 | Approve or change the note for the reader and the batch line (section 3.5). Both texts changed after H1 | Approve | **Open** |
+| H2 | Approve or change the note for the reader and the batch line (section 3.5). Both texts changed after H1 | Approve. With it, the private document keeps the date of the agreement and a request to stop as long as the public answers of the reader are in use | **Open** |
 | H3 | Accept the conditions C1 to C9 for a date row (section 1). Can a date row of an order ship before a lawyer answers L-F1 to L-F4, also the row for Easter Sunday? | Accept. Yes: the risk is Low | "Accept, ship all (Recommended)" (2026-12-25) |
 | H4 | When does the reviewer notice get the change of P10? | Before the first festival question, if no reader accepted the notice yet | "Before festivals (Recommended)" (2026-12-26). No new terms version |
 | H5 | What does bead OtherTongue-cdta.32 deliver before release 0.1.0-alpha.3: way A, way B or way C? | Way A | "A: general rows (Recommended)" (2026-12-25, before H1). H8 replaces it |
 | H6 | Does the first reader do festival work under the same role ID (the item "Existing exposure" of ADR-0007 section 5)? | Yes, and you tell the reader what the item records before the agreement | "Yes, tell them first (Recommended)" (2026-12-26). The human also tells the reader that each yes and no is public for good |
 | H7 | How long does the private document keep the "yes" list of a reader? | The point is gone: no list exists | "Drop it (Recommended)" (2026-12-25) |
 | H8 | After H1: does bead OtherTongue-cdta.32 deliver the complete batch 1 before alpha.3, or only the general rows (way A)? | The complete batch 1 | "Complete batch 1 (Recommended)" (2026-12-25) |
+| H9 | New, from the review of this file: does ADR-0007 section 5 get a line that records the risk that H1 and H6 accept, with a link to section 3.3? | Yes, one line, in a bead of its own, before the first festival question | **Open** |
 
-No festival batch goes to a reader before release 0.1.0-alpha.3 is out, before the answer to H2 or before the agreement of R2.
+No festival batch goes to a reader before release 0.1.0-alpha.3 is out, before the answer to H2 or before the agreement of R2. H9 does not ask about H1 or H6 again.
 
 ### For a lawyer (before gate G6)
 
