@@ -333,7 +333,7 @@ The commands are Git Bash syntax. Run them from the repository root, in the list
 
 The list ends with `node scripts/gate.mjs pre-commit run --all-files`. The `cargo clippy`, `cargo test` and `pre-commit` gates run through `scripts/gate.mjs`, so each takes a [heavy gate slot](#heavy-gate-slots). Its `SKIP=` prefix turns off the slow hooks that the changes cannot affect. In PowerShell, set the variable first, for example `$env:SKIP = 'cargo-fmt,cargo-clippy'; node scripts/gate.mjs pre-commit run --all-files`.
 
-The Compose gate builds the Caddy image with a tag that has the folder name of the worktree, for example `ot-compose-caddy-test:3hxo`. The tag is unique only when the worktree folder names differ. Then a parallel session does not replace the image. The `OT_STACK_IMAGE=<tag> npm run test:e2e:stack` gate comes later in the list and runs the image with the same tag, so run the Compose gate first. Remove the image with `docker image rm <tag>` when you remove the worktree.
+The Compose gate builds the Caddy image with a tag that has the folder name of the worktree, for example `ot-compose-caddy-test:3hxo`. The tag is unique only when the worktree folder names differ. Then a parallel session does not replace the image. The `OT_STACK_IMAGE=<tag> npm run test:e2e:stack` gate comes later in the list and runs the image with the same tag, so run the Compose gate first. Remove the image with `docker image rm <tag>` when you remove the worktree. [`/cleanup`](../.claude/skills/cleanup/SKILL.md) does this for a closed bead.
 
 In PowerShell, set both variables first. Then run the commands one at a time, and stop at the first failure. For the worktree folder `3hxo`:
 

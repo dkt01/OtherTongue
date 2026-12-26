@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, finds rogue processes, collects a large beads store, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
+description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches, test containers and test images, finds rogue processes, collects a large beads store, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
 ---
 
 # /cleanup [PR numbers or bead ids]
@@ -240,9 +240,27 @@ git push --force-with-lease=refs/heads/<branch>:<head-sha> origin :refs/heads/<b
 
 Else, keep it and report it.
 
-## 7. Remove test containers
+## 7. Remove test containers and images
+
+The human decided on 2026-12-25 that a cleanup removes these without a question.
+
+### Containers
 
 Check each entry of `containers`. If its name starts with `ot-<short-id>-` and that bead is closed, run `docker rm -f <name>`. `<short-id>` is the bead id without `OtherTongue-`. Match the whole id: `ot-uei.5-` does not match a container of `uei.53`. Do not remove a container with another name. Report its name.
+
+### Images
+
+The Compose gate makes the image `ot-compose-caddy-test:<tag>`. `<tag>` is the name of the worktree folder ([Local gates](../../../docs/building.md#local-gates-for-the-changed-files)): the short id, or `stack-<bottom-id>`. The image stays after you remove the worktree.
+
+List the tags with `docker image ls ot-compose-caddy-test --format '{{.Tag}}'`. Remove an image only if all of these are true:
+
+1. Its tag identifies a bead, and that bead is closed. For `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
+2. No worktree folder has the name of the tag.
+3. Check 5 of "Check each worktree" (step 5) passes for the bead: no live session uses it.
+
+Then run `docker image rm ot-compose-caddy-test:<tag>`. Do not add `-f`. If Docker refuses, keep the image and report its message.
+
+Do not remove an image of another repository. Do not run `docker image prune` or `docker system prune`. Report each `ot-compose-caddy-test` image that you keep.
 
 ## 7b. Collect the beads store
 
@@ -293,7 +311,7 @@ Then report these lists. Write "none" for an empty list.
 2. Beads kept open, with what is left.
 3. Removed and pruned worktrees. Kept worktrees, with the reason.
 4. Deleted branches (local and remote). Kept branches, with the reason.
-5. Leftovers: unmapped PRs, leftover folders, containers, source warnings. Processes stopped, and processes that still run, with the reason.
+5. Leftovers: unmapped PRs, leftover folders, containers, images removed and kept, source warnings. Processes stopped, and processes that still run, with the reason.
 6. Open PRs with a label, conflict or check problem.
 7. Newly unblocked beads and beads to resume.
 8. Human beads that block progress.
