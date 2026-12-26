@@ -706,6 +706,59 @@ async fn onboarding_and_feature_payloads_are_checked(pool: PgPool) {
     assert_eq!(stored(&pool, &ravi).await, (2, 2));
 }
 
+/// `docs/specs/progress.md` section 8, the `release.seen` cases.
+#[sqlx::test]
+async fn the_server_accepts_release_seen(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events: Vec<Value> = (1..)
+        .zip(["0.1.0-alpha.3", "0.1.0", "9999.9999.9999-alpha.9999"])
+        .map(|(n, version)| typed(&ravi, n, "release.seen", json!({ "version": version })))
+        .collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[1, 2, 3], &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1, 2, 3], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    let expected: Vec<Value> = (1..)
+        .zip(events)
+        .map(|(seq, event)| with(event, "serverSeq", json!(seq)))
+        .collect();
+    assert_eq!(reply.body["events"], json!(expected));
+}
+
+/// A missing field, an extra field, a bad form and a too long value are
+/// permanent rejections. Another version of the type is retryable.
+#[sqlx::test]
+async fn a_bad_release_seen_payload_is_invalid_and_not_stored(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let payloads = [
+        json!({}),
+        json!({ "version": "0.1.0", "extra": true }),
+        json!({ "version": "v0.1.0" }),
+        json!({ "version": "0.1.0-beta.1" }),
+        json!({ "version": "0.1.0\n" }),
+        json!({ "version": "10000.0.0" }),
+        json!({ "version": "9999.9999.9999-alpha.10000" }),
+        json!({ "version": 1 }),
+    ];
+    let events: Vec<Value> = (1..)
+        .zip(&payloads)
+        .map(|(n, payload)| typed(&ravi, n, "release.seen", payload.clone()))
+        .collect();
+    let rejected: Vec<(u32, &str)> = (1..)
+        .zip(&payloads)
+        .map(|(n, _)| (n, "invalid_payload"))
+        .collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+
+    let payload = json!({ "version": "0.1.0" });
+    let newer = with(typed(&ravi, 20, "release.seen", payload), "v", json!(2));
+    let reply = push(&app, &ravi, &[newer]).await;
+    assert_pushed(&reply, &[], &[], &[(20, "unknown_type_or_version")]);
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
 /// ADR-0002 question Q1.
 #[sqlx::test]
 async fn the_time_of_an_event_is_limited_and_the_sent_time_is_compared(pool: PgPool) {

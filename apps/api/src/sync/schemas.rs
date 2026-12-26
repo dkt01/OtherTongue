@@ -25,6 +25,8 @@ const SRS_REVIEWED_V2: &str =
 const ONBOARDING_V1: &str =
     include_str!("../../../../schemas/events/onboarding.done.v1.schema.json");
 const FEATURE_V1: &str = include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
+const RELEASE_SEEN_V1: &str =
+    include_str!("../../../../schemas/events/release.seen.v1.schema.json");
 
 /// The compiled schema files.
 struct Schemas {
@@ -33,6 +35,7 @@ struct Schemas {
     srs_reviewed_v2: Validator,
     onboarding_done: Validator,
     feature_unlocked: Validator,
+    release_seen: Validator,
 }
 
 static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
@@ -42,6 +45,7 @@ static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
         srs_reviewed_v2: compile("srs.reviewed.v2", SRS_REVIEWED_V2)?,
         onboarding_done: compile("onboarding.done.v1", ONBOARDING_V1)?,
         feature_unlocked: compile("feature.unlocked.v1", FEATURE_V1)?,
+        release_seen: compile("release.seen.v1", RELEASE_SEEN_V1)?,
     })
 });
 
@@ -75,6 +79,11 @@ pub(super) fn onboarding_done_v1(payload: &Map<String, Value>) -> bool {
 /// The check of `feature.unlocked` v1.
 pub(super) fn feature_unlocked_v1(payload: &Map<String, Value>) -> bool {
     matches(|schemas| &schemas.feature_unlocked, payload)
+}
+
+/// The check of `release.seen` v1.
+pub(super) fn release_seen_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.release_seen, payload)
 }
 
 /// The check of `lesson.started`, `lesson.completed` and `lesson.reset` v1.
@@ -417,5 +426,75 @@ mod tests {
     fn a_v1_payload_takes_no_variant() {
         assert!(srs_passes(&review()));
         assert!(!srs_passes(&non_visual(review())));
+    }
+
+    /// `docs/specs/progress.md` section 2, rule 3 for the schema files.
+    #[test]
+    fn the_release_seen_schema_file_is_the_block_of_the_spec() {
+        assert_eq!(RELEASE_SEEN_V1, spec_block("`release.seen` v1:"));
+    }
+
+    fn release_passes(payload: &Value) -> bool {
+        release_seen_v1(payload.as_object().unwrap())
+    }
+
+    #[test]
+    fn a_release_version_in_the_tag_form_passes() {
+        for version in [
+            "0.0.0",
+            "0.1.0",
+            "1.20.300",
+            "0.1.0-alpha.3",
+            "0.1.0-alpha.10",
+            "9999.9999.9999-alpha.9999",
+        ] {
+            assert!(release_passes(&json!({ "version": version })), "{version}");
+        }
+    }
+
+    #[test]
+    fn a_release_payload_with_a_missing_extra_or_bad_field_fails() {
+        let bad_versions = [
+            "",
+            "v0.1.0",
+            "0.1",
+            "0.1.0.0",
+            "01.0.0",
+            "0.01.0",
+            "0.0.01",
+            "10000.0.0",
+            "0.10000.0",
+            "0.0.10000",
+            "0.1.0-alpha",
+            "0.1.0-alpha.0",
+            "0.1.0-alpha.01",
+            "0.1.0-alpha.10000",
+            "0.1.0-beta.1",
+            "0.1.0-Alpha.1",
+            "0.1.0+build",
+            "0-1-0",
+            " 0.1.0",
+            "0.1.0 ",
+            "0.1.0\n",
+            "\n0.1.0",
+            // A digit that is not ASCII.
+            "0.1.\u{0c67}",
+        ];
+        for version in bad_versions {
+            assert!(
+                !release_passes(&json!({ "version": version })),
+                "{version:?}"
+            );
+        }
+        for payload in [
+            json!({}),
+            json!({ "Version": "0.1.0" }),
+            json!({ "version": "0.1.0", "extra": null }),
+            json!({ "version": null }),
+            json!({ "version": 1 }),
+            json!({ "version": ["0.1.0"] }),
+        ] {
+            assert!(!release_passes(&payload), "{payload}");
+        }
     }
 }
