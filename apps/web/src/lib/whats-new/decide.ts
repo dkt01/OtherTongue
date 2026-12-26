@@ -4,30 +4,27 @@
  * the facts, waits for the pull and listens for the use of a control (section 4).
  */
 import { compareReleases, higherRelease } from '../events/release';
+import type { TourFacts } from '../onboarding/decide';
 import type { ReleaseText } from './check';
 
 /** The release texts of the build, newest first. The decision reads the versions only. */
 export type Releases = readonly Pick<ReleaseText, 'version'>[];
 
-export interface AccountFacts {
+export interface AccountFacts extends Pick<
+  TourFacts,
+  'dataReady' | 'onboardingDone' | 'hasProgress'
+> {
   /** `releaseSeen` of the event log (docs/specs/progress.md section 2.1). */
   releaseSeen: string | null;
   /** `rejectedRelease` of the event log. */
   rejectedRelease: string | null;
   /** The account was made in this page load. */
   signedUpHere: boolean;
-  /** The device has the data of the account (spec section 1, "Data ready"). */
-  dataReady: boolean;
-  /** The event log has `onboarding.done`. */
-  onboardingDone: boolean;
-  /** The event log has progress on a lesson. */
-  hasProgress: boolean;
 }
 
 export interface PageFacts {
   /** A message of spec section 5 has priority. */
   messageFirst: boolean;
-  storageFailed: boolean;
   tabHidden: boolean;
 }
 
@@ -67,7 +64,8 @@ export function checkBeforeWait(
   entries: Releases,
   facts: AccountFacts & PageFacts,
 ): 'nothing' | 'write' | 'later' | null {
-  const blocked = facts.messageFirst || facts.storageFailed || facts.tabHidden;
+  // "The storage failed" has no fact: the read of the facts rejects, and `ask` gives `later`.
+  const blocked = facts.messageFirst || facts.tabHidden;
   return checkAccount(entries, facts) ?? (blocked ? 'later' : null);
 }
 
@@ -85,7 +83,12 @@ export interface WhatsNewQuestion<Facts> {
   entries: Releases;
   /** The users whose decision ended in this page load. This module adds to it. */
   ended: string[];
-  /** Reads the facts. The sync state comes first, then the event log (spec section 4, rule 1). */
+  /**
+   * Reads the facts. The sync state comes first, then the event log (spec section 4, rule 1).
+   * A failed read must reject, not give fallback values: those can give `write`. Take
+   * `messageFirst` (with the open dialog of section 5), `tabHidden`, `controlUsed` and
+   * `leftHome` after these reads, because they can change during them.
+   */
   facts: () => Promise<Facts>;
 }
 
@@ -124,9 +127,22 @@ export const askOnOtherPlace = (question: WhatsNewQuestion<AccountFacts>) =>
 export const askBeforeWait = (question: WhatsNewQuestion<AccountFacts & PageFacts>) =>
   ask(question, checkBeforeWait);
 
-/** For a visit to home, after the wait, with new facts. */
+/**
+ * For a visit to home, after the wait, with new facts. `show` ends the decision before the popup
+ * is open. If the popup then does not open, the caller must call `popupNotOpened`.
+ */
 export const askAfterWait = (question: WhatsNewQuestion<WhatsNewFacts>) =>
   ask(question, whatsNewResult);
+
+/**
+ * Takes the user out of `ended` after a `show` with no popup, so that a later visit decides again:
+ * the last moment passed (spec section 4, rule 7) or a dialog is open (section 5). Do not call it
+ * after the use of a control or after the user left home: that is "Next start".
+ */
+export function popupNotOpened(userId: string, ended: string[]): void {
+  const at = ended.indexOf(userId);
+  if (at >= 0) ended.splice(at, 1);
+}
 
 /** The most texts that the popup shows. */
 const MOST_TEXTS = 3;

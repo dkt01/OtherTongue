@@ -139,7 +139,7 @@ The popup opens by itself only on home. It never does so in a lesson, in `/revie
 3. **Offline.** The service worker precaches each JS and CSS file, except those of `/review`. So the texts of a build are always there with that build, also offline.
 4. **Budgets.** The budgets for the initial JS and CSS do not change. The popup chunk has at most 6 KiB (gzip) for JS, CSS and texts together. Bead 6l7.271.5 adds this limit to `scripts/check-bundle-size.mjs`. Each new entry makes the chunk larger. If an entry breaks the limit, remove the oldest entries from the file in the same PR. Keep at least the 3 newest entries. The GitHub releases keep the old texts.
 5. **One compare function.** The file check, the decision and the event code use the same pattern and the same function for the order of versions. The first of beads 6l7.271.4 and 6l7.271.14 that merges adds them in `apps/web/src/lib/events/`.
-6. **Tests.** The file check and the decision take the entries as an argument, so a unit test gives its own. An end-to-end build can use another data file. A production build cannot. The other end-to-end tests start with a `release.seen` event, so that the popup does not cover home.
+6. **Tests.** The file check takes the full entries as an argument. The decision takes the versions only, which the app makes from the build constant of rule 2. Thus a unit test gives its own. An end-to-end build can use another data file. A production build cannot. The other end-to-end tests start with a `release.seen` event, so that the popup does not cover home.
 
 ## 7. What does not change
 

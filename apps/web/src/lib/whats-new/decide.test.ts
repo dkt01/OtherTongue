@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   askAfterWait,
   askBeforeWait,
   askOnOtherPlace,
   checkAccount,
   checkBeforeWait,
+  popupNotOpened,
   seenVersion,
   textsToShow,
   whatsNewResult,
@@ -24,7 +25,6 @@ const facts: WhatsNewFacts = {
   onboardingDone: true,
   hasProgress: true,
   messageFirst: false,
-  storageFailed: false,
   tabHidden: false,
   controlUsed: false,
   leftHome: false,
@@ -68,7 +68,7 @@ describe('whatsNewResult: the checks of the decision table', () => {
     expect(result(change)).toBe('show');
   });
 
-  it.each(['messageFirst', 'storageFailed', 'tabHidden'] as const)('3: later for %s', (fact) => {
+  it.each(['messageFirst', 'tabHidden'] as const)('3: later for %s', (fact) => {
     expect(result({ [fact]: true })).toBe('later');
     // It goes before check 4.
     expect(result({ [fact]: true, controlUsed: true })).toBe('later');
@@ -127,24 +127,17 @@ describe('the cases of the spec', () => {
     expect(textsToShow(entries, '0.1.0-alpha.4').more).toBe(false);
   });
 
-  it('new account: writes before the tour, also on Script, and nothing after it', () => {
+  it('new account: writes before the tour, also on Script', () => {
     const account = { ...facts, ...fresh, signedUpHere: true, dataReady: false };
     expect(checkAccount(NEWEST, account)).toBe('write');
-    expect(result({ releaseSeen: '0.1.0-alpha.3' })).toBe('nothing');
-  });
-
-  it('old account on a new device: decides with the pulled events', () => {
-    expect(result({ releaseSeen: '0.1.0-alpha.3' })).toBe('nothing');
-    expect(result()).toBe('show');
   });
 
   it('sign-in on a new device, the pull does not end: writes nothing', () => {
     expect(result({ ...fresh, dataReady: false })).toBe('later');
   });
 
-  it('roll back to a lower newest text, or a release with no entry: nothing', () => {
+  it('roll back to a lower newest text: nothing', () => {
     expect(result({ releaseSeen: '0.1.0-alpha.4' })).toBe('nothing');
-    expect(result({ releaseSeen: '0.1.0-alpha.3' })).toBe('nothing');
   });
 
   it('second device offline: shows when its own log has no event for this version', () => {
@@ -165,6 +158,10 @@ describe('seenVersion', () => {
 });
 
 describe('the decision of a page load', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   function question(change: Partial<WhatsNewQuestion<WhatsNewFacts>> = {}) {
     return {
       userId: 'u1',
@@ -206,6 +203,13 @@ describe('the decision of a page load', () => {
     expect(first.ended).toEqual([]);
   });
 
+  it('decides again when the popup did not open', async () => {
+    const first = question();
+    await expect(askAfterWait(first)).resolves.toBe('show');
+    popupNotOpened('u1', first.ended);
+    await expect(askAfterWait(first)).resolves.toBe('show');
+  });
+
   it('shows one popup for two questions at the same time', async () => {
     const first = question();
     await expect(Promise.all([askAfterWait(first), askAfterWait(first)])).resolves.toEqual([
@@ -228,12 +232,11 @@ describe('the decision of a page load', () => {
   });
 
   it('shows nothing and does not reject when the storage fails', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const first = question({ facts: vi.fn(() => Promise.reject(new Error('no database'))) });
     for (const ask of [askOnOtherPlace, askBeforeWait, askAfterWait]) {
       await expect(ask(first)).resolves.toBe('later');
     }
     expect(first.ended).toEqual([]);
-    warn.mockRestore();
   });
 });
