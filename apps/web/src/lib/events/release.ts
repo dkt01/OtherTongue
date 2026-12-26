@@ -1,6 +1,6 @@
 /**
  * The version of a release text (docs/specs/progress.md section 2.1, rules 1 and 2). The file
- * check and the decision of the "What's new" popup use the same pattern and order
+ * check and the decision of the "What's new" popup must use the same pattern and order
  * (docs/specs/whats-new.md section 6, rule 5).
  */
 

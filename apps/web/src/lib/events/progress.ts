@@ -189,8 +189,8 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
 
 /**
  * The highest version of the rejected `release.seen` events with a valid payload, or null (spec
- * section 2.1, rule 3). `rebuildProgress` skips rejected events. Only the popup and write
- * decision of rule 4 reads this value.
+ * section 2.1, rule 3). `rebuildProgress` skips rejected events. Only the popup and the write
+ * decision of rule 4 read this value.
  */
 export function rejectedRelease(events: Iterable<UserEvent>): string | null {
   let highest: string | null = null;

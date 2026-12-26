@@ -1,6 +1,6 @@
 # Spec: learner progress events, the progress fold and redo
 
-- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`. Bead OtherTongue-m2z built the server check of `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 built the server check of `release.seen`. Bead OtherTongue-6l7.271.14 builds its client part: the writer and the fold. The popup that calls the writer is not built yet (bead OtherTongue-6l7.271.5).
+- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`. Bead OtherTongue-m2z built the server check of `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 built the server check of `release.seen`. Bead OtherTongue-6l7.271.14 built its client part: the writer and the fold. The popup that calls the writer is not built yet (bead OtherTongue-6l7.271.5).
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
@@ -201,7 +201,7 @@ Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bea
 
 | Case | Result |
 |---|---|
-| Offline | `appendEvent` stores the event and its outbox row. The value applies on this device immediately. The event syncs when the device is online. |
+| Offline | `markReleaseSeen` (`apps/web/src/lib/events/release-seen.ts`) writes `release.seen`: the event and its outbox row. The value applies on this device immediately. The event syncs when the device is online. |
 | Two devices | After the second device pulls the event, it has the same value. If both devices are offline, each can show the popup one time and write its own event. Both events stay in the log, and the highest version wins. |
 | Sign-out with an event that is not sent | The app asks before it deletes the data, as for each other event: "Sign out and lose 1 change?". "Cancel" keeps the event. If the user signs out, the event is lost, and the popup can show one more time after the next sign-in. No progress of a lesson is lost with this event. |
 | Another user signs in after the session ended | The event stays in the outbox of the first user. It syncs when that user signs in again (ADR-0002, "Shared devices and sign-out", rule 1). |
