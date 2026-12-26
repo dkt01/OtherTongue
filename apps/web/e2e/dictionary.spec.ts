@@ -271,8 +271,10 @@ test('with no network, one letter finds words and opens one', async ({ page, con
   await dictionaryPlace(page).press('Enter');
   await expect(field(page)).toBeFocused();
 
-  // Punctuation alone is as an empty field.
-  await page.keyboard.type('-');
+  // Punctuation alone is as an empty field. A message shows first, so that its removal is seen.
+  await page.keyboard.type('30');
+  await expect(status(page)).toHaveText('Type the number as a word, for example "thirty".');
+  await field(page).fill('-');
   await expect(status(page)).toHaveText('');
   await expect(results(page)).toHaveCount(0);
 

@@ -52,8 +52,8 @@ describe('dictionary budgets', () => {
     expect(median(times)).toBeLessThanOrEqual(300);
     const restored = JSON.parse(JSON.stringify(serializeIndex(scaled))) as typeof scaled;
     expect(search(restored, 'ka', lang)).toEqual(search(scaled, 'ka', lang));
-    // `a` is one letter: it matches many more words, so its sort costs more.
-    for (const query of ['ka', 'a']) {
+    // `t` is the letter with the most hits, so it is the slowest one-letter query.
+    for (const query of ['ka', 't']) {
       const queryTimes: number[] = [];
       for (let i = 0; i < 20; i++) {
         const start = process.threadCpuUsage();
