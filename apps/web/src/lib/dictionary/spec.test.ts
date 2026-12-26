@@ -95,7 +95,8 @@ describe('dictionary specification cases', () => {
       expect(search(index, query, lang).kind).toBe('digits');
     expect(search(index, 'अम्मा', lang).kind).toBe('other-script');
     expect(search(index, 'ammaఅ', lang).kind).toBe('mixed');
-    expect(search(index, 'k', lang).kind).toBe('short');
+    expect(search(index, 'k', lang).kind).toBe('hits');
+    expect(search(index, 'A', lang)).toEqual(search(index, 'a', lang));
   });
 
   it('accepts a learned form and excludes akshara rows', () => {

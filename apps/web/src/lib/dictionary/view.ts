@@ -14,7 +14,6 @@ const MESSAGES = {
   digits: 'Type the number as a word, for example "thirty".',
   'other-script': 'Use Telugu or Latin letters.',
   mixed: 'Use Telugu or Latin letters, not both.',
-  short: 'Type 2 or more letters.',
 };
 
 /** What the filter of section 8 knows about the list. */

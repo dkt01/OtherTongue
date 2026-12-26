@@ -171,7 +171,7 @@ export interface Hit {
   matched: { field: Field; text: string; formId?: string };
 }
 export type SearchResult =
-  | { kind: 'empty' | 'digits' | 'other-script' | 'mixed' | 'short' }
+  | { kind: 'empty' | 'digits' | 'other-script' | 'mixed' }
   | { kind: 'hits'; hits: Hit[]; otherCount: number };
 export interface SearchOptions {
   learnedIds?: ReadonlySet<string>;
@@ -213,7 +213,8 @@ export function search(
   if (letters.some((c) => !lang.hasNativeScript(c) && !/\p{Script=Latin}/u.test(c)))
     return { kind: 'other-script' };
   if (scriptQuery && hasLatin) return { kind: 'mixed' };
-  if (!scriptQuery && (qLatin.match(/[a-z]/g)?.length ?? 0) < 2) return { kind: 'short' };
+  // One letter is enough. Punctuation or a vowel sign alone is not a letter.
+  if (!letters.length) return { kind: 'empty' };
   const key = lang.searchKey(qLatin);
   const found: { entry: Entry; match: Candidate; learned: boolean }[] = [];
   const [pool, entries] = index;
