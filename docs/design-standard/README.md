@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 6 (2026-12-25). [Change log](changing-the-standard.md#change-log).
+- **Version:** 7 (2026-12-26). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. The Hindi, Tamil, Japanese and Spanish words are sample text.
@@ -19,6 +19,7 @@ Only these points are decisions of the human. The date is 2026-12-23, if a point
 5. The standard is these markdown chapters, plus one hand-made static reference page. Later, [ADR-0021](../adr/0021-design-token-architecture.md) added the token data and the generated tables of [`reference/`](reference/README.md) ([A1](changing-the-standard.md#answered-decisions), [Where each value is](#where-each-value-is)).
 6. The Telugu palette is the output of the recipe ("Recipe output instead"). The Telugu colors of the cdta.1 mockups are a hand-made palette, and they differ from this standard ([Telugu and the mockups](color/recipe.md#telugu-and-the-mockups)).
 7. Stage 2. The app gets the days practiced and the daily goal ("Both"). The app also gets a streak, which is a count of days in a row ("Add a streak", 2026-12-25). The text "Welcome back." stays ("Keep it", 2026-12-25). The streak and "Welcome back." are exceptions to the "no pressure" rule ([Exceptions by the human](principles.md#exceptions-by-the-human)). The answers to D2, D3, D4, D5 and D23 are in [Answered decisions](changing-the-standard.md#answered-decisions).
+8. "What's new". The app shows a popup with the changes of a release after an update of the app (2026-12-25: "they should get a "what's new" popup explaining major user-facing changes since they were last using the app"). The design is option A, "Sheet", of bead OtherTongue-6l7.271.3 (2026-12-26: "I choose option a for 6l7.271.3 and option a for cdta.74.3."). The popup ignores a press for a short time after it opens (2026-12-26: "Yes, ignore briefly"). The time of 500 ms is a rule of the designer ([R12](changing-the-standard.md#open-decisions)). The rules are in [What's new](components/feedback.md#whats-new).
 
 The build order of option B is stage 0, then stage 1, then stage 2. Stage 2 is the days practiced, the streak and the daily goal ([Motivation](patterns/motivation.md#stage-2)). The look of the streak is **not in this version**: bead OtherTongue-cdta.74.3 makes its 3 options ([L8](changing-the-standard.md#open-decisions)).
 
@@ -36,7 +37,7 @@ Read the chapters in this order. A file name has no number, so a new chapter ren
 | 4 | [Color](color/README.md) | Color tokens, contrast rules, light, dark and forced colors. [Pairs](color/pairs.md). [Recipe](color/recipe.md) | Complete. Open: L1, R1, R2, R5, R9, R10 |
 | 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10 |
 | 6 | [Layout and navigation](layout-navigation.md) | Places, breakpoints, page templates, pinned parts | Complete for phone and desktop. Interim rules for the widths between |
-| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, L8 |
+| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, L8, R12, R13 |
 | 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete. Open: L8 |
 | 9 | [Motifs and drawings](motifs.md) | Slots, drawing rules, the lesson-end drawing, rules of respect | Complete |
 | 10 | [Festivals](festivals.md) | Decoration, notice, culture note, data | Proposal. Open: D11 to D16, A2, A3 |
@@ -62,7 +63,7 @@ A view shows the standard. It is never a source. If a view and a chapter differ,
 
 | View | Path | State |
 | --- | --- | --- |
-| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3. Thus it does not show the retype of version 4, the answers of version 5, the streak or the named exception of version 6. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
+| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3. Thus it does not show the retype of version 4, the answers of version 5, the streak, the named exception of version 6 or "What's new" of version 7. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
 
 The reference page shows the version and the date of the standard that it shows.
 

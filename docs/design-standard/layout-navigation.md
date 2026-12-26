@@ -53,7 +53,7 @@ The sheet is in [Components](components/navigation.md#sheet-your-languages). A t
 | Task | Lesson start, lesson step, quiz, review item | Header: close button, progress, step count. Draft banner. Task. Content. Helper switches. "Report a problem". Action bar | No place navigation. No decoration. One task |
 | End | Lesson end, review end | Draft banner. The lesson-end drawing. Title. Gains. Table of words. "Report a problem". Actions | The drawing of the skin. The buttons are there from the start |
 | Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text. The fields obey [Sign-in fields](components/input.md#sign-in-fields) |
-| Overlay | "Report a problem", "Your languages" | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
+| Overlay | "Report a problem", "Your languages", ["What's new"](components/feedback.md#whats-new) | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
 | State | Loading, load error | Title. A text. One action | Place navigation stays |
 | Portal | Review portal of the native speaker | Top bar with the logo tile, "Review" and "Back to lessons". The page | No place navigation. No decoration. Targets of `--c-size-target-portal` |
 

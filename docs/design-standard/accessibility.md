@@ -29,7 +29,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 4. **After a change of page or step, the focus moves to the title of the new page or step.** The title is then fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view.
 5. **When a result shows, the focus moves to the heading of the result.** The heading is an `h2` with `tabindex="-1"`. The result is not in a live region.
 6. "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word. The page scrolls to the new word only if the button stays fully in view.
-7. When a sheet opens, the focus goes into the sheet. When it closes, the focus goes back to the control that opened it.
+7. When a sheet opens, the focus goes into the sheet. When it closes, the focus goes back to the control that opened it. If no control opened it, the focus goes to the title of the page below, and rule 4 applies to that title. The focus never goes to the body element. Only ["What's new"](components/feedback.md#open-and-close) opens with no press of a control.
 8. After "Close" on the festival notice, the focus goes to the next item of the page.
 9. A press on a key of the on-screen keys does not move the focus from the text field.
 10. An Easter egg never moves the focus.

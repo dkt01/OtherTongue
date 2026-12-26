@@ -36,7 +36,7 @@ The first run is light. The app does not force a tutorial.
 5. The home page of a new learner starts with "Welcome. Your first lesson starts with one word." The next-lesson card says "Start here" and has the first word of the course.
 6. **A new learner sees no zero and no empty box.** No day count, no streak, no goal and no due card show.
 7. On desktop, the card "Good to know" has 3 facts: each lesson is open, words come back for review, and the app works offline.
-8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog.
+8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog. ["What's new"](../components/feedback.md#whats-new) is a dialog, by decision of the human (2026-12-25). It shows after an update of the app, not when one feature shows for the first time.
 
 ## A lesson
 
@@ -81,7 +81,7 @@ The first run is light. The app does not force a tutorial.
 3. The words of the sync state do not change: "Synced", "Offline", "All synced at 9:41 AM", "Offline. 3 changes waiting".
 4. A page that needs the network says so in its text ("It needs a connection.") before the learner opens it.
 5. When the first load fails, the page is an [error block](../components/feedback.md#error-block): "The lessons could not load".
-6. When a new version is ready, a [notice](../components/feedback.md#notice) says "Update ready." The learner decides when to reload.
+6. When a new version is ready, a [notice](../components/feedback.md#notice) says "Update ready." The learner decides when to reload. After the reload, ["What's new"](../components/feedback.md#whats-new) can show the changes of the new version.
 
 ## Report a problem
 

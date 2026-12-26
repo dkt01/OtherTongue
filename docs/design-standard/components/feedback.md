@@ -182,22 +182,163 @@ The short form of the state is the second line of the place "You": "Synced" or "
 
 ## Sheet and side panel
 
-An overlay for a short task that belongs to the page below: "Report a problem", "Your languages".
+An overlay for a short task that belongs to the page below: "Report a problem", "Your languages". ["What's new"](#whats-new) also has this form.
 
 | Part | Phone | Desktop |
 | --- | --- | --- |
 | Place | At the bottom edge, the full width. Largest height: 94% of the viewport. It scrolls inside | At the right edge, `--c-layout-width-sheet` wide, the full height |
 | Box | Fill `--s-color-bg`. A top edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-card` on the 2 top corners | A left edge of `--c-shape-line` in `--s-color-line`. No radius |
 | Bar | Stays at the top of the sheet (see rule 6): the title (`h2`) and the button "Close" | The same |
-| Body | Padding `--c-space-2` and `--c-space-4`. Gap `--c-space-3` | The same |
+| Body | Padding `--c-space-2` and `--c-space-4` (see rule 9). Gap `--c-space-3` | The same |
 | Scrim | `--c-color-scrim` on the page below | The same |
 
 1. The sheet is a native modal `dialog`. The page below is inert while it is open.
-2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it.
-3. The Escape key and the button "Close" close it.
+2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it. If no control opened it (rule 8), the focus goes to the title of the page below: the `h1`, with `tabindex="-1"`. The focus never goes to the body element.
+3. The Escape key and the button "Close" close it. A press on the scrim does not close it.
 4. Motion: the sheet moves in from its edge, and the scrim fades in ([Motion](../motion.md#named-motions)).
 5. With forced colors the sheet has an edge of `CanvasText`. The token `--c-color-scrim` is then `Canvas`. The sheet sets an opacity of 70% on its scrim layer, in its own forced-colors rule.
-6. The bar must not cover the control that has the focus (WCAG 2.4.11). The bar stays at the top only while it takes 25% or less of the height of the sheet. The sheet then has a `scroll-padding-top` of the height of the bar or more. A taller bar (large text on a short phone) scrolls with the body.
+6. The bar must not cover the control that has the focus (WCAG 2.4.11). The bar stays at the top only while it takes 25% or less of the height of the sheet. The sheet then has a `scroll-padding-top` of the height of the bar or more. A taller bar (large text on a short phone) scrolls with the body. The build measures the height of the bar and the height of the sheet, as it does for the pinned parts of a page ([Pinned parts](../layout-navigation.md#pinned-parts), rule 3).
 7. In an older browser, `::backdrop` does not inherit a custom property from the root element, and the scrim is then transparent. Thus each `var()` that reads `--c-color-scrim` in a `::backdrop` rule has a fallback value: `var(--c-color-scrim, #0000008C)`. In the forced-colors rule of the sheet, it is `var(--c-color-scrim, Canvas)`. This applies until the human decides the browser list ([D20](../changing-the-standard.md#open-decisions)).
+8. A sheet opens after the learner presses a control. The one exception is ["What's new"](#whats-new), which can open by itself.
+9. The side padding of the bar and of the body does not grow with the text. It keeps its 100% value: `min(var(--c-space-4), 16px)`. Thus the text has room in a narrow window at 200% text. The top and bottom paddings grow with the text.
 
 The leave dialog of a lesson is **not in this version** ([Layout](../layout-navigation.md#not-in-this-version)).
+
+## What's new
+
+"What's new" tells the learner what changed in the app after an update. It is a [sheet](#sheet-and-side-panel) with the changes of each release that the learner did not see. This part calls it "the popup", as the [spec](../../specs/whats-new.md) does.
+
+The human asked for a popup on 2026-12-25. On 2026-12-26 the human selected option A, "Sheet", of bead OtherTongue-6l7.271.3. The mockups and their README are in [design/OtherTongue-6l7.271.3](../../../design/OtherTongue-6l7.271.3/README.md): `option-a.html`, screens 1 to 7. The release texts in the mockups are sample text.
+
+The popup is the one sheet that opens by itself (rule 8 of the sheet). It is different from the 2 other parts that tell the learner about a change:
+
+| Part | Form | Use |
+| --- | --- | --- |
+| [Notice](#notice) | A row of the page. It does not take the focus, and it is not a dialog | A fact of the app that needs an action: "Update ready" |
+| [Note for a new feature](#note-for-a-new-feature) | One line near a new part. It has no button, and it does not stop the learner | A feature that shows for the first time |
+| "What's new" | A modal sheet. It takes the focus, and the page below is inert until the learner closes it | The changes of a release, after an update of the app |
+
+1. Do not use the popup for a fact that needs an action, or for one feature that shows for the first time. Do not use a notice or a note for the release texts.
+2. The popup is not a reason for a second overlay that opens by itself. Such an overlay is a change of the standard ([chapter 16](../changing-the-standard.md)).
+
+### When it opens
+
+The [spec](../../specs/whats-new.md) owns these rules: when the popup opens, which releases show, and what the app stores. This part gives a summary. If the summary and the spec differ, the spec is correct.
+
+1. The popup opens by itself only on the home page: the place Learn with no chosen lesson. It opens 4 seconds or less after the content of the page shows. It does not open if the learner used a control in this visit (spec, sections 3, 4 and 5).
+2. It never opens by itself in a lesson, in a review, on a sign-in page or while another dialog is open. "Update needed", "Update ready", the recovery codes and the welcome tour come first (spec, section 5).
+3. A new account sees no popup (spec, section 3).
+4. When the learner closes the popup, the app stores the seen version. The popup then does not open by itself for these releases again. The spec has the cases in which it can show a second time, for example on a second device that is offline.
+5. The row "What's new" in Settings opens the popup after a press ([Settings group](content.md#settings-group)).
+
+### Parts
+
+The popup takes [the Overlay template](../layout-navigation.md#page-templates). Its parts, in DOM order:
+
+| Order | Part | Value |
+| --- | --- | --- |
+| 1 | Bar | The bar of the sheet: the title "What's new" (`h2`, with `tabindex="-1"`) and the button "Close" |
+| 2 | Releases | One release for each release text that shows, newest first ([List of changes](#list-of-changes)) |
+| 3 | Line for older releases | A text in `--c-type-size-small` and `--s-color-text-muted` (pair 4). It shows only when there are more than 3 releases that the learner did not see ([More than one release](#more-than-one-release)) |
+| 4 | Actions | One main button "Close", wide ([Button](actions.md#button)). It is the last part of the body |
+
+1. The accessible name of the dialog is its title (`aria-labelledby`).
+2. The popup has 2 buttons "Close". They have the same name, and they do the same. Reason: at 200% text the bar can scroll with the body (rule 6 of the sheet), and the learner ends at the bottom of the list.
+3. The popup has no helper switch, no "Report a problem", no icon and no drawing. The page below has its own parts.
+4. The texts are in [Words](../words.md#whats-new-texts).
+
+### List of changes
+
+A release is a heading and a list. This component is only in the popup.
+
+| Part | Value |
+| --- | --- |
+| Release | The heading, then the list, with a gap of `--c-space-1`. Between 2 releases: a gap of `--c-space-6` |
+| Heading | An `h3`: "Version 0.1.0-alpha.3". `--c-type-size-section`, `--c-type-weight-control`, `--c-type-leading-section` |
+| List | A `ul` with `role="list"`. One `li` for each change, in the order of the data file |
+| Row | Padding `--c-space-3` up and down, and none at the sides. A rule of `--c-shape-line-thin` in `--s-color-line-soft` is above each row except the first. The text is `--c-type-size-body` in `--s-color-text` (pair 1) |
+| Dot | A round dot of 0.5 rem in `--s-color-accent`, before the text, at the height of its first line. The gap to the text is `--c-space-3` |
+
+1. A change is text only. It has no icon, no link and no control. Thus the list has no tab stop.
+2. The text of a change is the string of the data file, word for word. The popup does not cut it and does not shorten it. The GitHub release has the same text.
+3. The dot is a decoration. The style sheet draws it, and a screen reader does not get it.
+4. `role="list"` keeps the list role in a browser that removes it from a list with no marker.
+5. A release text has no text of the language (spec, section 2). Thus the popup has no script text, no helper line and no `lang` other than that of the page.
+6. A link from a change to its place in the app is **not in this version**. It needs a design bead, and a new field in the data file.
+
+### More than one release
+
+1. Each release that shows is in the one body, newest first. The body scrolls as one part.
+2. No release is closed, and no control changes the release. Thus the learner reads each change with no press.
+3. The heading of a release shows also when the popup has only 1 release.
+4. A popup that opens by itself shows 3 releases at most: the 3 newest. If there are more than 3 releases that the learner did not see, the line for older releases is after the last release. A learner with no seen version gets only the newest release (spec, section 3).
+5. A popup that the row in Settings opens shows each release text of the build, newest first. The limit of 3 does not apply, and the line for older releases does not show.
+6. On a phone, the sheet takes its height from its content, up to its largest height. On desktop, the panel has the full height, and with 1 release most of it is empty.
+
+### Open and close
+
+1. **When the popup opens, the focus goes to its title.** It does not go to a button. Thus a screen reader starts at the top, the arrow keys scroll the popup, and a press of Enter does not close it. The focus moves at once, and the motion does not delay it ([Motion and focus](../motion.md#motion-and-focus)).
+2. These close the popup: the Escape key, the button "Close" of the bar, and the main button "Close". The Back gesture of Android closes it as the Escape key does. A press on the scrim does not close it (rule 3 of the sheet). Thus a press by mistake does not store the release as seen. The popup never closes by itself, and it has no time limit.
+3. Each way to close does the same work: the app stores the seen version (spec, section 3), and the focus moves.
+4. **When a popup that opened by itself closes, the focus goes to the title of the page below:** the `h1` "Learn", with `tabindex="-1"` (rule 2 of the sheet). No control opened the popup, so there is no control to go back to. The focus does not go to "Open next lesson", because a second press of Enter must not start a lesson.
+5. When a popup that the row in Settings opened closes, the focus goes to the button "Show what's new".
+6. The work of rule 3 is in the handler of the `close` event of the dialog, not in the handler of `cancel`. Reason: a browser lets no page stop the `cancel` event of a dialog that opened with no action of the user. The Escape key then closes the dialog at once. If the work is only in the handler of `cancel`, the focus goes to the body element and the app stores nothing.
+7. The tab order is the button "Close" of the bar, then the main button "Close". A browser can add one stop for the box that scrolls.
+
+### A late press
+
+The popup can open by itself while the learner moves a finger to a control of the page below. The press then lands on the popup. On a phone with 1 release, the main button "Close" is over the place bar. Such a press closes the popup before the learner reads it, and the app stores the release as seen.
+
+**Thus the popup ignores a press of a pointer for 500 ms after it opens.** The human decided on 2026-12-26 that the popup ignores a press for a short time ("Yes, ignore briefly"). The time of 500 ms and the rules below are a decision of the designer ([R12](../changing-the-standard.md#open-decisions)).
+
+1. The time starts when the dialog opens. A press of a pointer (touch, mouse or pen) that starts on a control of the popup in this time does nothing. It does not close the popup, and the app stores nothing. A press that starts after this time works.
+2. The keys work at once: the Escape key, Tab, and Enter or Space on a button. A click that has no press of a pointer before it works at once also. A screen reader can send such a click. The focus is on the title, which is not a control, so a key has no such risk.
+3. A scroll of the popup works at once.
+4. The 2 buttons keep their look and their state in this time. They do not get the off look, `aria-disabled` or the `disabled` attribute. No text says that the popup waits. This is not the [off state](README.md#off): the time is too short for a message to help.
+5. The rule applies each time the popup opens, also from the row in Settings. There it stops the second press of a double press on "Show what's new".
+6. The time is not a motion: nothing moves for 500 ms, and reduced motion does not change the time. Thus it is not a motion token. It is a measure that only this component has ([Components](README.md#rules-for-each-component), rule 1). It is the one exception to rule 8 of [Motion](../motion.md#rules).
+7. The time of 500 ms is an estimate of the designer. Nobody measured it in this app. A person needs some tenths of a second to see the popup and to stop a press that is on its way. In 500 ms, a person cannot read the popup and decide to close it, so the rule does not delay a learner who wants to close it. The human can change the time.
+
+### Large text
+
+1. Each text wraps. No text is cut, and no part has a fixed width ([Small windows and large text](../layout-navigation.md#small-windows-and-large-text)).
+2. The popup has no sideways scroll at 320 px with 200% text. The learner can get each change and each button there, with a scroll up and down only. This is stricter than the required checks of the layout chapter. The popup has no helper switch and no on-screen keys, which are the parts that scroll sideways at that size.
+3. The side padding keeps its 100% value (rule 9 of the sheet).
+4. Rule 6 of the sheet applies. Example: at 320 by 640 px with 200% text, the bar takes more than 25% of the height, so it scrolls with the body. The main button "Close" is then the way out at the end of the list.
+5. Each button is `--c-size-target` high or more at each text size. Its label can use 2 lines.
+6. After the popup opens, the title is fully in view, also at 200% text.
+
+### Forced colors
+
+1. The rules of the sheet apply: an edge of 2 px in `CanvasText`, and the scrim at 70% ([Forced colors](../color/README.md#forced-colors), rule 7).
+2. Each button is a system button ([Button](actions.md#button), rule 5).
+3. The dot is `CanvasText`, not the `Highlight` that its token gives. Reason: `Highlight` is the sign of progress and of the current item (rules 3 and 4 of Forced colors), and the dot is a decoration. The dot does not use `forced-color-adjust: none` (rule 12 of Forced colors): a fill in a system color stays with forced colors. The mockup has `forced-color-adjust: none` on the dot, and the build does not copy it.
+4. The rule between 2 rows and the line for older releases are `CanvasText`. Their tokens give this.
+5. The focus ring shows on the title and on each button.
+
+### Motion
+
+1. The popup opens and closes with motion 11 ([Motion](../motion.md#named-motions)). The motion is the same for a popup that opens by itself and for a popup that the row in Settings opens.
+2. The popup adds no other motion. The rows do not come in one after the other. A pressed button has the motion of each button (motion 6).
+3. With reduced motion, the popup and the scrim get one fade of `--c-motion-fade` when the popup opens. Nothing moves, and the close has no motion ([Reduced motion](../motion.md#reduced-motion)). Decision [D6](../changing-the-standard.md#open-decisions) is open, and the popup follows its answer.
+4. The popup has no sound.
+
+### States
+
+| State | Rule |
+| --- | --- |
+| Loading | None. The texts are in the build, and the popup opens only after its code loaded |
+| Empty | With no release text in the build, there is no popup, and the row in Settings is not in the page |
+| Error | None. A failure shows nothing and never stops the home page |
+| Offline | No difference. The popup needs no network |
+| Skin, festival | The skin gives the colors. A festival does not change the popup |
+
+### Tests
+
+The popup gets the checks of these tests of [Accessibility](../accessibility.md#tests): reduced motion (test 2), forced colors (test 3), sideways scroll (test 5), axe (test 6) and keyboard only (test 8). The build has these tests also:
+
+1. **The Escape key on a popup that opened by itself**, in Chromium and in Firefox. No click, no key press and no `page.evaluate` call of Playwright comes before the Escape key. The test checks that the `cancel` event was not cancelable. After the close, the focus is on the title of the page, and the app stored the seen version.
+2. **A late press:** a press of a pointer on each button "Close" in the first 500 ms does nothing. A press after this time closes the popup. The Escape key closes it at once. One case is a phone with 1 release and a press on the place of the place bar.
+3. **The bar at large text:** at 320 by 640 px with 200% text, no part covers the control that has the focus (rule 6 of the sheet).
+4. **The smallest window:** at 320 px with 200% text and 3 releases, there is no sideways scroll, and each change and each button can come into view.
+5. **NVDA and TalkBack** (tests 9 and 10): a popup that opens by itself while the user reads the page. The user gets the title and each change, and the user can close the popup. With TalkBack, the Back gesture closes the popup, the app stores the seen version, and the focus is on the title of the page.

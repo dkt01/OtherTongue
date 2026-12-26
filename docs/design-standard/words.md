@@ -59,6 +59,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Synthetic voice | A sound that a machine made | AI voice, TTS |
 | Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
+| What's new | The sheet with the changes of a release, and its row in Settings ([texts](#whats-new-texts)) | Release notes, Changelog, Updates |
 | Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
 | days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it | streak, days in a row. These words are for a different count: [the streak](#the-streak) |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
@@ -89,6 +90,26 @@ These are the texts of the [retype after a miss](components/feedback.md#retype-a
 
 No text gives the number of tries, says "try again" or blames the learner.
 
+## What's new texts
+
+These are the fixed texts of ["What's new"](components/feedback.md#whats-new) and of its row in Settings ([Settings group](components/content.md#settings-group)).
+
+| Where | Text |
+| --- | --- |
+| Title of the popup. It is also the accessible name of the dialog | "What's new" |
+| Heading of a release | "Version 0.1.0-alpha.3": the word "Version", then the version of the release text, as the data file has it. It has no "v", no date and no name of a release |
+| Button of the bar | "Close" |
+| Main button at the end | "Close" |
+| Line for older releases | "You can read older changes in Settings, under “What's new”." |
+| Row in Settings: the name | "What's new" |
+| Row in Settings: the hint | "The changes in each version of the app." |
+| Row in Settings: the button | "Show what's new" |
+
+1. The apostrophe in "What's new" is the straight one (U+0027), in each of these texts. The release texts have the same character ([spec](../specs/whats-new.md), section 2).
+2. The quotation marks in the line for older releases are curly, because they are around the name of a row (rule 9 of [Form](#form)).
+3. The text of a change is not a fixed text. The data file gives it, and the spec has its rules and its check. It is a text of the app, so the [Voice](#voice) and the [Form](#form) apply: digits for each number, no exclamation mark and no jargon.
+4. No text of the popup says how many releases the learner did not see, or how long the learner was away.
+
 ## Text budgets
 
 The interface is in English. A translated interface is not decided: **Open: [D18](changing-the-standard.md#open-decisions).** These rules make the layout ready for it, and for 200% text. The budgets are a proposal of the designer, made from the texts of the mockups.
@@ -105,6 +126,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Notice, banner | 2 sentences or less | It wraps |
 | Hint of a setting | 4 sentences or less | It wraps |
 | Status line | 1 sentence | It wraps |
+| A change in "What's new" | 140 characters or less, and 2 to 5 changes for a release. The [spec](../specs/whats-new.md) owns these 2 limits (section 2) | `npm test` checks the data file. It wraps |
 
 1. A translated text can be 30% to 40% longer. A text in an Indic script is also taller.
 2. No text is cut with "…". A text wraps.

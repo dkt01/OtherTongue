@@ -13,7 +13,7 @@ Core owns each motion token. A language skin and a festival skin cannot change m
 5. **A motion never carries meaning alone.** Each state also has words, an icon or an ARIA state.
 6. **A right answer and a wrong answer get the same respect.** Nothing shakes for a wrong answer.
 7. Each duration and each easing is a token. A component has no duration and no easing as a number. A delay is a multiple of a token.
-8. A motion does not hold back a control. A control works while a motion plays.
+8. A motion does not hold back a control. A control works while a motion plays. The one exception is ["What's new"](components/feedback.md#a-late-press): it ignores a press of a pointer for 500 ms after it opens. The keys work at once. That time is not a motion, and reduced motion does not change it.
 9. No spinner turns without end ([Loading block](components/feedback.md#loading-block)).
 10. A festival has no motion in version 1 ([Festivals](festivals.md#rules)).
 
@@ -80,7 +80,7 @@ The style sheet has 5 keyframe sets. A motion gives its start or end state with 
 | 8 | Result "Not quite" | The result bar comes up in the same way. The cross fades in. Nothing shakes and nothing springs | `--c-motion-result` | `--c-ease-enter`, `--c-ease-fade` | None |
 | 9 | Growth of a progress mark | The fill of the bar moves to its new length, with a transform | `--c-motion-grow` | `--c-ease-enter` | None |
 | 10 | Lesson end | The drawing opens from its center: its rings grow and turn, one after the other, with `--c-motion-end-gap` between them. Then the 14 small pieces move out to their places. Then the lines of the list of gains rise 12 px | 1.6 s for all | `--c-ease-pop`, `--c-ease-enter` | None: the open drawing and the pieces show |
-| 11 | A sheet opens and closes | Phone: the sheet moves up from the bottom edge. Desktop: the panel moves in from the right. The scrim fades in. To close is the reverse | `--c-motion-sheet` to open, `--c-motion-leave-sheet` to close | `--c-ease-enter`, `--c-ease-exit`, `--c-ease-fade` | Fade to open. None to close |
+| 11 | A sheet opens and closes | Phone: the sheet moves up from the bottom edge. Desktop: the panel moves in from the right. The scrim fades in. To close is the reverse. The motion is the same for a sheet that opens by itself ("What's new") | `--c-motion-sheet` to open, `--c-motion-leave-sheet` to close | `--c-ease-enter`, `--c-ease-exit`, `--c-ease-fade` | Fade to open. None to close |
 | 12 | A helper switch | The check mark of the switch grows from 50% with a spring. The helper lines show or hide at once | `--c-motion-quick` | `--c-ease-pop` | None |
 | 13 | Loading | 3 blocks fade to 45% and back, 3 times. Each block starts `--c-motion-stagger` after the block before it. Then they rest | 1.53 s for all | `--c-ease-both` | None |
 | 14 | Return to the path with new progress | The path comes in from 104%. Then the tile gets its "done" mark, the bar of the unit grows, and the tile of the next lesson gets 4% larger one time | `--c-motion-open`, then 1.1 s for the marks | `--c-ease-enter`, `--c-ease-pop` | Fade, and the marks show at once |
