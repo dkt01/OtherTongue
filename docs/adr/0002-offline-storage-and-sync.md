@@ -59,8 +59,8 @@ Use these Dexie databases:
 | Database | Tables | Contents |
 |---|---|---|
 | `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
-| `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and personal app settings |
-| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
+| `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and the personal app settings that do not sync. A setting that syncs is an event in `events`, not a value in `kv` |
+| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
 
@@ -138,7 +138,7 @@ Rules:
 1. Events are immutable. To undo, append a new event (for example `lesson.reset`).
 2. Use UUIDv7 for event IDs. Do not use `crypto.randomUUID()`. UUIDv7 sorts by time, and the spike generator needs only `crypto.getRandomValues`.
 3. `appendEvent` writes the event row and the outbox row in one transaction. An event is never stored without an outbox row.
-4. Payloads contain only item IDs, numbers and enum values. Do not put free text in a payload. This keeps personal data to a minimum. The schema for each `(type, v)` gives the range of each number.
+4. Payloads contain only item IDs, numbers and enum values. Do not put free text in a payload. This keeps personal data to a minimum. The schema for each `(type, v)` gives the range of each number. A Boolean counts as an enum of 2 values.
 5. If a payload needs the content version, add `packVersion` to the payload.
 6. An old client skips event types and payload versions that it does not know. It must not crash.
 7. The event log is personal data. Only its owner can read it. Data export includes it (bead OtherTongue-0qc).
@@ -186,10 +186,16 @@ Events do not conflict, because events are only added and each ID is unique. The
 |---|---|
 | Lesson completion | A count of completions since the last reset. The "Reset" row gives the order. v1 has no score ([progress spec](../specs/progress.md) section 1, rule 3). |
 | Reset ("redo from scratch") | Order matters: use the total order `(occurredAt, id)` |
-| Settings that sync (future) | Last writer wins by `(occurredAt, id)` |
+| Settings that sync (`setting.changed`) | Last writer wins by `(occurredAt, id)`, for each setting. Fields and writer rules: [progress spec](../specs/progress.md) section 2.2. |
 | SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. Scheduler: [ADR-0011](0011-spaced-repetition-scheduler.md). |
 
 Amended 2026-12-08 (bead OtherTongue-6l7.26). The human approved this in chat on 2026-12-08: "Drop score (Recommended)". The first row was "Lesson completion, best score", with the rule "Order does not matter: `max(score)` and a count of completions". Event rule 4 and the `payload` comment also lose their score examples. The [progress spec](../specs/progress.md) gives the Phase 3 event types, the fold output, redo and the time budget.
+
+Amended 2026-12-26 (bead OtherTongue-cdta.74.13). The human approved this in chat on 2026-12-26: "Approve". The daily goal, "Show the day count" and "the learner saw the note" now sync, with one new event type, `setting.changed`. The conflict rule does not change. The amendment makes these changes:
+
+- "Derived state and conflict rules": the row "Settings that sync" loses "(future)", names the event and links to its rules.
+- "Local databases": a setting that syncs is in `events`, not in `kv`.
+- "User event log", rule 4: a Boolean counts as an enum of 2 values.
 
 Rules:
 

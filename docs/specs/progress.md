@@ -1,6 +1,6 @@
 # Spec: learner progress events, the progress fold and redo
 
-- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`. Bead OtherTongue-m2z built the server check of `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 built the server check of `release.seen`. Bead OtherTongue-6l7.271.14 built its client part: the writer and the fold. The popup that calls the writer is not built yet (bead OtherTongue-6l7.271.5).
+- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`. Bead OtherTongue-m2z built the server check of `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 built the server check of `release.seen`. Bead OtherTongue-6l7.271.14 built its client part: the writer and the fold. The popup that calls the writer is not built yet (bead OtherTongue-6l7.271.5). `setting.changed` is not built yet: bead OtherTongue-cdta.74.14 builds the server check, and bead OtherTongue-cdta.74.16 builds the writer and the fold.
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
@@ -19,16 +19,17 @@ Each row is one `(type, v)`. The envelope (`id`, `userId`, `deviceId`, `type`, `
 | `onboarding.done` | 1 | None (empty object) | The learner finishes or skips the first-run tour | 6l7.76 |
 | `feature.unlocked` | 1 | `feature` | The app shows the notice for a new feature | 6l7.78 |
 | `release.seen` | 1 | `version` | The user closes "What's new", or a new account starts without it (section 2.1) | 6l7.271.13, 6l7.271.14, 6l7.271.5 |
+| `setting.changed` | 1 | One of `dailyGoal`, `showDayCount` and `dayNoteSeen` | The learner changes a setting, or the note "New: days practiced" shows (section 2.2) | cdta.74.14, cdta.74.16, cdta.74.7, cdta.74.8, cdta.74.11 |
 
 Rules:
 
-1. **No numbers.** No v1 payload in this table has a number. So no range applies. A later field with a number needs a new `v` and a range here (ADR-0002 event rule 4). The `version` of `release.seen` is a string. Its pattern limits each part.
+1. **No free numbers.** No v1 payload in this table has a number with a range. The `dailyGoal` of `setting.changed` is an enum of 4 values. A later field with a number needs a new `v` and a range here (ADR-0002 event rule 4). The `version` of `release.seen` is a string. Its pattern limits each part.
 2. **No free text.** Payloads hold only IDs that match `^[a-z0-9-]{1,64}$` (ADR-0002, content packs, rule 15) and enum values. **One exception:** the `version` of `release.seen` is the ID of one release text, and it has dots. It matches the stricter pattern of section 2: digits, dots, hyphens and the fixed word `alpha`, 25 characters at most.
 3. **No score.** `lesson.completed` v1 has no `score`. The human decided this on 2026-12-08: "Drop score (Recommended)". The engine intents carry no score, and v1 has no pass mark (ADR-0010 section 10, rules 6 and 8). The chosen progress design shows counts only (design README, "What the 3 options share"). The server rejects a `score` field as an extra field.
 4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 8 does not need one.
 5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 8 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
 6. **No event for an exit.** If the learner leaves a lesson before the end, the app writes nothing more. The lesson starts again next time (ADR-0010 section 10, rule 4).
-7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format").
+7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format"). **One exception:** the time of a `setting.changed` event can be later than the clock (section 2.2, rule 5).
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
 9. **`onboarding.done` and `feature.unlocked`.** The chosen design of the tour and the notices is option C ([design/OtherTongue-6l7.36](../../design/OtherTongue-6l7.36/README.md), 2026-12-12). It keeps these two payloads, and `feature` has the value `dictionary` only. A later design that changes a payload updates this spec before a build writes it.
 10. **Review session.** A session outside lessons writes `srs.reviewed` only, never a `lesson.*` event. So it changes skill counts and the review schedule, and no lesson entry ([spaced repetition, section 6](spaced-repetition.md#review-session)).
@@ -180,13 +181,30 @@ Rules for the files:
 }
 ```
 
-Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`. Bead OtherTongue-m2z applies them to `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 applies them to `release.seen`. This section is the source of the server rules for these beads.
+`setting.changed` v1:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "maxProperties": 1,
+  "properties": {
+    "dailyGoal": { "enum": [0, 10, 20, 30] },
+    "showDayCount": { "type": "boolean" },
+    "dayNoteSeen": { "const": true }
+  }
+}
+```
+
+Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`. Bead OtherTongue-m2z applies them to `onboarding.done` and `feature.unlocked`. Bead OtherTongue-6l7.271.13 applies them to `release.seen`. Bead OtherTongue-cdta.74.14 applies them to `setting.changed`. This section is the source of the server rules for these beads.
 
 1. **Time form.** `occurredAt` matches `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`. Use `[0-9]`, not `\d`, because `\d` can match other digits in some regex engines. ADR-0011 section 3 gives the full form for `srs.reviewed`. This spec applies it to all Phase 3 types.
 2. **Real time.** The value must also be a real UTC time. The date must exist in the calendar. The hour is 00 to 23. The minute and the second are 00 to 59, so a leap second (`:60`) is rejected. Check these limits in the server code. Do not depend on a library parser, because parsers differ on `:60` and `T24:00`. So the server rejects `2026-02-30T10:00:00.000Z`, `2026-12-08T24:00:00.000Z` and `2026-12-08T10:00:60.000Z`. The client parser is looser on purpose (ADR-0011 section 3, "Time format"). It skips a value that it cannot parse and rejects nothing.
 3. **Permanent.** A failure of rule 1, rule 2 or a schema is a permanent rejection (ADR-0002, sync protocol, row "Rejected events"). Bead OtherTongue-uei.46 (sync endpoint) owns the reason codes.
 4. **Pull.** ADR-0002 question Q1 limits `occurredAt` on the server. The server returns a limited value in the same full form as rule 1.
-5. **Older server.** Bead OtherTongue-m2z added the `onboarding.done` and `feature.unlocked` schemas after the design choice. A server without that change rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events. The same applies to `release.seen` (section 2.1).
+5. **Older server.** Bead OtherTongue-m2z added the `onboarding.done` and `feature.unlocked` schemas after the design choice. A server without that change rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events. The same applies to `release.seen` (section 2.1) and `setting.changed` (section 2.2).
 6. **No pack.** The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4). The server also does not check that a release with the `version` of `release.seen` exists.
 7. **New enum value.** A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable. A `version` of `release.seen` is not an enum value. So a new release needs no new `v` and no server change.
 
@@ -232,6 +250,38 @@ A rejection must be rare. The web app does not read the schema file at run time.
 - **ADR-0015** (Proposed): a new event type is not an API version change (section 2, rule 3). There is no new route, no new error code and no new rejection reason.
 
 The event needs no migration: `user_events.type` is `text` and `payload` is `jsonb`, with no check on their values.
+
+### 2.2 The settings of the learner
+
+`setting.changed` keeps 3 values in the account. The human decided this on 2026-12-26: "Sync across devices" (bead OtherTongue-cdta.74.12). [practice-days.md](practice-days.md) section 7 says what the app does with the values. This section gives the event.
+
+| Field | Values | Default, with no event |
+|---|---|---|
+| `dailyGoal` | `0` (Off), `10`, `20`, `30` | `0` |
+| `showDayCount` | `true`, `false` | `true` |
+| `dayNoteSeen` | `true` | `false` (not seen). No event holds `false` |
+
+```ts
+interface LearnerSettings {
+  dailyGoal: 0 | 10 | 20 | 30;
+  showDayCount: boolean;
+  dayNoteSeen: boolean;
+}
+function learnerSettings(events: Iterable<UserEvent>): LearnerSettings;
+```
+
+1. **One value in each event.** The payload has exactly 1 of the 3 fields. So a new goal on one device does not undo the switch on another device.
+2. **Fold.** `learnerSettings` is a pure function beside `rebuildProgress`. It skips the same events: a `rejected` mark, an unknown `v`, a time that does not parse and a bad payload. For each field, the last event with that field by `(occurredAt, id)` gives the value (ADR-0002, "Derived state and conflict rules"). The order of arrival and duplicates do not change it.
+3. **One store.** The event log is the only store of these values. The app keeps no copy in `kv`.
+4. **No event without a change.** The app writes no event if the value is already the value of `learnerSettings`. This includes a default. For `dayNoteSeen`, it also writes no event if the log has a rejected one with a valid payload. If not, each page view with the note could add one more rejected event.
+5. **The latest choice wins.** Take the event that gives the value of this field now (rule 2). The `occurredAt` of the new event is the clock, or the time of that event plus 1 ms, if that is later. So a choice also wins after the learner corrects a fast clock. Example: the last goal has the time 13 January 12:00:00.000, from a fast clock. The learner corrects the clock to 10 January and sets a new goal. The new event has the time 13 January 12:00:00.001.
+6. **One transaction.** The app reads the events for rules 4 and 5 and writes the new event in one transaction. Thus 2 tabs cannot use the same time.
+
+**Accepted limit.** A learner makes 2 choices of one value offline: one with a clock that is days fast, and one after the correction and a reload. The server can move both times to the same time ([sync.md](sync.md) section 2). The `id` then decides, and the first choice can win. The learner sets the value again. The human accepted this limit on 2026-12-26.
+
+**Same behavior as `release.seen`.** The table of section 2.1 is also true for this event in these cases: offline, a sign-out with an event that is not sent, another user, an older API, an older app that pulls the event, and account deletion. The same is true for the sync panel, the install box and the 30-day limit. After a sign-out that loses an event, the last synced value comes back. After a rejection, the value before the event applies again. After a rejected `dayNoteSeen`, the note can thus show again.
+
+There is no migration, no new route, no new error code and no new rejection reason, for the reasons at the end of section 2.1. ADR-0002 has an amendment of 2026-12-26 for this event.
 
 ## 3. The progress fold
 
@@ -293,6 +343,7 @@ Speaking (`say_aloud`), tracing and typing (ADR-0010 section 5, rule 14) give no
 - `featureNotices` holds each `feature` value of a `feature.unlocked` event. The app shows the notice for a feature only if its value is not in the list. So each notice shows once for each user, also after a sync to a new device.
 - `releaseSeen` is the value of section 2.1, rule 3. A `release.seen` event changes no other field, and it is not progress on a lesson.
 - `rejectedRelease(events)` is the second value of section 2.1, rule 3. It is a separate pure function beside `rebuildProgress`, so the fold still removes rejected events. Only the popup and write decision of rule 4 reads it.
+- `learnerSettings(events)` gives the settings of section 2.2. It is also a separate pure function. A `setting.changed` event changes no field of `Progress`.
 
 ## 4. Values that need the installed pack
 
@@ -395,6 +446,21 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | The app closes the popup for a version that is the same as `releaseSeen` or lower | No new event | 6l7.271.14 |
 | The log has a rejected `release.seen` with a valid payload for version V. The newest text in the build is V or lower. The app starts, also for a new account. | No popup and no new event | 6l7.271.14 |
 | The pattern of the web writer and the `pattern` in `schemas/events/release.seen.v1.schema.json` (section 2, "Rules for the files") | Equal. Any difference fails the client test. | 6l7.271.14 |
+| `setting.changed` with `dailyGoal` `0`, `10`, `20` or `30`, with `showDayCount` `true` or `false`, or with `dayNoteSeen` `true` | Accepted. A pull by a second device returns the event. | cdta.74.14 |
+| `setting.changed` with an empty payload, with 2 of the fields, with an extra field, with `dailyGoal` `15`, `"20"` or `null`, with `showDayCount` `0` or `"false"`, or with `dayNoteSeen` `false` | Rejected by the server, permanent (`invalid_payload`); refused by the writer and skipped by the fold | cdta.74.14, cdta.74.16 |
+| Each good and bad payload of the 2 rows above, in the check of the web writer and in `schemas/events/setting.changed.v1.schema.json` | The same result. Any difference fails the client test. | cdta.74.16 |
+| No `setting.changed` event | `dailyGoal` `0`, `showDayCount` `true`, `dayNoteSeen` `false` | cdta.74.16 |
+| 2 devices set the goal: 10, then 20 with a later `occurredAt`. Any arrival order, with duplicates | 20 | cdta.74.16 |
+| 2 goals with the same `occurredAt` | The larger `id` wins | cdta.74.16 |
+| One device sets the goal to 20, and another device turns `showDayCount` off later | `dailyGoal` `20` and `showDayCount` `false` | cdta.74.16 |
+| Goal 10, then a rejected event with goal 20. Also: only a rejected event | 10. With only the rejected event: `0` | cdta.74.16 |
+| The app sets a value that is the same as the value now, or as the default with no event | No new event | cdta.74.16 |
+| Goal 20, then Off | A new event with `dailyGoal` `0`. The value is `0` | cdta.74.16 |
+| The last goal event has a time 3 days after the clock. The learner sets a new goal | The new event has the time of the last one plus 1 ms. The new goal wins | cdta.74.16 |
+| As the row above, but only a `showDayCount` event has the later time | The new goal event has the time of the clock | cdta.74.16 |
+| 2 tabs set the goal at the same time, after an event with a later time than the clock | The 2 new events have different times | cdta.74.16 |
+| The log has only a rejected `dayNoteSeen` event. The note shows | `dayNoteSeen` is `false`. No new event | cdta.74.16 |
+| A log with and without `setting.changed` events | `Progress` and `schedule(events)` are the same | cdta.74.16 |
 | `srs.reviewed` with `quizType` `recall` and `answerFacet` `romanization` | Rejected | 1k8 |
 | `lessonId` `Te-Lesson-1` | Rejected | 6l7.65 |
 | `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65, 1k8 |
@@ -413,6 +479,7 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
 4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 finds completed lessons with `everCompleted` (section 4, rule 3). It does not use `completions`, because a reset clears that value.
 5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 needs one more change (bead OtherTongue-5c3): add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal. Bead OtherTongue-1k8 made the other changes: the server pattern, the real-time check and the link to section 2 of this spec.
+6. **ADR-0002**, "Local databases", event rule 4 and the derived state row "Settings that sync": the amendment of 2026-12-26 for `setting.changed` (section 2.2). The human approved it on 2026-12-26 ("Approve").
 
 ## 10. Alpha 0 progress and Alpha 1 accounts
 
@@ -446,6 +513,6 @@ Alpha 0 has no accounts. It stores each event with `userId` `local` in the datab
 - [ADR-0002](../adr/0002-offline-storage-and-sync.md): event log, sync protocol, derived state, question Q4
 - [ADR-0010](../adr/0010-lesson-and-quiz-format.md): lesson engine intents and completion
 - [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) and [spaced-repetition.md](spaced-repetition.md): scheduler and `srs.reviewed`
-- [practice-days.md](practice-days.md): days practiced, the streak, the daily goal and "Welcome back."
+- [practice-days.md](practice-days.md): days practiced, the streak, the daily goal and "Welcome back.", and the use of `setting.changed`
 - [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md): home, progress and redo (option B)
 - [curriculum.md](../curriculum.md) section 8, principles P6 and P14

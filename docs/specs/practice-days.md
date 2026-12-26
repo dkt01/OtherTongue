@@ -1,11 +1,11 @@
 # Spec: days practiced, the streak, the daily goal and "Welcome back."
 
-- **Status:** Proposed (bead OtherTongue-cdta.74.6). Nothing is built. These beads build it: OtherTongue-cdta.74.7 (the counts and the store), cdta.74.8 (the top bar and the note), cdta.74.9 (the "Today" card), cdta.74.10 (the lesson end), cdta.74.11 (the settings) and OtherTongue-6l7.67 (the review end).
+- **Status:** Proposed (bead OtherTongue-cdta.74.6). Nothing is built. These beads build it: OtherTongue-cdta.74.7 (the counts and the store), cdta.74.8 (the top bar and the note), cdta.74.9 (the "Today" card), cdta.74.10 (the lesson end), cdta.74.11 (the settings) and OtherTongue-6l7.67 (the review end). Before them, OtherTongue-cdta.74.14 (the API) and cdta.74.16 (the web part) build the event that syncs the settings.
 - **Decisions:** the answers of the human (section 1). [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, derived state, local databases). If this spec and an ADR disagree, the ADR wins.
 - **Limits:** [Motivation](../design-standard/patterns/motivation.md) of the design standard, mainly "Stage 2" and "The streak".
 - **Look:** not in this spec. The human selected option A of [design/OtherTongue-cdta.74.3](../../design/OtherTongue-cdta.74.3/README.md). Bead cdta.74.5 puts the look and the exact texts into the standard. The texts in this spec are examples.
 
-**No new data.** This spec needs no new event, no API change, no database migration and no change of ADR-0002 (section 9).
+**New data.** The counts need no new data. The daily goal, "Show the day count" and "the learner saw the note" sync with one new event, `setting.changed` ([progress.md](progress.md#22-the-settings-of-the-learner), section 2.2). It needs a change of the API and an amendment of ADR-0002, but no database migration (section 9).
 
 ## 1. The answers of the human
 
@@ -24,6 +24,9 @@
 | Which design? | "I choose option a for 6l7.271.3 and option a for cdta.74.3." | 2026-12-26 | cdta.74.4 |
 | At a rise in option A, does the old number move up and out, and then the new number come in? | "Yes, old then new" | 2026-12-26 | cdta.74.4 |
 | Does the small marigold ship in the day chip, the "Today" card and the note before a native speaker confirms it? | "Yes, ship it" | 2026-12-26 | cdta.74.4 |
+| Do the goal, the switch and the note reset after sign-out and on a second device? | "Sync across devices" | 2026-12-26 | cdta.74.12 |
+| The controls in Settings before the first sync | "Keep usable" | 2026-12-26 | cdta.74.13 |
+| The event `setting.changed` and the amendment of ADR-0002 | "Approve" | 2026-12-26 | cdta.74.13 |
 
 The marigold is only a drawing. No rule of this spec depends on it.
 
@@ -69,7 +72,7 @@ function streakChange(seen: Streak | null, now: Streak | null): StreakChange; //
 4. **Lesson reset.** `lesson.reset` removes no event, so no count changes.
 5. **Late events.** An event that a sync brings counts on the day of its time, not on the day of its arrival.
 
-**When an element shows:**
+**When an element shows.** On a new device, each element of this table also waits for the data of the account (section 7, rule 4).
 
 | Element | Shows if |
 |---|---|
@@ -90,12 +93,12 @@ The app does not limit `answersToday` to the goal: 22 answers with a goal of 20 
 
 There is no timer. A main page that stays in view over midnight keeps its counts until the next of these moments. An end screen does not change after its first render.
 
-A pull that only moves the time of an event does not change `syncStore.version`. The counts then change at the next moment of the list above.
+A pull that only moves the time of an event does not change `syncStore.version`. The counts and the settings then change at the next moment of the list above.
 
 ## 4. The ends of a lesson and of a short review
 
 1. **One read.** The player reads the events one time, before the end screen renders, for the gains and the counts. The limit of 2 s stays (`COUNT_LIMIT_MS`, `apps/web/src/lib/player/gains.ts`). The visible lines are in the first render.
-2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run.
+2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run. If the data of the account is not ready (section 7, rule 4), the end shows no day line and no goal line, but "Welcome back." can show.
 3. **Short review: yes.** The end of a short review shows the same day line, goal line and motion as a lesson end. A day can start with a short review, and it is a practice day. These lines are counts, so they agree with "counts only" in rule 8 of [A lesson](../design-standard/patterns/README.md#a-lesson). A short review never shows "Welcome back.", because the human decided the text for the lesson end only.
 4. **Who builds it.** Bead cdta.74.10 makes the lines one component and connects it to the lesson end. Bead OtherTongue-6l7.67 builds the review screen after that. It connects the component to the review end, and it owns the tests of rows 64 to 66.
 
@@ -158,57 +161,58 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 
 ## 6. The note "New: days practiced"
 
-1. The note shows on Learn or Script, in the first page view that has the day count in the top bar. It shows only if this user did not see it on this device.
-2. The app saves it as seen when the note renders. The note stays until that page view ends. A page load after that does not show it.
+1. The note shows on Learn or Script, in the first page view that has the day count in the top bar. It shows only if `dayNoteSeen` is `false` (section 7).
+2. The app writes `dayNoteSeen` when the note renders. The note stays until that page view ends. A page load after that does not show it.
 3. The top bar of another main page does not use up the note.
 4. A learner who has practice days before the update also gets the note one time.
-5. **Where it is kept.** The key `dayNoteSeen` in `kv` of the user database (section 7). `feature.unlocked` is not possible: a second `feature` value needs a new `v` and an API change ([progress.md](progress.md), section 2, server rule 7).
-6. **Limit.** The value does not sync, and sign-out deletes it. So the note can show again after a new sign-in and on a second device. The answer to D5 does not cover this. It is a part of the open consequence in section 7, rule 3.
-7. If the save fails, the note can show again.
+5. **One time for the account.** The value syncs. So the note does not show again after a new sign-in or on a second device. If 2 devices are offline, each can show the note one time.
+6. If the write fails, the note can show again.
 
 ## 7. Settings and store
 
-All values are in `kv` of `ot-user-<userId>`:
-
-| Key | Values | Default |
+| Value | Where | Syncs |
 |---|---|---|
-| `setting:dailyGoal` | `0` (Off), `10`, `20`, `30` | `0` |
-| `setting:showDayCount` | Boolean | `true` |
-| `streakSeen:end`, `streakSeen:bar`, `streakSeen:card` | `{ count, start }`: 2 integers, `count` is 1 or more | None |
-| `dayNoteSeen` | `true` | None |
+| `dailyGoal`, `showDayCount`, `dayNoteSeen` | `setting.changed` events in the event log. [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2 gives the values, the defaults, the fold and the writer | Yes |
+| `streakSeen:end`, `streakSeen:bar`, `streakSeen:card`: `{ count, start }`, 2 integers, `count` is 1 or more. No default | `kv` of `ot-user-<userId>` | No |
 
-1. **Why this database.** ADR-0002, "Local databases", puts personal app settings there. `ot-settings` holds device and keyboard preferences only, and no personal data. A goal is a choice of one learner, and a streak is personal data. ADR-0002 calls "hint seen" a preference, so a seen mark of one learner is a personal one. The sync state already keeps such a mark there (`rejectedSeen`, `apps/web/src/lib/sync/counts.ts`). `kv` is an existing table, so its version does not change.
-2. **Device only.** The values do not sync, and the app sends them to no server.
-3. **Sign-out.** Sign-out deletes the values, and so does a sign-in of another user (ADR-0002, "Shared devices and sign-out", rules 1 and 5). After the next sign-in, each value has its default. The same is true on a second device.
-   - **Open consequence for the human.** A learner turns the day count off, signs out and signs in. The days practiced and the streak then show again, and the learner must turn them off again. The goal is Off again. No answer in section 1 covers this.
-   - This spec obeys ADR-0002 as it is now. A choice that stays needs an amendment of ADR-0002 or a sync event. Only the human can decide that.
-4. **Bad value.** A missing or bad value gives the default.
-5. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
-6. **Connection.** Use `getEventLog().database()`. Do not open a second connection: a late write could make a deleted database again.
-7. **User change.** The store empties its memory when the user changes. A value of one user never shows for another user.
-8. **Two tabs.** The last write wins. The other tab gets the value at its next read.
-9. **A new goal** applies to the answers of today at once.
+1. **Synced values.** The store reads them with `learnerSettings`, from the same events as the counts. It writes them only with the writer of bead cdta.74.16.
+2. **Seen streaks.** They say what this device showed, so they do not sync. A streak is personal data. So ADR-0002, "Local databases", puts them in the user database. `kv` is an existing table, so its version does not change.
+3. **Sign-out.** Sign-out deletes the user database. After the next sign-in, the first sync brings the 3 synced values back. The same is true on a second device. The seen streaks do not come back (section 5, rule 7). For a change that is not synced at sign-out, see [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2.
+4. **Wait for the data of the account.** On a new device, the log does not have the choices of the learner until the first sync ends. A hidden count or a seen note could then show again for a moment. So the chips, the "Today" card, the day line, the goal line and the note do not show until the data is ready, and they save nothing.
+   - "Data ready" has the meaning of [whats-new.md](whats-new.md#1-terms), section 1: the account was made in this page load, or a sync of the account ran to its end on this device at any time. So a device that synced before does not wait, also offline.
+   - The store reads the sync state first and the events after that, for the reason in [whats-new.md](whats-new.md#4-when-the-app-decides), section 4, rule 1.
+   - If the data gets ready while a page is in view, the elements show from the next page view (section 8, rule 7).
+   - "Welcome back." does not wait, because no setting hides it.
+5. **The controls do not wait.** The human decided this: "Keep usable" (section 1). Before the first sync, a control shows the value from the events on this device, or the default. A choice applies at once. It is a normal event, so the latest choice wins after the sync. If the sync brings another value, the control shows it.
+6. **Bad value.** A bad seen streak counts as no seen streak.
+7. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
+8. **Connection.** Use the connection of `getEventLog()`. Do not open a second connection: a late write could make a deleted database again.
+9. **User change.** The store empties its memory when the user changes. A value of one user never shows for another user.
+10. **Two tabs.** The latest choice wins, and so does the last write of a seen streak. The other tab gets the value at its next read.
+11. **A new goal** applies to the answers of today at once.
 
 | State | Owner | Persisted |
 |---|---|---|
 | Events | The event log | `events` |
 | The counts | The practice store, from the last read | No |
-| Settings, seen streaks, seen note | The practice store | `kv` of the user database |
+| Settings, seen note | The event log. The practice store holds the values of the last read | `events` |
+| Seen streaks | The practice store | `kv` of the user database |
 | The kind of the change for a page view | The place that shows it | No |
 
 The top bar and the "Today" card read the same store, so they always show the same numbers.
 
 ## 8. Read time, chunks and offline use
 
-1. **Read.** The counts use the events that the load step or the player already read. Learn and Script do not read the log a second time. The Dictionary, "You", Settings and Help read it if the store has no counts (rule 7), or at a moment of section 3.
+1. **Read.** The counts use the events that the load step or the player already read. Learn and Script do not read the log a second time. The Dictionary, "You", Settings and Help read it if the store has no counts (rule 7), if the data of the account was not ready at the last read (section 7, rule 4), or at a moment of section 3.
 2. **Budget with 10,000 events.** `practiceCounts` has a CI guard: a median of 150 ms or less at 4x CPU throttle, 10 runs, with the fixture of `apps/web/e2e/fold-time.spec.ts`. Bead cdta.74.7 adds it to that file and to [building.md](../building.md). The guard of the full rebuild (300 ms) does not change.
 3. **Reference phone.** The time also counts for the 100 ms of ADR-0002 question Q4. Bead OtherTongue-6l7.164 measures it with the rebuild.
 4. **Hint for the build.** Do not call `Intl.DateTimeFormat` for each event. Use the `Date` getters (section 2, rule 1).
 5. **Chunks.** The code is in `apps/web/src/lib/practice/`. No file of the initial load has a static import of it. It loads with `path/load.ts` and with the lesson player. Both load lazily. The other main pages load it with a dynamic import.
-6. **Initial JS.** Bead cdta.74.7 adds nothing to it, and it adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load. Bead cdta.74.8 puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room.
+6. **Initial JS.** Bead cdta.74.7 adds nothing to it, and it adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load. Bead cdta.74.8 puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room. Bead cdta.74.16 also needs that room, because it changes `events/log.ts` and `events/payload.ts`, which are in the initial load.
 7. **First paint.** A page never waits for the counts.
    - The chips show with the page content only if the counts are ready when the content is ready. Then both show in the same paint. On Learn and Script, the load step gives both. The store keeps the counts between main pages, so the next page has the chips in its first paint.
    - If the counts are not ready then, or the read fails, the content shows without the chips. This can occur after a cold start on another main page. The chips wait for the next page view. Thus a late chip never moves content that the learner reads.
+   - While the data of the account is not ready (section 7, rule 4), the counts are not ready. The "Today" card then waits for the next page view, as the chips do.
    - In that page view, a sync or a change of a setting also shows no chip. On Settings, the control shows the new value and the app saves it. The chips show the effect at the next page view.
 8. **Offline.** All of this works with no network. The precache holds the new chunks. There is no new cache rule. If the chunk does not load, the page shows without the chips.
 
@@ -216,10 +220,10 @@ The top bar and the "Today" card read the same store, so they always show the sa
 
 | Part | Check on 2026-12-26 |
 |---|---|
-| Events | None new. The client writes `srs.reviewed` and `lesson.completed` now (`apps/web/src/lib/events/types.ts`) |
-| API | No change. The server accepts both types and stores `occurredAt` (`apps/api/src/sync/`) |
-| Migration | None, on the server and in IndexedDB |
-| ADR-0002 | No change (section 7, rule 1) |
+| Events of the counts | None new. The client writes `srs.reviewed` and `lesson.completed` now (`apps/web/src/lib/events/types.ts`). The server accepts both types and stores `occurredAt` (`apps/api/src/sync/`) |
+| API routes and errors | No change. The only API change is the new event type `setting.changed` (bead cdta.74.14) |
+| Migration | None, on the server and in IndexedDB. `user_events.type` is `text` and `payload` is `jsonb`, with no check on their values |
+| The conflict rule of ADR-0002 | No change. The amendment of 2026-12-26 names the event and the place of the values |
 | Telemetry | None |
 
 ## 10. Case table
@@ -242,7 +246,7 @@ The column "Bead" has the last number of `cdta.74.<n>`, or the ID `6l7.67`. Each
 | 4 | Practice on 8 and 9 January, not today | `days` 2, streak 2 | U, E | 7, 8 |
 | 5 | 1 missed day: practice on 7 and 8 January, not on 9 January, not today | `days` 2, `streak` `null`. The day chip shows only the days practiced | U, E | 7, 8 |
 | 6 | As row 5, then practice today | `days` 3, streak 1 | U | 7 |
-| 7 | Only `lesson.started`, `lesson.reset`, `onboarding.done` or `release.seen` today | No practice day | U | 7 |
+| 7 | Only `lesson.started`, `lesson.reset`, `onboarding.done`, `release.seen` or `setting.changed` today | No practice day | U | 7 |
 | 8 | A rejected event, a duplicate ID, a bad payload, a bad time or an unknown `v` | The event does not add to a count. A duplicate counts one time | U | 7 |
 | 9 | A lesson that is not in the installed pack | Its events count | U | 7 |
 | 10 | `lesson.reset` after practice | Each count stays | U | 7 |
@@ -307,8 +311,9 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 45 | The next page view after row 44, or a reload | The chip, no note | E | 8 |
 | 46 | The first main page with the chip is the Dictionary. Then the learner opens Learn | No note in the Dictionary. The note on Learn | E | 8 |
 | 47 | A learner with 12 practice days updates the app | The note, one time | E | 8 |
-| 48 | Sign-out, then sign-in | The note, one more time | E | 8 |
+| 48 | The learner saw the note, and all is synced. Then sign-out and sign-in, or a sign-in on a second device | No note, also after the first sync | E | 8 |
 | 49 | "Show the day count" is off | No note. Nothing is saved | E | 11 |
+| 93 | 2 devices that synced before are offline. Each opens Learn with the chip | The note, one time on each device. After the sync, no note on either device | U | 7 |
 
 ### The change of the streak, the motion and the ends
 
@@ -349,11 +354,19 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 
 | No. | Case | Result | Test | Bead |
 |---|---|---|---|---|
-| 71 | No stored value, for a new and for an existing learner | The goal is Off, and the day count shows | U | 7 |
-| 72 | A stored goal of 15, or `"20"` | Off | U | 7 |
+| 71 | No `setting.changed` event, for a new and for an existing learner | The goal is Off, and the day count shows | U | 7 |
+| 72 | The only `setting.changed` event has a goal of 15, or `"20"` | Off | U | 16 |
 | 73 | The database does not open, or the read fails | The defaults, and the page shows | U | 7 |
 | 74 | The learner sets a goal of 20 and reloads | 20 | U, E | 7, 11 |
-| 75 | Sign-out, then sign-in. Also another user on the device | The defaults | U | 7 |
+| 75 | The goal is 20 and "Show the day count" is off, and all is synced. Then sign-out and sign-in | After the first sync: the goal is 20, and the day count is off | U, E | 7, 11 |
+| 94 | The same settings as in row 75, all synced. The learner signs in on a second device | The result of row 75, on the second device | E | 11 |
+| 95 | As row 75, but another user signs in on the device | The values of that user, or the defaults | U | 7 |
+| 96 | A sign-in on a new device. The first sync did not end. The learner ends a lesson and goes to Learn | No day line, no goal line, no chip, no "Today" card and no note. The app saves no seen streak and writes no `dayNoteSeen` | U, E | 7, 8, 9, 10 |
+| 97 | As row 96, but the learner ends a short review | No day line and no goal line | E | 6l7.67 |
+| 98 | As row 96. The first sync ends while Learn is in view, and it brings no event | Learn does not change. The next page view has the elements | U, E | 7, 8, 9 |
+| 99 | A sign-up in this page load. Also: an offline start on a device that synced before | No wait: the elements show | U | 7 |
+| 100 | As row 96. The account has the goal 10. The learner sets the goal to 20 in Settings before the first sync ends | The control shows 20 at once. After the sync, the goal is 20 on each device | E | 11 |
+| 101 | As row 96. The account has the goal 20, and the learner sets nothing | The control shows Off. After the sync, it shows 20 | E | 11 |
 | 76 | "Show the day count" off | No days practiced and no streak in the 3 places. The goal stays | E | 11 |
 | 77 | The goal is 20, with 14 answers today | The chip has 14 of 20. No goal line at the end | U, E | 7, 8, 10 |
 | 78 | The goal is 20, with 22 answers today | The chip has 22 of 20. The goal line shows | U, E | 7, 8, 10 |
@@ -370,13 +383,17 @@ Bead cdta.74.5 changes the standard for these points:
 1. [Motivation](../design-standard/patterns/motivation.md#stage-2), the table row "Daily goal" ("The ring starts empty each day"): the goal chip does not show at 0 answers (section 3).
 2. [Patterns](../design-standard/patterns/README.md#a-lesson), rule 8: the end of a short review can also have the day line and the goal line (section 4).
 3. The chips are text, not links (section 5).
-4. The hint of each control: the choice is on this device, and sign-out removes it (section 7).
+4. The daily goal and "Show the day count" sync (section 7). So these texts change:
+   - The hint of each of these 2 controls must not say "Saved on this device." This is an exception to rule 9 of [Words](../design-standard/words.md) and to the row "Hint" of [Content](../design-standard/components/content.md).
+   - [Motivation](../design-standard/patterns/motivation.md#stage-2), rule 8: "The goal is saved on the device only. A goal that syncs is new work."
+   - The table of the same section, row "Daily goal": "a new setting on the device".
 5. [The streak](../design-standard/patterns/motivation.md#the-streak), the limits of the announcement: only an end screen announces a change of the count. The top bar and the "Today" card do not (section 5).
 
 ## Links
 
-- [progress.md](progress.md): events, payload checks, the progress fold and the full rebuild
+- [progress.md](progress.md): events, payload checks, the event `setting.changed`, the progress fold and the full rebuild
 - [sync.md](sync.md): the limits of `occurredAt`
+- [whats-new.md](whats-new.md): the term "Data ready"
 - [spaced-repetition.md](spaced-repetition.md), section 6: the review session
 - [ADR-0002](../adr/0002-offline-storage-and-sync.md): local databases, derived state, sign-out
 - [Motivation](../design-standard/patterns/motivation.md) and [Exceptions by the human](../design-standard/principles.md#exceptions-by-the-human)
