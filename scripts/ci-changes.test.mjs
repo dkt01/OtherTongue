@@ -32,6 +32,9 @@ describe('filter', () => {
       'docs/building.md',
       'docs/adr/0014-publish-only-from-a-github-release.md',
       'docs/gates/g1.md',
+      'docs/specs/dictionary.md',
+      'docs/specs/whats-new.md',
+      'docs/legal/media-captions.md',
       'design/OtherTongue-uei.42/README.md',
       'README.md',
     ];
@@ -79,8 +82,11 @@ describe('filter', () => {
 
   test('a test or a build reads these documents, so its jobs run', () => {
     assertRuns('docs/configuration.md', ['rust-test', 'rust-check', 'web-test']);
-    assertRuns('docs/specs/progress.md', ['rust-test', 'rust-check', 'web-test']);
-    assertRuns('docs/specs/kinship.md', WEB);
+    assertRuns('docs/specs/progress.md', ['rust-test', 'rust-check']);
+    for (const name of ['romanization', 'kinship', 'keyboard']) {
+      assertRuns(`docs/specs/${name}.md`, WEB);
+    }
+    assertRuns('docs/specs/lessons.md', ['web-test']);
     assertRuns('docs/legal/alpha-1-privacy-note.md', WEB);
     assertRuns('docs/legal/reviewer-notice.md', ['rust-test', 'web-test']);
     for (const file of [
@@ -96,6 +102,11 @@ describe('filter', () => {
     ]) {
       assertRuns(file, ['web-test']);
     }
+  });
+
+  test('a file in docs/specs or docs/legal that is not Markdown runs every job', () => {
+    assert.deepEqual(skipped(['docs/specs/example.json']), []);
+    assert.deepEqual(skipped(['docs/legal/notice.txt']), []);
   });
 
   // ADR-0021, section 6: a pull request that changes only a generated table runs the drift check.

@@ -2189,7 +2189,10 @@ The filter fails closed. A file that no rule names runs every job. Some examples
 | Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
-| `docs/specs/`, `docs/legal/` | The 2 Rust jobs and the web jobs |
+| `romanization.md`, `kinship.md` and `keyboard.md` of `docs/specs/`, `docs/legal/alpha-1-privacy-note.md` | The web jobs |
+| `docs/specs/lessons.md` | `Web tests` |
+| `docs/specs/progress.md` | The 2 Rust jobs |
+| `docs/legal/reviewer-notice.md` | The 2 Rust jobs and `Web tests` |
 | `apps/web/`, `apps/site/`, `content/te/`, `content/review/` | The web jobs |
 | `.rs` and `.sql` files in `apps/api/`, `.sqlx/` | The 2 Rust jobs, the 2 `API image` jobs, `End-to-end real API`, `Caddy image (amd64)` and `Web tests` |
 | `apps/api/Cargo.toml` | The jobs of the row above and `Rust dependencies (cargo-deny)` |
