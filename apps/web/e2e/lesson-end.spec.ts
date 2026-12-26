@@ -19,6 +19,22 @@ import type { LoadedLesson } from '../src/lib/player/types';
 const gains = (page: Page) => page.getByRole('listitem').filter({ hasText: 'in review' });
 const words = (page: Page) => page.getByRole('table', { name: 'Words in this lesson' });
 const drawing = (page: Page) => page.locator('main svg.marigold');
+const lessonPage = (page: Page) => page.locator('main.lesson');
+const bar = (page: Page) => page.locator('main .abar');
+
+/**
+ * Scrolls the end to its last content, and says how far that content goes below the top of the
+ * action bar, in px. 0 or less: no content is under the bar.
+ */
+const underBar = (page: Page) =>
+  page.evaluate(() => {
+    const panes = document.querySelector('main > .panes')!;
+    panes.scrollTop = panes.scrollHeight;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const top = document.querySelector('main > .abar')!.getBoundingClientRect().top;
+    const last = panes.lastElementChild!.getBoundingClientRect().bottom;
+    return Math.ceil(Math.max(last, panes.getBoundingClientRect().bottom) - top - 0.5);
+  });
 
 /** The steps of the fixture lesson, and the buttons that leave each one with no answer given. */
 const STEPS: [title: string, ...buttons: string[]][] = [
@@ -129,6 +145,64 @@ test('the lesson end has the drawing, the counts, the gains, the words and the b
   await expect(page.locator('main [style]')).toHaveCount(0);
   expect(outside).toEqual([]);
 });
+
+test('on a phone, the 2 buttons are in the action bar and stay in view while the end scrolls', async ({
+  page,
+}) => {
+  const height = 553;
+  await page.setViewportSize({ width: 360, height });
+  await openLesson(page);
+  await finishLesson(page);
+  await expect(heading(page)).toBeFocused();
+  await expect(lessonPage(page)).toHaveAttribute('data-pinned', 'true');
+  for (const name of ['Back to the path', 'Do the lesson again']) {
+    await expect(bar(page).getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+
+  // The part that scrolls holds the table and "Report a problem". The document does not scroll.
+  const panes = page.locator('main > .panes');
+  expect(await panes.evaluate((one) => one.scrollHeight - one.clientHeight)).toBeGreaterThan(0);
+  expect(await underBar(page)).toBeLessThanOrEqual(0);
+  expect(await panes.evaluate((one) => one.scrollTop)).toBeGreaterThan(0);
+  await expect(button(page, 'Report a problem')).toBeInViewport({ ratio: 1 });
+  const edge = await bar(page).evaluate((element) => element.getBoundingClientRect().bottom);
+  // The hidden status regions of the app shell are after the page, and they are 1 px high.
+  expect(Math.abs(edge - height)).toBeLessThanOrEqual(1);
+  for (const name of ['Back to the path', 'Do the lesson again']) {
+    await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  }
+});
+
+for (const [textSize, width] of [
+  ['100%', 320],
+  ['200%', 320],
+  ['200%', 360],
+] as const) {
+  test(`at ${width} px and ${textSize} text, no content of the end is under the action bar`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await openLesson(page);
+    await finishLesson(page);
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+    // The bar is pinned only while it takes 50% of the height or less.
+    await expect
+      .poll(async () => {
+        const [pinned, share] = await Promise.all([
+          lessonPage(page).getAttribute('data-pinned'),
+          bar(page).evaluate((one) => one.getBoundingClientRect().height / window.innerHeight),
+        ]);
+        return pinned === String(share <= 0.5);
+      })
+      .toBe(true);
+    expect(await underBar(page)).toBeLessThanOrEqual(0);
+    await expect(button(page, 'Do the lesson again')).toBeInViewport({ ratio: 1 });
+    expect(await sidewaysScroll(page)).toBe(0);
+    expect(
+      await page.locator('main > .panes').evaluate((one) => one.scrollWidth - one.clientWidth),
+    ).toBe(0);
+  });
+}
 
 test('with no network, the gains show, and a second run has no line', async ({ page, context }) => {
   test.setTimeout(90_000);

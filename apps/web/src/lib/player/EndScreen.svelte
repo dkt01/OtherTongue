@@ -1,11 +1,11 @@
 <!--
   Lesson end (docs/design-standard, template "End"): the draft banner, the drawing of the skin,
-  the title, the counts of this run, the list of gains, the table of words, the install box and
-  the 2 buttons. v1 has no pass mark. The buttons are there from the start: no motion holds them
-  back.
+  the title, the counts of this run, the list of gains, the table of words, the install box,
+  "Report a problem" and the 2 buttons. The buttons are in the action bar of the lesson layout.
+  v1 has no pass mark. The buttons are there from the start: no motion holds them back.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import InstallSteps from '../pwa/InstallSteps.svelte';
   import DraftBanner from './DraftBanner.svelte';
   import Gains from './Gains.svelte';
@@ -22,6 +22,7 @@
     install = false,
     onpath,
     onagain,
+    children,
   }: {
     draft: boolean;
     summary: string;
@@ -32,6 +33,8 @@
     install?: boolean;
     onpath: () => void;
     onagain: () => void;
+    /** "Report a problem". */
+    children?: Snippet;
   } = $props();
 
   let boxOpen = $state(true);
@@ -57,52 +60,67 @@
   const long = $derived(hasLongWords(words.map((word) => word.script)));
 </script>
 
-<div class="end" bind:this={root}>
-  <div class="column">
-    {#if draft}<DraftBanner />{/if}
-    <Marigold />
-    <h1 tabindex="-1">Lesson complete</h1>
-    <p class="counts">{summary}</p>
-    <Gains lines={gainLines({ newInReview })} />
-    {#if words.length > 0}
-      <!-- svelte-ignore a11y_no_redundant_roles (as a list of blocks, the table keeps its roles) -->
-      <table class="words" class:long role="table">
-        <caption>Words in this lesson</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            <th scope="col" role="columnheader">Word</th>
-            <th scope="col" role="columnheader">Romanization</th>
-            <th scope="col" role="columnheader">Meaning</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {#each words as word (word.ref)}
+<!-- The part that scrolls, with "Report a problem" as its last item. -->
+<div class="panes end-panes">
+  <div class="end" bind:this={root}>
+    <div class="column">
+      {#if draft}<DraftBanner />{/if}
+      <Marigold />
+      <h1 tabindex="-1">Lesson complete</h1>
+      <p class="counts">{summary}</p>
+      <Gains lines={gainLines({ newInReview })} />
+      {#if words.length > 0}
+        <!-- svelte-ignore a11y_no_redundant_roles (as a list of blocks, the table keeps its roles) -->
+        <table class="words" class:long role="table">
+          <caption>Words in this lesson</caption>
+          <thead role="rowgroup">
             <tr role="row">
-              <td role="cell" class="cell-word" lang="te" use:tabStopWhenScrolls>{word.script}</td>
-              <td role="cell" class="cell-rom" lang="te-Latn">{word.romanization}</td>
-              <td role="cell">{word.meaning}</td>
+              <th scope="col" role="columnheader">Word</th>
+              <th scope="col" role="columnheader">Romanization</th>
+              <th scope="col" role="columnheader">Meaning</th>
             </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
-    <!-- After the summary and the table, so that it does not part them. -->
-    {#if install && boxOpen}
-      <section class="install-box" aria-labelledby="install-title">
-        <h2 id="install-title">Install Other Tongue</h2>
-        <InstallSteps where="end" onnotnow={closeBox} onbrowserdone={closeBox} />
-      </section>
-    {/if}
-    <div class="actions">
-      <button type="button" class="btn primary" bind:this={pathButton} onclick={onpath}>
-        Back to the path
-      </button>
-      <button type="button" class="btn link" onclick={onagain}>Do the lesson again</button>
+          </thead>
+          <tbody role="rowgroup">
+            {#each words as word (word.ref)}
+              <tr role="row">
+                <td role="cell" class="cell-word" lang="te" use:tabStopWhenScrolls>
+                  {word.script}
+                </td>
+                <td role="cell" class="cell-rom" lang="te-Latn">{word.romanization}</td>
+                <td role="cell">{word.meaning}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+      <!-- After the summary and the table, so that it does not part them. -->
+      {#if install && boxOpen}
+        <section class="install-box" aria-labelledby="install-title">
+          <h2 id="install-title">Install Other Tongue</h2>
+          <InstallSteps where="end" onnotnow={closeBox} onbrowserdone={closeBox} />
+        </section>
+      {/if}
     </div>
+  </div>
+  {@render children?.()}
+</div>
+
+<!-- The action bar of the lesson layout (lesson.css). -->
+<div class="abar">
+  <div class="actions">
+    <button type="button" class="btn primary" bind:this={pathButton} onclick={onpath}>
+      Back to the path
+    </button>
+    <button type="button" class="btn link" onclick={onagain}>Do the lesson again</button>
   </div>
 </div>
 
 <style>
+  /* No side padding: the width of the end decides the form of the table of words. */
+  .panes.end-panes {
+    padding: 0 0 var(--c-space-5);
+  }
+
   /* The page width decides the form of the table of words, and the size of its words. */
   .end {
     container-type: inline-size;
@@ -117,7 +135,7 @@
     max-width: var(--c-layout-width-task);
     margin-inline: auto;
     /* The side padding is 16 px at most, also with 200% text: a narrow page needs its width. */
-    padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
+    padding: var(--c-space-2) min(var(--c-space-4), 16px) 0;
     text-align: center;
   }
 
@@ -129,8 +147,7 @@
 
   .end .column > :global(.draft-banner),
   .install-box,
-  .words,
-  .actions {
+  .words {
     justify-self: stretch;
     text-align: left;
   }
@@ -209,19 +226,15 @@
     font-weight: var(--c-type-weight-strong);
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--c-space-2);
-  }
-
   /* Each button is as wide as the column, so that it is easy to reach on a phone. */
   .actions .btn {
     flex: 1 1 100%;
   }
 
-  .actions .primary {
-    min-height: var(--c-size-control);
+  /* The second action is quiet and lower, so that the bar takes less of a phone. */
+  .abar .actions .link {
+    min-height: var(--c-size-target);
+    font-size: var(--c-type-size-body);
   }
 
   /*
