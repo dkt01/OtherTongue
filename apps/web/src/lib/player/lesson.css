@@ -230,9 +230,25 @@
  * layout/pinned.ts sets `data-pinned` on the page. While it is "true", the header and the action
  * bar stay in view, and only `.panes` scrolls: no bar is on top of the control that has the focus.
  * Without it, each part scrolls with the document. The parts have the same heights in both layouts.
+ *
+ * On a step with the Telugu keyboard, `--_keys` is the height of the open keyboard panel
+ * (keys-room.ts). The panel is at the bottom edge of the window, and the root element has a bottom
+ * padding of its height (keyboard/placement.ts). So the pinned page ends at the top edge of the
+ * panel, and the action bar is directly above the panel.
  */
 .lesson[data-pinned='true'] {
-  height: 100dvh;
+  height: calc(100dvh - var(--_keys, 0px));
+  min-height: 0;
+}
+
+/* The element that counts the keyboard panel as a pinned part. Its script sets its height. */
+.lesson > .keys-part {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .lesson[data-pinned='true'] > .panes {

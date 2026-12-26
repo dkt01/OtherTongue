@@ -3,6 +3,7 @@
  * which gives the page a `scroll-padding-bottom` (keyboard/placement.ts), and not the keyboard of
  * the device, which makes only the visual viewport smaller.
  */
+import { tick } from 'svelte';
 import { keyboardInset } from '../report/report';
 import { revealScroll, type Span } from './task';
 
@@ -35,18 +36,39 @@ export function showInFree(box: Span) {
 }
 
 /**
+ * Scrolls a box of the task into view. `panes` is the part of a step that scrolls while the bars
+ * are pinned (`pinned`). The box then shows in the part of `panes` that nothing covers. While the
+ * bars are not pinned, the document scrolls, as in `showInFree`.
+ */
+export function showInTask(box: Span, panes: Element, pinned: boolean) {
+  if (!pinned) return showInFree(box);
+  const free = freeSpan();
+  const { top, bottom } = panes.getBoundingClientRect();
+  const down = revealScroll(box, {
+    top: Math.max(top, free.top),
+    bottom: Math.min(bottom, free.bottom),
+  });
+  if (down !== 0) panes.scrollBy({ top: down });
+}
+
+/**
  * Calls `grew` each time that a keyboard covers more of the window: a keyboard opens, or it becomes
  * higher. Returns the function that ends the watch.
  */
 export function watchCovered(grew: () => void): () => void {
   const covered = () => document.documentElement.clientHeight - freeSpan().bottom;
   let last = covered();
+  let ended = false;
   const measure = () => {
+    if (ended) return;
     const now = covered();
     if (now > last) grew();
     last = now;
   };
-  const observer = new MutationObserver(measure);
+  // The lesson page takes the height of the keyboard panel in the same round of observers, and its
+  // bars are measured again before the browser paints (keys-room.ts). `tick` waits for the 2
+  // changes, so `grew` reads the new layout, also when this observer is called first.
+  const observer = new MutationObserver(() => void tick().then(measure));
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   // The keyboard of the device can also end the pinned layout (layout/pinned.ts), one frame after
   // this event. So the measurement is in the frame after that one.
@@ -58,6 +80,7 @@ export function watchCovered(grew: () => void): () => void {
   const view = window.visualViewport;
   view?.addEventListener('resize', resized);
   return () => {
+    ended = true;
     observer.disconnect();
     view?.removeEventListener('resize', resized);
     cancelAnimationFrame(frame);

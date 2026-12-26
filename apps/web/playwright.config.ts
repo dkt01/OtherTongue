@@ -38,8 +38,8 @@ export default defineConfig({
     },
     // The focus rules of the home screen, of the account screens, of the dictionary, of /review and of
     // the privacy note, the links to and from /review, the color choice of Settings, the on-screen
-    // keyboard, the helper for pinned parts, the layout groups of the word path, the places, and the
-    // smoke set, also run in Firefox.
+    // keyboard, the layout of a typed answer step, the helper for pinned parts, the layout groups of
+    // the word path, the places, and the smoke set, also run in Firefox.
     {
       name: 'firefox',
       timeout: FIREFOX_TEST_TIMEOUT_MS,
@@ -62,6 +62,7 @@ export default defineConfig({
         '**/e2e/privacy.spec.ts',
         '**/keyboard.spec.ts',
         '**/keyboard-a11y.spec.ts',
+        '**/typed-step-layout.spec.ts',
         '**/e2e/dictionary.spec.ts',
         '**/pack-signature.spec.ts',
         '**/pinned-parts.spec.ts',

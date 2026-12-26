@@ -82,6 +82,11 @@
     background: var(--s-color-card);
     border: 1px solid var(--s-color-line);
     border-radius: var(--c-shape-radius-small);
+    /*
+     * The focus ring is outside the box. A scroll that brings the field into view leaves room for
+     * the ring. So no edge covers it: not the keyboard panel, and not the pinned action bar.
+     */
+    scroll-margin-block: var(--c-space-2);
   }
 
   /*

@@ -1,8 +1,8 @@
 // The layout of the lesson player (docs/design-standard, chapter 6, "Task pages"): the header, the
 // part that scrolls and the action bar. The 3 runs are those of "Tests for pinned parts" in
-// docs/design-standard/accessibility.md, for a quiz step, a result and a typed answer.
+// docs/design-standard/accessibility.md, for a quiz step and a result. The typed answer of the
+// same runs is in typed-step-layout.spec.ts, which also runs in Firefox.
 import { expect, test, type Page } from '@playwright/test';
-import type { PlayerRecord } from '../src/lib/player/types';
 import {
   button,
   fixture,
@@ -13,115 +13,13 @@ import {
   press,
   radio,
 } from './lib/lesson';
-
-// Test data, not course content.
-const word = {
-  type: 'lexeme',
-  id: 'te-kana',
-  script: 'కన',
-  romanization_iso15919: 'kana',
-  romanization_casual: ['kana'],
-  part_of_speech: 'noun',
-  gloss_en: ['test word'],
-} as PlayerRecord;
-
-/** A draft lesson of 2 steps: a multiple choice quiz and a typed answer with the Telugu keyboard. */
-const quizThenTyping = {
-  ...fixture,
-  draft: true,
-  lesson: {
-    ...fixture.lesson,
-    new_items: [],
-    steps: [
-      fixture.lesson.steps[2]!,
-      {
-        kind: 'quiz' as const,
-        quiz: { type: 'typing' as const, target: 'te-kana', prompt: 'gloss' as const },
-      },
-    ],
-  },
-  records: [...fixture.records, word],
-};
+import { look, measured, quizThenTyping, walk } from './lib/task-layout';
 
 const main = (page: Page) => page.locator('main.lesson');
 const bar = (page: Page) => page.locator('.abar');
 const result = (page: Page, name: string) => bar(page).getByRole('heading', { level: 2, name });
 const field = (page: Page) => page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
-
-/** The parts that stay in view while the page is pinned: the 2 bars, and the banner of a failed save. */
-const PARTS = ':scope > header, :scope > .abar, :scope > .save-failed';
-
-/**
- * The control that has the focus, against the parts that stay in view: the parts of `PARTS` while
- * they are pinned, and the keyboard panel. `free` is the share of the viewport height that is not
- * below such a part. `problem` says how a part covers the control. It checks the rectangles, and
- * it does a hit test at the center of the control.
- */
-function look(page: Page) {
-  return page.evaluate((selector) => {
-    const lesson = document.querySelector('main.lesson')!;
-    const pinned = lesson.getAttribute('data-pinned') === 'true';
-    const parts = [
-      ...(pinned ? lesson.querySelectorAll(selector) : []),
-      ...document.querySelectorAll('#ot-keyboard-panel'),
-    ];
-    const taken = parts.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0);
-    const free = (window.innerHeight - taken) / window.innerHeight;
-    const control = document.activeElement as HTMLElement | null;
-    if (!control || control === document.body) return { free, name: null, problem: null };
-    const text = control.getAttribute('aria-label') ?? control.textContent ?? '';
-    const name = `${control.tagName} ${text.trim().slice(0, 30)}`.trim();
-    const box = control.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    let problem: string | null = null;
-    if (box.top < -0.5 || box.bottom > window.innerHeight + 0.5) problem = 'not fully in view';
-    else if (!hit || !(control.contains(hit) || hit.closest('label')?.contains(control))) {
-      problem = 'not on top';
-    }
-    for (const part of parts) {
-      if (part.contains(control)) continue;
-      const edge = part.getBoundingClientRect();
-      if (box.bottom > edge.top + 0.5 && box.top < edge.bottom - 0.5) problem = 'under a part';
-    }
-    return { free, name, problem };
-  }, PARTS);
-}
-
-/**
- * Waits until the page measured its parts again. layout/pinned.ts does not measure at once: the
- * browser reports a new size of a part in one animation frame, and the helper measures in the
- * next one. The frame of the helper is asked for before the second frame of this function, so it
- * runs first. Without this wait, a late frame lets the test read the layout of the old sizes.
- */
-function measured(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-}
-
-/**
- * Moves the focus with Tab through each control of the screen, from the heading. No part covers a
- * control that has the focus (WCAG 2.4.11), and the content keeps `share` of the viewport height.
- * It gives the names of the controls, in the order of the keyboard.
- */
-async function walk(page: Page, share: number) {
-  await heading(page).focus();
-  const names: string[] = [];
-  for (let stop = 0; stop < 40; stop++) {
-    await page.keyboard.press('Tab');
-    const { name } = await look(page);
-    // The focus left the page, or it is in the keyboard panel, which is after the page.
-    if (!name || names.includes(name)) break;
-    await measured(page);
-    // A poll: the page scrolls a moment after the keyboard panel opens.
-    await expect.poll(async () => (await look(page)).problem, { message: name }).toBeNull();
-    expect((await look(page)).free, name).toBeGreaterThanOrEqual(share);
-    names.push(name);
-  }
-  return names;
-}
 
 const RUNS = [
   ['run 1', '100%', { width: 360, height: 553 }],
@@ -165,16 +63,6 @@ for (const [name, textSize, viewport] of RUNS) {
     await measured(page);
     expect((await look(page)).problem).toBeNull();
     expect((await walk(page, 0.5)).at(-1)).toBe('BUTTON Continue');
-
-    // A typed answer. Only the keyboard panel stays in view, at the bottom edge.
-    await press(page, 'Continue');
-    await expect(heading(page)).toHaveText('Type the word in Telugu');
-    await expect(main(page)).not.toHaveAttribute('data-pinned');
-    await field(page).focus();
-    await expect(panel(page)).toBeVisible();
-    await expect.poll(async () => (await look(page)).problem).toBeNull();
-    expect((await look(page)).free).toBeGreaterThanOrEqual(0.3);
-    expect(await walk(page, 0.3)).toContain('BUTTON Check');
   });
 }
 

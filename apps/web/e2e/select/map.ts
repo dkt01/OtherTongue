@@ -32,6 +32,7 @@ const QUIZ = [
   'recall.spec.ts',
   'recognition.spec.ts',
   'tracing.spec.ts',
+  'typed-step-layout.spec.ts',
   'typing.spec.ts',
   'word-step.spec.ts',
 ];
@@ -109,6 +110,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'keyboard.spec.ts',
     'keyboard-a11y.spec.ts',
     'recall.spec.ts',
+    'typed-step-layout.spec.ts',
     'typing.spec.ts',
   ],
   // The frame of each main page uses the helper for pinned parts.
@@ -217,6 +219,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/voice-check/': ['voice-check.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
+  'apps/web/e2e/lib/task-layout.ts': ['lesson-layout.spec.ts', 'typed-step-layout.spec.ts'],
   'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'tti.spec.ts'],
   'docs/legal/alpha-1-privacy-note.md': ['privacy.spec.ts'],
 };
