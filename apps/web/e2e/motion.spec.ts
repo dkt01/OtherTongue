@@ -266,6 +266,9 @@ test.describe('with motion', () => {
     await place(page, 'Script').click();
     await expect(h1(page)).toHaveText('Script');
     await expect(h1(page)).toBeFocused();
+    // The title shows while the lessons load, and that page has no motion. The page that follows
+    // has: wait for its motion, or `release` ends nothing and the motion then stops at its start.
+    await expect(page.locator('main')).toHaveCSS('opacity', '0');
     await release(page);
     await expect(page.locator('main')).toHaveCSS('opacity', '1');
   });
