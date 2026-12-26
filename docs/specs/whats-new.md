@@ -1,6 +1,6 @@
 # Spec: the "What's new" popup and the release texts
 
-- **Status:** Proposed (bead OtherTongue-6l7.271.2). Nothing is built yet. Bead 6l7.271.4 builds the file, its check and the decision. Beads .13 and .14 build the event, .5 the popup, .6 the row in Settings and .7 the release-notes script.
+- **Status:** Proposed (bead 6l7.271.2). Nothing is built yet. Bead 6l7.271.4 builds the file, its check and the decision. Beads 6l7.271.13 and 6l7.271.14 build the event, 6l7.271.5 the popup, 6l7.271.6 the row in Settings and 6l7.271.7 the release-notes script. This spec writes each bead ID without its prefix `OtherTongue-`.
 - **Decisions:** the human answered on 2026-12-25: the popup shows in a new app version, the account keeps what the user saw, and the look comes from 3 design options.
 - **Not in this spec:** the look, the fixed texts, the focus and the motion (bead 6l7.271.11, design standard). The event `release.seen`, the order of versions, `releaseSeen` and `rejectedRelease` are in [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw).
 
@@ -11,8 +11,8 @@
 | Release text | One entry of the data file: the changes of one release that a user can see |
 | Newest text | The release text with the highest version in the build |
 | Seen version | The higher one of `releaseSeen` and `rejectedRelease`. If both are `null`, there is no seen version |
-| Home | The place Learn with no chosen lesson. Script, and Learn with a chosen lesson, are not home |
-| Visit | The time from when home comes on the screen until the user leaves it. An app start on home, a sign-in and a return from another page each start a visit |
+| Home | The app is on home when it shows the place Learn and no lesson is chosen. Script, and Learn with a chosen lesson, are not home |
+| Visit | The time from when home comes on the screen until the user leaves it. An app start on home, a sign-in, and a return from another page, from Script or from a chosen lesson each start a visit |
 | Start | A load of the page. "Reload" on "Update ready" is a start |
 | Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`) |
 
@@ -42,7 +42,7 @@ The texts above are examples. Bead 6l7.271.9 writes the real entry.
 4. An entry has 2 to 5 items. An item has 140 characters at most.
 5. An item matches `^[A-Z][A-Za-z0-9 .,:;'"()!?%/-]*\.$`. It has no two spaces together and no web address (`://` or `www.`). Thus the same characters are correct as plain text in the app and in Markdown. An item has no Telugu script, because a plain string cannot carry `lang="te"`.
 
-A release with no change that a user can see has no entry. Keep the entries of old releases, because Settings shows them all.
+A release with no change that a user can see has no entry. Keep the entries of old releases, because Settings shows them all. The only reason to remove one is the size limit (section 6, rule 4).
 
 ### Rules for the text
 
@@ -84,31 +84,34 @@ In each row, the newest text is `0.1.0-alpha.3`, nothing of section 5 shows and 
 | Update from alpha.2: old account, no seen version | Show the newest text only |
 | One new release: seen `0.1.0-alpha.3`, newest `0.1.0-alpha.4` | Show the text of alpha.4 |
 | 4 skipped releases: seen `0.1.0-alpha.3`, texts for alpha.4 to alpha.7 | Show alpha.7, alpha.6 and alpha.5, then the line about Settings. On close, write `0.1.0-alpha.7` |
-| New account | Write. No popup, also not after the tour |
+| New account, also if the app starts on Script | Write, before the tour. No popup, also not after the tour |
 | Old account on a new device, the first pull ends in time | Decide with the pulled events: nothing if the account saw the newest text, or else show |
 | Signed out | No popup and no decision: the sign-in page is in place of home. The first visit after the sign-in decides |
 | Second account on the same device | Decide from the events of that account only. What the first account saw does not count |
 | Second device online, the first device closed the popup and synced | Nothing. The pull brings the event before the decision. If the pull does not end in time, the popup can show again |
-| Second device offline | Show, if its own log has no event for this version. The two events do no harm |
+| Second device offline | Show, if its own log has no event for this version. Each device can then write its own event. Both events stay in the log, and the highest version wins |
 | Sign-in on a new device, the first pull does not end in time | Later visit. Write nothing |
 | Roll back to a build with a lower newest text | Nothing. The seen version stays |
 | Release with no entry, the user saw the last text | Nothing. The newest text did not change |
-| Storage that fails: the log cannot be read | Later visit. Home shows what it shows today for such a failure |
+| Storage that fails: the log cannot be read | Later visit. Home shows "The lessons could not load" with "Try again". A press on "Try again" does not start a decision |
 | Storage that fails: the event cannot be stored at the close | The popup closes. It can show again at the next start |
 | 2 open tabs | Each visible tab can show it until one tab stores the event. A tab that decides after that shows nothing. The second close writes no event |
 | The user used a control before the popup opened | Next start |
+| The app starts on Script or on a chosen lesson, then the user goes to home | No popup on the first page. Home decides when it comes on the screen, with no new load (section 4, rule 2) |
 
 A new account whose event was not stored can see the newest text at a later start. We accept this. We also accept one more case. A new account has progress on device B, but device A did not pull it yet. Device A then writes the version, and the popup does not show on device B.
 
 ## 4. When the app decides
 
-1. **Before home shows.** Home reads the event log in its load step (`apps/web/src/lib/path/load.ts`). That read also gives `releaseSeen` and `rejectedRelease`. Checks 1, 2 and 3 run then, before the app decides the tour. A result ends the decision for this visit. The write does not delay home or the tour.
-2. **Wait for the pull.** If no result comes, home shows and the user can use it. The app waits until a sync of this page load runs to its end. A sync counts if `lastSuccessAt` is later than the start of the page load. A wrong clock can cost the wait, or show the popup one more time.
-3. **Longest wait: 3 seconds,** from the time that the content of home shows. There is no wait if the device is offline, the session has expired, or a sync of this page load already ran to its end.
-4. **After the wait.** The app reads the event log again. It then makes all 6 checks with the new facts. If the pull did not end, it decides with the data on the device. Check 5 stops a new device.
-5. **Last moment: 4 seconds** after the content of home shows. If the popup is not open then, for example because its chunk did not load, it does not open in this visit. The result is "Later visit". Thus the popup never opens late.
-6. **Use of a control.** The app listens from the start of the load step of home until the popup opens. Before that, home has no lesson on the screen. A press of a pointer, a key, a click or a turn of the mouse wheel counts, on each part of the page. A screen reader can send a click only. A focus that the app moves does not count. The first use ends the wait. The control works as always.
-7. **Failure.** An error in a step gives no popup and no message. It never stops home.
+1. **A visit with a load.** Home has a load step (`apps/web/src/lib/path/load.ts`). It runs when the app starts on home, after a sign-in and after a return from a page that is not Learn or Script. The app first reads the sync state (`lastSuccessAt`), then the event log. In the other order, a sync that ends between the two reads makes old events look complete. The log gives `releaseSeen` and `rejectedRelease`. Checks 1, 2 and 3 run then, before the app decides the tour. A result ends the decision for this visit. The write does not delay home or the tour. A load from "Try again" or "Check again" starts no decision.
+2. **A visit with no load.** Learn and Script, with or without a chosen lesson, are one component, and a change between them runs no load step. So the change to home starts the decision, if no final result (section 3) came before. The app makes the two reads of rule 1, in the same order, and runs checks 1, 2 and 3. Home is already on the screen. The times of rules 5 and 7 start when home comes on the screen. If the load step still runs then, the visit starts when it ends.
+3. **A load on Script or on a chosen lesson.** The load step makes the reads of rule 1 and runs only checks 1 and 2, before the app decides the tour. Thus a new account gets its event before the tour ends. With no result, the first visit to home decides.
+4. **Wait for the pull.** If checks 1, 2 and 3 give no result, home shows and the user can use it. The app waits until a sync of this page load runs to its end. A sync counts if `lastSuccessAt` is later than the start of the page load. A wrong clock can cost the wait, or show the popup one more time.
+5. **Longest wait: 3 seconds,** from the time that the content of home shows. There is no wait if the device is offline, the session has expired, or a sync of this page load already ran to its end.
+6. **After the wait.** The app reads the sync state again, then the event log. It then makes all 6 checks with the new facts. If the pull did not end, it decides with the data on the device. Check 5 stops a new device.
+7. **Last moment: 4 seconds** after the content of home shows. If the popup is not open then, for example because its chunk did not load, it does not open in this visit. The result is "Later visit". Thus the popup never opens late.
+8. **Use of a control.** With a load, the app listens from the time that the lazy code of section 6, rule 2 is there. The load step loads this code before its reads, so the app always listens before the content of home shows. Until then, home shows only the navigation and "Report a problem". A press on another place or on Help leaves home (check 4), and an open report is a dialog (section 5). With no load, the app listens from the start of the visit. The press that brought the user to home does not count. The app stops listening when the popup opens. A press of a pointer, a key, a click or a turn of the mouse wheel counts, on each part of the page. A screen reader can send a click only. A focus that the app moves does not count. The first use ends the wait. The control works as always.
+9. **Failure.** An error in a step gives no popup and no message. It never stops home.
 
 ## 5. Which message wins
 
@@ -120,22 +123,22 @@ The first one in this list wins:
 4. The welcome tour.
 5. "What's new".
 
-- While a message of 1 to 4 shows or is due, the popup waits for a later visit. A press on "Later" does not open it. When the welcome tour ends, home comes on the screen again. This is a later visit.
+- While a message of 1 to 4 shows or is due, the popup waits for a later visit. A press on "Later" closes "Update ready". It does not open the popup: the popup still waits for the next visit. When the welcome tour ends, home comes on the screen again. This is a later visit.
 - Just before it opens, the app checks that no dialog is open. If one is open, the result is "Later visit". Thus two overlays never show at the same time.
 - The notice about an email address and the festival notice are parts of the page, not overlays. They do not stop the popup, and they stay below it.
 - If "Update ready" comes while the popup is open, the popup stays. The notice is on the page below.
 
-The popup opens by itself only on home. It never does so in a lesson, in `/review`, on a sign-in page, or on a link to another page (for example `/script`, `/you` or `/lessons/<id>`). After such a start, the first visit to home decides.
+The popup opens by itself only on home. It never does so in a lesson, in `/review`, on a sign-in page, or on a link to another page (for example `/script`, `/you` or `/lessons/<id>`). After such a start, the first visit to home decides (section 4, rules 1 to 3).
 
 **Settings.** The row "What's new" opens the same popup with all release texts, newest first. This is an action of the user, so sections 3 and 4 do not apply. On close, the app writes the version of the newest text by the same rule as on home. With an empty file, the row is not there.
 
 ## 6. Code and size
 
-1. **Initial JS.** It has almost no room: 63.9 KiB of 64 KiB on 2026-12-25. So it holds only the call that starts the decision, and the place where the popup shows. The code in `Home.svelte` that collects the facts for the tour (`syncedNow` and `tourNow`) moves to the lazy code of rule 2. Bead OtherTongue-n1rg makes more room.
-2. **On demand.** The decision, the listener of section 4, rule 6 and the version of the newest text load with the home data. The build takes this version from the data file and puts it in as a constant, as it does with `__APP_BUILD__`. With an empty file, the popup chunk never loads. The popup, its style and all release texts are in one other lazy chunk. The app loads that chunk only when checks 1 to 3 give no result, or for the row in Settings. If another tab applies a new version, the old chunks go away. So add the popup chunk to the list in `apps/web/src/main.ts` that loads the app code when a new version is ready.
+1. **Initial JS.** It has almost no room: 63.9 KiB of 64 KiB on 2026-12-25. So it holds only the calls that start the decision (in the load step, and at a change to home with no load), the place where the popup shows, and the import of rule 2 in `main.ts`. The code in `Home.svelte` that collects the facts for the tour (`syncedNow` and `tourNow`) moves to the lazy code of rule 2. Bead n1rg makes more room.
+2. **On demand.** The decision, the listener of section 4, rule 8 and the version of the newest text load with the home data. The build takes this version from the data file and puts it in as a constant, as it does with `__APP_BUILD__`. The popup, its style and all release texts are in one other lazy chunk. The app loads that chunk only when checks 1 to 3 give no result, or for the row in Settings. So with an empty file it does not load. There is one exception. If another tab applies a new version, the old chunks go away. So `apps/web/src/main.ts` has a list of chunks that it loads when a new version is ready. Add the popup chunk to that list. It then loads also with no popup due. This import is in the initial JS, so its bytes count toward the budget of rule 1.
 3. **Offline.** The service worker precaches each JS and CSS file, except those of `/review`. So the texts of a build are always there with that build, also offline.
-4. **Budgets.** The budgets for the initial JS and CSS do not change. The popup chunk has at most 6 KiB (gzip) for JS, CSS and texts together. Bead 6l7.271.5 adds this limit to `scripts/check-bundle-size.mjs`.
-5. **One compare function.** The file check, the decision and the event code use the same pattern and the same function for the order of versions. The first of beads .4 and .14 that merges adds them in `apps/web/src/lib/events/`.
+4. **Budgets.** The budgets for the initial JS and CSS do not change. The popup chunk has at most 6 KiB (gzip) for JS, CSS and texts together. Bead 6l7.271.5 adds this limit to `scripts/check-bundle-size.mjs`. Each new entry makes the chunk larger. If an entry breaks the limit, remove the oldest entries from the file in the same PR. Keep the 3 newest at least. The GitHub releases keep the old texts.
+5. **One compare function.** The file check, the decision and the event code use the same pattern and the same function for the order of versions. The first of beads 6l7.271.4 and 6l7.271.14 that merges adds them in `apps/web/src/lib/events/`.
 6. **Tests.** The file check and the decision take the entries as an argument, so a unit test gives its own. An end-to-end build can use another data file. A production build cannot. The other end-to-end tests start with a `release.seen` event, so that the popup does not cover home.
 
 ## 7. What does not change
