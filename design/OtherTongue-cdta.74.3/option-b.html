@@ -141,7 +141,11 @@ body.hide-pl .f-pl, body.hide-pd .f-pd, body.hide-dl .f-dl, body.hide-dd .f-dd {
 .ring .rf { fill: none; stroke: var(--s-color-accent); stroke-width: 4; stroke-linecap: round; }
 .stat .sl { display: grid; font-size: var(--c-type-size-small); line-height: var(--c-type-leading-title); }
 .stat .sl small, .stat .sl .k { font-size: var(--c-type-size-micro); font-weight: var(--c-type-weight-strong); color: var(--s-color-text-muted); }
-.dev.phone .stat.two .pr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Option A on a phone: each word is in view. "practiced" is beside the count of days if the row has room. If not, it goes to its own line. */
+.dev.phone .stat.two { flex: 1 1 min-content; max-width: max-content; }
+.dev.phone .stat.two .sl { display: block; font-size: var(--c-type-size-micro); white-space: normal; }
+.dev.phone .stat.two .sl strong { font-size: var(--c-type-size-small); white-space: nowrap; }
+.dev.phone .stat.two .sl .k { display: block; width: fit-content; white-space: nowrap; }
 .dev.phone .stat.two .sep { display: none; }
 .dev.desk .stat { padding-inline: var(--c-space-3); }
 .dev.desk .stat .sl { display: inline; font-size: var(--c-type-size-body); }
@@ -157,15 +161,15 @@ body.hide-pl .f-pl, body.hide-pd .f-pd, body.hide-dl .f-dl, body.hide-dd .f-dd {
 .tick { display: inline-grid; }
 .tick > * { grid-area: 1 / 1; justify-self: end; }
 .tick .old { opacity: 0; }
-/* Option C: the row of marks */
+/* Option C: the sign. One short line of the path that ends in one round mark. It has the same size for each count. */
 .row { display: inline-flex; align-items: center; flex: none; --_mark: calc(0.75 * var(--rem)); --_link: calc(0.5 * var(--rem)); }
-.row.md { --_mark: calc(0.875 * var(--rem)); --_link: calc(0.5 * var(--rem)); }
-.row.lg { --_mark: calc(1 * var(--rem)); --_link: calc(0.625 * var(--rem)); }
+.row.md { --_mark: calc(0.875 * var(--rem)); --_link: calc(0.625 * var(--rem)); }
 .row .m { width: var(--_mark); height: var(--_mark); border-radius: 50%; background: var(--s-color-accent); }
 .row .l { width: var(--_link); height: var(--c-shape-line-strong); background: var(--s-color-accent); transform-origin: left center; }
+/* Option C: the streak line. It is a text, not a chip and not a control. On a phone it is the second line of the top bar. */
 .dayrow { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-1) var(--c-space-2); padding: 0 var(--c-space-1); font-size: var(--c-type-size-meta); font-weight: var(--c-type-weight-emphasis); line-height: var(--c-type-leading-heading); }
 .dayrow strong { font-weight: var(--c-type-weight-title); }
-.dev.desk .dayrow { flex: 0 1 auto; order: -1; min-height: var(--c-size-target); padding: var(--c-space-1) var(--c-space-3); border-radius: var(--c-shape-radius-chip); background: var(--s-color-card); border: var(--c-shape-line) solid var(--s-color-line-soft); font-size: var(--c-type-size-body); }
+.dev.desk .dayrow { flex: 0 1 auto; padding: 0 var(--c-space-2); font-size: var(--c-type-size-body); }
 .dev.desk .topbar.opt-c .stats { flex: 0 1 auto; }
 .dev.desk .topbar.opt-c { justify-content: flex-end; }
 
@@ -253,9 +257,9 @@ body.hide-pl .f-pl, body.hide-pd .f-pd, body.hide-dl .f-dl, body.hide-dd .f-dd {
 .trow .k2 { font-weight: var(--c-type-weight-control); justify-self: start; }
 .rowbox { display: grid; place-items: center; }
 .rowic.big { width: calc(2.75 * var(--rem)); height: calc(2.75 * var(--rem)); }
-.tday { display: grid; gap: var(--c-space-1); justify-items: start; }
+.tday { display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-1) var(--c-space-2); }
 .tday > span:last-child { font-weight: var(--c-type-weight-emphasis); }
-.tday strong { font-size: var(--c-type-size-strong); font-weight: var(--c-type-weight-title); }
+.tday strong { font-weight: var(--c-type-weight-title); }
 .mari .m1, .party .m1, .mari .m3, .party .m3 { fill: var(--s-color-deco); }
 .mari .m2, .party .m2 { fill: var(--s-color-deco-2); }
 .mari .m4, .party .m4 { fill: var(--s-color-accent); }
@@ -276,6 +280,7 @@ body.hide-pl .f-pl, body.hide-pd .f-pd, body.hide-dl .f-dl, body.hide-dd .f-dd {
 .gain > .ic { width: var(--c-icon-size-large); height: var(--c-icon-size-large); color: var(--s-color-accent-text); }
 .gain > .fl { width: var(--c-icon-size-large); height: var(--c-icon-size-large); }
 .gain > .rowic { width: var(--c-icon-size-large); height: var(--c-icon-size-large); }
+.gain > .row { width: var(--c-icon-size-large); }
 .gain strong { font-weight: var(--c-type-weight-title); }
 .gain .k { display: inline-block; white-space: nowrap; }
 .words { width: 100%; border-collapse: collapse; text-align: left; }
@@ -337,17 +342,18 @@ body.hide-pl .f-pl, body.hide-pd .f-pd, body.hide-dl .f-dl, body.hide-dd .f-dd {
 .play .rowic .l2 { --from: scaleX(0); --o: 1; animation: m-from var(--c-motion-quick) var(--c-ease-enter) calc(var(--_d) + var(--c-motion-stagger) * 2) both; }
 .play .rowic .d3 { --from: scale(0); animation: m-from var(--c-motion-pop) var(--c-ease-pop) calc(var(--_d) + var(--c-motion-stagger) * 2) both; }
 .play .stat.fresh .tick > *, .play .stat.fresh .rowic > * { animation: none; }
-/* NEW, option C: the link to the last mark grows from the left, then the last mark grows in. */
-.play .row .lastl { --from: scaleX(0); --o: 1; animation: m-from var(--c-motion-quick) var(--c-ease-enter) var(--_d) both; }
-.play .row .last { --from: scale(0); animation: m-from var(--c-motion-pop) var(--c-ease-pop) calc(var(--_d) + var(--c-motion-stagger) * 2) both; }
-.play .dayrow.fresh .row .last { animation-delay: calc(var(--_d) + var(--c-motion-stagger) * 4); }
+/* NEW, option C: the short line grows from the left, then the mark grows in. The motion is the same for each count. */
+.play .row .l { --from: scaleX(0); --o: 1; animation: m-from var(--c-motion-quick) var(--c-ease-enter) var(--_d) both; }
+.play .row .m { --from: scale(0); animation: m-from var(--c-motion-pop) var(--c-ease-pop) calc(var(--_d) + var(--c-motion-stagger) * 2) both; }
+.play .dayrow.fresh .row .l { animation-delay: calc(var(--_d) + var(--c-motion-stagger) * 2); }
+.play .dayrow.fresh .row .m { animation-delay: calc(var(--_d) + var(--c-motion-stagger) * 4); }
 /* Reduced motion: nothing moves. Each new count shows at once. */
 @media (prefers-reduced-motion: reduce) { .dev *, .dev *::before, .dev *::after { animation: none !important; transition: none !important; } }
 body.rm .dev *, body.rm .dev *::before, body.rm .dev *::after { animation: none !important; transition: none !important; }
 
 /* ==== FORCED COLORS ==== */
 @media (forced-colors: active) {
-  .stat, .card, .gain, .nextcard, .unit, .newnote, .dev.desk .dayrow { border: 1px solid CanvasText; }
+  .stat, .card, .gain, .nextcard, .unit, .newnote { border: 1px solid CanvasText; }
   .nextcard .ghost { display: none; }
   .ring .rt { stroke: GrayText; }
   .ring .rf { stroke: Highlight; }
@@ -397,7 +403,7 @@ body.rm .dev *, body.rm .dev *::before, body.rm .dev *::after { animation: none 
 <g id="mg3"><ellipse cy="-15" rx="7" ry="11" transform="rotate(0.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(45.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(90.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(135.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(180.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(225.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(270.0)"/><ellipse cy="-15" rx="7" ry="11" transform="rotate(315.0)"/></g>
 </defs></svg>
 <header class="doc">
-<p class="crumb">Bead OtherTongue-cdta.74.3 · Design standard version 6 · <a href="README.md">README</a> · <a href="option-a.html">Option A: Second line</a> · <a href="option-c.html">Option C: Path of days</a></p>
+<p class="crumb">Bead OtherTongue-cdta.74.3 · Design standard version 6 · <a href="README.md">README</a> · <a href="option-a.html">Option A: In the day chip</a> · <a href="option-c.html">Option C: Own line</a></p>
 <h1>Option B: Own chip</h1>
 <p class="lede">The streak is a third element with its own icon. It has its own chip, its own row of the “Today” card and its own line at the lesson end. The 2 parts of the standard do not change.</p>
 <p class="snote">Each Telugu word comes from <code>content/te</code>. No native speaker has verified it. The pages are static: a chip, a button and a link do nothing. The frames show the home page in a short form: the line of the path is not drawn.</p>
