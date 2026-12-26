@@ -30,16 +30,16 @@ This spec gives the dictionary entries, the search index, the match rules and th
 | H17 | A search result row shows a "Matched:" line for an English meaning that is not the main one (section 7). | Human, 2026-12-13, on bead OtherTongue-6l7.34: "Yes, add it (Recommended)". |
 | H18 | With an empty search field, the landing page shows an alphabetical list of the learned words, or of all words. The check box "Only learned words" decides which. Search starts at the first letter (section 5, rule 3). | Human, 2026-12-24, on epic OtherTongue-cdta.73: "I would like the dictionary landing page to have a scrollable alphabetical list of all learned (or include unlearned based on the check box state) so a learner can scroll through and tap a word to review it without searching. And the search shouldn't require 3 characters to start." |
 | H19 | The design of the word list is option A, "Sticky letters", of bead OtherTongue-cdta.73.1. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2: "I choose option a for cdta.73.1". |
-| H20 | The order is A to Z by the romanization that each row shows. It is not the Telugu letter order. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2, answer to Q1. The bead records: "Order A to Z by the romanization shown on each row." |
-| H21 | No keyboard opens on arrival at the landing page. A second tap on the place "Dictionary" goes to the search field (section 11.3, rule 7). This replaces H16. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2, answer to Q2. The bead records: "No keyboard on arrival; a second tap on Dictionary goes to the search field." |
-| H22 | A tap on a word of the list opens its entry page. It opens no quiz, and it does not change the review schedule. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2, answer to Q3. The bead records: "A tap on a word opens the existing word page, no quiz." |
-| H23 | A learner with no learned words sees a short text and the button "Show all words". The check box stays on. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2, answer to Q4. The bead records: "No learned words: a short text and a 'Show all words' button; the check box stays on." |
+| H20 | The order is A to Z by the romanization that each row shows. It is not the Telugu letter order. | Human, 2026-12-25, answer to Q1 of bead OtherTongue-cdta.73.2: "A to Z, romanized (Recommended)". |
+| H21 | No keyboard opens on arrival at the landing page. A second tap on the place "Dictionary" goes to the search field (section 11.3, rule 7). This replaces H16. | Human, 2026-12-25, answer to Q2 of bead OtherTongue-cdta.73.2: "No keyboard on arrival (Recommended)". |
+| H22 | A tap on a word of the list opens its entry page. It opens no quiz, and it does not change the review schedule. | Human, 2026-12-25, answer to Q3 of bead OtherTongue-cdta.73.2: "Word page (Recommended)". |
+| H23 | A learner with no learned words sees a short text and the button "Show all words". The check box stays on. | Human, 2026-12-25, answer to Q4 of bead OtherTongue-cdta.73.2: "Text + button (Recommended)". |
 | H24 | The word list does not have the 9 Telugu digit entries (`te-digit-1` to `te-digit-9`). Search still finds them. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2: "Leave them out". |
 | H25 | The tag "Unverified" stays on each row of the word list. The parts above the list do not change. | Human, 2026-12-25, on bead OtherTongue-cdta.73.2: "Keep on each row" and "Leave as is". |
 
 For H8 to H14, the human accepted the recommendation for each open question of this spec, on 2026-12-13, on bead OtherTongue-6l7.27: "I agree with all open question recommendations in the dictionary spec".
 
-For H20 to H23, the human accepted the default answer of each question. The bead holds the answers in the words of the session, not of the human.
+For H20 to H23, the words in quotation marks are the labels of the choices that the human selected in the chat of the planning session. Each one was the default of its question.
 
 ## 2. Entries
 
