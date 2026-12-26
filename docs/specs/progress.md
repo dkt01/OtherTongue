@@ -192,7 +192,7 @@ Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bea
 
 ### 2.1 The last release text that the user saw
 
-`release.seen` keeps one fact in the account: the version of the newest "What's new" text that the user saw. The human decided on 2026-12-25 to keep it in the account. The spec of the popup will be `docs/specs/whats-new.md` (bead OtherTongue-6l7.271.2, not written yet). It says when the popup shows. This section gives the event.
+`release.seen` keeps one fact in the account: the version of the newest "What's new" text that the user saw. The human decided on 2026-12-25 to keep it in the account. [whats-new.md](whats-new.md) is the spec of the popup. It says when the popup shows. This section gives the event.
 
 1. **Form.** `version` is the release tag without the `v`: `X.Y.Z` or `X.Y.Z-alpha.N`, for example `0.1.0-alpha.3`. This is the form of [ADR-0014](../adr/0014-publish-only-from-a-github-release.md) section 2, rule 1. The schema adds one limit: each number has 4 digits at most. Another form (for example `-beta.N`) needs a new `v`. The release check refuses such a tag now.
 2. **Order of versions.** Compare the three numbers from left to right, as numbers. If they are equal, `-alpha.N` is lower than no suffix, and a larger `N` is higher. Example: `0.1.0-alpha.3`, `0.1.0-alpha.10`, `0.1.0`, `0.2.0-alpha.1`, from low to high.

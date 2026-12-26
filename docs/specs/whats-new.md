@@ -1,0 +1,151 @@
+# Spec: the "What's new" popup and the release texts
+
+- **Status:** Proposed (bead OtherTongue-6l7.271.2). Nothing is built yet. Bead 6l7.271.4 builds the file, its check and the decision. Beads .13 and .14 build the event, .5 the popup, .6 the row in Settings and .7 the release-notes script.
+- **Decisions:** the human answered on 2026-12-25: the popup shows in a new app version, the account keeps what the user saw, and the look comes from 3 design options.
+- **Not in this spec:** the look, the fixed texts, the focus and the motion (bead 6l7.271.11, design standard). The event `release.seen`, the order of versions, `releaseSeen` and `rejectedRelease` are in [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw).
+
+## 1. Terms
+
+| Term | Meaning |
+|---|---|
+| Release text | One entry of the data file: the changes of one release that a user can see |
+| Newest text | The release text with the highest version in the build |
+| Seen version | The higher one of `releaseSeen` and `rejectedRelease`. If both are `null`, there is no seen version |
+| Home | The place Learn with no chosen lesson. Script, and Learn with a chosen lesson, are not home |
+| Visit | The time from when home comes on the screen until the user leaves it. An app start on home, a sign-in and a return from another page each start a visit |
+| Start | A load of the page. "Reload" on "Update ready" is a start |
+| Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`) |
+
+## 2. The data file
+
+`apps/web/src/lib/whats-new/releases.json` is the one source of the release texts. The build bundles it. The release-notes script copies the items of a release into the GitHub release, word for word.
+
+```json
+[
+  {
+    "version": "0.1.0-alpha.3",
+    "items": [
+      "The app has a new look and four places: Learn, Script, Dictionary and You.",
+      "After a wrong typed answer, you can type the right answer."
+    ]
+  }
+]
+```
+
+The texts above are examples. Bead 6l7.271.9 writes the real entry.
+
+`npm test` fails if the file breaks one of these rules:
+
+1. The file is a list. An empty list is correct. An entry has `version` and `items`, and no other field.
+2. `version` matches the pattern of `release.seen` ([progress.md section 2](progress.md#2-payload-schemas)). It has no `v`.
+3. The newest entry is first. Each version is lower than the one before it, by the order of [progress.md section 2.1, rule 2](progress.md#21-the-last-release-text-that-the-user-saw). So `0.1.0` comes before `0.1.0-alpha.10`, and that comes before `0.1.0-alpha.3`. No version is there twice.
+4. An entry has 2 to 5 items. An item has 140 characters at most.
+5. An item matches `^[A-Z][A-Za-z0-9 .,:;'"()!?%/-]*\.$`. It has no two spaces together and no web address (`://` or `www.`). Thus the same characters are correct as plain text in the app and in Markdown. An item has no Telugu script, because a plain string cannot carry `lang="te"`.
+
+A release with no change that a user can see has no entry. Keep the entries of old releases, because Settings shows them all.
+
+### Rules for the text
+
+The app and the release page are public. The author and the reviewer check these rules:
+
+1. Say what the user can do now, in plain English. Name only changes that are in the release.
+2. Do not use a bead ID, a PR number, a technical term, the name of a person or the name of another product.
+3. Do not put private data or details of a home network in the text.
+4. For a security fix, do not say how to attack an older version. Do not use the popup as the only security notice (progress.md section 2.1, rule 3).
+5. Do not say that Telugu content is checked, unless a native speaker verified it.
+6. The human approves the text by the merge. The entry merges before the release. If the release gets another version number, change the entry first.
+7. A later correction of a text does not show the popup again.
+
+## 3. The decision
+
+The decision is a pure function of facts, as `tourDue` is. The checks run in this order. The first match gives the result.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | The build has no release text, or the newest text is the same as the seen version or lower | **Nothing** |
+| 2 | New account: it was made in this page load. Or the data is ready, `releaseSeen` is `null`, the tour is not done and no lesson has progress | **Write**: no popup. Write `release.seen` with the version of the newest text |
+| 3 | A message of section 5 has priority, the storage failed, or the tab is hidden | **Later visit** |
+| 4 | The user used a control in this visit, or left home | **Next start** |
+| 5 | The data is not ready | **Later visit** |
+| 6 | None of the above | **Show** |
+
+**Nothing** and **Next start** end the decision for this user in this page load. So do **Write** and **Show**, also if the event cannot be stored. After **Later visit**, the next visit to home decides again.
+
+**What shows.** With no seen version, only the newest text shows. With a seen version, the texts with a higher version show, newest first, 3 at most. If there are more, a line says that Settings has all of them.
+
+**What is stored.** The user closes the popup: the app writes the version of the newest text (progress.md section 2.1, rule 4). If the popup goes away in another way, for example with a page load, the app writes nothing.
+
+### Cases
+
+In each row, the newest text is `0.1.0-alpha.3`, nothing of section 5 shows and the user does not use a control, unless the row says otherwise. "Old account" means that the tour is done or a lesson has progress.
+
+| Case | Result |
+|---|---|
+| Update from alpha.2: old account, no seen version | Show the newest text only |
+| One new release: seen `0.1.0-alpha.3`, newest `0.1.0-alpha.4` | Show the text of alpha.4 |
+| 4 skipped releases: seen `0.1.0-alpha.3`, texts for alpha.4 to alpha.7 | Show alpha.7, alpha.6 and alpha.5, then the line about Settings. On close, write `0.1.0-alpha.7` |
+| New account | Write. No popup, also not after the tour |
+| Old account on a new device, the first pull ends in time | Decide with the pulled events: nothing if the account saw the newest text, or else show |
+| Signed out | No popup and no decision: the sign-in page is in place of home. The first visit after the sign-in decides |
+| Second account on the same device | Decide from the events of that account only. What the first account saw does not count |
+| Second device online, the first device closed the popup and synced | Nothing. The pull brings the event before the decision. If the pull does not end in time, the popup can show again |
+| Second device offline | Show, if its own log has no event for this version. The two events do no harm |
+| Sign-in on a new device, the first pull does not end in time | Later visit. Write nothing |
+| Roll back to a build with a lower newest text | Nothing. The seen version stays |
+| Release with no entry, the user saw the last text | Nothing. The newest text did not change |
+| Storage that fails: the log cannot be read | Later visit. Home shows what it shows today for such a failure |
+| Storage that fails: the event cannot be stored at the close | The popup closes. It can show again at the next start |
+| 2 open tabs | Each visible tab can show it until one tab stores the event. A tab that decides after that shows nothing. The second close writes no event |
+| The user used a control before the popup opened | Next start |
+
+A new account whose event was not stored can see the newest text at a later start. We accept this. We also accept one more case. A new account has progress on device B, but device A did not pull it yet. Device A then writes the version, and the popup does not show on device B.
+
+## 4. When the app decides
+
+1. **Before home shows.** Home reads the event log in its load step (`apps/web/src/lib/path/load.ts`). That read also gives `releaseSeen` and `rejectedRelease`. Checks 1, 2 and 3 run then, before the app decides the tour. A result ends the decision for this visit. The write does not delay home or the tour.
+2. **Wait for the pull.** If no result comes, home shows and the user can use it. The app waits until a sync of this page load runs to its end. A sync counts if `lastSuccessAt` is later than the start of the page load. A wrong clock can cost the wait, or show the popup one more time.
+3. **Longest wait: 3 seconds,** from the time that the content of home shows. There is no wait if the device is offline, the session has expired, or a sync of this page load already ran to its end.
+4. **After the wait.** The app reads the event log again. It then makes all 6 checks with the new facts. If the pull did not end, it decides with the data on the device. Check 5 stops a new device.
+5. **Last moment: 4 seconds** after the content of home shows. If the popup is not open then, for example because its chunk did not load, it does not open in this visit. The result is "Later visit". Thus the popup never opens late.
+6. **Use of a control.** The app listens from the start of the load step of home until the popup opens. Before that, home has no lesson on the screen. A press of a pointer, a key, a click or a turn of the mouse wheel counts, on each part of the page. A screen reader can send a click only. A focus that the app moves does not count. The first use ends the wait. The control works as always.
+7. **Failure.** An error in a step gives no popup and no message. It never stops home.
+
+## 5. Which message wins
+
+The first one in this list wins:
+
+1. "Update needed".
+2. "Update ready", until the user presses "Later".
+3. The recovery codes, also while a request for new codes runs.
+4. The welcome tour.
+5. "What's new".
+
+- While a message of 1 to 4 shows or is due, the popup waits for a later visit. A press on "Later" does not open it. When the welcome tour ends, home comes on the screen again. This is a later visit.
+- Just before it opens, the app checks that no dialog is open. If one is open, the result is "Later visit". Thus two overlays never show at the same time.
+- The notice about an email address and the festival notice are parts of the page, not overlays. They do not stop the popup, and they stay below it.
+- If "Update ready" comes while the popup is open, the popup stays. The notice is on the page below.
+
+The popup opens by itself only on home. It never does so in a lesson, in `/review`, on a sign-in page, or on a link to another page (for example `/script`, `/you` or `/lessons/<id>`). After such a start, the first visit to home decides.
+
+**Settings.** The row "What's new" opens the same popup with all release texts, newest first. This is an action of the user, so sections 3 and 4 do not apply. On close, the app writes the version of the newest text by the same rule as on home. With an empty file, the row is not there.
+
+## 6. Code and size
+
+1. **Initial JS.** It has almost no room: 63.9 KiB of 64 KiB on 2026-12-25. So it holds only the call that starts the decision, and the place where the popup shows. The code in `Home.svelte` that collects the facts for the tour (`syncedNow` and `tourNow`) moves to the lazy code of rule 2. Bead OtherTongue-n1rg makes more room.
+2. **On demand.** The decision, the listener of section 4, rule 6 and the version of the newest text load with the home data. The build takes this version from the data file and puts it in as a constant, as it does with `__APP_BUILD__`. With an empty file, the popup chunk never loads. The popup, its style and all release texts are in one other lazy chunk. The app loads that chunk only when checks 1 to 3 give no result, or for the row in Settings. If another tab applies a new version, the old chunks go away. So add the popup chunk to the list in `apps/web/src/main.ts` that loads the app code when a new version is ready.
+3. **Offline.** The service worker precaches each JS and CSS file, except those of `/review`. So the texts of a build are always there with that build, also offline.
+4. **Budgets.** The budgets for the initial JS and CSS do not change. The popup chunk has at most 6 KiB (gzip) for JS, CSS and texts together. Bead 6l7.271.5 adds this limit to `scripts/check-bundle-size.mjs`.
+5. **One compare function.** The file check, the decision and the event code use the same pattern and the same function for the order of versions. The first of beads .4 and .14 that merges adds them in `apps/web/src/lib/events/`.
+6. **Tests.** The file check and the decision take the entries as an argument, so a unit test gives its own. An end-to-end build can use another data file. A production build cannot. The other end-to-end tests start with a `release.seen` event, so that the popup does not cover home.
+
+## 7. What does not change
+
+- There is no database migration and no new route. The only API change is the new event type `release.seen` (bead 6l7.271.13).
+- No ADR needs an amendment. "Update ready" and the service worker rules of [ADR-0002](../adr/0002-offline-storage-and-sync.md) stay as they are.
+- The device keeps no second copy of the seen version, for example in `localStorage`. The event log is the only store.
+
+## Links
+
+- Event: [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw), [sync.md section 7](sync.md#7-add-an-event-type)
+- Version tags: [ADR-0014](../adr/0014-publish-only-from-a-github-release.md), section 2. "Update needed": [ADR-0015](../adr/0015-api-versioning.md), section 5
+- Look: [Sheet and side panel](../design-standard/components/feedback.md#sheet-and-side-panel) is the overlay of the standard now. The human selects the design in bead 6l7.271.10
