@@ -11,6 +11,7 @@ import {
   press,
   storedSetting,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { cancels, setSpeechMode, spoken } from './lib/speech';
 
@@ -229,7 +230,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`the voice screens have no axe violations in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     const scan = async () => {
-      const results = await new AxeBuilder({ page })
+      const results = await new AxeBuilder({ page: await atRest(page) })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);

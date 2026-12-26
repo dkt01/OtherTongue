@@ -12,6 +12,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   ...testTimeouts,
-  use: { baseURL },
+  // Reduced motion, as in playwright.config.ts: no test reads a part while it moves.
+  use: { baseURL, reducedMotion: 'reduce' },
   projects: [{ name: 'stack', use: { ...devices['Desktop Chrome'] } }],
 });

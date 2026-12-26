@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { h1, openHome } from './lib/course';
 import { storedSetting } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { PAGE_COLOR, rgb } from './lib/tokens';
 
@@ -195,7 +196,7 @@ for (const [name, device] of [
     await page.emulateMedia({ colorScheme: device });
     await openSettings(page);
     await radio(page, name).check();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations).toEqual([]);

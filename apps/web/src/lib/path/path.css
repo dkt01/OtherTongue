@@ -1379,12 +1379,8 @@
 }
 
 /* The blocks fade to 45% and back, 3 times, one after the other. Then they rest
-   (docs/design-standard/motion.md, motion 13). With reduced motion they do not fade. */
-@keyframes breathe {
-  50% {
-    opacity: 0.45;
-  }
-}
+   (docs/design-standard/motion.md, motion 13). With reduced motion they do not fade. The
+   keyframes are in app.css. */
 
 @media (prefers-reduced-motion: no-preference) {
   .path :where(.shell main, .review > *) .skeleton {
@@ -1421,4 +1417,154 @@
   font-size: var(--c-type-size-heading);
   font-weight: var(--c-type-weight-control);
   line-height: var(--c-type-leading-heading);
+}
+
+/* --- Motion (docs/design-standard/motion.md, "Named motions") ----------------------------------
+ *
+ * The first chunk of the app has no room for more script (scripts/check-bundle-size.mjs). Thus
+ * the motion of a main page is in this style sheet only. It reads the state that the page has
+ * already: the current place of the bar, and the parts that a change of page makes new.
+ *
+ * A rule here that must stop a motion of an earlier rule sets a private property (`--_motion-from`,
+ * `--_motion-o`). It never sets `animation: none`: when the later rule goes away, the browser would
+ * start the motion of the earlier rule one more time.
+ */
+
+/* A page that comes in from the right must not give `main` a scroll bar for that time. */
+.path.shell main {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * Motion 1, a change of place. The new page comes in 24 px from the side of its place in the
+   * bar: Learn and Script from the left, Dictionary, You and Help from the right. Each main page
+   * has a new page shell, so the motion starts when the page comes. Not the notice of an update
+   * (the first part of `main`), and not the page "Loading…" (App.svelte): the page that follows
+   * it has the motion.
+   */
+  .path.shell main > :is(.contents, .page:not([role='status'])) {
+    --_motion-from: translateX(-24px);
+    --_motion-o: 0;
+    animation: from var(--c-motion-tab) var(--c-ease-enter) both;
+  }
+
+  .path.shell:has(.place:nth-last-child(-n + 2)[aria-current='page'], .help[aria-current='page'])
+    main
+    > :is(.contents, .page:not([role='status'])) {
+    --_motion-from: translateX(24px);
+  }
+
+  /*
+   * Learn and Script are one page (Home.svelte), so a change between them makes no new part. On
+   * Script, `main` has the motion and its page has none. Thus a change between the 2 places
+   * always gives the motion to a part that did not have it, and the browser starts it.
+   */
+  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main {
+    --_motion-from: translateX(-24px);
+    --_motion-o: 0;
+    animation: from var(--c-motion-tab) var(--c-ease-enter) both;
+  }
+
+  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main > .contents {
+    animation: none;
+  }
+
+  /* The mark of the current place grows from 88%, with the small spring. */
+  .path .place[aria-current='page'] {
+    --_motion-from: scale(0.88);
+    --_motion-o: 1;
+    animation: from var(--c-motion-tab) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 2, on a phone: the page of a lesson of the path grows from 92%. The lesson itself has
+   * its motion in lesson.css.
+   */
+  .path .home > .plain-card {
+    --_motion-from: scale(0.92);
+    --_motion-o: 0;
+    transform-origin: 50% 30%;
+    animation: from var(--c-motion-open) var(--c-ease-pop) both;
+  }
+
+  /* Motion 6: a helper switch gets smaller while it is pressed, as a button does. */
+  .path :where(.shell main) .chip {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  .path :where(.shell main) .chip:active {
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  /* Motion 12: the check mark of a switch that is on grows from 50%. The lines change at once. */
+  .path :where(.shell main) .chip[aria-pressed='true'] .icon {
+    --_motion-from: scale(0.5);
+    --_motion-o: 0;
+    animation: from var(--c-motion-quick) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 14, the return to the path from a lesson. The lesson player sets `data-return` on the
+   * root element when the learner leaves it, and removes it at the next press or key
+   * (../player/return-motion.ts). The path comes in from 104%. The motion of a change of place
+   * shows nothing then: its start state is the state of the part.
+   */
+  :root[data-return] .path.shell main,
+  :root[data-return] .path .place[aria-current='page'],
+  :root[data-return] .path .home > .plain-card {
+    --_motion-from: none;
+    --_motion-o: 1;
+  }
+
+  /* After the rule of Script above, with the same weight: the page has the motion in each place. */
+  :root[data-return] .path.shell main > :is(.contents, .page:not([role='status'])) {
+    /* The middle of the view while the page is at its top. The content can be much higher. */
+    transform-origin: 50% 50vh;
+    --_motion-from: scale(1.04);
+    --_motion-o: 0;
+    animation: from var(--c-motion-open) var(--c-ease-enter) both;
+  }
+
+  /*
+   * Then the marks of the new progress, when the learner got to the lesson end: the tile of the
+   * lesson gets its "done" mark, the bar of each open unit grows, and the tile of the next lesson
+   * gets 4% larger one time. The player marks the tile of the lesson with `data-fresh`.
+   */
+  .path .ptile[data-fresh] .ptile-mark {
+    --_motion-from: scale(0);
+    --_motion-o: 0;
+    animation: from var(--c-motion-pop) var(--c-ease-pop) calc(var(--c-motion-stagger) * 7) both;
+  }
+
+  :root[data-return='done'] .path .uhead-fill {
+    --_motion-from: translateX(-100%);
+    --_motion-o: 1;
+    animation: from var(--c-motion-grow) var(--c-ease-enter) calc(var(--c-motion-stagger) * 7) both;
+  }
+
+  :root[data-return='done'] .path .uhead-fill:dir(rtl) {
+    --_motion-from: translateX(100%);
+  }
+
+  :root[data-return='done'] .path .ptile.next {
+    --_motion-mid: scale(1.04);
+    animation: pulse var(--c-motion-pop) var(--c-ease-pop) calc(var(--c-motion-stagger) * 14);
+  }
+}
+
+/*
+ * Reduced motion: a new page gets the one fade, also after a lesson. Nothing moves, no mark grows
+ * and no control changes size.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .path.shell main > :is(.contents, .page:not([role='status'])),
+  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main,
+  .path .home > .plain-card {
+    animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
+  }
+
+  .path.shell:has(.place:nth-last-child(3)[aria-current='page']) main > .contents {
+    animation: none;
+  }
 }

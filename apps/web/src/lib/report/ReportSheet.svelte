@@ -640,4 +640,50 @@
       border-width: var(--c-shape-line-strong);
     }
   }
+  /*
+   * Motion 11 (docs/design-standard/motion.md): the sheet moves up from the bottom edge of a
+   * phone, and in from the right edge on desktop. The scrim fades in. The keyframes are in
+   * app.css. The focus does not wait: the sheet is open, and it has the focus, from the start.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.sheet[open] {
+      --_motion-from: translateY(100%);
+      --_motion-o: 1;
+      animation: from var(--c-motion-sheet) var(--c-ease-enter) both;
+    }
+    dialog.sheet[open]::backdrop {
+      animation: fade var(--c-motion-sheet) var(--c-ease-fade) both;
+    }
+    /* Motion 6: a button of the sheet gets smaller while it is pressed. A busy one does not. */
+    .sheet button {
+      transition: transform var(--c-motion-press) var(--c-ease-enter);
+    }
+    .sheet button:not([aria-disabled='true']):active {
+      position: relative;
+      transform: scale(var(--c-motion-press-scale));
+    }
+    /* A press at the edge of the button still ends on the button (see lesson.css). */
+    .sheet button:not([aria-disabled='true']):active::after {
+      content: '';
+      position: absolute;
+      inset: -7%;
+    }
+    @media (min-width: 48rem) {
+      dialog.sheet[open] {
+        --_motion-from: translateX(100%);
+      }
+    }
+  }
+  /*
+   * To close has no motion yet. ReportEntry.svelte takes the sheet out of the page when the
+   * dialog closes, so no part is left to move. The focus is back on the page at once.
+   *
+   * Reduced motion: one fade to open.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    dialog.sheet[open],
+    dialog.sheet[open]::backdrop {
+      animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
+    }
+  }
 </style>

@@ -727,11 +727,14 @@ test.describe('the item cards', () => {
       await held;
       await route.fallback();
     });
+    // The tests run with reduced motion, and a block then does not change.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     const block = page.locator('main .skeleton').first();
     await expect(block).toHaveCSS('height', '60px');
     await expect(block).toHaveCSS('border-top-style', 'solid');
     await expect(block).toHaveCSS('animation-name', 'breathe');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     release();
     await expect(card(page, 1)).toBeVisible();
     await expect(page.locator('main .skeleton')).toHaveCount(0);

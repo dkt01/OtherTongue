@@ -34,6 +34,7 @@
     type Sound,
   } from './session';
   import { RING_PX, scrollFromBar, showInTask, watchCovered } from './reveal';
+  import { leaveStep, moveFrom, replayStage, type Move } from './step-motion';
   import { hasKeyboard, revealScroll, showsResult } from './task';
   import WordCard from './WordCard.svelte';
   import {
@@ -148,11 +149,27 @@
 
   let scroller = $state<HTMLElement>();
   let bar = $state<HTMLElement>();
-  // A new step starts at its top. The part that scrolls is the same element for each step.
+  /** True after the first step of this screen is in the page. */
+  let entered = false;
+  // A new step starts at its top. The part that scrolls is the same element for each step, and so
+  // are the 2 parts of the step in it. Thus the motion of a new step starts again here
+  // (docs/design-standard/motion.md, motion 3). The first step of this screen has new parts, so
+  // the browser starts its motion.
   $effect(() => {
     void view;
-    scroller?.scrollTo(0, 0);
+    if (!scroller) return;
+    scroller.scrollTo(0, 0);
+    if (entered) replayStage(scroller);
+    entered = true;
   });
+
+  /** Where the step on screen came from: the style sheet reads it (lesson.css). */
+  let move = $state<Move>('next');
+  /** Where the word card on screen came from. Nothing after a change of step. */
+  let turned = $state<Move>();
+  /** Removes the copy of the old step that is on its way out. */
+  let endLeave: (() => void) | undefined;
+  $effect(() => () => endLeave?.());
 
   /** The status region of the text that asks again. */
   let askRegion = $state<HTMLElement>();
@@ -220,6 +237,13 @@
     const count = step.kind === 'present' ? step.items.length : 0;
     untrack(() => {
       if (place?.view === to) return;
+      // The old step is still in the page here: a copy of it stays for its way out.
+      if (place) {
+        move = moveFrom(place.view, to);
+        endLeave?.();
+        endLeave = scroller && leaveStep(scroller, move);
+      }
+      turned = undefined;
       place = { view: to, index: entryWord(place?.view ?? null, to, count) };
       said = undefined;
       moved = false;
@@ -302,6 +326,7 @@
     const index = word + by;
     const item = items.item(step.items[index]!);
     place = { view, index };
+    turned = by < 0 ? 'back' : 'next';
     // The text of this moment. A helper switch that changes later makes the line empty: it does
     // not say the word again.
     said = wordStatus(index, step.items.length, item, {
@@ -468,7 +493,7 @@
 </header>
 
 <!-- The part that scrolls. The question is in `.stim` and the answer in `.resp`, in one column. -->
-<div class="panes" bind:this={scroller}>
+<div class="panes" data-move={move} bind:this={scroller}>
   {#if draft}<DraftBanner />{/if}
   <div class="stim">
     {#if earlier}
@@ -529,7 +554,7 @@
     </p>
   </div>
 
-  <div class="resp">
+  <div class="resp" data-turn={turned}>
     {#key view}
       {#if step.kind === 'present'}
         {@const ref = step.items[word]!}

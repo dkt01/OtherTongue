@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { button, expectStep, fixture, goToStep, openLesson, press } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { spoken } from './lib/speech';
 
@@ -140,7 +141,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await open(page);
     await press(page, 'Start lesson');
     await expect(button(page, WORD)).toBeVisible();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);

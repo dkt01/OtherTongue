@@ -39,6 +39,7 @@
   import { heading, LETTER_NAMES_FAILED, listenFirst, needAnswer, summary } from './messages';
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
+  import { markReturn } from './return-motion';
   import * as run from './session';
   import { prepareLesson, unanswered } from './start';
   import StartScreen from './StartScreen.svelte';
@@ -134,15 +135,30 @@
     ended: () => phase === 'end',
     showStep,
     askToLeave: () => (leaveOpen = true),
-    left: () => onexit(),
+    left: () => {
+      // The path shows the return, and the new progress after the lesson end (return-motion.ts).
+      markReturn(lessonId, phase === 'end');
+      onexit();
+    },
   });
 
   /** The heading of the result in the action bar (Feedback.svelte). */
   const RESULT_HEADING = '.abar h2';
 
+  /**
+   * The mark of a new result on the page, for its motion (lesson.css, motions 7 and 8). Each other
+   * move of the focus is a new screen, and removes it.
+   */
+  const RESULT_MOTION = 'data-up';
+
   async function focus(selector = 'h1') {
     await tick();
+    const result = selector === RESULT_HEADING;
+    if (!result) root.removeAttribute(RESULT_MOTION);
     root.querySelector<HTMLElement>(selector)?.focus();
+    // After the focus: the browser scrolls to the heading at its place, not to the place below
+    // the edge where the bar starts.
+    if (result) root.setAttribute(RESULT_MOTION, '');
   }
 
   /**

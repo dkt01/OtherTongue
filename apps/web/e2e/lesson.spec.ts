@@ -22,6 +22,7 @@ import {
   WORDS,
 } from './lib/lesson';
 import { serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 test('a lesson runs from start to end and saves its events', async ({ page }) => {
@@ -581,7 +582,7 @@ test('a lesson with a missing record shows the content update screen', async ({ 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );

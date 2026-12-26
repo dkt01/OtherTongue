@@ -1037,3 +1037,179 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* --- Motion (docs/design-standard/motion.md, "Named motions") ----------------------------------
+ *
+ * Only `opacity` and `transform` change. The keyframes are in app.css. No motion changes the size
+ * of a part that layout/pinned.ts measures for its height (the page, the header, the action bar):
+ * that would give a wrong measure. The action bar only moves up.
+ */
+
+/* A part that comes in from an edge is cut at the edge of the page. It makes no scroll bar. */
+.lesson {
+  overflow: clip;
+}
+
+.lesson .panes {
+  overflow-x: clip;
+}
+
+/*
+ * The old step, for the time of its way out (step-motion.ts). It is a copy with no function: it
+ * takes no input, and a screen reader does not find it. Its script gives it the box of the part
+ * that scrolls. Only the 2 parts of the step show. The parts that each step has do not move.
+ */
+.lesson > .leaving {
+  position: fixed;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lesson > .leaving > .panes > :not(.stim, .resp) {
+  visibility: hidden;
+}
+
+/* No part of the copy starts its own motion again. Only the 2 parts of the step go out. */
+.lesson > .leaving > .panes > :not(.stim, .resp),
+.lesson > .leaving > .panes > * * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Motion 6: a button or a switch gets smaller while it is pressed. A busy button does not. */
+  .lesson :is(.btn, .chip) {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  .lesson :is(.btn, .chip):not([aria-disabled='true']):active {
+    position: relative;
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  /*
+   * The pressed control is smaller than at rest. Without this part, a press at its edge would end
+   * outside the control, and the browser would not count it. The part is 7% larger than the
+   * control at each side, so it covers the box that the control has at rest.
+   */
+  .lesson :is(.btn, .chip):not([aria-disabled='true']):active::after {
+    content: '';
+    position: absolute;
+    inset: -7%;
+  }
+
+  /* Motion 2: the lesson grows from 92%, with the small spring. Its action bar does not move. */
+  .lesson .panes.opens {
+    --_motion-from: scale(0.92);
+    --_motion-o: 0;
+    transform-origin: 50% 30%;
+    animation: from var(--c-motion-open) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 3: a new step comes in from the right. After "Back" it comes in from the left. The
+   * step screen starts the motion again for each step (step-motion.ts). The header, the helper
+   * switches and the action bar do not move.
+   */
+  .lesson .panes[data-move] > :is(.stim, .resp) {
+    --_motion-from: translateX(var(--c-motion-shift));
+    --_motion-o: 0;
+    animation: from var(--c-motion-step) var(--c-ease-enter) both;
+  }
+
+  .lesson .panes[data-move='back'] > :is(.stim, .resp) {
+    --_motion-from: translateX(calc(-1 * var(--c-motion-shift)));
+  }
+
+  /* The old step goes out to the other side, and fades. */
+  .lesson > .leaving > .panes > :is(.stim, .resp) {
+    --_motion-to: translateX(calc(-1 * var(--c-motion-shift)));
+    --_motion-o: 0;
+    animation: to var(--c-motion-leave-step) var(--c-ease-exit) both;
+  }
+
+  .lesson > .leaving[data-move='back'] > .panes > :is(.stim, .resp) {
+    --_motion-to: translateX(var(--c-motion-shift));
+  }
+
+  /* On a word step, the word grows from 90%. */
+  .lesson .word .huge {
+    --_motion-from: scale(0.9);
+    --_motion-o: 0;
+    animation: from var(--c-motion-step) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 4, from word to word: only the word card comes in, from the right or after "Back" from
+   * the left. The step screen sets `data-turn` for a change of word, not for a change of step.
+   */
+  .lesson .resp[data-turn] > .word {
+    --_motion-from: translateX(var(--c-motion-shift));
+    --_motion-o: 0;
+    animation: from var(--c-motion-step) var(--c-ease-enter) both;
+  }
+
+  .lesson .resp[data-turn='back'] > .word {
+    --_motion-from: translateX(calc(-1 * var(--c-motion-shift)));
+  }
+
+  /* Motion 5: the choice has its edge at once. It gets 3% larger and comes back. */
+  .lesson .opt:has(input:checked) {
+    --_motion-mid: scale(1.03);
+    animation: pulse var(--c-motion-quick) var(--c-ease-pop);
+  }
+
+  /*
+   * Motions 7 and 8: the result bar comes up from the bottom edge, for each result in the same
+   * way. LessonPlayer.svelte sets `data-up` on the page for a new result, after it gave the focus
+   * to the heading of the result. So the browser scrolls to the heading at its place, not to the
+   * place where the bar starts. The mark stays until the next screen: a retype adds no motion,
+   * and a result that the learner comes back to shows at once.
+   *
+   * The bar starts with its top edge in view, as high as its padding and 0.5rem of the heading.
+   * layout/pinned.ts keeps a control with the focus in view only if a part of it shows.
+   */
+  .lesson[data-up] > .abar {
+    --_motion-from: translateY(calc(100% - var(--c-space-4) - 0.5rem));
+    --_motion-o: 1;
+    animation: from var(--c-motion-result) var(--c-ease-enter) both;
+  }
+
+  /* "Right": the check mark grows from 30%, with the small spring. */
+  .lesson[data-up] .abar .feedback.ok .fb-title .icon {
+    --_motion-from: scale(0.3);
+    --_motion-o: 0;
+    animation: from var(--c-motion-pop) var(--c-ease-pop) var(--c-motion-quick) both;
+  }
+
+  /* "Not quite": the cross fades in. Nothing shakes and nothing springs. */
+  .lesson[data-up] .abar .feedback.bad .fb-title .icon {
+    animation: fade var(--c-motion-result) var(--c-ease-fade) var(--c-motion-quick) both;
+  }
+
+  /* The right choice gets 3% larger one time. */
+  .lesson[data-up] .opts .opt.ok {
+    --_motion-mid: scale(1.03);
+    animation: pulse var(--c-motion-tab) var(--c-ease-pop) calc(var(--c-motion-stagger) * 2);
+  }
+
+  /* Motion 12: the check mark of a switch that is on grows from 50%. */
+  .lesson .chip[aria-pressed='true'] .icon {
+    --_motion-from: scale(0.5);
+    --_motion-o: 0;
+    animation: from var(--c-motion-quick) var(--c-ease-pop) both;
+  }
+}
+
+/*
+ * Reduced motion: the lesson, a new step and a new word card get the one fade. Each other change
+ * shows at once, and no control changes size. The old step has no copy then: its copy has no
+ * motion, so its script removes it at once.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .lesson .panes.opens,
+  .lesson .panes[data-move] > :is(.stim, .resp),
+  .lesson .resp[data-turn] > .word {
+    animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
+  }
+}

@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -143,7 +144,7 @@ test.describe('the first run', () => {
     test(`the welcome page has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await openFirstRun(page);
-      const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
       const violations = results.violations.flatMap((v) =>
         v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
       );
@@ -208,7 +209,7 @@ test.describe('Help', () => {
     await page.getByRole('link', { name: 'Help', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(h1(page)).toHaveText('Help');
-    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
@@ -237,9 +238,9 @@ test.describe('on a wide screen', () => {
       await page.emulateMedia({ colorScheme });
       await openFirstRun(page);
       const scan = async () =>
-        (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) =>
-          v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}`),
-        );
+        (
+          await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze()
+        ).violations.flatMap((v) => v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}`));
       expect(await scan()).toEqual([]);
       await button(page, 'Skip to lessons').click();
       await expect(h1(page)).toHaveText('Learn');
