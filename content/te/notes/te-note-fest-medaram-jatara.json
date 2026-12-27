@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-medaram-jatara",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Medaram Jatara honours the tribal goddesses Sammakka and Saralamma. It is held every two years at Medaram, in the Mulugu district of Telangana, and lasts four days. Priests of the Koya people perform the rituals, and very large crowds of other people also come.\nPeople offer jaggery to the goddesses. At the jatara this jaggery has a special name, the word for gold.",
+  "items": [
+    "te-medaram-jatara",
+    "te-sammakka-saralamma-jatara",
+    "te-jaatara",
+    "te-adavi",
+    "te-bellam"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-sammakka-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-sammakka-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-asianet-medaram-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

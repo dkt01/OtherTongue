@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-sakshi-kalyaanam",
+  "language": "te",
+  "source_type": "news",
+  "title": "వైఎస్ జగన్ శ్రీరామ నవమి శుభాకాంక్షలు",
+  "url": "https://www.sakshi.com/telugu-news/andhra-pradesh/ys-jagan-extends-sri-rama-navami-2026-greetings-2743594",
+  "accessed": "2026-12-27",
+  "author": "Sakshi",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

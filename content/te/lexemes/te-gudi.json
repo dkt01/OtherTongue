@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-gudi",
+  "language": "te",
+  "script": "గుడి",
+  "romanization_iso15919": "guḍi",
+  "romanization_casual": ["gudi"],
+  "gloss_en": ["temple"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gudi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గుడులు",
+      "romanization_iso15919": "guḍulu",
+      "romanization_casual": ["gudulu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-gudi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-gudi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

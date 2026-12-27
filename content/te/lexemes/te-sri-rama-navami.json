@@ -31,8 +31,8 @@
   ],
   "note": "Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

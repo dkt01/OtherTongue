@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pedda-panduga",
+  "language": "te",
+  "script": "పెద్ద పండుగ",
+  "romanization_iso15919": "pedda paṁḍuga",
+  "romanization_casual": ["pedda panduga", "pedda pandaga", "peddha panduga"],
+  "gloss_en": ["the main day of Sankranti", "the big festival"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-enwiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -28,8 +28,8 @@
   "questions": ["pending-fest-f04"],
   "note": "The word names the month of fasting and, in everyday greetings, the festival at its end. ramzan is an English spelling of a loan word (romanization.md, proposed loan word rule). ramadan is another word and is search-only. The loan word rule does not decide ramzaan, so it is search-only. Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

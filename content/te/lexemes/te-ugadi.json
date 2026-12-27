@@ -30,8 +30,8 @@
   ],
   "note": "Register is a default. No source that was read labels it. The variant యుగాది is in the Wikipedia article and in the Wiktionary entry.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

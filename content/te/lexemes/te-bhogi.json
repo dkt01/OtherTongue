@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bhogi",
+  "language": "te",
+  "script": "భోగి",
+  "romanization_iso15919": "bhōgi",
+  "romanization_casual": ["bhogi", "bogi"],
+  "gloss_en": ["Bhogi, the day before Sankranti"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-bhogi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-bhogi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

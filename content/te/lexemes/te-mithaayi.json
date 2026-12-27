@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mithaayi",
+  "language": "te",
+  "script": "మిఠాయి",
+  "romanization_iso15919": "miṭhāyi",
+  "romanization_casual": ["mithaayi", "mithai", "mitayi"],
+  "gloss_en": ["sweet (a sweetmeat)"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mithaayi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మిఠాయిలు",
+      "romanization_iso15919": "miṭhāyilu",
+      "romanization_casual": ["mithaayilu", "mithailu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-mithaayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-mithaayi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-mithaayi",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

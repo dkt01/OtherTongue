@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kalyaanam",
+  "language": "te",
+  "script": "కల్యాణం",
+  "romanization_iso15919": "kalyāṇaṁ",
+  "romanization_casual": ["kalyanam", "kalyaanam"],
+  "search_spellings": ["కళ్యాణం"],
+  "gloss_en": ["wedding", "ceremonial wedding of the deities"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sri-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-sakshi-kalyaanam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Also written కళ్యాణం. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

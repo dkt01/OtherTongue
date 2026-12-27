@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-muharram",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Muharram is the first month of the Islamic calendar. Its tenth day, Ashura, is a day of mourning for Husayn, the grandson of the Prophet, above all for Shia Muslims.\nIn Telangana and Rayalaseema it is observed as Peerla Panduga. Standards called peerlu are carried in procession, and in many villages Hindus take part with Muslims. It is a time of mourning, so there is no greeting.",
+  "items": ["te-muharram", "te-peerla-panduga", "te-peerlu", "te-uuregimpu"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-muharram",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-peerla-panduga",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-ashura",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-peerlu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

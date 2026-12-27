@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-praarthana",
+  "language": "te",
+  "script": "ప్రార్థన",
+  "romanization_iso15919": "prārthana",
+  "romanization_casual": ["praarthana", "prarthana", "prardhana"],
+  "gloss_en": ["prayer"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-praarthana-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ప్రార్థనలు",
+      "romanization_iso15919": "prārthanalu",
+      "romanization_casual": ["praarthanalu", "prarthanalu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-praarthana",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-praarthana",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

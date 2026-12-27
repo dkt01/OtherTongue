@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-medaram-jatara",
+  "language": "te",
+  "revision": 1,
+  "name_en": "Medaram Jatara",
+  "name": "te-medaram-jatara",
+  "kind": "note-only",
+  "summary_en": "A gathering for Sammakka and Saralamma",
+  "when_en": "Every two years",
+  "culture_note": "te-note-fest-medaram-jatara",
+  "greetings": [],
+  "dates": [],
+  "yearly": false,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sammakka-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-sammakka-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

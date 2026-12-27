@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-panduga",
+  "language": "te",
+  "script": "పండుగ",
+  "romanization_iso15919": "paṁḍuga",
+  "romanization_casual": ["panduga", "pandaga"],
+  "search_spellings": ["పండగ"],
+  "gloss_en": ["festival"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-panduga-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పండుగలు",
+      "romanization_iso15919": "paṁḍugalu",
+      "romanization_casual": ["pandugalu", "pandagalu"],
+      "register": "neutral"
+    },
+    {
+      "id": "te-panduga-short",
+      "kind": "colloquial",
+      "features": {},
+      "script": "పండగ",
+      "romanization_iso15919": "paṁḍaga",
+      "romanization_casual": ["pandaga"],
+      "register": "colloquial"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-panduga",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-panduga",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-panduga",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "పండగ is the everyday spoken spelling. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

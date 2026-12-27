@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-christmas",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Christmas, on 25 December, marks the birth of Jesus. Christians go to church and pray, and they sing carols. Stars are a common decoration, and people share gifts.",
+  "items": ["te-christmas", "te-charchi", "te-praarthana", "te-nakshatram", "te-bahumati"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-christmas",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-christmas",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-christmas",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-sakshi-santa",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-patangi",
+  "language": "te",
+  "script": "పతంగి",
+  "romanization_iso15919": "pataṁgi",
+  "romanization_casual": ["patangi", "pathangi"],
+  "gloss_en": ["kite"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-patangi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పతంగులు",
+      "romanization_iso15919": "pataṁgulu",
+      "romanization_casual": ["patangulu", "pathangulu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-gaalipatam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-sakshi-gaalipatam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-patangi-region"],
+  "note": "A second word for గాలిపటం. A region of use is not claimed: no source that was read states one. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

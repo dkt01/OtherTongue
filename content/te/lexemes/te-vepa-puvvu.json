@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vepa-puvvu",
+  "language": "te",
+  "script": "వేప పువ్వు",
+  "romanization_iso15919": "vēpa puvvu",
+  "romanization_casual": ["vepa puvvu"],
+  "gloss_en": ["neem flower"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-ugadi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-ugadi-pachchadi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

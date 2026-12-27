@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-sakshi-greet-bakrid",
+  "language": "te",
+  "source_type": "news",
+  "title": "ముస్లింలకు వైఎస్‌ జగన్‌ బక్రీద్‌ శుభాకాంక్షలు",
+  "url": "https://www.sakshi.com/telugu-news/andhra-pradesh/ys-jagan-bakrid-wishes-muslims-andhra-pradesh-2085098",
+  "accessed": "2026-12-27",
+  "author": "Sakshi",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

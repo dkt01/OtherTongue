@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-sakshi-santa",
+  "language": "te",
+  "source_type": "news",
+  "title": "క్రిస్మస్‌ వేళ.. మమ్మీ.. శాంటా ఏమిచ్చాడో చూడు..",
+  "url": "https://www.sakshi.com/telugu-news/family/santa-claus-what-gifts-give-children-christmas-1511932",
+  "accessed": "2026-12-27",
+  "author": "Sakshi",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

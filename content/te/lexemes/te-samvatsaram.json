@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-samvatsaram",
+  "language": "te",
+  "script": "సంవత్సరం",
+  "romanization_iso15919": "saṁvatsaraṁ",
+  "romanization_casual": ["samvatsaram", "samvathsaram", "samvatsaramu"],
+  "gloss_en": ["year"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-samvatsaram-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "సంవత్సరాలు",
+      "romanization_iso15919": "saṁvatsarālu",
+      "romanization_casual": ["samvatsaraalu", "samvatsaralu", "samvathsaralu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-samvatsaram",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-samvatsaram",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-samvatsaram",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

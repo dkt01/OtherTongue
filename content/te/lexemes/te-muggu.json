@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-muggu",
+  "language": "te",
+  "script": "ముగ్గు",
+  "romanization_iso15919": "muggu",
+  "romanization_casual": ["muggu"],
+  "gloss_en": ["pattern drawn on the ground with flour or powder", "rangoli"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-muggu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ముగ్గులు",
+      "romanization_iso15919": "muggulu",
+      "romanization_casual": ["muggulu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-muggu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-muggu",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-muggu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

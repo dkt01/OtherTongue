@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-christmas",
+  "language": "te",
+  "revision": 1,
+  "name_en": "Christmas",
+  "name": "te-christmas",
+  "kind": "decorate",
+  "skin": "christmas",
+  "list_order": 7,
+  "summary_en": "The birth of Jesus",
+  "when_en": "25 December",
+  "culture_note": "te-note-fest-christmas",
+  "greetings": ["te-ex-greet-christmas", "te-ex-greet-christmas-happy"],
+  "notice_en": "It is Christmas. That is why the app looks different today.",
+  "look_en": "The app shows Christmas drawings and colors on these days.",
+  "dates": [
+    {
+      "start": "2027-12-25",
+      "end": "2027-12-25",
+      "certainty": "fixed"
+    },
+    {
+      "start": "2028-12-25",
+      "end": "2028-12-25",
+      "certainty": "fixed"
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-christmas",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-christmas",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

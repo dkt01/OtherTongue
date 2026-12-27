@@ -24,8 +24,8 @@
   "questions": ["pending-fest-f20"],
   "note": "eid is an English spelling. The proposed loan word rule (romanization.md 5.1) lets the accept set have it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

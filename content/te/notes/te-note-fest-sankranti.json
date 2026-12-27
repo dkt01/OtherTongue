@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-sankranti",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Sankranti is a harvest festival that lasts three or four days. Bhogi comes first, with bonfires called bhogi mantalu. The main day is often called pedda panduga, the big festival. Kanuma follows, a day that honours cattle. Some places add a fourth day, Mukkanuma.\nPeople draw muggu patterns at their doors and fly kites, called gaalipatam or patangi. A sweet called arise is made for Sankranti, and sakinalu are a snack made in Telangana.",
+  "items": [
+    "te-sankranti",
+    "te-bhogi",
+    "te-bhogi-mantalu",
+    "te-pedda-panduga",
+    "te-kanuma",
+    "te-mukkanuma",
+    "te-muggu",
+    "te-gaalipatam",
+    "te-patangi",
+    "te-arise",
+    "te-sakinaalu",
+    "te-panduga"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-kanuma",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-muggu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-gaalipatam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-arise",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-sakinaalu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-sakinaalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

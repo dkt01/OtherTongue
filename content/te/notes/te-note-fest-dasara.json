@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-dasara",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Dasara follows the nine nights of Navaratri. The tenth day is also called Vijayadashami and marks the victory of good over evil. In some homes people set up a bommala koluvu, a display of dolls on steps.\nPeople also honour the jammi tree on Dasara. A story tells that the Pandavas hid their weapons in this tree.",
+  "items": ["te-dasara", "te-navaraatrulu", "te-bommala-koluvu", "te-jammi"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-dasara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-vijayadashami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-bommala-koluvu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tv9-navaraatrulu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

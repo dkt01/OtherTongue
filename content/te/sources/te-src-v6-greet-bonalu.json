@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-greet-bonalu",
+  "language": "te",
+  "source_type": "news",
+  "title": "సీఎం రేవంత్ ప్రజాసంక్షేమ పాలన చేస్తున్నారు.. రాష్ట్రం సుభిక్షంగా ఉండాలి: మంత్రి సీతక్క",
+  "url": "https://www.v6velugu.com/telangana-state-should-be-prosperous-say-minister-seethakka",
+  "accessed": "2026-12-27",
+  "published": "2025-07-21",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

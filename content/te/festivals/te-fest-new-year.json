@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-new-year",
+  "language": "te",
+  "revision": 1,
+  "name_en": "New Year's Day",
+  "name": "te-kotta-samvatsaram",
+  "kind": "decorate",
+  "skin": "new-year",
+  "list_order": 8,
+  "summary_en": "The first day of the calendar year",
+  "when_en": "1 January",
+  "culture_note": "te-note-fest-new-year",
+  "greetings": ["te-ex-greet-new-year", "te-ex-greet-new-year-happy"],
+  "notice_en": "It is New Year's Day. That is why the app looks different today.",
+  "look_en": "The app shows New Year's Day drawings and colors on these days.",
+  "dates": [
+    {
+      "start": "2027-01-01",
+      "end": "2027-01-01",
+      "certainty": "fixed"
+    },
+    {
+      "start": "2028-01-01",
+      "end": "2028-01-01",
+      "certainty": "fixed"
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-kotta-samvatsaram",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-new-year",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

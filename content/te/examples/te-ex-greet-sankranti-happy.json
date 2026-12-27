@@ -25,8 +25,8 @@
   "questions": ["B98-16"],
   "note": "happy is the English spelling of a loan word (romanization.md, proposed loan word rule).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

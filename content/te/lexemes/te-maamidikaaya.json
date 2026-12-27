@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-maamidikaaya",
+  "language": "te",
+  "script": "మామిడికాయ",
+  "romanization_iso15919": "māmiḍikāya",
+  "romanization_casual": ["maamidikaaya", "mamidikaya"],
+  "gloss_en": ["raw mango", "unripe mango"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-maamidikaaya-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మామిడికాయలు",
+      "romanization_iso15919": "māmiḍikāyalu",
+      "romanization_casual": ["maamidikaayalu", "mamidikayalu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-wikt-maamidikaaya",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-maamidikaaya",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-shiluva",
+  "language": "te",
+  "source_type": "news",
+  "title": "Good Friday : భక్తిశ్రద్ధలతో గుడ్‌ ఫ్రైడే",
+  "url": "https://www.andhrajyothy.com/2025/andhra-pradesh/srikakulam/good-friday-with-devotion-1394574.html",
+  "accessed": "2026-12-27",
+  "published": "2025-04-19",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

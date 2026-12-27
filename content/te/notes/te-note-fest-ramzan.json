@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-ramzan",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Ramzan is the Muslim month of fasting. The daily fast, from dawn to sunset, is called roja or upavaasam. Haleem is a well-known dish of the month.\nThe month ends with the festival of Eid, when the new crescent moon is seen. People pray together, wear new clothes, visit family, give gifts and eat sweet food such as sheer khurma. The greeting is Eid Mubarak.",
+  "items": [
+    "te-ramzan",
+    "te-rojaa",
+    "te-upavaasam",
+    "te-haleem",
+    "te-eid",
+    "te-nelavanka",
+    "te-praarthana",
+    "te-battalu",
+    "te-bahumati",
+    "te-sheer-khurma"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-ramzan",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-eid-al-fitr",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tv9-haleem",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-sheer-khurma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "The greeting record is te-ex-greet-eid-mubarak.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

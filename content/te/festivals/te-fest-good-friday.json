@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-good-friday",
+  "language": "te",
+  "revision": 1,
+  "name_en": "Good Friday and Easter",
+  "name": "te-good-friday",
+  "kind": "note-only",
+  "summary_en": "Jesus's death and return to life",
+  "when_en": "March or April",
+  "culture_note": "te-note-fest-good-friday",
+  "greetings": ["te-ex-greet-easter"],
+  "dates": [],
+  "sources": [
+    {
+      "source": "te-src-tewiki-good-friday",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-easter",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-good-friday",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-easter",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

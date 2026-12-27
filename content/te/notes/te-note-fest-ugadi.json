@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-ugadi",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Ugadi is the new year of the Telugu calendar. Each year in that calendar has its own name, in a cycle of sixty. People hang a toranam of mango leaves over the door, draw muggu patterns and wear new clothes.\nThe special dish is Ugadi pachadi. It has six tastes, and it is made with neem flowers, jaggery and raw mango. Many people listen to the reading of the panchangam, the almanac for the new year.",
+  "items": [
+    "te-ugadi",
+    "te-samvatsaram",
+    "te-toranam",
+    "te-muggu",
+    "te-battalu",
+    "te-ugadi-pachchadi",
+    "te-vepa-puvvu",
+    "te-bellam",
+    "te-maamidikaaya",
+    "te-panchaangam"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-ugadi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-ugadi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-ugadi-pachchadi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
