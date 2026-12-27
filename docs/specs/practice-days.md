@@ -27,8 +27,9 @@
 | Do the goal, the switch and the note reset after sign-out and on a second device? | "Sync across devices" | 2026-12-26 | cdta.74.12 |
 | The controls in Settings before the first sync | "Keep usable" | 2026-12-26 | cdta.74.13 |
 | The event `setting.changed` and the amendment of ADR-0002 | "Approve" | 2026-12-26 | cdta.74.13 |
-| The accepted limit of a fast clock ([progress.md](progress.md#22-the-settings-of-the-learner), section 2.2), in the same question | "Approve" | 2026-12-26 | cdta.74.13 |
+| After the learner corrects a fast clock, the first of 2 offline choices can win ([progress.md](progress.md#22-the-settings-of-the-learner), section 2.2, "Accepted limit"). Is this limit accepted? (Asked together with the row above) | "Approve" | 2026-12-26 | cdta.74.13 |
 | Before the first sync ends, does the app save a choice that is the same as the value that shows? | "Save it" | 2026-12-26 | cdta.74.13 |
+| A device that synced before does not wait for its next pull. Until the pull ends, it can show a day count that the learner hid on another device, or the note again (section 7, rule 4). Is this limit accepted, or does the device wait? | "Accept the limit" | 2026-12-26 | cdta.74.13 |
 
 The marigold is only a drawing. No rule of this spec depends on it.
 
@@ -100,7 +101,7 @@ A pull that only moves the time of an event does not change `syncStore.version`.
 ## 4. The ends of a lesson and of a short review
 
 1. **One read.** The player reads the events one time, before the end screen renders, for the gains and the counts. The limit of 2 s stays (`COUNT_LIMIT_MS`, `apps/web/src/lib/player/gains.ts`). The visible lines are in the first render.
-2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run. If the data of the account is not ready (section 7, rule 4), the end also shows none of the 3.
+2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run. If the data of the account is not ready (section 7, rule 4), the end also shows no day line, no goal line and no "Welcome back.".
 3. **Short review: yes.** The end of a short review shows the same day line, goal line and motion as a lesson end. A day can start with a short review, and it is a practice day. These lines are counts, so they agree with "counts only" in rule 8 of [A lesson](../design-standard/patterns/README.md#a-lesson). A short review never shows "Welcome back.", because the human decided the text for the lesson end only.
 4. **Who builds it.** Bead cdta.74.10 makes the lines one component and connects it to the lesson end. Bead OtherTongue-6l7.67 builds the review screen after that. It connects the component to the review end, and it owns the tests of rows 64 to 66 and 97.
 
@@ -182,13 +183,13 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 3. **Sign-out.** Sign-out deletes the user database. After the next sign-in, the first sync brings the 3 synced values back. The same is true on a second device. The seen streaks do not come back (section 5, rule 7). For a change that is not synced at sign-out, see [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2.
 4. **Wait for the data of the account.** On a new device, the log does not have the choices of the learner until the first sync ends. A hidden count or a seen note could then show again for a moment. "Welcome back." could show for a gap that the account does not have. So these parts do not show until the data is ready: the chips, the "Today" card, the day line, the goal line, the note and "Welcome back.". They also save nothing until then.
    - "Data ready" has the meaning of [whats-new.md](whats-new.md#1-terms), section 1: the account was made in this page load, or a sync of the account ran to its end on this device at any time. So a device that synced before does not wait, also offline.
-   - **Limit.** A device that synced before does not have the newest choices of another device until its next pull ends. This is also true online. Until then, a count that the learner hid on the other device can show, and so can the note. There is no wait for this, because the page must work offline.
+   - **Limit.** A device that synced before does not have the newest choices of another device until its next pull ends. This is also true online. Until then, a count that the learner hid on the other device can show, and so can the note. The human accepted this: "Accept the limit" (section 1). There is no wait for the pull, because the page must work offline.
    - The store reads the sync state first and the events after that, for the reason in [whats-new.md](whats-new.md#4-when-the-app-decides), section 4, rule 1.
    - If the data gets ready while a page is in view, the elements show from the next page view (section 8, rule 7).
-   - "Welcome back." does not come later for a lesson end that had no ready data. The next lesson end is not the first one after the gap (section 4).
+   - If the data is not ready at the first lesson end after a gap, the learner does not see "Welcome back." for that gap on this device. The next lesson end does not show it, because it is not the first one after the gap (section 4).
 5. **The controls do not wait.** The human decided this: "Keep usable" (section 1). Before the first sync, a control shows the value from the events on this device, or the default. A choice applies at once. It is a normal event, so the latest choice wins after the sync. If the sync brings another value, the control shows it.
    - Until the data is ready, the app also saves a choice that is the same as the value that shows: "Save it" (section 1). [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2, rule 4 gives this exception.
-   - So a tap on the goal that is selected now is also a choice. A radio button gives no `change` event for it, so the goal control must not use only that event.
+   - So the learner can also choose the goal that is selected now: with a tap or a click on it, or with the Space key when it has the focus. The focus alone is not a choice. A radio button gives no `change` event for such a choice, so the goal control must not use only that event. Each choice writes only one event.
 6. **Bad value.** A bad seen streak counts as no seen streak.
 7. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
 8. **Connection.** Use the connection of `getEventLog()`. Do not open a second connection: a late write could make a deleted database again.
@@ -384,7 +385,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 100 | As row 96. The account has the goal 10. The learner sets the goal to 20 in Settings before the first sync ends | The control shows 20 at once. After the sync, the goal is 20 on each device | E | 11 |
 | 101 | As row 96. The account has the goal 20, and the learner sets nothing | The control shows Off. After the sync, it shows 20 | E | 11 |
 | 105 | The learner turned "Show the day count" off on one device, and all events are synced. A second device synced before that. It is online, and it opens Learn before its next pull ends | The day chip shows until the pull ends (section 7, rule 4). Then it goes away | E | 11 |
-| 106 | As row 96. The account has the goal 20, so the control shows Off. The learner selects Off before the first sync ends | The app writes an event with the goal 0. After the sync, the goal is Off on each device | E | 11 |
+| 106 | As row 96. The account has the goal 20, so the control shows Off. Before the first sync ends, the learner chooses Off again. The test runs 2 times: with a click on Off, and with the Space key on Off | In each run, the app writes one event with the goal 0. After the sync, the goal is Off on each device | E | 11 |
 
 ## 11. Changes to other documents
 

@@ -142,7 +142,7 @@ Rules:
 5. If a payload needs the content version, add `packVersion` to the payload.
 6. An old client skips event types and payload versions that it does not know. It must not crash.
 7. The event log is personal data. Only its owner can read it. Data export includes it (bead OtherTongue-0qc).
-8. `occurredAt` is the time of the client clock. **One exception:** a new `setting.changed` event gets the time of the last event of that setting plus 1 ms, if that is later than the clock. So the latest choice also wins after the learner corrects a fast clock ([progress spec](../specs/progress.md) section 2.2, rule 6).
+8. `occurredAt` is the time of the client clock. **One exception:** a new `setting.changed` event gets the time of the event that gives the value of that setting now, plus 1 ms, if that is later than the clock. So the latest choice also wins after the learner corrects a fast clock ([progress spec](../specs/progress.md) section 2.2, rule 6).
 
 ### Sync protocol
 
@@ -198,7 +198,7 @@ Amended 2026-12-26 (bead OtherTongue-cdta.74.13). The human approved this in cha
 - "Local databases", row `ot-user-<userId>`: a setting that syncs is in `events`, not in `kv`.
 - "Local databases", row `ot-settings`: personal settings go in `ot-user-<userId>`. The row no longer says "in `kv` of", because a setting that syncs is in `events`.
 - "User event log", rule 4: a Boolean counts as an enum of 2 values.
-- "User event log", rule 8 (new): the time of a `setting.changed` event can be later than the client clock. This is rule 3 of the decision record that the human approved.
+- "User event log", rule 8 (new): the time of a `setting.changed` event can be later than the client clock. The human approved this as rule 3 of the decision record "sync the daily goal, the day switch and the note-seen state" (in the `--design` field of bead OtherTongue-cdta.74.13).
 
 Rules:
 
