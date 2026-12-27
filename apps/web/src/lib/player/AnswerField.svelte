@@ -116,28 +116,36 @@
     font-size: 0.875rem;
   }
 
+  form {
+    container-type: inline-size;
+  }
+
   /*
-   * The hint of the key switch can go below the field. There it would push the text that asks again
-   * under the keyboard panel. So while that text shows, it comes first, and then the hint.
+   * In a narrow form, the hint of the key switch goes below the field. There it would push the text
+   * that asks again under the keyboard panel. So while that text shows, it comes first, and then the
+   * hint. In a wider form the hint is beside the switch and nothing moves. The limit is more than the
+   * width that the row needs for the longer hint ("Option+Down", about 24rem).
    * `display: contents` on `.row` makes the field, the switch, the hint and the text items of one
    * flex box, so that `order` can put the hint after the text. The DOM order stays.
    */
-  .box:has(:global(.ask > *)) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.5rem;
-  }
+  @container (max-width: 26rem) {
+    .box:has(:global(.ask > *)) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.5rem;
+    }
 
-  .box:has(:global(.ask > *)) > :global(.row) {
-    display: contents;
-  }
+    .box:has(:global(.ask > *)) > :global(.row) {
+      display: contents;
+    }
 
-  .box:has(:global(.ask > *)) > :global(.ask) {
-    flex-basis: 100%;
-  }
+    .box:has(:global(.ask > *)) > :global(.ask) {
+      flex-basis: 100%;
+    }
 
-  .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
-    order: 1;
+    .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
+      order: 1;
+    }
   }
 </style>

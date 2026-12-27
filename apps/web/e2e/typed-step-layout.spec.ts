@@ -671,9 +671,35 @@ for (const [text, platform] of HINTS) {
   }
 }
 
-test('in a wide window, the hint stays beside the field', async ({ page }) => {
-  await openTyping(page, { width: 1280, height: 800 });
-  const { answer, hint } = await hintRow(page);
-  expect(hint.left).toBeGreaterThanOrEqual(answer.right);
-  expect(hint.top).toBeLessThan(answer.bottom);
-});
+for (const [text, platform] of HINTS) {
+  for (const width of [1280, 640]) {
+    test(`at ${width}px, "${text}" stays beside the field, also when the text asks again`, async ({
+      page,
+    }) => {
+      await page.addInitScript((name) => {
+        Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: name }) });
+      }, platform);
+      await openTyping(page, { width, height: 800 });
+      await expect(page.locator('[data-keyboard-hint]')).toHaveText(text);
+      const before = await hintRow(page);
+      expect(before.hint.left).toBeGreaterThanOrEqual(before.answer.right);
+      expect(before.hint.top).toBeLessThan(before.answer.bottom);
+
+      await page.waitForTimeout(PAUSE_MS);
+      await press(page, 'Check');
+      await expect(page.locator('.ask')).toContainText('Type an answer.');
+      const after = await hintRow(page);
+      // Relative to the field: the page can scroll when the keyboard panel opens.
+      // Whole pixels: a difference of 2 decimals differs in the last digits.
+      const place = ({ answer, keySwitch, hint }: typeof before) =>
+        [
+          answer.width,
+          keySwitch.left - answer.left,
+          keySwitch.top - answer.top,
+          hint.left - answer.left,
+          hint.top - answer.top,
+        ].map(Math.round);
+      expect(place(after)).toEqual(place(before));
+    });
+  }
+}
