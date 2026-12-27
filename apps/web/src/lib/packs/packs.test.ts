@@ -1219,3 +1219,108 @@ describe('reading a large pack', () => {
     expect(ids).toEqual(Array.from({ length: count }, (_, i) => `item-${i}`).sort());
   });
 });
+
+// ADR-0002, content packs, rule 14: an app that stored fewer lists installed the version.
+describe('a version with an old reader revision', () => {
+  const withFestival = {
+    pack: (pack: Record<string, unknown>) => {
+      pack.festivals = [{ id: 'te-fest-a' }];
+    },
+    files: { 'audio/a.opus': 'clip' },
+  };
+  /** Install the version, then make its rows as an app before the list `festivals` left them. */
+  async function installByOldApp(lists?: string[]) {
+    await serve(1, 2, undefined, withFestival);
+    await installLatestPack('te-core');
+    const db = await openContentDb();
+    await db.packItems.delete(['te-core', 1, 'te-fest-a']);
+    await db.activePacks.update('te-core', { lists });
+    db.close();
+    await serve(1, 2, undefined, withFestival);
+  }
+  const ids = async () => (await readActivePack('te-core'))!.map((row) => row.id);
+  const activeRow = async () => {
+    const db = await openContentDb();
+    const row = await db.activePacks.get('te-core');
+    db.close();
+    return row!;
+  };
+  const requested = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+  const OLD = ['item-0', 'item-1'];
+  const ALL = [...OLD, 'te-fest-a'];
+  const MANIFEST = '/packs/te-core/manifest.json';
+  const PACK = '/packs/te-core/1/pack.json';
+
+  it.each([
+    ['no record', undefined],
+    ['fewer lists', ['tracks', 'units', 'lessons', 'notes']],
+  ])('installs the same version again, with %s', async (_, lists) => {
+    await installByOldApp(lists);
+    await expect(installLatestPack('te-core')).resolves.toBe('installed');
+    expect(await ids()).toEqual(ALL);
+    expect(requested()).toEqual([MANIFEST, PACK]);
+    expect((await activeRow()).lists).toContain('festivals');
+
+    // Once only: the next start needs the manifest and nothing else.
+    await serve(1, 2, undefined, withFestival);
+    await expect(installLatestPack('te-core')).resolves.toBe('already-installed');
+    expect(requested()).toEqual([MANIFEST]);
+  });
+
+  it('does so also for a call that names the version', async () => {
+    await installByOldApp();
+    await expect(installPack('te-core', 1)).resolves.toBe('installed');
+    expect(await ids()).toEqual(ALL);
+  });
+
+  it('keeps a version that a newer app installed, with more lists', async () => {
+    const lists = ['tracks', 'units', 'lessons', 'notes', 'festivals', 'a-later-list'];
+    await installByOldApp(lists);
+    await expect(installLatestPack('te-core')).resolves.toBe('already-installed');
+    expect(requested()).toEqual([MANIFEST]);
+  });
+
+  it('keeps the old rows with no network, and tries again later', async () => {
+    await installByOldApp();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    await expect(installLatestPack('te-core')).rejects.toThrow('offline');
+    expect(await ids()).toEqual(OLD);
+
+    await serve(1, 2, undefined, withFestival);
+    await expect(installLatestPack('te-core')).resolves.toBe('installed');
+    expect(await ids()).toEqual(ALL);
+  });
+
+  it('keeps the old rows when the pack file does not match the manifest', async () => {
+    await installByOldApp();
+    await serve(1, 2, (manifest) => (manifest.sha256 = '0'.repeat(64)), withFestival);
+    await expect(installLatestPack('te-core')).rejects.toThrow('hash mismatch');
+    expect(await ids()).toEqual(OLD);
+    expect((await activeRow()).lists).toBeUndefined();
+  });
+
+  it('keeps the old rows when the write of the new rows fails', async () => {
+    await installByOldApp();
+    const put = IDBObjectStore.prototype.put;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      if (this.name === 'activePacks') throw new DOMException('full', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+    await expect(installLatestPack('te-core')).rejects.toThrow('full');
+    spy.mockRestore();
+    expect(await ids()).toEqual(OLD);
+    expect((await activeRow()).lists).toBeUndefined();
+    expect(store.get('ot-pack-te-core-v1')?.size).toBe(1);
+  });
+
+  it('changes nothing when the manifest of the version lists other files', async () => {
+    await installByOldApp();
+    await serve(1, 2, undefined, { ...withFestival, files: { 'audio/a.opus': 'other clip' } });
+    await expect(installLatestPack('te-core')).resolves.toBe('already-installed');
+    expect(await ids()).toEqual(OLD);
+    expect(requested()).toEqual([MANIFEST]);
+  });
+});

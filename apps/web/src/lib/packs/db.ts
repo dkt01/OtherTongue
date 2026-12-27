@@ -40,6 +40,11 @@ export interface ActiveRow {
   highestVersion: number;
   /** The SHA-256 of the last manifest of this version number whose signature passed. */
   manifestSha256?: string;
+  /**
+   * The reader revision: the pack lists that the installer of this version stored (ADR-0002,
+   * "Content packs", rule 14). Absent on a row from an app before this field.
+   */
+  lists?: string[];
 }
 export type ContentDb = Dexie & {
   packs: Table<PackRow, [string, number]>;
