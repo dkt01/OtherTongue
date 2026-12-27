@@ -390,7 +390,9 @@ const animations = (page: Page) =>
 test('with reduced motion, the popup only fades', async ({ page, site }) => {
   await oldAccount(page, site);
   await reloadToPopup(page);
-  expect((await animations(page)).every((name) => name.endsWith('fade'))).toBe(true);
+  const names = await animations(page);
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter((name) => !name.endsWith('fade'))).toEqual([]);
 });
 
 test('with forced colors, the edge and the focus ring show', async ({ page, site }) => {
