@@ -368,8 +368,8 @@ async function putItems(
         .slice(i, i + 500)
         .map((data) => ({ packId, version, itemId: data.id as string, data })),
     );
-    // Only a test gives `afterChunk`. A caller that runs this in a transaction must not: the
-    // transaction commits before its end if it waits for work outside the database.
+    // Only a test gives `afterChunk`. A caller that runs this in a transaction must not pass it,
+    // because the transaction commits early if it waits for work outside the database.
     if (afterChunk) await afterChunk();
   }
 }
@@ -438,8 +438,8 @@ async function install(
       const manifestSha256 = signed ? await sha256Hex(manifestBytes.bytes) : undefined;
       // Verify the raw bytes before the app parses them. The signature of the last verified
       // manifest of the active version passed already, and the check costs much CPU time on a slow
-      // phone, so the same bytes do not get it again. A reinstall writes new rows, so it checks them
-      // with the current key list.
+      // phone, so the same bytes do not get it again. A reinstall writes new rows, so it checks the
+      // signature with the current key list.
       if (signed && (stale || current?.manifestSha256 !== manifestSha256)) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))

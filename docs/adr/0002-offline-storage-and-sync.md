@@ -96,14 +96,14 @@ Rules:
     **Exception: an old reader revision.** A pack has lists of records next to `items`, for example `notes` and `festivals`. An app stores the lists that it knows, and it drops each list that it does not know. The **reader revision** is the set of list names that the app stored. The app writes it in the `activePacks` row in the transaction that installs or reinstalls a version. A stored revision is **old** if there is none, or if it lacks a list name that the running app stores. If the server offers the installed version and the stored revision is old, the app installs that version again:
 
     1. Rules 3 to 5, "Signature" and the minimum version apply. The app checks the signature again with the current key list, also for an unchanged manifest (rule 4). Then it fetches and checks the pack file.
-    2. The manifest must list the same files, by `path` and `sha256`, as the installed version. The app then downloads no file and changes no cache. If the manifest lists other files, the app keeps the old items and the old revision. A later pack version then brings the lists.
+    2. The manifest must list the same files, by `path` and `sha256`, as the installed version. The app then downloads no file and changes no cache. If the manifest lists other files, the app keeps the old items and the old revision. A later pack version then brings the lists. Until that version, the revision stays old. Thus the app checks the signature at each start that gets the manifest.
     3. In one transaction, the app replaces the items of the version with the records of the pack file and writes the new reader revision. It marks the version as signed only if it checked the signature. It does not use the state `staging`, so rules 6 to 8 do not apply.
     4. If the app has no network, or if a check or the write fails, the old items and the old revision stay. A later start tries again.
 
-    This exception has 2 effects after an app update that adds a list:
+    This exception has two effects after an app update that adds a list:
 
-    - The items of a version can change once. A reader that keeps items in memory by version reads them again after an install that gives `installed`.
-    - Each device that installed the active version before the update reads `pack.json` (below 2 MiB, rule 16) one more time, also when the pack has no record of the new list. This occurs once for each update that adds a list.
+    - The items of a version can change once. A reader that keeps items in memory by version must read them again after an install that gives `installed`. Today the Dictionary keeps only records of `items`, so it shows nothing wrong. It must do this before it shows records of a list (bead OtherTongue-cdta.35).
+    - Each device that installed the active version before the update reads `pack.json` one more time. The file is below 2 MiB (rule 16). The device also reads it when the pack has no record of the new list. This occurs once for each update that adds a list.
 15. **Stable item IDs.** An item ID must not change between pack versions. Events refer to content by item ID. An item ID matches `^[a-z0-9-]{1,64}$`.
 16. **Size.** Keep each pack file below 2 MiB. Split a large language into more than one pack (for example, one pack for each unit).
 17. **Telugu text.** Pack text is stored and returned byte-exact. The spike tested conjuncts and virama sequences.

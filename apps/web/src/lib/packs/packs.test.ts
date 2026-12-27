@@ -1012,6 +1012,22 @@ describe('pack signature', () => {
     });
   });
 
+  it('changes no row when the manifest of an old revision lists other files', async () => {
+    await installByOldApp();
+    const other = { ...festival, files: { 'audio/a.opus': 'clip' } };
+    // The revision stays old, so each start checks the signature.
+    for (let start = 0; start < 2; start++) {
+      await serve(1, 2, undefined, other);
+      await expect(latest()).resolves.toBe('already-installed');
+      expect(signatureRequests()).toBe(1);
+      expect(await stored()).toEqual({
+        items: ['item-0', 'item-1'],
+        lists: undefined,
+        signed: true,
+      });
+    }
+  });
+
   it('removes the signed mark when a build with no keys installs the version again', async () => {
     await installByOldApp();
     await serve(1, 2, undefined, festival);

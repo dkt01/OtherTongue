@@ -1643,7 +1643,7 @@ Run the bump once for each PR. A second run adds 1 again. IDs that the first run
 
 To switch modes after a release without a content change, run `npm run content:pack -- --bump --register --advance` and commit the resulting version before the next release. A deployed pack that changes mode needs a higher version than the previous release, even if the pack bytes are the same. The release check rejects a changed mode or payload at the same version.
 
-An installer change is an exception to the bump rule. This means a change to what the app installer stores from a pack (`apps/web/src/lib/packs/packs.ts`). Such a change needs a new version, even if what ships is the same. A device does not install a version that it already has. Run the same `--advance` command and commit the result. Examples are a change to how the app stores a record of a known list, a new top-level key that is not a list, and a new field that needs a new file.
+An installer change is an exception to the bump rule. This means a change to what the app installer stores from a pack (`apps/web/src/lib/packs/packs.ts`). Such a change needs a new version, even if what ships is the same. A device does not install a version that it already has. Run the same `--advance` command and commit the result. Examples are a new top-level key that is not a list, and a new field that needs a new file. A change to how the app stores a record of a known list is also one.
 
 One installer change needs no new version: a new list in `PACK_LISTS`. The app then installs the same version again ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14).
 
