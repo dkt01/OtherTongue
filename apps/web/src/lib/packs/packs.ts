@@ -368,9 +368,36 @@ async function putItems(
         .slice(i, i + 500)
         .map((data) => ({ packId, version, itemId: data.id as string, data })),
     );
-    // No `await` of another promise kind in a transaction of the caller.
+    // Only a test gives `afterChunk`. A caller that runs this in a transaction must not: the
+    // transaction commits before its end if it waits for work outside the database.
     if (afterChunk) await afterChunk();
   }
+}
+
+/**
+ * Store the items of an installed version again, because an older app dropped a list (ADR-0002,
+ * "Content packs", rule 14). The files are all there, so only the items change. A manifest with
+ * other files waits for a new version.
+ */
+async function reinstallItems(
+  db: ContentDb,
+  row: PackRow,
+  folder: URL,
+  manifest: Manifest,
+  signed: boolean,
+): Promise<'installed' | 'already-installed'> {
+  if (fileSet(manifest.files) !== fileSet(row.files)) return 'already-installed';
+  const records = await fetchRecords(folder, manifest);
+  const key: [string, number] = [row.packId, row.version];
+  // One transaction: a failure keeps the old rows, and a reader sees one of the two sets.
+  await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
+    await db.packItems.where('[packId+version]').equals(key).delete();
+    await putItems(db, key, records);
+    // A build with no keys checked no signature for these rows.
+    await db.packs.update(key, { signed });
+    await db.activePacks.update(row.packId, { lists: READER_LISTS });
+  });
+  return 'installed';
 }
 
 /** Install a version under the shared lock. */
@@ -411,8 +438,9 @@ async function install(
       const manifestSha256 = signed ? await sha256Hex(manifestBytes.bytes) : undefined;
       // Verify the raw bytes before the app parses them. The signature of the last verified
       // manifest of the active version passed already, and the check costs much CPU time on a slow
-      // phone, so the same bytes do not get it again.
-      if (signed && current?.manifestSha256 !== manifestSha256) {
+      // phone, so the same bytes do not get it again. A reinstall writes new rows, so it checks them
+      // with the current key list.
+      if (signed && (stale || current?.manifestSha256 !== manifestSha256)) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
           throw new Error('Pack signature refused');
@@ -430,19 +458,8 @@ async function install(
         // An install from before this field, or the same version with a new manifest.
         if (manifestSha256 !== current.manifestSha256)
           await db.activePacks.update(packId, { manifestSha256 });
-        // An older app stored this version and dropped a list (ADR-0002, content packs, rule 14).
-        // The files are all there, so only the items change. A manifest with other files waits
-        // for a new version.
-        if (!stale || fileSet(manifest.files) !== fileSet(activeRow!.files))
-          return 'already-installed';
-        const records = await fetchRecords(new URL(`${version}/`, root), manifest);
-        // One transaction: a failure keeps the old rows, and a reader sees one of the two sets.
-        await db.transaction('rw', db.packItems, db.activePacks, async () => {
-          await db.packItems.where('[packId+version]').equals([packId, version]).delete();
-          await putItems(db, [packId, version], records);
-          await db.activePacks.update(packId, { lists: READER_LISTS });
-        });
-        return 'installed';
+        if (!stale) return 'already-installed';
+        return await reinstallItems(db, activeRow!, new URL(`${version}/`, root), manifest, signed);
       }
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
       const folder = new URL(`${version}/`, root);

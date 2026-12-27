@@ -5,10 +5,10 @@
  * `PACK_SCHEMA_VERSION` (`packages/content-tools/src/pack/format.ts`), or keep the pack as the
  * last release reads it. See docs/building.md, "Pack format and the last release".
  *
- * The old installer stores the lists that it knows and drops each other list, for example
- * `festivals`. So the test also starts the app of this commit on the same database, and checks that
- * it installs the same pack version again and then has each list (ADR-0002, "Content packs",
- * rule 14).
+ * The old installer stores the lists that it knows and drops each list that it does not know. So the
+ * test also starts the app of this commit on the same database, and checks that this app then has
+ * each list. If the release lacks a list, the app installs the same pack version again (ADR-0002,
+ * "Content packs", rule 14). A release that has each list needs no second install.
  */
 import 'fake-indexeddb/auto';
 import { execFileSync } from 'node:child_process';
@@ -192,8 +192,19 @@ describe('the app of the last release and a pack of this commit', () => {
     serve(fixture.manifest, fixture.pack, fixture.assets);
     await installer.installPack(PACK_ID, version, undefined, undefined, NO_KEYS);
 
-    // The app start of this commit does this call.
+    // The app of this commit reads the install of the old app, before it changes anything.
+    const before = (await readActivePack(PACK_ID, NO_KEYS)) ?? [];
+    expect(before.length, `the install of ${tag}`).toBeGreaterThan(0);
+
+    // The app start of this commit does this call. A new stub, to record its requests only.
+    serve(fixture.manifest, fixture.pack, fixture.assets);
     await installLatestPack(PACK_ID, undefined, NO_KEYS);
+    const requested = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    const own = [`/packs/${PACK_ID}/manifest.json`, `/packs/${PACK_ID}/${version}/pack.json`];
+    expect(
+      requested.filter((path) => !own.includes(path)),
+      'no asset file',
+    ).toEqual([]);
 
     const rows = (await readActivePack(PACK_ID, NO_KEYS)) ?? [];
     const ids = new Set(rows.map((row) => row.id));

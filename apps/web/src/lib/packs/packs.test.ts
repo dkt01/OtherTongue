@@ -962,6 +962,63 @@ describe('pack signature', () => {
     expect(await reads(trust)).toEqual([1, 2, 6]);
   });
 
+  // A version that an app before the list `festivals` installed.
+  const festival = {
+    pack: (pack: Record<string, unknown>) => {
+      pack.festivals = [{ id: 'te-fest-a' }];
+    },
+    sign: signed,
+  };
+  const installByOldApp = async () => {
+    await serve(1, 2, undefined, festival);
+    await latest();
+    const db = await openContentDb();
+    await db.packItems.delete(['te-core', 1, 'te-fest-a']);
+    await db.activePacks.update('te-core', { lists: undefined });
+    db.close();
+  };
+  const stored = async () => {
+    const db = await openContentDb();
+    const active = await db.activePacks.get('te-core');
+    const items = (await db.packItems.toArray()).map((row) => row.itemId);
+    db.close();
+    return { items, lists: active?.lists, signed: (await versionRow())?.signed };
+  };
+
+  it('checks the signature again before it installs an unchanged manifest again', async () => {
+    await installByOldApp();
+    await serve(1, 2, undefined, festival);
+    await expect(latest()).resolves.toBe('installed');
+    expect(signatureRequests()).toBe(1);
+    expect(await stored()).toMatchObject({
+      items: ['item-0', 'item-1', 'te-fest-a'],
+      lists: expect.arrayContaining(['festivals']),
+      signed: true,
+    });
+  });
+
+  it.each([
+    ['a bad signature', (m: Uint8Array) => flip(signed(m), 0), trust, 'signature refused'],
+    ['a removed key', signed, { ...trust, keys: [raw(next.publicKey)] }, 'signature refused'],
+    ['a raised minimum', signed, { ...trust, minVersions: { 'te-core': 2 } }, 'older'],
+  ])('keeps the old rows and lists at a reinstall with %s', async (_, sign, by, error) => {
+    await installByOldApp();
+    await serve(1, 2, undefined, { ...festival, sign });
+    await expect(installLatestPack('te-core', '/packs/', by)).rejects.toThrow(error);
+    expect(await stored()).toEqual({
+      items: ['item-0', 'item-1'],
+      lists: undefined,
+      signed: true,
+    });
+  });
+
+  it('removes the signed mark when a build with no keys installs the version again', async () => {
+    await installByOldApp();
+    await serve(1, 2, undefined, festival);
+    await expect(installLatestPack('te-core', '/packs/', unsigned)).resolves.toBe('installed');
+    expect((await versionRow())?.signed).toBe(false);
+  });
+
   it('checks the signature of a manifest that differs from the active one', async () => {
     await serve(1, 2, undefined, { sign: signed });
     await latest();
