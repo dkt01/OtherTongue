@@ -26,10 +26,10 @@ The design has 3 layers that own tokens, and 2 things that only select a value.
 | 1 | Core | `:root` | Gives each `c` token its value |
 | 2 | Language skin: colors, tile columns | `:root[data-skin='te']` | Gives each `s` color token and each `s` layout token its value |
 | 2 | Language skin: script type | `:root[data-skin='te']` and `:lang(te)`. `:lang(te-Latn)` puts the type for Latin text back | Gives the 5 `--s-script-*` values to text of that language (rule 2), and to an element with no `lang`, for example a text field |
-| 3 | Festival skin | `:root[data-skin='te'][data-festival='<id>']` | Gives `--f-color-1` to `--f-color-3`. Fills the motif slots |
+| 3 | Festival skin | `:root[data-skin='te'][data-festival='<id>']`. Also `data-festival` on the drawing box of a culture note: `:root[data-skin='te'] [data-festival='<id>']` (rule 9) | Gives `--f-color-1` to `--f-color-3`. Fills the motif slots |
 | 4 | Theme: light, dark | `data-theme` and `prefers-color-scheme`, as in the app today | Selects 1 of the 2 values that the owner gave to a color token |
 | 5 | Theme: forced colors | `@media (forced-colors: active)`, the last block of each token file. Its selector must win against each theme block of the file (rule 3) | Selects the forced-colors value of each token that has one (rule 3). Hides each festival drawing. Removes shadows |
-| 6 | User settings | Attributes on the root element | Selects the theme. Turns the festival skin off (no `data-festival`) |
+| 6 | User settings | Attributes on the root element | Selects the theme. Turns the festival skin off (no `data-festival`, on the root element and on the drawing box of a culture note) |
 
 Rules:
 
@@ -39,8 +39,11 @@ Rules:
 4. **Reduced motion belongs to core only.** A skin and a festival cannot change a motion.
 5. **No setting writes a token value.**
 6. **A skin and a festival skin are static files of the app shell.** They work offline, and they need no inline style.
-7. **The app sets `data-festival` after it reads the dates.** This is later than the first paint. It is safe, because a decoration adds no box ([Festivals](festivals.md#rules)). The notice is a box, so it is not added to a page that is in view ([The notice](festivals.md#the-notice), rule 6).
+7. **The app sets `data-festival` on the root element after it reads the dates and loads the files of the festival skin.**
+   - On a Home page (Learn or Script), this is before the first paint of the page content. The card drawing, the notice and the last line are in that paint, or that page view has none of them ([The notice](festivals.md#the-notice), rule 6). The notice is a box, so it is never added to a page that is in view.
+   - On a page with only the badge, this can be later than the first paint. It is safe, because the badge adds no box ([Festivals](festivals.md#rules), rule 2).
 8. **A task page and the review portal read no `--f-*` token and no festival motif.**
+9. **The drawing box of a culture note has `data-festival` with the skin of its own festival, on each day of the year.** The box gives the 3 festival colors to the drawing beside the name ([Culture note](components/content.md#culture-note)). This drawing is not a decoration of a day, and it does not depend on the festival of the day. Thus one page can have 2 festival skins: the culture note of one festival, with the badge of the festival of the day. Each other page has 1 festival skin at most.
 
 ## What each layer can set
 
@@ -59,7 +62,7 @@ A language skin also gives data that is not a token: the helper list, the script
 | Event | Changes | Stays |
 | --- | --- | --- |
 | The learner changes the language | The skin, the helper list, the places, the home data. The festival skin is the one of the new language | The theme, the festival switch, the account, each core token |
-| A festival starts | The 3 festival colors, the drawing in each slot, the notice | Each core token, each language skin token, each control and its place, the theme |
+| A festival starts | The 3 festival colors and the badge, on each page that shows the logo tile. On Learn and Script also: the card drawing, the notice and the last line | Each core token, each language skin token, each control and its place, the theme. A task page and the review portal |
 | The learner changes the color choice | The value of each color token | Each other token |
 | The device asks for forced colors | Each color token that has a forced-colors value takes it (rule 3). Each festival drawing is hidden. Shadows are removed | Layout, type, the notice |
 | The device asks for reduced motion | Nothing moves ([Motion](motion.md#reduced-motion)) | Each other token |

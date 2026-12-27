@@ -18,9 +18,9 @@ The app has 5 slots. A page has no other place for a decoration.
 | | | The small form: in the result "Right", in a note for a new feature, and in the day line at an end (stage 2) | `--c-icon-size-large` | `--s-color-deco` |
 | | | The small form in the day chip (stage 2) | `--c-icon-size-place` | `--s-color-deco` |
 | | | The flower of the drawing, in the day row of the "Today" card (stage 2): its 3 rings of petals and its center, without the 14 small pieces around it | 3.25 rem | The decoration colors of the skin |
-| `f-motif-card` | Festival skin | The next-lesson card, in place of the letter | 9.5 rem | `--s-color-accent-faint` |
-| `f-motif-badge` | Festival skin | The upper right corner of the logo tile | 1.0625 rem | The festival colors, with an outline of 1.5 units in `--s-color-bg` |
-| `f-motif-tile` | Festival skin | The festival notice | 4.5 rem. In the culture note: 5.5 rem | The festival colors |
+| `f-motif-card` | Festival skin | The next-lesson card of Learn and of Script, in place of the letter | 9.5 rem | `--s-color-accent-faint`. In the Script place: `--s-color-second-faint` |
+| `f-motif-badge` | Festival skin | The upper right corner of the logo tile, on each page that shows the tile. Not on a task page, and not in the review portal | 1.0625 rem | The festival colors, with an outline of 1.5 units in `--s-color-bg` |
+| `f-motif-tile` | Festival skin | The festival notice. Also beside the name of a culture note, on each day of the year | 4.5 rem. In the culture note: 5.5 rem | The festival colors |
 
 Rules:
 
@@ -33,6 +33,7 @@ Rules:
 7. A task page has no motif: a lesson step, a quiz, a review item, a form and the review portal. The one exception is the small flower in the result "Right".
 8. With forced colors, each festival drawing and the letter on the card are hidden. The lesson-end drawing is an outline in `CanvasText`. This outline is not drawn in the mockups. The flower of the "Today" card is the same outline. The small form is hidden, because `--s-color-deco` is then `Canvas`.
 9. A language with no confirmed motif uses core with no motif: the logo tile has the letter, and the lesson end has no drawing. The Telugu skin has a [named exception](#named-exception-the-telugu-skin).
+10. [Festivals](festivals.md#rules) says which pages show a festival drawing (rule 6 of that chapter). The [named exception](#named-exception-the-telugu-skin) does not cover a festival drawing. A festival skin decorates the app only after a native speaker confirms it (proposal: [D15](changing-the-standard.md#open-decisions)).
 
 ## Drawing rules
 
@@ -47,6 +48,8 @@ The mockups give a basis for these rules. They are the rules for each new drawin
 7. **No meaning:** a drawing never is the one sign of a state.
 8. Each drawing is new work of this project. Do not copy a drawing of another product, and do not trace a photograph.
 9. Each drawing has a light and a dark form through its tokens only. It has no second file for the dark theme.
+
+A festival drawing is one SVG symbol for each slot. The symbol of the card has the view box `0 0 120 120`, the symbol of the badge has `-10 -10 20 20`, and the symbol of the tile has `0 0 72 72`. The symbol of the card has no color of its own: the slot gives its one color. The 24 symbols of the Telugu skin are the first set ([Telugu skin](skins/telugu.md#drawings-of-the-drawn-skins)).
 
 **Not in this version:** a grid and a construction guide for a new motif (how to build a flower or a letter mark step by step). The mockups have one skin drawing and 2 festival drawings, which is not a sufficient basis. The design bead of the second language skin must add it.
 
@@ -81,6 +84,8 @@ Rules for the drawing of each skin:
 6. The letter of `s-motif-letter` is the first letter of the script in its usual order, or the letter that a native speaker selects. It is not a letter with a second meaning.
 
 The motifs of the 4 sample skins are placeholders. The designer made them to show the slot. They make no claim about a culture.
+
+**These 6 rules are for the motifs of a language skin:** `s-motif-letter` and `s-motif-end`. They are not the rules for a festival drawing. A festival drawing obeys the [drawing rules](#drawing-rules) and the [rules of respect](festivals.md#rules-of-respect), and a reader confirms it. Example: the Dasara skin of Telugu draws a bird on a branch, and its Christmas skin draws a paper star. Decision of the designer: [R18](changing-the-standard.md#open-decisions).
 
 ### Named exception: the Telugu skin
 

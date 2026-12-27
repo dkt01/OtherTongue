@@ -13,6 +13,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const STD = ROOT + 'docs/design-standard/';
 const PAGE = ROOT + 'design/standard/index.html';
 const MOCKUPS = ROOT + 'design/OtherTongue-cdta.1/';
+const DRAWINGS = ROOT + 'design/OtherTongue-cdta.34/';
 
 // ---- 1. Read the tables of the standard.
 
@@ -169,12 +170,14 @@ function standard() {
   }
 
   // Festival skins of Telugu.
-  for (const [skin, name, light, dark] of table('skins/telugu.md', 'Colors of the 2 drawn skins')
+  for (const [skin, name, light, dark] of table('skins/telugu.md', 'Colors of the drawn skins')
     .rows) {
     S.festivals[skin] ??= { color: {}, dark: {} };
     S.festivals[skin].color[name] = light;
     S.festivals[skin].dark[name] = dark;
   }
+  // The choice of each festival skin: `sankranti-b` is option B of the design files.
+  S.choices = table('skins/telugu.md', 'Drawings of the drawn skins', 'Skin').rows.map((r) => r[1]);
 
   // Pairs, and the ratios of the Telugu palette.
   for (const r of table('color/pairs.md', 'The list').rows) {
@@ -319,7 +322,7 @@ const CORE_RULES = new Set([
   ":root[data-theme='dark']",
 ]);
 const SKIN_RULE =
-  /^:root\[data-skin='[a-z]+'\](\[data-festival='[a-z]+'\])?(:not\(\[data-theme='light'\]\)|\[data-theme='dark'\])?$/;
+  /^:root\[data-skin='[a-z]+'\](\[data-festival='[a-z0-9-]+'\])?(:not\(\[data-theme='light'\]\)|\[data-theme='dark'\])?$/;
 const SCRIPT_RULE = /^:lang\([a-z]+\)$/;
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
 // The one color as a number outside a token: the fallback of the scrim for an older browser
@@ -544,6 +547,57 @@ if (symbols.length !== 35)
   bad(`icons: ${symbols.length} symbols, expected 34 icons and the flower`);
 for (const m of html.matchAll(/href="#(i-[a-z0-9]+)"/g)) {
   if (!symbols.includes(m[1])) bad(`icon ${m[1]}: no symbol`);
+}
+// The festival drawings: the 3 symbols of each choice of the Telugu skin are on the page. Each one
+// is an exact copy of the symbol of the design files (skins/telugu.md, "Drawings of the drawn
+// skins", rule 1). The page has no other festival symbol. A <use> with an href in the markup finds
+// a symbol. A <use> of a slot has no href in the markup: the script of the page makes it from the
+// selected row of the festival list (data-fest and data-option). Thus each row must be a choice of
+// the standard, and each choice must have one row.
+const FESTIVAL_SYMBOL =
+  /<symbol id="([a-z0-9-]+-(?:card|badge|tile)-[abc])"[^>]*>[\s\S]*?<\/symbol>/g;
+const drawn = new Map([...html.matchAll(FESTIVAL_SYMBOL)].map((m) => [m[1], m[0]]));
+const wanted = new Set();
+for (const choice of S.choices) {
+  const [, skin, letter] = /^(.+)-([abc])$/.exec(choice);
+  if (!S.festivals[skin]) bad(`choice ${choice}: the skin has no colors in the standard`);
+  const design = fs.readFileSync(`${DRAWINGS}option-${letter}.html`, 'utf8');
+  for (const slot of ['card', 'badge', 'tile']) {
+    const id = `${skin}-${slot}-${letter}`;
+    wanted.add(id);
+    tally('festival symbols');
+    const source = new RegExp(`<symbol id="${id}"[^>]*>[\\s\\S]*?</symbol>`).exec(design);
+    if (!source) bad(`festival symbol ${id}: not in the design files`);
+    else if (drawn.get(id) !== source[0])
+      bad(`festival symbol ${id}: the page differs from the design file`);
+    if (
+      /style=|#[0-9a-fA-F]{3,8}\b|<text|\sid=/.test(
+        (drawn.get(id) ?? '').replace(/^<symbol id="[^"]+"/, ''),
+      )
+    ) {
+      bad(`festival symbol ${id}: it has a style, a color value, a text or an inner id`);
+    }
+  }
+}
+for (const id of drawn.keys())
+  if (!wanted.has(id)) bad(`festival symbol ${id}: not a choice of the standard`);
+if (Object.keys(S.festivals).length !== S.choices.length)
+  bad('festival skins: colors and choices differ');
+for (const m of html.matchAll(/<use href="#([a-z0-9-]+-(?:card|badge|tile)-[abc])"/g)) {
+  if (!drawn.has(m[1])) bad(`festival drawing ${m[1]}: no symbol`);
+}
+const FESTIVAL_ROW = /<li class="frow" data-fest="([^"]*)" data-option="([^"]*)"/g;
+const festivalRows = [...html.matchAll(FESTIVAL_ROW)].map((m) => `${m[1]}-${m[2]}`);
+if (festivalRows.length !== (html.match(/<li class="frow"/g) ?? []).length) {
+  bad('festival list: a row has no data-fest or no data-option');
+}
+for (const row of festivalRows) {
+  tally('festival rows');
+  if (!S.choices.includes(row)) bad(`festival row ${row}: not a choice of the standard`);
+}
+for (const choice of S.choices) {
+  const count = festivalRows.filter((row) => row === choice).length;
+  if (count !== 1) bad(`choice ${choice}: ${count} rows in the festival list of the page`);
 }
 const version = /\*\*Version:\*\* (\d+) \((\d{4}-\d\d-\d\d)\)/.exec(
   fs.readFileSync(STD + 'README.md', 'utf8'),

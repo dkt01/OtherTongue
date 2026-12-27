@@ -126,14 +126,16 @@ Required checks: no sideways scroll at 320 px and at 360 px with 100% text, at 3
 Rules:
 
 1. No button, chip or label has a fixed width.
-2. The label of a button or a chip can use 2 lines.
+2. The label of a button or a chip can use 2 lines. 2 labels can use more than 2 lines. Each of the 2 buttons then has `--c-shape-radius-card` ([Button](components/actions.md#button), rule 3).
+   - The button "Read about …" of the festival notice, at 200% text ([The notice](festivals.md#the-notice), rule 8).
+   - The audio button of a greeting in a culture note, in a narrow box or with large text. Its label has the whole greeting and its romanization ([Audio button](components/actions.md#audio-button), rule 3).
 3. A row of controls wraps (`flex-wrap`). It does not scroll sideways.
 4. A table of words becomes a list of blocks in a narrow box. It keeps its table roles.
 5. With large text in a narrow box, the draft banner has less side padding, and its icon is in the first line of the text.
 6. Script text obeys [the wrap rule](type.md#the-wrap-rule).
 7. A script word at 200% text is never smaller than at 100% text. The side paddings around it do not grow with the text ([Type](type.md#large-text-and-200)).
 
-**Not in this version: 320 px with 200% text.** The mockups have overflow there: a helper switch with a long word is wider than the screen, and the key area of the keyboard scrolls sideways. The README of the mockups proposes one button "Helpers" that holds the switches at large text. No mockup draws it. A later design bead must draw it: [L4](changing-the-standard.md#open-decisions).
+**Not in this version: 320 px with 200% text.** The mockups have overflow there: a helper switch with a long word is wider than the screen, and the key area of the keyboard scrolls sideways. The README of the mockups proposes one button "Helpers" that holds the switches at large text. No mockup draws it. A later design bead must draw it: [L4](changing-the-standard.md#open-decisions). One part has its rule for this size: the festival notice ([The notice](festivals.md#the-notice), rules 7 to 9).
 
 ## Not in this version
 
@@ -145,4 +147,4 @@ Rules:
 | Step types: listening, matching, tracing | The task area of each type. The header and the action bar do not change |
 | Right to left | Logical properties in each style file. A mirrored path, arrows and progress bars. Script tokens for a script whose baseline slopes (Nastaliq) |
 | A second level in the Script place | Japanese needs it: 3 scripts in "Writing" ([outlines](skins/outlines.md#japanese)) |
-| The public site and e-mail | [D21](changing-the-standard.md#open-decisions) says if they follow this standard |
+| The public site and e-mail | [D21](changing-the-standard.md#open-decisions) says if they follow this standard. They have no festival part ([Festivals](festivals.md#rules), rule 13) |

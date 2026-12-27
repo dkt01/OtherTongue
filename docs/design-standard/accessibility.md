@@ -30,7 +30,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 5. **When a result shows, the focus moves to the heading of the result.** The heading is an `h2` with `tabindex="-1"`. The result is not in a live region.
 6. "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word. The page scrolls to the new word only if the button stays fully in view.
 7. When a sheet opens, the focus goes into the sheet. When it closes, the focus goes back to the control that opened it. If no control opened it, the focus goes to the title of the page below, and rule 4 applies to that title. The focus never goes to the body element. Only ["What's new"](components/feedback.md#open-and-close) opens with no press of a control.
-8. After "Close" on the festival notice, the focus goes to the next item of the page.
+8. After "Close" on the festival notice, the focus goes to the title of the next-lesson card. If the page has no such card, the focus goes to the `h1` of the page ([The notice](festivals.md#the-notice), rule 2).
 9. A press on a key of the on-screen keys does not move the focus from the text field.
 10. An Easter egg never moves the focus.
 
@@ -106,7 +106,7 @@ The mockups were checked with scripts and by the `accessibility` agent, in 3 rev
 | A palette variant for `prefers-contrast: more` | Not in this version: the standard adds no palette variant. The palette has 4.5:1 or more for text, and forced colors gives a high-contrast look. The rule that the keys have today stays: with `prefers-contrast: more`, the edge of a key is 2 px ([keyboard spec](../specs/keyboard.md), section 7.4). Decision of the designer: [R2](changing-the-standard.md#open-decisions) |
 | "Next word" at 200% text | Open: [L4](changing-the-standard.md#open-decisions). The word card and the action bar do not fit in one screen, so the new word can be above the view |
 | The button "Helpers" for large text | Not drawn: [L4](changing-the-standard.md#open-decisions) |
-| 320 px with 200% text | Some boxes scroll sideways ([Layout](layout-navigation.md#small-windows-and-large-text)) |
+| 320 px with 200% text | Some boxes scroll sideways ([Layout](layout-navigation.md#small-windows-and-large-text)). The festival notice has its rule for this size ([The notice](festivals.md#the-notice), rules 7 to 9) |
 | `ruby` text (Japanese) with a screen reader | Not tested. The build must test it with NVDA, VoiceOver and TalkBack before Japanese ships |
 | Right to left | Not drawn ([Layout](layout-navigation.md#not-in-this-version)) |
 | A switch "Reduce motion" in the app | Not in this version: [D7](changing-the-standard.md#open-decisions) |

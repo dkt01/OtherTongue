@@ -60,7 +60,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
 | What's new | The sheet with the changes of a release, and its row in Settings ([texts](#whats-new-texts)) | Release notes, Changelog, Updates |
-| Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
+| Culture notes, Festival today, Festival look today | The parts of the festival feature. For an "expected" date, the terms are "Festival about now", "Festival look about now" and the tag "About now" ([The notice](festivals.md#the-notice), rule 5) | Holidays, Events, Theme |
 | days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it. It is not the streak, which is a different count with the term "in a row" ([the streak](#the-streak)) | streak, in a row |
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
@@ -160,7 +160,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Place label | 1 word, 10 characters or less | The bar at 320 px with a label that is 40% longer |
 | Helper switch | 1 word | At 360 px with 200% text |
 | Tag | 1 or 2 words | It stays on one line |
-| Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width |
+| Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width. 2 exceptions can use more than 2 lines: the label of "Read about …" in the festival notice, and the label of the audio button of a greeting ([Button](components/actions.md#button), rule 3) |
 | Quiet button that is a link | 1 sentence | It wraps |
 | Kicker | 5 short facts or less | It wraps |
 | Lesson title | No limit of the standard. The content gives it | It wraps. It can break inside a long word |

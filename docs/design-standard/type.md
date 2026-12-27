@@ -62,7 +62,7 @@ The smallest text is 0.75 rem (12 px at 100%). Do not use it for a sentence.
 1. A kicker is upper case with a letter spacing of 0.06 em. No other text is upper case. The one exception to this letter spacing is the kicker of the next-lesson card: it has 0.02 em, as the mockups draw it ([Learning](components/learning.md#next-lesson-card)).
 2. The page title has a letter spacing of −0.01 em. Each other text has none.
 3. Romanization is Latin text. It is `--c-type-weight-strong` where it is the reading of a word, so that it is clear beside the meaning.
-4. Latin text in a title or a table cell can break inside a long word (`overflow-wrap: anywhere`). Script text never does.
+4. Latin text in a title or a table cell can break inside a long word (`overflow-wrap: anywhere`). Script text never does. 2 buttons also have this break. The first is "Read about …" in the festival notice, for a long English name of a festival. A soft hyphen in the name is the first choice there ([The notice](festivals.md#the-notice), rule 8). The second is the audio button of a greeting, for a long word of the romanization in its label ([Audio button](components/actions.md#audio-button), rule 3).
 5. No text is in an image. An icon is not text.
 
 ## Script type
