@@ -41,7 +41,13 @@ const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
 // scripts/ci-changes.test.mjs fails if code names a file that these rules hide from its job.
 const RULES = [
   [/^docs\/configuration\.md$/, [...RUST, 'web-test']],
-  [/^docs\/(specs|legal)\//, [...RUST, ...WEB]],
+  // The specs and legal texts whose content a test or a build uses have their own rules. The
+  // content validator reads romanization.md, kinship.md and keyboard.md, also in the web build.
+  [/^docs\/specs\/(romanization|kinship|keyboard)\.md$/, WEB],
+  [/^docs\/specs\/lessons\.md$/, ['web-test']],
+  [/^docs\/specs\/progress\.md$/, RUST],
+  [/^docs\/legal\/alpha-1-privacy-note\.md$/, WEB],
+  [/^docs\/legal\/reviewer-notice\.md$/, [...RUST, 'web-test']],
   [/^docs\/(factory|review-rules)\.md$/, ['web-test']],
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
