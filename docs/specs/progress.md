@@ -29,7 +29,7 @@ Rules:
 4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 8 does not need one.
 5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 8 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
 6. **No event for an exit.** If the learner leaves a lesson before the end, the app writes nothing more. The lesson starts again next time (ADR-0010 section 10, rule 4).
-7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format"). **One exception:** the time of a `setting.changed` event can be later than the clock (section 2.2, rule 5).
+7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format"). **One exception:** the time of a `setting.changed` event can be later than the clock (section 2.2, rule 6).
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
 9. **`onboarding.done` and `feature.unlocked`.** The chosen design of the tour and the notices is option C ([design/OtherTongue-6l7.36](../../design/OtherTongue-6l7.36/README.md), 2026-12-12). It keeps these two payloads, and `feature` has the value `dictionary` only. A later design that changes a payload updates this spec before a build writes it.
 10. **Review session.** A session outside lessons writes `srs.reviewed` only, never a `lesson.*` event. So it changes skill counts and the review schedule, and no lesson entry ([spaced repetition, section 6](spaced-repetition.md#review-session)).
@@ -268,18 +268,21 @@ interface LearnerSettings {
   dayNoteSeen: boolean;
 }
 function learnerSettings(events: Iterable<UserEvent>): LearnerSettings;
+/** True if the log has a rejected event with a valid `dayNoteSeen` payload (rule 5). */
+function rejectedDayNote(events: Iterable<UserEvent>): boolean;
 ```
 
 1. **One value in each event.** The payload has exactly 1 of the 3 fields. So a new goal on one device does not undo the switch on another device.
 2. **Fold.** `learnerSettings` is a pure function beside `rebuildProgress`. It skips the same events: a `rejected` mark, an unknown `v`, a time that does not parse and a bad payload. For each field, the last event with that field by `(occurredAt, id)` gives the value (ADR-0002, "Derived state and conflict rules"). The order of arrival and duplicates do not change it.
 3. **One store.** The event log is the only store of these values. The app keeps no copy in `kv`.
-4. **No event without a change.** The app writes no event if the value is already the value of `learnerSettings`. This includes a default. For `dayNoteSeen`, it also writes no event if the log has a rejected one with a valid payload. If not, each page view with the note could add one more rejected event.
-5. **The latest choice wins.** Take the event that gives the value of this field now (rule 2). The `occurredAt` of the new event is the clock, or the time of that event plus 1 ms, if that is later. So a choice also wins after the learner corrects a fast clock. Example: the last goal has the time 13 January 12:00:00.000, from a fast clock. The learner corrects the clock to 10 January and sets a new goal. The new event has the time 13 January 12:00:00.001.
-6. **One transaction.** The app reads the events for rules 4 and 5 and writes the new event in one transaction. Thus 2 tabs cannot use the same time.
+4. **No event without a change.** The app writes no event if the value is already the value of `learnerSettings`. This includes a default. **A temporary exception:** until the data of the account is ready ([whats-new.md](whats-new.md#1-terms), section 1), each choice of `dailyGoal` or `showDayCount` writes an event. It does this also if the choice is the value that shows. If not, an older value from the first sync could replace the choice. The human decided this on 2026-12-26: "Save it".
+5. **One `dayNoteSeen` event.** The exception of rule 4 is only for a choice of the learner. The note is not a choice, and it does not show before the data is ready ([practice-days.md](practice-days.md) section 7, rule 4). So rule 4 always stops a second `dayNoteSeen` event in one log. A rejected event does not count in `learnerSettings`. So the app also writes no `dayNoteSeen` event, and shows no note, if `rejectedDayNote` is `true`. If not, each page view could show the note and add one more rejected event.
+6. **The latest choice wins.** Take the event that gives the value of this field now (rule 2). The `occurredAt` of the new event is the clock, or the time of that event plus 1 ms, if that is later. So a choice also wins after the learner corrects a fast clock. Example: the last goal has the time 13 January 12:00:00.000, from a fast clock. The learner corrects the clock to 10 January and sets a new goal. The new event has the time 13 January 12:00:00.001.
+7. **One transaction.** The app reads the events and the last sync time for rules 4 to 6, and writes the new event, in one transaction. Thus 2 tabs cannot use the same time. A sync that ends at the same moment cannot hide a choice.
 
-**Accepted limit.** A learner makes 2 choices of one value offline: one with a clock that is days fast, and one after the correction and a reload. The server can move both times to the same time ([sync.md](sync.md) section 2). The `id` then decides, and the first choice can win. The learner sets the value again. The human accepted this limit on 2026-12-26.
+**Accepted limit.** A learner makes 2 choices of one value offline: one with a clock that is days fast, and one after the correction and a reload. The server can move both times to the same time ([sync.md](sync.md) section 2). The `id` then decides, and the first choice can win. The learner sets the value again. The human accepted this limit on 2026-12-26 ("Approve").
 
-**Same behavior as `release.seen`.** The table of section 2.1 is also true for this event in these cases: offline, a sign-out with an event that is not sent, another user, an older API, an older app that pulls the event, and account deletion. The same is true for the sync panel, the install box and the 30-day limit. After a sign-out that loses an event, the last synced value comes back. After a rejection, the value before the event applies again. After a rejected `dayNoteSeen`, the note can thus show again.
+**Same behavior as `release.seen`.** The table of section 2.1 is also true for this event in these cases: offline, a sign-out with an event that is not sent, another user, an older API, an older app that pulls the event, and account deletion. The same is true for the sync panel, the install box and the 30-day limit. After a sign-out that loses an event, the last synced value comes back. After a rejection, the value before the event applies again. After a rejected `dayNoteSeen`, the note does not show again on this device (rule 5). It can show on another device, or after a sign-out and a new sign-in.
 
 There is no migration, no new route, no new error code and no new rejection reason, for the reasons at the end of section 2.1. ADR-0002 has an amendment of 2026-12-26 for this event.
 
@@ -454,12 +457,16 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | 2 goals with the same `occurredAt` | The larger `id` wins | cdta.74.16 |
 | One device sets the goal to 20, and another device turns `showDayCount` off later | `dailyGoal` `20` and `showDayCount` `false` | cdta.74.16 |
 | Goal 10, then a rejected event with goal 20. Also: only a rejected event | 10. With only the rejected event: `0` | cdta.74.16 |
-| The app sets a value that is the same as the value now, or as the default with no event | No new event | cdta.74.16 |
+| The data of the account is ready. The app sets a value that is the same as the value now, or as the default with no event | No new event | cdta.74.16 |
+| The data of the account is not ready. The log has no event, and the learner chooses Off. Then the first sync brings goal 20 with an earlier time | A new event with `dailyGoal` `0`. After the sync, the value is `0` | cdta.74.16 |
+| As the row above, but the learner chooses `showDayCount` `true`, and the sync brings `false` with an earlier time | A new event with `showDayCount` `true`. After the sync, the value is `true` | cdta.74.16 |
+| The log has a `dayNoteSeen` event. The app writes `dayNoteSeen` again, with the data ready or not ready | No new event | cdta.74.16 |
 | Goal 20, then Off | A new event with `dailyGoal` `0`. The value is `0` | cdta.74.16 |
 | The last goal event has a time 3 days after the clock. The learner sets a new goal | The new event has the time of the last one plus 1 ms. The new goal wins | cdta.74.16 |
 | As the row above, but only a `showDayCount` event has the later time | The new goal event has the time of the clock | cdta.74.16 |
 | 2 tabs set the goal at the same time, after an event with a later time than the clock | The 2 new events have different times | cdta.74.16 |
-| The log has only a rejected `dayNoteSeen` event. The note shows | `dayNoteSeen` is `false`. No new event | cdta.74.16 |
+| The log has only a rejected `dayNoteSeen` event with a valid payload. The app writes `dayNoteSeen` again | `dayNoteSeen` is `false`, and `rejectedDayNote` is `true`. No new event | cdta.74.16 |
+| No `dayNoteSeen` event, or only a rejected event with another field or with a bad payload | `rejectedDayNote` is `false` | cdta.74.16 |
 | A log with and without `setting.changed` events | `Progress` and `schedule(events)` are the same | cdta.74.16 |
 | `srs.reviewed` with `quizType` `recall` and `answerFacet` `romanization` | Rejected | 1k8 |
 | `lessonId` `Te-Lesson-1` | Rejected | 6l7.65 |
@@ -479,7 +486,7 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
 4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 finds completed lessons with `everCompleted` (section 4, rule 3). It does not use `completions`, because a reset clears that value.
 5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 needs one more change (bead OtherTongue-5c3): add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal. Bead OtherTongue-1k8 made the other changes: the server pattern, the real-time check and the link to section 2 of this spec.
-6. **ADR-0002**, "Local databases", event rule 4 and the derived state row "Settings that sync": the amendment of 2026-12-26 for `setting.changed` (section 2.2). The human approved it on 2026-12-26 ("Approve").
+6. **ADR-0002**, "Local databases", event rules 4 and 8, and the derived state row "Settings that sync": the amendment of 2026-12-26 for `setting.changed` (section 2.2). The human approved it on 2026-12-26 ("Approve").
 
 ## 10. Alpha 0 progress and Alpha 1 accounts
 

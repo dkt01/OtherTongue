@@ -27,6 +27,8 @@
 | Do the goal, the switch and the note reset after sign-out and on a second device? | "Sync across devices" | 2026-12-26 | cdta.74.12 |
 | The controls in Settings before the first sync | "Keep usable" | 2026-12-26 | cdta.74.13 |
 | The event `setting.changed` and the amendment of ADR-0002 | "Approve" | 2026-12-26 | cdta.74.13 |
+| The accepted limit of a fast clock ([progress.md](progress.md#22-the-settings-of-the-learner), section 2.2), in the same question | "Approve" | 2026-12-26 | cdta.74.13 |
+| Before the first sync ends, does the app save a choice that is the same as the value that shows? | "Save it" | 2026-12-26 | cdta.74.13 |
 
 The marigold is only a drawing. No rule of this spec depends on it.
 
@@ -98,9 +100,9 @@ A pull that only moves the time of an event does not change `syncStore.version`.
 ## 4. The ends of a lesson and of a short review
 
 1. **One read.** The player reads the events one time, before the end screen renders, for the gains and the counts. The limit of 2 s stays (`COUNT_LIMIT_MS`, `apps/web/src/lib/player/gains.ts`). The visible lines are in the first render.
-2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run. If the data of the account is not ready (section 7, rule 4), the end shows no day line and no goal line, but "Welcome back." can show.
+2. **No data.** If the read fails or is too late, the end shows no day line, no goal line and no "Welcome back.". It writes nothing in section 5. The same is true if the log does not have the `lesson.completed` event of the run. For a short review, it is true if the log has no answer of the run. If the data of the account is not ready (section 7, rule 4), the end also shows none of the 3.
 3. **Short review: yes.** The end of a short review shows the same day line, goal line and motion as a lesson end. A day can start with a short review, and it is a practice day. These lines are counts, so they agree with "counts only" in rule 8 of [A lesson](../design-standard/patterns/README.md#a-lesson). A short review never shows "Welcome back.", because the human decided the text for the lesson end only.
-4. **Who builds it.** Bead cdta.74.10 makes the lines one component and connects it to the lesson end. Bead OtherTongue-6l7.67 builds the review screen after that. It connects the component to the review end, and it owns the tests of rows 64 to 66.
+4. **Who builds it.** Bead cdta.74.10 makes the lines one component and connects it to the lesson end. Bead OtherTongue-6l7.67 builds the review screen after that. It connects the component to the review end, and it owns the tests of rows 64 to 66 and 97.
 
 ### "Welcome back."
 
@@ -161,11 +163,11 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 
 ## 6. The note "New: days practiced"
 
-1. The note shows on Learn or Script, in the first page view that has the day count in the top bar. It shows only if `dayNoteSeen` is `false` (section 7).
+1. The note shows on Learn or Script, in the first page view that has the day count in the top bar. It shows only if `dayNoteSeen` and `rejectedDayNote` are `false` ([progress.md](progress.md#22-the-settings-of-the-learner), section 2.2).
 2. The app writes `dayNoteSeen` when the note renders. The note stays until that page view ends. A page load after that does not show it.
 3. The top bar of another main page does not use up the note.
 4. A learner who has practice days before the update also gets the note one time.
-5. **One time for the account.** The value syncs. So the note does not show again after a new sign-in or on a second device. If 2 devices are offline, each can show the note one time.
+5. **One time for the account.** The value syncs. So the note does not show again after a new sign-in or on a second device. If 2 devices are offline, each can show the note one time. **Limit:** the same is true for an online device that synced before. It can show the note before its next pull brings the value (section 7, rule 4).
 6. If the write fails, the note can show again.
 
 ## 7. Settings and store
@@ -175,15 +177,18 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 | `dailyGoal`, `showDayCount`, `dayNoteSeen` | `setting.changed` events in the event log. [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2 gives the values, the defaults, the fold and the writer | Yes |
 | `streakSeen:end`, `streakSeen:bar`, `streakSeen:card`: `{ count, start }`, 2 integers, `count` is 1 or more. No default | `kv` of `ot-user-<userId>` | No |
 
-1. **Synced values.** The store reads them with `learnerSettings`, from the same events as the counts. It writes them only with the writer of bead cdta.74.16.
+1. **Synced values.** The store reads them with `learnerSettings` and `rejectedDayNote`, from the same events as the counts. It writes them only with the writer of bead cdta.74.16.
 2. **Seen streaks.** They say what this device showed, so they do not sync. A streak is personal data. So ADR-0002, "Local databases", puts them in the user database. `kv` is an existing table, so its version does not change.
 3. **Sign-out.** Sign-out deletes the user database. After the next sign-in, the first sync brings the 3 synced values back. The same is true on a second device. The seen streaks do not come back (section 5, rule 7). For a change that is not synced at sign-out, see [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2.
-4. **Wait for the data of the account.** On a new device, the log does not have the choices of the learner until the first sync ends. A hidden count or a seen note could then show again for a moment. So the chips, the "Today" card, the day line, the goal line and the note do not show until the data is ready, and they save nothing.
+4. **Wait for the data of the account.** On a new device, the log does not have the choices of the learner until the first sync ends. A hidden count or a seen note could then show again for a moment. "Welcome back." could show for a gap that the account does not have. So these parts do not show until the data is ready: the chips, the "Today" card, the day line, the goal line, the note and "Welcome back.". They also save nothing until then.
    - "Data ready" has the meaning of [whats-new.md](whats-new.md#1-terms), section 1: the account was made in this page load, or a sync of the account ran to its end on this device at any time. So a device that synced before does not wait, also offline.
+   - **Limit.** A device that synced before does not have the newest choices of another device until its next pull ends. This is also true online. Until then, a count that the learner hid on the other device can show, and so can the note. There is no wait for this, because the page must work offline.
    - The store reads the sync state first and the events after that, for the reason in [whats-new.md](whats-new.md#4-when-the-app-decides), section 4, rule 1.
    - If the data gets ready while a page is in view, the elements show from the next page view (section 8, rule 7).
-   - "Welcome back." does not wait, because no setting hides it.
+   - "Welcome back." does not come later for a lesson end that had no ready data. The next lesson end is not the first one after the gap (section 4).
 5. **The controls do not wait.** The human decided this: "Keep usable" (section 1). Before the first sync, a control shows the value from the events on this device, or the default. A choice applies at once. It is a normal event, so the latest choice wins after the sync. If the sync brings another value, the control shows it.
+   - Until the data is ready, the app also saves a choice that is the same as the value that shows: "Save it" (section 1). [progress.md](progress.md#22-the-settings-of-the-learner), section 2.2, rule 4 gives this exception.
+   - So a tap on the goal that is selected now is also a choice. A radio button gives no `change` event for it, so the goal control must not use only that event.
 6. **Bad value.** A bad seen streak counts as no seen streak.
 7. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
 8. **Connection.** Use the connection of `getEventLog()`. Do not open a second connection: a late write could make a deleted database again.
@@ -223,7 +228,7 @@ The top bar and the "Today" card read the same store, so they always show the sa
 | Events of the counts | None new. The client writes `srs.reviewed` and `lesson.completed` now (`apps/web/src/lib/events/types.ts`). The server accepts both types and stores `occurredAt` (`apps/api/src/sync/`) |
 | API routes and errors | No change. The only API change is the new event type `setting.changed` (bead cdta.74.14) |
 | Migration | None, on the server and in IndexedDB. `user_events.type` is `text` and `payload` is `jsonb`, with no check on their values |
-| The conflict rule of ADR-0002 | No change. The amendment of 2026-12-26 names the event and the place of the values |
+| The conflict rule of ADR-0002 | No change. The amendment of 2026-12-26 names the event, the place of the values and the time of a new event |
 | Telemetry | None |
 
 ## 10. Case table
@@ -301,6 +306,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 41 | Practice on 2 January, on another device. This device did not get that event. Its first lesson end is on 10 January | No text, because this device knows no gap | U | 7 |
 | 85 | Practice on 2 January. A lesson end on 10 January at 09:00 on another device, which this device did not get. A lesson end on this device at 12:00 | "Welcome back.". Thus the learner sees the text 2 times, one time on each device | U | 7 |
 | 42 | "Show the day count" is off, else as row 35 | "Welcome back." | E | 11 |
+| 102 | A sign-in on a new device. The account has practice on 2 and 9 January. The first sync stopped after a page that has only 2 January. A lesson end on 10 January, and a second one after the sync ends | No text at the 2 ends | E | 10 |
 
 ### The note
 
@@ -311,9 +317,11 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 45 | The next page view after row 44, or a reload | The chip, no note | E | 8 |
 | 46 | The first main page with the chip is the Dictionary. Then the learner opens Learn | No note in the Dictionary. The note on Learn | E | 8 |
 | 47 | A learner with 12 practice days updates the app | The note, one time | E | 8 |
-| 48 | The learner saw the note, and all is synced. Then sign-out and sign-in, or a sign-in on a second device | No note, also after the first sync | E | 8 |
+| 48 | The learner saw the note, and all events are synced. Then sign-out and sign-in, or a sign-in on a second device | No note, also after the first sync | E | 8 |
 | 49 | "Show the day count" is off | No note. Nothing is saved | E | 11 |
 | 93 | 2 devices that synced before are offline. Each opens Learn with the chip | The note, one time on each device. After the sync, no note on either device | U | 7 |
+| 103 | The learner saw the note on one device, and all events are synced. A second device synced before that. It is online, and it opens Learn with the chip before its next pull ends | The note, one more time, on the second device (section 7, rule 4). After the pull, no note at the next page view | E | 8 |
+| 104 | The server rejected the `dayNoteSeen` event of this device. The learner opens Learn again | No note and no new event | U | 7 |
 
 ### The change of the streak, the motion and the ends
 
@@ -358,15 +366,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 72 | The only `setting.changed` event has a goal of 15, or `"20"` | Off | U | 16 |
 | 73 | The database does not open, or the read fails | The defaults, and the page shows | U | 7 |
 | 74 | The learner sets a goal of 20 and reloads | 20 | U, E | 7, 11 |
-| 75 | The goal is 20 and "Show the day count" is off, and all is synced. Then sign-out and sign-in | After the first sync: the goal is 20, and the day count is off | U, E | 7, 11 |
-| 94 | The same settings as in row 75, all synced. The learner signs in on a second device | The result of row 75, on the second device | E | 11 |
-| 95 | As row 75, but another user signs in on the device | The values of that user, or the defaults | U | 7 |
-| 96 | A sign-in on a new device. The first sync did not end. The learner ends a lesson and goes to Learn | No day line, no goal line, no chip, no "Today" card and no note. The app saves no seen streak and writes no `dayNoteSeen` | U, E | 7, 8, 9, 10 |
-| 97 | As row 96, but the learner ends a short review | No day line and no goal line | E | 6l7.67 |
-| 98 | As row 96. The first sync ends while Learn is in view, and it brings no event | Learn does not change. The next page view has the elements | U, E | 7, 8, 9 |
-| 99 | A sign-up in this page load. Also: an offline start on a device that synced before | No wait: the elements show | U | 7 |
-| 100 | As row 96. The account has the goal 10. The learner sets the goal to 20 in Settings before the first sync ends | The control shows 20 at once. After the sync, the goal is 20 on each device | E | 11 |
-| 101 | As row 96. The account has the goal 20, and the learner sets nothing | The control shows Off. After the sync, it shows 20 | E | 11 |
+| 75 | The goal is 20 and "Show the day count" is off, and all events are synced. Then sign-out and sign-in | After the first sync: the goal is 20, and the day count is off | U, E | 7, 11 |
 | 76 | "Show the day count" off | No days practiced and no streak in the 3 places. The goal stays | E | 11 |
 | 77 | The goal is 20, with 14 answers today | The chip has 14 of 20. No goal line at the end | U, E | 7, 8, 10 |
 | 78 | The goal is 20, with 22 answers today | The chip has 22 of 20. The goal line shows | U, E | 7, 8, 10 |
@@ -375,6 +375,16 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 81 | The 10,000 events of section 8 | The median is 150 ms or less at 4x CPU throttle | E | 7 |
 | 82 | The build of the app | The counts module is not in the initial load, and each new chunk is in the precache | S | 7 |
 | 83 | No network | Each count, setting and seen value works | E | 8, 10, 11 |
+| 94 | The same settings as in row 75, and all events are synced. The learner signs in on a second device | The result of row 75, on the second device | E | 11 |
+| 95 | As row 75, but another user signs in on the device | The values of that user, or the defaults | U | 7 |
+| 96 | A sign-in on a new device. The first sync did not end. The learner ends a lesson and goes to Learn | No day line, no goal line, no chip, no "Today" card, no note and no "Welcome back.". The app saves no seen streak and writes no `dayNoteSeen` | U, E | 7, 8, 9, 10 |
+| 97 | As row 96, but the learner ends a short review | No day line and no goal line | E | 6l7.67 |
+| 98 | As row 96. The first sync ends while Learn is in view, and it brings no event | Learn does not change. The next page view has the elements | U, E | 7, 8, 9 |
+| 99 | The account was made in this page load. Also: an offline start on a device that synced before | No wait: the elements show | U | 7 |
+| 100 | As row 96. The account has the goal 10. The learner sets the goal to 20 in Settings before the first sync ends | The control shows 20 at once. After the sync, the goal is 20 on each device | E | 11 |
+| 101 | As row 96. The account has the goal 20, and the learner sets nothing | The control shows Off. After the sync, it shows 20 | E | 11 |
+| 105 | The learner turned "Show the day count" off on one device, and all events are synced. A second device synced before that. It is online, and it opens Learn before its next pull ends | The day chip shows until the pull ends (section 7, rule 4). Then it goes away | E | 11 |
+| 106 | As row 96. The account has the goal 20, so the control shows Off. The learner selects Off before the first sync ends | The app writes an event with the goal 0. After the sync, the goal is Off on each device | E | 11 |
 
 ## 11. Changes to other documents
 
