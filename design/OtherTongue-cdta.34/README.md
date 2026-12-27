@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.34 (F6 of [the festival spec](../../docs/specs/festivals.md), section 15).
 - **Date:** 2026-12-27.
-- **Status:** Options for the human. Nothing is selected. The `accessibility` agent has not reviewed these files yet.
+- **Status:** Options for the human. Nothing is selected. The `accessibility` agent reviewed commit `2820e542` and asked for changes ([Accessibility notes](#accessibility-notes)). The designer made the changes ([After the review](#after-the-review)). The agent did not review the commit that has them.
 - **Draft. Not native-verified.** Each drawing, each color, each festival name and each sentence of a notice in these files is a proposal. A reader confirms each drawing before it ships (the spec, section 5).
 - **Designer:** the `ux-designer` agent ran with the model fable, as the bead says.
 - **Inputs:** the design standard ([Festivals](../../docs/design-standard/festivals.md), [Add a festival](../../docs/design-standard/add-a-festival.md), [Motifs](../../docs/design-standard/motifs.md), [the Telugu skin](../../docs/design-standard/skins/telugu.md#festival-skins)), the spec, [the plan](../../content/plans/2026-12-23-festivals.md) (sections 1, 2, 6 and 7), the mockups of bead OtherTongue-cdta.1 (option B, frames F1a to F3) and [the reference page of the standard](../standard/index.html).
@@ -166,9 +166,10 @@ The plan records doubts of the linguist. Each section of an option file names th
 
 Pairs that look alike. Do not select the 2 of a pair together before you see them side by side:
 
-- `christmas-c` and `new-year-c`: 2 cakes, 7 days apart.
+- `christmas-c` and `new-year-c`: 2 cakes, 7 days apart. Their badges have 2 outlines: a slice, and a cake on a stand.
 - `ugadi-b` and `dasara-b`: 2 garlands on a door.
-- `ugadi-c` and `ramzan-a`: 2 bowls. Their badges are almost the same shape in 2 colors.
+- `ugadi-c` and `ramzan-a`: 2 bowls. Their badges have 2 outlines: the badge of `ugadi-c` has a mango leaf behind a smaller bowl.
+- `sankranti-c` and `dasara-c`: at 17 px each badge is a long shape with lobes (an ear of rice, and one part of a jammi leaf). The 2 differ in color and in the form of the lobes, and the 2 festivals are about 9 months apart.
 
 ## Recommendation
 
@@ -203,12 +204,13 @@ The spec left this open (section 3, rule 10). This bead decides it as a **propos
 
 **The decision: a drawing sheet.**
 
-1. A drawing sheet is 1 picture of 1 festival skin. It shows the 3 drawings in their slots, in the 2 themes, and each drawing alone at a larger size, with the 3 colors. Its one text of the festival is the English name.
+1. A drawing sheet is 1 picture of 1 festival skin. It shows the 3 drawings in their slots, in the 2 themes, and each drawing alone at a larger size, with the 3 colors. A label beside each color gives the name of the color in words. The texts of the sheet are the English name of the festival, the sheet ID and the names of the colors.
 2. The sheet has an ID: the skin, a hyphen and a number, for example `ugadi-1`. The picture shows the ID.
-3. A person or an agent makes the picture with Playwright from the selected symbols and colors of these design files, at one commit. The picture is a PNG file in the git-ignored folder `review-email-out/`. Nobody commits it, and nobody puts it on GitHub.
+3. A person or an agent makes the picture with Playwright from the selected symbols and colors of these design files, at one commit. The picture is a PNG file with a device scale of 2 or more, so that a reader can enlarge it. The file is in the git-ignored folder `review-email-out/`. Nobody commits it, and nobody puts it on GitHub.
 4. The human sends the picture with the batch: as an attachment of the review email, or in the message that has the link to the portal.
-5. The questions about one sheet are a group of `confirm-list` rows with the choices `yes; no`. Each row names the festival and the sheet ID, and says in words what the drawings show. The row map of the batch file records the sheet ID, the design file and the commit.
+5. The questions about one sheet are a group of `confirm-list` rows with the choices `yes; no`. Each row names the festival and the sheet ID. It gives in words the subject of the drawings and the name of each of the 3 colors. The row map of the batch file records the sheet ID, the design file and the commit.
 6. A changed drawing gets a new sheet (`ugadi-2`) and new rows in a new batch.
+7. The words of a row do not replace the picture. A reader who cannot see the picture well enough to judge the drawings answers "Not sure", and the human asks another reader. No row asks for the reason.
 
 **Why:**
 
@@ -244,7 +246,7 @@ For bead OtherTongue-cdta.36 (F8):
 1. Each drawing is one `<symbol>` in the `<defs>` at the top of an option file, with a comment that names its festival. The view boxes are `0 0 120 120` (card), `-10 -10 20 20` (badge) and `0 0 72 72` (tile).
 2. A symbol uses only the classes `f1`, `f2`, `f3` (fills), `l1`, `l2`, `l3` (lines of 1.6 units) and `glow` (the 2 skins of the standard only). It has no inline style, no color value, no id inside it, no text and no digit. A card symbol has no class: the slot sets its `fill` and `stroke`.
 3. The badge takes its outline from the slot: 1.5 units in `--s-color-bg`, round joins.
-4. The 3 symbols of one choice are 1.3 KiB or less with gzip (the largest is `dasara-c`). The proposal of the spec is 4 KiB for one skin (section 10). `dasara-c` is 31 kB before gzip, because each small leaf repeats its transform. The build can put the leaves of one twig in one group.
+4. The 3 symbols of one choice are 1.3 KiB or less with gzip (the largest is `dasara-c`). The proposal of the spec is 4 KiB for one skin (section 10). `dasara-c` is 30 kB before gzip, because each small leaf repeats its transform. The build can put the leaves of one twig in one group.
 5. The `skin` values are `sankranti`, `ugadi`, `ramzan`, `bathukamma`, `dasara`, `deepavali`, `christmas` and `new-year`. Each obeys the pattern of the spec.
 6. Copy a symbol with no change of a path. A change of a drawing or of a color after a reader confirmed it adds a `reopened` item (the spec, section 3, rule 9).
 
@@ -264,10 +266,54 @@ For beads OtherTongue-cdta.33 (F5) and OtherTongue-cdta.39 (F11):
 6. **New Year's Day:** no reader gave an idea. Each of its 3 drawings rests on news reports or on a choice of the designer.
 7. **The 36 new color values.** Accept them, or name a festival that needs other colors.
 8. **The drawing sheet** ([How a reader sees a drawing](#how-a-reader-sees-a-drawing)): accept the proposal of rule 10, or select another choice.
-9. **The notice at large text.** At 360 px with 200% text, the name of the festival crosses the drawing of the notice (the section "Large text" of each option file). The cause is the layout of the notice on the reference page of the standard: the drawing keeps a column of 4.5 rem, and the column of the name is then narrower than one word. The spec says that a drawing covers no text at large text (section 11, rule 8). It is the same for each festival and each option, so it does not change the selection. Proposal: when the notice is too narrow for the name beside the drawing, the drawing takes the first row alone, at the right, and the kicker and the name start below it. No frame of this bead draws the proposal. The bead that builds the notice applies it, or a bead for the standard decides another layout.
+9. **The notice at large text.** At 360 px and at 320 px with 200% text, the name of the festival crosses the drawing of the notice. The section "Large text" of each option file shows this at 360 px. The cause is the layout of the notice on the reference page of the standard: the drawing keeps a column of 4.5 rem, and the column of the name is then narrower than one word. The spec says that a drawing covers no text at 200% text and at a width of 320 px (section 11, rule 8). It is the same for each festival and each option, so it does not change the selection. The proposal has 3 parts:
+   - **The layout.** When the notice is too narrow for the name beside the drawing, the drawing takes the first row alone, at the right, and the kicker and the name start below it.
+   - **A long name.** The heading of the notice can break inside a long word of the English name: `overflow-wrap: anywhere` on the heading, or a soft hyphen (U+00AD) in `name_en`. The standard permits this for Latin text in a title ([Type](../../docs/design-standard/type.md#rules), rule 4). The layout alone is not sufficient: at 320 px with 200% text, "Bathukamma" is 287 px wide in a box of 256 px. The `accessibility` agent measured this, and the designer measured the same values. With `overflow-wrap: anywhere` the name stays in the box. The Telugu name is script text, so it never breaks inside a word ([the wrap rule](../../docs/design-standard/type.md#the-wrap-rule)).
+   - **The test.** The bead that builds the notice tests the 8 names at 320 px and at 360 px with 200% text: no name crosses the drawing, no name is cut, and the notice does not scroll sideways.
+
+   No frame of this bead draws the proposal, and no frame is 320 px wide with 200% text: the standard has no layout for that size yet ([Layout](../../docs/design-standard/layout-navigation.md#small-windows-and-large-text)). The bead that builds the notice applies the proposal, or a bead for the standard decides another layout.
 10. **Which bead puts the selected skins into the standard** (the section above): bead OtherTongue-cdta.38 (F10), or a new bead.
 
 ## Accessibility notes
+
+These are the notes of the `accessibility` agent about commit `2820e542`. They describe the files of that commit, not the files of the commit after it ([After the review](#after-the-review)).
+
+Reviewer: the `accessibility` agent, commit `2820e542`. Method: Chromium renders of the 3 files, and Node calculations (WCAG contrast ratios, Machado color vision matrices). Verdict: CHANGES REQUESTED (0 blockers, 2 majors). No color choice and no subject blocks a user, because each drawing is a decoration and words carry the meaning. 3 badges need a new drawing, and the proposal of open point 9 needs one more rule.
+
+Results: card-drawing text contrast Learn 4.53:1 light, 5.50:1 dark; Script 4.73:1 light, 7.08:1 dark (pass). Card drawing against card 1.09:1 to 1.37:1 (faint as intended). No text uses festival colors; light-theme yellows 2.0:1 to 2.5:1; dark theme each color 6.6:1 or more on the card. Forced colors (emulated): drawings hidden, notice keeps edge, text, buttons. From code: each drawing has aria-hidden; notice has a name and lang="te" / "te-Latn". 200% text at 320 and 360 px: the festival name crosses the drawing for each festival. axe-core: only results of the mockup page itself (repeated frames).
+
+Color vision (no meaning depends on color, so no finding): hard pairs in one drawing (CIE76): ugadi mango green and jaggery brown (deuteranopia 7 light, 8 dark; protanopia 11 dark); christmas red and green (deuteranopia 16/6; protanopia 19); sankranti standard leaf green and pink (deuteranopia 15, achromatopsia 4); dasara marigold and jammi green (protanopia 10/19); new-year coral and gold (deuteranopia 13 light). For achromatopsia many pairs have almost the same lightness; shapes stay readable. The reader who confirms a color must get its name in words.
+
+Findings: [MAJOR] badges dasara-c, sankranti-c, sankranti-b not one shape. [MAJOR] open point 9 proposal not sufficient at 320 px/200%. [MINOR] drawing sheet rows let a low-vision reader answer "yes" from words alone. [MINOR] same badge outline christmas-c/new-year-c; ramzan-a/ugadi-c bowls. [NIT] with forced colors the notice sentence still says "That is why the app has kites today"; no design fix needed, content can prefer a sentence true with no picture.
+
+Seen, not part of this choice: at 320 px/200% the "Romanization" helper switch is 308 px in a 286 px column in these frames; the bead that builds the switches needs to test this.
+
+Preference per festival (accessibility only, ease of seeing at 17 px and 4.5 rem): Sankranti A,B,C (A large shapes, solid badge). Ugadi A,B,C. Ramzan B,A,C (B most distinct badge but has doubt 6.5). Bathukamma C,B,A (C nearest to doubt 6.6). Dasara A,B,C. Deepavali A,C,B. Christmas A,B,C. New Year's Day B,C,A.
+
+Not tested: screen readers, a real Windows contrast theme, real phone, Firefox, Safari, the app itself.
+
+### After the review
+
+The designer made the changes below after the review, on 2026-12-27. **The `accessibility` agent did not review the commit that has them.** Thus the preference list above is about the badges of commit `2820e542`.
+
+| Finding | What changed |
+| --- | --- |
+| MAJOR: the badges of `dasara-c`, `sankranti-c` and `sankranti-b` are not one shape | Each of the 3 badges is now one path with one outline and one color. `sankranti-b`: the 4 long petals of the muggu as one shape (before: 4 petals and a dot). `sankranti-c`: an ear of rice as one shape (before: a stem and 5 grains). `dasara-c`: one part of a jammi leaf as one shape (before: a rib and 7 small leaves) |
+| MAJOR: the proposal of open point 9 is not sufficient at 320 px with 200% text | [Open point 9](#open-points-for-the-human) now names 320 px and has 3 parts: the layout, a break inside a long English name, and a test of the 8 names at 320 px with 200% text. The section "Large text" of each option file says the same |
+| MINOR: a reader with low vision can answer "yes" from the words of a row | Rule 10 of section 3 of the spec, and [How a reader sees a drawing](#how-a-reader-sees-a-drawing): each row gives the subject and the names of the colors in words, and the sheet labels each color with its name. A reader who cannot see the picture well answers "Not sure", and the human asks another reader. The picture has a device scale of 2 or more |
+| MINOR: `christmas-c` and `new-year-c` have the same badge outline | The badge of `new-year-c` is now a cake on a stand, as its tile drawing is. `christmas-c` keeps the slice |
+| MINOR: `ramzan-a` and `ugadi-c` have bowls of one shape | The badge of `ugadi-c` now has a smaller bowl with a mango leaf behind it. `ramzan-a` did not change |
+| The leaf of the `bathukamma-b` badge is a speck at 17 px | The leaf is gone. A leaf in a second color cannot join the flower, because each part of a badge gets the outline in the page color. The badge is now the badge of `bathukamma-a` |
+| The details of the `new-year-a` badge are not there at 17 px | The badge is now a page with a band at its top. The small square is gone, and the band is higher |
+| NIT: the sentence of the notice names a drawing that is hidden with forced colors | No change in this bead. The content bead (OtherTongue-cdta.33) writes the real sentence and can prefer a sentence that is true with no picture |
+
+Not changed:
+
+1. The drawings that are exact copies of the standard: the 3 drawings of `sankranti-a` and of `deepavali-a`, and the lamp badge of `deepavali-b` and `deepavali-c`.
+2. Each card drawing, each tile drawing, each color and each other badge.
+3. The helper switch "Romanization" at 320 px with 200% text. It is not a part of this choice. The bead that builds the switches tests it.
+
+New, from the designer: at 17 px the badges of `sankranti-c` and `dasara-c` are now both a long shape with lobes. The list of pairs in [Doubts](#doubts) has this point.
 
 ## Sources
 
@@ -296,4 +342,11 @@ The designer ran these checks on the 3 files with Playwright (Chromium), on 2026
 | Each link and each button of a frame at 100% text is 44 by 44 px or more | Pass |
 | A look at each festival of each option: the 4 frames, the 3 drawings alone, and each badge at 4 times its size | Done by the designer. Not a check by a person |
 
-Not checked: a screen reader, Firefox and Safari, a real contrast theme of Windows, and each point that needs the real app. The `accessibility` agent reviews the options next.
+After the review, the designer ran each check of the table but the last one again on the changed files. The designer also did these 2 checks:
+
+| Check | Result |
+| --- | --- |
+| A look at each of the 24 badges at 17 px on the logo tile, in the 2 themes, with the pixels enlarged | Done by the designer. Not a check by a person |
+| The width of each of the 8 English names at 320 px with 200% text, in the layout of open point 9 | "Bathukamma" is 287 px wide in a box of 256 px. With `overflow-wrap: anywhere` it stays in the box. The 7 other names stay in the box |
+
+Not checked: a screen reader, Firefox and Safari, a real contrast theme of Windows, and each point that needs the real app. The `accessibility` agent reviewed commit `2820e542` ([Accessibility notes](#accessibility-notes)). It did not review the changes after that commit.
