@@ -287,12 +287,16 @@ The id of a choice is the skin and the letter of its option: `sankranti-b` is op
 | `ugadi-a` | Neem flowers are white, and the drawing has them in yellow |
 | `ramzan-a` | The drawing has dates beside the bowl. Dates belong to the month of fasting more than to the festival day. The name and the spelling of the dish are not verified: this is a doubt about a text, not about the drawing |
 | `bathukamma-a` | Gunugu is from the knowledge of the designer. The plan names tangedu and marigold |
-| `dasara-a` | A news report of 2026 says that people were concerned that bird catchers could harm the birds in the season of the festival |
-| `dasara-a` | The bird is an animal. The drawing is a side view with no expression and no pose of a character. Thus it also obeys rule 4 of [Motifs](../motifs.md#which-motif-a-language-gets). That rule is against an animal as a character, and it is a rule for the motif of a language |
-| `dasara-a` | The custom of the bird is a custom of Telangana. Dasara is in the list for 2 states: Andhra Pradesh and Telangana |
+| `dasara-a` | 3 open doubts. The list below this table has them |
 | `deepavali-a` | The plan records no doubt |
 | `christmas-a` | The star recalls the star of the Christmas story, so it has a religious meaning. A news report says that the stars are most common in the 2 Godavari districts |
 | `new-year-c` | The plan has no drawing idea for this day, and no reader gave one. That people cut a cake is from the knowledge of the designer. One news report tells of the sale of cakes in the night |
+
+The 3 open doubts of `dasara-a`. Its sheet has one row for each:
+
+1. A news report of 2026 says that people were concerned that bird catchers could harm the birds in the season of the festival.
+2. The bird is an animal. The drawing is a side view with no expression and no pose of a character. Thus it also obeys rule 4 of [Motifs](../motifs.md#which-motif-a-language-gets). That rule is against an animal as a character, and it is a rule for the motif of a language.
+3. The custom of the bird is a custom of Telangana. Dasara is in the list for 2 states: Andhra Pradesh and Telangana.
 
 ### Culture note: Sankranti (draft)
 

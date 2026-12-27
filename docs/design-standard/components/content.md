@@ -66,7 +66,7 @@ Its parts, in this order:
    - "Show festival decorations" is off. The text is "Festival decorations are off." The link is then "Turn festival decorations on in Settings".
    - "Show festival decorations" is on, this festival is on, and another festival is the festival of the day ([Festivals](../festivals.md#rules), rule 12). The text gives the English name of the festival of the day: "The app shows the festival look of Christmas now." The link "About Christmas" opens the culture note of that festival. The link to Settings stays.
 
-   The note has one of the 3 texts at a time. With the decorations off, only the first fixed text applies, also on a day with 2 festivals: the app then shows no festival.
+   The note has one of the 3 texts at a time. With the decorations off, only the text "Festival decorations are off." applies, also on a day with 2 festivals: the app then shows no festival.
 10. "Read it again": where the note is on each other day.
 
 The mockups draw only a note about a festival. The record is the note record of ADR-0008 ([A2](../changing-the-standard.md#answered-decisions)).

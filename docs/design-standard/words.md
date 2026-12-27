@@ -160,7 +160,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Place label | 1 word, 10 characters or less | The bar at 320 px with a label that is 40% longer |
 | Helper switch | 1 word | At 360 px with 200% text |
 | Tag | 1 or 2 words | It stays on one line |
-| Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width |
+| Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width. 2 exceptions can use more than 2 lines: the label of "Read about …" in the festival notice, and the label of the audio button of a greeting ([Button](components/actions.md#button), rule 3) |
 | Quiet button that is a link | 1 sentence | It wraps |
 | Kicker | 5 short facts or less | It wraps |
 | Lesson title | No limit of the standard. The content gives it | It wraps. It can break inside a long word |
