@@ -168,6 +168,7 @@ A page that cannot show its content has a title, a text and one action.
 2. The place navigation and "Report a problem" stay.
 3. An error of one control shows near that control, in `--c-color-wrong-text` with the alert icon ([Text field](input.md#text-field)).
 4. An error is never a color only, and never a toast that goes away.
+5. A page that a mailed link opened has no reload action. Its text says to open the link again: "Connect to the internet, then open the link in the email again." Its action is the way back.
 
 ## Sync panel
 

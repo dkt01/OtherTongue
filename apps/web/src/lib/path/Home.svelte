@@ -23,9 +23,10 @@
   import Icon from '../player/Icon.svelte';
   import { getSettings } from '../settings/settings.svelte';
   import { syncStore } from '../sync/store.svelte';
-  import { scriptLetters, type CourseLesson, type Unit } from './course';
+  import type { CourseLesson, Unit } from './course';
   import { afterPaint } from './after-paint';
   import LetterGrid from './LetterGrid.svelte';
+  import { scriptLetters } from './letters';
   import type { HomeData } from './load';
   import { mainNext, scriptNext } from './next';
   import NextLessonCard from './NextLessonCard.svelte';

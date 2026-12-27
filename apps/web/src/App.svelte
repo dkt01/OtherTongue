@@ -10,7 +10,6 @@
   import SignUp from './lib/auth/SignUp.svelte';
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
-  import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
@@ -346,12 +345,17 @@
   onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
 />
 
-{#snippet loadError(what: string, onback: () => void)}
+<!-- `link`: a mailed link opened the page. Its token is in memory only, so no reload is offered. -->
+{#snippet loadError(what: string, onback: () => void, link = false)}
   <main class="fallback">
     <h1 tabindex="-1" use:showLoadError>We could not load this {what}.</h1>
-    <p role="alert">Connect to the internet, then try again.</p>
+    <p role="alert">
+      Connect to the internet, then {link ? 'open the link in the email again' : 'try again'}.
+    </p>
     <div class="actions">
-      <button type="button" onclick={() => location.reload()}>Try again</button>
+      {#if !link}
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+      {/if}
       <button type="button" onclick={onback}>Back to the path</button>
     </div>
   </main>
@@ -455,8 +459,16 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if authForm === 'verify'}
+  <!-- Only a mailed link opens this page, and its check needs the server. -->
+  <!-- A second link loads the page again: after a failed load, that is its only retry. -->
   {#key verification}
-    <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {#await import('./lib/auth/VerifyEmail.svelte')}
+      <main class="fallback"><p role="status">Loading…</p></main>
+    {:then { default: VerifyEmail }}
+      <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {:catch}
+      {@render loadError('page', goHome, true)}
+    {/await}
   {/key}
 {:else if isPrivacyPath(path)}
   <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->

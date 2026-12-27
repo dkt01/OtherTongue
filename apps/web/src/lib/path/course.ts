@@ -98,13 +98,3 @@ export function buildCourse(rows: readonly object[]): Course {
   }
   return { units, lessons: units.flatMap((u) => u.lessons) };
 }
-
-/** The letters that the script lessons teach, each once, in course order. */
-export function scriptLetters(course: Course): ItemView[] {
-  const letters = new Map<string, ItemView>();
-  for (const lesson of course.lessons) {
-    if (lesson.strand !== 'script') continue;
-    for (const word of lesson.words) if (word.akshara) letters.set(word.ref, word);
-  }
-  return [...letters.values()];
-}
