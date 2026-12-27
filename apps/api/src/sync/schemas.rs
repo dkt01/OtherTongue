@@ -533,7 +533,7 @@ mod tests {
     }
 
     #[test]
-    fn a_setting_payload_with_no_two_extra_or_bad_fields_fails() {
+    fn a_bad_setting_payload_fails() {
         for payload in [
             json!({}),
             json!({ "dailyGoal": 10, "showDayCount": true }),

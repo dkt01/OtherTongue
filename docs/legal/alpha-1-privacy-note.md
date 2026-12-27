@@ -61,7 +61,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
   - It can say how you answered a quiz question: right, with a hint, or wrong.
   - It can say that you answered a question with letter names instead of Telugu letters, which can suggest that you use a screen reader.
   - It can say that you are done with the first tour, or that a new feature opened for you.
-  - It can hold settings that follow your account to your other devices: your daily goal, whether the app shows your day count, and that you saw the note about days practiced.
+  - It can hold settings that follow your account to your other devices. These settings are your daily goal and whether the app shows your day count. They also include that you saw the note about days practiced.
   - An event can name the lesson or the word, and the type of question.
   - Each event holds the time on your device, a random code for your device and the time our server got it.
   - Events hold no text that you type.
