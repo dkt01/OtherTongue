@@ -84,6 +84,13 @@
   max-width: var(--c-layout-width-text);
 }
 
+/* The greetings are a list of cards. A card is a grid, so the list shows no marker. */
+.path .sayings {
+  display: grid;
+  gap: var(--c-space-2);
+  padding: 0;
+}
+
 /*
  * A greeting is a card (components/content.md, "Card"), 32rem wide or less. Its side padding does
  * not grow with the text, so the greeting has the same room at 200% text. The greeting reads the

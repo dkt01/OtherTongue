@@ -40,12 +40,16 @@
   background: var(--s-color-accent-soft);
 }
 
-/* Forced colors paint no fill: the current view keeps one, with an underline (rule 5). */
+/*
+ * Forced colors paint no fill: the current view keeps one, with an underline (rule 5). Its focus
+ * ring has the text color, not the color of the fill, so the ring shows beside the fill.
+ */
 @media (forced-colors: active) {
   .path .view-switch [aria-current='page'] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
     text-decoration: underline;
     text-decoration-thickness: 3px;
     text-underline-offset: 0.25em;

@@ -68,7 +68,8 @@ async function open(
 }
 
 const main = (page: Page) => page.getByRole('main');
-const views = (page: Page) => page.getByRole('navigation', { name: 'Views' });
+const views = (page: Page) =>
+  page.getByRole('navigation', { name: 'Dictionary views', exact: true });
 const listRows = (page: Page) => main(page).locator('ul.results a.result');
 const row = (page: Page, nameEn: string) => listRows(page).filter({ hasText: `${nameEn}.` });
 const parts = (page: Page) => main(page).getByRole('heading', { level: 2 });
@@ -312,6 +313,10 @@ test.describe('a culture note', () => {
     // Each greeting: the script, the romanization, the English and the audio.
     const greetings = section(page, 'What people say').locator('.saying');
     await expect(greetings).toHaveCount(3);
+    // The cards are the items of one list, so a screen reader says their count.
+    await expect(
+      section(page, 'What people say').getByRole('list').getByRole('listitem'),
+    ).toHaveCount(3);
     await expect(greetings.nth(0).locator('p').nth(0)).toHaveText('పండుగ శుభాకాంక్షలు');
     await expect(greetings.nth(0).locator('p').nth(1)).toHaveText('panduga shubhaakaankshalu');
     await expect(greetings.nth(0).locator('p').nth(2)).toHaveText('Festival wishes');

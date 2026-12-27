@@ -111,17 +111,19 @@
   {#if note.greetings.length > 0}
     <section>
       <h2>What people say</h2>
-      {#each note.greetings as greeting (greeting.id)}
-        <div class="saying">
-          <p class="mid" lang={LANGUAGE}>{greeting.script}</p>
-          <p class="roman" lang={LATIN}>{greeting.romanization}</p>
-          <p class="muted">{greeting.translation}</p>
-          {#if greeting.unverified}
-            <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
-          {/if}
-          {@render play(greeting)}
-        </div>
-      {/each}
+      <ul class="sayings">
+        {#each note.greetings as greeting (greeting.id)}
+          <li class="saying">
+            <p class="mid" lang={LANGUAGE}>{greeting.script}</p>
+            <p class="roman" lang={LATIN}>{greeting.romanization}</p>
+            <p class="muted">{greeting.translation}</p>
+            {#if greeting.unverified}
+              <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
+            {/if}
+            {@render play(greeting)}
+          </li>
+        {/each}
+      </ul>
       {#if note.hasClip && audio}
         <p><audio.Slow /></p>
       {/if}

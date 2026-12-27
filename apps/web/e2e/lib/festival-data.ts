@@ -58,7 +58,10 @@ export const LAMPS = 'te-fest-lamps';
 /** A festival with an `expected` date row. */
 export const SPRING = 'te-fest-spring';
 export const BOATS = 'te-fest-boats';
-/** The skin of `HARVEST`. The app has no such skin: a test gives it with `giveSkin`. */
+/**
+ * The skin of `HARVEST`. The app has no such skin: a test gives it with the key `otE2eSkins` of
+ * `localStorage` (the option `skin` of `open` in culture.spec.ts), in the test build only.
+ */
 export const SKIN = 'harvest';
 
 /** A time in the date row of `HARVEST`. The local date is in the row in each time zone. */

@@ -13,7 +13,8 @@ import { cultureOf, type Festival } from './data';
 export const NO_AUDIO = 'No audio for this word';
 export const AUDIO_FAILED = 'Audio is not available on this device';
 /** No native speaker has checked the item. */
-const unverified = (item: { verification?: string }) => item.verification === 'agent-checked';
+export const unverified = (item: { verification?: string }) =>
+  item.verification === 'agent-checked';
 
 /** The title of the list (spec section 8, rule 10). */
 export const LIST_TITLE = 'Culture notes';

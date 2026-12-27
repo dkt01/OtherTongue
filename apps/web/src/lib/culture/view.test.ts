@@ -12,6 +12,7 @@ import {
   NO_AUDIO,
   NOTE_UNVERIFIED,
   noteView,
+  unverified,
   type Device,
 } from './view';
 
@@ -19,6 +20,18 @@ describe('the texts that a culture note shares with a dictionary entry', () => {
   it('has the same audio texts', () => {
     expect(NO_AUDIO).toBe(entry.NO_AUDIO);
     expect(AUDIO_FAILED).toBe(entry.AUDIO_FAILED);
+  });
+
+  it('has the same rule for an item that no native speaker checked', () => {
+    const items = [
+      { verification: 'agent-checked' },
+      { verification: 'native-verified' },
+      { verification: 'a-later-state' },
+      { verification: '' },
+      {},
+    ];
+    expect(items.map(unverified)).toEqual(items.map(entry.unverified));
+    expect(items.map(unverified)).toEqual([true, false, false, false, false]);
   });
 });
 

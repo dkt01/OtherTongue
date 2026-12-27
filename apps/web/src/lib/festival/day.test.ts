@@ -5,12 +5,40 @@ import { hasSkin } from './skins';
 const row = (start: string, end: string, certainty = 'fixed') => ({ start, end, certainty });
 
 describe('the day of a festival', () => {
-  it('gives the local date, not the UTC date', () => {
-    // The parts of a local date. A zone ahead of UTC is in the next day near midnight.
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it('gives the parts of a local date, with 4 digits for the year', () => {
     expect(today(new Date(2027, 0, 5, 0, 10))).toBe('2027-01-05');
     expect(today(new Date(2027, 11, 31, 23, 50))).toBe('2027-12-31');
     expect(today(new Date(987, 2, 9))).toBe('0987-03-09');
     expect(today()).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  // Near midnight, the local date is not the UTC date. The test sets the zone, so it also fails
+  // for a UTC date on a computer whose zone is UTC (CI).
+  it.each([
+    // 00:10 in a zone that is 5 hours 30 minutes ahead of UTC: the UTC date is the day before.
+    { zone: 'Asia/Kolkata', minutes: -330, time: '2027-01-14T18:40:00Z', local: '2027-01-15' },
+    // 23:50 in a zone that is 8 hours behind UTC: the UTC date is the next day.
+    {
+      zone: 'America/Los_Angeles',
+      minutes: 480,
+      time: '2027-01-16T07:50:00Z',
+      local: '2027-01-15',
+    },
+  ])('gives the local date in $zone, not the UTC date', ({ zone, minutes, time, local }) => {
+    vi.stubEnv('TZ', zone);
+    const now = new Date(time);
+    // The zone is in use. Without this check, a run that cannot set the zone tests nothing.
+    expect(now.getTimezoneOffset()).toBe(minutes);
+    expect(now.toISOString().slice(0, 10)).not.toBe(local);
+    expect(today(now)).toBe(local);
+    // The date of the clock of the device.
+    vi.useFakeTimers({ now });
+    expect(today()).toBe(local);
   });
 
   it('finds the row of a day: the first day, a day in the row and the last day', () => {

@@ -21,7 +21,7 @@
   const to = (path: string, current: boolean) => plainClick(() => current || onopen(path));
 </script>
 
-<nav class="view-switch" aria-label="Views">
+<nav class="view-switch" aria-label="Dictionary views">
   <a
     class="button"
     href={DICTIONARY_PATH}

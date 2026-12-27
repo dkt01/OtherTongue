@@ -51,6 +51,8 @@
   /** For a screen reader. The region mounts empty: text that is there at the mount is not said. */
   let status = $state('');
   let root: HTMLElement;
+  /** True after the page is gone. `load` then stops: it changes nothing on the next page. */
+  let gone = false;
 
   /** Empty for the list. This component is new for each page, so the ID does not change. */
   const festivalId = untrack(() => visit.culture ?? '');
@@ -81,6 +83,7 @@
     if (again) {
       // The button goes away while the page loads, so the heading takes the focus.
       await tick();
+      if (gone) return;
       title()?.focus();
     }
     try {
@@ -91,9 +94,11 @@
       console.warn('culture notes: cannot show the page', error);
       phase = 'error';
     }
+    if (gone) return;
     status = phase === 'no-pack' ? NO_PACK_HELP : '';
     document.title = `${note?.nameEn ?? (festivalId && phase === 'ready' ? 'Culture note not found' : LIST_TITLE)} - Other Tongue`;
     await tick();
+    if (gone) return;
     // The mark of the item that opened the next page is for one return to this page.
     const opened: unknown = history.state?.[OPENED];
     if (opened) mark();
@@ -141,7 +146,12 @@
   /** "All culture notes". The list is the entry before a note that the list opened. */
   const openList = () => (from === 'list' ? history.back() : open(CULTURE_PATH, null, 'link'));
 
-  onMount(() => void load());
+  onMount(() => {
+    void load();
+    return () => {
+      gone = true;
+    };
+  });
 </script>
 
 <div class="culture" bind:this={root}>
