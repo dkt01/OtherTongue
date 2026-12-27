@@ -27,6 +27,8 @@ const ONBOARDING_V1: &str =
 const FEATURE_V1: &str = include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
 const RELEASE_SEEN_V1: &str =
     include_str!("../../../../schemas/events/release.seen.v1.schema.json");
+const SETTING_CHANGED_V1: &str =
+    include_str!("../../../../schemas/events/setting.changed.v1.schema.json");
 
 /// The compiled schema files.
 struct Schemas {
@@ -36,6 +38,7 @@ struct Schemas {
     onboarding_done: Validator,
     feature_unlocked: Validator,
     release_seen: Validator,
+    setting_changed: Validator,
 }
 
 static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
@@ -46,6 +49,7 @@ static SCHEMAS: LazyLock<Result<Schemas, SchemaError>> = LazyLock::new(|| {
         onboarding_done: compile("onboarding.done.v1", ONBOARDING_V1)?,
         feature_unlocked: compile("feature.unlocked.v1", FEATURE_V1)?,
         release_seen: compile("release.seen.v1", RELEASE_SEEN_V1)?,
+        setting_changed: compile("setting.changed.v1", SETTING_CHANGED_V1)?,
     })
 });
 
@@ -84,6 +88,11 @@ pub(super) fn feature_unlocked_v1(payload: &Map<String, Value>) -> bool {
 /// The check of `release.seen` v1.
 pub(super) fn release_seen_v1(payload: &Map<String, Value>) -> bool {
     matches(|schemas| &schemas.release_seen, payload)
+}
+
+/// The check of `setting.changed` v1.
+pub(super) fn setting_changed_v1(payload: &Map<String, Value>) -> bool {
+    matches(|schemas| &schemas.setting_changed, payload)
 }
 
 /// The check of `lesson.started`, `lesson.completed` and `lesson.reset` v1.
@@ -495,6 +504,61 @@ mod tests {
             json!({ "version": ["0.1.0"] }),
         ] {
             assert!(!release_passes(&payload), "{payload}");
+        }
+    }
+
+    /// `docs/specs/progress.md` section 2, rule 3 for the schema files.
+    #[test]
+    fn the_setting_changed_schema_file_is_the_block_of_the_spec() {
+        assert_eq!(SETTING_CHANGED_V1, spec_block("`setting.changed` v1:"));
+    }
+
+    fn setting_passes(payload: &Value) -> bool {
+        setting_changed_v1(payload.as_object().unwrap())
+    }
+
+    #[test]
+    fn a_setting_payload_with_one_setting_passes() {
+        for payload in [
+            json!({ "dailyGoal": 0 }),
+            json!({ "dailyGoal": 10 }),
+            json!({ "dailyGoal": 20 }),
+            json!({ "dailyGoal": 30 }),
+            json!({ "showDayCount": true }),
+            json!({ "showDayCount": false }),
+            json!({ "dayNoteSeen": true }),
+        ] {
+            assert!(setting_passes(&payload), "{payload}");
+        }
+    }
+
+    #[test]
+    fn a_setting_payload_with_no_two_extra_or_bad_fields_fails() {
+        for payload in [
+            json!({}),
+            json!({ "dailyGoal": 10, "showDayCount": true }),
+            json!({ "showDayCount": true, "dayNoteSeen": true }),
+            json!({ "dailyGoal": 10, "dayNoteSeen": true }),
+            json!({ "dailyGoal": 10, "extra": null }),
+            json!({ "extra": true }),
+            json!({ "DailyGoal": 10 }),
+            json!({ "dailyGoal": 15 }),
+            json!({ "dailyGoal": -10 }),
+            json!({ "dailyGoal": 40 }),
+            json!({ "dailyGoal": 10.5 }),
+            json!({ "dailyGoal": "20" }),
+            json!({ "dailyGoal": false }),
+            json!({ "dailyGoal": null }),
+            json!({ "dailyGoal": [10] }),
+            json!({ "showDayCount": 0 }),
+            json!({ "showDayCount": "false" }),
+            json!({ "showDayCount": null }),
+            json!({ "dayNoteSeen": false }),
+            json!({ "dayNoteSeen": 1 }),
+            json!({ "dayNoteSeen": "true" }),
+            json!({ "dayNoteSeen": null }),
+        ] {
+            assert!(!setting_passes(&payload), "{payload}");
         }
     }
 }

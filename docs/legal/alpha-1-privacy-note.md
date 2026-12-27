@@ -61,6 +61,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
   - It can say how you answered a quiz question: right, with a hint, or wrong.
   - It can say that you answered a question with letter names instead of Telugu letters, which can suggest that you use a screen reader.
   - It can say that you are done with the first tour, or that a new feature opened for you.
+  - It can hold settings that follow your account to your other devices: your daily goal, whether the app shows your day count, and that you saw the note about days practiced.
   - An event can name the lesson or the word, and the type of question.
   - Each event holds the time on your device, a random code for your device and the time our server got it.
   - Events hold no text that you type.
@@ -149,6 +150,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Invite use | `invites.used_at`, `invites.used_by` (same migration) | Yes |
 | Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: yes, checked 2026-12-16 with bead OtherTongue-m2z (see "Not built yet", items 1 and 2) |
 | Progress: an answer with letter names | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2, `srs.reviewed` v2 | Yes (checked 2026-12-16 with bead OtherTongue-6rtk): `apps/web/src/lib/player/record.ts` writes it when "Quiz letters as names" is on, except for a recall step |
+| Synced settings: daily goal, day count switch, note about days practiced | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2.2, `setting.changed` | Server: yes (checked 2026-12-26 with bead OtherTongue-cdta.74.14). App: no (bead OtherTongue-cdta.74.16) |
 | Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
 | Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
 | Email links, 30 minutes, address kept; a used link deleted at once, an unused one by the hourly cleanup | `..._email_tokens.up.sql`; `apps/api/src/auth/email_token.rs` (`take`); `apps/api/src/auth/session.rs` (`cleanup`, `CLEANUP_EVERY`); [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |

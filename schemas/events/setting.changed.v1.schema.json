@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "maxProperties": 1,
+  "properties": {
+    "dailyGoal": { "enum": [0, 10, 20, 30] },
+    "showDayCount": { "type": "boolean" },
+    "dayNoteSeen": { "const": true }
+  }
+}
