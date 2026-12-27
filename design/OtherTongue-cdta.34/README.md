@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-cdta.34 (F6 of [the festival spec](../../docs/specs/festivals.md), section 15).
 - **Date:** 2026-12-27.
-- **Status:** Options for the human. Nothing is selected. The `accessibility` agent reviewed commit `2820e542` and asked for changes ([Accessibility notes](#accessibility-notes)). The designer made the changes ([After the review](#after-the-review)). The agent did not review the commit that has them.
+- **Status:** Options for the human. Nothing is selected. The `accessibility` agent reviewed commit `2820e542` and asked for changes ([Accessibility notes](#accessibility-notes)). The designer made the changes in commit `416908cf` ([After the review](#after-the-review)). Review panel run 1 of pull request 575 reviewed that commit and asked for changes. The designer made them ([After review panel run 1](#after-review-panel-run-1)). No agent has reviewed the commit that has them.
 - **Draft. Not native-verified.** Each drawing, each color, each festival name and each sentence of a notice in these files is a proposal. A reader confirms each drawing before it ships (the spec, section 5).
 - **Designer:** the `ux-designer` agent ran with the model fable, as the bead says.
 - **Inputs:** the design standard ([Festivals](../../docs/design-standard/festivals.md), [Add a festival](../../docs/design-standard/add-a-festival.md), [Motifs](../../docs/design-standard/motifs.md), [the Telugu skin](../../docs/design-standard/skins/telugu.md#festival-skins)), the spec, [the plan](../../content/plans/2026-12-23-festivals.md) (sections 1, 2, 6 and 7), the mockups of bead OtherTongue-cdta.1 (option B, frames F1a to F3) and [the reference page of the standard](../standard/index.html).
@@ -29,7 +29,7 @@ The standard answers these questions, so the 3 options do not differ in them.
 | --- | --- |
 | The visual style | Flat fills, lines of 1.6 units with round ends, no gradient, no shadow, no texture ([Drawing rules](../../docs/design-standard/motifs.md#drawing-rules)) |
 | The slots and their sizes | `f-motif-card` 9.5 rem, `f-motif-badge` 1.0625 rem, `f-motif-tile` 4.5 rem ([Festivals](../../docs/design-standard/festivals.md)) |
-| The colors of a drawing | 3 decoration colors for each skin, `--f-color-1` to `--f-color-3`, each with a light and a dark value. The card drawing has one color: the color of the letter of the skin |
+| The colors of a drawing | 3 decoration colors for each skin, `--f-color-1` to `--f-color-3`, each with a light and a dark value. The card drawing has one color, and it is not a festival color: `--s-color-accent-faint`, or `--s-color-second-faint` on the card of the Script place ([The declared case](../../docs/design-standard/festivals.md#the-declared-case)) |
 | Text on a drawing | Only on the card drawing (the declared case). No text is on a festival color |
 | What a drawing can show | Things from the door, the street and the table. No deity, no place of worship, no ritual object. No text and no digit |
 | Motion and sound | None. No flash, no sparks, no fireworks effect |
@@ -43,7 +43,7 @@ The standard does not answer one question: **which thing each drawing shows, and
 
 1. The 8 festivals and their order (rows A1 to A8 of the plan).
 2. The 3 colors of each festival. Thus the colors do not depend on the option that the human selects.
-3. The slots, the sizes, the notice, the last line and each text of the frame but the last words of the sentence of the notice.
+3. The slots, the sizes, the notice and the last line. Each text of a frame is also the same, with one exception: the last words of the sentence of the notice name the drawing.
 4. Each drawing is one SVG `<symbol>` with the id `<skin>-<slot>-<option>`, for example `ugadi-tile-a`.
 5. No drawing shows a deity, a place of worship or a ritual object. No drawing has text, a digit or motion. No drawing has fireworks, also not for Deepavali and for New Year's Day.
 6. **No option draws the stack of flowers of Bathukamma** (doubt 6.6 of the plan).
@@ -64,7 +64,7 @@ Strengths:
 Weaknesses:
 
 1. One sign carries all the weight. If the sign is wrong for a region or a community, the whole skin is wrong. Sankranti A has this doubt (kites, doubt 6.1).
-2. A sign alone can look like an emblem. Thus 2 badges do not show the sign of the tile: Dasara has a feather and Christmas has a gold star.
+2. A sign alone can look like an emblem. Thus 2 badges differ from their tile. The badge of `dasara-a` is a feather, not the bird. The badge of `christmas-a` is a star in gold, not in red.
 3. New Year's Day A (a calendar) looks like an icon of an interface.
 
 **It suits** a human who wants the calmest decoration and the smallest change to the standard.
@@ -99,7 +99,7 @@ Strengths:
 
 Weaknesses:
 
-1. Food looks alike at a small size. 2 bowls (Ugadi C, and Ramzan A of the other option) and 2 cakes (Christmas C and New Year's Day C, 7 days apart) are hard to tell apart.
+1. Food looks alike at a small size. 2 bowls (`ugadi-c`, and `ramzan-a` of option A) and 2 cakes (`christmas-c` and `new-year-c`, 7 days apart) are hard to tell apart.
 2. Some subjects are not specific to Telugu families: a cake, dates, sugarcane.
 3. Some food is also a part of worship in some homes (ugadi pachadi). A reader must say if a drawing of it is right.
 
@@ -129,40 +129,47 @@ Each festival has 3 colors. They are the same in the 3 options. The values of Sa
 | Skin | `--f-color-1` light / dark | `--f-color-2` light / dark | `--f-color-3` light / dark |
 | --- | --- | --- | --- |
 | `sankranti` (standard) | Turmeric yellow `#E9A100` / `#FFC233` | Leaf green `#2E7D32` / `#81C784` | Kumkum pink `#C2185B` / `#FF8FB6` |
-| `ugadi` | Mango leaf green `#3F8F2F` / `#9BD17F` | Neem flower yellow `#E0A800` / `#FFD95A` | Jaggery brown `#8D5A2B` / `#D9A76A` |
-| `ramzan` | Saffron gold `#D99A00` / `#FFCB52` | Teal `#0F7C7A` / `#6FD3CF` | Date brown `#8A4B2A` / `#E0A27E` |
-| `bathukamma` | Tangedu yellow `#E0A800` / `#FFD24D` | Gunugu pink `#B83280` / `#F29BCB` | Leaf green `#3C8A3F` / `#8FD08F` |
-| `dasara` | Marigold orange `#E07B00` / `#FFB74D` | Jammi green `#4F8A2B` / `#A8D67E` | Palapitta blue `#1976B8` / `#7CC4F5` |
+| `ugadi` | Mango leaf green `#3F8F2F` / `#9BD17F` | Yellow `#E0A800` / `#FFD95A` | Brown `#8D5A2B` / `#D9A76A` |
+| `ramzan` | Gold `#D99A00` / `#FFCB52` | Teal `#0F7C7A` / `#6FD3CF` | Brown `#8A4B2A` / `#E0A27E` |
+| `bathukamma` | Tangedu yellow `#E0A800` / `#FFD24D` | Pink `#B83280` / `#F29BCB` | Leaf green `#3C8A3F` / `#8FD08F` |
+| `dasara` | Orange `#E07B00` / `#FFB74D` | Leaf green `#4F8A2B` / `#A8D67E` | Blue `#1976B8` / `#7CC4F5` |
 | `deepavali` (standard) | Flame yellow `#E08A00` / `#FFC233` | Night blue `#4B3BAE` / `#B7ACFF` | Clay `#A5451F` / `#F0946C` |
-| `christmas` | Paper red `#C62828` / `#FF8A80` | Light gold `#E0A100` / `#FFD54F` | Green `#2E7D32` / `#81C784` |
+| `christmas` | Red `#C62828` / `#FF8A80` | Gold `#E0A100` / `#FFD54F` | Green `#2E7D32` / `#81C784` |
 | `new-year` | Blue `#1565C0` / `#90CAF9` | Coral `#E8590C` / `#FFAB7A` | Gold `#D9A400` / `#FFD24D` |
 
 1. No text is on a festival color. A festival color needs no contrast ratio ([Festivals](../../docs/design-standard/festivals.md)), because the notice carries the meaning in words.
-2. The names of the colors are for people. The code has only the token names.
-3. The colors of Ramzan have no green. A green with a moon is a pair of a flag.
-4. The colors of Dasara fit the 3 options: the blue is for the bird of option A, and for the door and the band of options B and C.
+2. The names of the colors are for people. The code has only the token names. A new name is a plain name of the color, or it names a thing that each of the 3 options of the festival shows. Thus a new name is right for each selection. The names of the 2 skins of the standard did not change. A drawing sheet labels each color with a name that names no thing that the sheet does not show ([How a reader sees a drawing](#how-a-reader-sees-a-drawing)). Example: a sheet of `sankranti-b` has "dark pink", not "Kumkum pink".
+3. The colors of Ramzan have no green. The designer left it out, because a crescent moon with green can look like a flag.
+4. The colors of Dasara fit the 3 options. The blue is the bird in option A, the frame of the door in option B, and the band around the twigs in option C.
 5. The plan has no color idea for New Year's Day. Its colors are a choice of the designer.
-6. In the light theme the card drawing is faint. That is the declared case of the standard: the drawing has the color of the letter of the skin, so the text of the card keeps its contrast. A drawing with much detail (some of option C) shows less of that detail there.
+6. In the light theme the card drawing is faint. That is the declared case of the standard: the drawing has a faint color that is not a festival color, so the text of the card keeps its contrast. A drawing with much detail (some of option C) shows less of that detail there.
 
 ## Doubts
 
-The plan records doubts of the linguist. Each section of an option file names the doubts of its choice. This list has each doubt one time.
+The plan records doubts of the linguist. Each section of an option file names the doubts of its choice. This table has each doubt about a subject one time. A drawing sheet gets one row for each open doubt of the selected choice ([How a reader sees a drawing](#how-a-reader-sees-a-drawing)). A section of an option file also has notes about a size, a badge or a pair that looks alike. Those notes are not doubts about a subject. The pairs are below the table.
 
 | Doubt | Choices that have it | Choices that avoid it |
 | --- | --- | --- |
 | **6.1 of the plan.** Kites at Sankranti are strongest in Hyderabad and Telangana. The muggu fits more regions. Row B98-14 of batch 98 asks a reader, and has no answer yet | `sankranti-a` | `sankranti-b`, `sankranti-c` |
-| Sugarcane is from the knowledge of the designer, not from the plan. It is also the known sign of Pongal | `sankranti-c` | `sankranti-a`, `sankranti-b` |
+| The pattern of the muggu is new work of this bead. It is not a copy of a known muggu. A reader says if it looks like a real one | `sankranti-b` | `sankranti-a`, `sankranti-c` |
+| At Sankranti some families put a small heap with a flower on the muggu, and that heap is a thing of worship (knowledge of the designer, not verified). The drawing does not have the heap | `sankranti-b` | `sankranti-a`, `sankranti-c` |
+| Sugarcane is from the knowledge of the designer, not from the plan. It is also the known sign of Pongal. The plan names new rice, and it does not name an ear of rice as a sign | `sankranti-c` | `sankranti-a`, `sankranti-b` |
 | **6.5 of the plan.** The crescent is also a symbol of the faith. Lamps for Ramzan are not a known Telugu custom. No option draws a lamp for Ramzan | `ramzan-b` (a thin moon with no star, low over houses) | `ramzan-a`, `ramzan-c` |
-| The name and the spelling of the sweet dish of Ramzan are not verified. Dates belong to the month of fasting more than to the festival day | `ramzan-a` (the name), `ramzan-c` (dates) | |
+| The name and the spelling of the sweet dish of Ramzan are not verified. Dates belong to the month of fasting more than to the festival day | `ramzan-a` (the name), `ramzan-c` (dates) | `ramzan-b` |
 | **6.6 of the plan.** The stack of flowers of Bathukamma can stand for the goddess, so it can be a ritual object | None. `bathukamma-c` is the nearest: a basket with loose flowers | `bathukamma-a`, `bathukamma-b` |
+| Gunugu at Bathukamma is from the knowledge of the designer. The plan names tangedu and marigold | `bathukamma-a`, `bathukamma-c` | `bathukamma-b` |
+| The leaf and the flower of the sprig are simple shapes. A reader says if the sprig looks like tangedu. That tangedu grows at the side of the road is from the knowledge of the designer | `bathukamma-b` | `bathukamma-a`, `bathukamma-c` |
 | Ugadi pachadi is first a part of the worship of the day in many homes (knowledge of the designer, not verified) | `ugadi-c` | `ugadi-a`, `ugadi-b` |
 | A garland of mango leaves is on the door at many festivals, not only at Ugadi | `ugadi-b` | `ugadi-a` |
-| The palapitta: a news report of 2026 says that animal and bird lovers were concerned that bird catchers could harm the birds in the season of the festival. It is also an animal, and the standard forbids an animal as a character for a language motif. The drawing has no face and no pose of a character | `dasara-a` | `dasara-b`, `dasara-c` |
+| Neem flowers are small and white. The drawing has them in yellow, because the card of the notice is white in the light theme. A reader says if the sprig still looks like neem | `ugadi-a`, `ugadi-c` | `ugadi-b` |
+| The palapitta: a news report of 2026 says that animal and bird lovers were concerned that bird catchers could harm the birds in the season of the festival. It is also an animal, and the standard forbids an animal as a character for a language motif. The drawing is a side view of the bird on a branch. Its head has an eye and a beak. It has no expression and no pose of a character | `dasara-a` | `dasara-b`, `dasara-c` |
 | Jammi: a news report says that households with a jammi tree also worship the tree at Dasara. The drawing shows the leaves that people give, not the tree. The 2 reports do not agree on which leaf people call "gold" | `dasara-c` | `dasara-a`, `dasara-b` |
 | The custom of the bird and the custom of the leaves are customs of Telangana (the plan, part 2.5). Dasara is in the list for the 2 states | `dasara-a`, `dasara-c` | `dasara-b` |
 | The marigold is also the lesson-end drawing of the Telugu skin. Bathukamma ends near Dasara, and its drawings are flowers too | `dasara-b` | `dasara-a`, `dasara-c` |
+| People also put marigold garlands on vehicles and tools for the worship of tools (knowledge of the designer, not verified). The drawing shows a door only | `dasara-b` | `dasara-a`, `dasara-c` |
+| The plan names sweets for the neighbors at Deepavali, and it does not name a sweet. The round sweets are from the knowledge of the designer | `deepavali-c` | `deepavali-a`, `deepavali-b` |
 | The Christmas star recalls the star of the Christmas story, so it has a religious meaning. A news report says that the stars are most common in the 2 Godavari districts | `christmas-a`, `christmas-b` | `christmas-c` |
-| New Year's Day has no drawing idea in the plan and no answer of a reader. The cake and the street parties are in news reports. The calendar, the flags and the balloons are choices of the designer | `new-year-a`, `new-year-b`, `new-year-c` | |
+| New Year's Day has no drawing idea in the plan and no answer of a reader. One news report says that food stalls with cakes, pastries and snacks, and bakeries, had much business in the night. The reports also tell of parties in the streets. That people cut a cake is from the knowledge of the designer. The calendar, the flags and the balloons are choices of the designer | `new-year-a`, `new-year-b`, `new-year-c` | None |
 
 Pairs that look alike. Do not select the 2 of a pair together before you see them side by side:
 
@@ -184,7 +191,7 @@ Pairs that look alike. Do not select the 2 of a pair together before you see the
 | Dasara | `dasara-c`, jammi leaves | It is a thing that people give by hand, and it does not look like a drawing of another festival. If a reader says that the leaf is a ritual object, `dasara-b` is the fallback |
 | Deepavali | `deepavali-a`, lamps | The plan records no doubt. The drawings are in the standard and need no new work. They read best at 4.5 rem |
 | Christmas | `christmas-a`, a paper star lamp | It is the idea of the plan, and it is the most specific to Telugu-speaking Christian families. If a reader says that the star is a religious symbol, `christmas-c` is the fallback |
-| New Year's Day | `new-year-c`, a cake on a stand | It is the one subject of this day with a source. It does not look like an icon of the interface (option A) and it is less childish than balloons (option B). It needs `christmas-a` or `christmas-b` for Christmas, not the cake |
+| New Year's Day | `new-year-c`, a cake on a stand | A cake is the one subject of this day that a source names: a news report tells of the sale of cakes in the night. No source names a calendar, flags or balloons. The cake does not look like an icon of the interface (option A), and it is less childish than balloons (option B). Do not select it together with `christmas-c`: the 2 cakes look alike, and the 2 festivals are 7 days apart |
 
 The mix has 5 choices of option A. The reason is the size of the slots: a tile of 4.5 rem and a badge of 17 px show one thing better than a scene. The 3 other choices come from doubts that the plan or a source names, not from a preference for an option.
 
@@ -198,33 +205,49 @@ The spec left this open (section 3, rule 10). This bead decides it as a **propos
 
 | Tool | What it shows | A picture |
 | --- | --- | --- |
-| The review portal | Each text of a batch as text, with bold and italic only. A link becomes its text. Context only from `lexeme` and `example` records ([the portal spec](../../docs/specs/review-portal.md), sections 3 and 8) | No. The portal also has no festival skin (the spec, section 13, row S12, and a test of section 14) |
+| The review portal | Each text of a batch as text, with bold and italic only ([the portal spec](../../docs/specs/review-portal.md), section 8, rule 10). The tool that makes the review set changes a link into the text of the link (section 3.2). Context comes only from `lexeme` and `example` records (section 3.3) | No. The portal also has no festival skin (the spec, section 13, row S12, and a test of section 14) |
 | The review email | A `.txt` file and a `.html` file with "no scripts and no images" ([review-email.md](../../docs/review-email.md)) | No. The human sends the email from the mail account of the human, and can attach a file |
 | The `content-batch` skill | A fixed list of categories. Each value that the reader confirms is in the question cells | No category for a picture |
 
 **The decision: a drawing sheet.**
 
-1. A drawing sheet is 1 picture of 1 festival skin. It shows the 3 drawings in their slots, in the 2 themes, and each drawing alone at a larger size, with the 3 colors. A label beside each color gives the name of the color in words. The texts of the sheet are the English name of the festival, the sheet ID and the names of the colors.
-2. The sheet has an ID: the skin, a hyphen and a number, for example `ugadi-1`. The picture shows the ID.
-3. A person or an agent makes the picture with Playwright from the selected symbols and colors of these design files, at one commit. The picture is a PNG file with a device scale of 2 or more, so that a reader can enlarge it. The file is in the git-ignored folder `review-email-out/`. Nobody commits it, and nobody puts it on GitHub.
-4. The human sends the picture with the batch: as an attachment of the review email, or in the message that has the link to the portal.
-5. The questions about one sheet are a group of `confirm-list` rows with the choices `yes; no`. Each row names the festival and the sheet ID. It gives in words the subject of the drawings and the name of each of the 3 colors. The row map of the batch file records the sheet ID, the design file and the commit.
-6. A changed drawing gets a new sheet (`ugadi-2`) and new rows in a new batch.
-7. The words of a row do not replace the picture. A reader who cannot see the picture well enough to judge the drawings answers "Not sure", and the human asks another reader. No row asks for the reason.
+1. A drawing sheet is 1 picture of 1 festival skin. It shows the 3 drawings in their slots, in the 2 themes. It also shows each drawing alone at a larger size, and the 3 colors. A label beside each color gives the name of the color in words. A label names no thing that the sheet does not show.
+2. The texts of the sheet are the English name of the festival, the sheet ID and the names of the colors. The sheet has no other text. The notice and the card have text in the app. On the sheet, a plain bar with no letters is in the place of each line of that text. The logo tile keeps the letter of the logo. Thus the reader sees each drawing beside text and behind text, and does not confirm a text with the picture.
+3. The sheet has an ID: the skin, a hyphen and a number, for example `ugadi-1`. The picture shows the ID.
+4. A person or an agent makes the picture with Playwright from the selected symbols and colors of these design files, at one commit of `main`. A commit of a branch is not sufficient, because a squash merge removes it. The picture is a PNG file with a device scale of 2 or more, so that a reader can enlarge it. The file is in the git-ignored folder `review-email-out/`. Nobody commits it, and nobody puts it on GitHub.
+5. The human sends the picture with the batch: as an attachment of the review email, or in the message that has the link to the portal.
+6. The questions about one sheet are `confirm-list` rows with the choices `yes; no`. Each row asks one thing. The `linguist` writes each row so that "yes" is the answer that confirms the drawing. Each row names the festival and the sheet ID, and gives the subject of the drawings in words. The row about the colors gives the name of each of the 3 colors.
+7. Each sheet has the 4 minimum rows of the table below.
+8. Each sheet also has one row for each open doubt of the selected choice. An open doubt is a doubt that the plan or [Doubts](#doubts) records for that choice. It is open until an answer of a reader closes it. The row asks about the statement of that one doubt. A minimum row does not replace it.
+9. Each row about a sheet is about the aspect `drawing` only. Thus a group of these rows has one aspect, and the `content-batch` skill requires that for `confirm-list`. A group has 5 rows at most (the skill). The 4 minimum rows are one group, and the row of one open doubt can be its fifth row. More rows of open doubts are a second group, and each of its rows names the same sheet.
+10. Coverage of `drawing` needs the answer "yes" to each row about the sheet: the 4 minimum rows and the row of each open doubt. The row map of the batch file records the sheet ID, the design file and the commit of `main`.
+11. A changed drawing gets a new sheet (`ugadi-2`) and new rows in a new batch.
+12. The words of a row do not replace the picture. A reader who cannot see the picture well enough to judge the drawings answers "Not sure", and the human asks another reader. No row asks for the reason.
+
+**The rows of one sheet.** The example is the sheet `ugadi-1` for the choice `ugadi-a`. That choice has one open doubt, so the group has 5 rows. The spec has the same example. The `linguist` writes the real rows.
+
+| Row | The row asks | Example |
+| --- | --- | --- |
+| Minimum row 1: recognition | Does the picture show the named subject in a way that people recognize? | "Look at sheet ugadi-1 for Ugadi (ఉగాది). Do people recognize its drawings as a raw mango and neem flowers?" |
+| Minimum row 2: regions | Do families from many regions know the subject as a sign of the festival? If the plan gives the festival to one state or to one community, the row asks about the families who keep the festival | "Do families from many regions know a raw mango and neem flowers as a sign of Ugadi (ఉగాది)? (Sheet ugadi-1)" |
+| Minimum row 3: respect | Is the subject fit as a decoration, and not a thing of worship? | "Is it right that an app shows a raw mango and neem flowers as a decoration for Ugadi (ఉగాది)? Answer "no" if they are a thing of worship. (Sheet ugadi-1)" |
+| Minimum row 4: colors | Do the 3 colors fit the festival? | "Sheet ugadi-1 for Ugadi (ఉగాది) shows a raw mango and neem flowers in the colors mango leaf green, yellow and brown. Do these 3 colors fit the festival?" |
+| One row for each open doubt | The statement of that one doubt. Here: neem flowers are white, and the drawing has them in yellow | "Sheet ugadi-1 for Ugadi (ఉగాది) shows a raw mango and neem flowers. The neem flowers are yellow in the drawing. Do people still recognize them as neem flowers?" |
 
 **Why:**
 
 1. A reader cannot confirm a drawing that the reader did not see. Words about a drawing are not the drawing.
-2. It needs no change of a tool now. The portal, the email tools, the validator and the skill stay as they are.
-3. The row still obeys the skill: the confirmed value is in the question cells in words, and the sheet ID ties the words to one picture at one commit. Thus the evidence does not rest on a picture that can change.
-4. "Yes; no" rows about statements obey rule R8 of [the legal check](../../docs/legal/festival-sources-and-readers.md). A reason after a "no" is free text, so rule R7 of that file applies to it, as it does to each festival row.
-5. A phone shows an attached picture well. It shows an attached HTML file badly (review-email.md).
+2. One general question about a sheet is not sufficient: one weak "yes" would then give coverage of `drawing`. Thus the rule names the 4 things that each sheet asks, and each open doubt has a row of its own.
+3. It needs no change of a tool now. The portal, the email tools, the validator and the skill stay as they are.
+4. The row still obeys the skill: the confirmed value is in the question cells in words, and the sheet ID ties the words to one picture at one commit. Thus the evidence does not rest on a picture that can change.
+5. "Yes; no" rows about statements obey rule R8 of [the legal check](../../docs/legal/festival-sources-and-readers.md). A reason after a "no" is free text, so rule R7 of that file applies to it, as it does to each festival row.
+6. A phone shows an attached picture well. It shows an attached HTML file badly (review-email.md).
 
 **Other choices that the designer did not take:**
 
 - **Words only, no picture.** No tool work. But the reader then confirms a description, and the spec says "as the batch row shows them".
 - **A drawing on the card of the portal.** Best for the reader: the picture is beside the question. But it needs a change of the portal spec (the set JSON and the client show text only), of row S12, of a test of section 14 and of the budget of the review chunk. The designer proposes it for a later bead, when more than one reader reviews drawings.
-- **A link to a public page with the drawings.** The portal shows a link as text, and a draft decoration would be public before a reader confirmed it.
+- **A link to a public page with the drawings.** The review set has only the text of a link (the portal spec, section 3.2), so the reader gets no link to open. A draft decoration would also be public before a reader confirmed it.
 
 **The skill does not change now.** The decision uses the categories that the skill has. Bead OtherTongue-cdta.39 (F11) writes the rows. If the human accepts the proposal, that bead can add one line about the sheet ID to the skill.
 
@@ -237,7 +260,7 @@ This bead changes no file of the standard. After the human selects, a bead appli
 1. [The Telugu skin](../../docs/design-standard/skins/telugu.md#festival-skins): the colors and the drawings of each selected skin, and the row "Festival skins drawn".
 2. The same chapter, "Proposed list": its ideas for Ramzan ("a crescent and lamps") and for Bathukamma ("a stack of flowers") are the ideas that the plan doubts (6.5 and 6.6). The list also has no row for Dasara and for New Year's Day (the spec, section 13, row S14).
 3. The reference page `design/standard/index.html`: the symbols and the colors of each selected skin.
-4. The notice at large text ([open point 9](#open-points-for-the-human)).
+4. The notice at large text ([open point 9](#open-points-for-the-human)). The break inside a long English name in a button is new: rule 4 of [Type](../../docs/design-standard/type.md#rules) permits it only in a title and in a table cell.
 
 ## For the build and for the content
 
@@ -246,7 +269,7 @@ For bead OtherTongue-cdta.36 (F8):
 1. Each drawing is one `<symbol>` in the `<defs>` at the top of an option file, with a comment that names its festival. The view boxes are `0 0 120 120` (card), `-10 -10 20 20` (badge) and `0 0 72 72` (tile).
 2. A symbol uses only the classes `f1`, `f2`, `f3` (fills), `l1`, `l2`, `l3` (lines of 1.6 units) and `glow` (the 2 skins of the standard only). It has no inline style, no color value, no id inside it, no text and no digit. A card symbol has no class: the slot sets its `fill` and `stroke`.
 3. The badge takes its outline from the slot: 1.5 units in `--s-color-bg`, round joins.
-4. The 3 symbols of one choice are 1.3 KiB or less with gzip (the largest is `dasara-c`). The proposal of the spec is 4 KiB for one skin (section 10). `dasara-c` is 30 kB before gzip, because each small leaf repeats its transform. The build can put the leaves of one twig in one group.
+4. The 3 symbols of one choice are 1.3 KiB or less with gzip (the largest is `dasara-c`). The proposal of the spec is 4 KiB for one skin (section 10). `dasara-c` is 30 KiB before gzip, because each small leaf repeats its transform. The build can put the leaves of one twig in one group.
 5. The `skin` values are `sankranti`, `ugadi`, `ramzan`, `bathukamma`, `dasara`, `deepavali`, `christmas` and `new-year`. Each obeys the pattern of the spec.
 6. Copy a symbol with no change of a path. A change of a drawing or of a color after a reader confirmed it adds a `reopened` item (the spec, section 3, rule 9).
 
@@ -266,10 +289,11 @@ For beads OtherTongue-cdta.33 (F5) and OtherTongue-cdta.39 (F11):
 6. **New Year's Day:** no reader gave an idea. Each of its 3 drawings rests on news reports or on a choice of the designer.
 7. **The 36 new color values.** Accept them, or name a festival that needs other colors.
 8. **The drawing sheet** ([How a reader sees a drawing](#how-a-reader-sees-a-drawing)): accept the proposal of rule 10, or select another choice.
-9. **The notice at large text.** At 360 px and at 320 px with 200% text, the name of the festival crosses the drawing of the notice. The section "Large text" of each option file shows this at 360 px. The cause is the layout of the notice on the reference page of the standard: the drawing keeps a column of 4.5 rem, and the column of the name is then narrower than one word. The spec says that a drawing covers no text at 200% text and at a width of 320 px (section 11, rule 8). It is the same for each festival and each option, so it does not change the selection. The proposal has 3 parts:
+9. **The notice at large text.** At 360 px and at 320 px with 200% text, the name of the festival crosses the drawing of the notice. The section "Large text" of each option file shows this at 360 px. The cause is the layout of the notice on the reference page of the standard. The drawing keeps a column of 4.5 rem. The column of the name is then narrower than one word. The spec says that a drawing covers no text at 200% text and at a width of 320 px (section 11, rule 8). The problem is the same for each festival and each option, so it does not change the selection. The proposal has 3 parts:
    - **The layout.** When the notice is too narrow for the name beside the drawing, the drawing takes the first row alone, at the right, and the kicker and the name start below it.
-   - **A long name.** The heading of the notice can break inside a long word of the English name: `overflow-wrap: anywhere` on the heading, or a soft hyphen (U+00AD) in `name_en`. The standard permits this for Latin text in a title ([Type](../../docs/design-standard/type.md#rules), rule 4). The layout alone is not sufficient: at 320 px with 200% text, "Bathukamma" is 287 px wide in a box of 256 px. The `accessibility` agent measured this, and the designer measured the same values. With `overflow-wrap: anywhere` the name stays in the box. The Telugu name is script text, so it never breaks inside a word ([the wrap rule](../../docs/design-standard/type.md#the-wrap-rule)).
-   - **The test.** The bead that builds the notice tests the 8 names at 320 px and at 360 px with 200% text: no name crosses the drawing, no name is cut, and the notice does not scroll sideways.
+   - **A long name.** A long English name can break inside the word in 2 places of the notice: the heading, and the button "Read about Bathukamma". The first choice is a break point between 2 parts of the word: a soft hyphen (U+00AD) between "Bathu" and "kamma". The word then breaks at a good place, and the line ends with a hyphen. The fallback is `overflow-wrap: anywhere` on the heading and on the label of the button, for a long name with no break point. The bead that builds the notice decides where the break point is stored. The standard permits a break inside a long Latin word in a title ([Type](../../docs/design-standard/type.md#rules), rule 4). It does not name a button, so the break in the button is an addition to the standard. The Telugu name is script text, so it never breaks inside a word ([the wrap rule](../../docs/design-standard/type.md#the-wrap-rule)).
+   - **The measured values.** The layout alone is not sufficient. At 320 px with 200% text, the box of the notice is 256 px wide. In the heading, "Bathukamma" is 287 px wide. The `accessibility` agent measured this, and the designer measured the same values. The button "Read about Bathukamma" makes the notice 21 px wider than that box (measured by the designer). With a soft hyphen in the name, or with `overflow-wrap: anywhere`, the heading and the button stay in the box, and the label of the button has 3 lines. The 7 other names stay in the box with no break.
+   - **The test.** The bead that builds the notice tests the 8 names at 320 px and at 360 px with 200% text, in the heading and in the button. No name crosses the drawing, no text is cut, and the notice does not scroll sideways.
 
    No frame of this bead draws the proposal, and no frame is 320 px wide with 200% text: the standard has no layout for that size yet ([Layout](../../docs/design-standard/layout-navigation.md#small-windows-and-large-text)). The bead that builds the notice applies the proposal, or a bead for the standard decides another layout.
 10. **Which bead puts the selected skins into the standard** (the section above): bead OtherTongue-cdta.38 (F10), or a new bead.
@@ -294,7 +318,7 @@ Not tested: screen readers, a real Windows contrast theme, real phone, Firefox, 
 
 ### After the review
 
-The designer made the changes below after the review, on 2026-12-27. **The `accessibility` agent did not review the commit that has them.** Thus the preference list above is about the badges of commit `2820e542`.
+The designer made the changes below after the review, on 2026-12-27. They are in commit `416908cf`. The preference list above is about the badges of commit `2820e542`. Review panel run 1 then reviewed commit `416908cf` ([After review panel run 1](#after-review-panel-run-1)).
 
 | Finding | What changed |
 | --- | --- |
@@ -315,6 +339,30 @@ Not changed:
 
 New, from the designer: at 17 px the badges of `sankranti-c` and `dasara-c` are now both a long shape with lobes. The list of pairs in [Doubts](#doubts) has this point.
 
+### After review panel run 1
+
+Review panel run 1 of pull request 575 reviewed commit `416908cf` on 2026-12-27. The reviewers were the `accessibility`, `skeptic` and `docs-proofreader` agents. The verdict of the `accessibility` agent was PASS. The verdict of the panel was CHANGES REQUESTED, with 1 major finding. The designer made the changes below on 2026-12-27. **No agent has reviewed the commit that has them.**
+
+| Finding | What changed |
+| --- | --- |
+| MAJOR: rule 10 does not say which questions the rows of a sheet ask | Rule 10 of section 3 of the spec, and [How a reader sees a drawing](#how-a-reader-sees-a-drawing): the 4 minimum rows, one row for each open doubt, the rule for the groups, and an example with one thing in each row |
+| MINOR: the card drawings of `ugadi-c` and `sankranti-c` are above their view box, so the top is cut | Each of the 2 drawings is now smaller (0.93 and 0.92 of its size) and is in its view box. No part changed its shape |
+| NIT: the outline of the center dot of the Bathukamma badge takes most of the inner petals at 17 px | The badge of `bathukamma-a` and `bathukamma-b` is now a tangedu flower with 5 petals as one solid shape, with no center dot. The badge of `bathukamma-c` had the same form, so it is now a flower with 6 petals as one solid shape |
+| MINOR: the names of the colors name things that the selected drawing does not show | 10 names changed ([Colors](#colors), note 2). No color value changed. Ugadi: "Neem flower yellow" is now "Yellow", and "Jaggery brown" is now "Brown". Ramzan: "Saffron gold" is now "Gold", and "Date brown" is now "Brown". Bathukamma: "Gunugu pink" is now "Pink". Dasara: "Marigold orange" is now "Orange", "Jammi green" is now "Leaf green", and "Palapitta blue" is now "Blue". Christmas: "Paper red" is now "Red", and "Light gold" is now "Gold". The accessibility notes above have the names of their commit |
+| MINOR: the button "Read about Bathukamma" also needs the break rule | [Open point 9](#open-points-for-the-human): the break rule is for the heading and the button, with a break point between 2 parts of the word as the first choice |
+| MINOR: the sheet shows slots that have text in the app. MINOR: the commit of the sheet can be a commit of a branch | Rule 10 and [How a reader sees a drawing](#how-a-reader-sees-a-drawing): plain bars in the place of the text, and a commit of `main` |
+| MINOR: doubts are missing from the table. MINOR: the palapitta "has no face" | [Doubts](#doubts) has 7 more rows, and 2 option files have one more doubt each (`ugadi-c`, `bathukamma-c`). The text about the palapitta now says that its head has an eye and a beak |
+| NIT: the source for the cake of New Year's Day | [Doubts](#doubts) and [Recommendation](#recommendation) now say what the news report says (the sale of cakes in the night) and what is from the knowledge of the designer (people cut a cake) |
+| MINOR: 9 findings about a wrong or unclear text of this README | Each text is corrected in its place: the color of the card drawing, the 2 badges of option A, the bowl of `ramzan-a`, the empty cells of [Doubts](#doubts), the reason for `new-year-c`, 2 long sentences, the link in the review set, the unit KiB, and the texts of a frame |
+| MAJOR, rejected by the panel: the star and the food are not checked against the rule for the motif of a language | No change. That rule is about the motif of a language skin. A festival drawing obeys the drawing rules and the rules of respect |
+
+Not changed:
+
+1. The drawings that are exact copies of the standard.
+2. Each tile drawing, each color value, each other card drawing and each other badge.
+3. 6 other new card drawings go past their view box. `ugadi-a`, `dasara-a`, `ugadi-b` and `dasara-c` go past the right edge. `ramzan-b` and `dasara-c` go past the bottom edge. The slot of the standard is 0.25 rem past the right edge of the card and 0.75 rem past its bottom edge. Thus the card cuts the drawing before the edge of the view box in each of these cases. The string of `christmas-a` goes past the top edge, as a string that hangs from above. The card drawing of the standard for Sankranti also goes past the bottom edge.
+4. 2 new tile drawings go past their view box: `dasara-a` by 0.8 units at the right edge, and `ramzan-b` by 4 units at the bottom edge. No reviewer reported them. Each badge is in its view box.
+
 ## Sources
 
 - The plan: [content/plans/2026-12-23-festivals.md](../../content/plans/2026-12-23-festivals.md), sections 1, 2, 6 and 7. It is the source of each subject that this README does not mark in another way.
@@ -324,7 +372,7 @@ New, from the designer: at 17 px the badges of `sankranti-c` and `dasara-c` are 
   - Dasara, the jammi tree: Deccan Chronicle, "Jammi That Gave Refuge to Pandavas Weapons Hogs Limelight on Dasara", <https://deccanchronicle.com/southern-states/telangana/jammi-that-gave-refuge-to-pandavas-weapons-hogs-limelight-on-dasara-1829706>. Telangana Today, "Telangana: Over 1 lakh Jammi saplings to be planted ahead of Dasara", <https://telanganatoday.com/telangana-over-1-lakh-jammi-saplings-to-be-planted-ahead-of-dasara>.
   - Christmas, the paper stars: Lokmat Times, "Christmas stars shine bright in Andhra's Godavari", <https://www.lokmattimes.com/national/christmas-stars-shine-bright-in-andhras-godavari>. The Hans India, "Churches glow with colourful lights", <https://www.thehansindia.com/news/cities/vijayawada/churches-glow-with-colourful-lights-1155591>.
   - New Year's Day in the 2 states: The News Minute, "Telangana, Andhra celebrate New Year with pomp", <https://www.thenewsminute.com/article/telangana-andhra-celebrate-new-year-pomp-18631>. Deccan Chronicle, "AP rings in 2026 with prayer, parties and peace", <https://www.deccanchronicle.com/southern-states/andhra-pradesh/ap-rings-in-2026-with-prayer-parties-and-peace-1927767>. The News Minute, on the people at temples on the day, <https://www.thenewsminute.com/amp/story/andhra-pradesh/temples-andhra-and-telangana-see-new-year-rush-people-turn-numbers-74021>.
-- No source: sugarcane for Sankranti, gunugu for Bathukamma, a new wall calendar in January, round sweets for Deepavali, dates for the festival day of Ramzan. They are from the knowledge of the designer, and each section says so.
+- No source: sugarcane for Sankranti, gunugu for Bathukamma, a new wall calendar in January, the cutting of a cake on New Year's Day, round sweets for Deepavali, dates for the festival day of Ramzan. They are from the knowledge of the designer, and each section says so.
 - A news report is not a native speaker. It does not verify a drawing.
 
 ## Checks
@@ -349,4 +397,12 @@ After the review, the designer ran each check of the table but the last one agai
 | A look at each of the 24 badges at 17 px on the logo tile, in the 2 themes, with the pixels enlarged | Done by the designer. Not a check by a person |
 | The width of each of the 8 English names at 320 px with 200% text, in the layout of open point 9 | "Bathukamma" is 287 px wide in a box of 256 px. With `overflow-wrap: anywhere` it stays in the box. The 7 other names stay in the box |
 
-Not checked: a screen reader, Firefox and Safari, a real contrast theme of Windows, and each point that needs the real app. The `accessibility` agent reviewed commit `2820e542` ([Accessibility notes](#accessibility-notes)). It did not review the changes after that commit.
+After review panel run 1, the designer ran each check of the first table but the last one again on the changed files. The designer also did these 3 checks:
+
+| Check | Result |
+| --- | --- |
+| The painted pixels of each of the 72 drawings against its view box | `sankranti-c` and `ugadi-c` are now in their view box. 6 other new card drawings and 2 new tile drawings go past an edge ([After review panel run 1](#after-review-panel-run-1), "Not changed", points 3 and 4). Each badge is in its view box |
+| A look at the 2 new Bathukamma badges at 17 px on the logo tile, in the 2 themes, with the pixels enlarged | Done by the designer. Not a check by a person |
+| The button "Read about" with each of the 8 English names at 320 px with 200% text, in the layout of open point 9 | With no break rule, "Read about Bathukamma" makes the notice 21 px wider than its box of 256 px. With a soft hyphen or with `overflow-wrap: anywhere` it stays in the box. The 7 other names stay in the box |
+
+Not checked: a screen reader, Firefox and Safari, a real contrast theme of Windows, and each point that needs the real app. The `accessibility` agent reviewed commit `2820e542` ([Accessibility notes](#accessibility-notes)) and commit `416908cf` (review panel run 1). No agent has reviewed the changes after commit `416908cf`.
