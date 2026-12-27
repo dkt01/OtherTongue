@@ -17,11 +17,6 @@
       "source": "te-src-tewiki-vepaaku",
       "locator": "Article title and text",
       "supports": ["existence", "form"]
-    },
-    {
-      "source": "te-src-tv9-sheer-khurma",
-      "locator": "Article text",
-      "supports": ["existence", "form"]
     }
   ],
   "questions": ["pending-fest-vepaku"],

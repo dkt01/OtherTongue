@@ -20,7 +20,12 @@
     {
       "source": "te-src-tewiki-jaagarana",
       "locator": "Article title and text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-v6-shivaratri-2026",
+      "locator": "Article text",
+      "supports": ["existence", "form"]
     }
   ],
   "note": "Register is a default. No source that was read labels it.",

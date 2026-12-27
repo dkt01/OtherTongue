@@ -15,7 +15,7 @@
   "sources": [
     {
       "source": "te-src-wikt-battalu",
-      "locator": "Telugu section",
+      "locator": "Telugu section of బట్ట, which gives the plural",
       "supports": ["existence", "meaning", "form"]
     },
     {

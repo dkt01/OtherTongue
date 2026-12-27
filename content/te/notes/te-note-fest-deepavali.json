@@ -4,7 +4,7 @@
   "id": "te-note-fest-deepavali",
   "language": "te",
   "revision": 1,
-  "text_en": "Deepavali is the festival of lights. People light lamps, often small clay lamps called pramida, around the home. They set off firecrackers and other fireworks, and they share sweets.",
+  "text_en": "Deepavali is the festival of lights. Many families light lamps, often small clay lamps called pramida, around the home. They set off firecrackers and share sweets.",
   "items": [
     "te-deepavali",
     "te-deepam",
@@ -26,11 +26,6 @@
     },
     {
       "source": "te-src-andhrajyothy-tapaasulu",
-      "locator": "Article text",
-      "supports": ["existence", "meaning"]
-    },
-    {
-      "source": "te-src-sakshi-tapaasulu",
       "locator": "Article text",
       "supports": ["existence", "meaning"]
     }

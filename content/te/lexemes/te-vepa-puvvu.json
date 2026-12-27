@@ -21,6 +21,11 @@
     {
       "source": "te-src-andhrajyothy-ugadi-pachchadi",
       "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tv9-vepa-puvvu",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

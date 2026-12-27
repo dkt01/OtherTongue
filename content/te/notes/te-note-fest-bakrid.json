@@ -4,7 +4,7 @@
   "id": "te-note-fest-bakrid",
   "language": "te",
   "revision": 1,
-  "text_en": "Bakrid is the Muslim festival of sacrifice, also called Eid al-Adha. It remembers the readiness of Ibrahim, or Abraham, to sacrifice for God. People pray together.\nMany families offer an animal, called qurbani. The meat is shared in three parts: for the family, for relatives and friends, and for people in need.",
+  "text_en": "Bakrid, or Eid al-Adha, is a Muslim festival of sacrifice. Its story is about Ibrahim, also called Abraham, who was ready to give up his son when God asked. Muslims gather to pray on the morning of the festival.\nMany families sacrifice an animal, an offering called qurbani. They keep one share of the meat and give the other shares to relatives, friends and people in need.",
   "items": ["te-bakrid", "te-eid", "te-praarthana", "te-khurbani"],
   "sources": [
     {

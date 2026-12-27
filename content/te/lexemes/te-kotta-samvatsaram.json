@@ -26,7 +26,7 @@
     {
       "source": "te-src-tv9-new-year-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"],
+      "supports": ["existence", "form", "meaning"],
       "note": "The report uses these words for the year 2026."
     }
   ],

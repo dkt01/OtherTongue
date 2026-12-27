@@ -13,7 +13,7 @@
   "when_en": "25 December",
   "culture_note": "te-note-fest-christmas",
   "greetings": ["te-ex-greet-christmas", "te-ex-greet-christmas-happy"],
-  "notice_en": "It is Christmas. That is why the app looks different today.",
+  "notice_en": "Many Christian families go to church to remember the birth of Jesus. It is Christmas, so the app looks different today.",
   "look_en": "The app shows Christmas drawings and colors on these days.",
   "dates": [
     {
@@ -39,7 +39,7 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "note": "notice_en and look_en name no drawing.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

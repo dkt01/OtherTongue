@@ -15,11 +15,21 @@
     {
       "source": "te-src-tewiki-sankranti",
       "locator": "Article text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"]
     },
     {
       "source": "te-src-enwiki-sankranti",
       "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-bhogi-mantalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-sankranti",
+      "locator": "Meaning section of సంక్రాంతి",
       "supports": ["existence", "meaning", "form"]
     }
   ],

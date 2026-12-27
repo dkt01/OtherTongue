@@ -13,7 +13,7 @@
   "when_en": "March or April",
   "culture_note": "te-note-fest-ugadi",
   "greetings": ["te-ex-greet-ugadi"],
-  "notice_en": "It is Ugadi. That is why the app looks different today.",
+  "notice_en": "Many families make Ugadi pachadi, a dish of six tastes, for the Telugu new year. It is Ugadi, so the app looks different today.",
   "look_en": "The app shows Ugadi drawings and colors on these days.",
   "dates": [],
   "sources": [
@@ -28,7 +28,7 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "note": "notice_en and look_en name no drawing.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

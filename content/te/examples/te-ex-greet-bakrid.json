@@ -27,7 +27,7 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-sakshi-greet-bakrid",
+      "source": "te-src-v6-bakrid-wishes",
       "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }

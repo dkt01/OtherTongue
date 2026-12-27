@@ -16,7 +16,7 @@
     {
       "source": "te-src-wikt-panchaangam",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewikt-panchaangam",

@@ -22,6 +22,11 @@
       "source": "te-src-tewikt-patri",
       "locator": "Meaning section",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-vinayaka-chavithi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
     }
   ],
   "note": "Register is a default. No source that was read labels it.",

@@ -32,9 +32,10 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-sakshi-gaalipatam",
+      "source": "te-src-andhrajyothy-gaalipatam",
       "locator": "Article text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"],
+      "note": "The text has the plural పతంగులు."
     }
   ],
   "questions": ["pending-fest-patangi-region"],

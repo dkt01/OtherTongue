@@ -15,12 +15,12 @@
     {
       "source": "te-src-wikt-upavaasam",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewikt-upavaasam",
       "locator": "Meaning section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"]
     },
     {
       "source": "te-src-tewiki-upavaasam",

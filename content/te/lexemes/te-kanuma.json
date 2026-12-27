@@ -20,6 +20,16 @@
     {
       "source": "te-src-enwiki-sankranti",
       "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-bhogi-mantalu",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

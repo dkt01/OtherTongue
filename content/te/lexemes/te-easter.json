@@ -20,7 +20,7 @@
     {
       "source": "te-src-andhrajyothy-easter-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "note": "easter is the English spelling of a loan word (romanization.md, proposed loan word rule). Register is a default. No source that was read labels it.",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

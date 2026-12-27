@@ -29,12 +29,18 @@
     {
       "source": "te-src-wikt-puttillu",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewikt-puttillu",
       "locator": "Meaning section",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-puttinti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"],
+      "note": "The text has the dative పుట్టింటికి."
     }
   ],
   "note": "Register is a default. No source that was read labels it.",

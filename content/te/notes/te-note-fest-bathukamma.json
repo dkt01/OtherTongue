@@ -15,7 +15,7 @@
     {
       "source": "te-src-enwiki-bathukamma",
       "locator": "Article text",
-      "supports": ["existence", "meaning"]
+      "supports": ["existence", "meaning", "region"]
     },
     {
       "source": "te-src-tv9-bathukamma",

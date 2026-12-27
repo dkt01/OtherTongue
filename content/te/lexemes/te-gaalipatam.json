@@ -32,14 +32,9 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-sakshi-gaalipatam",
-      "locator": "Article text",
-      "supports": ["existence", "meaning", "form"]
-    },
-    {
       "source": "te-src-andhrajyothy-gaalipatam",
       "locator": "Article text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Register is a default. No source that was read labels it.",

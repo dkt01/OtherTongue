@@ -8,19 +8,6 @@
   "romanization_casual": ["maamidikaaya", "mamidikaya"],
   "gloss_en": ["raw mango", "unripe mango"],
   "part_of_speech": "noun",
-  "forms": [
-    {
-      "id": "te-maamidikaaya-plural",
-      "kind": "plural",
-      "features": {
-        "number": "pl"
-      },
-      "script": "మామిడికాయలు",
-      "romanization_iso15919": "māmiḍikāyalu",
-      "romanization_casual": ["maamidikaayalu", "mamidikayalu"],
-      "register": "neutral"
-    }
-  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -34,6 +21,11 @@
     {
       "source": "te-src-tewikt-maamidikaaya",
       "locator": "Meaning section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tv9-raw-mango",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

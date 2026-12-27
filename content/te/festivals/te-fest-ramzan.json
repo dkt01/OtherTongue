@@ -9,11 +9,11 @@
   "kind": "decorate",
   "skin": "ramzan",
   "list_order": 3,
-  "summary_en": "The end of the month of fasting",
-  "when_en": "Moves through the year",
+  "summary_en": "Eid, at the end of the month of fasting",
+  "when_en": "The date follows the moon",
   "culture_note": "te-note-fest-ramzan",
   "greetings": ["te-ex-greet-eid-mubarak", "te-ex-greet-ramzan"],
-  "notice_en": "It is Ramzan Eid about now. That is why the app looks different.",
+  "notice_en": "Many families end the month of fasting with prayer, new clothes and sweet food. It is Ramzan Eid about now, so the app looks different.",
   "look_en": "The app shows Ramzan drawings and colors on these days.",
   "dates": [],
   "sources": [
@@ -28,7 +28,7 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "note": "notice_en and look_en name no drawing.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

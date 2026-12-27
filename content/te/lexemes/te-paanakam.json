@@ -15,7 +15,7 @@
   "sources": [
     {
       "source": "te-src-wikt-paanakam",
-      "locator": "Telugu section",
+      "locator": "Telugu section of పానకము, which lists పానకం",
       "supports": ["existence", "meaning", "form"]
     },
     {

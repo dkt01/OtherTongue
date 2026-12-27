@@ -21,6 +21,11 @@
     {
       "source": "te-src-andhrajyothy-peerlu",
       "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-muharram",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

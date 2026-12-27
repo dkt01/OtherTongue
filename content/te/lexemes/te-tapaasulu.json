@@ -19,9 +19,15 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-sakshi-tapaasulu",
-      "locator": "Article text",
+      "source": "te-src-tewikt-baanasanchaa",
+      "locator": "Meaning section of బాణసంచా, which lists టపాసులు",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-new-year-2026",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"],
+      "note": "The text has the genitive టపాసుల."
     }
   ],
   "questions": ["pending-fest-tapasulu-usage"],

@@ -28,7 +28,7 @@
   "sources": [
     {
       "source": "te-src-wikt-nakshatram",
-      "locator": "Telugu section",
+      "locator": "Telugu section of నక్షత్రము, which lists నక్షత్రం",
       "supports": ["existence", "meaning", "form"]
     },
     {

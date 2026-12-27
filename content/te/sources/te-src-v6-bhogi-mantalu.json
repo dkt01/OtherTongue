@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-bhogi-mantalu",
+  "language": "te",
+  "source_type": "news",
+  "title": "సంక్రాంతి సంబురాలు..భోగి మంటల వెనుకున్న కథేంటంటే.",
+  "url": "https://www.v6velugu.com/importance-of-bhogi-mantalu-during-sankranti-festival",
+  "accessed": "2026-12-27",
+  "published": "2024-01-14",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

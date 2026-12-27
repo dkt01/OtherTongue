@@ -22,12 +22,17 @@
     {
       "source": "te-src-andhrajyothy-sheer-khurma",
       "locator": "Article text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"]
     },
     {
       "source": "te-src-tv9-haleem",
       "locator": "Article text",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-wheat-payasam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Also written షీర్ కుర్మా. Register is a default. No source that was read labels it.",

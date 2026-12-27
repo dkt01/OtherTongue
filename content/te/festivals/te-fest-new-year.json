@@ -13,7 +13,7 @@
   "when_en": "1 January",
   "culture_note": "te-note-fest-new-year",
   "greetings": ["te-ex-greet-new-year", "te-ex-greet-new-year-happy"],
-  "notice_en": "It is New Year's Day. That is why the app looks different today.",
+  "notice_en": "Many families send wishes to the people they know as the year begins. It is New Year's Day, so the app looks different today.",
   "look_en": "The app shows New Year's Day drawings and colors on these days.",
   "dates": [
     {
@@ -39,7 +39,7 @@
       "supports": ["existence", "meaning"]
     }
   ],
-  "note": "notice_en and look_en name no drawing. The session of bead OtherTongue-cdta.34 owns the drawings and confirms this text.",
+  "note": "notice_en and look_en name no drawing.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

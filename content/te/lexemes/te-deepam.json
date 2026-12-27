@@ -28,13 +28,13 @@
   "sources": [
     {
       "source": "te-src-wikt-deepam",
-      "locator": "Telugu section",
+      "locator": "Telugu section of దీపము, which lists దీపం",
       "supports": ["existence", "meaning", "form"]
     },
     {
       "source": "te-src-tewikt-deepam",
       "locator": "Meaning section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewiki-deepam",

@@ -25,7 +25,7 @@
     {
       "source": "te-src-v6-rama-navami-2024",
       "locator": "Headline and text",
-      "supports": ["existence", "form"],
+      "supports": ["existence", "form", "meaning"],
       "note": "The page also writes the name as 2 words."
     }
   ],
@@ -37,5 +37,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

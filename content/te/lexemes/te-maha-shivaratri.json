@@ -27,12 +27,12 @@
     {
       "source": "te-src-v6-shivaratri-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     },
     {
       "source": "te-src-tv9-shivaratri-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "questions": ["pending-fest-shivaratri-spelling"],
@@ -44,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -19,7 +19,12 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-sakshi-kalyaanam",
+      "source": "te-src-andhrajyothy-kalyaanam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-kalyaanam-2026",
       "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }

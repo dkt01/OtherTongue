@@ -15,7 +15,7 @@
     {
       "source": "te-src-tewiki-bathukamma",
       "locator": "Article title and text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning", "form", "region"]
     },
     {
       "source": "te-src-tewikt-bathukamma",
@@ -37,5 +37,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

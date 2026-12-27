@@ -29,11 +29,16 @@
     {
       "source": "te-src-tewikt-toranam",
       "locator": "Meaning section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning"]
     },
     {
       "source": "te-src-tewiki-toranam",
       "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-toranam",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

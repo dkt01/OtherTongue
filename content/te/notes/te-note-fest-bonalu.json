@@ -10,12 +10,12 @@
     {
       "source": "te-src-tewiki-bonalu",
       "locator": "Article text",
-      "supports": ["existence", "meaning"]
+      "supports": ["existence", "meaning", "region"]
     },
     {
       "source": "te-src-enwiki-bonalu",
       "locator": "Article text",
-      "supports": ["existence", "meaning"]
+      "supports": ["existence", "meaning", "region"]
     },
     {
       "source": "te-src-v6-bonam",

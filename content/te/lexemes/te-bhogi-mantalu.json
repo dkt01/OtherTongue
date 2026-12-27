@@ -14,12 +14,12 @@
   "tags": ["things"],
   "sources": [
     {
-      "source": "te-src-tewiki-sankranti",
+      "source": "te-src-andhrajyothy-bhogi-mantalu",
       "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     },
     {
-      "source": "te-src-andhrajyothy-bhogi-mantalu",
+      "source": "te-src-v6-bhogi-mantalu",
       "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }

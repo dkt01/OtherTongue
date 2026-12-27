@@ -15,7 +15,7 @@
     {
       "source": "te-src-tewiki-bonalu",
       "locator": "Article title and text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning", "form", "region"]
     },
     {
       "source": "te-src-tewikt-bonalu",
@@ -25,7 +25,7 @@
     {
       "source": "te-src-andhrajyothy-bonalu-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "note": "Plural of బోనం. Register is a default. No source that was read labels it.",
@@ -36,5 +36,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

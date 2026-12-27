@@ -25,12 +25,12 @@
     {
       "source": "te-src-tv9-vinayaka-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     },
     {
       "source": "te-src-andhrajyothy-vinayaka-2025",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "note": "Register is a default. No source that was read labels it.",
@@ -41,5 +41,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

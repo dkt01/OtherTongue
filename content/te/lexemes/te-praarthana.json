@@ -34,6 +34,12 @@
       "source": "te-src-tewikt-praarthana",
       "locator": "Meaning section",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-shiluva",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"],
+      "note": "The text has the plural ప్రార్థనలు."
     }
   ],
   "note": "Register is a default. No source that was read labels it.",

@@ -3857,13 +3857,6 @@
     }
   },
   {
-    "id": "te-maamidikaaya-plural",
-    "first_pack": {
-      "packId": "te-core",
-      "version": 44
-    }
-  },
-  {
     "id": "te-maamsam",
     "first_pack": {
       "packId": "te-core",

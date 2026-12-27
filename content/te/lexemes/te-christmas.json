@@ -22,12 +22,12 @@
     {
       "source": "te-src-andhrajyothy-christmas-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     },
     {
       "source": "te-src-v6-christmas-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "questions": ["pending-fest-f03", "pending-fest-f05"],
@@ -39,5 +39,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

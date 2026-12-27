@@ -33,7 +33,7 @@
     }
   ],
   "questions": ["pending-fest-bathukamma-greeting"],
-  "note": "The shorter బతుకమ్మ శుభాకాంక్షలు is in the festival plan. No page that was read has it.",
+  "note": "The shorter బతుకమ్మ శుభాకాంక్షలు is also in te-src-v6-greet-bathukamma. This record keeps the longer form.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

@@ -28,7 +28,7 @@
     {
       "source": "te-src-wikt-samvatsaram",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewikt-samvatsaram",

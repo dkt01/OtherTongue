@@ -21,6 +21,11 @@
     {
       "source": "te-src-enwiki-bonalu",
       "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-bonalu",
+      "locator": "Article text",
       "supports": ["existence", "meaning", "form"]
     }
   ],

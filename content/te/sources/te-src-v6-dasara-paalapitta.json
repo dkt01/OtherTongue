@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-dasara-paalapitta",
+  "language": "te",
+  "source_type": "news",
+  "title": "తెలంగాణ దసరా జమ్మిపూజ, పాలపిట్ట దర్శనం",
+  "url": "https://www.v6velugu.com/elders-say-to-visit-palapitta-and-jammichettu-on-dussehra-day-in-telangana-",
+  "accessed": "2026-12-27",
+  "published": "2023-10-23",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}
