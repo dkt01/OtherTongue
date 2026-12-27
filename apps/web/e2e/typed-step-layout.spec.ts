@@ -459,3 +459,156 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await scan(page, 'retype');
   });
 }
+
+// --- The keys at 200% text (design standard, input.md, "On-screen keys", rule 7) -------------
+
+/**
+ * Each button of the keyboard panel that shows: the font sizes of its glyph or label, the sizes
+ * of a dotted circle and of its parent, how far a part of it is past the left or right side of
+ * the button (`past`) and above or below it (`over`), and a problem if the button is outside
+ * the panel or covers another button. The key area is at its top, so the sticky sign row covers
+ * no key.
+ */
+function keyBoxes(page: Page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector('#ot-keyboard-panel')!;
+    panel.querySelector('.scroll')!.scrollTop = 0;
+    const edge = panel.getBoundingClientRect();
+    const buttons = [...panel.querySelectorAll('button')]
+      .map((button) => ({ button, box: button.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0);
+    return buttons.map(({ button, box }) => {
+      const name = button.dataset.keyId ?? button.textContent!.trim();
+      const parts = [...button.querySelectorAll('span:not(.visually-hidden)')];
+      const inners = parts.map((part) => part.getBoundingClientRect());
+      const over = Math.max(
+        0,
+        ...inners.map((inner) => Math.max(box.top - inner.top, inner.bottom - box.bottom)),
+      );
+      const past = Math.max(
+        0,
+        ...inners.map((inner) => Math.max(box.left - inner.left, inner.right - box.right)),
+      );
+      const covers = buttons.some(
+        (other) =>
+          other.button !== button &&
+          // The key area scrolls: a key below its edge is clipped, not on the bottom row.
+          other.button.closest('.scroll') === button.closest('.scroll') &&
+          other.box.left < box.right - 0.5 &&
+          other.box.right > box.left + 0.5 &&
+          other.box.top < box.bottom - 0.5 &&
+          other.box.bottom > box.top + 0.5,
+      );
+      let problem: string | null = null;
+      if (box.left < edge.left - 0.5 || box.right > edge.right + 0.5) {
+        problem = 'the key is outside the panel';
+      } else if (covers) problem = 'the key covers another key';
+      const size = (part: Element) => parseFloat(getComputedStyle(part).fontSize);
+      const dot = button.querySelector('.glyph span');
+      const circle = dot ? [size(dot), size(dot.parentElement!)] : null;
+      return { name, sizes: parts.map(size), circle, past, over, problem };
+    });
+  });
+}
+
+/** The keys of both pages of the panel, with the sign row. */
+async function allKeys(page: Page) {
+  const keys = new Map<string, Awaited<ReturnType<typeof keyBoxes>>[number]>();
+  const tabs = panel(page).locator('button[aria-pressed]');
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed', 'true');
+    await measured(page);
+    for (const key of await keyBoxes(page)) keys.set(key.name, key);
+  }
+  return keys;
+}
+
+/** Opens the typing step with the keyboard. After a consonant, the sign row shows. */
+async function openKeys(page: Page, viewport: Size) {
+  await openTyping(page, viewport);
+  await field(page).fill('క');
+  await field(page).focus();
+  await expect(panel(page).getByRole('group', { name: 'Vowel signs' })).toBeVisible();
+}
+
+/** The keys at 100% text and at 200% text, in the same order. */
+async function atBothTextSizes(page: Page) {
+  const before = await allKeys(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  const after = await allKeys(page);
+  expect([...after.keys()]).toEqual([...before.keys()]);
+  expect([...before.keys()]).toEqual(
+    expect.arrayContaining(['te-sign-aa', 'te-ka', 'te-zwnj', 'te-space', 'te-enter']),
+  );
+  return { before, after };
+}
+
+/**
+ * A key with a glyph (`te-` id) keeps its size. A word grows with the text while it fits: the
+ * space key, the joiners and the buttons of the header, which have no id.
+ */
+const WORD_KEYS = ['te-space', 'te-zwnj', 'te-zwj'];
+
+function expectSizes(name: string, after: number[], before: number[]) {
+  if (!name.startsWith('te-') || WORD_KEYS.includes(name)) {
+    after.forEach((size, at) => expect(size, name).toBeGreaterThanOrEqual(before[at]!));
+  } else {
+    expect(after, name).toEqual(before);
+  }
+}
+
+for (const width of [360, 320]) {
+  for (const hasTouch of [false, true]) {
+    test.describe(`keys at ${width}px${hasTouch ? ', touch' : ''}`, () => {
+      test.use({ hasTouch });
+
+      test('at 200% text, each glyph and label is inside its key, and none gets smaller', async ({
+        page,
+      }) => {
+        await openKeys(page, { width, height: 740 });
+        const { before, after } = await atBothTextSizes(page);
+        expect([...after.values()].filter((key) => key.problem)).toEqual([]);
+        for (const [name, { sizes, past, over }] of after) {
+          expect(over, name).toBeLessThanOrEqual(0.5);
+          // At 320px, the glyph of ౠ is wider than its key at 100% text already, with some
+          // fonts (OtherTongue-cdta.92): large text must not make that worse.
+          const limit =
+            width === 320 && name === 'te-rr' ? Math.max(0.5, before.get(name)!.past + 0.5) : 0.5;
+          expect(past, name).toBeLessThanOrEqual(limit);
+          expectSizes(name, sizes, before.get(name)!.sizes);
+        }
+      });
+    });
+  }
+}
+
+// Screens where a key is not 40px high. On the short one, a sign glyph is taller than its key at
+// 100% text already, so large text is compared with 100% text.
+for (const viewport of [
+  { width: 412, height: 915 },
+  { width: 740, height: 360 },
+]) {
+  test.describe(`keys at ${viewport.width}x${viewport.height}, touch`, () => {
+    test.use({ hasTouch: true });
+
+    test('a sign has one dotted circle, and 200% text makes no glyph box worse', async ({
+      page,
+    }) => {
+      await openKeys(page, viewport);
+      const { before, after } = await atBothTextSizes(page);
+      for (const keys of [before, after]) {
+        const circles = [...keys.values()].flatMap((key) => (key.circle ? [key.circle] : []));
+        expect(circles.length).toBeGreaterThan(0);
+        expect(circles.filter(([dot, sign]) => dot !== sign)).toEqual([]);
+      }
+      expect([...after.values()].filter((key) => key.problem)).toEqual([]);
+      for (const [name, { sizes, past, over }] of after) {
+        const was = before.get(name)!;
+        expect(past, name).toBeLessThanOrEqual(Math.max(0.5, was.past + 0.5));
+        expect(over, name).toBeLessThanOrEqual(Math.max(0.5, was.over + 0.5));
+        expectSizes(name, sizes, was.sizes);
+      }
+    });
+  });
+}
