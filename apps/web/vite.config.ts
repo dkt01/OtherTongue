@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -7,6 +8,22 @@ import { buildNumber } from './build-number.ts';
 import { noLocalPacks } from './e2e/lib/no-local-packs.ts';
 import { privacyNote } from './privacy-note.ts';
 import { workboxOptions } from './src/lib/pwa/workbox';
+
+/**
+ * The release texts of "What's new" (docs/specs/whats-new.md section 6). The `e2e` build has none,
+ * so that the popup covers home in no other test. A test of the popup makes a build with its own
+ * texts (e2e/lib/releases.ts).
+ */
+function releaseData(mode: string) {
+  const file = fileURLToPath(new URL('./src/lib/whats-new/releases.json', import.meta.url));
+  const texts = (mode === 'e2e' ? [] : JSON.parse(readFileSync(file, 'utf8'))) as {
+    version: string;
+  }[];
+  return {
+    __RELEASE_TEXTS__: JSON.stringify(texts),
+    __NEWEST_RELEASE__: JSON.stringify(texts[0]?.version ?? null),
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -57,6 +74,7 @@ export default defineConfig(({ mode }) => ({
       process.env.VITE_PLAYGROUND === 'true' || mode === 'e2e' ? 'true' : '',
     ),
     __APP_BUILD__: JSON.stringify(buildNumber(fileURLToPath(new URL('.', import.meta.url)))),
+    ...releaseData(mode),
   },
   build: {
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.

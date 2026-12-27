@@ -14,12 +14,21 @@ const app = fileURLToPath(new URL('../..', import.meta.url));
 export const FIRST_RELEASE = join(app, 'dist-e2e');
 export const MARK = 'meta[name="ot-test-release"]';
 
-export async function buildSecondRelease(outDir: string): Promise<void> {
+/** `texts` are the release texts of "What's new" in the build. The e2e build has none. */
+export async function buildSecondRelease(
+  outDir: string,
+  texts?: { version: string; items: string[] }[],
+): Promise<void> {
   await build({
     root: app,
     configFile: join(app, 'vite.config.ts'),
     mode: 'e2e',
     logLevel: 'error',
+    // These win over the values of the config file.
+    define: texts && {
+      __RELEASE_TEXTS__: JSON.stringify(texts),
+      __NEWEST_RELEASE__: JSON.stringify(texts[0]?.version ?? null),
+    },
     build: {
       outDir,
       emptyOutDir: true,

@@ -17,6 +17,8 @@ const CLIP = 'src/lib/dictionary/ClipButton.svelte';
 const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 const SCREEN = 'src/lib/dictionary/screen.ts';
 const CULTURE = 'src/lib/culture/Culture.svelte';
+const HOME_DATA = 'src/lib/path/load.ts';
+const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
@@ -36,6 +38,8 @@ function build({
   cultureCss = 0.5,
   cultureLazy = true,
   culturePrecache = true,
+  whatsNewJs = 2,
+  whatsNewPrecache = true,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -59,6 +63,11 @@ function build({
     'assets/Culture.js': bytes(cultureJs),
     'assets/Culture.css': bytes(cultureCss),
     'assets/note.js': bytes(0.5),
+    'assets/load.js': '1',
+    'assets/WhatsNew.js': bytes(whatsNewJs),
+    'assets/WhatsNew.css': bytes(0.5),
+    // The home data has it too, so it does not count for the popup.
+    'assets/decide.js': bytes(8),
     'assets/review-abc.js': bytes(reviewJs),
     'assets/review-abc.css': '1',
   };
@@ -68,7 +77,7 @@ function build({
       file: 'assets/index.js',
       isEntry: true,
       css: ['assets/index.css'],
-      dynamicImports: [PANEL],
+      dynamicImports: [PANEL, HOME_DATA],
     },
     [PANEL]: {
       file: 'assets/KeyboardPanel.js',
@@ -88,6 +97,19 @@ function build({
       css: ['assets/Culture.css'],
     },
     '_note.js': { file: 'assets/note.js' },
+    [HOME_DATA]: {
+      file: 'assets/load.js',
+      isDynamicEntry: true,
+      imports: ['_decide.js'],
+      dynamicImports: [WHATS_NEW],
+    },
+    [WHATS_NEW]: {
+      file: 'assets/WhatsNew.js',
+      isDynamicEntry: true,
+      imports: ['_decide.js'],
+      css: ['assets/WhatsNew.css'],
+    },
+    '_decide.js': { file: 'assets/decide.js' },
     [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
     [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
     [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
@@ -110,6 +132,10 @@ function build({
   }
   if (culturePrecache) {
     for (const f of ['Culture.js', 'Culture.css', 'note.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (whatsNewPrecache) {
+    for (const f of ['WhatsNew.js', 'WhatsNew.css'])
       cached.push(`{url:"assets/${f}",revision:null}`);
   }
   writeFileSync(join(dist, 'sw.js'), `precacheAndRoute([${cached.join(',')}])`);
@@ -237,5 +263,29 @@ test('a culture notes chunk that is not in the precache fails', () => {
     assert.equal(status, 1);
     assert.match(err, /culture notes chunk is not in the service worker precache/);
     assert.match(err, /Culture\.css/);
+  });
+});
+
+test('a popup chunk within 6 KiB passes, without what the home data has', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(
+      out,
+      /OK {3}"What's new" popup chunk, lazy JS and CSS \(gzip\): [\d.]+ KiB of 6 KiB/,
+    );
+  });
+});
+
+test('a popup chunk over 6 KiB fails', () => {
+  check({ whatsNewJs: 6 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL "What's new" popup chunk/);
+  });
+});
+
+test('a popup chunk that is not in the precache fails', () => {
+  check({ whatsNewPrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /popup chunk is not in the service worker precache/);
   });
 });

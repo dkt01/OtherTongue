@@ -17,11 +17,15 @@ const found = {
 } as unknown as HomeData;
 
 const read = vi.hoisted(() => ({ wait: Promise.resolve(), done: () => {} }));
-vi.mock('./load', () => ({ loadHome: () => read.wait.then(() => found) }));
+vi.mock('./load', () => ({
+  loadHome: () => read.wait.then(() => found),
+  syncedNow: () => Promise.resolve(false),
+  tourNow: () => Promise.resolve(false),
+  startVisit: () => undefined,
+  askOtherPlace: () => Promise.resolve(),
+}));
 vi.mock('./after-paint', () => ({ afterPaint: () => Promise.resolve() }));
 vi.mock('../packs/startup', () => ({ updatePack: () => Promise.resolve(false) }));
-vi.mock('../onboarding/decide', () => ({ decideTour: () => Promise.resolve(false) }));
-vi.mock('../events/log', () => ({ getEventLog: () => ({}) }));
 vi.mock('../sync/view', () => ({ syncView: () => null }));
 vi.mock('../settings/settings.svelte', () => ({
   getSettings: () => ({ ready: Promise.resolve(), get: () => true, set: () => Promise.resolve() }),

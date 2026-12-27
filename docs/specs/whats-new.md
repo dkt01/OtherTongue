@@ -1,7 +1,7 @@
 # Spec: the "What's new" popup and the release texts
 
-- **Status:** Proposed (bead 6l7.271.2). The event is built: bead 6l7.271.13 built the server check, and bead 6l7.271.14 built the client part. Bead 6l7.271.4 built the file, its check and the decision in `apps/web/src/lib/whats-new/`, but the app does not use them yet. Bead 6l7.271.7 built the release-notes script, and bead 6l7.271.8 adds the `/release-notes` skill. The rest is not built yet: bead 6l7.271.5 builds the popup and 6l7.271.6 the row in Settings. This spec writes each bead ID without its prefix `OtherTongue-`.
-- **Decisions:** the human answered on 2026-12-25: the popup shows in a new app version, the account keeps what the user saw, and the look comes from 3 design options.
+- **Status:** Proposed (bead 6l7.271.2). The event is built: bead 6l7.271.13 built the server check, and bead 6l7.271.14 built the client part. Bead 6l7.271.4 built the file, its check and the decision in `apps/web/src/lib/whats-new/`. Bead 6l7.271.5 built the popup on home. Bead 6l7.271.7 built the release-notes script, and bead 6l7.271.8 adds the `/release-notes` skill. The row in Settings is not built yet: bead 6l7.271.6 builds it. This spec writes each bead ID without its prefix `OtherTongue-`.
+- **Decisions:** the human answered on 2026-12-25: the popup shows in a new app version, the account keeps what the user saw, and the look comes from 3 design options. On 2026-12-26 the human selected option A, "Sheet" (bead 6l7.271.10).
 - **Not in this spec:** the look, the fixed texts, the focus and the motion (bead 6l7.271.11, design standard). The event `release.seen`, the order of versions, `releaseSeen` and `rejectedRelease` are in [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw).
 
 ## 1. Terms
@@ -25,7 +25,7 @@
   {
     "version": "0.1.0-alpha.3",
     "items": [
-      "The app has a new look and four places: Learn, Script, Dictionary and You.",
+      "The app has a new look and 4 places: Learn, Script, Dictionary and You.",
       "After a wrong typed answer, you can type the right answer."
     ]
   }
@@ -48,7 +48,7 @@ A release with no change that a user can see has no entry. Keep the entries of o
 
 The app and the release page are public. The author and the reviewer check these rules:
 
-1. Say what the user can do now, in plain English. Name only changes that are in the release.
+1. Say what the user can do now, in plain English. Name only changes that are in the release. The [words chapter](../design-standard/words.md#whats-new-texts) of the standard also applies (rule 3 of "What's new texts"), for example digits for each number and no exclamation mark.
 2. Do not use a bead ID, a PR number, a technical term, the name of a person or the name of another product.
 3. Do not put private data or details of a home network in the text.
 4. For a security fix, do not say how to attack an older version. Do not use the popup as the only security notice (progress.md section 2.1, rule 3).
@@ -139,7 +139,7 @@ The popup opens by itself only on home. It never does so in a lesson, in `/revie
 3. **Offline.** The service worker precaches each JS and CSS file, except those of `/review`. So the texts of a build are always there with that build, also offline.
 4. **Budgets.** The budgets for the initial JS and CSS do not change. The popup chunk has at most 6 KiB (gzip) for JS, CSS and texts together. Bead 6l7.271.5 adds this limit to `scripts/check-bundle-size.mjs`. Each new entry makes the chunk larger. If an entry breaks the limit, remove the oldest entries from the file in the same PR. Keep at least the 3 newest entries. The GitHub releases keep the old texts.
 5. **One compare function.** The file check, the decision and the event code use the same pattern and the same function for the order of versions. The first of beads 6l7.271.4 and 6l7.271.14 that merges adds them in `apps/web/src/lib/events/`.
-6. **Tests.** The file check takes the full entries as an argument. The decision reads only the newest version. Thus the app passes a list with the one constant of rule 2, and an empty list with an empty file. So each unit test can pass its own entries. An end-to-end build can use another data file. A production build cannot. The other end-to-end tests start with a `release.seen` event, so that the popup does not cover home.
+6. **Tests.** The file check takes the full entries as an argument. The decision reads only the newest version. Thus the app passes a list with the one constant of rule 2. If the file is empty, the app passes an empty list. So each unit test can pass its own entries. An end-to-end build has no release text, so that the popup covers home in no other end-to-end test. A test of the popup makes a build with its own texts (`apps/web/e2e/lib/releases.ts`). A production build always has the data file.
 
 ## 7. What does not change
 
@@ -151,4 +151,4 @@ The popup opens by itself only on home. It never does so in a lesson, in `/revie
 
 - Event: [progress.md section 2.1](progress.md#21-the-last-release-text-that-the-user-saw), [sync.md section 7](sync.md#7-add-an-event-type)
 - Version tags: [ADR-0014](../adr/0014-publish-only-from-a-github-release.md), section 2. "Update needed": [ADR-0015](../adr/0015-api-versioning.md), section 5
-- Look: [Sheet and side panel](../design-standard/components/feedback.md#sheet-and-side-panel) is the overlay of the standard now. The human selects the design in bead 6l7.271.10
+- Look: [What's new](../design-standard/components/feedback.md#whats-new) in the design standard. The human selected the design in bead 6l7.271.10

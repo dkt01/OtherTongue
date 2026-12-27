@@ -60,21 +60,23 @@
     ]).then(
       ([clip, slow]) => (audio = { Clip: clip.default, Slow: slow.default }),
       (error: unknown) => {
-        console.warn('culture notes: the audio code did not load', error);
+        console.warn('culture', error);
         audioLost = true;
       },
     );
   });
 </script>
 
+{#snippet unverifiedTag()}
+  <span class="tag"><Icon name="alert" /> Unverified</span>
+{/snippet}
+
 <!-- The audio of a greeting has the rules of an example of an entry (dictionary.md 11.2). -->
 {#snippet play(item: Playable)}
-  {#if !item.clip}
-    <p class="muted legend noclip">{NO_AUDIO}</p>
-  {:else if audio}
+  {#if item.clip && audio}
     <audio.Clip {item} />
-  {:else if audioLost}
-    <p class="muted legend noclip">{AUDIO_FAILED}</p>
+  {:else if !item.clip || audioLost}
+    <p class="muted legend noclip">{item.clip ? AUDIO_FAILED : NO_AUDIO}</p>
   {/if}
 {/snippet}
 
@@ -96,7 +98,7 @@
     </div>
   </div>
   {#if note.unverified}
-    <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
+    <p>{@render unverifiedTag()}</p>
     <p class="muted">{note.unverified}</p>
   {/if}
 
@@ -118,7 +120,7 @@
             <p class="roman" lang={LATIN}>{greeting.romanization}</p>
             <p class="muted">{greeting.translation}</p>
             {#if greeting.unverified}
-              <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
+              <p>{@render unverifiedTag()}</p>
             {/if}
             {@render play(greeting)}
           </li>
@@ -149,7 +151,7 @@
                   <span class="muted">{word.gloss}</span>
                 </span>
                 {#if word.unverified}
-                  <span><span class="tag"><Icon name="alert" /> Unverified</span></span>
+                  <span>{@render unverifiedTag()}</span>
                 {/if}
               </span>
               <Icon name="next" />

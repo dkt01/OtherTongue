@@ -223,8 +223,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'path-focus.spec.ts',
     'sync.spec.ts',
   ),
-  // The popup shows on home. No app code imports the folder yet.
-  'apps/web/src/lib/whats-new/': ['path.spec.ts'],
+  // The popup shows on home.
+  'apps/web/src/lib/whats-new/': ['path.spec.ts', 'whats-new.spec.ts'],
   'apps/web/voice-check/': ['voice-check.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
