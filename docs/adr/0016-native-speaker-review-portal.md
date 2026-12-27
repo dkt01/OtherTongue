@@ -7,7 +7,7 @@
 - **Decision record:** in the `--design` field of the bead. Accepted by the human on 2026-12-12 ("I accept fx8t.7."), after the skeptic answer and the human's scope answer of 2026-12-11.
 - **Spec:** [docs/specs/review-portal.md](../specs/review-portal.md): tables, routes, the review set and export JSON Schemas, admin commands and retention. Bead OtherTongue-fx8t.8 completed it from the stub of this ADR.
 - **Relation to other ADRs:** [ADR-0008](0008-content-schema.md) gets Amendment 2 in the same PR (section 13, "Amendment 2: portal batch tables"). This ADR adds a fourth role to [ADR-0004](0004-authentication-and-sessions.md) section 7 and to the example of [ADR-0015](0015-api-versioning.md) section 2, rule 2 (bead OtherTongue-fx8t.6 built the role). It does not change [ADR-0002](0002-offline-storage-and-sync.md) (sections "Service worker caching" and "User event log"). Section 7 of this ADR gives the reason.
-- **Amendments:** [Amendment 1: several reviewers, split only](#amendment-1-several-reviewers-split-only) (bead OtherTongue-fx8t.49, Proposed). It adds ADR-0008 Amendment 3 in the same PR.
+- **Amendments:** [Amendment 1: several reviewers, split only](#amendment-1-several-reviewers-split-only) (bead OtherTongue-fx8t.49, Proposed). It adds ADR-0008 Amendment 3 in the same PR. [Amendment 2: review chunk budget of 30 KiB](#amendment-2-review-chunk-budget-of-30-kib) (bead OtherTongue-5ry8, Accepted).
 
 ## Context
 
@@ -305,3 +305,22 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 - **Good:** More reviewers share the work, and the proof rules of ADR-0008 do not change. No code, schema or spec changes.
 - **Bad:** No row gets a second answer in v1, so no other reviewer checks an answer. The admin runs one `review load` for each reviewer.
 - **Follow-up:** Bead OtherTongue-fx8t.51 writes the linguist guide for the split. Bead OtherTongue-fx8t.53 adds the credit and the notice (the start gate). Bead OtherTongue-fx8t.27 adds a round with several reviewers to the round guide. Bead OtherTongue-fx8t.56 is the overlap ADR. Beads OtherTongue-fx8t.50 and OtherTongue-fx8t.52 wait for the overlap ADR.
+
+## Amendment 2: review chunk budget of 30 KiB
+
+- **Status:** Accepted (2026-12-15). The human decided in chat (bead OtherTongue-v1tw): "Raise the budget (Recommended)" and "30 KiB (Recommended)".
+- **Bead:** OtherTongue-5ry8.
+- **Changes:** section 7, rule 1: the budget of the `/review` chunk.
+
+### Context
+
+The chunk was 24.2 KiB of its 25 KiB budget. The blind audio review card (bead OtherTongue-fx8t.33) and the content warning for vulgar items (bead OtherTongue-fx8t.36) add UI to it.
+
+### Decision
+
+The JS and CSS of `/review` together are at most 30 KiB gzip. This value replaces the 25 KiB of section 7, rule 1. The other rules of section 7 and the budgets of the initial JS and CSS do not change. A second named chunk with its own budget was the other choice.
+
+### Consequences
+
+- **Good:** The two beads have room in the chunk.
+- **Bad:** A reviewer can download up to 5 KiB more when `/review` opens. A learner does not download the chunk.
