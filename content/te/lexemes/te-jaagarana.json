@@ -24,7 +24,7 @@
     },
     {
       "source": "te-src-v6-shivaratri-2026",
-      "locator": "Article text",
+      "locator": "Related-article link headline",
       "supports": ["existence", "form"]
     }
   ],

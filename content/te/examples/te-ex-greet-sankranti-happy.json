@@ -18,7 +18,7 @@
     {
       "source": "te-src-asianet-sankranti-2026",
       "locator": "Message list",
-      "supports": ["existence", "form"],
+      "supports": ["existence", "meaning", "form"],
       "note": "The page also has హ్యాపీ మకర సంక్రాంతి."
     }
   ],
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -25,15 +25,15 @@
     {
       "source": "te-src-andhrajyothy-bhogi-mantalu",
       "locator": "Article text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     },
     {
       "source": "te-src-tewikt-sankranti",
       "locator": "Meaning section of సంక్రాంతి",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "form"]
     }
   ],
-  "note": "Register is a default. No source that was read labels it.",
+  "note": "Register is a default. No source that was read labels it. The Andhra Jyothy and Telugu Wiktionary pages use the words as a description, not as a name, so they are not cited for the meaning.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

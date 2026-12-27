@@ -24,7 +24,7 @@
     {
       "source": "te-src-boldsky-sankranti-2026",
       "locator": "Message list",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-fest-general-greeting"],
@@ -36,5 +36,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
