@@ -21,8 +21,8 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["B98-13"],
-  "note": "eid is the English spelling of a loan word (romanization.md, proposed loan word rule).",
+  "questions": ["pending-fest-f20"],
+  "note": "eid is an English spelling. The proposed loan word rule (romanization.md 5.1) lets the accept set have it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

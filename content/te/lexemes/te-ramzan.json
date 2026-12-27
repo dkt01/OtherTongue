@@ -5,9 +5,9 @@
   "language": "te",
   "script": "రంజాన్",
   "romanization_iso15919": "raṁjān",
-  "romanization_casual": ["ramzan", "ramjan", "ramzaan", "ramjaan", "ranjan"],
-  "search_spellings": ["ramadan"],
-  "gloss_en": ["Ramzan", "Eid at the end of the month of fasting"],
+  "romanization_casual": ["ramzan", "ramjan", "ramjaan", "ranjan"],
+  "search_spellings": ["ramadan", "ramzaan"],
+  "gloss_en": ["Ramzan", "the month of fasting", "Eid at the end of the month of fasting"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -25,8 +25,8 @@
       "supports": ["existence", "form"]
     }
   ],
-  "questions": ["B98-06"],
-  "note": "The word names the month of fasting and, in everyday greetings, the festival at its end. ramzan is an English spelling of a loan word (romanization.md, proposed loan word rule). ramadan is another word and is search-only. Register is a default. No source that was read labels it.",
+  "questions": ["pending-fest-f04"],
+  "note": "The word names the month of fasting and, in everyday greetings, the festival at its end. ramzan is an English spelling of a loan word (romanization.md, proposed loan word rule). ramadan is another word and is search-only. The loan word rule does not decide ramzaan, so it is search-only. Register is a default. No source that was read labels it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

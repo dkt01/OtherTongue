@@ -35,6 +35,7 @@
       "supports": ["existence", "form"]
     }
   ],
+  "questions": ["pending-fest-shivaratri-spelling"],
   "note": "shivratri is the Hindi-like spelling, so it is search-only. Register is a default. No source that was read labels it.",
   "verification": {
     "state": "draft",

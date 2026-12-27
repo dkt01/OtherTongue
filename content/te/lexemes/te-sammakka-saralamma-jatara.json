@@ -24,7 +24,7 @@
     }
   ],
   "questions": ["pending-fest-medaram-name"],
-  "note": "One of 2 names of the same festival. Register is a default. No source that was read labels it.",
+  "note": "The festival has 2 names. This record has one of them. Register is a default. No source that was read labels it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -9,7 +9,13 @@
     "meeku mee kutumbaniki sankranti shubhaakaankshalu",
     "meeku mee kutumbaniki sankranti shubhakankshalu",
     "miku mi kutumbaniki sankranti shubhakankshalu",
-    "meeku mee kutumbaaniki sankranthi shubhakankshalu"
+    "meeku mee kutumbaaniki sankranthi shubhakankshalu",
+    "meeku mee kutumbaniki sankranti shubhaakankshalu",
+    "meeku mee kutumbaniki sankranti shubhakaankshalu",
+    "miku mi kutumbaniki sankranti shubhaakankshalu",
+    "miku mi kutumbaniki sankranti shubhakaankshalu",
+    "meeku mee kutumbaaniki sankranthi shubhaakankshalu",
+    "meeku mee kutumbaaniki sankranthi shubhakaankshalu"
   ],
   "translation_en": "Sankranti wishes to you and your family",
   "register": "formal",
@@ -23,7 +29,7 @@
     }
   ],
   "questions": ["B98-15"],
-  "note": "The register is a draft of the linguist: cards, messages and posters.",
+  "note": "The linguist drafted the register: this greeting is for cards, messages and posters. The greeting is a common formula from the festival plan. It is not text copied from the source page.",
   "verification": {
     "state": "draft",
     "reviewer": null,

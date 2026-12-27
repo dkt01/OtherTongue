@@ -11,7 +11,11 @@
     "ramzan subhakankshalu",
     "ramjan shubhaakaankshalu",
     "ramjan shubhakankshalu",
-    "ramjan subhakankshalu"
+    "ramjan subhakankshalu",
+    "ramzan shubhaakankshalu",
+    "ramzan shubhakaankshalu",
+    "ramjan shubhaakankshalu",
+    "ramjan shubhakaankshalu"
   ],
   "translation_en": "Best wishes for Ramzan",
   "register": "neutral",
@@ -28,7 +32,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "questions": ["B98-13"],
+  "questions": ["pending-fest-f20"],
   "verification": {
     "state": "draft",
     "reviewer": null,
