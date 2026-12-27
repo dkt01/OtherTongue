@@ -29,6 +29,10 @@ export function latePressGuard(now: () => number) {
     key() {
       late = false;
     },
+    /** The browser cancels the press (for example for a scroll): no click follows it. */
+    cancel() {
+      late = false;
+    },
     /** True if this click must do nothing. */
     click(): boolean {
       const ignore = late;

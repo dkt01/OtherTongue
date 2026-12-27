@@ -38,6 +38,13 @@ describe('a late press', () => {
     expect(press.click()).toBe(false);
   });
 
+  it('drops a late press that the browser cancels', () => {
+    const { press } = start();
+    expect(press.down(true)).toBe(true);
+    press.cancel();
+    expect(press.click()).toBe(false);
+  });
+
   it('does not count a press beside the controls', () => {
     const { press } = start();
     press.shown();

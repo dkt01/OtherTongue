@@ -102,9 +102,9 @@ export interface Visit {
 
 /**
  * The visits of one page load. `newest` is the version of the newest release text, or null with
- * an empty file. A test gives its own version.
+ * an empty file. A test gives its own version, and its own load of the popup chunk.
  */
-export function createVisits(newest: string | null) {
+export function createVisits(newest: string | null, load = loadSheet) {
   /** The users whose decision ended in this page load. */
   const ended: string[] = [];
   const entries: Releases = newest === null ? [] : [{ version: newest }];
@@ -238,7 +238,7 @@ export function createVisits(newest: string | null) {
           if (result === 'write') store(userId, newest!);
           // Loaded during the wait, so that the popup can open at once.
           if (result === null) {
-            chunk = loadSheet().catch((error: unknown) => {
+            chunk = load().catch((error: unknown) => {
               console.warn("what's new: cannot load the popup", error);
               return null;
             });

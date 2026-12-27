@@ -178,6 +178,17 @@ The API answers `400` with `{"error": "update_required"}` and `Cache-Control: no
 
 The check runs before authentication and before the API reads the body. A path with no route is checked too. `GET /api/health` and `GET /api/openapi.json` do not need the header. The check protects old builds from a server change. It is not a security control.
 
+## Release texts in the build
+
+The Vite config of the web app reads `apps/web/src/lib/whats-new/releases.json` and defines 2 constants for the popup "What's new" ([spec](specs/whats-new.md) section 6). Their types are in `apps/web/src/lib/whats-new/build-data.d.ts`.
+
+| Constant | Value |
+|---|---|
+| `__RELEASE_TEXTS__` | All release texts of the file, newest first. Only the popup chunk reads it. |
+| `__NEWEST_RELEASE__` | The version of the newest text, or `null` with an empty file. |
+
+A build in the Vite mode `e2e` has no release text: the list is empty and the version is `null`. A test of the popup makes its own build with sample texts (`buildSecondRelease` in `apps/web/e2e/lib/releases.ts`, which sets the 2 constants). A change to the file needs a new build.
+
 ## API client
 
 `packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The web app imports the routes from `apps/web/src/lib/api/client.ts`. That file gives the client `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops (["Update needed"](#update-needed)). Do not import the client from another file, and do not write API types by hand. `npm run lint` fails on such an import in `apps/web`.

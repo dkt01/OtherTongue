@@ -107,6 +107,8 @@
   let lazy: typeof import('./load') | undefined;
   /** The visit to home for "What's new" (docs/specs/whats-new.md section 4). */
   let visit: Visit | undefined;
+  /** The component is destroyed. A load that runs then does no more. */
+  let gone = false;
   /** The open popup "What's new". */
   let popup = $state.raw<Popup | null>(null);
 
@@ -168,7 +170,7 @@
     visit?.show();
   }
 
-  /** Home is not on the screen any more. A popup goes away, and nothing is stored. */
+  /** Home is not on the screen any more. An open popup goes away, and nothing is stored. */
   function endVisit() {
     visit?.end();
     visit = undefined;
@@ -270,7 +272,7 @@
       await settings.ready;
       const code = await loadCode();
       // It listens before the content of home shows. "Try again" starts no decision.
-      if (!again && isHome(route)) visit = startVisit();
+      if (!gone && !again && isHome(route)) visit = startVisit();
       let { found, synced } = await readAfterSync(again);
       if (again || !found?.course.lessons.length) {
         // The first visit, or a try again: wait for the pack.
@@ -286,6 +288,7 @@
           })
           .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
       }
+      if (gone) return;
       if (!found) throw new Error('No content pack is installed');
       // "What's new" reads these facts before the tour: a new account gets its event first.
       if (!again) {
@@ -315,6 +318,7 @@
       // The card is on the page first. The path is a second task, because one long task blocks
       // the input of a slow phone for longer.
       await tick();
+      if (gone) return;
       if (focusOnShow || again || held) void focus('heading', 'lesson-heading');
       // The content of home shows: the times of "What's new" start now.
       if (!again && isHome(route)) {
@@ -350,6 +354,7 @@
     };
     media.addEventListener('change', relayout);
     return () => {
+      gone = true;
       media.removeEventListener('change', relayout);
       visit?.end();
     };

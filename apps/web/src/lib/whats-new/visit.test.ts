@@ -177,6 +177,25 @@ describe('a visit to home', () => {
     expect(later.open).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [
+      'loads after the last moment',
+      () => new Promise((resolve) => setTimeout(resolve, LAST_MOMENT_MS * 2, { default: 'sheet' })),
+    ],
+    ['cannot load', () => Promise.reject(new Error('no chunk'))],
+  ])('waits for a later visit when the popup chunk %s', async (_, first) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const load = vi.fn().mockImplementationOnce(first).mockResolvedValue({ default: 'sheet' });
+    const { open, visits } = await visit(createVisits(NEWEST, load));
+    await pass(LAST_MOMENT_MS * 2);
+    expect(open).not.toHaveBeenCalled();
+    expect(page.stored).toEqual([]);
+    const later = await visit(visits);
+    await pass(LAST_MOMENT_MS);
+    expect(later.open).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('writes the version for a new account, and shows nothing', async () => {
     page.auth.signedUpHere = true;
     const { open } = await visit(undefined, { ...OLD, onboardingDone: false, hasProgress: false });

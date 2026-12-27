@@ -3,16 +3,21 @@
  * Playwright server (dist-e2e). Release 2 is a second real build: its files have other names, and
  * its index.html has a mark. `deploy()` swaps the files that the server has, as a release does.
  */
+import type { Page } from '@playwright/test';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { LATE_PRESS_MS } from '../../src/lib/whats-new/sheet';
 
 const app = fileURLToPath(new URL('../..', import.meta.url));
 export const FIRST_RELEASE = join(app, 'dist-e2e');
 export const MARK = 'meta[name="ot-test-release"]';
+
+/** Waits until the popup "What's new" takes a press of a pointer: it ignores an early one. */
+export const pastLatePress = (page: Page) => page.waitForTimeout(LATE_PRESS_MS + 200);
 
 /** `texts` are the release texts of "What's new" in the build. The e2e build has none. */
 export async function buildSecondRelease(

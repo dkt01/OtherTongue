@@ -70,7 +70,7 @@ export default defineConfig({
         '**/pinned-parts.spec.ts',
         '**/word-path.spec.ts',
         '**/places.spec.ts',
-        // Only the close of a popup that opened with no action of the user.
+        // Only the tests with the mark @firefox: the keys and Escape in the popup "What's new".
         '**/e2e/whats-new.spec.ts',
         '**/smoke.spec.ts',
       ],

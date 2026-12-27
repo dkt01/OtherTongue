@@ -52,6 +52,7 @@
   onpointerdowncapture={(event) => {
     if (press.down(onControl(event))) event.preventDefault();
   }}
+  onpointercancelcapture={() => press.cancel()}
   onkeydowncapture={() => press.key()}
   onclickcapture={(event) => {
     if (!press.click()) return;

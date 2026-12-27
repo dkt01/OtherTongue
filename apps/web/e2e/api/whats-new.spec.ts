@@ -1,7 +1,7 @@
 // "What's new" on 2 devices, against the real API (docs/specs/whats-new.md section 3). This file
 // makes no sign-in request.
 //
-// The build of the server has no release text. So each context takes the page and its assets from
+// The build that the web server serves has no release text. So each context takes the page and its assets from
 // a second build with sample texts (../lib/releases.ts).
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -11,7 +11,7 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { serveCourse } from '../lib/course';
 import { makeUser, signInDevice, test, waitForEmptyOutbox } from '../lib/real-api';
 import { RELEASE_TEXTS } from '../lib/release-texts';
-import { buildSecondRelease } from '../lib/releases';
+import { buildSecondRelease, pastLatePress } from '../lib/releases';
 import { BUILD_TIMEOUT_MS } from '../lib/timeouts';
 
 let folder: string;
@@ -42,6 +42,12 @@ async function update(context: BrowserContext) {
   });
 }
 
+/** The log of the device has a `release.seen` event. */
+const releaseSeen = (page: Page) =>
+  page.evaluate(async () =>
+    (await window.otEventLog!.events()).some((event) => event.type === 'release.seen'),
+  );
+
 const popup = (page: Page) => page.getByRole('dialog', { name: "What's new" });
 const learn = (page: Page) => page.getByRole('heading', { level: 1, name: 'Learn' });
 
@@ -67,10 +73,11 @@ test('a user closes it on one device, and a second online device does not show i
   await update(first.context);
   await first.page.reload();
   await expect(popup(first.page)).toBeVisible({ timeout: 30_000 });
-  // The popup ignores a press of a pointer for 500 ms after it opens.
-  await first.page.waitForTimeout(700);
+  await pastLatePress(first.page);
   await popup(first.page).getByRole('button', { name: 'Close' }).last().click();
   await expect(popup(first.page)).toHaveCount(0);
+  // The app writes the event after the popup closes. Before that, the outbox is empty too.
+  await expect.poll(() => releaseSeen(first.page)).toBe(true);
   await waitForEmptyOutbox(first.page);
 
   const second = await open();
@@ -78,13 +85,7 @@ test('a user closes it on one device, and a second online device does not show i
   await second.page.goto('/');
   await expect(learn(second.page)).toBeVisible({ timeout: 30_000 });
   // The pull brought the event of the first device.
-  await expect
-    .poll(() =>
-      second.page.evaluate(async () =>
-        (await window.otEventLog!.events()).some((event) => event.type === 'release.seen'),
-      ),
-    )
-    .toBe(true);
+  await expect.poll(() => releaseSeen(second.page)).toBe(true);
   // A fixed wait is deliberate: no event shows that a popup will not open.
   await second.page.waitForTimeout(4500);
   await expect(second.page.getByRole('dialog')).toHaveCount(0);

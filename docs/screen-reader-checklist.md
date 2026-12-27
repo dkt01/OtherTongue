@@ -97,14 +97,16 @@ These rules apply to each step. A step fails if a rule fails.
 
 Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The popup needs a build with a release text that the account did not see yet. It opens some seconds after "Learn" shows, only if you use no control. Thus start the app and then only listen or read.
 
+To get such a build before a release has a text, add a sample entry to `apps/web/src/lib/whats-new/releases.json` in your own copy of the repository. Do not commit it. Then run the app as in [dev-setup.md](dev-setup.md). On Android, forward the port in `chrome://inspect` on the computer, so that the phone opens the app at `localhost`. Use an account that did the first-run tour or a lesson before. After a run closes the popup, add an entry with a higher version for the next run. Start the app again after each change of the file.
+
 | ID | Do | Expected result |
 |---|---|---|
-| W1 | Open the app on "Learn" and use no control. | A dialog "What's new" opens by itself. The focus is on its heading "What's new". The name can be said 2 times. |
-| W2 | Open the app again with a new account or a new release. Start to read the page at once, with the arrow keys (NVDA browse mode) or with swipes (TalkBack). Do not activate an item. | The popup can open while you read, at most 4 seconds after "Learn" shows. Write down if it opens, what the reader says, and if the focus is on its heading. A reader can send a key or a touch to the app: then no popup opens in this start. Write down which happens. |
-| W3 | Read the popup from the top. | "Close", then for each release a heading "Version …" and a list with its number of items. No change is a link or a control. |
+| W1 | Open the app on "Learn" and use no control. | A dialog "What's new" opens by itself. The focus is on its heading "What's new". The reader can say "What's new" 2 times, for the dialog and for the heading. This is not a failure. |
+| W2 | Open the app again with a new release text. Start to read the page at once, with the arrow keys (NVDA browse mode) or with swipes (TalkBack). Do not activate an item. | The popup can open while you read, at most 4 seconds after "Learn" shows. Write down if it opens, what the reader says, and if the focus is on its heading. A reader can send a key or a touch to the app: then no popup opens in this start. Write down which happens. |
+| W3 | Read the popup from the top. | After the heading "What's new" come the button "Close", then for each release a heading "Version …" and a list, then the button "Close" again. The reader says the number of items of each list. No item is a link or a control. |
 | W4 | Try to move out of the popup. | The reader cannot reach the page below. |
 | W5 | Close it: with Escape (NVDA), and in another run with the Back gesture (TalkBack), with "Close" at the top and with "Close" at the end. | The focus is on the heading "Learn". After the next start, the popup does not open. |
-| W6 | In the first half second of the popup, activate "Close". | It can do nothing (the popup ignores an early press). The next activation closes it. |
+| W6 | In the first half second of the popup, activate "Close". | It can do nothing (the popup ignores an early press of a pointer). An activation after that closes it. Write down if the first activation closed the popup. |
 
 ## 6. Lesson player
 

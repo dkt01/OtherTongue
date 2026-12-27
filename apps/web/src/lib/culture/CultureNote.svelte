@@ -60,7 +60,7 @@
     ]).then(
       ([clip, slow]) => (audio = { Clip: clip.default, Slow: slow.default }),
       (error: unknown) => {
-        console.warn('culture', error);
+        console.warn('audio', error);
         audioLost = true;
       },
     );

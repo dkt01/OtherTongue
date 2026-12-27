@@ -8,7 +8,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome, PHONE, place, serveCourse } from './lib/course';
 import { RELEASE_TEXTS } from './lib/release-texts';
-import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
+import { buildSecondRelease, MARK, pastLatePress, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 import { E2E_USER, signedIn, SIGNED_OUT } from './lib/signed-in';
 import { serveSync } from './lib/sync';
@@ -53,13 +53,13 @@ const learn = (page: Page) => page.getByRole('heading', { level: 1, name: 'Learn
 
 const DONE = { type: 'onboarding.done', payload: {} };
 const seen = (version: string) => ({ type: 'release.seen', payload: { version } });
-type Event = { type: string; payload: object };
+type SeedEvent = { type: string; payload: object };
 
 /**
  * Puts events into the log, and marks the account as synced before this page load: the stub API
  * has no sync.
  */
-async function seed(page: Page, events: Event[], synced = true) {
+async function seed(page: Page, events: SeedEvent[], synced = true) {
   await page.evaluate(
     async ({ events, synced }) => {
       for (const event of events) await window.otEventLog!.appendEvent(event as never);
@@ -83,19 +83,38 @@ const stored = (page: Page) =>
  * An old account on the build with the texts, ready for the next load. It does not load again:
  * each test does that itself.
  */
-async function oldAccount(page: Page, site: Site, ...events: Event[]) {
+async function oldAccount(page: Page, site: Site, ...events: SeedEvent[]) {
   site.deploy();
   await openHome(page);
   await seed(page, [DONE, ...events]);
 }
 
-/** Waits until the popup takes a press of a pointer again: it ignores one for 500 ms. */
-const pastLatePress = (page: Page) => page.waitForTimeout(700);
+/**
+ * The clock of the page stands still from the time the popup is open, so that each press of a
+ * pointer is a late one, on each machine. An `ot-unfreeze` event lets the clock go on.
+ */
+const freezeClockAtPopup = (page: Page) =>
+  page.addInitScript(() => {
+    const now = performance.now.bind(performance);
+    let frozen: number | undefined;
+    performance.now = () => frozen ?? now();
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('dialog[open]')) return;
+      frozen = now();
+      observer.disconnect();
+      addEventListener('ot-unfreeze', () => (frozen = undefined));
+    }).observe(document, { subtree: true, attributes: true, childList: true });
+  });
+
+/** Reloads, and waits for the popup with no more time: a press of a pointer is still late. */
+async function reloadToNewPopup(page: Page) {
+  await page.reload();
+  await expect(popup(page)).toBeVisible({ timeout: 30_000 });
+}
 
 /** Reloads, and waits for the popup: it opens after the longest wait for the pull. */
 async function reloadToPopup(page: Page) {
-  await page.reload();
-  await expect(popup(page)).toBeVisible({ timeout: 30_000 });
+  await reloadToNewPopup(page);
   await pastLatePress(page);
 }
 
@@ -116,7 +135,7 @@ test('the app updates: the popup shows one time after "Reload"', async ({ page, 
   await expectNoPopup(page);
 
   site.deploy();
-  await page.evaluate(() => void document.dispatchEvent(new globalThis.Event('visibilitychange')));
+  await page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
   await page.getByRole('button', { name: 'Reload', exact: true }).click();
   await expect
     .poll(() =>
@@ -243,8 +262,9 @@ test(`Escape closes a popup that opened by itself ${BOTH}`, async ({ context, pa
 
 test(`the keys work at once: Tab to each "Close", then Enter ${BOTH}`, async ({ page, site }) => {
   await page.setViewportSize(PHONE);
+  await freezeClockAtPopup(page);
   await oldAccount(page, site);
-  await reloadToPopup(page);
+  await reloadToNewPopup(page);
   await expect(title(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(barClose(page)).toBeFocused();
@@ -256,20 +276,34 @@ test(`the keys work at once: Tab to each "Close", then Enter ${BOTH}`, async ({ 
   await expect.poll(() => stored(page)).toEqual(['0.1.0-alpha.6']);
 });
 
+test(`Escape works at once ${BOTH}`, async ({ page, site }) => {
+  await freezeClockAtPopup(page);
+  await oldAccount(page, site);
+  await reloadToNewPopup(page);
+  await page.keyboard.press('Escape');
+  await expect(popup(page)).toHaveCount(0);
+  await expect.poll(() => stored(page)).toEqual(['0.1.0-alpha.6']);
+});
+
+test('a late press on the "Close" of the bar does nothing, and the keys still work', async ({
+  page,
+  site,
+}) => {
+  await freezeClockAtPopup(page);
+  await oldAccount(page, site);
+  await reloadToNewPopup(page);
+  await barClose(page).click();
+  await expect(popup(page)).toBeVisible();
+  await expect(title(page)).toBeFocused();
+  expect(await stored(page)).toEqual([]);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(popup(page)).toHaveCount(0);
+});
+
 test('a late press on the place bar does nothing', async ({ page, site }) => {
   await page.setViewportSize(PHONE);
-  // The clock of the page can stand still, so that "500 ms" does not depend on the machine.
-  await page.addInitScript(() => {
-    const now = performance.now.bind(performance);
-    let frozen: number | undefined;
-    performance.now = () => frozen ?? now();
-    new MutationObserver((_, observer) => {
-      if (!document.querySelector('dialog[open]')) return;
-      frozen = now();
-      observer.disconnect();
-      addEventListener('ot-unfreeze', () => (frozen = undefined));
-    }).observe(document, { subtree: true, attributes: true, childList: true });
-  });
+  await freezeClockAtPopup(page);
   await oldAccount(page, site);
   await page.reload();
   const bar = page.getByRole('navigation', { name: 'Main' });
@@ -284,9 +318,8 @@ test('a late press on the place bar does nothing', async ({ page, site }) => {
   await expect(title(page)).toBeFocused();
   expect(await stored(page)).toEqual([]);
 
-  await page.evaluate(() => void dispatchEvent(new globalThis.Event('ot-unfreeze')));
-  // The time of 500 ms is what this test is about.
-  await page.waitForTimeout(600);
+  await page.evaluate(() => void dispatchEvent(new Event('ot-unfreeze')));
+  await pastLatePress(page);
   await page.mouse.click(point.x, point.y);
   await expect(popup(page)).toHaveCount(0);
 });
@@ -368,6 +401,12 @@ test('at 320 px with 200% text, all content can be reached', async ({ page, site
   await reloadToPopup(page);
   await expect(title(page)).toBeInViewport({ ratio: 1 });
   expect(await popup(page).evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+  // The focused control is on the screen.
+  for (const button of [barClose(page), mainClose(page)]) {
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
   // In a low window the bar takes more than 25% of the sheet, so it scrolls with the body.
   await page.setViewportSize({ width: 320, height: 480 });
   await expect.poll(async () => (await barState(page)).position).toBe('static');
