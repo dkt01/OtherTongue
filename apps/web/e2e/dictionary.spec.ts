@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
+import { atRest } from './lib/motion';
 import { FIRST_RELEASE } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -125,7 +126,7 @@ async function waitForDictionaryPreload(page: Page) {
 }
 
 async function axe(page: Page) {
-  const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const found = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
 }
 
@@ -266,6 +267,8 @@ test('a vowel letter shows no akshara, and a match marks whole aksharas', async 
 test('with no network, one letter finds words and opens one', async ({ page, context }) => {
   await openCourse(page);
   await waitForServiceWorker(page);
+  // The wait above can load the page again, and the new page has its own preload.
+  await waitForDictionaryPreload(page);
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await dictionaryPlace(page).press('Enter');

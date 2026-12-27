@@ -12,6 +12,7 @@ import {
   resultHeading,
   reviews,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 // Test data, not course content. `kalu` is a spelling of both "kaalu" and this made-up second word.
@@ -267,7 +268,7 @@ test('the field text is large for English letters and for Telugu', async ({ page
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );

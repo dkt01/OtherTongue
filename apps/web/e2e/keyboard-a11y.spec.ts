@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { contrast } from './lib/contrast';
 import { link, serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 
 // KB-7 (keyboard spec sections 7.1 to 7.5, and the groups 6, 10, 12, 13, 14 and 16 of 12.3). Each
 // test name starts with the spec item. The per-item table (test file and test name) is in the pull
@@ -978,7 +979,7 @@ for (const [name, media] of MODES) {
     // The sign row is open too.
     await key(page, 'ka').click();
     await expect(signRow(page)).toBeVisible();
-    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    const results = await new AxeBuilder({ page: await atRest(page) }).withTags(AXE_TAGS).analyze();
     const violations = results.violations.flatMap((v) =>
       v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
     );

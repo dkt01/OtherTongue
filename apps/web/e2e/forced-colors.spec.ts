@@ -11,6 +11,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
 import { openLesson, press, writeSettings } from './lib/lesson';
+import { motionEnd } from './lib/motion';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
 import { items, reviewSet, setQueue } from './lib/review-set';
 import { serveSync } from './lib/sync';
@@ -355,6 +356,8 @@ for (const scenario of THEMES) {
         await expect(sheet).toHaveCSS(`border-${side}-color`, system.CanvasText);
         await expect(sheet).toHaveCSS(`border-${side}-width`, '2px');
       }
+      // The scrim fades in when the sheet opens.
+      await motionEnd(page);
       expect(
         await sheet.evaluate((dialog) => {
           const { opacity, backgroundColor } = getComputedStyle(dialog, '::backdrop');

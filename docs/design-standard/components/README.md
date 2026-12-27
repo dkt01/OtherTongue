@@ -10,14 +10,14 @@ A component is a part that 2 or more pages use. This chapter gives each componen
 | [Navigation](navigation.md) | Top bar, place bar and rail, logo tile, Help button, way back, step header, skip link, sheet "Your languages" |
 | [Learning](learning.md) | Word tile, path, unit header, next-lesson card, due card, word card, word list, letter grid, progress bar, step dots, lesson-end drawing, list of gains, unit stamp, day count and daily goal |
 | [Input](input.md) | Text field, search field, check box and radio group, quiz choice, on-screen keys |
-| [Feedback](feedback.md) | Result bar, draft banner, notice, status line, loading block, error block, sheet and side panel |
+| [Feedback](feedback.md) | Result bar, draft banner, notice, status line, loading block, error block, sheet and side panel, "What's new" and its list of changes |
 | [Content](content.md) | Dictionary result and entry, culture note and its list, table of words, settings group, review portal card |
 
 A **chip** is a pill with a label: a helper switch, a tag, a page tab of the keyboard panel, or a count in the top bar.
 
 ## Rules for each component
 
-1. **Tokens only.** A component has no color, radius, shadow, duration or easing as a number. A private property (`--_name`) gets its value from tokens. One exception is the fallback value of the scrim in a `::backdrop` rule ([Sheet and side panel](feedback.md#sheet-and-side-panel), rule 7). The other exception is a measure that only one component has, and that this chapter gives as a number: the offset of the path line, the size of a drawing. It is a private property of that component. When a second component needs the measure, it becomes a token.
+1. **Tokens only.** A component has no color, radius, shadow, duration or easing as a number. A private property (`--_name`) gets its value from tokens. One exception is the fallback value of the scrim in a `::backdrop` rule ([Sheet and side panel](feedback.md#sheet-and-side-panel), rule 7). The other exception is a measure that only one component has, and that this chapter gives as a number: the offset of the path line, the size of a drawing, the time in which "What's new" ignores a press ([A late press](feedback.md#a-late-press)). It is a private property of that component, or a constant of its code. When a second component needs the measure, it becomes a token.
 2. **Height from content.** A box that holds text has no fixed height and does not hide its overflow. It has a smallest height. Thus it grows with 200% text and with a tall script.
 3. **Targets.** Each control is `--c-size-target` wide and high or more (44 px at 100%). In the review portal it is `--c-size-target-portal` (48 px). The one exception is a key ([On-screen keys](input.md#on-screen-keys)).
 4. **Native elements first.** A button is a `button`. A link is an `a`. A choice is an `input` with a `label`. A component adds ARIA only where HTML has no element for the job.

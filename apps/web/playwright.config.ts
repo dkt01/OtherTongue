@@ -20,7 +20,9 @@ export default defineConfig({
   reporter: 'list',
   ...testTimeouts,
   // Most tests start signed in: the app shows the sign-in page to anyone else.
-  use: { baseURL: preview.url, storageState: signedIn(preview.url) },
+  // Reduced motion: a part then only fades, so a test of the layout never reads a part while it
+  // moves. motion.spec.ts turns the motion on (docs/building.md, "Motion in the tests").
+  use: { baseURL: preview.url, storageState: signedIn(preview.url), reducedMotion: 'reduce' },
   projects: [
     {
       name: 'chromium',

@@ -558,6 +558,8 @@
   }
   .scroll {
     display: grid;
+    /* A wide label must not make the column wider than the panel. */
+    grid-template-columns: minmax(0, 1fr);
     flex: 1 1 auto;
     gap: var(--gap);
     align-content: start;

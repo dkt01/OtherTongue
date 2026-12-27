@@ -46,7 +46,8 @@
   }
 </script>
 
-<div class="panes">
+<!-- `opens`: the lesson grows in (docs/design-standard/motion.md, motion 2; lesson.css). -->
+<div class="panes opens">
   <div class="stim">
     <p class="muted">{lesson.strand === 'script' ? 'Script' : 'Speech'} lesson</p>
     <!-- Between the kicker and the title (docs/design-standard, chapter 8, "A lesson"). -->

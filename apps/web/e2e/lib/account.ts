@@ -1,12 +1,13 @@
 /** Helpers of the tests of the account screens, with a pretend API. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { atRest } from './motion';
 import { E2E_USER } from './signed-in';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 export async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );

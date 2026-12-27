@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
 import { h1, keepLetters, link, openHome, PHONE, serveCourse } from './lib/course';
 import { press } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 import { signedIn } from './lib/signed-in';
@@ -274,7 +275,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     site.deploy();
     await comeBack(page);
     await expect(notice(page)).toBeVisible();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(

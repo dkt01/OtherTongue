@@ -16,7 +16,8 @@ export default defineConfig({
   ...testTimeouts,
   // A test does not run again after a 429 (docs/specs/auth.md section 6.5, rule 4).
   retries: 0,
-  use: { baseURL: origin },
+  // Reduced motion, as in playwright.config.ts: no test reads a part while it moves.
+  use: { baseURL: origin, reducedMotion: 'reduce' },
   projects: [{ name: 'api', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {

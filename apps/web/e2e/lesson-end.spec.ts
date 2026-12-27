@@ -258,6 +258,8 @@ test('with no network, the gains show, and a second run has no line', async ({ p
 });
 
 test('the drawing opens one time, and only opacity and transform change', async ({ page }) => {
+  // The tests run with reduced motion (docs/building.md, "Motion in the tests").
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openLesson(page);
   await finishLesson(page);
   // The buttons work while the drawing opens.

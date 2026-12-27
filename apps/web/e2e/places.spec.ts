@@ -148,6 +148,10 @@ for (const [layout, viewport] of [
           await expect(h1(page)).toHaveText(title);
           if (path === '/settings')
             await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+          // The page that follows the loading page has the title too, and it fades in. A scan that
+          // starts before it comes reads it while it fades.
+          if (path === '/' || path === '/script') await settleHome(page);
+          if (path === '/dictionary') await expect(field(page)).toBeVisible();
           await expectNoViolations(page);
         }
       });

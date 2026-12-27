@@ -13,6 +13,7 @@ import {
   press,
   storedEvents,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
@@ -40,7 +41,7 @@ async function tabUntil(page: Page, control: Locator) {
 }
 
 async function violations(page: Page) {
-  const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const found = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
 }
 
