@@ -64,6 +64,11 @@ async fn user(pool: &PgPool, name: &str) -> User {
     .fetch_one(pool)
     .await
     .unwrap();
+    session_of(pool, id).await
+}
+
+/// A new session of the user `id`.
+async fn session_of(pool: &PgPool, id: Uuid) -> User {
     let mut conn = pool.acquire().await.unwrap();
     let started = session::start(
         &mut conn,
@@ -754,6 +759,73 @@ async fn a_bad_release_seen_payload_is_invalid_and_not_stored(pool: PgPool) {
 
     let payload = json!({ "version": "0.1.0" });
     let newer = with(typed(&ravi, 20, "release.seen", payload), "v", json!(2));
+    let reply = push(&app, &ravi, &[newer]).await;
+    assert_pushed(&reply, &[], &[], &[(20, "unknown_type_or_version")]);
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+/// `docs/specs/progress.md` section 8, the `setting.changed` cases. A second
+/// session of the same user is the second device.
+#[sqlx::test]
+async fn a_second_device_pulls_the_setting_changed_events(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let payloads = [
+        json!({ "dailyGoal": 0 }),
+        json!({ "dailyGoal": 10 }),
+        json!({ "dailyGoal": 20 }),
+        json!({ "dailyGoal": 30 }),
+        json!({ "showDayCount": true }),
+        json!({ "showDayCount": false }),
+        json!({ "dayNoteSeen": true }),
+    ];
+    let events: Vec<Value> = (1..)
+        .zip(payloads)
+        .map(|(n, payload)| typed(&ravi, n, "setting.changed", payload))
+        .collect();
+    let numbers = [1, 2, 3, 4, 5, 6, 7];
+    assert_pushed(&push(&app, &ravi, &events).await, &numbers, &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &numbers, &[]);
+
+    let second = session_of(&pool, ravi.id).await;
+    assert_ne!(second.cookie, ravi.cookie);
+    let reply = pull(&app, &second, "").await;
+    let expected: Vec<Value> = (1..)
+        .zip(events)
+        .map(|(seq, event)| with(event, "serverSeq", json!(seq)))
+        .collect();
+    assert_eq!(reply.body["events"], json!(expected));
+}
+
+/// Each bad payload is a permanent rejection. Another version of the type is
+/// retryable.
+#[sqlx::test]
+async fn a_bad_setting_changed_payload_is_invalid_and_not_stored(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let payloads = [
+        json!({}),
+        json!({ "dailyGoal": 10, "showDayCount": true }),
+        json!({ "dailyGoal": 10, "extra": true }),
+        json!({ "dailyGoal": 15 }),
+        json!({ "dailyGoal": "20" }),
+        json!({ "dailyGoal": null }),
+        json!({ "showDayCount": 0 }),
+        json!({ "showDayCount": "false" }),
+        json!({ "dayNoteSeen": false }),
+    ];
+    let events: Vec<Value> = (1..)
+        .zip(&payloads)
+        .map(|(n, payload)| typed(&ravi, n, "setting.changed", payload.clone()))
+        .collect();
+    let rejected: Vec<(u32, &str)> = (1..)
+        .zip(&payloads)
+        .map(|(n, _)| (n, "invalid_payload"))
+        .collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+
+    let payload = json!({ "dailyGoal": 10 });
+    let newer = with(typed(&ravi, 20, "setting.changed", payload), "v", json!(2));
     let reply = push(&app, &ravi, &[newer]).await;
     assert_pushed(&reply, &[], &[], &[(20, "unknown_type_or_version")]);
     assert_eq!(stored(&pool, &ravi).await, (0, 0));
