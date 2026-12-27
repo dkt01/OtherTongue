@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-bonalu",
+  "language": "te",
+  "revision": 1,
+  "name_en": "Bonalu",
+  "name": "te-bonalu",
+  "kind": "note-only",
+  "summary_en": "Offerings of food to the goddess",
+  "when_en": "July or August",
+  "culture_note": "te-note-fest-bonalu",
+  "greetings": ["te-ex-greet-bonalu"],
+  "dates": [],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bonalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-bonalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

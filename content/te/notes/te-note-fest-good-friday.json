@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-good-friday",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Good Friday remembers the death of Jesus on the cross. It is a solemn day: many Christians fast, pray and attend church services. There is no greeting for Good Friday.\nEaster Sunday follows two days later and celebrates his return to life.",
+  "items": [
+    "te-good-friday",
+    "te-easter",
+    "te-shiluva",
+    "te-charchi",
+    "te-praarthana",
+    "te-upavaasam"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-good-friday",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-easter",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-good-friday",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-easter",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-shiluva",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

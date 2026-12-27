@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-gaalipatam",
+  "language": "te",
+  "script": "గాలిపటం",
+  "romanization_iso15919": "gālipaṭaṁ",
+  "romanization_casual": ["gaalipatam", "galipatam"],
+  "gloss_en": ["kite"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gaalipatam-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గాలిపటాలు",
+      "romanization_iso15919": "gālipaṭālu",
+      "romanization_casual": ["gaalipataalu", "galipatalu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-gaalipatam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-gaalipatam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

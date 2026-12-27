@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-sheer-khurma",
+  "language": "te",
+  "source_type": "news",
+  "title": "షీర్‌ కుర్మా",
+  "url": "https://www.andhrajyothy.com/2021/vantalu/desserts/sheer-kurma-310740.html",
+  "accessed": "2026-12-27",
+  "published": "2021-04-10",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

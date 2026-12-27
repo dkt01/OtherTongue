@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-maha-shivaratri",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Maha Shivaratri is a night for the god Shiva, in February or March. Many people fast during the day and stay awake through the night, which is called jaagarana. They visit Shiva temples and pray.",
+  "items": ["te-maha-shivaratri", "te-upavaasam", "te-jaagarana", "te-gudi", "te-praarthana"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-shivaratri",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-shivaratri",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

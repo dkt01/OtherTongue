@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vadapappu",
+  "language": "te",
+  "script": "వడపప్పు",
+  "romanization_iso15919": "vaḍapappu",
+  "romanization_casual": ["vadapappu"],
+  "gloss_en": ["soaked split green gram"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-vadapappu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-vadapappu",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

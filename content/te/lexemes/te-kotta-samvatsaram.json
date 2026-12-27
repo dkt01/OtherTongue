@@ -26,18 +26,18 @@
     {
       "source": "te-src-tv9-new-year-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"],
+      "supports": ["existence", "form", "meaning"],
       "note": "The report uses these words for the year 2026."
     }
   ],
   "questions": ["pending-fest-f38"],
-  "note": "The human accepted this name for New Year's Day on 2026-12-25 (OtherTongue-cdta.45). It is a draft: no reader confirmed it. Ugadi is also a new year. Register is a default. No source that was read labels it.",
+  "note": "The human accepted this name for New Year's Day on 2026-12-25 (OtherTongue-cdta.45). No native reader confirmed it. Ugadi is also a new year. Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

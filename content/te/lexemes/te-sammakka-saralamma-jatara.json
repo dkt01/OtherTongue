@@ -21,16 +21,21 @@
       "locator": "Article title and text",
       "supports": ["existence", "meaning", "form"],
       "note": "The title is సమ్మక్క సారక్క జాతర. The text also has this form."
+    },
+    {
+      "source": "te-src-asianet-medaram-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-fest-medaram-name"],
   "note": "The festival has 2 names. This record has one of them. Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

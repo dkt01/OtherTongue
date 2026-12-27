@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-sri-rama-navami",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Sri Rama Navami celebrates the birth of Rama, in March or April. A well-known event is the kalyanam, the ceremonial wedding of Sita and Rama, at Bhadrachalam in Telangana.\nTemporary pandals are set up, and many families share panakam, a jaggery drink, and vadapappu, soaked green gram.",
+  "items": ["te-sri-rama-navami", "te-kalyaanam", "te-pandiri", "te-paanakam", "te-vadapappu"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-sri-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "region"]
+    },
+    {
+      "source": "te-src-andhrajyothy-kalyaanam-2026",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-upavaasam",
+  "language": "te",
+  "script": "ఉపవాసం",
+  "romanization_iso15919": "upavāsaṁ",
+  "romanization_casual": ["upavaasam", "upavasam"],
+  "gloss_en": ["fast (going without food)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-upavaasam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-upavaasam",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-upavaasam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

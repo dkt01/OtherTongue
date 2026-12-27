@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sakinaalu",
+  "language": "te",
+  "script": "సకినాలు",
+  "romanization_iso15919": "sakinālu",
+  "romanization_casual": ["sakinaalu", "sakinalu"],
+  "gloss_en": ["sakinalu, a ring-shaped rice-flour snack"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-sakinaalu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-sakinaalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Plural. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

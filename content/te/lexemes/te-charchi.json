@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-charchi",
+  "language": "te",
+  "script": "చర్చి",
+  "romanization_iso15919": "carci",
+  "romanization_casual": ["church", "charchi"],
+  "gloss_en": ["church"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-charchi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చర్చిలు",
+      "romanization_iso15919": "carcilu",
+      "romanization_casual": ["churchlu", "charchilu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-charchi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-charchi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-charchi",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

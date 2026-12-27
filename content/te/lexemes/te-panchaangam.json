@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-panchaangam",
+  "language": "te",
+  "script": "పంచాంగం",
+  "romanization_iso15919": "paṁcāṁgaṁ",
+  "romanization_casual": ["panchaangam", "panchangam"],
+  "gloss_en": ["traditional Hindu almanac"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-panchaangam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-panchaangam",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-panchaangam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

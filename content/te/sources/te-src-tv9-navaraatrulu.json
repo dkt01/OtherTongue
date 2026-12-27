@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tv9-navaraatrulu",
+  "language": "te",
+  "source_type": "news",
+  "title": "AP News: చూడముచ్చటగా బొమ్మల కొలువు..ఎక్కడో తెలుసా?",
+  "url": "https://tv9telugu.com/andhra-pradesh/on-the-occasion-of-dussehra-the-toy-collection-held-in-srikakulam-is-impressing-everyone-1372361.html",
+  "accessed": "2026-12-27",
+  "published": "2024-10-12",
+  "author": "TV9 Telugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

@@ -15,7 +15,7 @@
     {
       "source": "te-src-tewiki-bathukamma",
       "locator": "Article title and text",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning", "form", "region"]
     },
     {
       "source": "te-src-tewikt-bathukamma",
@@ -31,11 +31,11 @@
   "questions": ["pending-fest-f06"],
   "note": "Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

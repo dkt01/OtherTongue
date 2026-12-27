@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bommala-koluvu",
+  "language": "te",
+  "script": "బొమ్మల కొలువు",
+  "romanization_iso15919": "bommala koluvu",
+  "romanization_casual": ["bommala koluvu"],
+  "search_spellings": ["బొమ్మలకొలువు"],
+  "gloss_en": ["display of dolls on steps"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bommala-koluvu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-navaraatrulu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "The Wikipedia article title is బొమ్మలకొలువు, one word. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

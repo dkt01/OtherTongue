@@ -22,22 +22,22 @@
     {
       "source": "te-src-andhrajyothy-christmas-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     },
     {
       "source": "te-src-v6-christmas-2026",
       "locator": "Headline and text",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form", "meaning"]
     }
   ],
   "questions": ["pending-fest-f03", "pending-fest-f05"],
   "note": "christmas is the English spelling of a loan word (romanization.md, proposed loan word rule). xmas is a written short form and is search-only. Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -22,15 +22,20 @@
       "source": "te-src-andhrajyothy-bakrid-2026",
       "locator": "Headline and text",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-v6-bakrid-wishes",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

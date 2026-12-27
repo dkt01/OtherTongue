@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-christmas",
+  "language": "te",
+  "source_type": "news",
+  "title": "క్రిస్మస్‌ మాసం వచ్చేసింది..",
+  "url": "https://www.andhrajyothy.com/2026/telangana/warangal/warangal-christmas-celebrations-church-carols-1581776.html",
+  "accessed": "2026-12-27",
+  "published": "2026-12-02",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

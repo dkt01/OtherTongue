@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-bonalu",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Bonalu is a Telangana festival for the goddess Mahakali, held in the month of Ashadha, around July and August. It is well known in Hyderabad and Secunderabad.\nWomen carry a bonam to the temple: a pot with rice cooked with milk and jaggery, decorated with neem leaves and turmeric.",
+  "items": ["te-bonalu", "te-bonam", "te-kunda", "te-bellam", "te-gudi"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bonalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "region"]
+    },
+    {
+      "source": "te-src-enwiki-bonalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "region"]
+    },
+    {
+      "source": "te-src-v6-bonam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

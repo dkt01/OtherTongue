@@ -14,15 +14,20 @@
       "source": "te-src-v6-christmas-2026",
       "locator": "Message list",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-asianet-greet-christmas-happy",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-fest-christmas-happy"],
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -18,18 +18,18 @@
     {
       "source": "te-src-asianet-sankranti-2026",
       "locator": "Message list",
-      "supports": ["existence", "form"],
+      "supports": ["existence", "meaning", "form"],
       "note": "The page also has హ్యాపీ మకర సంక్రాంతి."
     }
   ],
   "questions": ["B98-16"],
   "note": "happy is the English spelling of a loan word (romanization.md, proposed loan word rule).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

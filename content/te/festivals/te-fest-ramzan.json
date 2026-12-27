@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-ramzan",
+  "language": "te",
+  "revision": 1,
+  "name_en": "Ramzan",
+  "name": "te-ramzan",
+  "kind": "decorate",
+  "skin": "ramzan",
+  "list_order": 3,
+  "summary_en": "Eid, at the end of the month of fasting",
+  "when_en": "The date follows the moon",
+  "culture_note": "te-note-fest-ramzan",
+  "greetings": ["te-ex-greet-eid-mubarak", "te-ex-greet-ramzan"],
+  "notice_en": "Many families end the month of fasting with prayer, new clothes and sweet food. It is Ramzan Eid about now, so the app looks different.",
+  "look_en": "The app shows Ramzan drawings and colors on these days.",
+  "dates": [],
+  "sources": [
+    {
+      "source": "te-src-tewiki-ramzan",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-eid-al-fitr",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "notice_en and look_en name no drawing.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

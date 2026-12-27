@@ -24,17 +24,17 @@
     {
       "source": "te-src-boldsky-sankranti-2026",
       "locator": "Message list",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-fest-general-greeting"],
   "note": "People can use this greeting for a happy festival. Do not use it for a day of mourning, for example Muharram or Good Friday. In everyday talk, people also say పండగ for పండుగ.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

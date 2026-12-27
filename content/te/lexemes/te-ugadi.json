@@ -6,6 +6,7 @@
   "script": "ఉగాది",
   "romanization_iso15919": "ugādi",
   "romanization_casual": ["ugadi", "ugaadi", "ugadhi", "ugaadhi"],
+  "search_spellings": ["యుగాది"],
   "gloss_en": ["Ugadi, the Telugu New Year"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -30,11 +31,11 @@
   ],
   "note": "Register is a default. No source that was read labels it. The variant యుగాది is in the Wikipedia article and in the Wiktionary entry.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

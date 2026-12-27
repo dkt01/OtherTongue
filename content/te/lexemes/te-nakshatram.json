@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nakshatram",
+  "language": "te",
+  "script": "నక్షత్రం",
+  "romanization_iso15919": "nakṣatraṁ",
+  "romanization_casual": ["nakshatram"],
+  "gloss_en": ["star"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-nakshatram-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "నక్షత్రాలు",
+      "romanization_iso15919": "nakṣatrālu",
+      "romanization_casual": ["nakshatraalu", "nakshatralu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-nakshatram",
+      "locator": "Telugu section of నక్షత్రము, which lists నక్షత్రం",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-nakshatram",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

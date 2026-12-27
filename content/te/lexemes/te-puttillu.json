@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-puttillu",
+  "language": "te",
+  "script": "పుట్టిల్లు",
+  "romanization_iso15919": "puṭṭillu",
+  "romanization_casual": ["puttillu"],
+  "gloss_en": ["a married woman's parents' home"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-puttillu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పుట్టిళ్ళు",
+      "romanization_iso15919": "puṭṭiḷḷu",
+      "romanization_casual": ["puttillu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-wikt-puttillu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-puttillu",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-puttinti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"],
+      "note": "The text has the dative పుట్టింటికి."
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

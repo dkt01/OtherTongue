@@ -16,16 +16,21 @@
       "source": "te-src-tewiki-good-friday",
       "locator": "Article title and text",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-good-friday",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-fest-f26"],
   "note": "good friday is the English spelling of a loan phrase (romanization.md, proposed loan word rule). A day of mourning. It has no greeting. Register is a default. No source that was read labels it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

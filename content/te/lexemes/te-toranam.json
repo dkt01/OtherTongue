@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-toranam",
+  "language": "te",
+  "script": "తోరణం",
+  "romanization_iso15919": "tōraṇaṁ",
+  "romanization_casual": ["toranam", "thoranam"],
+  "gloss_en": ["festoon of leaves or flowers over a door"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-toranam-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "తోరణాలు",
+      "romanization_iso15919": "tōraṇālu",
+      "romanization_casual": ["toranaalu", "toranalu", "thoranalu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-tewikt-toranam",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-toranam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-toranam",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

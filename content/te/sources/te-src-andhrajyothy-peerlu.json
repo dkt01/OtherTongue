@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-peerlu",
+  "language": "te",
+  "source_type": "news",
+  "title": "అసై దూల హారతి..",
+  "url": "https://www.andhrajyothy.com/2026/telangana/medak/muharram-celebrations-begin-in-telangana-villages-pirla-festival-showcases-communal-harmony-1536106.html",
+  "accessed": "2026-12-27",
+  "published": "2026-06-25",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

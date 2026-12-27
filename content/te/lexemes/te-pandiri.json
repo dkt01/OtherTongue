@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pandiri",
+  "language": "te",
+  "script": "పందిరి",
+  "romanization_iso15919": "paṁdiri",
+  "romanization_casual": ["pandiri"],
+  "gloss_en": ["pandal", "canopy of leaves or cloth"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-pandiri-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పందిళ్ళు",
+      "romanization_iso15919": "paṁdiḷḷu",
+      "romanization_casual": ["pandillu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-pandiri",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-pandiri",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-pandiri",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

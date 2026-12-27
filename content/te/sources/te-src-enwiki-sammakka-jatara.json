@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-enwiki-sammakka-jatara",
+  "language": "te",
+  "source_type": "website",
+  "title": "Wikipedia: Sammakka Saralamma Jatara",
+  "url": "https://en.wikipedia.org/w/index.php?title=Sammakka_Saralamma_Jatara&oldid=1392955567",
+  "accessed": "2026-12-27",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-27. Facts only."
+}

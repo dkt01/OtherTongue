@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-new-year",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The first of January is the first day of the year in the everyday calendar. It is not the same as Ugadi, the new year of the Telugu calendar. Many people send wishes to family and friends when the year begins, and some cut a cake or set off firecrackers.\nIn Telugu the day can be called kotta samvatsaram, the new year.",
+  "items": ["te-kotta-samvatsaram", "te-samvatsaram", "te-ugadi"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-kotta-samvatsaram",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-new-year",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tv9-new-year-2026",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-v6-new-year-2026",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

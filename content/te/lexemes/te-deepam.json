@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-deepam",
+  "language": "te",
+  "script": "దీపం",
+  "romanization_iso15919": "dīpaṁ",
+  "romanization_casual": ["deepam", "dipam"],
+  "gloss_en": ["lamp"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-deepam-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "దీపాలు",
+      "romanization_iso15919": "dīpālu",
+      "romanization_casual": ["deepaalu", "deepalu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-deepam",
+      "locator": "Telugu section of దీపము, which lists దీపం",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-deepam",
+      "locator": "Meaning section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewiki-deepam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

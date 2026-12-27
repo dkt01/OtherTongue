@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bhogi-mantalu",
+  "language": "te",
+  "script": "భోగి మంటలు",
+  "romanization_iso15919": "bhōgi maṁṭalu",
+  "romanization_casual": ["bhogi mantalu", "bogi mantalu"],
+  "gloss_en": ["Bhogi bonfires"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-bhogi-mantalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-bhogi-mantalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Plural only as used here. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
