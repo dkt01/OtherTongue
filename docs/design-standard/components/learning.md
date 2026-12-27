@@ -235,7 +235,7 @@ Rules:
 2. **The text for a screen reader is the text in view**, in the order of the view, with a comma between the 2 facts: "12 days practiced, 5 in a row". The comma is not in view, and no space is before it. On desktop the middle dot between the 2 facts is `aria-hidden`. The chip has no `aria-label`.
 3. **Each word is in view at each width.** The narrow form moves "practiced" to its own line. It does not hide the word. The forms come from CSS only: the base width of the chip is the width of its narrow form (`min-content`), and the chip grows to its wide form (`max-content`). No script measures the row.
 4. The second fact is never in the chip alone, and the 2 facts never change their order.
-5. **The drawing does not depend on a count.** The small flower has the same shape and the same size for each count. The streak has no drawing of its own. Thus no visit shows a shape that is shorter or emptier than before ([The streak](../patterns/motivation.md#the-streak), rule 4). A later celebration for a streak length is a different element, with its own design bead.
+5. **The drawing does not depend on a count.** The small flower has the same shape and the same size for each count. The streak has no drawing of its own. Thus the drawing does not get smaller or emptier after a missed day ([The streak](../patterns/motivation.md#the-streak), rule 4). A celebration for a streak length is not in this version. A later design bead designs it as a separate element.
 6. The width of the chip follows its text. In the mockup, at 100% text, the one-fact form is 100 px wide, and the wide form with "12 days practiced" is 156 px wide.
 7. With forced colors the chip has an edge of `CanvasText`. The small flower is hidden, as its token says ([Color](../color/README.md#forced-colors)). The words carry each count.
 
@@ -245,17 +245,26 @@ Rules:
 | --- | --- |
 | Box | The box of the day chip |
 | Drawing | A ring of `--c-icon-size-large`: a track in `--s-color-track`, and a fill in `--s-color-accent` with round ends. The line is 10% of the size of the ring. The fill starts at the top and goes clockwise. Its length is the count divided by the goal, and it is the full ring for a count that is the goal or more. It is `aria-hidden` |
-| Text on a phone | "14 of 20" in `--c-type-size-small` and `--c-type-weight-control`. Below it, "answers" in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted` |
-| Text on desktop | One line in `--c-type-size-body`, `--c-type-weight-control` and `--s-color-text`: "14 of 20 answers" |
+| Text on a phone | "14 of 20" in `--c-type-size-small` and `--c-type-weight-control`. Below it, "answers today" in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted`. `--c-type-leading-title` |
+| Text on desktop | One line in `--c-type-size-body`, `--c-type-weight-control` and `--s-color-text`: "14 of 20 answers today" |
+
+On a phone the chip has 2 forms:
+
+| Form | When | Lines |
+| --- | --- | --- |
+| Wide | The row has room for "answers today" in one line | "14 of 20", then "answers today" |
+| Narrow | The row has no room for "today" beside "answers" | "14 of 20", then "answers", then "today". The chip is then 59 px high at 100% text, as the narrow form of the day chip |
 
 Rules:
 
 1. Rule 1 of the day chip applies: the goal chip is text.
-2. **The text for a screen reader is "14 of 20 answers today".** The word "today" follows "answers", and it is not in view in the chip. The ring tells a sighted learner that the count is the part of a goal that starts again each day. The word "today" is the text for that ring. Thus the text gives no fact that a sighted learner does not get (rule 4 of [Text for a screen reader](../words.md#text-for-a-screen-reader)). The word is not in view, because a phone of 360 px has no room for it: with "answers today" in view, the 2 chips take 2 rows, and the top bar is 109 px high and not 75 px. The "Today" card and the goal line at an end have the word in view. The chip has no `aria-label`. This is a decision of the designer ([R16](../changing-the-standard.md#open-decisions)).
-3. The count is not limited to the goal: 22 answers with a goal of 20 show as "22 of 20", with a full ring.
-4. A goal that the learner reached changes the chip in no other way: no other color, no mark, no text and no motion. A goal that the learner did not reach changes nothing ([Motivation](../patterns/motivation.md#stage-2), rule 5).
-5. The ring has no motion. It shows its fill at once.
-6. With forced colors the chip has an edge of `CanvasText`. The track of the ring is `GrayText`, and its fill is `Highlight`.
+2. **The text for a screen reader is the text in view:** "14 of 20 answers today". The chip has no `aria-label`.
+3. **Each word is in view at each width.** The narrow form moves "today" to its own line. It does not hide the word. The forms come from CSS only, as the forms of the day chip do (rule 3 of the day chip). The text "answers today" breaks only between its 2 words.
+4. **The word "today" is in view, and the mockups differ here.** The mockups show "14 of 20" and "answers", and they have the word "today" only in an `aria-label`. A text for a screen reader must not give a fact that a sighted learner does not get (rule 4 of [Text for a screen reader](../words.md#text-for-a-screen-reader)). The ring does not say that the count is the count of today. This is a decision of the designer ([R16](../changing-the-standard.md#open-decisions)).
+5. The count is not limited to the goal: 22 answers with a goal of 20 show as "22 of 20", with a full ring.
+6. A goal that the learner reached changes the chip in no other way: no other color, no mark, no text and no motion. A goal that the learner did not reach changes nothing ([Motivation](../patterns/motivation.md#stage-2), rule 5).
+7. The ring has no motion. It shows its fill at once.
+8. With forced colors the chip has an edge of `CanvasText`. The track of the ring is `GrayText`, and its fill is `Highlight`.
 
 ### The chips in the top bar
 
@@ -264,29 +273,37 @@ Rules:
 3. If the group has no room for 2 chips in one row, the goal chip goes below the day chip. "Help" stays after the group: at the right of it if the bar has room, and below it if not (rule 7). No chip is a control, so the order of the focus does not change.
 4. The top bar has the chips on each page that has the top bar. The chips are the same on each of these pages.
 5. **A chip never moves a part of a page that is in view.** The chips are in the first paint of the page content, or they are not in that page view ([spec](../../specs/practice-days.md), section 8, rule 7). The app shows no loading block and no empty pill in their place.
-6. The height of the top bar on a phone, at 100% text, with "12 days practiced" and "5 in a row". The designer measured it in the mockup of option A, in Chromium:
+6. This table gives the height of the top bar on a phone at 100% text. The chips have the texts "12 days practiced", "5 in a row" and "14 of 20 answers today". The designer measured the heights in Chromium, in the mockup of option A. That mockup does not show the word "today" in the goal chip. Thus the designer added the word and the 2 forms of the goal chip in the browser, and the mockup file did not change.
 
    | Window width | The daily goal is Off | The daily goal is on |
    | --- | --- | --- |
-   | 320 px | 60 px | 109 px: 2 rows of chips |
-   | 360 px | 60 px | 75 px: the narrow form of the day chip |
+   | 320 px | 60 px | 109 px: 2 rows of chips, and each chip has its wide form |
+   | 360 px | 60 px | 75 px: each chip has its narrow form |
    | 390 px | 60 px | 75 px |
-   | 412 px | 60 px | 60 px: the wide form of the day chip |
+   | 412 px | 60 px | 75 px: the row is 3 px too narrow for the 2 wide forms |
 
-7. At 360 px with 200% text and the daily goal on, the 2 chips are below each other beside the logo tile, and "Help" is below them. The top bar is then 338 px high, and no part is pinned ([Pinned parts](../layout-navigation.md#pinned-parts), rule 2).
-8. With the chips, the button of the next-lesson card stays in the first screen ([Home on a phone](../layout-navigation.md#home-on-a-phone), rule 6). In a window of 360 by 553 px it ends at 467 px with the daily goal Off, and at 481 px with the daily goal on. The limit is 487 px. The one exception is the page view that shows the note "New: days practiced": the note moves the card down. The button then ends at 666 px with the daily goal Off, and at 680 px with the daily goal on. The limit is 674 px in a window of 740 px. The note shows one time, and rule 6 of "Home on a phone" names this exception ([R17](../changing-the-standard.md#open-decisions)).
+   The heights with the daily goal on depend on the counts. With "1 day practiced" and "1 in a row", the 2 wide forms fit at 412 px, and the top bar is 60 px high. With "12 days practiced" and "5 in a row", they fit from 415 px. With "143 days practiced" and "128 in a row", they fit from 424 px.
+7. At 360 px with 200% text and the daily goal on, the 2 chips are below each other beside the logo tile, and "Help" is below them. Each chip then has its narrow form. The top bar is 363 px high, and no part is pinned ([Pinned parts](../layout-navigation.md#pinned-parts), rule 2).
+8. With the chips, the button of the next-lesson card stays in the first screen at 100% text ([Home on a phone](../layout-navigation.md#home-on-a-phone), rule 6). This table gives the bottom edge of the button at 360 px, from the top of the window. The top bar at 360 px has the heights of rule 6.
+
+   | Page view | The daily goal is Off | The daily goal is on | Limit |
+   | --- | --- | --- | --- |
+   | A usual day, in a window of 553 px | 467 px | 481 px | 487 px |
+   | The page view with the note "New: days practiced", in a window of 740 px | 666 px | 680 px | 674 px |
+
+   The note moves the card down. With the daily goal on, the button is then 6 px below the limit of a window of 740 px. In a window of 553 px, the button of that page view is below the limit with the daily goal Off and on. This page view is the one exception. The note shows one time, and rule 6 of "Home on a phone" names the exception ([R17](../changing-the-standard.md#open-decisions)).
 
 ### "Today" card
 
-The card is on Learn only, on desktop only: it is in the side column, below the due card ([Home on desktop](../layout-navigation.md#home-on-desktop)). It is a `section` with the name of its title.
+The card shows only on Learn, and only on desktop. It is in the side column, below the due card ([Home on desktop](../layout-navigation.md#home-on-desktop)). The card is a `section`, and its accessible name is its title.
 
 | Part | Value |
 | --- | --- |
 | Box | A [card](content.md#card) with an edge of `--c-shape-line` in `--s-color-line-soft`. A gap of `--c-space-3` between its parts |
 | Title | "Today", an `h2`. `--c-type-size-section`, `--c-type-weight-control`, `--c-type-leading-section` |
 | Goal row | A ring of 3.25 rem, as the ring of the goal chip. Then "14 of 20" in `--c-type-size-question`, `--c-type-weight-title` and `--c-type-leading-title`. Below it, "answers today" in `--s-color-text-muted` |
-| Day row | The flower of the skin, 3.25 rem ([Motifs](../motifs.md#slots)). Then "12 days" in the type of "14 of 20". Below it, "practiced" in `--s-color-text-muted`. Below it, the streak: "5 in a row" in `--c-type-weight-control` and `--s-color-text` |
-| Row | The drawing, then the text, with a gap of `--c-space-3`. The 2 are in the middle of the height of the row |
+| Day row | The flower of the skin at 3.25 rem: the 3 rings of petals and the center of `s-motif-end`, without its 14 small pieces ([Motifs](../motifs.md#slots)). Then "12 days" in the type of "14 of 20". Below it, "practiced" in `--s-color-text-muted`. Below it, the streak: "5 in a row" in `--c-type-weight-control` and `--s-color-text` |
+| Layout of each row | The drawing is first, and the text follows it with a gap of `--c-space-3`. The drawing and the text are centered on the height of the row |
 | Last line | 2 facts in `--c-type-size-small` and `--s-color-text-muted`: "44 items in review · 21 of 127 lessons done". The first fact is the count of the items that have a review state, and it is not in the line for a count of 0. The second fact is the element "15 of 113 lessons done" of [Motivation](../patterns/motivation.md#elements-of-stage-1) |
 
 Rules:
@@ -307,7 +324,7 @@ In this chapter, "an end" is a lesson end or a review end, which is the end of a
 | Line | Icon | Text | Shows |
 | --- | --- | --- | --- |
 | Goal line | The target icon, as each line of the list | "**22 answers today.** You reached your goal of 20." | At each end where the count of today is the goal or more. Never for a goal that the learner did not reach |
-| Day line | The small flower of the skin, `--c-icon-size-large`, in `--s-color-deco` ([D25](../changing-the-standard.md#open-decisions)) | "**12 days practiced** · 5 in a row" | At each end, when the days practiced show |
+| Day line | No drawing until the human answers [D25](../changing-the-standard.md#open-decisions) (rule 7) | "**12 days practiced** · 5 in a row" | At each end, when the days practiced show |
 
 Rules:
 
@@ -315,10 +332,10 @@ Rules:
 2. The streak is the second fact of the day line. It has no line of its own. The first fact is in `--c-type-weight-title`, and the second fact has the weight of the line.
 3. The 2 facts are in one line if the line has room. If not, the line breaks between the 2 facts, and never inside a fact.
 4. The text for a screen reader of the day line is "12 days practiced, 5 in a row". The middle dot is `aria-hidden`, and a comma that is not in view is in its place.
-5. The lines show the counts after this run, in the first render of the end. A line does not come in later, and the end does not change after its first render. If the app cannot read the counts in time, the end has no goal line and no day line, and it shows no error ([spec](../../specs/practice-days.md), section 4).
-6. The day line in view is not in a live region. The end has one status region for the change of the count ([The status region of an end](#the-status-region-of-an-end)).
-7. The icon of the day line is an exception to rule 2 of the list of gains: it is a decoration in `--s-color-deco`, not an icon in `--s-color-accent-text`. With forced colors it is hidden, and the words carry the counts.
-8. **Open: the human decides ([D25](../changing-the-standard.md#open-decisions)).** No native speaker has confirmed the flower, and no decision of the human names the day line ([Motifs](../motifs.md#named-exception-the-telugu-skin)). Until the human answers, the day line has no drawing: its text starts at the place of the icon. Each other rule of the line stays.
+5. The lines show the counts after this run, in the first render of the end. A line does not come in later, and the end does not change after its first render.
+6. **An end can have no goal line and no day line.** This is the case if the app cannot read the counts in time. It is also the case if the log does not have the events of the run: the `lesson.completed` event for a lesson end, and 1 or more answers for the end of a short review. An example is a short review in which the learner skipped each step. The end then shows no error and no empty place ([spec](../../specs/practice-days.md), section 4, rule 2).
+7. **The day line has no drawing until the human answers [D25](../changing-the-standard.md#open-decisions).** The text of the line starts at the place of the icon, which is an exception to rule 2 of the [list of gains](#list-of-gains). Each other rule of the line applies. The mockups of option A draw the small flower of the skin at the start of the line. No native speaker has confirmed the flower, and no decision of the human names the day line ([Motifs](../motifs.md#named-exception-the-telugu-skin)). D25 has the proposal of the designer.
+8. The day line in view is not in a live region. The end has one status region for the change of the count ([The status region of an end](#the-status-region-of-an-end)).
 
 ### "Welcome back."
 
@@ -335,19 +352,20 @@ Rules:
 3. The text is in the first render of the end. It has no motion of its own, no icon and no drawing.
 4. It is not in a live region. A screen reader reads it after the title, in the order of the page.
 5. No control hides it. It has no count, so "Show the day count" does not hide it.
-6. At that lesson end, the day line has the look of each other day: "13 days practiced · 1 in a row". No part of the page names the missed days.
+6. At that lesson end, the day line has the look of each other day, for example "13 days practiced · 1 in a row". The streak can be more than 1 there, because a short review on an earlier day does not use up the text ([spec](../../specs/practice-days.md), section 4). No part of the page names the missed days.
 
 ### The status region of an end
 
 A screen reader says a change of the count one time, and the focus does not move.
 
 1. A lesson end and the end of a short review have 1 region with `role="status"`. It is in the first render, and it is empty.
-2. The region is not in view. This is the one exception to rule 2 of the [status line](feedback.md#status-line). The day line in view has the same words, and that line cannot be the region: it is in the first render with its text, and a screen reader does not say a region that has its text from the start.
-3. The app moves the focus to the title of the end. Then, in a later task, it writes the text of the day line into the region: "12 days practiced, 5 in a row". Thus a screen reader says the title, and then the 2 counts.
-4. The app writes the text only at an end where motion 15 plays or, with reduced motion, where it would play ([Motion](../motion.md#the-count-of-the-streak)). Thus a second end on the same day is silent. It writes the text only if the days practiced show, and it writes it one time.
-5. The text has only the new counts. An old number is never in the region.
-6. The region keeps its text until the learner leaves the end. No timer removes it.
-7. **Only an end has this region.** The top bar and the "Today" card have no live region. Thus the return to a main page does not say the count again, and a sync that changes a count in view is silent.
+2. **Place:** the region is the next element after the [list of gains](#list-of-gains), in the part of the page that scrolls. Thus a learner who reads the page with a screen reader finds its text directly after the day line, which has the same words.
+3. The region is not in view. This is the one exception to rule 2 of the [status line](feedback.md#status-line). The day line in view has the same words, but that line cannot be the region. The day line has its text in the first render, and a screen reader does not say a region that has its text from the start.
+4. The app moves the focus to the title of the end. Then, in a later task, it writes the text of the day line into the region: "12 days practiced, 5 in a row". Thus a screen reader says the title, and then the 2 counts.
+5. The app writes the text only at an end where motion 15 plays or, with reduced motion, where it would play ([Motion](../motion.md#the-count-of-the-streak)). Thus a second end on the same day is silent. It writes the text only if the days practiced show, and it writes it one time.
+6. The text has only the new counts. An old number is never in the region.
+7. The region keeps its text until the learner leaves the end. No timer removes it.
+8. **Only an end has this region.** The top bar and the "Today" card have no live region. Thus the return to a main page does not say the count again, and a sync that changes a count in view is silent.
 
 ### States of the day counts
 
@@ -361,11 +379,12 @@ A screen reader says a change of the count one time, and the focus does not move
 | The first practice after a break | "13 days practiced", then "1 in a row" | "13 days", "practiced", "1 in a row" | "13 days practiced · 1 in a row" |
 | "Show the day count" is off | Not there | Not there | Not there |
 | The counts are not ready when the page content is ready, or the read fails | Not there in this page view | Not there in this page view | Not there |
+| The end of a short review in which the learner skipped each step | As before the review | As before the review | Not there, and the end has no goal line |
 | Offline | As online | As online | As online |
 
 Rules:
 
-1. **Before the next practice, the streak does not show.** It shows no zero, no text, no sign and no empty place ([The streak](../patterns/motivation.md#the-streak), rule 3). The chip is then narrower. With the daily goal Off, its height does not change. With the daily goal on at 360 px, the chip can go from 3 lines to 2 lines, and the page then starts 15 px higher. The days practiced do not change.
+1. **Before the next practice, the streak does not show.** The app then shows no zero, no text and no sign for the streak, and it leaves no empty place ([The streak](../patterns/motivation.md#the-streak), rule 3). The day chip has its one-fact form, which is narrower. With the daily goal Off, the height of the top bar does not change. With the daily goal on at 360 px, each chip can go from 3 lines to 2 lines. The top bar is then 60 px high and not 75 px, and the page content starts 15 px higher. The count of the days practiced does not change.
 2. The streak comes in and goes away only when a page view starts or when the app reads the counts again. When it goes away, nothing moves, and no text says it.
 3. A part that is not there leaves no empty place, and nothing is in its place.
 4. The app has no loading look and no error look for these parts. A part that the app cannot show is not there, and the page works.
@@ -379,6 +398,7 @@ The screens with these parts need these tests of [Accessibility](../accessibilit
 - Reduced motion (2): motion 15 does not play, and no old number is in the markup.
 - Forced colors (3): each chip, the card and each line have an edge. The words carry each count.
 - Sideways scroll (5), also on the first day at 130% text and at 320 px.
+- A test that each word of the 2 chips is in view at 320 px, at 360 px, and at 360 px with 200% text. This includes the word "today" of the goal chip.
 - Axe (6).
 - Script word size at 200% text (7).
 - Keyboard only (8): the Tab key does not stop on a chip.

@@ -141,8 +141,8 @@ The note "New: days practiced" has these rules:
 2. **Icon:** the small flower of the skin, in `--s-color-deco` ([Motifs](../motifs.md#slots)). It is `aria-hidden`.
 3. **Place:** the notice slot of Learn and of Script, below the helper switches and above the next-lesson card ([Page templates](../layout-navigation.md#page-templates)). It is in the page column, with the width of the column.
 4. **When:** the first page view of Learn or Script that has the day chip. The note stays until that page view ends. It does not show for a learner who turned "Show the day count" off. The [spec](../../specs/practice-days.md) has the exact test (section 6).
-5. **One time.** The state "the learner saw the note" syncs, so the note does not show again after a new sign-in or on a second device ([Motivation](../patterns/motivation.md#stage-2), rule 8).
-6. **Motion:** the note rises 8 px with a fade, as a part of motion 14 ([Motion](../motion.md#named-motions), the first note below the table). With reduced motion it shows at once.
+5. **One time.** The state "the learner saw the note" syncs. Thus the note does not show again after a new sign-in or on a second device, when the sync is done ([Motivation](../patterns/motivation.md#stage-2), rule 8). There is one exception: a device that synced before, and that did not get the state yet, can show the note one more time. An example is 2 devices that are offline when each one first shows the day chip.
+6. **Motion:** the note rises 8 px with a fade, in each page view that shows it ([Motion](../motion.md#named-motions), the first note below the table). With reduced motion it shows at once.
 7. With forced colors the note has an edge of `CanvasText`, and the flower is hidden.
 8. The note moves the next-lesson card down in that one page view ([Home on a phone](../layout-navigation.md#home-on-a-phone), rule 6).
 

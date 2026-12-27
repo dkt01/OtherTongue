@@ -15,9 +15,9 @@ The app has 5 slots. A page has no other place for a decoration.
 | | | The greeting panel of the sign-in pages | 10 rem | `--s-color-accent-faint` |
 | | | The icon of the Script place | 1.25 rem | The text color of the place button |
 | `s-motif-end` | Language skin | The lesson-end drawing | Largest width `--c-layout-width-columns` | The decoration colors of the skin |
-| | | The small form: in the result "Right", in a note for a new feature, in the day line of the list of gains (stage 2) | `--c-icon-size-large` | `--s-color-deco` |
+| | | The small form: in the result "Right" and in a note for a new feature. The day line of the list of gains (stage 2) has no drawing until the human answers [D25](changing-the-standard.md#open-decisions) | `--c-icon-size-large` | `--s-color-deco` |
 | | | The small form in the day chip (stage 2) | `--c-icon-size-place` | `--s-color-deco` |
-| | | The flower with no pieces, in the day row of the "Today" card (stage 2) | 3.25 rem | The decoration colors of the skin |
+| | | The flower of the drawing, in the day row of the "Today" card (stage 2): its 3 rings of petals and its center, without the 14 small pieces around it | 3.25 rem | The decoration colors of the skin |
 | `f-motif-card` | Festival skin | The next-lesson card, in place of the letter | 9.5 rem | `--s-color-accent-faint` |
 | `f-motif-badge` | Festival skin | The upper right corner of the logo tile | 1.0625 rem | The festival colors, with an outline of 1.5 units in `--s-color-bg` |
 | `f-motif-tile` | Festival skin | The festival notice | 4.5 rem. In the culture note: 5.5 rem | The festival colors |
@@ -43,7 +43,7 @@ The mockups give a basis for these rules. They are the rules for each new drawin
 3. **Lines:** an outline is thin: 0.8 units on a drawing of 128 units (the flower), 1.6 units on a drawing of 120 units (a festival drawing). Line ends and joins are round.
 4. **Shapes:** flat fills. No gradient, no shadow, no texture and no photograph.
 5. **No text** in a drawing, and no digit. The one exception is `s-motif-letter`.
-6. **Smallest size:** the badge is 17 px. At that size a drawing is one shape with an outline in the page color. A drawing with more than one part needs 4.5 rem or more. The one exception is the flower of the "Today" card: the mockups draw its 3 rings and its center at 3.25 rem.
+6. **Smallest size:** the badge is 17 px. At that size a drawing is one shape with an outline in the page color. A drawing with more than one part needs 4.5 rem or more. The one exception is the flower of the "Today" card: the mockups draw its 3 rings of petals and its center at 3.25 rem, without the 14 small pieces ([Slots](#slots)).
 7. **No meaning:** a drawing never is the one sign of a state.
 8. Each drawing is new work of this project. Do not copy a drawing of another product, and do not trace a photograph.
 9. Each drawing has a light and a dark form through its tokens only. It has no second file for the dark theme.
@@ -95,7 +95,7 @@ No native speaker has confirmed the marigold or the letter అ of the Telugu ski
 
 Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these parts of the Telugu skin only: the 3 parts of 2026-12-25 and the 3 uses of 2026-12-26. It covers each place of the letter అ as a motif. Rules 5 and 9 stay in force for each other motif and for each other language.
 
-**Open: the human decides ([D25](changing-the-standard.md#open-decisions)).** One use of the small marigold has no decision: the day line of the list of gains, at a lesson end and at the end of a short review ([Lines at an end](components/learning.md#lines-at-an-end)). The mockups of option A draw it, and the question to the human of 2026-12-26 did not name it. Until the human answers, rule 9 of [Slots](#slots) applies to that line: it has no drawing.
+**Open: the human decides ([D25](changing-the-standard.md#open-decisions)).** One use of the small marigold has no decision: the day line of the list of gains, at a lesson end and at the end of a short review ([Lines at an end](components/learning.md#lines-at-an-end)). The mockups of option A draw it, and the question to the human of 2026-12-26 did not name it. Until the human answers, rule 9 of [Slots](#slots) applies to that line: it has no drawing. Each chapter that names the day line says the same: [Learning](components/learning.md#lines-at-an-end) (rule 7), [Motion](motion.md#the-count-of-the-streak) (rule 15) and the [Telugu skin](skins/telugu.md#motif-and-drawings).
 
 ## Illustration
 

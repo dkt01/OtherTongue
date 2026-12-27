@@ -71,7 +71,7 @@ Rules for each template:
 3. The path has `--s-layout-path-columns` columns. With 2 columns, the tiles go left, right, left, and a line joins each tile to the next. With 1 column, the line is a straight line at the left.
 4. The path has 2 columns only if its box is `--c-layout-width-columns` wide or more. Below that width it has 1 column in each language.
 5. The winding path is not a promise for each language. Tamil and Japanese have 1 column on a phone.
-6. The next-lesson card and its button are in the first screen at 100% text: the button ends above the place bar. The one exception is the page view that shows a [note for a new feature](components/feedback.md#note-for-a-new-feature): the note is above the card, and it shows one time ([R17](changing-the-standard.md#open-decisions)).
+6. The next-lesson card and its button are in the first screen at 100% text: the button ends above the place bar. The one exception is the page view that shows a [note for a new feature](components/feedback.md#note-for-a-new-feature). The one such note of this version is "New: days practiced". The note is above the card, and it shows one time ([R17](changing-the-standard.md#open-decisions)). The measured places of the button are in [The chips in the top bar](components/learning.md#the-chips-in-the-top-bar), rule 8.
 
 ### Home on desktop
 
