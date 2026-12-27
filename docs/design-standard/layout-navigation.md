@@ -60,7 +60,7 @@ The sheet is in [Components](components/navigation.md#sheet-your-languages). A t
 Rules for each template:
 
 1. Each page has one `main` landmark, one `h1` and a unique page title.
-2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note.
+2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note. One question about the dictionary entry is open: [D26](changing-the-standard.md#open-decisions).
 3. "Report a problem" is the last item of each signed-in page. On a lesson step and on the lesson end, it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
 4. The DOM order is the visual order. The one exception is the tags of a [dictionary result](components/content.md#dictionary-result): they show in line 1, and they are after the meaning in the markup (its rule 4).
 
@@ -83,13 +83,13 @@ Rules for each template:
 
 ### The Dictionary on desktop
 
-1. The view "Words" has 2 columns with a gap of `--c-space-8`: the list column and the entry column. The list column is 24 rem wide or less. The entry column takes the other space ([Dictionary result](components/content.md#dictionary-result), rule 2).
+1. In a window of 60 rem or more (the breakpoint `wide`), the view "Words" has 2 columns with a gap of `--c-space-8`: the list column and the entry column. The list column is 24 rem wide or less. The entry column takes the other space ([Dictionary result](components/content.md#dictionary-result), rule 2). Reason for 60 rem: in a window of 48 rem, the rail (14 rem), the page padding (4 rem), the list column (24 rem) and the gap (2 rem) leave 4 rem for the entry.
 2. The list column holds the search field, the check box, the status line, and then the [dictionary word list](components/content.md#dictionary-word-list) or the results.
 3. **The entry column stays in view while the list scrolls.** Before this rule, the 2 columns scrolled together, and the entry went out of view in a long list. The human selected the design that draws this rule (option A of bead OtherTongue-cdta.73.1, 2026-12-25).
 4. Rule 3 applies only while the window is high enough for the entry. If the entry is higher than the visible part of the page, the entry scrolls with the page. Thus a learner can get to each part of the entry with the scroll of the page, also with the keyboard. The entry column is not a second box that scrolls. The mockups draw such a box, and the build does not copy it ([dictionary spec](../specs/dictionary.md), section 16.5, rule 7).
 5. The entry column is beside the list, and it is not on top of a part that scrolls. Thus it does not cover the control that has the focus. It is content and not a bar, so it does not count for the 50% of rule 1 of [Pinned parts](#pinned-parts).
 6. When a word opens, the list does not move. The row of the word gets the current look.
-7. On a phone the page has one column. The entry is a page of its own.
+7. Below 60 rem the page has one column, and the entry is a page of its own. This applies to a phone, and to a window from 48 rem to below 60 rem, which has the rail and one page column ([Widths between a phone and a desktop](#widths-between-a-phone-and-a-desktop)).
 
 ### Task pages
 
@@ -112,7 +112,8 @@ A pinned part stays in view while the page scrolls. Option B has 4: the top bar 
 8. A pinned keyboard is on top of the page. The page then has a `scroll-padding-bottom` of the keyboard height or more. A control that gets the focus stops above the keyboard.
 9. **The letter heading of the dictionary word list stays at the top of the part that scrolls while the words of its letter are in view.** It is the one pinned part that is on top of content. The human selected the design that draws it (option A, "Sticky letters", of bead OtherTongue-cdta.73.1, 2026-12-25).
    - The heading has the fill of the page, `--s-color-bg`. Thus no row shows through it.
-   - While the heading is pinned, the part that scrolls has a `scroll-padding-top` of the height of the heading or more. Thus a row that gets the focus stops below the heading, and the heading does not cover the control that has the focus (WCAG 2.4.11). The part that scrolls has this padding only while the heading is pinned.
+   - **The pinned heading does not cover the control that has the focus** (WCAG 2.4.11). This bullet gives the result, and the build selects the method. A row that gets the focus stops below the pinned heading, and its focus ring is fully in view. A pinned heading button that gets the focus does not move the list. The 2 results apply with Tab, with Shift+Tab, after "Back" from a word, when the sheet "Go to a letter" closes, and after a jump to a letter.
+   - One method gives these results. While the heading is pinned, each row has a `scroll-margin-top` of the height of the heading plus the width and the gap of the focus ring, or more. After a jump, the build gives the focus to the heading button with `preventScroll`, because the jump put that heading in view. A `scroll-padding-top` on the part that scrolls is not sufficient alone. Reason: the pinned heading is in that padding, and a browser can then move the list when the heading button gets the focus. The [dictionary spec](../specs/dictionary.md) still names that padding (its section 16.6, rule 3). For this point, this rule is correct, and bead OtherTongue-cdta.73.12 corrects the spec.
    - **The heading counts for the 50% of rule 1.** The build measures the height of one pinned heading at the current text size, and adds it to the heights of the bars.
    - **The heading stops first.** If the bars and the heading together take more than 50% of the visible viewport height, the heading is not pinned, and it scrolls with the list. Then rule 1 applies to the bars alone. Thus the heading never makes a bar go away ([R22](changing-the-standard.md#open-decisions)).
    - A heading that is not pinned is at its place in the list. Each letter heading of a list of 20 words or more is the button "Go to a letter", so the way to a far letter is in each letter part also then ([Letter heading](components/content.md#letter-heading), rule 2).

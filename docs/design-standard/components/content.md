@@ -28,11 +28,11 @@ A result is a row that opens an entry. The row is one link.
 | Current (desktop, beside its entry) | Fill `--s-color-accent-soft`, edge `--s-color-accent`, and a bar of 4 px in `--s-color-accent` at the left. `aria-current="true"` |
 
 1. The list of results has a gap of `--c-space-2`.
-2. On desktop the Dictionary has 2 columns: the results (24 rem or less) and the entry. With no entry open, the second column says "Choose a word to see more about it." The entry stays in view while the list scrolls ([The Dictionary on desktop](../layout-navigation.md#the-dictionary-on-desktop)).
+2. On desktop, in a window of 60 rem or more, the Dictionary has 2 columns: the results (24 rem or less) and the entry. With no entry open, the second column says "Choose a word to see more about it." The entry stays in view while the list scrolls ([The Dictionary on desktop](../layout-navigation.md#the-dictionary-on-desktop)).
 3. With forced colors the current result has a left edge of 6 px in `Highlight`.
 4. **Tags.** A row can have 2 [tags](actions.md#tag), in this order: "Learned", then "Unverified". "Learned" shows only in a list that also has words that are not learned ([Dictionary word list](#dictionary-word-list)). In the markup, the tags are after the meaning. Thus a screen reader says the word, the romanization, the meaning and then the tags. This is the one place where the visual order and the DOM order differ ([Page templates](../layout-navigation.md#page-templates), rule 4). A tag takes no focus, so the focus order does not change. The `accessibility` agent asked for this order in its review of bead OtherTongue-cdta.73.1.
 5. **A row always shows the romanization and the meaning.** The lists of the Dictionary do not follow the helper switches ([Helpers](../patterns/README.md#helpers), rule 9).
-6. The word of a row is in a link. Thus rule 5 of [the wrap rule](../type.md#the-wrap-rule) applies: a word that is wider than its box gets smaller until it fits, and it stays whole. No Telugu word of a row is smaller than 22 px, which is `--s-script-size-min` of the Telugu skin at 100% text.
+6. The word of a row is in a link. Thus rule 5 of [the wrap rule](../type.md#the-wrap-rule) applies: a word that is wider than its box gets smaller until it fits, and it stays whole. The size can then be below `--s-script-size-min`. The limit is that of the wrap rule: the word at 200% text is never smaller than the same word at 100% text.
 
 ## Dictionary word list
 
@@ -50,7 +50,13 @@ The human asked for the list on 2026-12-24. On 2026-12-25 the human selected opt
 | The tag "Unverified" | It stays on each row: "Keep on each row" |
 | The parts above the list | They do not change: "Leave as is". Thus a phone of 360 by 740 px shows 2 words on arrival |
 
-The spec owns these points: which words are in the list, their order and their letters, how the list renders, when each state applies, the return to the same place, and where the focus goes (its section 16). This part gives the look, the names, the motion and the tests. If this part and the spec differ on a point that the spec owns, the spec is correct.
+The spec owns these points, in its section 16:
+
+- The words of the list, their order and their letters.
+- How the list renders, and when each state applies.
+- The return to the same place, and where the focus goes.
+
+This part gives the look, the names, the motion and the tests. If this part and the spec differ on a point that the spec owns, the spec is correct.
 
 ### Parts of the word list
 
@@ -61,7 +67,7 @@ The list is in the list column, below the [search field](input.md#search-field) 
 | 1 | Status line | The one [status line](feedback.md#status-line) of the page. It gives the count and the order: "54 learned words, A to Z." ([Words](../words.md#texts-of-the-dictionary-word-list)) |
 | 2 | Skip link | "Skip the word list" ([Skip link](navigation.md#skip-link), rule 4) |
 | 3 | Letter parts | One part for each letter that has a word, from A to Z. A part is a [letter heading](#letter-heading), then a `ul` with `role="list"` that holds one [dictionary result](#dictionary-result) for each word. The part has a bottom padding of `--c-space-3`, and the heading has `--c-space-2` below it |
-| 4 | End of a learned list | Only with the check box on: the text "Words that you learn in a lesson come here." in `--s-color-text-muted`, then the second button "Show all words". Gap `--c-space-2`, and `--c-space-4` above the text. The 2 parts are at the left |
+| 4 | End of a learned list | Only with the check box on. The text "Words that you learn in a lesson come here." is in `--s-color-text-muted`, with a space of `--c-space-4` above it. Below the text, with a gap of `--c-space-2`, is the button "Show all words", which is a second button. The text and the button start at the left edge of the list |
 
 1. The row is the dictionary result with no change. Thus the list, the search results and the current row on desktop have one form. The word is in `--c-script-size-list`.
 2. A row of the list has no line "Matched: …".
@@ -93,8 +99,8 @@ A letter heading is the heading of one letter part. It shows the letter and the 
 | Pinned | The same look. The heading stays at the top of the part that scrolls ([Pinned parts](../layout-navigation.md#pinned-parts), rule 9) |
 | Plain (fewer than 20 words in the list) | The same box, the letter and the count. No action, no hover look and no focus |
 
-1. **The name of the button is "Letter M, 28 words. Go to a letter".** The name of a plain heading is "Letter F, 1 word". The name starts with the word "Letter", because a screen reader does not say one capital letter clearly. This is an exception to rule 8 of [Structure for a screen reader](../accessibility.md#structure-for-a-screen-reader). The words in view are in the name, in their order (WCAG 2.5.3). The spec has one more name: the group "Other", after Z, has the name "Other, 2 words" (its section 16.2, rule 4, and its section 16.6, rule 2). No pack has that group today.
-2. **Each letter heading of a list of 20 words or more is the button.** The list has no other control that opens the sheet. Thus a keyboard user gets to the button from each letter part, also when nothing is pinned. From a word, the button is the words of one letter away or less.
+1. **The name of the button is "Letter M, 28 words. Go to a letter".** The name of a plain heading is "Letter F, 1 word". The name starts with the word "Letter", because a screen reader does not say one capital letter clearly. This is an exception to rule 8 of [Structure for a screen reader](../accessibility.md#structure-for-a-screen-reader). The words in view are in the name, in their order (WCAG 2.5.3). The name comes from the text of the heading: the word "Letter", the comma and the full stop are text that is not in view, and a screen reader reads them. The heading and its button have no `aria-label`. Thus the name always has the letter and the count that are in view. The spec has one more name: the group "Other", after Z, has the name "Other, 2 words" (its section 16.2, rule 4, and its section 16.6, rule 2). No pack has that group today.
+2. **Each letter heading of a list of 20 words or more is the button.** The list has no other control that opens the sheet. Thus a keyboard user gets to the button from each letter part, also when nothing is pinned. The way from a word to a button is never longer than the words of one letter: Shift+Tab goes to the heading of the letter of the word, and Tab goes to the heading of the next letter.
 3. The limit of 20 words counts the words that the list shows now, with the state of the check box. A short list needs no way to a far letter.
 4. When the row is too narrow for one line, the action goes to a second line of the heading. The action always shows. No text of the heading breaks inside a word, and no part of the heading shows only with the focus or with a pointer.
 5. The focus ring is inside the button. Reason: the heading is at the edge of the part that scrolls, and that edge cuts a ring that is outside.
@@ -109,21 +115,22 @@ The sheet shows each letter that has a word in the list, with its count. A press
 | Part | Value |
 | --- | --- |
 | Bar | The title "Go to a letter" (`h2`) and the second button "Close". The title gives the dialog its name (`aria-labelledby`) |
-| Body | A `ul` with `role="list"`: a grid with columns of 4.25 rem or more, and a gap of `--c-space-2`. One `button` for each letter that has a word in the list, from A to Z |
+| Body | A `ul` with `role="list"`: a grid with columns of 4.25 rem or more (rule 8 has the one exception), and a gap of `--c-space-2`. One `button` for each letter that has a word in the list, from A to Z |
 | Letter button | Smallest height `--c-size-control-large`. Padding `--c-space-1`. Fill `--s-color-card`. Edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-small`. The letter is above its count, in the middle |
 | Letter | `--c-type-size-strong`, `--c-type-weight-title`, `--s-color-text` |
 | Count | "31 words", in `--c-type-size-micro`, `--c-type-weight-emphasis` and `--s-color-text-muted` |
-| Current letter | The letter of the heading that opened the sheet. Fill `--s-color-accent-soft`. Edge of `--c-shape-line-strong` in `--s-color-accent`. The count is `--s-color-text`. `aria-current="true"` |
+| Current letter | The letter of the heading that opened the sheet. Fill `--s-color-accent-soft`. Edge of `--c-shape-line-strong` in `--s-color-accent`. The letter has an underline of `--c-shape-line-strong` in `--s-color-text`, 0.2 em below it (rule 10). The count is `--s-color-text`. `aria-current="true"` |
 
-1. The name of a letter button is "Letter A, 31 words". It has no action in its name, because each button of the sheet does the same.
+1. The name of a letter button is "Letter A, 31 words". It has no action in its name, because each button of the sheet does the same. The name comes from text that is not in view, and the button has no `aria-label` (rule 1 of the [letter heading](#letter-heading)).
 2. When the sheet opens, the focus goes to the button "Close", which is the first control (rule 2 of the sheet). The tab order is "Close", then each letter from A to Z.
-3. **These close the sheet: the Escape key, the button "Close" and a press on the scrim.** The focus then goes back to the heading button that opened the sheet. The press on the scrim is an exception to rule 3 of the sheet ([R21](../changing-the-standard.md#open-decisions)).
+3. **These close the sheet: the Escape key, the button "Close" and a press on the scrim.** The focus then goes back to the heading button that opened the sheet, and the list does not move. A press closes the sheet only if it starts and ends on the scrim. Thus a press that starts in the sheet and ends on the scrim does not close it. The press on the scrim is an exception to rule 3 of the sheet ([R21](../changing-the-standard.md#open-decisions)).
 4. **A press on a letter closes the sheet and shows that letter part.** The start of the part goes to the top of the part that scrolls, at once and with no motion. The focus goes to the heading button of that letter. The address of the page does not change, and the history gets no new entry.
-5. The jump moves the letter part, not its heading. Reason: a heading that is pinned is not at its place in the list. The focus then goes to the heading with no second scroll.
+5. The jump moves the letter part, not its heading. Reason: a heading that is pinned is not at its place in the list. The focus then goes to the heading button, and the list does not move a second time ([Pinned parts](../layout-navigation.md#pinned-parts), rule 9).
 6. The sheet opens and closes with motion 11 ([Motion](../motion.md#named-motions)). With reduced motion, it gets one fade when it opens.
 7. With forced colors, the rules of the sheet apply. The current letter has `Highlight`, `HighlightText` and an underline of 3 px ([Forced colors](../color/README.md#forced-colors), rule 4).
-8. At 200% text, each text of a letter button wraps and no button has a fixed width. The grid has 2 columns or more at 320 px. The sheet scrolls up and down inside, and rule 6 of the sheet applies to its bar. The sheet has no sideways scroll at 320 px with 200% text.
+8. At 200% text, each text of a letter button wraps and no button has a fixed width. The grid has 2 columns or more in a window of 320 px, also at 200% text. At that size, 2 columns of 4.25 rem and their gap take the full width of the body, so an edge or a scroll bar leaves too little room for them. Thus, where 2 columns of 4.25 rem do not fit, each column is narrower than 4.25 rem. The sheet scrolls up and down inside, and rule 6 of the sheet applies to its bar. The sheet has no sideways scroll at 320 px with 200% text.
 9. The sheet opens only after a press on a letter heading. It does not open by itself (rule 8 of the sheet).
+10. **The current letter has a sign that is not a color: the underline of its letter.** The fill and the edge alone are a weak mark, because the edge of each other letter button is only 1 px thinner. The underline is the sign that the current letter has with forced colors (rule 7). It has the color of the letter, so its pair is pair 12 of [the pair list](../color/pairs.md#the-list). The mockups do not draw it ([R25](../changing-the-standard.md#open-decisions)).
 
 ### States of the word list
 
@@ -134,8 +141,9 @@ The spec says when each state applies and gives its message (its section 16.4). 
 | Loading | The title, the text "Loading the dictionary…" and the [loading block](feedback.md#loading-block) in the place of the list, with motion 13. The text is in the status line, and it is in view all the time. The field and the check box work from the moment when they show. Rules 1 to 3 below give the look and the size of the block |
 | List | The status line and the letter parts. The list comes in with motion 16, one time ([The entrance of the dictionary word list](../motion.md#the-entrance-of-the-dictionary-word-list)) |
 | Empty: the check box is on, and the learner has no learned word | The status line says "You have no learned words yet. Words that you learn in a lesson come here." The second button "Show all words" is below the status line. The page has no letter heading, no zero and no empty box ([The first run](../patterns/README.md#the-first-run), rule 6). The check box stays on |
+| Empty: the check box is on, and each learned word is a word that the list does not show (a Telugu digit) | The same look as the empty state above, with the text "No learned words to show here yet. Words that you learn in a lesson come here." |
 | The learned words cannot be read | The same look as the empty state, with the text "Your learned words could not be read." The page does not say that the learner has no learned words |
-| Error: the code of the list does not load | The field and the check box stay, and search works. In the place of the list: an error text with the alert icon in `--c-color-wrong-text`, and the main button "Try again" ([Error block](feedback.md#error-block), rule 6). The text is an alert (`role="alert"`), and the status line is empty. The text is in [Words](../words.md#texts-of-the-dictionary-word-list) |
+| Error: the code of the list does not load | The field and the check box stay, and search works. In the place of the list: an error text with the alert icon in `--c-color-wrong-text`, and the main button "Try again" ([Error block](feedback.md#error-block), rule 6). The text is an alert (`role="alert"`), and the status line is empty. After a press on "Try again", the button goes away, and the focus goes to the `h1` of the page (spec, section 16.4). The text is in [Words](../words.md#texts-of-the-dictionary-word-list) |
 | No pack, or the search index fails | The page is an [error block](feedback.md#error-block) with "Try again", and it has no list (spec, section 11.3, rules 5 and 6) |
 | Offline | No difference. The list needs no network after the first download, and the page has no banner ([Offline](../patterns/README.md#offline)) |
 | Draft | The row of a word that a native speaker did not check has the tag "Unverified" ([Draft content](../patterns/README.md#draft-content), rule 2). Today each row has it. The human decided that the tag stays on each row |
@@ -158,7 +166,7 @@ The spec says when each state applies and gives its message (its section 16.4). 
 The list gets the checks of these tests of [Accessibility](../accessibility.md#tests): reduced motion (test 2), forced colors (test 3), split words (test 4), sideways scroll (test 5), axe (test 6), script word size at 200% text (test 7), keyboard only (test 8), NVDA (test 9) and TalkBack (test 10). The build has these tests also:
 
 1. **No scroll during a change:** a Playwright test puts the focus on the control and makes the change. It changes the check box, types a query, and empties the field. After each change, the control is at the same place in the window.
-2. **The way to the letter control,** with the keyboard only, in Chromium and in Firefox: from a word in the middle of the list to the button of its letter heading, into the sheet, to a far letter, and to the heading button of that letter. The Escape key, "Close" and a press on the scrim each close the sheet, and the focus is then on the heading button that opened it.
+2. **The way to the letter control,** with the keyboard only, in Chromium and in Firefox: from a word in the middle of the list to the button of its letter heading, into the sheet, to a far letter, and to the heading button of that letter. The Escape key, "Close" and a press on the scrim each close the sheet. The focus is then on the heading button that opened it, and the list is at the same place as before. A press that starts in the sheet and ends on the scrim does not close the sheet. After a jump, the start of the letter part is at the top of the part that scrolls, also after the heading button has the focus.
 3. **No pinned part covers the focus:** [Tests for pinned parts](../accessibility.md#tests-for-pinned-parts), rule 5.
 4. **No part moves:** a Playwright test measures a layout shift of 0.05 or less from the first paint of the page to the ready list.
 5. **The entrance:** the motion plays one time. It does not play after "Back", after a change of the check box, after a search or after an emptied field. A row takes a press and the focus while it moves. Only `opacity` and `transform` change.

@@ -183,7 +183,7 @@ A page that cannot show its content has a title, a text and one action.
 3. An error of one control shows near that control, in `--c-color-wrong-text` with the alert icon ([Text field](input.md#text-field)).
 4. An error is never a color only, and never a toast that goes away.
 5. A page that a mailed link opened has no reload action. Its text says to open the link again: "Connect to the internet, then open the link in the email again." Its action is the way back.
-6. When only one part of a page cannot load, the page is not an error block. The error is in the place of that part: a text in `--c-color-wrong-text` with the alert icon, then the main button "Try again". The text is an alert (`role="alert"`). The title and the other parts of the page stay, and they work. Example: the [dictionary word list](content.md#states-of-the-word-list), when its code does not load.
+6. When only one part of a page cannot load, the page is not an error block. The error is in the place of that part: a text in `--c-color-wrong-text` with the alert icon, then the main button "Try again". The text is an alert (`role="alert"`), which is the exception to rule 6 of [Structure for a screen reader](../accessibility.md#structure-for-a-screen-reader): the learner must know at once that the part is not there. The title and the other parts of the page stay, and they work. A press on "Try again" loads the part again, and the button goes away. The focus then goes to the title of the page (the `h1`, with `tabindex="-1"`), and never to the body element. Example: the [dictionary word list](content.md#states-of-the-word-list), when its code does not load.
 
 ## Sync panel
 

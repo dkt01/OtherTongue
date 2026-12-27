@@ -25,7 +25,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 
 1. Each control takes the focus with the keyboard, in the DOM order. The DOM order is the visual order. One part that is not a control is the exception: the tags of a [dictionary result](components/content.md#dictionary-result) (its rule 4).
 2. The focus ring shows with `:focus-visible`. No component removes the outline.
-3. **No part covers the control that has the focus** (WCAG 2.4.11). A pinned bar is beside the part that scrolls, not on top of it. The page has a `scroll-padding-bottom` for the keyboard panel ([Pinned parts](layout-navigation.md#pinned-parts)). The letter heading of the dictionary word list is pinned on top of the list. While it is pinned, the part that scrolls has a `scroll-padding-top` of the height of the heading or more (Pinned parts, rule 9).
+3. **No part covers the control that has the focus** (WCAG 2.4.11). A pinned bar is beside the part that scrolls, not on top of it. The page has a `scroll-padding-bottom` for the keyboard panel ([Pinned parts](layout-navigation.md#pinned-parts)). The letter heading of the dictionary word list is pinned on top of the list. A row that gets the focus stops below the pinned heading, and its focus ring is fully in view. A pinned heading button that gets the focus does not move the list (Pinned parts, rule 9, which also gives one method).
 4. **After a change of page or step, the focus moves to the title of the new page or step.** The title is then fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view.
 5. **When a result shows, the focus moves to the heading of the result.** The heading is an `h2` with `tabindex="-1"`. The result is not in a live region.
 6. "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word. The page scrolls to the new word only if the button stays fully in view.
@@ -33,7 +33,11 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 8. After "Close" on the festival notice, the focus goes to the title of the next-lesson card. If the page has no such card, the focus goes to the `h1` of the page ([The notice](festivals.md#the-notice), rule 2).
 9. A press on a key of the on-screen keys does not move the focus from the text field.
 10. An Easter egg never moves the focus.
-11. In the [dictionary word list](components/content.md#dictionary-word-list), a jump to a letter moves the focus to the heading button of that letter. When the sheet "Go to a letter" closes with no jump, the focus goes back to the heading button that opened it. A change of the check box and a change of the search field do not move the focus, and the page does not scroll then ([Search field](components/input.md#search-field), rule 5). The [dictionary spec](../specs/dictionary.md) has the other focus rules of the list: the arrival, "Show all words", and the return from a word (its sections 16.5 and 16.6).
+11. The [dictionary word list](components/content.md#dictionary-word-list) has these focus rules:
+    - A jump to a letter moves the focus to the heading button of that letter.
+    - When the sheet "Go to a letter" closes with no jump, the focus goes back to the heading button that opened it. The list does not move.
+    - A change of the check box does not move the focus, and the page does not scroll. The same applies to a change of the search field ([Search field](components/input.md#search-field), rule 5).
+    - The [dictionary spec](../specs/dictionary.md) has the other focus rules of the list, in its sections 16.4 to 16.6: the arrival, "Show all words", "Try again" and the return from a word.
 
 ## Structure for a screen reader
 
@@ -42,7 +46,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 3. The place navigation is a `nav` with the name "Main". The current place has `aria-current="page"`.
 4. A list is a list. A table of words is a table, and it keeps its roles when it becomes a list of blocks.
 5. A decoration has `aria-hidden="true"`: a motif, a festival drawing, the "done" mark of a tile, the line of the path, an icon beside its words.
-6. A live region is polite (`role="status"`). A lesson has no assertive live region.
+6. A live region is polite (`role="status"`). A lesson has no assertive live region. The exception is an error outside a lesson that the learner must know at once: its text is an alert (`role="alert"`). The standard names one such error: a part of a page that cannot load ([Error block](components/feedback.md#error-block), rule 6).
 7. A word that the learner must read is text. It is never an image and never only a name of a control.
 8. The name of a control starts with the words in view ([Words](words.md#text-for-a-screen-reader)). The one exception is a letter control of the dictionary word list: its name starts with the word "Letter", and the words in view follow in their order ([Letter heading](components/content.md#letter-heading), rule 1).
 9. A script quiz can give letter names in English for a screen reader: the setting "Quiz letters as names". The standard does not change it.
@@ -83,19 +87,25 @@ The build must have these tests. Not each one exists today. Tests 1 to 8 and tes
 
 ### Tests for pinned parts
 
-A Playwright test runs 3 times:
+A Playwright test runs 4 times. Run 4 is a phone on its side, and it opens only the Dictionary (rule 5).
 
 | Run | Text size | Viewport |
 | --- | --- | --- |
 | 1 | 100% | 360 by 553 px |
 | 2 | 130% | 360 by 740 px |
 | 3 | 200% | 360 by 740 px |
+| 4 | 100% | 740 by 360 px |
 
-1. Each run opens the home page, a quiz step, a result and a typed answer.
+1. Each of the runs 1 to 3 opens the home page, a quiz step, a result and a typed answer.
 2. On each page, the test measures the height that is not below a pinned or sticky part. The test fails if this height is less than 50% of the viewport height. For the typed answer the limit is 30%.
 3. In run 1, the test also fails if the place bar of the home page is not pinned.
 4. On the typed answer, the test moves the focus with Tab through each control. It fails if a part of the control that has the focus is under the keyboard panel. It checks the rectangles, and it does a hit test at the center of the control.
-5. Each run also opens the Dictionary with a word list of 20 words or more, and it scrolls into the list. A fourth run does the same on a phone on its side: 100% text, 740 by 360 px. Rule 2 applies, and a pinned letter heading counts as a pinned part. The test moves the focus with Tab and with Shift+Tab through the rows and the heading buttons of 2 letters. It fails if a part of the control that has the focus is under a pinned letter heading. It checks the rectangles, and it does a hit test at the center of the control. In run 1 it also fails if the letter heading is not pinned. In each run it fails if the letter heading is pinned while a bar is not. The test runs in Chromium and in Firefox ([Pinned parts](layout-navigation.md#pinned-parts), rule 9).
+5. Each of the 4 runs opens the Dictionary with a word list of 20 words or more, and it scrolls into the list. Rule 2 applies, and a pinned letter heading counts as a pinned part. The test runs in Chromium and in Firefox ([Pinned parts](layout-navigation.md#pinned-parts), rule 9).
+   - The test moves the focus with Tab and with Shift+Tab through the rows and the heading buttons of 2 letters.
+   - It fails if a part of the control that has the focus, or a part of its focus ring, is under a pinned letter heading. It checks the rectangles, and it does a hit test at the center of the control.
+   - It fails if the list moves when a pinned heading button gets the focus with Shift+Tab. The scroll position must be the same before and after.
+   - In run 1 it also fails if the letter heading is not pinned.
+   - In each run it fails if the letter heading is pinned while a bar is not.
 
 ## Not tested
 

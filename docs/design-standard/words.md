@@ -156,7 +156,7 @@ These are the fixed texts of the stage 2 parts ([Day count and daily goal](compo
 
 ## Texts of the dictionary word list
 
-These are the fixed texts of the [dictionary word list](components/content.md#dictionary-word-list). The numbers and the letters are examples. The last column gives the text for a count of 1, where it differs. The [dictionary spec](../specs/dictionary.md) has the texts of the status line also, in its section 16.4. A PR that changes one of them changes the 2 documents.
+These are the fixed texts of the [dictionary word list](components/content.md#dictionary-word-list). The numbers and the letters are examples. The last column gives the text for a count of 1, where it differs. The [dictionary spec](../specs/dictionary.md) has the texts of the status line also, in its section 16.4, except the loading text (rule 8). A PR that changes one of them changes the 2 documents.
 
 | Where | Text | With a count of 1 |
 | --- | --- | --- |
@@ -187,6 +187,7 @@ These are the fixed texts of the [dictionary word list](components/content.md#di
 5. The texts in view of a letter heading are in its name, in the same order. The name starts with the word "Letter" ([Letter heading](components/content.md#letter-heading), rule 1).
 6. The error text is a text of the designer ([R24](changing-the-standard.md#open-decisions)). It says what is true and what the learner can do (rule 1 of [Voice](#voice)). The spec asks for an error with "Try again", and it does not give the words.
 7. No text says that the list leaves out a word. The list does not have the 9 Telugu digits, and the counts do not count them (dictionary spec, section 16.1).
+8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec names this message "Loading" in the table of its section 16.4, and it does not give the words.
 
 ## Text budgets
 
