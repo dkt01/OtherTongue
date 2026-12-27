@@ -82,6 +82,7 @@ The lesson start and the lesson end have the close button or no header. They hav
 1. "Skip to main content" is the first link of each page. It shows when it has the focus.
 2. "Skip to places" is the first link of a main page when the place bar is not pinned ([Pinned parts](../layout-navigation.md#pinned-parts)). It shows when it has the focus, at the upper left of the page. It moves the focus to the first place of the bar.
 3. Each skip link is a button of the variant "Second", so its text has 4.5:1 or more.
+4. "Skip the word list" is the link before the first letter heading of the [dictionary word list](content.md#dictionary-word-list). It shows when it has the focus. It moves the focus to the first control after the last word of the list. Thus a keyboard user does not go through each word to get to the parts below the list. The list of all words has one tab stop for each word, and one for each letter heading.
 
 ## Sheet "Your languages"
 

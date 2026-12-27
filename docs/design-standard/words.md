@@ -56,6 +56,9 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Romanization, English, Sound | The 3 helpers of Telugu | Transliteration, Translation, Audio |
 | Draft | A lesson that a native speaker did not check | Beta, Unreviewed |
 | Unverified | A dictionary entry or a note that a native speaker did not check | Unconfirmed, Draft (for an entry) |
+| Learned, learned words | A word that the learner has in review. "Learned" is the tag of such a word in a list of the Dictionary. The check box is "Only learned words" | Known, Mastered, Studied, Done (for a word), My words |
+| A to Z | The order of the dictionary word list, in the status line | Alphabetical, Sorted, A–Z |
+| Go to a letter | The action of a letter heading in the dictionary word list, and the title of its sheet ([texts](#texts-of-the-dictionary-word-list)) | Jump, Index, Go to, Alphabet |
 | Synthetic voice | A sound that a machine made | AI voice, TTS |
 | Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
@@ -151,6 +154,40 @@ These are the fixed texts of the stage 2 parts ([Day count and daily goal](compo
 8. "Welcome back." has a full stop and no name of the learner. The app has no longer form of this text.
 9. The 2 hints are texts of the designer ([R15](changing-the-standard.md#open-decisions)). The hint of "Show the day count" is the hint of the mockups of option A, which the `accessibility` agent accepted, with 3 changes. It names the short review. Its second sentence is shorter, with 25 words. That sentence starts with "Turn this off to hide the 2 counts", and it does not have the words "in 3 places". The hint of "Daily goal" says "at the end of a lesson or a short review". This hint says "after a lesson or a short review" for the same place, because the shorter words keep the sentence at 25 words. Its last sentence is "Saved with your progress." The note is the note of the mockups of option A, with no change.
 
+## Texts of the dictionary word list
+
+These are the fixed texts of the [dictionary word list](components/content.md#dictionary-word-list). The numbers and the letters are examples. The last column gives the text for a count of 1, where it differs. The [dictionary spec](../specs/dictionary.md) has the texts of the status line also, in its section 16.4. A PR that changes one of them changes the 2 documents.
+
+| Where | Text | With a count of 1 |
+| --- | --- | --- |
+| Status line, while the list loads | "Loading the dictionary…" | |
+| Status line, the check box is on | "54 learned words, A to Z." | "1 learned word, A to Z." |
+| Status line, the check box is off | "278 words, A to Z." | "1 word, A to Z." |
+| Status line, the check box is on and the learner has no learned word | "You have no learned words yet. Words that you learn in a lesson come here." | |
+| Status line, the check box is on and each learned word is a word that the list does not show | "No learned words to show here yet. Words that you learn in a lesson come here." | |
+| Status line, the app cannot read the learned words | "Your learned words could not be read." | |
+| Text after the last word of a learned list | "Words that you learn in a lesson come here." | |
+| Button of the empty state, and button after the last word of a learned list | "Show all words" | |
+| Tag of a learned word | "Learned" | |
+| Skip link | "Skip the word list" | |
+| Letter heading: the texts in view | "M", "28 words", "Go to a letter" | "F", "1 word", "Go to a letter" |
+| Letter heading that is a button: the name | "Letter M, 28 words. Go to a letter" | "Letter F, 1 word. Go to a letter" |
+| Letter heading that is plain text: the name | "Letter M, 3 words" | "Letter F, 1 word" |
+| Sheet: the title. It is also the accessible name of the dialog | "Go to a letter" | |
+| Sheet: the button of the bar | "Close" | |
+| Sheet: a letter button, the texts in view | "M", "28 words" | "F", "1 word" |
+| Sheet: a letter button, the name | "Letter M, 28 words" | "Letter F, 1 word" |
+| Error, when the code of the list does not load | "The word list did not load. You can still search." | |
+| Button of that error | "Try again" | |
+
+1. A count of 1 has the singular of its noun (rule 5 of [Form](#form)).
+2. **The status line says the order.** "A to Z" is in each count text, so a screen reader user hears the order of the list. The order is that of the romanization that each row shows.
+3. No text gives a count of 0. The empty state says what comes here ([The first run](patterns/README.md#the-first-run), rule 6).
+4. **No text of the list is about what the learner did not do** (rule 8 of [Voice](#voice)). "You have no learned words yet." is the fact that the learner needs, and the next sentence says where learned words come from. The human decided that the empty state has a short text ([Dictionary word list](components/content.md#dictionary-word-list)).
+5. The texts in view of a letter heading are in its name, in the same order. The name starts with the word "Letter" ([Letter heading](components/content.md#letter-heading), rule 1).
+6. The error text is a text of the designer ([R24](changing-the-standard.md#open-decisions)). It says what is true and what the learner can do (rule 1 of [Voice](#voice)). The spec asks for an error with "Try again", and it does not give the words.
+7. No text says that the list leaves out a word. The list does not have the 9 Telugu digits, and the counts do not count them (dictionary spec, section 16.1).
+
 ## Text budgets
 
 The interface is in English. A translated interface is not decided: **Open: [D18](changing-the-standard.md#open-decisions).** These rules make the layout ready for it, and for 200% text. The budgets are a proposal of the designer, made from the texts of the mockups.
@@ -167,7 +204,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Notice, banner | 2 sentences or less | It wraps |
 | Note for a new feature | A name in bold, then 2 sentences or less | It wraps |
 | Hint of a setting | 4 sentences or less | It wraps |
-| Status line | 1 sentence | It wraps |
+| Status line | 2 short sentences or less: "You have no learned words yet. Words that you learn in a lesson come here." | It wraps |
 | A change in "What's new" | 140 characters or less, and 2 to 5 changes for a release. The [spec](../specs/whats-new.md) owns these 2 limits (section 2) | `npm test` checks the data file. It wraps |
 
 1. A translated text can be 30% to 40% longer. A text in an Indic script is also taller.

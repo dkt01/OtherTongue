@@ -152,7 +152,7 @@ A status line is a text that a screen reader says with no move of the focus.
 
 1. It is a region with `role="status"` (polite). The app has no assertive live region in a lesson.
 2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump. The one exception is [the status region of an end](learning.md#the-status-region-of-an-end): it is not in view, because the day line in view has the same words.
-3. Uses: the count of search results, the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again.", and the new day counts at a lesson end or at the end of a short review.
+3. Uses: the count of search results, the count and the order of the [dictionary word list](content.md#dictionary-word-list), the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again.", and the new day counts at a lesson end or at the end of a short review.
 4. A result of a quiz is not a status line. The focus moves to its heading.
 
 ## Loading block
@@ -165,7 +165,8 @@ A status line is a text that a screen reader says with no move of the focus.
 
 1. The place navigation stays on a loading page.
 2. No spinner turns without end. If the load takes more time, the text and the still blocks stay.
-3. A part of a page that loads has the same block in its place. It has the size of the content that comes, so the page does not jump.
+3. A part of a page that loads has the same block in its place. It has the size of the content that comes, so the page does not jump. Example: the blocks of the [dictionary word list](content.md#states-of-the-word-list) have the height of a row, and the text "Loading the dictionary…" is in the status line.
+4. If the content is ready when the page opens, no loading block shows. A block does not flash for a moment.
 
 ## Error block
 
@@ -182,6 +183,7 @@ A page that cannot show its content has a title, a text and one action.
 3. An error of one control shows near that control, in `--c-color-wrong-text` with the alert icon ([Text field](input.md#text-field)).
 4. An error is never a color only, and never a toast that goes away.
 5. A page that a mailed link opened has no reload action. Its text says to open the link again: "Connect to the internet, then open the link in the email again." Its action is the way back.
+6. When only one part of a page cannot load, the page is not an error block. The error is in the place of that part: a text in `--c-color-wrong-text` with the alert icon, then the main button "Try again". The text is an alert (`role="alert"`). The title and the other parts of the page stay, and they work. Example: the [dictionary word list](content.md#states-of-the-word-list), when its code does not load.
 
 ## Sync panel
 
@@ -196,7 +198,7 @@ The short form of the state is the second line of the place "You": "Synced" or "
 
 ## Sheet and side panel
 
-An overlay for a short task that belongs to the page below: "Report a problem", "Your languages". ["What's new"](#whats-new) also has this form.
+An overlay for a short task that belongs to the page below: "Report a problem", "Your languages", ["Go to a letter"](content.md#sheet-go-to-a-letter). ["What's new"](#whats-new) also has this form.
 
 | Part | Phone | Desktop |
 | --- | --- | --- |
@@ -208,7 +210,7 @@ An overlay for a short task that belongs to the page below: "Report a problem", 
 
 1. The sheet is a native modal `dialog`. The page below is inert while it is open.
 2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it. If no control opened it (rule 8), the focus goes to the title of the page below: the `h1`, with `tabindex="-1"`. The focus never goes to the body element.
-3. The Escape key and the button "Close" close it. A press on the scrim does not close it.
+3. The Escape key and the button "Close" close it. A press on the scrim does not close it. The one exception is the sheet ["Go to a letter"](content.md#sheet-go-to-a-letter): a press on its scrim closes it. Reason: the learner opened that sheet, it has no field, and a close stores nothing and loses nothing. A sheet with a form can lose the text of the learner, and "What's new" stores the release as seen ([R21](../changing-the-standard.md#open-decisions)).
 4. Motion: the sheet moves in from its edge, and the scrim fades in ([Motion](../motion.md#named-motions)).
 5. With forced colors the sheet has an edge of `CanvasText`. The token `--c-color-scrim` is then `Canvas`. The sheet sets an opacity of 70% on its scrim layer, in its own forced-colors rule.
 6. The bar must not cover the control that has the focus (WCAG 2.4.11). The bar stays at the top only while it takes 25% or less of the height of the sheet. The sheet then has a `scroll-padding-top` of the height of the bar or more. A taller bar (large text on a short phone) scrolls with the body. This rule gives the result, not the method. The build can measure the 2 heights, as it does for the pinned parts of a page ([Pinned parts](../layout-navigation.md#pinned-parts), rule 3). The build can also use a limit in the style sheet that gives the same result at each text size. The sheet "Report a problem" has such a limit.

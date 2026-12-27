@@ -69,8 +69,10 @@ The field for the [retype after a miss](feedback.md#retype-after-a-miss) is a ty
 
 1. A text field with the search icon in its box, at the left. Its label is in view: "Search words". Its hint says what the learner can type: "Telugu, romanized or English".
 2. Below the field: the check box "Only learned words", and the button "Show all words".
-3. A polite status line says what the list shows: "1 learned word. 3 other words match."
-4. The results are below the status line ([Dictionary](content.md#dictionary-result)).
+3. A polite status line says what the list shows: "1 learned word. 3 other words match." With an empty field, it gives the count and the order of the word list: "54 learned words, A to Z."
+4. The results are below the status line ([Dictionary](content.md#dictionary-result)). With an empty field, the [dictionary word list](content.md#dictionary-word-list) is in their place. A search starts at the first letter that the learner types ([dictionary spec](../../specs/dictionary.md), section 5, rule 3).
+5. **No scroll during a change.** The page does not scroll while the focus is in the search field or on the check box. After each change, the control that the learner uses is at the same place in the window. The results, or the word list, show below it. New content can be shorter than the old content, and a browser then moves the page. Thus the part below the status line keeps the height that it needs, until the next change (dictionary spec, section 16.4, rule 5). The `accessibility` agent asked for this rule in its review of bead OtherTongue-cdta.73.1 (WCAG 2.4.11 and 3.2.2). The test is in [Tests of the word list](content.md#tests-of-the-word-list).
+6. With an empty field, the button "Show all words" of rule 2 does not show. The word list has the button in 2 other places: below the status line in the empty state, and after the last word of a learned list ([Parts of the word list](content.md#parts-of-the-word-list)).
 
 ## Check box and radio group
 

@@ -8,7 +8,7 @@ The app has 4 places. This is the navigation of option B, and the human decided 
 | --- | --- | --- |
 | **Learn** | The home page: the next-lesson card, the due card and the path of word tiles. A done lesson with redo | The path icon |
 | **Script** | The path of the script lessons, and the letters ([Telugu skin](skins/telugu.md#script-page)) | A letter of the script, not a drawing |
-| **Dictionary** | 2 views: "Words" (search and entries) and "Culture notes" | The search icon |
+| **Dictionary** | 2 views: "Words" (the word list, search and entries) and "Culture notes" | The search icon |
 | **You** | Settings, the account and the sync state. The page "You" is not drawn: see [Not in this version](#not-in-this-version) | The person icon |
 
 Rules:
@@ -48,12 +48,12 @@ The sheet is in [Components](components/navigation.md#sheet-your-languages). A t
 | Template | Pages | Parts, in DOM order | Rules |
 | --- | --- | --- | --- |
 | Home | Learn, Script | Top bar. Title (`h1`). Helper switches. Notice slot. Next-lesson card. Due card. Path. "Report a problem" | Place navigation. Decoration slots. The language control |
-| List | Dictionary (the 2 views) | Top bar. Title. View control. Search or list. "Report a problem" | Place navigation |
+| List | Dictionary (the 2 views) | Top bar. Title. View control. Search or list. In the view "Words", that part is the search field, the check box, the status line, and then the [dictionary word list](components/content.md#dictionary-word-list) or the results. "Report a problem" | Place navigation |
 | Detail | Dictionary entry, culture note, a done lesson, Settings | A way back as the first item. Title. Helper switches. Sections. "Report a problem" | Place navigation |
 | Task | Lesson start, lesson step, quiz, review item | Header: close button, progress, step count. Draft banner. Task. Content. Helper switches. "Report a problem". Action bar | No place navigation. No decoration. One task |
 | End | Lesson end, review end | Draft banner. The lesson-end drawing. Title. Gains. Table of words. "Report a problem". Actions | The drawing of the skin. The buttons are there from the start |
 | Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text. The fields obey [Sign-in fields](components/input.md#sign-in-fields) |
-| Overlay | "Report a problem", "Your languages", ["What's new"](components/feedback.md#whats-new) | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
+| Overlay | "Report a problem", "Your languages", ["What's new"](components/feedback.md#whats-new), ["Go to a letter"](components/content.md#sheet-go-to-a-letter) | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
 | State | Loading, load error | Title. A text. One action | Place navigation stays |
 | Portal | Review portal of the native speaker | Top bar with the logo tile, "Review" and "Back to lessons". The page | No place navigation. No decoration. Targets of `--c-size-target-portal` |
 
@@ -62,7 +62,7 @@ Rules for each template:
 1. Each page has one `main` landmark, one `h1` and a unique page title.
 2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note.
 3. "Report a problem" is the last item of each signed-in page. On a lesson step and on the lesson end, it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
-4. The DOM order is the visual order.
+4. The DOM order is the visual order. The one exception is the tags of a [dictionary result](components/content.md#dictionary-result): they show in line 1, and they are after the meaning in the markup (its rule 4).
 
 ### Home on a phone
 
@@ -79,7 +79,17 @@ Rules for each template:
 2. 2 columns with a gap of `--c-space-8`: the main column, and a side column of `--c-layout-width-side`.
 3. Main column: the next-lesson card, then the path. Side column: the due card, then the ["Today" card](components/learning.md#today-card) (stage 2, on Learn only) or the card "Good to know" (a new learner).
 4. The path has 2 columns on desktop in each language.
-5. A page with one column (Dictionary, Settings, a culture note) has a largest width of `--c-layout-width-page` and is in the middle.
+5. A page with one column (Dictionary, Settings, a culture note) has a largest width of `--c-layout-width-page` and is in the middle. This rule does not apply to the view "Words" of the Dictionary, which has 2 columns ([The Dictionary on desktop](#the-dictionary-on-desktop)).
+
+### The Dictionary on desktop
+
+1. The view "Words" has 2 columns with a gap of `--c-space-8`: the list column and the entry column. The list column is 24 rem wide or less. The entry column takes the other space ([Dictionary result](components/content.md#dictionary-result), rule 2).
+2. The list column holds the search field, the check box, the status line, and then the [dictionary word list](components/content.md#dictionary-word-list) or the results.
+3. **The entry column stays in view while the list scrolls.** Before this rule, the 2 columns scrolled together, and the entry went out of view in a long list. The human selected the design that draws this rule (option A of bead OtherTongue-cdta.73.1, 2026-12-25).
+4. Rule 3 applies only while the window is high enough for the entry. If the entry is higher than the visible part of the page, the entry scrolls with the page. Thus a learner can get to each part of the entry with the scroll of the page, also with the keyboard. The entry column is not a second box that scrolls. The mockups draw such a box, and the build does not copy it ([dictionary spec](../specs/dictionary.md), section 16.5, rule 7).
+5. The entry column is beside the list, and it is not on top of a part that scrolls. Thus it does not cover the control that has the focus. It is content and not a bar, so it does not count for the 50% of rule 1 of [Pinned parts](#pinned-parts).
+6. When a word opens, the list does not move. The row of the word gets the current look.
+7. On a phone the page has one column. The entry is a page of its own.
 
 ### Task pages
 
@@ -90,20 +100,27 @@ Rules for each template:
 
 ## Pinned parts
 
-A pinned part stays in view while the page scrolls. Option B has 4: the top bar or step header, the place bar, the action bar, and the result in the action bar.
+A pinned part stays in view while the page scrolls. Option B has 4: the top bar or step header, the place bar, the action bar, and the result in the action bar. The [dictionary word list](components/content.md#dictionary-word-list) adds a fifth: its letter heading (rule 9).
 
 1. **The pinned parts stay pinned only while they take 50% or less of the visible viewport height, at the current text size.**
-2. When they take more, nothing is pinned. Each part scrolls with the page, in the DOM order. The place bar is then the last part of the page.
+2. When they take more, nothing is pinned. Each part scrolls with the page, in the DOM order. The place bar is then the last part of the page. Rule 9 has one case in which only one part stops: the letter heading of the dictionary word list.
 3. The build measures the heights. An `em` media query is not sufficient, because it does not follow the text size setting of each phone.
 4. A short phone at 100% text (a visible viewport about 553 px high) keeps its place bar.
-5. A pinned bar is never on top of the part that scrolls. The page scrolls in the space between the bars. Thus a bar does not cover the control that has the focus.
+5. A pinned bar is never on top of the part that scrolls. The page scrolls in the space between the bars. Thus a bar does not cover the control that has the focus. One pinned part is not a bar, and it is in the part that scrolls: the letter heading of the dictionary word list (rule 9).
 6. When the place bar is not pinned, the first link of each main page is "Skip to places". It shows when it has the focus. It moves the focus to the first place.
 7. **The on-screen keyboard is the one exception.** It stays at the bottom edge, with 56% of the viewport height or less. On a step with the keyboard, the other parts stay pinned only while the content keeps 30% of the viewport height or more.
 8. A pinned keyboard is on top of the page. The page then has a `scroll-padding-bottom` of the keyboard height or more. A control that gets the focus stops above the keyboard.
+9. **The letter heading of the dictionary word list stays at the top of the part that scrolls while the words of its letter are in view.** It is the one pinned part that is on top of content. The human selected the design that draws it (option A, "Sticky letters", of bead OtherTongue-cdta.73.1, 2026-12-25).
+   - The heading has the fill of the page, `--s-color-bg`. Thus no row shows through it.
+   - While the heading is pinned, the part that scrolls has a `scroll-padding-top` of the height of the heading or more. Thus a row that gets the focus stops below the heading, and the heading does not cover the control that has the focus (WCAG 2.4.11). The part that scrolls has this padding only while the heading is pinned.
+   - **The heading counts for the 50% of rule 1.** The build measures the height of one pinned heading at the current text size, and adds it to the heights of the bars.
+   - **The heading stops first.** If the bars and the heading together take more than 50% of the visible viewport height, the heading is not pinned, and it scrolls with the list. Then rule 1 applies to the bars alone. Thus the heading never makes a bar go away ([R22](changing-the-standard.md#open-decisions)).
+   - A heading that is not pinned is at its place in the list. Each letter heading of a list of 20 words or more is the button "Go to a letter", so the way to a far letter is in each letter part also then ([Letter heading](components/content.md#letter-heading), rule 2).
+   - Example: at 360 by 740 px with 100% text, the heading is 48 px high, and it is pinned. With 200% text, the top bar and the place bar take more than 50% of the height, so nothing is pinned. The heading then has 2 lines and is 107 px high.
 
 The tests for these rules are in [Accessibility](accessibility.md#tests-for-pinned-parts).
 
-A phone on its side has a short viewport. Rule 1 applies: no bar is pinned if the bars take more than 50% of the height. No mockup shows a phone on its side.
+A phone on its side has a short viewport. Rule 1 applies: no bar is pinned if the bars take more than 50% of the height. Rule 9 applies to the letter heading in the same way. No mockup shows a phone on its side.
 
 ## Widths between a phone and a desktop
 

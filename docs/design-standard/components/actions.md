@@ -73,8 +73,11 @@ A tag is a short label for a state. It is not a control and it takes no focus.
 | Done | `--c-color-ok` | `--c-color-ok-fill` | The check mark |
 | Draft, Unverified | `--c-color-draft` | `--c-color-draft-fill` | The alert |
 | Not started, Script, Speech | `--s-color-text` | `--s-color-card` | None |
+| Learned | `--s-color-text` | `--s-color-card` | The check mark |
 
-A tag for a state that is a meaning (done, draft) has an icon. The words carry the meaning.
+A tag for a state that is a meaning (done, draft, learned) has an icon. The words carry the meaning.
+
+The tag "Learned" is on the row of a learned word in a list of the Dictionary that also has words that are not learned ([Dictionary result](content.md#dictionary-result), rule 4). It does not have the colors of "Done". Reason: `--c-color-ok` says "right" in a lesson, and a learned word is not a right answer.
 
 ## Audio button
 
