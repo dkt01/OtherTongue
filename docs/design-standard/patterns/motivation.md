@@ -69,7 +69,7 @@ These rules apply:
 
 The streak is a count of practice days in a row. It is a named exception to the "no pressure" rule: [Exceptions by the human](../principles.md#exceptions-by-the-human).
 
-The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has the questions. The human answered a fourth point on the same day, about the words "reset to 1" of the answer in the first row. It is row 4 of the table. On 2026-12-26 the human selected the design and answered 2 more points. Bead OtherTongue-cdta.74.4 has them, and they are the last 3 rows.
+The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has the questions. The human answered a fourth point on the same day, about the words "reset to 1" of the answer in the first row. It is row 4 of the table. On 2026-12-26 the human selected the design and answered 2 more points. Bead OtherTongue-cdta.74.4 has them, and they are rows 5 to 7. On the same day the human answered one more point, about the marigold of the day line. Bead OtherTongue-cdta.74.5 has it, and it is the last row.
 
 | Point | Answer of the human | Thus |
 | --- | --- | --- |
@@ -80,6 +80,7 @@ The human answered 3 more points on 2026-12-25. Bead OtherTongue-cdta.74.2 has t
 | Which of the 3 options of bead OtherTongue-cdta.74.3 does the streak get? | "I choose option a for 6l7.271.3 and option a for cdta.74.3." | The design is option A, "In the day chip": the streak is the second fact of the day count (rule 8 below) |
 | When the streak goes up in option A, does the old number move up and out, and then the new number come in, as in option B? | "Yes, old then new" | At a rise, the motion shows the old number as it goes out, and then the new number as it comes in. After a missed day only the 1 comes in, as row 4 says ([motion 15](../motion.md#the-count-of-the-streak)) |
 | Does the small marigold ship in the day chip, on the "Today" card and in the note "New: days practiced", before a native speaker confirms it? | "Yes, ship it" | These 3 uses ship unconfirmed ([Motifs](../motifs.md#named-exception-the-telugu-skin)) |
+| Does the small marigold also ship in the day line of the list of gains, before a native speaker confirms it? | "Yes, I agree with the recommendation to include the marigold." | The recommendation was "yes". Thus this use ships unconfirmed also, and the day line has the small flower as its icon ([D25](../changing-the-standard.md#answered-decisions)) |
 
 Rules:
 
@@ -106,18 +107,17 @@ The design is option A, "In the day chip", of bead OtherTongue-cdta.74.3. The hu
 9. **The words in view are "in a row"**, after the days practiced: "12 days practiced", then "5 in a row". The app does not show the word "streak" ([Words](../words.md#fixed-terms)).
 10. **A count of 1 shows:** "1 in a row". The human wants a motion when the count starts at 1, so the streak shows from the first day. On the first day, "1 day practiced" and "1 in a row" say the same thing.
 11. **Before the next practice, the streak does not show.** After a full local day with no practice, the streak has no count until the learner practices again (rule 3). The day count then has one fact, and nothing is in the place of the second fact: no zero, no text, no sign and no empty place. The days practiced do not change ([States of the day counts](../components/learning.md#states-of-the-day-counts)).
-12. **The drawing beside the count does not depend on the count.** The small flower of the day chip has the same shape and the same size for each count. Thus the drawing does not get smaller or emptier after a missed day (rule 4). The day line has no drawing until the human answers [D25](../changing-the-standard.md#open-decisions).
+12. **The drawing beside the count does not depend on the count.** The small flower of the day chip has the same shape and the same size for each count. The same is true for the small flower of the day line. Thus the drawing does not get smaller or emptier after a missed day (rule 4).
 13. **The motion** of the count is [motion 15](../motion.md#the-count-of-the-streak). It has a form for a rise, for a start at 1 and for a change by more than 1. With reduced motion, the new count shows at once.
 14. **For a screen reader,** the text of the day count is the text in view: "12 days practiced, 5 in a row". It has only the new counts, and rule 4 applies to it. A screen reader says a change of the count one time, politely, and the focus does not move. Only a lesson end and the end of a short review say it, in [the status region of an end](../components/learning.md#the-status-region-of-an-end). The top bar and the "Today" card have no live region.
 
-The mockups of option A differ from the standard in 6 points, and the standard is correct:
+The mockups of option A differ from the standard in 5 points, and the standard is correct:
 
 - The mockups draw each chip as a link, and the goal chip has an `aria-label`. A chip is text ([Day chip](../components/learning.md#day-chip), rule 1).
 - The goal chip of the mockups shows "14 of 20 answers", and the word "today" is only in its `aria-label`. In the standard the word is in view at each width ([Goal chip](../components/learning.md#goal-chip), rules 3 and 4).
 - The mockups play an earlier motion with no old number. The human decided the old number of a rise after the mockups (rule 13).
 - The mockups have `role="status"` on the day line in view. The status region is a different element, and it is not in view ([the status region of an end](../components/learning.md#the-status-region-of-an-end), rule 3).
-- The mockups draw the small flower at the start of the day line at an end. That line has no drawing until the human answers [D25](../changing-the-standard.md#open-decisions) (rule 12).
-- The hints of the mockups end with "Saved on this device.", they do not name the short review, and the hint of "Daily goal" has 6 sentences. Their sentences about the 3 places have more than 25 words. The 2 values sync ([Stage 2](#stage-2), rules 2 and 8), and the texts of [Words](../words.md#texts-of-the-day-counts-and-the-daily-goal) are correct.
+- The hints of the mockups end with "Saved on this device.", they do not name the short review, and the hint of "Daily goal" has 6 sentences. In each of the 2 hints of the mockups, the sentence with the words "in 3 places" has more than 25 words. The 2 values sync ([Stage 2](#stage-2), rules 2 and 8), and the texts of [Words](../words.md#texts-of-the-day-counts-and-the-daily-goal) are correct.
 
 The README of the mockups has the 5 answers of [How to add an element](#how-to-add-an-element) for the streak ([design/OtherTongue-cdta.74.3](../../../design/OtherTongue-cdta.74.3/README.md#the-5-answers-of-how-to-add-an-element)).
 

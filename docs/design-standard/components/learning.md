@@ -181,7 +181,7 @@ The drawing of the language skin (`s-motif-end`), at the top of the lesson end. 
 The lesson end and the review end list what the learner did.
 
 1. Each line is a box: fill `--s-color-card`, edge `--c-shape-line` in `--s-color-line-soft`, `--c-shape-radius-small`, padding `--c-space-2` and `--c-space-3`.
-2. A line has an icon of `--c-icon-size-large` in `--s-color-accent-text`, and a text with its number in `--c-type-weight-title`: "**3** new words are now in review".
+2. A line has an icon of `--c-icon-size-large` in `--s-color-accent-text`, and a text with its number in `--c-type-weight-title`: "**3** new words are now in review". The one exception is the icon of the day line of stage 2 ([Lines at an end](#lines-at-an-end), rule 7).
 3. A line with a count of 0 does not show.
 4. Each number is a count of events ([Motivation](../patterns/motivation.md#rules)). No line has a score, a percent or a time.
 
@@ -218,7 +218,7 @@ Other chapters own these rules:
 | Drawing | The small flower of the skin: the small form of `s-motif-end` ([Motifs](../motifs.md#slots)). `--c-icon-size-place`, in `--s-color-deco`. It is `aria-hidden` |
 | First fact | The days practiced: "12 days practiced" |
 | Second fact | The streak: "5 in a row". It is in the chip only when the streak shows ([States](#states-of-the-day-counts)) |
-| Text on a phone | "12 days" in `--c-type-size-small` and `--c-type-weight-control`. "practiced" and the second fact in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted`. `--c-type-leading-title` |
+| Text on a phone | "12 days" in `--c-type-size-small` and `--c-type-weight-control`. "practiced" and the second fact in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted`. The line height of each line is `--c-type-leading-title` |
 | Text on desktop | One line in `--c-type-size-body`, `--c-type-weight-control` and `--s-color-text`: "12 days practiced · 5 in a row" |
 
 On a phone the chip has 3 forms:
@@ -245,7 +245,7 @@ Rules:
 | --- | --- |
 | Box | The box of the day chip |
 | Drawing | A ring of `--c-icon-size-large`: a track in `--s-color-track`, and a fill in `--s-color-accent` with round ends. The line is 10% of the size of the ring. The fill starts at the top and goes clockwise. Its length is the count divided by the goal, and it is the full ring for a count that is the goal or more. It is `aria-hidden` |
-| Text on a phone | "14 of 20" in `--c-type-size-small` and `--c-type-weight-control`. Below it, "answers today" in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted`. `--c-type-leading-title` |
+| Text on a phone | "14 of 20" in `--c-type-size-small` and `--c-type-weight-control`. Below it, "answers today" in `--c-type-size-micro`, `--c-type-weight-strong` and `--s-color-text-muted`. The line height of each line is `--c-type-leading-title` |
 | Text on desktop | One line in `--c-type-size-body`, `--c-type-weight-control` and `--s-color-text`: "14 of 20 answers today" |
 
 On a phone the chip has 2 forms:
@@ -291,7 +291,7 @@ Rules:
    | A usual day, in a window of 553 px | 467 px | 481 px | 487 px |
    | The page view with the note "New: days practiced", in a window of 740 px | 666 px | 680 px | 674 px |
 
-   The note moves the card down. With the daily goal on, the button is then 6 px below the limit of a window of 740 px. In a window of 553 px, the button of that page view is below the limit with the daily goal Off and on. This page view is the one exception. The note shows one time, and rule 6 of "Home on a phone" names the exception ([R17](../changing-the-standard.md#open-decisions)).
+   The note moves the card down. In a window of 740 px, the button of that page view is above the limit with the daily goal Off: 666 px against 674 px. With the daily goal on, it is 6 px below that limit. A window of 553 px has the limit of 487 px. Thus, in that window, the button of that page view is below the limit with the daily goal Off and on. This page view is the one exception. The note shows one time, and rule 6 of "Home on a phone" names the exception ([R17](../changing-the-standard.md#open-decisions)).
 
 ### "Today" card
 
@@ -324,7 +324,7 @@ In this chapter, "an end" is a lesson end or a review end, which is the end of a
 | Line | Icon | Text | Shows |
 | --- | --- | --- | --- |
 | Goal line | The target icon, as each line of the list | "**22 answers today.** You reached your goal of 20." | At each end where the count of today is the goal or more. Never for a goal that the learner did not reach |
-| Day line | No drawing until the human answers [D25](../changing-the-standard.md#open-decisions) (rule 7) | "**12 days practiced** · 5 in a row" | At each end, when the days practiced show |
+| Day line | The small flower of the skin, in `--c-icon-size-large` and `--s-color-deco` (rule 7) | "**12 days practiced** · 5 in a row" | At each end, when the days practiced show |
 
 Rules:
 
@@ -332,9 +332,9 @@ Rules:
 2. The streak is the second fact of the day line. It has no line of its own. The first fact is in `--c-type-weight-title`, and the second fact has the weight of the line.
 3. The 2 facts are in one line if the line has room. If not, the line breaks between the 2 facts, and never inside a fact.
 4. The text for a screen reader of the day line is "12 days practiced, 5 in a row". The middle dot is `aria-hidden`, and a comma that is not in view is in its place.
-5. The lines show the counts after this run, in the first render of the end. A line does not come in later, and the end does not change after its first render.
-6. **An end can have no goal line and no day line.** This is the case if the app cannot read the counts in time. It is also the case if the log does not have the events of the run: the `lesson.completed` event for a lesson end, and 1 or more answers for the end of a short review. An example is a short review in which the learner skipped each step. The end then shows no error and no empty place ([spec](../../specs/practice-days.md), section 4, rule 2).
-7. **The day line has no drawing until the human answers [D25](../changing-the-standard.md#open-decisions).** The text of the line starts at the place of the icon, which is an exception to rule 2 of the [list of gains](#list-of-gains). Each other rule of the line applies. The mockups of option A draw the small flower of the skin at the start of the line. No native speaker has confirmed the flower, and no decision of the human names the day line ([Motifs](../motifs.md#named-exception-the-telugu-skin)). D25 has the proposal of the designer.
+5. The lines show the counts after this run, in the first render of the end. A line does not come in later, and the end does not change after its first render. **The one exception is the streak in view, at an end where motion 15 plays.** There, the first render shows the state from which the motion starts (rule 16 of [The count of the streak](../motion.md#the-count-of-the-streak)). At a rise, the day line shows the old number first. At a start at 1 and at a change by more than 1, the streak is not in view first, and its place is kept. When the motion ends, the line shows the new counts. The text for a screen reader of the line has the new counts from the first render (rule 4).
+6. **An end can have no goal line and no day line.** This is the case if the app cannot read the counts in time. It is also the case if the log does not have the events of the run. For a lesson end, that is the `lesson.completed` event. For the end of a short review, it is 1 or more answers. An example is a short review in which the learner skipped each step. The end then shows no error and no empty place ([spec](../../specs/practice-days.md), section 4, rule 2).
+7. **The icon of the day line is the small flower of the skin:** the small form of `s-motif-end`, in `--c-icon-size-large` and `--s-color-deco` ([Motifs](../motifs.md#slots)). The flower is a decoration, which is an exception to rule 2 of the [list of gains](#list-of-gains). It is `aria-hidden`, and it has the same shape and the same size for each count. With forced colors it is hidden, as its token says, and the words carry each count. In motion 15 it turns half a turn. The mockups of option A draw it. No native speaker has confirmed the flower. The human decided on 2026-12-26 that it ships in this line before the confirmation ([D25](../changing-the-standard.md#answered-decisions), [Motifs](../motifs.md#named-exception-the-telugu-skin)).
 8. The day line in view is not in a live region. The end has one status region for the change of the count ([The status region of an end](#the-status-region-of-an-end)).
 
 ### "Welcome back."
@@ -352,7 +352,7 @@ Rules:
 3. The text is in the first render of the end. It has no motion of its own, no icon and no drawing.
 4. It is not in a live region. A screen reader reads it after the title, in the order of the page.
 5. No control hides it. It has no count, so "Show the day count" does not hide it.
-6. At that lesson end, the day line has the look of each other day, for example "13 days practiced · 1 in a row". The streak can be more than 1 there, because a short review on an earlier day does not use up the text ([spec](../../specs/practice-days.md), section 4). No part of the page names the missed days.
+6. At that lesson end, the day line has the look of each other day, for example "13 days practiced · 1 in a row". The streak can be more than 1 there. The text shows at the first lesson end after the missed days, and the end of a short review never shows it. Thus a learner can come back with a short review on one day, and complete a lesson on the next day. That lesson end shows the text, and its day line says "14 days practiced · 2 in a row" ([spec](../../specs/practice-days.md), section 10, row 37). No part of the page names the missed days.
 
 ### The status region of an end
 
@@ -390,6 +390,7 @@ Rules:
 4. The app has no loading look and no error look for these parts. A part that the app cannot show is not there, and the page works.
 5. The goal chip and the goal row show only when the daily goal is not Off and the count of today is 1 or more. Thus each day starts with no goal chip, and no learner sees an empty ring.
 6. On each day, each place shows the same counts.
+7. **Rules 1 and 3 do not apply to the place that motion 15 keeps.** Those rules are about a part that a page view does not show at all, for example the streak before the next practice. At a start at 1 and at a change by more than 1, the streak exists. It comes into view in that page view or at that end. Motion 15 keeps its place from the first paint, so no part moves when the streak comes in ([The count of the streak](../motion.md#the-count-of-the-streak), rule 16).
 
 ### Tests of the day counts
 

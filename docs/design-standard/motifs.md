@@ -15,7 +15,7 @@ The app has 5 slots. A page has no other place for a decoration.
 | | | The greeting panel of the sign-in pages | 10 rem | `--s-color-accent-faint` |
 | | | The icon of the Script place | 1.25 rem | The text color of the place button |
 | `s-motif-end` | Language skin | The lesson-end drawing | Largest width `--c-layout-width-columns` | The decoration colors of the skin |
-| | | The small form: in the result "Right" and in a note for a new feature. The day line of the list of gains (stage 2) has no drawing until the human answers [D25](changing-the-standard.md#open-decisions) | `--c-icon-size-large` | `--s-color-deco` |
+| | | The small form: in the result "Right", in a note for a new feature, and in the day line at an end (stage 2) | `--c-icon-size-large` | `--s-color-deco` |
 | | | The small form in the day chip (stage 2) | `--c-icon-size-place` | `--s-color-deco` |
 | | | The flower of the drawing, in the day row of the "Today" card (stage 2): its 3 rings of petals and its center, without the 14 small pieces around it | 3.25 rem | The decoration colors of the skin |
 | `f-motif-card` | Festival skin | The next-lesson card, in place of the letter | 9.5 rem | `--s-color-accent-faint` |
@@ -84,7 +84,7 @@ The motifs of the 4 sample skins are placeholders. The designer made them to sho
 
 ### Named exception: the Telugu skin
 
-No native speaker has confirmed the marigold or the letter అ of the Telugu skin. The human decided that 3 parts ship without the confirmation. On 2026-12-26 the human added 3 uses of the marigold in stage 2:
+No native speaker has confirmed the marigold or the letter అ of the Telugu skin. The human decided that 3 parts ship without the confirmation. On 2026-12-26 the human added 4 uses of the marigold in stage 2, in 2 decisions:
 
 | What the decision adds to the exception | Human decision, exact words | Local date |
 | --- | --- | --- |
@@ -92,10 +92,11 @@ No native speaker has confirmed the marigold or the letter అ of the Telugu ski
 | The small marigold in the result "Right", and the letter అ on the logo tile. This decision also names the marigold of the lesson end | "Yes, all ship (Recommended)" | 2026-12-25 |
 | The letter అ in its other places: the next-lesson card, the sign-in pages and the icon of the Script place | "Yes, ship all 3 (Recommended)" | 2026-12-25 |
 | The small marigold in the day chip and in the note "New: days practiced", and the marigold of the "Today" card | "Yes, ship it" | 2026-12-26 |
+| The small marigold in the day line of the list of gains, at a lesson end and at the end of a short review | "Yes, I agree with the recommendation to include the marigold." | 2026-12-26 |
 
-Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these parts of the Telugu skin only: the 3 parts of 2026-12-25 and the 3 uses of 2026-12-26. It covers each place of the letter అ as a motif. Rules 5 and 9 stay in force for each other motif and for each other language.
+Bead OtherTongue-cdta.76 gets the confirmation from the native speaker. The exception is for these parts of the Telugu skin only: the 3 parts of 2026-12-25 and the 4 uses of 2026-12-26. It covers each place of the letter అ as a motif. Rules 5 and 9 stay in force for each other motif and for each other language.
 
-**Open: the human decides ([D25](changing-the-standard.md#open-decisions)).** One use of the small marigold has no decision: the day line of the list of gains, at a lesson end and at the end of a short review ([Lines at an end](components/learning.md#lines-at-an-end)). The mockups of option A draw it, and the question to the human of 2026-12-26 did not name it. Until the human answers, rule 9 of [Slots](#slots) applies to that line: it has no drawing. Each chapter that names the day line says the same: [Learning](components/learning.md#lines-at-an-end) (rule 7), [Motion](motion.md#the-count-of-the-streak) (rule 15) and the [Telugu skin](skins/telugu.md#motif-and-drawings).
+The last row is the answer to [D25](changing-the-standard.md#answered-decisions). The mockups of option A draw the small marigold in the day line, and the first question of 2026-12-26 did not name that line. Thus the human got a second question on the same day. The recommendation in the answer is the proposal of the designer: the flower ships in the day line ([Lines at an end](components/learning.md#lines-at-an-end), rule 7).
 
 ## Illustration
 
