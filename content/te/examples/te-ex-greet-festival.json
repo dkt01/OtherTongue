@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-festival",
+  "language": "te",
+  "script": "పండుగ శుభాకాంక్షలు",
+  "romanization_iso15919": "paṁḍuga śubhākāṁkṣalu",
+  "romanization_casual": [
+    "panduga shubhaakaankshalu",
+    "panduga shubhakankshalu",
+    "panduga subhakankshalu"
+  ],
+  "translation_en": "Festival greetings",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-bathukamma-2026",
+      "locator": "Text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-boldsky-sankranti-2026",
+      "locator": "Message list",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-fest-general-greeting"],
+  "note": "A greeting for any festival. పండగ is the everyday spoken form of పండుగ.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

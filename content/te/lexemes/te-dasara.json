@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-dasara",
+  "language": "te",
+  "script": "దసరా",
+  "romanization_iso15919": "dasarā",
+  "romanization_casual": ["dasara", "dasaraa"],
+  "search_spellings": ["dussehra", "dusshera"],
+  "gloss_en": ["Dasara"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-dasara",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-dasara",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-dasara-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "dussehra is the Hindi and English word, so it is search-only. విజయదశమి is the formal name of the day. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

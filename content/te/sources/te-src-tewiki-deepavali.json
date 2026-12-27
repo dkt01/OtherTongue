@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewiki-deepavali",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu Wikipedia: దీపావళి",
+  "url": "https://te.wikipedia.org/w/index.php?title=%E0%B0%A6%E0%B1%80%E0%B0%AA%E0%B0%BE%E0%B0%B5%E0%B0%B3%E0%B0%BF&oldid=5046915",
+  "accessed": "2026-12-26",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Fetched with curl from the article page on 2026-12-26. Facts only."
+}

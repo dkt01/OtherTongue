@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-maha-shivaratri",
+  "language": "te",
+  "script": "మహాశివరాత్రి",
+  "romanization_iso15919": "mahāśivarātri",
+  "romanization_casual": [
+    "maha shivaratri",
+    "maha sivaratri",
+    "maha shivarathri",
+    "maha sivarathri",
+    "mahaa shivaraatri"
+  ],
+  "search_spellings": ["maha shivratri"],
+  "gloss_en": ["Maha Shivaratri"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-shivaratri",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-shivaratri-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tv9-shivaratri-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "shivratri is the Hindi-like spelling, so it is search-only. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

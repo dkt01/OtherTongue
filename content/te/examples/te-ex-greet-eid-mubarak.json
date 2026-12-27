@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-eid-mubarak",
+  "language": "te",
+  "script": "ఈద్ ముబారక్",
+  "romanization_iso15919": "īd mubārak",
+  "romanization_casual": ["eid mubarak", "id mubarak", "eed mubarak"],
+  "translation_en": "Eid Mubarak (a blessed Eid)",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-ramzan-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-ramzan-wishes-2020",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["B98-13"],
+  "note": "eid is the English spelling of a loan word (romanization.md, proposed loan word rule).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

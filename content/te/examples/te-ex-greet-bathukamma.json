@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-bathukamma",
+  "language": "te",
+  "script": "బతుకమ్మ పండుగ శుభాకాంక్షలు",
+  "romanization_iso15919": "batukamma paṁḍuga śubhākāṁkṣalu",
+  "romanization_casual": [
+    "bathukamma panduga shubhaakaankshalu",
+    "bathukamma panduga shubhakankshalu",
+    "bathukamma panduga subhakankshalu",
+    "batukamma panduga shubhaakaankshalu",
+    "batukamma panduga shubhakankshalu",
+    "batukamma panduga subhakankshalu"
+  ],
+  "translation_en": "Best wishes for the Bathukamma festival",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-bathukamma-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-bathukamma-greeting"],
+  "note": "The shorter బతుకమ్మ శుభాకాంక్షలు is in the festival plan. No page that was read has it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

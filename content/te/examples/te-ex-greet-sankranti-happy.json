@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-sankranti-happy",
+  "language": "te",
+  "script": "హ్యాపీ సంక్రాంతి",
+  "romanization_iso15919": "hyāpī saṁkrāṁti",
+  "romanization_casual": ["happy sankranti", "happy sankranthi"],
+  "translation_en": "Happy Sankranti",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-boldsky-sankranti-2026",
+      "locator": "Headline and message list",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-asianet-sankranti-2026",
+      "locator": "Message list",
+      "supports": ["existence", "form"],
+      "note": "The page also has హ్యాపీ మకర సంక్రాంతి."
+    }
+  ],
+  "questions": ["B98-16"],
+  "note": "happy is the English spelling of a loan word (romanization.md, proposed loan word rule).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

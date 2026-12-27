@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-christmas-happy",
+  "language": "te",
+  "script": "హ్యాపీ క్రిస్మస్",
+  "romanization_iso15919": "hyāpī krismas",
+  "romanization_casual": ["happy christmas", "happy krismas"],
+  "translation_en": "Happy Christmas",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-v6-christmas-2026",
+      "locator": "Message list",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-christmas-happy"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
