@@ -84,16 +84,69 @@ The style sheet has 5 keyframe sets. A motion gives its start or end state with 
 | 12 | A helper switch | The check mark of the switch grows from 50% with a spring. The helper lines show or hide at once | `--c-motion-quick` | `--c-ease-pop` | None |
 | 13 | Loading | 3 blocks fade to 45% and back, 3 times. Each block starts `--c-motion-stagger` after the block before it. Then they rest | 1.53 s for all | `--c-ease-both` | None |
 | 14 | Return to the path with new progress | The path comes in from 104%. Then the tile gets its "done" mark, the bar of the unit grows, and the tile of the next lesson gets 4% larger one time | `--c-motion-open`, then 1.1 s for the marks | `--c-ease-enter`, `--c-ease-pop` | Fade, and the marks show at once |
+| 15 | The count of the streak changes | **A rise by 1 in the same streak:** the old number is in view from the first paint. It moves up by the height of its line and fades out. Then the new number comes up from below by the same distance, with a fade. **A start at 1, and a change by more than 1:** only the new number comes up, with a fade, and the words "in a row" fade in with it. Nothing goes out. **In each case:** the new number is not in view before it comes up (rule 16). The box of the number cuts what is outside it. The words "in a row" do not move. In the day chip and in the day line at an end, the small flower turns half a turn (rule 15) | `--c-motion-leave-step` for the old number. `--c-motion-step` for the new number and for the words that fade in. `--c-motion-pop` for the flower | `--c-ease-exit`, `--c-ease-enter` | None: the new count shows at once. No old number is in the markup |
 
 Notes:
 
-- Motion 14 in the mockups also has 2 parts of stage 2: the chip "1 day practiced" grows in, and the note "New: days practiced" rises 8 px. Stage 1 does not have them ([Motivation](patterns/motivation.md#stage-2)).
-- The human wants a motion when the count of the streak goes up or starts again at 1 ([Motivation](patterns/motivation.md#the-streak)). The table has no such motion: it is **not in this version** ([L8](changing-the-standard.md#open-decisions)). A new named motion is an extension, and it has a form for reduced motion.
+- The page view that shows the note "New: days practiced" has 2 more parts in stage 2: the day chip grows in, and the note rises. Stage 1 does not have these parts ([Motivation](patterns/motivation.md#stage-2)).
+  - The 2 parts play in each page view that shows the note. That page view can start in 3 ways: with motion 14 after a lesson, with motion 1 after a change of place, and with a start of the app after an update ([spec](../specs/practice-days.md), section 10, rows 44, 46 and 47). The times below start when the page view starts.
+  - The day chip grows in from 40% as one part, in `--c-motion-pop` with `--c-ease-pop`, 5 units of `--c-motion-stagger` after the start.
+  - The small flower of the chip turns half a turn, in `--c-motion-end` with `--c-ease-enter`, 7 units after the start.
+  - The note rises 8 px with a fade, in `--c-motion-step` with `--c-ease-enter`, 17 units of `--c-motion-stagger` after the start.
+  - In row 46, the Dictionary shows the chip first, with motion 15 and with no note. On Learn the chip then grows in one more time, with the note. This motion shows the learner the part that the note is about.
+  - With reduced motion, the chip and the note show at once.
+- Motion 15 has its rules in [The count of the streak](#the-count-of-the-streak).
 - The 2 drawn Easter eggs use `pulse` with `--c-motion-pop` and `--c-ease-pop`. The flower gets 12% larger and turns 22.5 degrees. Each letter block jumps 0.22 em, one after the other ([Easter eggs](patterns/easter-eggs.md)).
 - The step change needs the old step and the new step in the page at the same time for `--c-motion-leave-step`. The old step takes no pointer input, and its action bar is hidden.
 - A change of page must know its direction: to a place, into a lesson, out of a lesson, forward or back.
 
 A new named motion is a change of the standard. It gives the 6 columns of the table, and it uses the tokens of this chapter.
+
+### The count of the streak
+
+Motion 15 is the "little recognition for the learner" that the human asked for ([The streak](patterns/motivation.md#the-streak)). The human decided its 2 forms:
+
+- At a rise, the old number goes up and out, and then the new number comes in: "Yes, old then new" (2026-12-26).
+- After a missed day, only the new count, 1, comes in: "Yes, only 1 comes in (Recommended)" (2026-12-25).
+
+The measures of the motion are a decision of the designer ([R14](changing-the-standard.md#open-decisions)): the distance, the box that cuts the number, the times, the turn of the flower, and the state of the first paint.
+
+**The 3 cases.** The [spec](../specs/practice-days.md) decides the case (section 5). It compares the streak that the place showed last with the streak of now.
+
+| Case | When | What the learner sees |
+| --- | --- | --- |
+| A rise | The same streak, and its count is 1 more than the count that the place showed last | The old number, for example 4, is in view first. It goes up and out. Then the new number, 5, comes up. The words "in a row" are in view all the time |
+| A start at 1 | The count is 1, and the place did not show this streak before. This is the first practice of a new learner, and the first practice after a missed day | The number 1 comes up, and the words "in a row" fade in with it. No other number is in view |
+| A change by more than 1 | Each other change. Examples: a change of time zone, a sync that adds days, the first page view after a sign-in | The new number comes up, and the words "in a row" fade in with it. No other number is in view |
+
+Rules:
+
+1. **The old number shows only at a rise.** It is then the new count minus 1, in the same streak. Thus no place shows an old number after a missed day, and no place shows the count of a streak that ended ([The streak](patterns/motivation.md#the-streak), rule 4).
+2. **A start at 1 gets the same respect as a rise.** The new number has the same motion, the same time and the same easing in the 3 cases. The small flower of the day chip and of the day line turns in the 3 cases. There are 2 differences. A rise has an old number. In the other 2 cases, the words "in a row" fade in with the number (rule 16).
+3. The old number is in the markup only from the first paint to the end of the motion. It has `aria-hidden="true"`, and it is never in a live region and never in an accessible name. With reduced motion it is never in the markup. The text for a screen reader has the new count from the first paint, in each case.
+4. The number is one part: each digit of a number moves with the others.
+5. **The box of the number takes its size from its text.** Its height is one line of that text, and its width is the width of the wider of the 2 numbers. No size of the box is a fixed number of px. Thus the box grows with the text size and with the text spacing of the learner. The box cuts what is outside it (`overflow: clip`), so a number that moves is never on top of another text. The box does not change the layout: the line has the same height before, during and after the motion.
+   - The number of the streak has tabular digits (`font-variant-numeric: tabular-nums`) in each place, with and without the motion. Thus each digit has the same width, and the words "in a row" do not move when a digit changes.
+6. At a rise, the new number starts 2 units of delay after the old number. The unit is `--c-motion-end-gap` at an end, and `--c-motion-stagger` in the other 2 places. The small flower of the day chip, or of the day line at an end, starts with the first number that moves.
+7. **The motion plays one time in each of its 3 places**, after the count changes:
+   - At an end, at the first lesson end or review end after the change. A later end on the same day shows the count with no motion.
+   - In the top bar and on the "Today" card, in the next page view of a main page. A later page load shows the count with no motion.
+8. A count that changes while its page is in view shows at once, with no motion. Examples are a sync and a change of a setting. That count has no motion later.
+9. **At an end, the motion is the last part of motion 10.** It starts 24 units of `--c-motion-end-gap` after the start, when the lines of the list are in their places. It ends 1.5 s or less after the start, inside the 1.6 s of the lesson end. The buttons of the end are there from the start, and they work while the motion plays (rules 3 and 8 of [Rules](#rules)).
+10. **In the top bar and on the "Today" card,** the motion starts 5 units of `--c-motion-stagger` after the start of the page view. It ends 0.65 s or less after that start.
+11. On the "Today" card only the number moves. The flower of the card does not turn.
+12. In the page view that shows the note "New: days practiced", the day chip comes in as one part. The first note below the table of [Named motions](#named-motions) gives this motion. Motion 15 then does not play in the top bar.
+13. With reduced motion the new count shows at once, and the app keeps it as shown. The motion does not play later for that count.
+14. The motion carries no meaning alone: the count is in words in view, and the [status region of an end](components/learning.md#the-status-region-of-an-end) says it to a screen reader.
+15. **At an end, the small flower of the day line turns half a turn.** It has the motion of the small flower of the day chip: the same time, the same easing and the same start (rule 6). The flower is in view from the first render of the end. The human decided that the flower ships in that line ([D25](changing-the-standard.md#answered-decisions)).
+16. **The first paint shows the state from which the motion starts.** At an end, the first paint is the first render of the end. A place keeps that state until its motion starts (rules 9 and 10 give the time).
+    - At a rise, the old number is in the box, and the words "in a row" follow it. The new number is not in view.
+    - At a start at 1 and at a change by more than 1, the streak is not in view. The place of the streak shows no number, no words "in a row" and no middle dot before them. That place is kept, so no part moves when the streak comes in. The words and the dot then fade in while the number comes up. They do not move.
+    - The kept place does not conflict with rules 1 and 3 of [States of the day counts](components/learning.md#states-of-the-day-counts). Those rules permit no empty place, and they are about a streak that the page view does not show at all. Here the streak exists, and it comes into view (rule 7 of the states).
+    - Thus the new number is never in view before the old number, and the words "in a row" are never in view with no number.
+    - With reduced motion, the first paint shows the new count with its words.
+
+**No mockup shows the number motion in option A.** The frames of `option-a.html` play an earlier motion: the text of the streak grows in, and no old number shows. Screen 4 of `option-b.html` plays the number motion of option B, which has a distance of 12 px and no box that cuts ([design/OtherTongue-cdta.74.3](../../design/OtherTongue-cdta.74.3/README.md)). In option A the streak is below or beside another text, so a number that moves 12 px with no cut can be on top of that text. Thus the standard gives the box of rule 5.
 
 ## Reduced motion
 

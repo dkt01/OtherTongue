@@ -132,14 +132,27 @@ When a feature shows for the first time, one note says so.
 2. The note shows one time, near the new part. It has no button, and it does not stop the learner.
 3. The mockups draw one note: "New: days practiced" (stage 2). The human decided that this note shows: "One note (Recommended)" ([D5](../changing-the-standard.md#answered-decisions)). The mockups draw no other note. Thus the texts of the notes for stage 1 are **not in this version**. A later design bead gives the list of the features that get a note.
 4. A quiet note is a row with an icon in `--s-color-accent-text` and a text in `--s-color-text-muted`. Use it for a fact that needs no action.
+5. A note is not a live region, and it does not take the focus. A screen reader reads it in the order of the page.
+6. A note is in the first paint of its page view, or it is not in that page view. It does not come in later and move a part that is in view.
+
+The note "New: days practiced" has these rules:
+
+1. **Text:** "**New: days practiced.** The count at the top shows the days on which you practiced, and the days in a row. You can hide it in Settings." The name of the feature is bold. The text names the 2 counts of the day chip, and the streak gets no second note ([Words](../words.md#texts-of-the-day-counts-and-the-daily-goal)). The text does not say that a number stays after a missed day.
+2. **Icon:** the small flower of the skin, in `--s-color-deco` ([Motifs](../motifs.md#slots)). It is `aria-hidden`.
+3. **Place:** the notice slot of Learn and of Script, below the helper switches and above the next-lesson card ([Page templates](../layout-navigation.md#page-templates)). It is in the page column, with the width of the column.
+4. **When:** the first page view of Learn or Script that has the day chip. The note stays until that page view ends. It does not show for a learner who turned "Show the day count" off. The [spec](../../specs/practice-days.md) has the exact test (section 6).
+5. **One time.** The state "the learner saw the note" syncs. Thus the note does not show again after a new sign-in or on a second device, when the sync is done ([Motivation](../patterns/motivation.md#stage-2), rule 8). There is one exception: a device that synced before, and that did not get the state yet, can show the note one more time. An example is 2 devices that are offline when each one first shows the day chip.
+6. **Motion:** the note rises 8 px with a fade, in each page view that shows it ([Motion](../motion.md#named-motions), the first note below the table). With reduced motion it shows at once.
+7. With forced colors the note has an edge of `CanvasText`, and the flower is hidden.
+8. The note moves the next-lesson card down in that one page view ([Home on a phone](../layout-navigation.md#home-on-a-phone), rule 6).
 
 ## Status line
 
 A status line is a text that a screen reader says with no move of the focus.
 
 1. It is a region with `role="status"` (polite). The app has no assertive live region in a lesson.
-2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump.
-3. Uses: the count of search results, the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again."
+2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump. The one exception is [the status region of an end](learning.md#the-status-region-of-an-end): it is not in view, because the day line in view has the same words.
+3. Uses: the count of search results, the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again.", and the new day counts at a lesson end or at the end of a short review.
 4. A result of a quiz is not a status line. The focus moves to its heading.
 
 ## Loading block

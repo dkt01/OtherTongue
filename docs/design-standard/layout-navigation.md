@@ -27,7 +27,7 @@ Rules:
 | Part | Phone (below 48 rem) | Desktop (48 rem and more) |
 | --- | --- | --- |
 | Places | A bar at the bottom edge. 4 buttons of equal width, each with an icon above its label | A rail at the left edge, `--c-layout-width-rail` wide. Each button has its icon beside its label |
-| Top bar | The logo tile, the chips of stage 2 if they are on, and "Help" | The chips and "Help", at the right. The logo tile and the app name are at the top of the rail |
+| Top bar | The logo tile, the chips of stage 2 if they are on, and "Help". The chips are text, not controls ([The chips in the top bar](components/learning.md#the-chips-in-the-top-bar)) | The chips and "Help", at the right. The logo tile and the app name are at the top of the rail |
 | App name | Not in view. A screen reader reads it | In view, beside the logo tile |
 | DOM order | Top bar, `main`, place bar | Rail, top bar, `main` |
 | Skip links | "Skip to main content". "Skip to places", if the place bar is not pinned | "Skip to main content" |
@@ -71,13 +71,13 @@ Rules for each template:
 3. The path has `--s-layout-path-columns` columns. With 2 columns, the tiles go left, right, left, and a line joins each tile to the next. With 1 column, the line is a straight line at the left.
 4. The path has 2 columns only if its box is `--c-layout-width-columns` wide or more. Below that width it has 1 column in each language.
 5. The winding path is not a promise for each language. Tamil and Japanese have 1 column on a phone.
-6. The next-lesson card and its button are in the first screen at 100% text: the button ends above the place bar.
+6. The next-lesson card and its button are in the first screen at 100% text: the button ends above the place bar. The one exception is the page view that shows a [note for a new feature](components/feedback.md#note-for-a-new-feature). The one such note of this version is "New: days practiced". The note is above the card, and it shows one time ([R17](changing-the-standard.md#open-decisions)). The measured places of the button are in [The chips in the top bar](components/learning.md#the-chips-in-the-top-bar), rule 8.
 
 ### Home on desktop
 
 1. The rail is at the left. The page has a padding of `--c-space-8`.
 2. 2 columns with a gap of `--c-space-8`: the main column, and a side column of `--c-layout-width-side`.
-3. Main column: the next-lesson card, then the path. Side column: the due card, then the "Today" card (stage 2) or the card "Good to know" (a new learner).
+3. Main column: the next-lesson card, then the path. Side column: the due card, then the ["Today" card](components/learning.md#today-card) (stage 2, on Learn only) or the card "Good to know" (a new learner).
 4. The path has 2 columns on desktop in each language.
 5. A page with one column (Dictionary, Settings, a culture note) has a largest width of `--c-layout-width-page` and is in the middle.
 
