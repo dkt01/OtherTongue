@@ -291,6 +291,18 @@ test.describe('the verification link', () => {
     await expect(h1(page)).toHaveText('Sign in');
   });
 
+  test('that could not load its page works when it is opened again', async ({ page }) => {
+    await page.route('**/assets/VerifyEmail-*.js', (route) => route.abort());
+    await page.goto('/verify-email#token=abc');
+    await expect(h1(page)).toHaveText('We could not load this page.');
+    await page.unroute('**/assets/VerifyEmail-*.js');
+    await verifies(page);
+    // The link opened again in the same tab changes only the fragment.
+    await page.evaluate(() => (location.hash = 'token=abc'));
+    await expect(verified(page)).toBeVisible();
+    await expect(page).toHaveURL('/verify-email');
+  });
+
   test('that the address does not have asks for the link', async ({ page }) => {
     await page.goto('/verify-email');
     await expect(page.getByText('There is nothing to verify')).toBeVisible();

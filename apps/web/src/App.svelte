@@ -460,15 +460,16 @@
   {/await}
 {:else if authForm === 'verify'}
   <!-- Only a mailed link opens this page, and its check needs the server. -->
-  {#await import('./lib/auth/VerifyEmail.svelte')}
-    <main class="fallback"><p role="status">Loading…</p></main>
-  {:then { default: VerifyEmail }}
-    {#key verification}
+  <!-- A second link loads the page again: after a failed load, that is its only retry. -->
+  {#key verification}
+    {#await import('./lib/auth/VerifyEmail.svelte')}
+      <main class="fallback"><p role="status">Loading…</p></main>
+    {:then { default: VerifyEmail }}
       <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
-    {/key}
-  {:catch}
-    {@render loadError('page', goHome, true)}
-  {/await}
+    {:catch}
+      {@render loadError('page', goHome, true)}
+    {/await}
+  {/key}
 {:else if isPrivacyPath(path)}
   <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
   {#await import('./lib/privacy/PrivacyScreen.svelte')}
