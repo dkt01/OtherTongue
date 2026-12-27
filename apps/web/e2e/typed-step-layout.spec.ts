@@ -612,3 +612,68 @@ for (const viewport of [
     });
   });
 }
+
+// --- The hint of the key switch (OtherTongue-cdta.86) ----------------------------------------
+
+/** The boxes of the answer field, the switch and its hint, and the width that the page is too wide. */
+function hintRow(page: Page) {
+  return page.evaluate(() => {
+    const box = (selector: string) =>
+      document.querySelector(`main.lesson ${selector}`)!.getBoundingClientRect();
+    const root = document.documentElement;
+    return {
+      field: box('input[type="text"]'),
+      toggle: box('[data-keyboard-toggle]'),
+      hint: box('[data-keyboard-hint]'),
+      overflow: root.scrollWidth - root.clientWidth,
+    };
+  });
+}
+
+/** The field keeps its width, the switch stays beside it, and the hint is below the 2. */
+async function expectHintBelow(page: Page, message: string) {
+  const { field, toggle, hint, overflow } = await hintRow(page);
+  expect(field.width, message).toBeGreaterThanOrEqual(160);
+  expect(toggle.left, message).toBeGreaterThanOrEqual(field.right);
+  expect(toggle.top, message).toBeLessThan(field.bottom);
+  expect(hint.top, message).toBeGreaterThanOrEqual(field.bottom);
+  expect(overflow, message).toBeLessThanOrEqual(0);
+}
+
+const HINTS = [
+  ['Alt+Down: Telugu keys', 'Win32'],
+  ['Option+Down: Telugu keys', 'MacIntel'],
+] as const;
+
+for (const [text, platform] of HINTS) {
+  for (const width of [360, 320]) {
+    for (const textSize of ['100%', '200%']) {
+      test(`at ${width}px and ${textSize} text, "${text}" is below the field, also on the retype`, async ({
+        page,
+      }) => {
+        await page.addInitScript((name) => {
+          Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: name }) });
+        }, platform);
+        await openTyping(page, { width, height: 740 }, textSize);
+        await expect(page.locator('[data-keyboard-hint]')).toHaveText(text);
+        await expectHintBelow(page, 'first answer');
+
+        await field(page).fill('క');
+        await button(page, 'Check').focus();
+        await page.waitForTimeout(PAUSE_MS);
+        await press(page, 'Check');
+        await expect(resultHeading(page)).toHaveText('Not quite');
+        await motionEnd(page);
+        await expect(retype(page)).toBeVisible();
+        await expectHintBelow(page, 'retype');
+      });
+    }
+  }
+}
+
+test('in a wide window, the hint stays beside the field', async ({ page }) => {
+  await openTyping(page, { width: 1280, height: 800 });
+  const { field, hint } = await hintRow(page);
+  expect(hint.left).toBeGreaterThanOrEqual(field.right);
+  expect(hint.top).toBeLessThan(field.bottom);
+});

@@ -14,7 +14,6 @@
     lang,
     readOnly,
     keyboard = false,
-    wraps = false,
     describedBy,
     mark,
     ondraft,
@@ -26,8 +25,6 @@
     lang: 'te' | 'te-Latn';
     readOnly: boolean;
     keyboard?: boolean;
-    /** True lets the switch and its hint go below the field when the field gets narrow. */
-    wraps?: boolean;
     describedBy: string;
     /** `ok` and `bad` mark a first answer. `off` is the look of a field that takes no more text. */
     mark?: 'ok' | 'bad' | 'off';
@@ -38,7 +35,7 @@
   } = $props();
 </script>
 
-<div class="row" class:wraps>
+<div class="row">
   <input
     bind:this={input}
     {id}
@@ -65,15 +62,21 @@
 </div>
 
 <style>
+  /* The hint of the key switch goes below the field when the field would get narrow. */
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
 
   input {
     box-sizing: border-box;
-    flex: 1;
+    /*
+     * The width that the field keeps beside the hint. The second value is the row less the switch
+     * (44px) and the gap, so that the switch never goes to the next line.
+     */
+    flex: 1 1 min(10rem, 100% - 44px - 0.5rem);
     min-width: 0;
     min-height: 52px;
     padding: 0.375rem 0.875rem;
@@ -87,18 +90,6 @@
      * the ring. So no edge covers it: not the keyboard panel, and not the pinned action bar.
      */
     scroll-margin-block: var(--c-space-2);
-  }
-
-  /*
-   * Only the retype wraps. Its hint would squeeze the field in the result bar. On the first answer, a
-   * hint below the field pushes the text that asks again out of view in a short window.
-   */
-  .wraps {
-    flex-wrap: wrap;
-  }
-
-  .wraps input {
-    flex-basis: 5rem;
   }
 
   /* `:lang(te)` also matches romanized text, so it is stronger than the `te-Latn` rule of lesson.css. */

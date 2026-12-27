@@ -85,10 +85,12 @@
 </span>
 
 <style>
+  /*
+   * The button and the hint are items of the field's row. So the button stays beside the field, and
+   * the hint can go to the next line without the button.
+   */
   .group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: contents;
   }
   button {
     display: inline-flex;

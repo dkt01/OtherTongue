@@ -86,7 +86,7 @@
   <form onsubmit={submit}>
     <label for={id}>{label}</label>
     <!-- One box for the field and the text that asks again: the player keeps the 2 in view. -->
-    <div>
+    <div class="box">
       <AnswerInput
         {id}
         {value}
@@ -114,5 +114,30 @@
 
   p {
     font-size: 0.875rem;
+  }
+
+  /*
+   * In a short window (320 by 256px is 400% zoom), the hint of the key switch below the field would
+   * push the text that asks again out of view. So the text comes first there, and then the hint.
+   */
+  @media (max-height: 20rem) {
+    .box:has(:global(.ask > *)) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.5rem;
+    }
+
+    .box:has(:global(.ask > *)) > :global(.row) {
+      display: contents;
+    }
+
+    .box:has(:global(.ask > *)) > :global(.ask) {
+      flex-basis: 100%;
+    }
+
+    .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
+      order: 1;
+    }
   }
 </style>
