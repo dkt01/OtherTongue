@@ -29,6 +29,7 @@ function build({
   clipJs = 0.5,
   sharedJs = 0.5,
   bodyLazy = true,
+  reviewJs = 1,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -49,7 +50,7 @@ function build({
     'assets/SlowSwitch.js': '1',
     'assets/shared.js': bytes(sharedJs),
     'assets/LessonPlayer.js': '1',
-    'assets/review-abc.js': '1',
+    'assets/review-abc.js': bytes(reviewJs),
     'assets/review-abc.css': '1',
   };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dist, name), text);
@@ -137,6 +138,17 @@ test('a keyboard chunk that is not in the precache fails', () => {
     assert.equal(status, 1);
     assert.match(err, /keyboard chunk is not in the service worker precache/);
     assert.match(err, /KeyboardPanel\.js/);
+  });
+});
+
+test('a review chunk under 30 KiB passes and one over 30 KiB fails', () => {
+  check({ reviewJs: 29 }, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}review chunk, JS and CSS \(gzip\): [\d.]+ KiB of 30 KiB/);
+  });
+  check({ reviewJs: 31 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL review chunk/);
   });
 });
 
