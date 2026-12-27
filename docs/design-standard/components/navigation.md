@@ -24,7 +24,7 @@ The top bar has no page title. The page title is the `h1` of the page.
 
 1. The letter is a decoration: `aria-hidden="true"`. The app name is text beside it or text for a screen reader.
 2. With 2 languages or more, the tile is a button: see [The active language](../layout-navigation.md#the-active-language). The button is `--c-size-target` or more. The name of the language is below the tile in `--c-type-size-micro`, `--c-type-weight-control`. A round arrow mark is at the lower right of the tile.
-3. On a festival day, the badge of the festival is at the upper right of the tile ([Motifs](../motifs.md#slots)). It is not a control.
+3. On a festival day, the badge of the festival is at the upper right of the tile ([Motifs](../motifs.md#slots)). It is not a control. It is on each page that shows the tile. A task page and the review portal have no badge ([Festivals](../festivals.md#rules), rule 6).
 
 ## Place bar and rail
 

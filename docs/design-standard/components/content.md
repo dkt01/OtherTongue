@@ -53,16 +53,18 @@ Its parts, in this order:
 
 1. The way back: "Back to Learn", or "Back to culture notes".
 2. A kicker: "Culture note · Festival · January".
-3. The name in English (`h1`), then the name in the script (`--c-script-size-grid`) with its romanization. The drawing of the festival, 5.5 rem, is beside the name.
+3. The name in English (`h1`), then the name in the script (`--c-script-size-grid`) with its romanization. The drawing of the festival (`f-motif-tile`), 5.5 rem, is beside the name, on each day of the year. It is not a decoration of a day. [Festivals](../festivals.md#culture-notes), rule 6, says when it shows. Its box has `data-festival` with the skin of this festival ([Layers](../layers.md#how-each-layer-applies), rule 9).
 4. The tag "Unverified" and the line "A native speaker has not checked this note yet.", until a native speaker confirms the note.
 5. The helper switches.
 6. "What it is": 3 short paragraphs.
-7. "What people say": a card with the greeting (`--c-script-size-list`), its romanization (`--c-type-weight-strong`), its meaning and an audio button "Play the greeting". The card has a largest width of 32 rem.
+7. "What people say": one card for each greeting. A festival has 0, 1 or 2 greetings. With no greeting, the note has no such part. A card has the greeting (`--c-script-size-list`), its romanization (`--c-type-weight-strong`), its meaning and an [audio button](actions.md#audio-button). The label of the button has the greeting, as the label of each audio button has its word: "Play సంక్రాంతి శుభాకాంక్షలు (sankranti shubhaakaankshalu)". Thus 2 greetings have 2 names. The card has a largest width of 32 rem.
 8. "Words for the festival": dictionary results. Below them: "Each word opens its page in the dictionary."
-9. "Why the app looks different": what the app shows on the days of the festival, and the link "Turn festival decorations off in Settings".
+9. "Why the app looks different": what the app shows on the days of the festival, and the link "Turn festival decorations off in Settings". This part is only in the note of a festival that has its decoration. In 2 cases, a fixed text takes the place of the first text ([R19](../changing-the-standard.md#open-decisions)):
+   - "Show festival decorations" is off. The text is "Festival decorations are off." The link is then "Turn festival decorations on in Settings".
+   - This festival is on, and another festival is the festival of the day ([Festivals](../festivals.md#rules), rule 12). The text gives the English name of the festival of the day: "The app shows the look of Christmas now." The link "About Christmas" opens the culture note of that festival. The link to Settings stays.
 10. "Read it again": where the note is on each other day.
 
-The mockups draw only a note about a festival. The record is the note record of ADR-0008 ([A2](../changing-the-standard.md#open-decisions)).
+The mockups draw only a note about a festival. The record is the note record of ADR-0008 ([A2](../changing-the-standard.md#answered-decisions)).
 
 ### List of culture notes
 
@@ -70,8 +72,9 @@ The second view of the Dictionary ([Segmented control](actions.md#segmented-cont
 
 1. A text above the list: "Short notes about the festivals of Telugu families. Each note is open on any day of the year."
 2. Each row is a dictionary result: the name in the script, its romanization, then the English name and a short description ("Sankranti. Harvest festival").
-3. Line 3 of the row has the time of the year ("January", "The date follows the moon"). On a day of the festival it also has the tag "Today".
+3. Line 3 of the row has the time of the year ("January", "The date follows the moon"). On a day of the festival it also has the tag "Today". For a date row with the certainty "expected", the tag is "About now" ([The notice](../festivals.md#the-notice), rule 5).
 4. The list is open on each day of the year, also when the decorations are off.
+5. On a day with 2 festivals or more that are on, the festival of the day is the first row ([Festivals](../festivals.md#rules), rule 12). [The festival spec](../../specs/festivals.md) has the full order of the list (section 8, rule 2).
 
 ## Table of words
 

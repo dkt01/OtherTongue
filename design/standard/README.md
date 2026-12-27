@@ -3,7 +3,8 @@
 - **Bead:** OtherTongue-cdta.3.
 - **File:** [index.html](index.html). One file, made by hand.
 - **Status:** the page shows version 3 of the [design standard](../../docs/design-standard/README.md), of 2026-12-23. Version 3 changed only the version number on the page. The human did not look at the page yet. The `accessibility` agent reviewed the standard and the page in panel run 1 of PR 490 on 2026-12-23. It accepted the proposals R1 to R11, some with changes, and it did not accept the first form of the rule for large text (L3). [Change the standard](../../docs/design-standard/changing-the-standard.md#decisions-of-the-designer-for-review) has the result for each one. The same agent reviewed the corrections in panel run 2. The page of this commit has the corrections of the 2 reviews.
-- **Not verified by a native speaker:** each Telugu word, the festival list and the culture notes on the page. The words of the 4 sample skins are sample text.
+- **Newer parts (2026-12-27, bead OtherTongue-cdta.38):** 2 parts of the page are those of version 9 of the standard: the 8 festival skins of Telugu, and the festival notice in a narrow box. Each other part is that of version 3. Bead OtherTongue-cdta.79 brings the page to the current version. Until then, `check-tokens.mjs` ends with "FAIL": see [Results of 2026-12-27](#results-of-2026-12-27).
+- **Not verified by a native speaker:** each Telugu word, the festival list, the culture notes, and each festival drawing and festival color on the page. The human selected the drawings and accepted the colors on 2026-12-27. No reader has confirmed one. The words of the 4 sample skins are sample text.
 
 ## The standard wins
 
@@ -27,7 +28,7 @@ Without its script, the page shows each part with the Telugu skin. The page tool
 | --- | --- |
 | Language skin | Selects the Telugu skin or 1 of 4 sample skins: Hindi, Tamil, Japanese, Spanish. Each sample has the mark "(sample)" |
 | Colors | "System" follows the device. "Light" and "Dark" set the theme |
-| Festival day | Selects no festival, Sankranti or Deepavali. A festival skin is a part of the Telugu skin only |
+| Festival day | Selects no festival, or 1 of the 8 festival skins of Telugu: Sankranti, Ugadi, Ramzan, Bathukamma, Dasara, Deepavali, Christmas, New Year's Day. A festival skin is a part of the Telugu skin only |
 | Show reduced motion | Shows the rule for reduced motion on a device that has the setting off |
 
 Forced colors have no tool. The page follows the device (`@media (forced-colors: active)`). On Windows, set a contrast theme to see them.
@@ -48,7 +49,7 @@ Each part has a link to its chapter. The link text is the name of the chapter.
 | Navigation and page templates | The 9 templates, as plans for phone and for desktop | [Layout and navigation](../../docs/design-standard/layout-navigation.md) |
 | Motion | The motion tokens and the 14 named motions. Each motion has a button that plays it | [Motion](../../docs/design-standard/motion.md) |
 | Skins | The Telugu skin and the 4 sample skins | [Layers](../../docs/design-standard/layers.md), [Telugu skin](../../docs/design-standard/skins/telugu.md), [Outlines](../../docs/design-standard/skins/outlines.md) |
-| Festival skin | The notice, the last line of a decorated page, the culture note and the 3 slots, for Sankranti and Deepavali | [Festivals](../../docs/design-standard/festivals.md) |
+| Festival skin | The 3 drawings and the 3 colors of each of the 8 festival skins, in the 3 slots. The notice, also in a narrow box. The last line of a decorated page. The culture note of Sankranti. The list of the 8 decorated festivals | [Festivals](../../docs/design-standard/festivals.md), [Telugu skin, "Festival skins"](../../docs/design-standard/skins/telugu.md#festival-skins) |
 | Not on this page | The list below | |
 
 The Telugu colors on the page are the colors of the standard. They are the output of the palette recipe. The Telugu colors of the mockups of bead OtherTongue-cdta.1 differ from them.
@@ -63,6 +64,7 @@ The Telugu colors on the page are the colors of the standard. They are the outpu
 - Furigana, and the keys of the Hindi, Tamil and Japanese samples.
 - The "Today" card and the lines of stage 2 at the lesson end. Stage 2 is not decided.
 - The Easter eggs.
+- These festival rules of version 9: the drawing beside the name of a culture note on each day of the year, the 2 fixed texts of a culture note, the rule for 2 festivals on one day, the tag "About now" in the list of culture notes, and a note with 0 or 2 greetings.
 - The page "You", the leave dialog of a lesson, the sound check, the install prompt and "Add a language".
 - A right-to-left language.
 - Sound. No button on the page plays a sound.
@@ -76,6 +78,7 @@ The Telugu colors on the page are the colors of the standard. They are the outpu
 5. **No `style` attribute.** The script gives a value to the style sheet with `element.style.setProperty()`, as the app does.
 6. **The lists show the values of the style sheet.** The script reads each value from the style sheet and writes it into the list. The script also computes the ratio of each pair. Thus a list cannot show a value that the page does not use.
 7. **Sample words.** The words of each skin are in the list of the part "Skins" (`id="words"`). The script copies them into the samples when you select a skin.
+8. **Festival drawings.** Each drawing is one `<symbol>` in the hidden `<svg>` at the top of `<body>`. It is an exact copy of a symbol of the design files in `design/OtherTongue-cdta.34/`. Its `id` is the skin, the slot and the letter of the option: `sankranti-tile-b`. A slot shows a drawing with `<use data-fx="tile">`. The script sets its `href` from the selected skin. The texts of the notice come from the rows of the list of the 8 decorated festivals (`data-fest`, `data-option`, `data-when`). The sentence of each notice is the draft sentence of the design files, not the sentence of the festival record.
 
 A media query and a container query cannot read a custom property. Thus 3 widths of the standard are literals in the style sheet: `48rem` (the breakpoint `desktop`), `20rem` (`--c-layout-width-columns`) and `22rem` (the table of words). A comment marks each one.
 
@@ -110,6 +113,9 @@ Change the chapter first. Then edit `index.html` by hand.
 | A component or a state | The rule of the component in the `<style>` element (a comment names the chapter), and its samples in the part "Components" |
 | A named motion | The rules `.play.m1` to `.play.m14`, and the block of that motion in the part "Motion" |
 | A sample word | The list `id="words"` |
+| The colors of a festival skin | The 3 rules of that skin (step 3 of the layers) at the top of the `<style>` element |
+| The choice of a festival drawing | The 3 symbols of the skin: copy each one from the design file with no change of a path. Then the attribute `data-option` of its row in the list `id="festival-list"` |
+| A new festival skin | Its 3 rules, its 3 symbols, its row in the list `id="festival-list"` and its radio button in the page tools |
 | A new version of the standard | The version and the date in the first comment, in `<title>` and in the first paragraph of the page. The status line of this README |
 
 After each change:
@@ -133,7 +139,8 @@ Run it from the root of the repository. [check-tokens.mjs](check-tokens.mjs) rea
 
 It compares:
 
-- each token value of the page with its table: core, the 2 copies of the dark values, the 5 skins, the 2 festival skins and forced colors;
+- each token value of the page with its table: core, the 2 copies of the dark values, the 5 skins, the 8 festival skins and forced colors;
+- each festival symbol of the page with the symbol of the design file, for the 3 slots of each choice of the Telugu skin. The 2 texts must be equal. It also finds a festival symbol that is not a choice of the standard, and a symbol with a style, a color value, a text or an inner id;
 - each token row, each pair row and each named motion of the page with the text of its chapter;
 - each ratio of each pair, computed from the colors of the page, with its least ratio, and the Telugu ratios with the table of the Telugu skin;
 - each script text of the page with the chapters and the mockups.
@@ -185,6 +192,21 @@ The designer ran each check on 2026-12-23 on one Windows computer, after the cor
 | Links | 57 links in the page, 99 links to files, 36 references to an id: each one resolves |
 | Outside requests | 0 in each run |
 
+### Results of 2026-12-27
+
+Bead OtherTongue-cdta.38 changed the festival part of the page, the 3 slots and the page tool "Festival day". The designer ran these checks on 2026-12-27 on one Windows computer, in Chromium. The page is 351,761 bytes. The other checks of the table above did not run again.
+
+| Check | Result |
+| --- | --- |
+| `check-tokens.mjs` | "FAIL", 4 differences. None is in a part that this bead changed: named motion 11 (text), named motion 15 (not on the page, and its text), and the version text of the page. The same 4 differences are in the page before this bead. Bead OtherTongue-cdta.79 owns them. 622 values compared, with the 8 festival skins. 24 festival symbols: each one is equal to the symbol of its design file. 90 script texts compared |
+| The 8 festival skins | 32 states: 8 skins, light and dark, 360 px and 1280 px. Each slot shows a symbol of the selected skin, and each `<use>` finds its symbol. 6 drawings are in view, and 7 with Sankranti. 0 script errors, 0 outside requests, no sideways scroll |
+| The notice at 200% text | The 8 names at 320 px, 360 px and 1280 px, at 100% and at 200% text. 0 texts cross the drawing. 0 texts are outside the notice. 0 cut texts. The notice does not scroll sideways. 0 script words on 2 lines. At 320 px and 360 px with 200% text, the drawing has the first row alone. "Bathukamma" breaks inside the word in the heading and in the button. The label of the button has 3 lines or fewer at 360 px and 4 lines or fewer at 320 px |
+| Sideways scroll of the page at 200% text | 0 at 360 px. At 320 px the page scrolls 14 px sideways. The page before this bead scrolls the same 14 px: a letter box of the next-lesson card and an icon of the part "Motion" cause it |
+| Forced colors (emulated) | 16 states: 8 skins, light and dark. 0 drawings in view. The notice keeps its edge |
+| axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) | 0 violations in 8 runs: Ramzan and New Year's Day, light and dark, 360 px and 1280 px |
+
+No check used a screen reader, Firefox or Safari. No person looked at the page.
+
 axe cannot compute the contrast of 32 texts at 360 px and of 52 texts at 1280 px. Of these, 24 at 360 px and 48 at 1280 px are the vowel sign of a key and its dotted circle: axe does not read one mark as text. The others are a text on a drawing, a text of one letter and a word that touches the mark of its tile. The ratio check covers these colors.
 
 **The boxes that scroll at 200% text.** The page applies rule 4 of [the wrap rule](../../docs/design-standard/type.md#the-wrap-rule): a word that is wider than its box scrolls sideways, for that word only.
@@ -203,3 +225,5 @@ No script test uses a screen reader. The names of the keys were read from the ma
 5. **At 200% text on a 320 px phone, a Telugu key is 34 px wide.** It is 80 px high. The panel has 7 keys in a row. A letter glyph then keeps its size of 100% text (22 px). The 2 widest glyphs (ఝ and య) are 32.7 px wide in a key of 34.3 px, so each leaves about 0.8 px at each side.
 6. **Browsers.** The size of the script words, the key glyphs, the focus rings and the sheet bar were tested in Chromium and in Firefox. Each other check was made in Chromium only. No check was made in Safari.
 7. **Some side paddings grow with the text.** Rule 2 of [Large text and 200%](../../docs/design-standard/type.md#large-text-and-200) says that a side padding around a large script word does not grow. On the page, 4 kinds of box do not obey it: a letter box, the result bar, a row of the fit samples and a motion sample. No word gets smaller in these boxes.
+8. **The drawing of the Sankranti note follows the page tool.** The standard shows the drawing beside the name of a culture note on each day of the year ([Layers](../../docs/design-standard/layers.md#how-each-layer-applies), rule 9). On the page, that drawing shows only with "Sankranti" selected, because the page sets the festival colors only on the root element.
+9. **The greeting in the audio button at 320 px with 200% text.** The word "శుభాకాంక్షలు" is 34 px wider than its button on the page. The page does not have the fit rule for a word in a button (limit 2). At 360 px with 200% text, the word fits.

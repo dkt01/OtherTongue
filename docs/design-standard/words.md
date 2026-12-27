@@ -60,7 +60,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Synced, Offline | The 2 short sync states | Saved (for sync), No connection |
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
 | What's new | The sheet with the changes of a release, and its row in Settings ([texts](#whats-new-texts)) | Release notes, Changelog, Updates |
-| Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
+| Culture notes, Festival today, Festival look today | The parts of the festival feature. For an "expected" date, the terms are "Festival about now", "Festival look about now" and the tag "About now" ([The notice](festivals.md#the-notice), rule 5) | Holidays, Events, Theme |
 | days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it. It is not the streak, which is a different count with the term "in a row" ([the streak](#the-streak)) | streak, in a row |
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
