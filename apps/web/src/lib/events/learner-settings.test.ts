@@ -85,6 +85,12 @@ describe('the payload of setting.changed', () => {
     expect(schema.properties.showDayCount.type).toBe('boolean');
   });
 
+  it('accepts the same daily goals in the writer and in the schema file', () => {
+    const numbers = Array.from({ length: 1001 }, (_, n) => n);
+    const accepted = numbers.filter((n) => isValidPayload('setting.changed', { dailyGoal: n }));
+    expect(accepted).toEqual(schema.properties.dailyGoal.enum);
+  });
+
   it.each(GOOD)('accepts %j, in the writer and in the schema file', (payload) => {
     expect(isValidPayload('setting.changed', payload)).toBe(true);
     expect(inSchema(payload)).toBe(true);
@@ -134,10 +140,11 @@ describe('learnerSettings', () => {
   });
 
   it('skips a rejected event, a newer version and a bad time', () => {
+    const first = changed({ dailyGoal: 10 });
     const rejected = changed({ dailyGoal: 20 }, { rejected: 'invalid_payload' });
     expect(learnerSettings([rejected])).toEqual(DEFAULTS);
     const events = [
-      changed({ dailyGoal: 10 }),
+      first,
       rejected,
       changed({ dailyGoal: 30 }, { v: 2 }),
       changed({ dailyGoal: 30 }, { occurredAt: 'tomorrow' }),
