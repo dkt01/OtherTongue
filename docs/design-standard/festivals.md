@@ -2,7 +2,21 @@
 
 On a festival day of the language, the app has a small decoration, a notice that says why, and a culture note. This chapter gives the rules of the feature for each language. The festivals of Telugu are in [the Telugu skin](skins/telugu.md#festival-skins). The data, the dates, the rule for the day and the tests are in [the festival spec](../specs/festivals.md).
 
-**State: proposal, with some points decided.** The human selected option B, whose mockups show this feature. On 2026-12-23 the human answered questions Q1 to Q10 of the festival spec (its section 16). Version 9 of this standard has those answers, and the rows of section 13 of the spec that bead OtherTongue-cdta.38 applies: S1 to S4, S6 to S13 and S15. Thus 3 decisions have their answers ([Answered decisions](changing-the-standard.md#answered-decisions)): if the feature is in the first build (D11), who confirms a festival (D12) and where the decoration is (D13). The human did not decide these points: how many days ([D14](changing-the-standard.md#open-decisions)), if an unverified festival ships ([D15](changing-the-standard.md#open-decisions)) and the lesson-end drawing ([D16](changing-the-standard.md#open-decisions)). The spec uses the proposal of this standard for each of the 3. Each rule below that depends on one of them says so.
+**State: proposal, with some points decided.** The human selected option B, whose mockups show this feature. On 2026-12-23 the human answered questions Q1 to Q10 of the festival spec (its section 16). Version 9 of this standard has those answers. It also has the rows of section 13 of the spec that bead OtherTongue-cdta.38 applies: S1 to S4, S6 to S13 and S15.
+
+3 decisions have their answers ([Answered decisions](changing-the-standard.md#answered-decisions)):
+
+- D11: if the feature is in the first build.
+- D12: who confirms a festival.
+- D13: where the decoration is.
+
+The human did not decide 3 points ([Open decisions](changing-the-standard.md#open-decisions)):
+
+- D14: how many days a festival is on.
+- D15: if an unverified festival ships.
+- D16: the lesson-end drawing.
+
+The spec uses the proposal of this standard for each of the 3 open points. Each rule below that depends on one of them says so.
 
 **No festival list, name, greeting, culture note or drawing in this standard is native-verified.**
 
@@ -80,11 +94,11 @@ The notice is a tile, because a tile is how the app teaches a word.
 | Kicker | "Festival today". For an "expected" date: "Festival about now" (rule 5) |
 | Name | The English name: an `h2` in `--c-type-size-heading`, `--c-type-weight-title`. Then the name in the script with its romanization |
 | Drawing | `f-motif-tile`, 4.5 rem, at the upper right. In a narrow notice it has the first row alone (rule 7) |
-| Sentence | One sentence about the festival, then why the app looks different: "Many Telugu families celebrate the harvest today. That is why the app has a muggu today." The festival record gives the sentence. This example is a draft of the design |
+| Sentence | One sentence about the festival, then why the app looks different: "Many Telugu families celebrate the harvest today. That is why the app has a muggu today." This example is a draft of the design files. It is not the text of a festival record. In the app, the sentence is `notice_en` of the record ([spec](../specs/festivals.md), section 7, rule 1) |
 | Actions | "Read about Sankranti" (second button). "Close" (quiet button), with the name "Close the Sankranti notice" |
 
 1. "Close" hides the notice for that festival until its date row ends: on each Home page, on this device. The card drawing, the badge and the last line stay.
-2. After "Close", the focus goes to the title of the next-lesson card, which is the item after the notice. The title has `tabindex="-1"`. It is not a button, so a second press of the key starts no lesson. If the page has no next-lesson card, the focus goes to the `h1` of the page.
+2. After "Close", the focus goes to the title of the next-lesson card, which is the item after the notice. The title has `tabindex="-1"`. The title is not a control. Thus a second press of Enter or Space, after the press on "Close", starts no lesson. If the page has no next-lesson card, the focus goes to the `h1` of the page.
 3. **The last line of each decorated page** says: "Festival look today: **Sankranti**." with 2 links, "About Sankranti" and "Festival settings". It is plain text in `--c-type-size-small` and `--s-color-text-muted`, above "Report a problem". It is on the page on each day of the festival, also while the notice is open. Thus the reason is always on a decorated page.
 4. The sentence says "Many Telugu families celebrate …". It does not say "Happy …" to the learner ([Rules of respect](#rules-of-respect)).
 5. **An "expected" date.** For a date row with the certainty "expected", the texts say "about now" in place of "today". The kicker is "Festival about now". The last line starts with "Festival look about now:". The tag of the list of culture notes is "About now". The sentence of the notice also says "about now".
@@ -92,10 +106,11 @@ The notice is a tile, because a tile is how the app teaches a word.
 7. **A narrow notice.** When the notice is too narrow for the name beside the drawing, the drawing has the first row alone, at the right. The kicker and the name start below it. Thus no text crosses the drawing, also at 320 px with 200% text.
 8. **A long English name** can break inside the word in 2 places of the notice: the heading, and the button "Read about …".
    - The first choice is a break point between 2 parts of the word: a soft hyphen (U+00AD) in the name. The word then breaks at that place, and the line ends with a hyphen. The `linguist` or a reader selects the place of the break point for each long name. The designer does not select it.
+   - The bead that builds the notice decides where the break point is stored. The soft hyphen must not be in `name_en` of the festival record, because the culture note, the list of culture notes and the page title also show `name_en`. Only the heading of the notice and the button "Read about …" use the break point.
    - A long name with no break point breaks where the line ends (`overflow-wrap: anywhere`), in the heading and in the label of the button.
-   - The label of the button can then have more than 2 lines. On the reference page with 200% text, it has 3 lines or fewer at 360 px, and 4 lines or fewer at 320 px. Rule 4 of [Type](type.md#rules) names this button as the one button with such a break. Rule 2 of [Small windows and large text](layout-navigation.md#small-windows-and-large-text) names its label as the one label with more than 2 lines.
+   - The label of the button can then have more than 2 lines. On the reference page with 200% text, it has 3 lines or fewer at 360 px, and 4 lines or fewer at 320 px. The button then has `--c-shape-radius-card` ([Button](components/actions.md#button), rule 3). Rule 4 of [Type](type.md#rules) names this button as one of the 2 buttons with such a break. Rule 2 of [Small windows and large text](layout-navigation.md#small-windows-and-large-text) names its label as one of the 2 labels with more than 2 lines.
    - The name in the script never breaks inside a word ([the wrap rule](type.md#the-wrap-rule)).
-9. **The test for rules 7 and 8.** The build tests each festival name of the language at 320 px and at 360 px with 200% text, in the heading and in the button. No name crosses the drawing, no text is cut, and the notice does not scroll sideways. The build also checks that a screen reader speaks a name with a soft hyphen as one word.
+9. **The test for rules 7 and 8.** The build must test each festival name of the language at 320 px and at 360 px with 200% text, in the heading and in the button. No name crosses the drawing, no text is cut, and the notice does not scroll sideways. The build must also check that a screen reader speaks a name with a soft hyphen as one word. No such test is in the repository yet: the bead that builds the notice writes these tests.
 
 The human accepted rules 7 to 9 on 2026-12-27: "Accept fix". The question was the proposal of open point 9 of [the README of the drawings](../../design/OtherTongue-cdta.34/README.md#open-points-for-the-human). No mockup draws the narrow notice. The reference page shows it.
 
@@ -103,7 +118,7 @@ The human accepted rules 7 to 9 on 2026-12-27: "Accept fix". The question was th
 
 1. Each festival has a [culture note](components/content.md#culture-note). The note is open on each day of the year, in the Dictionary, view "Culture notes".
 2. The note teaches each greeting as something that people say, and it lists words that open the dictionary. A festival has 0, 1 or 2 greetings. A day of mourning has none.
-3. The note says what the app shows on the days of the festival, and how to turn the decorations off.
+3. The note of a festival that has its decoration says what the app shows on the days of the festival, and how to turn the decorations off. The note of each other festival has no such part. In 2 cases, a fixed text takes the place of the first text ([Culture note](components/content.md#culture-note), part 9).
 4. A note that a native speaker did not confirm has the tag "Unverified".
 5. A note can ship before its decoration, with the tag. Proposal. **Open: [D15](changing-the-standard.md#open-decisions).**
 6. **The drawing beside the name of a culture note is not a decoration of a day.** It shows on each day of the year, also when another festival is the festival of the day. It shows only if the festival has its decoration (rule 7 of [Data](#data)), the app has the skin, and "Show festival decorations" is on.

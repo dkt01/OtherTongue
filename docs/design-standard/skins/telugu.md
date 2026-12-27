@@ -213,14 +213,14 @@ Each of these 8 festivals has a festival skin. On 2026-12-27 the human selected 
 | 2 | Ugadi | ఉగాది | ugadi | March or April | Telugu New Year | `ugadi` | A raw mango and neem flowers |
 | 3 | Ramzan | రంజాన్ | ramzan | The date follows the moon | Telugu-speaking Muslim families | `ramzan` | A bowl of sheer khurma |
 | 4 | Bathukamma | బతుకమ్మ | bathukamma | September or October | The flower festival of Telangana | `bathukamma` | Loose flowers of the season |
-| 5 | Dasara | దసరా | dasara | September or October | Many Hindu families of the 2 states. The largest festival of Telangana | `dasara` | A palapitta (a blue bird) on a branch |
+| 5 | Dasara | దసరా | dasara | September or October | Many Hindu families of Andhra Pradesh and Telangana. The largest festival of Telangana | `dasara` | A palapitta (a blue bird) on a branch |
 | 6 | Deepavali | దీపావళి | deepavali | October or November | Festival of lights | `deepavali` | Lamps |
 | 7 | Christmas | క్రిస్మస్ | christmas | 25 December | Telugu-speaking Christian families | `christmas` | A paper star lamp |
 | 8 | New Year's Day | కొత్త సంవత్సరం | kotha samvatsaram | 1 January | The human added it on 2026-12-23. People of each community say the greeting of the day | `new-year` | A cake on a stand |
 
 1. The number of a row is the place of the festival in the list. The app uses it on a day with 2 festivals ([Festivals](../festivals.md#rules), rule 12).
 2. The human accepted the name కొత్త సంవత్సరం on 2026-12-25, with no answer of a reader.
-3. The reasons of rows 5 and 8 are drafts of the plan (its section 1.1). They are the knowledge of the linguist, not verified.
+3. The reasons of rows 5 and 8 are draft texts from the plan (its section 1.1, rows A5 and A8). The `linguist` agent wrote them, and no reader has verified them.
 4. The first form of this list had 2 ideas that the plan doubts: "a crescent and lamps" for Ramzan (part 6.5 of the plan) and "a stack of flowers" for Bathukamma (part 6.6). No selected drawing shows a moon or a stack of flowers.
 
 The 8 festivals of the kind "note only" have a culture note and no skin: Bonalu, Vinayaka Chavithi, Sri Rama Navami, Maha Shivaratri, Bakrid, Muharram, Good Friday and Easter, and Medaram Jatara (the plan, section 1.2).
@@ -287,7 +287,9 @@ The id of a choice is the skin and the letter of its option: `sankranti-b` is op
 | `ugadi-a` | Neem flowers are white, and the drawing has them in yellow |
 | `ramzan-a` | The drawing has dates beside the bowl. Dates belong to the month of fasting more than to the festival day. The name and the spelling of the dish are not verified: this is a doubt about a text, not about the drawing |
 | `bathukamma-a` | Gunugu is from the knowledge of the designer. The plan names tangedu and marigold |
-| `dasara-a` | A news report of 2026 says that people were concerned that bird catchers could harm the birds in the season of the festival. The bird is an animal. The drawing is a side view with no expression and no pose of a character. Thus it also obeys the rule against an animal as a character, which is a rule for the motif of a language ([Motifs](../motifs.md#which-motif-a-language-gets), rule 4). The custom of the bird is a custom of Telangana, and Dasara is in the list for the 2 states |
+| `dasara-a` | A news report of 2026 says that people were concerned that bird catchers could harm the birds in the season of the festival |
+| `dasara-a` | The bird is an animal. The drawing is a side view with no expression and no pose of a character. Thus it also obeys rule 4 of [Motifs](../motifs.md#which-motif-a-language-gets). That rule is against an animal as a character, and it is a rule for the motif of a language |
+| `dasara-a` | The custom of the bird is a custom of Telangana. Dasara is in the list for 2 states: Andhra Pradesh and Telangana |
 | `deepavali-a` | The plan records no doubt |
 | `christmas-a` | The star recalls the star of the Christmas story, so it has a religious meaning. A news report says that the stars are most common in the 2 Godavari districts |
 | `new-year-c` | The plan has no drawing idea for this day, and no reader gave one. That people cut a cake is from the knowledge of the designer. One news report tells of the sale of cakes in the night |
@@ -315,5 +317,5 @@ The questions that go to a reader are in the plan (its section 7) and in the fes
 1. Is each festival of the list right for the app? Which candidates must be in it?
 2. Is each name and each romanization the usual one?
 3. Is "Ramzan" the name that Telugu-speaking Muslim families use?
-4. Is the drawing of each of the 8 skins a thing that Telugu families from more than one region know as a sign of the festival? The rows about each drawing sheet ask this, one skin at a time. Is the marigold of the lesson end a thing that Telugu families from more than one region and faith name as theirs (bead OtherTongue-cdta.76)?
+4. Is the drawing of each of the 8 skins a thing that Telugu families from more than one region know as a sign of the festival? A festival batch asks this question for one skin at a time: each drawing sheet has a row about regions ([How a reader sees a drawing](../../../design/OtherTongue-cdta.34/README.md#how-a-reader-sees-a-drawing)). Is the marigold of the lesson end a thing that Telugu families from more than one region and faith name as theirs (bead OtherTongue-cdta.76)?
 5. Is the text of the Sankranti note true for more than one region?

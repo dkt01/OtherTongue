@@ -30,7 +30,9 @@ Only these points are decisions of the human. The date is 2026-12-23, if a point
    - On 2026-12-23 the human answered questions Q1 to Q10 of [the festival spec](../specs/festivals.md) (its section 16). The answers to D11, D12 and D13 are in [Answered decisions](changing-the-standard.md#answered-decisions). [Festivals](festivals.md) has the rules.
    - On 2026-12-27 the human selected the drawings of the 8 decorated festivals of Telugu, from the options of bead OtherTongue-cdta.34: "I agree with the recommendations except I like A better for Dasara". The choices are in [the Telugu skin](skins/telugu.md#drawings-of-the-drawn-skins).
    - On the same day the human accepted the 36 new color values ("Accept all"), the rule for the drawing sheet of a reader ("Accept as written (Recommended)") and the fix for the notice at large text ("Accept fix"). The human also decided that bead OtherTongue-cdta.38 puts the selected skins into the standard ("cdta.38").
-   - No reader has confirmed a drawing or a color. The selection is not a confirmation. No festival skin decorates the app before a reader confirms it.
+   - No reader has confirmed a drawing or a color. The selection is not a confirmation.
+
+One point about the festival skins is not a decision of the human. It is a proposal: a festival skin decorates the app only after a reader confirms it ([D15](changing-the-standard.md#open-decisions)).
 
 The build order of option B is stage 0, then stage 1, then stage 2. Stage 2 is the days practiced, the streak and the daily goal ([Motivation](patterns/motivation.md#stage-2)). The look of these parts is in [Day count and daily goal](components/learning.md#day-count-and-daily-goal).
 
@@ -48,7 +50,7 @@ Read the chapters in this order. A file name has no number, so a new chapter ren
 | 4 | [Color](color/README.md) | Color tokens, contrast rules, light, dark and forced colors. [Pairs](color/pairs.md). [Recipe](color/recipe.md) | Complete. Open: L1, R1, R2, R5, R9, R10 |
 | 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10 |
 | 6 | [Layout and navigation](layout-navigation.md) | Places, breakpoints, page templates, pinned parts | Complete for phone and desktop. Interim rules for the widths between |
-| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, R12, R13, R16, R19 |
+| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, R12, R13, R16, R19, R20 |
 | 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete |
 | 9 | [Motifs and drawings](motifs.md) | Slots, drawing rules, the lesson-end drawing, rules of respect | Complete. Open: R18 |
 | 10 | [Festivals](festivals.md) | Decoration, notice, culture note, data | Proposal, with the answers of 2026-12-23. Open: D14 to D16, A3 |

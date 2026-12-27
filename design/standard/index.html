@@ -967,6 +967,14 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .audio { display: grid; gap: var(--c-space-1); justify-items: start; }
 .btn.play { flex-wrap: wrap; max-width: 100%; }
 .btn.play.large { border-color: var(--s-color-accent); }
+/* A label of more than 2 lines (actions.md#button, rule 3): the button has the radius of a card. The round ends of a tall pill cross the label.
+   The script counts the lines and gives the class is-tall. 2 buttons can have such a label: the audio button of a greeting, and "Read about …". */
+.btn.is-tall { border-radius: var(--c-shape-radius-card); }
+/* The audio button of a greeting (actions.md#audio-button, rule 3). Its label has the whole greeting. A script word of the label obeys
+   rule 5 of the wrap rule (type.md#the-wrap-rule): it gets smaller until it fits in the button. The script measures the word and sets --_word. */
+.greeting .audio { grid-template-columns: minmax(0, 1fr); }
+.greeting .btn.play > span { min-width: 0; }
+.greeting .btn.play [lang]:not([lang$='-Latn']) { font-size: var(--_word, var(--s-script-size-min)); }
 .voice { font-size: var(--c-type-size-small); color: var(--s-color-text-muted); }
 .voice.failed { display: flex; gap: var(--c-space-2); color: var(--c-color-wrong-text); }
 
@@ -989,8 +997,9 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 .logo .arrow .ic { width: 0.75rem; height: 0.75rem; }
 .appname { font-size: var(--c-type-size-section); font-weight: var(--c-type-weight-title); }
 /* Festival slots (motifs.md#slots). A festival drawing is one SVG symbol, and a slot shows it with <use>.
-   A symbol has only classes: f1 to f3 are flat fills, l1 to l3 are thin lines, glow is the soft light of the lamps.
-   The symbol of the card has no class: its slot gives the one color. Only with a festival skin of the Telugu skin. */
+   A symbol has no color value. Each shape of a badge or of a tile drawing gets its color from a class:
+   f1 to f3 are flat fills, l1 to l3 are thin lines, glow is the soft light of the lamps.
+   A shape of a card drawing has no class: its slot gives the one color. A slot shows a drawing only with a festival skin of the Telugu skin. */
 .fx { display: none; pointer-events: none; user-select: none; }
 /* Slot f-motif-badge: the upper right corner of the logo tile, with an outline of 1.5 units in the page color. */
 .logo .badge { position: absolute; top: -0.5rem; right: -0.75rem; width: 1.0625rem; height: 1.0625rem; transform: rotate(6deg); stroke: var(--s-color-bg); stroke-width: 1.5; stroke-linejoin: round; }
@@ -2839,7 +2848,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <p class="src"><a href="../../docs/design-standard/festivals.md">Standard: 10. Festivals</a> <a href="../../docs/design-standard/skins/telugu.md#festival-skins">Standard: Telugu skin, "Festival skins"</a> <a href="../../docs/design-standard/motifs.md#slots">Standard: 9. Motifs and drawings, "Slots"</a></p>
 <p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span><strong>Draft. Not native-verified.</strong> Each festival name, each greeting, each note, each drawing and each color are a proposal for the readers. The human selected the drawings and accepted the colors on 2026-12-27. No reader has confirmed a drawing or a color, and no festival skin decorates the app before that.</span></p>
 <p>A festival skin gives 3 decoration colors and 3 drawings. It draws only in 3 slots: the badge on <a class="link" href="#c-topbar">the logo tile</a>, the drawing on <a class="link" href="#c-nextcard">the next-lesson card</a>, and the drawing of the festival notice. No text is on a festival color. A festival does not change the theme, the text colors, the layout or the motion. With forced colors, each festival drawing is hidden.</p>
-<p>This part shows 2 parts that are newer than the other parts of the page: the 8 festival skins of Telugu, and the notice in a narrow box. They are those of version 9, of 2026-12-27. The other festival rules of version 9 are not on this page: see <a class="link" href="#notshown-h">Not on this page</a>.</p>
+<p>This part shows 3 parts that are newer than the other parts of the page: the 8 festival skins of Telugu, the notice in a narrow box, and the audio button of a greeting with its long label. They are those of version 9, of 2026-12-27. The other festival rules of version 9 are not on this page: see <a class="link" href="#notshown-h">Not on this page</a>.</p>
 <p class="tip no-fest">No festival is selected. Select a festival in <a class="link" href="#tools-h">the page tools</a> to see its skin: the 3 colors in <a class="link" href="#color">Color</a>, and the 3 drawings here and in the samples of the logo tile and of the next-lesson card.</p>
 <p class="tip not-te">A festival skin belongs to one language skin. The sample skins have none. Select the Telugu skin.</p>
 <div class="if-fest">
@@ -2859,9 +2868,9 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <p class="why" data-f="why">Many Telugu families celebrate the harvest today. That is why the app has a muggu today.</p>
 <div class="actions"><a class="btn second" href="#festival-note" data-f="read">Read about Sankranti</a><button type="button" class="btn quiet" aria-label="Close the Sankranti notice" data-f="close">Close</button></div></section>
 <p class="festline"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span><span data-f="look">Festival look today</span>: <strong data-f="name">Sankranti</strong>.</span> <a class="btn quiet" href="#festival-note" data-f="about">About Sankranti</a> <a class="btn quiet" href="#c-settings">Festival settings</a></p>
-<p class="note">The notice is a tile, not a dialog. "Close" changes nothing on this page. The last line is on each decorated page, on each day of the festival. For Ramzan the texts say "about now", because its date is "expected". The sentence of each notice is a draft of the design files. The festival record gives the sentence of the app.</p>
+<p class="note">The notice is a tile, not a dialog. "Close" changes nothing on this page. The last line is on each decorated page, on each day of the festival. For Ramzan the texts say "about now", because its date is "expected". The sentence of each notice on this page is a draft of the design files. It is not the text of a festival record. In the app, the sentence is the text <code>notice_en</code> of the record.</p>
 </div>
-<p class="note">In a narrow notice, the drawing has the first row alone, and the kicker and the name start below it. To see it, make the window narrow or the text large. "Bathukamma" is the one name that then breaks inside the word. No break point is selected for it yet, so the word breaks where the line ends. With 200% text, the label of the button has 3 lines or fewer at 360 px, and 4 lines or fewer at 320 px.</p>
+<p class="note">In a narrow notice, the drawing has the first row alone, and the kicker and the name start below it. To see it, make the window narrow or the text large. "Bathukamma" is the one name that then breaks inside the word. No break point is selected for it yet, so the word breaks where the line ends. With 200% text, the label of the button has 3 lines or fewer at 360 px, and 4 lines or fewer at 320 px. A button whose label has more than 2 lines has the corners of a card.</p>
 </div>
 <h3 id="festival-note">Culture note: Sankranti (draft)</h3>
 <p class="src"><a href="../../docs/design-standard/components/content.md#culture-note">Standard: 7. Components: content, "Culture note"</a> <a href="../../docs/design-standard/skins/telugu.md#culture-note-sankranti-draft">Standard: Telugu skin, "Culture note: Sankranti (draft)"</a></p>
@@ -2876,7 +2885,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <li><a class="dres" href="#c-dres"><span class="grow"><span lang="te" class="word sz-list">పండుగ</span><span><span class="rom h-rom" lang="te-Latn">panduga</span> <span class="en h-en">festival</span></span></span><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></a></li>
 <li><a class="dres" href="#c-dres"><span class="grow"><span lang="te" class="word sz-list">గాలిపటం</span><span><span class="rom h-rom" lang="te-Latn">gaalipatam</span> <span class="en h-en">kite</span></span></span><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></a></li>
 </ul>
-<p class="note">The head of the note, the greeting card and 2 of the 4 words. The label of the audio button has the greeting. At 320 px with 200% text, one word of that greeting is wider than its button on this page: the page does not have the fit rule for a word in a button. On this page, the drawing shows beside the name only with "Sankranti" selected. In the app it shows on each day of the year. The other parts of the note are text sections.</p>
+<p class="note">The head of the note, the greeting card and 2 of the 4 words. The label of the audio button has the greeting. In a narrow box or with large text, the label has more than 2 lines. The button then has the corners of a card, and not the round ends of a pill. A word of the greeting that is wider than the button gets smaller until it fits. To see it, make the window narrow or the text large. On this page, the drawing shows beside the name only with "Sankranti" selected. In the app it shows on each day of the year. The other parts of the note are text sections.</p>
 </div>
 <p class="note not-te">The culture note shows only with the Telugu skin.</p>
 <h3 id="festival-list">The 8 decorated festivals (draft)</h3>
@@ -2886,7 +2895,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 <li class="frow" data-fest="ugadi" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">ఉగాది</span> <span class="rom" lang="te-Latn">ugadi</span> <span class="en"><span class="fname">Ugadi</span>. March or April</span><span class="matched">Telugu New Year. Skin <code>ugadi</code>, choice <code>ugadi-a</code>: a raw mango and neem flowers</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Today is Ugadi, the Telugu New Year. That is why the app has a raw mango and neem flowers today.</span>"</span></span></li>
 <li class="frow" data-fest="ramzan" data-option="a" data-when="about now"><span class="grow"><span lang="te" class="word sz-list">రంజాన్</span> <span class="rom" lang="te-Latn">ramzan</span> <span class="en"><span class="fname">Ramzan</span>. The date follows the moon</span><span class="matched">Telugu-speaking Muslim families. Skin <code>ramzan</code>, choice <code>ramzan-a</code>: a bowl of sheer khurma</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many Telugu-speaking Muslim families celebrate Ramzan about now. That is why the app has a bowl of sheer khurma now.</span>"</span></span></li>
 <li class="frow" data-fest="bathukamma" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">బతుకమ్మ</span> <span class="rom" lang="te-Latn">bathukamma</span> <span class="en"><span class="fname">Bathukamma</span>. September or October</span><span class="matched">The flower festival of Telangana. Skin <code>bathukamma</code>, choice <code>bathukamma-a</code>: loose flowers of the season</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many families in Telangana celebrate Bathukamma today, a festival of flowers. That is why the app has flowers today.</span>"</span></span></li>
-<li class="frow" data-fest="dasara" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">దసరా</span> <span class="rom" lang="te-Latn">dasara</span> <span class="en"><span class="fname">Dasara</span>. September or October</span><span class="matched">Many Hindu families of the 2 states. The largest festival of Telangana. Skin <code>dasara</code>, choice <code>dasara-a</code>: a palapitta (a blue bird) on a branch</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many Telugu families celebrate Dasara today. That is why the app has a palapitta today.</span>"</span></span></li>
+<li class="frow" data-fest="dasara" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">దసరా</span> <span class="rom" lang="te-Latn">dasara</span> <span class="en"><span class="fname">Dasara</span>. September or October</span><span class="matched">Many Hindu families of Andhra Pradesh and Telangana. The largest festival of Telangana. Skin <code>dasara</code>, choice <code>dasara-a</code>: a palapitta (a blue bird) on a branch</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many Telugu families celebrate Dasara today. That is why the app has a palapitta today.</span>"</span></span></li>
 <li class="frow" data-fest="deepavali" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">దీపావళి</span> <span class="rom" lang="te-Latn">deepavali</span> <span class="en"><span class="fname">Deepavali</span>. October or November</span><span class="matched">Festival of lights. Skin <code>deepavali</code>, choice <code>deepavali-a</code>: lamps</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many Telugu families light rows of lamps this evening. That is why the app has lamps today.</span>"</span></span></li>
 <li class="frow" data-fest="christmas" data-option="a" data-when="today"><span class="grow"><span lang="te" class="word sz-list">క్రిస్మస్</span> <span class="rom" lang="te-Latn">christmas</span> <span class="en"><span class="fname">Christmas</span>. 25 December</span><span class="matched">Telugu-speaking Christian families. Skin <code>christmas</code>, choice <code>christmas-a</code>: a paper star lamp</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many Telugu-speaking Christian families celebrate Christmas today. That is why the app has a star today.</span>"</span></span></li>
 <li class="frow" data-fest="new-year" data-option="c" data-when="today"><span class="grow"><span lang="te" class="word sz-list">కొత్త సంవత్సరం</span> <span class="rom" lang="te-Latn">kotha samvatsaram</span> <span class="en"><span class="fname">New Year's Day</span>. 1 January</span><span class="matched">The human added it on 2026-12-23. People of each community say the greeting of the day. Skin <code>new-year</code>, choice <code>new-year-c</code>: a cake on a stand</span><span class="matched">Draft sentence of the notice: "<span class="fwhy">Many people celebrate the first day of the year today. That is why the app has a cake today.</span>"</span></span></li>
@@ -3044,10 +3053,10 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
     if (!row) { delete root.dataset.festival; fillTokens(); return; }
     root.dataset.festival = id;
     for (const use of $$('use[data-fx]')) use.setAttribute('href', `#${id}-${use.dataset.fx}-${row.dataset.option}`);
-    const name = $('.fname', row).textContent, about = row.dataset.when === 'about now';
+    const name = $('.fname', row).textContent, aboutNow = row.dataset.when === 'about now';
     const put = (key, text) => { for (const el of $$(`[data-f="${key}"]`)) el.textContent = text; };
-    put('kicker', about ? 'Festival about now' : 'Festival today');
-    put('look', about ? 'Festival look about now' : 'Festival look today');
+    put('kicker', aboutNow ? 'Festival about now' : 'Festival today');
+    put('look', aboutNow ? 'Festival look about now' : 'Festival look today');
     put('name', name);
     put('script', $('[lang="te"]', row).textContent);
     put('rom', $('.rom', row).textContent);
@@ -3156,6 +3165,42 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
   if ('ResizeObserver' in window) {
     const seen = new ResizeObserver((list) => { for (const { target } of list) markWide(target); });
     for (const el of words) seen.observe(el);
+  }
+
+  /* ---- A long label: the audio button of a greeting, and "Read about …" of the festival notice.
+     Rule 5 of the wrap rule (type.md): a script word in a button gets smaller until it fits. The word stays whole.
+     Rule 3 of "Button" (actions.md): a button whose label has more than 2 lines has the radius of a card. ---- */
+  const longLabels = $$('.greeting .btn.play, .fnotice .actions .btn.second');
+  function countLines(label) {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const gap = parseFloat(getComputedStyle(label).fontSize) / 2;
+    const middles = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => (r.top + r.bottom) / 2).sort((a, b) => a - b);
+    let count = 0, last = -Infinity;
+    for (const y of middles) if (y - last > gap) { count++; last = y; }
+    return count;
+  }
+  function fitLabel(btn) {
+    const label = $(':scope > span', btn) || btn;
+    const word = $('[lang]:not([lang$="-Latn"])', label);
+    if (word && word.firstChild) {
+      btn.style.removeProperty('--_word');
+      const text = word.firstChild, range = document.createRange();
+      let widest = 0;
+      for (const m of text.data.matchAll(/\S+/g)) {
+        range.setStart(text, m.index);
+        range.setEnd(text, m.index + m[0].length);
+        widest = Math.max(widest, range.getBoundingClientRect().width);
+      }
+      const box = label.clientWidth;
+      if (widest > box) btn.style.setProperty('--_word', `${Math.floor(parseFloat(getComputedStyle(word).fontSize) * box / widest * 10) / 10}px`);
+    }
+    btn.classList.toggle('is-tall', countLines(label) > 2);
+  }
+  longLabels.forEach(fitLabel);
+  if ('ResizeObserver' in window) {
+    const seen = new ResizeObserver((list) => { for (const { target } of list) fitLabel(target); });
+    for (const btn of longLabels) seen.observe(btn);
   }
 
   /* ---- A browser brings only the text cursor of a text area into view. The focus ring must be fully in view (accessibility.md). ---- */

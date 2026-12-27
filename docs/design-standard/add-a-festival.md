@@ -67,7 +67,9 @@ Only for the kind "decorate".
 10. The festival works offline.
 11. A page view of a Home page has the card drawing, the notice and the last line in its first paint, or it has none of them ([The notice](festivals.md#the-notice), rule 6).
 12. A page with only the badge has no other festival part. A task page and the review portal have no festival part.
-13. At 320 px and at 360 px with 200% text, the name does not cross the drawing of the notice, no text is cut, and the notice does not scroll sideways ([The notice](festivals.md#the-notice), rules 7 to 9).
+13. Small windows and large text: do the 2 checks below at 320 px and at 360 px.
+    - **The notice,** with 200% text: the name does not cross the drawing of the notice, no text is cut, and the notice does not scroll sideways ([The notice](festivals.md#the-notice), rules 7 to 9).
+    - **The audio button of each greeting,** with 100% text and with 200% text ([Audio button](components/actions.md#audio-button), rule 3). No part of the label is outside the edge of the button. With a label of more than 2 lines, the button has `--c-shape-radius-card`. No script word is split or cut, and no script word is smaller at 200% text than at 100% text. The card of the greeting does not scroll sideways. The name of the button has the greeting and its romanization.
 
 ### 6. Before it ships
 

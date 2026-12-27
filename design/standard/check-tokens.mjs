@@ -550,7 +550,10 @@ for (const m of html.matchAll(/href="#(i-[a-z0-9]+)"/g)) {
 }
 // The festival drawings: the 3 symbols of each choice of the Telugu skin are on the page. Each one
 // is an exact copy of the symbol of the design files (skins/telugu.md, "Drawings of the drawn
-// skins", rule 1). The page has no other festival symbol, and each <use> of a slot finds a symbol.
+// skins", rule 1). The page has no other festival symbol. A <use> with an href in the markup finds
+// a symbol. A <use> of a slot has no href in the markup: the script of the page makes it from the
+// selected row of the festival list (data-fest and data-option). Thus each row must be a choice of
+// the standard, and each choice must have one row.
 const FESTIVAL_SYMBOL =
   /<symbol id="([a-z0-9-]+-(?:card|badge|tile)-[abc])"[^>]*>[\s\S]*?<\/symbol>/g;
 const drawn = new Map([...html.matchAll(FESTIVAL_SYMBOL)].map((m) => [m[1], m[0]]));
@@ -582,6 +585,19 @@ if (Object.keys(S.festivals).length !== S.choices.length)
   bad('festival skins: colors and choices differ');
 for (const m of html.matchAll(/<use href="#([a-z0-9-]+-(?:card|badge|tile)-[abc])"/g)) {
   if (!drawn.has(m[1])) bad(`festival drawing ${m[1]}: no symbol`);
+}
+const FESTIVAL_ROW = /<li class="frow" data-fest="([^"]*)" data-option="([^"]*)"/g;
+const festivalRows = [...html.matchAll(FESTIVAL_ROW)].map((m) => `${m[1]}-${m[2]}`);
+if (festivalRows.length !== (html.match(/<li class="frow"/g) ?? []).length) {
+  bad('festival list: a row has no data-fest or no data-option');
+}
+for (const row of festivalRows) {
+  tally('festival rows');
+  if (!S.choices.includes(row)) bad(`festival row ${row}: not a choice of the standard`);
+}
+for (const choice of S.choices) {
+  const count = festivalRows.filter((row) => row === choice).length;
+  if (count !== 1) bad(`choice ${choice}: ${count} rows in the festival list of the page`);
 }
 const version = /\*\*Version:\*\* (\d+) \((\d{4}-\d\d-\d\d)\)/.exec(
   fs.readFileSync(STD + 'README.md', 'utf8'),

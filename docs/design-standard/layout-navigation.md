@@ -126,7 +126,9 @@ Required checks: no sideways scroll at 320 px and at 360 px with 100% text, at 3
 Rules:
 
 1. No button, chip or label has a fixed width.
-2. The label of a button or a chip can use 2 lines. One label can use more than 2 lines: the button "Read about …" of the festival notice, at 200% text ([The notice](festivals.md#the-notice), rule 8).
+2. The label of a button or a chip can use 2 lines. 2 labels can use more than 2 lines. Each of the 2 buttons then has `--c-shape-radius-card` ([Button](components/actions.md#button), rule 3).
+   - The button "Read about …" of the festival notice, at 200% text ([The notice](festivals.md#the-notice), rule 8).
+   - The audio button of a greeting in a culture note, in a narrow box or with large text. Its label has the whole greeting and its romanization ([Audio button](components/actions.md#audio-button), rule 3).
 3. A row of controls wraps (`flex-wrap`). It does not scroll sideways.
 4. A table of words becomes a list of blocks in a narrow box. It keeps its table roles.
 5. With large text in a narrow box, the draft banner has less side padding, and its icon is in the first line of the text.

@@ -57,11 +57,16 @@ Its parts, in this order:
 4. The tag "Unverified" and the line "A native speaker has not checked this note yet.", until a native speaker confirms the note.
 5. The helper switches.
 6. "What it is": 3 short paragraphs.
-7. "What people say": one card for each greeting. A festival has 0, 1 or 2 greetings. With no greeting, the note has no such part. A card has the greeting (`--c-script-size-list`), its romanization (`--c-type-weight-strong`), its meaning and an [audio button](actions.md#audio-button). The label of the button has the greeting, as the label of each audio button has its word: "Play సంక్రాంతి శుభాకాంక్షలు (sankranti shubhaakaankshalu)". Thus 2 greetings have 2 names. The card has a largest width of 32 rem.
+7. "What people say": one card for each greeting. A festival has 0, 1 or 2 greetings. With no greeting, the note has no such part. A card has the greeting (`--c-script-size-list`), its romanization (`--c-type-weight-strong`), its meaning and an [audio button](actions.md#audio-button). The card has a largest width of 32 rem.
+   - The label of the button has the whole greeting and its romanization: "Play సంక్రాంతి శుభాకాంక్షలు (sankranti shubhaakaankshalu)". The label is the name of the button. Thus the 2 buttons of a note with 2 greetings have different names.
+   - A greeting is a phrase, so this label is longer than the label of a button for one word. It can use more than 2 lines. The button then has `--c-shape-radius-card` ([Button](actions.md#button), rule 3).
+   - A script word of the label that is wider than the button gets smaller until it fits. The word stays whole ([Audio button](actions.md#audio-button), rule 3).
 8. "Words for the festival": dictionary results. Below them: "Each word opens its page in the dictionary."
 9. "Why the app looks different": what the app shows on the days of the festival, and the link "Turn festival decorations off in Settings". This part is only in the note of a festival that has its decoration. In 2 cases, a fixed text takes the place of the first text ([R19](../changing-the-standard.md#open-decisions)):
    - "Show festival decorations" is off. The text is "Festival decorations are off." The link is then "Turn festival decorations on in Settings".
-   - This festival is on, and another festival is the festival of the day ([Festivals](../festivals.md#rules), rule 12). The text gives the English name of the festival of the day: "The app shows the look of Christmas now." The link "About Christmas" opens the culture note of that festival. The link to Settings stays.
+   - "Show festival decorations" is on, this festival is on, and another festival is the festival of the day ([Festivals](../festivals.md#rules), rule 12). The text gives the English name of the festival of the day: "The app shows the festival look of Christmas now." The link "About Christmas" opens the culture note of that festival. The link to Settings stays.
+
+   The note has one of the 3 texts at a time. With the decorations off, only the first fixed text applies, also on a day with 2 festivals: the app then shows no festival.
 10. "Read it again": where the note is on each other day.
 
 The mockups draw only a note about a festival. The record is the note record of ADR-0008 ([A2](../changing-the-standard.md#answered-decisions)).
