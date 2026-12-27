@@ -28,7 +28,7 @@
     }
   ],
   "questions": ["pending-fest-general-greeting"],
-  "note": "People can use this greeting for each festival. In everyday talk, people also say పండగ for పండుగ.",
+  "note": "People can use this greeting for a happy festival. Do not use it for a day of mourning, for example Muharram or Good Friday. In everyday talk, people also say పండగ for పండుగ.",
   "verification": {
     "state": "draft",
     "reviewer": null,
