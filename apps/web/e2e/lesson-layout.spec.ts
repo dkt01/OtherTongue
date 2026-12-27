@@ -226,6 +226,8 @@ const ASK_RUNS = [
   ['100%', { width: 1280, height: 800 }],
   ['130%', { width: 360, height: 740 }],
   ['200%', { width: 360, height: 740 }],
+  // A short window where the hint of the key switch is below the field (OtherTongue-cdta.86).
+  ['200%', { width: 640, height: 380 }],
   // The size of a 1280 by 1024 px window at 400% zoom.
   ['100%', { width: 320, height: 256 }],
 ] as const;

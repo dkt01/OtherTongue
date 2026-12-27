@@ -1,6 +1,7 @@
 <!--
   The per-field toggle "Telugu keys" (keyboard spec sections 5.1 and 7.6). Put it directly after
-  the field, in DOM order. The attachment finds it by `data-keyboard-toggle`.
+  the field, in DOM order. The parent must be a wrapping flex row with a gap. The attachment finds it
+  by `data-keyboard-toggle`.
   A pointer press switches the field between the panel and the system keyboard, for this focus.
   A keyboard or screen-reader activation opens the panel and moves focus into it.
 -->
@@ -85,10 +86,12 @@
 </span>
 
 <style>
+  /*
+   * The button and the hint are items of the field's row. So the button stays beside the field, and
+   * the hint can go to the next line without the button.
+   */
   .group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: contents;
   }
   button {
     display: inline-flex;
