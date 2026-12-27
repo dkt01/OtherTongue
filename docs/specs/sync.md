@@ -142,6 +142,8 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 
 `release.seen` v1 holds the version of the last "What's new" text that the user saw. [specs/progress.md](progress.md) section 2.1 gives its rules. Deploy the server that accepts it before, or with, the first app that writes it. An older server answers this event with `unknown_type_or_version`, and the app keeps it (section 3 of this file). A new app release needs no change to the schema or to `EVENT_TYPES`.
 
+`setting.changed` v1 holds one setting of the learner. [specs/progress.md](progress.md) section 2.2 gives its rules. It is not in `EVENT_TYPES` yet: bead OtherTongue-cdta.74.14 adds it, with no database migration. Deploy the server that accepts it before, or with, the first app that writes it (bead OtherTongue-cdta.74.16). An older server answers it as it answers `release.seen`.
+
 To add a type:
 
 1. Add its schema file to `schemas/events/`. The schema refuses extra fields, free text and values out of range.
