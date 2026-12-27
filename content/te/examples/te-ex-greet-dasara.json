@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-dasara",
+  "language": "te",
+  "script": "దసరా శుభాకాంక్షలు",
+  "romanization_iso15919": "dasarā śubhākāṁkṣalu",
+  "romanization_casual": [
+    "dasara shubhaakaankshalu",
+    "dasara shubhakankshalu",
+    "dasara subhakankshalu",
+    "dasara shubhaakankshalu",
+    "dasara shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Dasara",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-dasara-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-dasara-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f23"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-new-year-happy",
+  "language": "te",
+  "script": "హ్యాపీ న్యూ ఇయర్",
+  "romanization_iso15919": "hyāpī nyū iyar",
+  "romanization_casual": ["happy new year", "hyapi nyu iyar"],
+  "translation_en": "Happy New Year",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-tv9-new-year-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-new-year-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f42"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

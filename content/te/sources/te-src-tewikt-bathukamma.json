@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewikt-bathukamma",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Telugu Wiktionary: బతుకమ్మ",
+  "url": "https://te.wiktionary.org/w/index.php?title=%E0%B0%AC%E0%B0%A4%E0%B1%81%E0%B0%95%E0%B0%AE%E0%B1%8D%E0%B0%AE&oldid=978695",
+  "accessed": "2026-12-26",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Fetched with curl from the article page on 2026-12-26. No quotation or usage example is imported."
+}

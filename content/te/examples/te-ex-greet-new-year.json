@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-new-year",
+  "language": "te",
+  "script": "నూతన సంవత్సర శుభాకాంక్షలు",
+  "romanization_iso15919": "nūtana saṁvatsara śubhākāṁkṣalu",
+  "romanization_casual": [
+    "noothana samvatsara shubhaakaankshalu",
+    "noothana samvatsara shubhakankshalu",
+    "noothana samvatsara subhakankshalu",
+    "nutana samvatsara shubhaakaankshalu",
+    "nutana samvatsara shubhakankshalu",
+    "nutana samvatsara subhakankshalu",
+    "noothana samvatsara shubhaakankshalu",
+    "noothana samvatsara shubhakaankshalu",
+    "nutana samvatsara shubhaakankshalu",
+    "nutana samvatsara shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for the New Year",
+  "register": "formal",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-tv9-new-year-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-new-year-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f39"],
+  "note": "The formal register is a draft of the linguist. No source labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

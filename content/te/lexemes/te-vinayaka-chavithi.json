@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vinayaka-chavithi",
+  "language": "te",
+  "script": "వినాయక చవితి",
+  "romanization_iso15919": "vināyaka caviti",
+  "romanization_casual": [
+    "vinayaka chavithi",
+    "vinayaka chaviti",
+    "vinaayaka chavithi",
+    "vinaayaka chaviti"
+  ],
+  "gloss_en": ["Vinayaka Chavithi, the festival of Ganesha"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-vinayaka-chavithi",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-vinayaka-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-vinayaka-2025",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

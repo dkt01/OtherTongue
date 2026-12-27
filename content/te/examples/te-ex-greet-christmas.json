@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-christmas",
+  "language": "te",
+  "script": "క్రిస్మస్ శుభాకాంక్షలు",
+  "romanization_iso15919": "krismas śubhākāṁkṣalu",
+  "romanization_casual": [
+    "christmas shubhaakaankshalu",
+    "christmas shubhakankshalu",
+    "christmas subhakankshalu",
+    "krismas shubhaakaankshalu",
+    "krismas shubhakankshalu",
+    "krismas subhakankshalu",
+    "christmas shubhaakankshalu",
+    "christmas shubhakaankshalu",
+    "krismas shubhaakankshalu",
+    "krismas shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Christmas",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-christmas-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-christmas-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f25"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

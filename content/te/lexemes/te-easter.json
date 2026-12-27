@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-easter",
+  "language": "te",
+  "script": "ఈస్టర్",
+  "romanization_iso15919": "īsṭar",
+  "romanization_casual": ["easter", "eestar", "istar"],
+  "gloss_en": ["Easter"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-easter",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-easter-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "easter is the English spelling of a loan word (romanization.md, proposed loan word rule). Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

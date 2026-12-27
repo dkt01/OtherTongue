@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-ramzan",
+  "language": "te",
+  "script": "రంజాన్ శుభాకాంక్షలు",
+  "romanization_iso15919": "raṁjān śubhākāṁkṣalu",
+  "romanization_casual": [
+    "ramzan shubhaakaankshalu",
+    "ramzan shubhakankshalu",
+    "ramzan subhakankshalu",
+    "ramjan shubhaakaankshalu",
+    "ramjan shubhakankshalu",
+    "ramjan subhakankshalu",
+    "ramzan shubhaakankshalu",
+    "ramzan shubhakaankshalu",
+    "ramjan shubhaakankshalu",
+    "ramjan shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Ramzan",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-ramzan-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-ramzan-wishes-2020",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f20"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

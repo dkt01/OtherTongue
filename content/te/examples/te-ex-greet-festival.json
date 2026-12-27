@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-festival",
+  "language": "te",
+  "script": "పండుగ శుభాకాంక్షలు",
+  "romanization_iso15919": "paṁḍuga śubhākāṁkṣalu",
+  "romanization_casual": [
+    "panduga shubhaakaankshalu",
+    "panduga shubhakankshalu",
+    "panduga subhakankshalu",
+    "panduga shubhaakankshalu",
+    "panduga shubhakaankshalu"
+  ],
+  "translation_en": "Festival greetings",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-bathukamma-2026",
+      "locator": "Text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-boldsky-sankranti-2026",
+      "locator": "Message list",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-fest-general-greeting"],
+  "note": "People can use this greeting for a happy festival. Do not use it for a day of mourning, for example Muharram or Good Friday. In everyday talk, people also say పండగ for పండుగ.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

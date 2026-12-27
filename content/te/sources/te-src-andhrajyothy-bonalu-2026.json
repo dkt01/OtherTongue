@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-bonalu-2026",
+  "language": "te",
+  "source_type": "news",
+  "title": "నేటి నుంచే బోనాలు",
+  "url": "https://www.andhrajyothy.com/2026/telangana/telangana-allocates-20-crore-celebrations-begin-in-3000-temples-1542172.html",
+  "accessed": "2026-12-26",
+  "published": "2026-07-16",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-26. Facts only."
+}

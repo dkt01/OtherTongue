@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-sankranti-family",
+  "language": "te",
+  "script": "మీకు, మీ కుటుంబానికి సంక్రాంతి శుభాకాంక్షలు",
+  "romanization_iso15919": "mīku, mī kuṭuṁbāniki saṁkrāṁti śubhākāṁkṣalu",
+  "romanization_casual": [
+    "meeku mee kutumbaniki sankranti shubhaakaankshalu",
+    "meeku mee kutumbaniki sankranti shubhakankshalu",
+    "miku mi kutumbaniki sankranti shubhakankshalu",
+    "meeku mee kutumbaaniki sankranthi shubhakankshalu",
+    "meeku mee kutumbaniki sankranti shubhaakankshalu",
+    "meeku mee kutumbaniki sankranti shubhakaankshalu",
+    "miku mi kutumbaniki sankranti shubhaakankshalu",
+    "miku mi kutumbaniki sankranti shubhakaankshalu",
+    "meeku mee kutumbaaniki sankranthi shubhaakankshalu",
+    "meeku mee kutumbaaniki sankranthi shubhakaankshalu"
+  ],
+  "translation_en": "Sankranti wishes to you and your family",
+  "register": "formal",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-boldsky-sankranti-2026",
+      "locator": "Message list",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The message has a year before the name."
+    }
+  ],
+  "questions": ["B98-15"],
+  "note": "The linguist drafted the register: this greeting is for cards, messages and posters. The greeting is a common formula, and the festival plan gives it. The source page shows the same formula with a year before the name. The record holds no other text of the page.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

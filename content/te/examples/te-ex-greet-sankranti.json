@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-sankranti",
+  "language": "te",
+  "script": "సంక్రాంతి శుభాకాంక్షలు",
+  "romanization_iso15919": "saṁkrāṁti śubhākāṁkṣalu",
+  "romanization_casual": [
+    "sankranti shubhaakaankshalu",
+    "sankranti shubhakankshalu",
+    "sankranti subhakankshalu",
+    "sankranthi shubhaakaankshalu",
+    "sankranthi shubhakankshalu",
+    "sankranthi subhakankshalu",
+    "sankranti shubhaakankshalu",
+    "sankranti shubhakaankshalu",
+    "sankranthi shubhaakankshalu",
+    "sankranthi shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Sankranti",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-sankranti-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-boldsky-sankranti-2026",
+      "locator": "Message list",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f14"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

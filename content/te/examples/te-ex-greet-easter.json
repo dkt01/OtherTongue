@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-easter",
+  "language": "te",
+  "script": "ఈస్టర్ పండుగ శుభాకాంక్షలు",
+  "romanization_iso15919": "īsṭar paṁḍuga śubhākāṁkṣalu",
+  "romanization_casual": [
+    "easter panduga shubhaakaankshalu",
+    "easter panduga shubhakankshalu",
+    "easter panduga subhakankshalu",
+    "eestar panduga shubhaakaankshalu",
+    "eestar panduga shubhakankshalu",
+    "eestar panduga subhakankshalu",
+    "easter panduga shubhaakankshalu",
+    "easter panduga shubhakaankshalu",
+    "eestar panduga shubhaakankshalu",
+    "eestar panduga shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Easter",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-easter-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-easter-greeting"],
+  "note": "The shorter ఈస్టర్ శుభాకాంక్షలు is in the festival plan. No page that was read has it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
