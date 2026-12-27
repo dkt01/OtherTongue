@@ -162,3 +162,34 @@ describe('the entry model', () => {
     expect(entryView(d, d.words.get('te-vanda')!).hasClip).toBe(false);
   });
 });
+
+// docs/specs/festivals.md section 8, rule 8.
+describe('the link of a word to its culture note', () => {
+  const festival = {
+    type: 'festival',
+    id: 'hundred-day',
+    name_en: 'Hundred Day',
+    name: 'te-nooru',
+    culture_note: 'te-note-hundred',
+  };
+  const note = { type: 'note', id: 'te-note-hundred', text_en: 'Text.', items: [] };
+  const view = (rows: object[], id = 'te-nooru') => {
+    const d = dictionary(entries(rows), { examples: examplesIn(rows), rows });
+    return entryView(d, d.words.get(id) as Word);
+  };
+
+  it('names the festival that has the word as its name', () => {
+    expect(view([...ROWS, festival, note]).festival).toEqual({
+      id: 'hundred-day',
+      nameEn: 'Hundred Day',
+    });
+  });
+
+  it('has no link for another word, with no festival, and for a festival with no note', () => {
+    expect(view([...ROWS, festival, note], 'te-vanda').festival).toBeNull();
+    expect(view(ROWS).festival).toBeNull();
+    expect(view([...ROWS, festival]).festival).toBeNull();
+    // A dictionary that a test builds from words only has the words as its rows.
+    expect(entryView(dict(), nooru()).festival).toBeNull();
+  });
+});

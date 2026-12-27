@@ -1,5 +1,5 @@
 /** What the dictionary screens show, as plain functions. */
-import { DICTIONARY_PATH } from '../path/routes';
+import { CULTURE_PATH, DICTIONARY_PATH } from '../path/routes';
 import type { Word } from './data';
 import type { Hit, SearchResult } from './search';
 
@@ -124,8 +124,13 @@ export interface Saved {
 }
 
 export interface Visit {
-  /** Null on the search page. */
+  /** Null on the search page and in the view "Culture notes". */
   entryId: string | null;
+  /**
+   * In the view "Culture notes": the festival ID of a note, or an empty string for the list.
+   * Undefined in the view "Words".
+   */
+  culture?: string;
   /** First load, the place "Dictionary", a result row, or "Back" and "Forward". */
   how: 'load' | 'link' | 'open' | 'history';
 }
@@ -136,11 +141,32 @@ export const FROM_RESULTS = 'otFromResults';
 /** Marks a history entry of a word that a synonym link opened from another word. */
 export const FROM_ENTRY = 'otFromEntry';
 
+/**
+ * Marks the history entry of a culture note with the page that opened it: the page is the entry
+ * before it. The value says which page it is (`../culture/view.ts`).
+ */
+export const NOTE_FROM = 'otNoteFrom';
+
+/** On the history entry of a word: its link to the culture note opened the note. */
+export const OPENED_NOTE = 'otOpenedNote';
+
 export const entryPath = (lexemeId: string) => `${DICTIONARY_PATH}/${lexemeId}`;
 
-/** The word ID of an entry path, or null for the search page. */
-export const entryId = (pathname: string) =>
-  /^\/dictionary\/([a-z0-9-]{1,64})\/?$/.exec(pathname)?.[1] ?? null;
+/** The page of one culture note (docs/specs/festivals.md section 8, rule 4). */
+export const notePath = (festivalId: string) => `${CULTURE_PATH}/${festivalId}`;
+
+/**
+ * The fixed path of the view "Culture notes" comes first, then the path of a word
+ * (docs/specs/festivals.md section 8, rule 1). The groups: the view, the festival ID of a note and
+ * the word ID.
+ */
+const PATH = /^\/dictionary\/(?:(culture)(?:\/([a-z0-9-]{1,64}))?|([a-z0-9-]{1,64}))\/?$/;
+
+/** What a dictionary path shows. A path with no match shows the search page. */
+export function visitAt(pathname: string, how: Visit['how']): Visit {
+  const [, culture, festivalId, lexemeId] = PATH.exec(pathname) ?? [];
+  return { entryId: lexemeId ?? null, culture: culture && (festivalId ?? ''), how };
+}
 
 export const HISTORY_KEY = 'otDictionary';
 

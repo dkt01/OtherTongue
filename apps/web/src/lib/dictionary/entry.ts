@@ -121,8 +121,28 @@ export interface EntryView extends Playable {
   forms: FormView[];
   examples: ExampleView[];
   synonyms: SynonymView[];
+  /**
+   * The festival that has this word as its name: the entry links to its culture note
+   * (docs/specs/festivals.md section 8, rule 8). Null for each other word.
+   */
+  festival: { id: string; nameEn: string } | null;
   /** At least one item on the page has a clip. */
   hasClip: boolean;
+}
+
+/** The festival with this word as its `name`, if the read layer also returns its note. */
+function festivalOf(dictionary: Dictionary, word: Word): EntryView['festival'] {
+  const rows = dictionary.rows as {
+    type?: string;
+    id: string;
+    name?: string;
+    name_en?: string;
+    culture_note?: string;
+  }[];
+  const festival = rows.find((row) => row.type === 'festival' && row.name === word.id);
+  return festival && rows.some((row) => row.type === 'note' && row.id === festival.culture_note)
+    ? { id: festival.id, nameEn: festival.name_en ?? '' }
+    : null;
 }
 
 const main = (item: { romanization_casual: string[] }) => item.romanization_casual[0] ?? '';
@@ -185,6 +205,7 @@ export function entryView(dictionary: Dictionary, word: Word): EntryView {
     forms,
     examples,
     synonyms,
+    festival: festivalOf(dictionary, word),
     hasClip: !!word.clip || forms.some((f) => f.clip) || examples.some((e) => e.clip),
     ...(word.clip ? { clip: word.clip } : {}),
   };

@@ -42,6 +42,11 @@ export const FROM_SIGN_UP = 'otFromSignUp';
 
 /** Dictionary search (docs/specs/dictionary.md section 11.3). */
 export const DICTIONARY_PATH = '/dictionary';
+/**
+ * The view "Culture notes" of the Dictionary (docs/specs/festivals.md section 8, rule 1). The
+ * path is fixed. No lexeme ID is `culture`: a lexeme ID starts with the language code and a hyphen.
+ */
+export const CULTURE_PATH = `${DICTIONARY_PATH}/culture`;
 
 /** Help. It has the way to see the welcome page again. */
 export const HELP_PATH = '/help';

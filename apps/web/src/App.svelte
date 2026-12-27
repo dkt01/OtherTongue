@@ -528,7 +528,7 @@
   {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
-    <dictionary.Page arrived={returned} nav={shellNav} />
+    <dictionary.Page arrived={returned} nav={shellNav} onnavigate={go} />
   {:else}
     <PageShell place="dictionary" nav={shellNav}>
       <div class="page">

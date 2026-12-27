@@ -665,6 +665,26 @@ export async function readActiveVersion(
 }
 
 /**
+ * A name for the rows of the installed pack: the version, with the reader revision of its
+ * installer. Undefined if none is installed. The rows of one version can change once, when a newer
+ * app installs it again, and the name then changes too (ADR-0002, "Content packs", rule 14). So a
+ * reader that keeps rows in memory keeps them by this name, not by the version.
+ */
+export async function readActiveRevision(
+  packId: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<string | undefined> {
+  const db = await openContentDb();
+  try {
+    const active = await db.activePacks.get(packId);
+    if (!active || !trusted(await db.packs.get([packId, active.version]), trust)) return undefined;
+    return `${active.version} ${[...(active.lists ?? [])].sort().join()}`;
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * The bytes of a lesson font of the installed version, from the shared font cache. Undefined if the
  * version does not list the font, or if the cache has no copy with the right hash. It needs no
  * network.

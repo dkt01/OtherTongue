@@ -8,7 +8,15 @@
   import { DICTIONARY_PATH } from '../path/routes';
   import { loadDictionary, resolve, type Dictionary, type Word } from './data';
   import './dictionary.css';
-  import { entryPath, FROM_ENTRY, FROM_RESULTS, LOADING, NO_PACK, type Visit } from './view';
+  import {
+    entryPath,
+    FROM_ENTRY,
+    FROM_RESULTS,
+    LOADING,
+    NO_PACK,
+    OPENED_NOTE,
+    type Visit,
+  } from './view';
 
   let {
     visit,
@@ -26,8 +34,8 @@
     /** True if the list is beside the entry: then there is no "Back" button. */
     beside: boolean;
     onback: () => void;
-    /** A synonym link. */
-    onopen: (id: string) => void;
+    /** A link of the entry to another dictionary page. `state` marks its history entry. */
+    onopen: (path: string, state: object) => void;
     /** The ID in the path is an alias or a form: the page shows the lexeme with this ID. */
     onredirect: (id: string) => void;
   } = $props();
@@ -77,7 +85,12 @@
     const focused = document.activeElement;
     const lost = !focused || focused === document.body;
     if (again ? lost : visit.how !== 'load' && focused?.id !== 'dictionary-search') {
-      heading?.focus();
+      // "Back" from a culture note puts the focus on the link that opened it (festivals.md 8.10).
+      const link =
+        visit.how === 'history' && history.state?.[OPENED_NOTE]
+          ? document.querySelector<HTMLElement>('[data-focus="culture-note"]')
+          : null;
+      (link ?? heading)?.focus();
     }
   }
 

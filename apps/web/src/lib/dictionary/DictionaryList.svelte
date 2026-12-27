@@ -6,7 +6,13 @@
   import Icon from '../player/Icon.svelte';
   import { syncStore } from '../sync/store.svelte';
   import { teluguLang } from '../telugu';
-  import { hasLearnedWord, loadDictionary, type Dictionary, type Searcher } from './data';
+  import {
+    hasFestival,
+    hasLearnedWord,
+    loadDictionary,
+    type Dictionary,
+    type Searcher,
+  } from './data';
   import './dictionary.css';
   import { readLearnedIds, readOnlyLearned, writeOnlyLearned } from './learned';
   import type { SearchResult } from './search';
@@ -22,12 +28,14 @@
     statusText,
     type Visit,
   } from './view';
+  import Views from './Views.svelte';
 
   let {
     visit,
     retries,
     onretry,
     onopen,
+    onview,
     onsettled,
   }: {
     visit: Visit;
@@ -35,6 +43,8 @@
     retries: number;
     onretry: () => void;
     onopen: (lexemeId: string) => void;
+    /** The other view of the Dictionary: its path. */
+    onview: (path: string) => void;
     /** A load ended, with words or with a message. */
     onsettled: () => void;
   } = $props();
@@ -265,6 +275,13 @@
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
+<!-- The 2 views, if the pack has a festival (festivals.md section 8, rule 9). While the app reads
+     the pack, the control keeps its place free, so that the field does not move when it comes. -->
+{#if phase === 'loading'}
+  <div class="view-switch"></div>
+{:else if dictionary && hasFestival(dictionary)}
+  <Views culture={false} onopen={onview} />
+{/if}
 {#if phase === 'loading' || phase === 'ready'}
   <div class="search-field">
     <label for="dictionary-search">Search words</label>

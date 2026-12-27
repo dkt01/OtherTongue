@@ -46,6 +46,11 @@ export interface Dictionary {
   aliases: Map<string, string>;
   /** The ID of a form, and the ID of its lexeme. */
   formOwners: Map<string, string>;
+  /**
+   * Each row that the read layer gave. The culture notes find their festivals and notes in it
+   * (docs/specs/festivals.md section 8, rule 6).
+   */
+  rows: readonly object[];
   /** Builds the index on the first call. */
   searcher(): Promise<Searcher>;
 }
@@ -82,6 +87,13 @@ export function examplesIn(rows: readonly object[]): Example[] {
   return (rows as (Example & { type?: string })[]).filter((row) => row.type === 'example');
 }
 
+/**
+ * True if the pack has a festival: the Dictionary then has the view "Culture notes"
+ * (docs/specs/festivals.md section 8, rule 9).
+ */
+export const hasFestival = (dictionary: Dictionary) =>
+  (dictionary.rows as { type?: string }[]).some((row) => row.type === 'festival');
+
 /** The alias stubs among the rows of a pack: retired ID to the ID that replaced it. */
 export function aliasesIn(rows: readonly object[]): [string, string][] {
   return (rows as { type?: string; id: string; superseded_by?: string }[]).flatMap((row) =>
@@ -93,7 +105,7 @@ export function aliasesIn(rows: readonly object[]): [string, string][] {
 
 export function dictionary(
   words: Word[],
-  more: { examples?: Example[]; aliases?: [string, string][] } = {},
+  more: { examples?: Example[]; aliases?: [string, string][]; rows?: readonly object[] } = {},
 ): Dictionary {
   let built: Promise<Searcher> | undefined;
   return {
@@ -103,6 +115,7 @@ export function dictionary(
     formOwners: new Map(
       words.flatMap((word) => (word.forms ?? []).map((form) => [form.id, word.id] as const)),
     ),
+    rows: more.rows ?? words,
     searcher() {
       built ??= import('./engine').then(async ({ buildIndexInSlices, search, lang }) => {
         const index = await buildIndexInSlices(words, lang);
@@ -118,10 +131,17 @@ export function dictionary(
   };
 }
 
-const readPackVersion = async () => (await packsReady()).readActiveVersion(PACK_ID);
+/**
+ * The name of the installed rows. A newer app can install a version again, with more rows
+ * (ADR-0002, "Content packs", rule 14). The name then changes, also when another tab did it.
+ */
+const readPackRevision = async () => (await packsReady()).readActiveRevision(PACK_ID);
 
-/** The words and the index of one pack version. They are in memory only (spec section 3). */
-let kept: { version: number; value: Dictionary } | undefined;
+/**
+ * The words and the index of the installed rows, by their name. They are in memory only (spec
+ * section 3).
+ */
+let kept: { revision: string; value: Dictionary } | undefined;
 /** Counts the calls of `clear`. A read that started before a call does not keep its result. */
 let generation = 0;
 export function clear() {
@@ -148,20 +168,21 @@ export function loadDictionary(again = false): Promise<Dictionary | null> {
 
 async function read(again: boolean): Promise<Dictionary | null> {
   const started = generation;
-  let version = await readPackVersion();
-  if (version === undefined) {
+  let revision = await readPackRevision();
+  if (revision === undefined) {
     await updatePack({ again });
-    version = await readPackVersion();
-    if (version === undefined) return null;
+    revision = await readPackRevision();
+    if (revision === undefined) return null;
   }
-  if (kept?.version === version) return kept.value;
+  if (kept?.revision === revision) return kept.value;
   const rows = await readCourseRows();
   if (!rows) return null;
   const value = dictionary(entries(rows), {
     examples: examplesIn(rows),
     aliases: aliasesIn(rows),
+    rows,
   });
-  if (started === generation) kept = { version, value };
+  if (started === generation) kept = { revision, value };
   return value;
 }
 

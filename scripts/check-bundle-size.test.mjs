@@ -15,6 +15,8 @@ const LAYOUT = '../../packages/lang-te/src/keyboard.ts';
 const BODY = 'src/lib/dictionary/EntryBody.svelte';
 const CLIP = 'src/lib/dictionary/ClipButton.svelte';
 const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
+const SCREEN = 'src/lib/dictionary/screen.ts';
+const CULTURE = 'src/lib/culture/Culture.svelte';
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
@@ -30,6 +32,10 @@ function build({
   sharedJs = 0.5,
   bodyLazy = true,
   reviewJs = 1,
+  cultureJs = 2,
+  cultureCss = 0.5,
+  cultureLazy = true,
+  culturePrecache = true,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -50,6 +56,9 @@ function build({
     'assets/SlowSwitch.js': '1',
     'assets/shared.js': bytes(sharedJs),
     'assets/LessonPlayer.js': '1',
+    'assets/Culture.js': bytes(cultureJs),
+    'assets/Culture.css': bytes(cultureCss),
+    'assets/note.js': bytes(0.5),
     'assets/review-abc.js': bytes(reviewJs),
     'assets/review-abc.css': '1',
   };
@@ -70,7 +79,15 @@ function build({
     },
     [LAYOUT]: { file: 'assets/keyboard.js', isDynamicEntry: true },
     'src/lib/dictionary/engine.ts': { file: 'assets/engine.js', isDynamicEntry: true },
-    'src/lib/dictionary/screen.ts': { file: 'assets/screen.js', isDynamicEntry: true },
+    [SCREEN]: { file: 'assets/screen.js', isDynamicEntry: true, dynamicImports: [CULTURE] },
+    // The chunk counts with its CSS and its own import, and without the screens.
+    [CULTURE]: {
+      file: 'assets/Culture.js',
+      ...(cultureLazy ? { isDynamicEntry: true } : {}),
+      imports: [SCREEN, '_note.js'],
+      css: ['assets/Culture.css'],
+    },
+    '_note.js': { file: 'assets/note.js' },
     [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
     [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
     [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
@@ -89,6 +106,10 @@ function build({
   );
   if (precache) {
     for (const f of ['KeyboardPanel.js', 'KeyboardPanel.css', 'keyboard.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (culturePrecache) {
+    for (const f of ['Culture.js', 'Culture.css', 'note.js'])
       cached.push(`{url:"assets/${f}",revision:null}`);
   }
   writeFileSync(join(dist, 'sw.js'), `precacheAndRoute([${cached.join(',')}])`);
@@ -178,5 +199,43 @@ test('an entry body that is not a lazy chunk of its own fails', () => {
   check({ bodyLazy: false }, ({ status, err }) => {
     assert.equal(status, 1);
     assert.match(err, /EntryBody\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a culture notes chunk within its budget passes and prints its size', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    // The chunk, its own import and its CSS. The screens are not in the count.
+    assert.match(
+      out,
+      /OK {3}culture notes chunk, lazy JS and CSS \(gzip\): 3\.\d KiB of 6 KiB \(3 files\)/,
+    );
+    assert.match(out, /the culture notes chunk is in the precache/);
+  });
+});
+
+test('a culture notes chunk over 6 KiB fails, and its CSS counts', () => {
+  check({ cultureJs: 6 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL culture notes chunk/);
+  });
+  check({ cultureJs: 3, cultureCss: 3 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL culture notes chunk/);
+  });
+});
+
+test('culture notes that are not a lazy chunk of their own fail', () => {
+  check({ cultureLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /Culture\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a culture notes chunk that is not in the precache fails', () => {
+  check({ culturePrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /culture notes chunk is not in the service worker precache/);
+    assert.match(err, /Culture\.css/);
   });
 });

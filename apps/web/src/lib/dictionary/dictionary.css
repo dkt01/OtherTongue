@@ -14,6 +14,48 @@
   margin: 0.375rem 0 0.5rem;
 }
 
+/* --- The 2 views ----------------------------------------------------------------------------- */
+
+/*
+ * "Words" and "Culture notes" (components/actions.md, "Segmented control"): 2 links of equal
+ * width, the height of a control or more. With large text each one has its own row. The row keeps
+ * the height of one control while the app reads the pack, so the search field does not move when
+ * the links come. The row has no clip: the focus ring is in view.
+ */
+.path .view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+  min-height: var(--c-size-control);
+  margin: var(--c-space-2) 0 var(--c-space-3);
+}
+
+.path .view-switch .button {
+  flex: 1 1 8rem;
+}
+
+.path .view-switch [aria-current='page'] {
+  border-width: var(--c-shape-line-strong);
+  border-color: var(--s-color-accent);
+  background: var(--s-color-accent-soft);
+}
+
+/*
+ * Forced colors paint no fill: the current view keeps one, with an underline (rule 5). Its focus
+ * ring has the text color, not the color of the fill, so the ring shows beside the fill.
+ */
+@media (forced-colors: active) {
+  .path .view-switch [aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.25em;
+  }
+}
+
 /* --- The search field ------------------------------------------------------------------------ */
 
 .path .search-field label {

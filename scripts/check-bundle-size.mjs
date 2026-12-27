@@ -1,5 +1,5 @@
-// Fail if the PWA's initial load, the chunk of /review or a dictionary chunk exceeds its budget
-// (gzip, KiB).
+// Fail if the PWA's initial load, the chunk of /review, a dictionary chunk or the chunk of the
+// culture notes exceeds its budget (gzip, KiB).
 // "Initial" = the entry chunk and its static imports, from Vite's manifest.
 // Lazy chunks (dynamic imports) are not counted, so code-splitting is never punished.
 // Budgets guard low-end phones; architect-frontend owns the numbers.
@@ -13,6 +13,9 @@
 // The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
 // body and the audio buttons. Each one counts with its static imports that the earlier loads do
 // not have. The initial load must not hold the module.
+// The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
+// page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
+// files must be in the service worker precache.
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -24,6 +27,7 @@ import { gzipSync } from 'node:zlib';
 // rules). `dictionaryScreen` is the dictionary screens. `dictionaryBody` is the entry body chunk
 // and `dictionaryAudio` is the play and slow buttons.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
+// `culture` is the chunk of the culture notes, JS and CSS (festivals spec section 10, rule 7).
 const BUDGET = {
   js: 64,
   css: 20,
@@ -32,6 +36,7 @@ const BUDGET = {
   dictionaryScreen: 8,
   dictionaryBody: 4,
   dictionaryAudio: 2,
+  culture: 6,
   keyboardJs: 12,
   keyboardCss: 3,
 };
@@ -173,6 +178,22 @@ const skipForAudio = new Set([
   ...keysOf(staticFiles([LESSON_PLAYER])),
 ]);
 report(staticFiles(AUDIO, skipForAudio), BUDGET.dictionaryAudio, 'dictionary audio chunks');
+// The culture notes load from the dictionary screens, when the learner opens the view or a note.
+// The chunk counts with its CSS. It shares the audio buttons with the entry page: they have their
+// own row.
+const CULTURE = 'src/lib/culture/Culture.svelte';
+lazy([CULTURE]);
+const cultureJs = staticFiles([CULTURE], screenKeys);
+const cultureFiles = new Set([
+  ...cultureJs,
+  ...[...keysOf(cultureJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+const cultureSize = gzKiB(cultureFiles);
+const cultureOver = cultureSize > BUDGET.culture;
+failed ||= cultureOver;
+console.log(
+  `${cultureOver ? 'FAIL' : 'OK  '} culture notes chunk, lazy JS and CSS (gzip): ${cultureSize.toFixed(1)} KiB of ${BUDGET.culture} KiB (${cultureFiles.size} files)`,
+);
 // The manifest does not list the modules of a chunk. This outcome name of search.ts stays in the
 // minified code, so an initial chunk with it holds the module.
 if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('other-script'))) {
@@ -215,6 +236,16 @@ if (keyboardUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the keyboard chunk is in the precache');
+// A culture note must open offline, so the files of its chunk must be in the precache.
+const cultureUncached = [...cultureFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (cultureUncached.length > 0) {
+  console.error(
+    `FAIL the culture notes chunk is not in the service worker precache: ${cultureUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the culture notes chunk is in the precache');
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {

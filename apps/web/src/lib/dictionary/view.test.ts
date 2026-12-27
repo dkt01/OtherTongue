@@ -1,7 +1,17 @@
 import { aksharas, normalizeTelugu } from '@othertongue/lang-te/text';
 import { describe, expect, it } from 'vitest';
 import { dictionary, entries, hasLearnedWord, type Word } from './data';
-import { entryId, entryPath, markStart, readSaved, row, save, statusText, PAGE_SIZE } from './view';
+import {
+  entryPath,
+  markStart,
+  notePath,
+  readSaved,
+  row,
+  save,
+  statusText,
+  visitAt,
+  PAGE_SIZE,
+} from './view';
 import type { Hit } from './search';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Word => ({
@@ -216,9 +226,58 @@ describe('history and paths', () => {
     expect(readSaved(null)).toEqual({ query: '', shown: PAGE_SIZE });
   });
 
+  const entryId = (path: string) => visitAt(path, 'load').entryId;
+  const cultureId = (path: string) => visitAt(path, 'load').culture;
+
   it('reads the word of an entry path', () => {
     expect(entryId(entryPath('te-amma'))).toBe('te-amma');
+    expect(entryId('/dictionary/te-amma/')).toBe('te-amma');
     expect(entryId('/dictionary')).toBeNull();
     expect(entryId('/dictionary/category/numbers')).toBeNull();
+    expect(entryId('/dictionary/TE-amma')).toBeNull();
+  });
+
+  // docs/specs/festivals.md section 8, rule 1: the fixed path comes before the path of a word.
+  it('reads the view "Culture notes" before the path of a word', () => {
+    expect(cultureId('/dictionary/culture')).toBe('');
+    expect(cultureId('/dictionary/culture/')).toBe('');
+    expect(cultureId(notePath('sankranti'))).toBe('sankranti');
+    expect(cultureId(`${notePath('sankranti')}/`)).toBe('sankranti');
+    expect(notePath('sankranti')).toBe('/dictionary/culture/sankranti');
+    expect(entryId('/dictionary/culture')).toBeNull();
+    expect(entryId(notePath('sankranti'))).toBeNull();
+    // A word ID that starts with the name of the view, or has it, is a word.
+    for (const word of ['cultures', 'te-culture', 'culture-1']) {
+      expect(cultureId(`/dictionary/${word}`)).toBeUndefined();
+      expect(entryId(`/dictionary/${word}`)).toBe(word);
+    }
+    // A path with more parts, or with a character that no ID has, is not a note.
+    for (const other of ['/dictionary', '/dictionary/culture/a/b', '/dictionary/culture/A']) {
+      expect(cultureId(other)).toBeUndefined();
+      expect(entryId(other)).toBeNull();
+    }
+  });
+
+  it('says what a path shows', () => {
+    expect(visitAt('/dictionary', 'load')).toEqual({
+      entryId: null,
+      culture: undefined,
+      how: 'load',
+    });
+    expect(visitAt('/dictionary/te-amma', 'open')).toEqual({
+      entryId: 'te-amma',
+      culture: undefined,
+      how: 'open',
+    });
+    expect(visitAt('/dictionary/culture', 'link')).toEqual({
+      entryId: null,
+      culture: '',
+      how: 'link',
+    });
+    expect(visitAt('/dictionary/culture/ugadi', 'history')).toEqual({
+      entryId: null,
+      culture: 'ugadi',
+      how: 'history',
+    });
   });
 });

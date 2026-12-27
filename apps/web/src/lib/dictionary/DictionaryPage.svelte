@@ -2,6 +2,9 @@
   /dictionary and /dictionary/<id> (design/OtherTongue-6l7.34, option A, with the look of
   design/OtherTongue-cdta.1, option B, screens 10a and 10b). On a wide screen the entry is beside
   the list. On a phone the list stays in the page, hidden, so it keeps its state.
+
+  /dictionary/culture and /dictionary/culture/<festival id> are the view "Culture notes"
+  (docs/specs/festivals.md section 8). It has one column, and its code is a lazy chunk of its own.
 -->
 <script lang="ts">
   import ReportEntry from '../report/ReportEntry.svelte';
@@ -11,23 +14,23 @@
   import { DICTIONARY_PATH } from '../path/routes';
   import DictionaryEntry from './DictionaryEntry.svelte';
   import DictionaryList from './DictionaryList.svelte';
-  import { entryId as idInPath, entryPath, FROM_ENTRY, FROM_RESULTS, type Visit } from './view';
+  import { entryPath, FROM_ENTRY, FROM_RESULTS, LOADING, visitAt, type Visit } from './view';
 
   let {
     arrived,
     nav,
+    onnavigate,
   }: {
     /** False on the first load, which moves no focus. */
     arrived: boolean;
     nav: ShellNav;
+    /** To a page that is not a dictionary page. */
+    onnavigate: (path: string) => void;
   } = $props();
 
   const media = window.matchMedia(PANES_MEDIA);
   let wide = $state(media.matches);
-  let visit = $state.raw<Visit>({
-    entryId: idInPath(location.pathname),
-    how: initialHow(),
-  });
+  let visit = $state.raw<Visit>(visitAt(location.pathname, initialHow()));
   let root: HTMLElement;
 
   function initialHow(): Visit['how'] {
@@ -35,6 +38,8 @@
   }
 
   const entryId = $derived(visit.entryId);
+  /** The view "Culture notes": its list or one note. */
+  const culture = $derived(visit.culture !== undefined);
   /**
    * "Report a problem" is on the page. On the search page, it comes when the first load of the list
    * ends, with words or with a message, so it does not move. An entry page has it at once. Then it
@@ -42,7 +47,7 @@
    */
   let reportShown = $state(false);
   $effect(() => {
-    if (entryId) reportShown = true;
+    if (entryId || culture) reportShown = true;
   });
   /** The title of the page. On an entry page, it is the heading of the entry. */
   const title = () => root.querySelector<HTMLElement>('h1');
@@ -51,21 +56,30 @@
   const retry = () => retries++;
 
   $effect(() => {
-    if (!entryId) document.title = 'Dictionary - Other Tongue';
+    if (!entryId && !culture) document.title = 'Dictionary - Other Tongue';
   });
 
   function show(how: Visit['how']) {
-    visit = { entryId: idInPath(location.pathname), how };
+    visit = visitAt(location.pathname, how);
+  }
+
+  /**
+   * To another dictionary page, as a new history entry. `state` marks the entry with the page
+   * that opened it. With no mark, the page is a view of the Dictionary.
+   */
+  function open(path: string, state: object | null = null) {
+    history.pushState(state, '', path);
+    show(state ? 'open' : 'link');
   }
 
   /**
    * The place "Dictionary", pressed on a dictionary page. The field takes the focus in the tap, as
-   * in App.svelte. An entry page of a phone has no field: then the search page comes first.
+   * in App.svelte. An entry page of a phone and the view "Culture notes" have no field: then the
+   * search page comes first.
    */
   function openSearch() {
-    if (entryId) {
-      history.pushState(null, '', DICTIONARY_PATH);
-      show('link');
+    if (entryId || culture) {
+      open(DICTIONARY_PATH);
       flushSync();
     }
     (document.getElementById('dictionary-search') ?? title())?.focus();
@@ -76,16 +90,7 @@
     openHelp: () => nav.openHelp(),
   };
 
-  function openEntry(id: string) {
-    history.pushState({ [FROM_RESULTS]: true }, '', entryPath(id));
-    show('open');
-  }
-
-  /** A synonym link on an entry page. "Back" returns to the word that the learner came from. */
-  function openSynonym(id: string) {
-    history.pushState({ [FROM_ENTRY]: true }, '', entryPath(id));
-    show('open');
-  }
+  const openEntry = (id: string) => open(entryPath(id), { [FROM_RESULTS]: true });
 
   /** The path held the ID of an alias or of a form: the page now shows the lexeme. */
   function redirect(id: string) {
@@ -126,40 +131,59 @@
 
 <PageShell place="dictionary" nav={places}>
   <div class="contents" bind:this={root}>
-    <div class={wide ? 'panes' : 'page'}>
-      <div hidden={!wide && !!entryId}>
-        {#if entryId}
-          <p class="pane-title">Dictionary</p>
-        {:else}
-          <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
-        {/if}
-        <DictionaryList
-          {visit}
-          {retries}
-          onretry={retry}
-          onopen={openEntry}
-          onsettled={() => (reportShown = true)}
-        />
-      </div>
-      {#if entryId}
-        <div class="entry-page">
-          <!-- A new entry is a new page: no state of the last one stays. -->
-          {#key entryId}
-            <DictionaryEntry
-              {visit}
-              {retries}
-              onretry={retry}
-              beside={wide}
-              onback={back}
-              onopen={openSynonym}
-              onredirect={redirect}
-            />
+    <!-- One element for the 2 views: a change of view is not a change of place, so it has no
+         motion of a new page (path.css, motion 1). -->
+    <div class={wide && !culture ? 'panes' : 'page'}>
+      {#if culture}
+        {#await import('../culture/Culture.svelte')}
+          <h1>Dictionary</h1>
+          <p role="status">{LOADING}</p>
+        {:then { default: Culture }}
+          <!-- A new note is a new page: no state of the last one stays. -->
+          {#key visit.culture}
+            <Culture {visit} {show} {onnavigate} />
           {/key}
+        {:catch}
+          <!-- The file is in the precache, so this is rare. The alert needs no focus. -->
+          <h1>Dictionary</h1>
+          <p role="alert">This page did not load. Connect to the internet, then try again.</p>
+        {/await}
+      {:else}
+        <div hidden={!wide && !!entryId}>
+          {#if entryId}
+            <p class="pane-title">Dictionary</p>
+          {:else}
+            <h1 id="dictionary-title" tabindex="-1">Dictionary</h1>
+          {/if}
+          <DictionaryList
+            {visit}
+            {retries}
+            onretry={retry}
+            onopen={openEntry}
+            onview={open}
+            onsettled={() => (reportShown = true)}
+          />
         </div>
-      {:else if wide}
-        <div class="entry-page">
-          <p class="muted">Choose a word to see more about it.</p>
-        </div>
+        {#if entryId}
+          <div class="entry-page">
+            <!-- A new entry is a new page: no state of the last one stays. -->
+            {#key entryId}
+              <DictionaryEntry
+                {visit}
+                {retries}
+                onretry={retry}
+                beside={wide}
+                onback={back}
+                onopen={open}
+                onredirect={redirect}
+              />
+            {/key}
+          </div>
+        {:else if wide}
+          <div class="entry-page">
+            <p class="muted">Choose a word to see more about it.</p>
+          </div>
+        {/if}
       {/if}
     </div>
     {#if reportShown || entryId}
