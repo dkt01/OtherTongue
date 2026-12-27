@@ -117,27 +117,27 @@
   }
 
   /*
-   * In a short window (320 by 256px is 400% zoom), the hint of the key switch below the field would
-   * push the text that asks again out of view. So the text comes first there, and then the hint.
+   * The hint of the key switch can go below the field. There it would push the text that asks again
+   * under the keyboard panel. So while that text shows, it comes first, and then the hint.
+   * `display: contents` on `.row` makes the field, the switch, the hint and the text items of one
+   * flex box, so that `order` can put the hint after the text. The DOM order stays.
    */
-  @media (max-height: 20rem) {
-    .box:has(:global(.ask > *)) {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      column-gap: 0.5rem;
-    }
+  .box:has(:global(.ask > *)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+  }
 
-    .box:has(:global(.ask > *)) > :global(.row) {
-      display: contents;
-    }
+  .box:has(:global(.ask > *)) > :global(.row) {
+    display: contents;
+  }
 
-    .box:has(:global(.ask > *)) > :global(.ask) {
-      flex-basis: 100%;
-    }
+  .box:has(:global(.ask > *)) > :global(.ask) {
+    flex-basis: 100%;
+  }
 
-    .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
-      order: 1;
-    }
+  .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
+    order: 1;
   }
 </style>

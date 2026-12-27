@@ -74,7 +74,8 @@
     box-sizing: border-box;
     /*
      * The width that the field keeps beside the hint. The second value is the row less the switch
-     * (44px) and the gap, so that the switch never goes to the next line.
+     * (the button of KeyboardToggle.svelte is 44px wide) and the gap, so that the switch never goes to
+     * the next line.
      */
     flex: 1 1 min(10rem, 100% - 44px - 0.5rem);
     min-width: 0;

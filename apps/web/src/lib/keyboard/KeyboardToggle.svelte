@@ -1,6 +1,7 @@
 <!--
   The per-field toggle "Telugu keys" (keyboard spec sections 5.1 and 7.6). Put it directly after
-  the field, in DOM order. The attachment finds it by `data-keyboard-toggle`.
+  the field, in DOM order. The parent must be a wrapping flex row with a gap. The attachment finds it
+  by `data-keyboard-toggle`.
   A pointer press switches the field between the panel and the system keyboard, for this focus.
   A keyboard or screen-reader activation opens the panel and moves focus into it.
 -->

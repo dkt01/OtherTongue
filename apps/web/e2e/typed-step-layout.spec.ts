@@ -622,8 +622,8 @@ function hintRow(page: Page) {
       document.querySelector(`main.lesson ${selector}`)!.getBoundingClientRect();
     const root = document.documentElement;
     return {
-      field: box('input[type="text"]'),
-      toggle: box('[data-keyboard-toggle]'),
+      answer: box('input[type="text"]'),
+      keySwitch: box('[data-keyboard-toggle]'),
       hint: box('[data-keyboard-hint]'),
       overflow: root.scrollWidth - root.clientWidth,
     };
@@ -632,11 +632,11 @@ function hintRow(page: Page) {
 
 /** The field keeps its width, the switch stays beside it, and the hint is below the 2. */
 async function expectHintBelow(page: Page, message: string) {
-  const { field, toggle, hint, overflow } = await hintRow(page);
-  expect(field.width, message).toBeGreaterThanOrEqual(160);
-  expect(toggle.left, message).toBeGreaterThanOrEqual(field.right);
-  expect(toggle.top, message).toBeLessThan(field.bottom);
-  expect(hint.top, message).toBeGreaterThanOrEqual(field.bottom);
+  const { answer, keySwitch, hint, overflow } = await hintRow(page);
+  expect(answer.width, message).toBeGreaterThanOrEqual(160);
+  expect(keySwitch.left, message).toBeGreaterThanOrEqual(answer.right);
+  expect(keySwitch.top, message).toBeLessThan(answer.bottom);
+  expect(hint.top, message).toBeGreaterThanOrEqual(answer.bottom);
   expect(overflow, message).toBeLessThanOrEqual(0);
 }
 
@@ -673,7 +673,7 @@ for (const [text, platform] of HINTS) {
 
 test('in a wide window, the hint stays beside the field', async ({ page }) => {
   await openTyping(page, { width: 1280, height: 800 });
-  const { field, hint } = await hintRow(page);
-  expect(hint.left).toBeGreaterThanOrEqual(field.right);
-  expect(hint.top).toBeLessThan(field.bottom);
+  const { answer, hint } = await hintRow(page);
+  expect(hint.left).toBeGreaterThanOrEqual(answer.right);
+  expect(hint.top).toBeLessThan(answer.bottom);
 });
