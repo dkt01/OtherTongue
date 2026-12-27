@@ -95,7 +95,7 @@ Settings is a detail page below "You". Each group is a card with an `h2` in `--c
 | --- | --- |
 | Group | A [card](#card) with a gap of `--c-space-3` between its settings |
 | Setting | A row that wraps: a name in bold with a hint below it, and one control at the end |
-| Hint | Says what the setting changes, and where it is saved: "Saved on this device." |
+| Hint | Says what the setting changes, and where it is saved: "Saved on this device." A setting that syncs says "Saved with your progress." ([Words](../words.md#voice), rule 9) |
 | Control | A check box, a radio group, or a second button that opens a page or a [sheet](feedback.md#sheet-and-side-panel) |
 
 The groups of the mockups, in this order: "Sync", "Motivation" (stage 2: [its 2 controls](../patterns/motivation.md#stage-2)), "Festivals", "Account", "This device", "Reading". The group "About" is after them: it is the last group of the page. The mockups of the redesign do not draw it. The mockups of "What's new" draw the group, but not its place among the other groups ([R13](../changing-the-standard.md#open-decisions)).
@@ -107,6 +107,7 @@ The groups of the mockups, in this order: "Sync", "Motivation" (stage 2: [its 2 
 5. The group "About" holds the rows about the app itself. A row of this group is not a setting. Its hint says what its button shows or does.
 6. The group "About" has the row "What's new": the name "What's new" in bold, the hint "The changes in each version of the app." and the second button "Show what's new" ([Words](../words.md#whats-new-texts)). The button opens ["What's new"](feedback.md#whats-new) with each release text of the build. When the popup closes, the focus goes back to the button. With no release text in the build, the row is not in the page.
 7. A group with no row is not in the page. The page shows no empty card.
+8. The group "Motivation" (stage 2) has 2 settings, in this order: "Daily goal" and "Show the day count". "Daily goal" is a radio group in a `fieldset`, with its name as the `legend`, its hint below the name, and the choices "Off", "10 answers", "20 answers" and "30 answers". "Show the day count" is a check box with its name as its label. The hint of each setting is the description of its control (`aria-describedby`). The 2 settings sync, so each hint ends with "Saved with your progress." The exact texts are in [Words](../words.md#texts-of-the-day-counts-and-the-daily-goal), and the rules are in [Motivation](../patterns/motivation.md#stage-2).
 
 ## Review portal card
 

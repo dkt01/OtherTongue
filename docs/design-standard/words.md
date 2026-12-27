@@ -16,7 +16,7 @@ The voice is a calm adult who knows the language and respects the learner.
 6. **Never blame the learner.** A wrong answer is "Not quite". An error says what occurred and what to do. The app does not say "Oops" or "Sorry".
 7. **No pressure** ([principles](principles.md#the-no-pressure-rule)): no "Do not miss", no "Only 2 left", no "You lost", no "Keep it up".
 8. **No message about what the learner did not do.** "Nothing happens when you miss it."
-9. **Say where a value is saved** when the learner changes a setting: "Saved on this device."
+9. **Say where a value is saved** when the learner changes a setting. A setting that stays on the device says: "Saved on this device." A setting that syncs says: "Saved with your progress." It does not say "Saved on this device.", because the value is then also on each other device of the learner. The 2 settings that sync are "Daily goal" and "Show the day count" ([Motivation](patterns/motivation.md#stage-2), rule 8). The second text is a decision of the designer ([R15](changing-the-standard.md#open-decisions)).
 10. **Say what a control hides or removes** before the learner presses it: "Sign out. Removes your data from this device."
 11. **No claim about the learner or the culture as a whole.** "Many Telugu families celebrate …", not "Telugu people celebrate …" and not "Happy Sankranti" to the learner.
 12. **No jargon.** Write "items due", not "SRS queue". Write "the keyboard of your device", not "IME".
@@ -61,7 +61,8 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Report a problem | The way to send feedback | Feedback, Contact us, Bug |
 | What's new | The sheet with the changes of a release, and its row in Settings ([texts](#whats-new-texts)) | Release notes, Changelog, Updates |
 | Culture notes, Festival today, Festival look today | The parts of the festival feature | Holidays, Events, Theme |
-| days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it | streak, days in a row. These words are for a different count: [the streak](#the-streak) |
+| days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it | streak. Also not "in a row" for this count: these words are for a different count, [the streak](#the-streak) |
+| in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
 
 The text "Draft lesson, not yet checked by a native speaker" belongs to [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). The texts of "Report a problem", of the review portal and of the sync states are the texts of the app today. A design bead does not change them.
@@ -70,7 +71,12 @@ A new term enters this table in the PR that adds it.
 
 ### The streak
 
-The streak is a count of practice days in a row. The human decided that the app shows it ([D3](changing-the-standard.md#answered-decisions)). "Streak" is the word of the documents. The fixed term in the app is **not in this version**: bead OtherTongue-cdta.74.5 adds it to the table ([L8](changing-the-standard.md#open-decisions)). The rules of the voice apply to each text of the streak. Thus no text says that a streak ended, and no text says "Keep it up" or "Do not miss" ([Motivation](patterns/motivation.md#the-streak)).
+The streak is a count of practice days in a row. The human decided that the app shows it ([D3](changing-the-standard.md#answered-decisions)), and selected its design ([L8](changing-the-standard.md#answered-decisions)). "Streak" is the word of the documents. The app never shows that word. The fixed term in the app is "in a row", after the days practiced (the table above). The rules of the voice apply to each text of the streak. Thus no text says that a streak ended, and no text says "Keep it up" or "Do not miss" ([Motivation](patterns/motivation.md#the-streak)).
+
+1. The number of the streak has no noun of its own. It takes "days" from the days practiced before it. Thus "5 in a row" is never in view, and never in a text for a screen reader, without the days practiced before it.
+2. A count of 1 is "1 in a row". This is the regular form. The app does not write "Day 1" or "first day".
+3. In one line, the middle dot is between the 2 facts: "12 days practiced · 5 in a row" (rule 7 of [Form](#form)). For a screen reader, a comma is in the place of the dot: "12 days practiced, 5 in a row".
+4. The exact texts are in [Texts of the day counts and the daily goal](#texts-of-the-day-counts-and-the-daily-goal).
 
 ## Retype texts
 
@@ -110,6 +116,42 @@ These are the fixed texts of ["What's new"](components/feedback.md#whats-new) an
 3. The text of a change is not a fixed text. The data file gives it, and the spec has its rules and its check. It is a text of the app, so the [Voice](#voice) and the [Form](#form) apply: digits for each number, no exclamation mark and no jargon.
 4. No text of the popup says how many releases the learner did not see, or how long the learner was away.
 
+## Texts of the day counts and the daily goal
+
+These are the fixed texts of the stage 2 parts ([Day count and daily goal](components/learning.md#day-count-and-daily-goal)). The numbers are examples. The last column gives the text for a count of 1, where it differs.
+
+| Where | Text | With a count of 1 |
+| --- | --- | --- |
+| Day chip: the days practiced | "12 days practiced" | "1 day practiced" |
+| Day chip: the streak | "5 in a row" | "1 in a row" |
+| Day chip: the text for a screen reader | "12 days practiced, 5 in a row". Before the next practice: "12 days practiced" | "1 day practiced, 1 in a row" |
+| Goal chip: in view | "14 of 20 answers" | "1 of 20 answers" |
+| Goal chip: the text for a screen reader | "14 of 20 answers today" | "1 of 20 answers today" |
+| "Today" card: the title | "Today" | |
+| "Today" card: the goal row | "14 of 20", then "answers today" | "1 of 20", then "answers today" |
+| "Today" card: the day row | "12 days", then "practiced", then "5 in a row" | "1 day", then "practiced", then "1 in a row" |
+| "Today" card: the last line | "44 items in review · 21 of 127 lessons done" | "1 item in review · 1 of 127 lessons done" |
+| An end: the goal line | "22 answers today. You reached your goal of 20." The first sentence is bold | The least goal is 10, so this line has no count of 1 |
+| An end: the day line | "12 days practiced · 5 in a row". The first fact is bold | "1 day practiced · 1 in a row" |
+| An end: the status region | "12 days practiced, 5 in a row" | "1 day practiced, 1 in a row" |
+| A lesson end after 7 or more missed days | "Welcome back." | |
+| The note for the new feature | "New: days practiced. The count at the top shows the days on which you practiced, and the days in a row. You can hide it in Settings." The first sentence is bold | |
+| Settings: the name of the group | "Motivation" | |
+| Settings: the name of the first control, and its 4 choices | "Daily goal". "Off", "10 answers", "20 answers", "30 answers" | |
+| Settings: the hint of "Daily goal" | "Counts the answers that you give each day. Nothing happens when you miss it. “Off” hides the goal in 3 places: the chip at the top of the page, the “Today” card on desktop, and the line at the end of a lesson or a short review. Saved with your progress." | |
+| Settings: the name of the second control | "Show the day count" | |
+| Settings: the hint of "Show the day count" | "Counts the days on which you answered 1 item or more, and the days in a row up to today. When this is off, the app hides the 2 counts in 3 places: the top of the page, the “Today” card on desktop, and the end of a lesson or a short review. The app sends no reminders. Saved with your progress." | |
+
+1. A count of 1 has the singular of its noun (rule 5 of [Form](#form)): "1 day practiced", "1 item in review". The streak has no noun of its own, so "1 in a row" has the same words as "5 in a row".
+2. The count of the goal chip can be more than the goal: "22 of 20 answers".
+3. **The hint of "Show the day count" does not say that a number stays after a missed day.** That sentence is not true for the streak. The hint also does not say that the streak starts again at 1 ([Motivation](patterns/motivation.md#stage-2), rule 3).
+4. **No hint says "Saved on this device." or "on this device only".** The 2 settings sync, so each hint ends with "Saved with your progress." (rule 9 of [Voice](#voice)).
+5. Each hint has 4 sentences, which is the budget of a hint ([Text budgets](#text-budgets)). The hint of "Daily goal" in the mockups has 6 sentences. The standard does not have 2 of them: "The goal is Off until you choose a number." and "It starts again each day." The control shows the first fact, and the words "each day" give the second.
+6. The quotation marks around “Off” and “Today” in the hints are curly, because they are around the name of a choice and of a card (rule 9 of [Form](#form)).
+7. **No text of these parts is about a loss.** No text has one of these words: "streak", "lost", "lose", "missed", "broke", "broken", "ended", "left", "keep it", "hurry", "expire". The one text that depends on missed days is "Welcome back.", which the human decided to keep ([D23](changing-the-standard.md#answered-decisions)).
+8. "Welcome back." has a full stop and no name of the learner. The app has no longer form of this text.
+9. The 2 hints are texts of the designer ([R15](changing-the-standard.md#open-decisions)). The hint of "Show the day count" is the hint of the mockups of option A, which the `accessibility` agent accepted, with 2 changes: it names the short review, and its last sentence is "Saved with your progress." The note is the note of the mockups of option A, with no change.
+
 ## Text budgets
 
 The interface is in English. A translated interface is not decided: **Open: [D18](changing-the-standard.md#open-decisions).** These rules make the layout ready for it, and for 200% text. The budgets are a proposal of the designer, made from the texts of the mockups.
@@ -124,6 +166,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Kicker | 5 short facts or less | It wraps |
 | Lesson title | No limit of the standard. The content gives it | It wraps. It can break inside a long word |
 | Notice, banner | 2 sentences or less | It wraps |
+| Note for a new feature | A name in bold, then 2 sentences or less | It wraps |
 | Hint of a setting | 4 sentences or less | It wraps |
 | Status line | 1 sentence | It wraps |
 | A change in "What's new" | 140 characters or less, and 2 to 5 changes for a release. The [spec](../specs/whats-new.md) owns these 2 limits (section 2) | `npm test` checks the data file. It wraps |

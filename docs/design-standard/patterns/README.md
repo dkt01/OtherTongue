@@ -51,10 +51,10 @@ The first run is light. The app does not force a tutorial.
 2. "Back" is left of the main button. Before an answer, the line "Back before you answer counts as a hint." is above the buttons.
 3. The learner selects an answer and then presses "Check".
 4. A result is "Right" or "Not quite". A lesson has no score, no pass mark, no points, no hearts, no level and no timer.
-5. The line below "Lesson complete" is a count: "6 right, 2 to review." It is not a grade.
+5. The line below "Lesson complete" is a count: "6 right, 2 to review." It is not a grade. In stage 2, one text can be between the title and this line: "Welcome back." ([Learning](../components/learning.md#welcome-back)).
 6. The buttons of the lesson end are there from the start. The learner does not wait for a motion.
 7. A done lesson opens a page with its words and the button to do it again. On desktop that page shows beside the path.
-8. A short review has the same step layout. Its header has "Short review · 4 of 10" and the button "Done for now". Its end has counts only: "Done: 10 items answered".
+8. A short review has the same step layout. Its header has "Short review · 4 of 10" and the button "Done for now". Its end has counts only: "Done: 10 items answered". In stage 2, the goal line and the day line are 2 more counts of that end ([Lines at an end](../components/learning.md#lines-at-an-end)). The end of a short review never has "Welcome back."
 9. After a change of page or step, the focus moves to the title of the new page or step ([Accessibility](../accessibility.md#focus)).
 
 ## Draft content
