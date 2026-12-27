@@ -5,10 +5,15 @@
 // lexeme has, for example a verb with an ending. Thus no test finds such a word if it is too
 // wide. A dictionary entry shows an example in the size of running text. If a screen shows a
 // word of an example in a large size, add the examples to `courseWords`.
+//
+// A culture note shows the greetings of a festival in a large size. They are examples, and
+// `greetingWords` has their words.
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 const LEXEMES = new URL('../../../../content/te/lexemes/', import.meta.url);
+const EXAMPLES = new URL('../../../../content/te/examples/', import.meta.url);
+const FESTIVALS = new URL('../../../../content/te/festivals/', import.meta.url);
 const APP_CSS = new URL('../../src/app.css', import.meta.url);
 const TELUGU = /[\u0C00-\u0C7F]/;
 
@@ -30,6 +35,26 @@ export function courseWords(): string[] {
     ) as Lexeme;
     for (const text of [script, ...forms.map((form) => form.script)]) {
       for (const word of text.split(/\s+/)) if (TELUGU.test(word)) words.add(word);
+    }
+  }
+  return [...words];
+}
+
+/**
+ * Each Telugu word of the greetings of the festivals (content/te/festivals), one time. A greeting
+ * is an example sentence.
+ */
+export function greetingWords(): string[] {
+  const words = new Set<string>();
+  for (const file of readdirSync(FESTIVALS)) {
+    const { greetings = [] } = JSON.parse(readFileSync(new URL(file, FESTIVALS), 'utf8')) as {
+      greetings?: string[];
+    };
+    for (const id of greetings) {
+      const { script } = JSON.parse(readFileSync(new URL(`${id}.json`, EXAMPLES), 'utf8')) as {
+        script: string;
+      };
+      for (const word of script.split(/\s+/)) if (TELUGU.test(word)) words.add(word);
     }
   }
   return [...words];

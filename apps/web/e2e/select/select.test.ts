@@ -53,8 +53,14 @@ describe('the selection', () => {
 
   test('has a changed spec and the specs of a changed folder', () => {
     expect(chromium('apps/web/e2e/theme.spec.ts', 'apps/web/src/lib/dictionary/search.ts')).toEqual(
-      ['dictionary-entry.spec.ts', 'dictionary.spec.ts', 'theme.spec.ts'],
+      ['culture.spec.ts', 'dictionary-entry.spec.ts', 'dictionary.spec.ts', 'theme.spec.ts'],
     );
+  });
+
+  // The culture notes are a view of the Dictionary, with a folder of their own.
+  test('has the spec of the culture notes for their code and for the day of a festival', () => {
+    expect(chromium('apps/web/src/lib/culture/view.ts')).toEqual(['culture.spec.ts']);
+    expect(chromium('apps/web/src/lib/festival/day.ts')).toEqual(['culture.spec.ts']);
   });
 
   test('does not repeat a smoke spec in Chromium', () => {

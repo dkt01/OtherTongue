@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { LANGUAGE } from '../packs/id';
   import Icon from '../player/Icon.svelte';
   import { RECORDED_VOICE, SYNTHETIC_VOICE } from '../player/messages';
   import { AUDIO_FAILED } from './entry';
@@ -48,7 +49,9 @@
   >
     <Icon name={playing ? 'stop' : 'speaker'} />
     <span>
-      Play <span lang="te">{item.script}</span> (<span lang="te-Latn">{item.romanization}</span>)
+      Play <span lang={LANGUAGE}>{item.script}</span> (<span lang="{LANGUAGE}-Latn">
+        {item.romanization}
+      </span>)
     </span>
   </button>
   <span id={labelId} class="muted legend">

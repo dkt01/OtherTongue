@@ -1,0 +1,164 @@
+/*
+ * The view "Culture notes" of the Dictionary, on top of path.css and dictionary.css. The look is
+ * docs/design-standard/components/content.md ("Culture note", "List of culture notes"), as
+ * design/OtherTongue-cdta.1, option B, draws it on screens F2 and F2b. A row of the list and a word
+ * of a note are a dictionary result. The parts of a note are the parts of an entry page.
+ */
+
+/* --- The list --------------------------------------------------------------------------------- */
+
+/* Line 3 of a row: the tag "Today", the time of the year and the tag "Unverified". */
+.path .culture .result .when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1) var(--c-space-2);
+  align-items: center;
+  margin-top: 0.125rem;
+}
+
+/* "Today" is a state of the day and not a draft: its edge is a solid line (components/actions.md,
+   "Tag"). The spark and the word say the state, so it is not color alone. */
+.path .culture .tag.today {
+  border-style: solid;
+  background: var(--s-color-accent-soft);
+  color: var(--s-color-accent-text);
+}
+
+/* --- The page of a note ----------------------------------------------------------------------- */
+
+/* The name, with the drawing of the festival beside it. In a narrow box the drawing goes below
+   the name, so the name keeps the width of the page. */
+.path .note-head {
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2) var(--c-space-4);
+  align-items: flex-start;
+}
+
+/* The name in the script reads the width of this box as 100cqi. */
+.path .note-name {
+  container-type: inline-size;
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+}
+
+.path .note-name > * {
+  margin: 0;
+}
+
+/*
+ * The name in the script (docs/design-standard/type.md, "Script sizes"): the top size of a word in
+ * a grid, or 16% of the box width in a narrow box. On a phone of 320px the box is 288px wide, at
+ * each text size: the sides of the page do not grow with the text. Sizes there: 40px with 100% text
+ * and 46px with 200% text. Thus the name is never smaller with 200% text than with 100% text.
+ */
+.path .note-name .script {
+  font-size: min(var(--c-script-size-grid), 16cqi);
+  line-height: 1.6;
+}
+
+/* The reading of the name, as the reading of a headword. */
+.path .note-name .roman {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-strong);
+}
+
+/*
+ * The slot of the drawing of the festival, 5.5rem. A festival skin fills it (bead
+ * OtherTongue-cdta.36). The drawing is a decoration: it takes no pointer input.
+ */
+.path .note-head .drawing {
+  order: 2;
+  flex: none;
+  width: 5.5rem;
+  height: 5.5rem;
+  pointer-events: none;
+}
+
+/* A text of the note has the width of a text column. */
+.path .note .text {
+  max-width: var(--c-layout-width-text);
+}
+
+/*
+ * A greeting is a card (components/content.md, "Card"), 32rem wide or less. Its side padding does
+ * not grow with the text, so the greeting has the same room at 200% text. The greeting reads the
+ * width of the card as 100cqi.
+ */
+.path .saying {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  width: 100%;
+  max-width: 32rem;
+  padding: var(--c-space-4) min(var(--c-space-4), 16px);
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+}
+
+.path .saying > * {
+  margin: 0;
+}
+
+/*
+ * The greeting has the size of a word in a list, or 12% of the card width in a narrow card
+ * (type.md, "Script sizes"). In a card of 288px (a phone of 320px), the text box is 254px wide:
+ * 30px with 100% text and 30.5px with 200% text. A word that is up to 8.3 times as wide as its
+ * font size stays whole there. The rule has more weight than `.mid` of path.css.
+ */
+.path .culture .saying .mid {
+  font-size: min(var(--c-script-size-list), 12cqi);
+}
+
+.path .saying .roman {
+  font-weight: var(--c-type-weight-strong);
+}
+
+.path .saying .audio,
+.path .saying .noclip {
+  margin-top: var(--c-space-2);
+}
+
+/*
+ * The name of the play control has the greeting too. In a narrow card it has the smallest script
+ * size, or 8.7% of the card width: 22px in the card of 254px, with 100% text and with 200% text.
+ */
+.path .saying .audio .button [lang]:not([lang$='-Latn']) {
+  font-size: min(var(--s-script-size-min), 8.7cqi);
+}
+
+/*
+ * A card that is narrow for its text size (200% text on a phone): the speaker is above the name
+ * of the control, so the name has the full width. A word that is up to 8.6 times as wide as its
+ * font size stays whole in the 2 layouts.
+ */
+@container (max-width: 12rem) {
+  .path .saying .audio .button {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (forced-colors: active) {
+  /* Forced colors paint no fill: the card keeps an edge in the text color. */
+  .path .saying {
+    border-color: CanvasText;
+  }
+
+  /* Each festival drawing is hidden (docs/design-standard/festivals.md, rule 10). */
+  .path .note-head .drawing {
+    display: none;
+  }
+
+  /* Forced colors paint no fill: "Today" keeps its edge, its spark and its word. */
+  .path .culture .tag.today {
+    background: Canvas;
+    color: CanvasText;
+  }
+}

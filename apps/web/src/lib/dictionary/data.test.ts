@@ -7,7 +7,8 @@ const startup = {
 };
 vi.mock('../packs/startup', () => startup);
 
-let version: number | undefined;
+/** The name of the installed rows: the version and its reader revision. */
+let revision: string | undefined;
 const AMMA = {
   type: 'lexeme',
   id: 'te-amma',
@@ -26,8 +27,8 @@ async function data() {
 describe('loadDictionary', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    version = 1;
-    startup.packsReady.mockResolvedValue({ readActiveVersion: async () => version });
+    revision = '1 lessons,notes';
+    startup.packsReady.mockResolvedValue({ readActiveRevision: async () => revision });
     startup.readCourseRows.mockResolvedValue([AMMA]);
     startup.updatePack.mockResolvedValue(false);
   });
@@ -39,9 +40,23 @@ describe('loadDictionary', () => {
     expect(await loadDictionary()).toBe(first);
     expect(startup.readCourseRows).toHaveBeenCalledOnce();
 
-    version = 2;
+    revision = '2 lessons,notes';
     expect(await loadDictionary()).not.toBe(first);
     expect(startup.readCourseRows).toHaveBeenCalledTimes(2);
+  });
+
+  // ADR-0002, content packs, rule 14: a newer app installs the same version again, with more rows.
+  it('reads the rows again after a reinstall of the same version', async () => {
+    const { hasFestival, loadDictionary } = await data();
+    const first = await loadDictionary();
+    expect(hasFestival(first!)).toBe(false);
+
+    startup.readCourseRows.mockResolvedValue([AMMA, { type: 'festival', id: 'te-fest-a' }]);
+    revision = '1 festivals,lessons,notes';
+    const second = await loadDictionary();
+    expect(second).not.toBe(first);
+    expect(hasFestival(second!)).toBe(true);
+    expect(second?.rows).toHaveLength(2);
   });
 
   it('reads the words again after "clear"', async () => {
@@ -60,13 +75,13 @@ describe('loadDictionary', () => {
   });
 
   it('gives null with no pack, and "again" tries a new download', async () => {
-    version = undefined;
+    revision = undefined;
     const { loadDictionary } = await data();
     expect(await loadDictionary()).toBeNull();
     expect(startup.updatePack).toHaveBeenLastCalledWith({ again: false });
 
     startup.updatePack.mockImplementation(async () => {
-      version = 1;
+      revision = '1 lessons,notes';
       return true;
     });
     // A call for a new try does not share a read that makes none.

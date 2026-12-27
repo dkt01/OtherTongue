@@ -2,7 +2,7 @@
 import { rows, type Clips, type Row } from './course';
 
 /** Silence as 8 kHz mono 8-bit WAV, long enough that a loaded machine still sees it play. */
-function wav(seconds: number): Buffer {
+export function wav(seconds: number): Buffer {
   const samples = 8000 * seconds;
   const data = Buffer.alloc(44 + samples, 128);
   data.write('RIFF', 0);

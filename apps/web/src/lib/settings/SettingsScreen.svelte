@@ -21,6 +21,7 @@
   import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import ColorsChoice from './ColorsChoice.svelte';
+  import FestivalsGroup from './FestivalsGroup.svelte';
   import KeyboardChoice from './KeyboardChoice.svelte';
   import { getSettings } from './settings.svelte';
 
@@ -106,6 +107,7 @@
     <p class="back"><PageLink href={YOU_PATH} {onnavigate}>Back to You</PageLink></p>
     <h1 tabindex="-1" bind:this={heading}>Settings</h1>
     <SyncPanel {onnavigate} />
+    <FestivalsGroup {onnavigate} />
     <section class="group" aria-labelledby="account-title">
       <h2 id="account-title">Account</h2>
       <div class="setting">

@@ -53,7 +53,8 @@ const HOME = [
   'word-path.spec.ts',
 ];
 
-const DICTIONARY = ['dictionary.spec.ts', 'dictionary-entry.spec.ts'];
+// The culture notes are a view of the Dictionary: they use its data, its styles and its audio.
+const DICTIONARY = ['culture.spec.ts', 'dictionary.spec.ts', 'dictionary-entry.spec.ts'];
 
 const PACKS = [
   'audio-player.spec.ts',
@@ -87,6 +88,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'redo.spec.ts',
     'update.spec.ts',
   ),
+  'apps/web/src/lib/culture/': ['culture.spec.ts'],
   'apps/web/src/lib/db/': ALL,
   // The sizes of a word of the dictionary: script-wrap.spec.ts checks them with each course word.
   'apps/web/src/lib/dictionary/dictionary.css': [...DICTIONARY, 'script-wrap.spec.ts'],
@@ -106,6 +108,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'sync.spec.ts',
     'voice-check.spec.ts',
   ),
+  // The day of a festival and the skins of the app. Only the culture notes read them now.
+  'apps/web/src/lib/festival/': ['culture.spec.ts'],
   'apps/web/src/lib/i18n/': ALL,
   'apps/web/src/lib/keyboard/': [
     'forced-colors.spec.ts',

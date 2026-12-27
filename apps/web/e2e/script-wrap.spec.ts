@@ -13,6 +13,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, rows } from './lib/course';
 import { courseWords, widestFirst } from './lib/course-words';
 import { finishLesson, fixture, openLesson } from './lib/lesson';
+import { expectWholeWords, LARGE_TEXT, teluguWords } from './lib/script-words';
 
 const WORDS = courseWords();
 
@@ -29,61 +30,6 @@ async function widest(page: Page) {
 }
 
 /**
- * The Telugu words of the page that are in view: how many, and the ones on 2 lines or more. A
- * word is text with no space in it that has a Telugu letter. It is on 2 lines if 2 of its boxes
- * do not share a line. `part` is the selector of the part of the page to read.
- */
-async function teluguWords(page: Page, part = 'body'): Promise<{ count: number; split: string[] }> {
-  await page.evaluate(async () => void (await document.fonts.ready));
-  return page.evaluate((selector) => {
-    const telugu = /[\u0C00-\u0C7F]/;
-    const walker = document.createTreeWalker(
-      document.querySelector(selector)!,
-      NodeFilter.SHOW_TEXT,
-    );
-    const split: string[] = [];
-    let count = 0;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.nodeValue ?? '';
-      if (!telugu.test(text)) continue;
-      for (const match of text.matchAll(/\S+/g)) {
-        if (!telugu.test(match[0])) continue;
-        const range = document.createRange();
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        const boxes = [...range.getClientRects()].filter((box) => box.width > 0 && box.height > 0);
-        // A word that is not drawn (a closed part, text for a screen reader) has no box.
-        if (boxes.length === 0) continue;
-        count += 1;
-        const lines: DOMRect[] = [];
-        for (const box of boxes) {
-          const shares = (line: DOMRect) => box.top < line.bottom - 1 && box.bottom > line.top + 1;
-          if (!lines.some(shares)) lines.push(box);
-        }
-        if (lines.length > 1) split.push(match[0]);
-      }
-    }
-    return { count, split };
-  }, part);
-}
-
-/**
- * It waits: a large word gets its size one frame after its box changes (fit-word.ts). `least` is
- * the smallest count of Telugu words that `part` must show. The check for 2 lines reads the full
- * page. The count reads `main`: the frame of each main page has Telugu letters of its own (the
- * logo tile and the Script place), also before the page has its content.
- */
-async function expectWholeWords(page: Page, screen: string, least = 1, part = 'main') {
-  await expect
-    .poll(async () => (await teluguWords(page)).split, {
-      message: `${screen}: Telugu words on 2 lines`,
-    })
-    .toEqual([]);
-  const { count } = await teluguWords(page, part);
-  expect(count, `${screen}: Telugu words in view`).toBeGreaterThanOrEqual(least);
-}
-
-/**
  * Each word of the course in the place of the one word of `part`. The words have spaces between
  * them, so a line can end after each word, and a word is on 2 lines only if it is too wide.
  */
@@ -91,8 +37,6 @@ async function expectEachWordWhole(page: Page, part: Locator, screen: string) {
   await part.evaluate((element, text) => (element.textContent = text), WORDS.join(' '));
   await expectWholeWords(page, `${screen}, with each word of the course`, WORDS.length);
 }
-
-const LARGE_TEXT = 'html { font-size: 200% }';
 
 for (const { name, width, height, large } of SIZES) {
   test.describe(`at ${name}`, () => {

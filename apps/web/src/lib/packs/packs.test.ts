@@ -10,6 +10,7 @@ import {
   installLatestPack,
   installPack,
   readActivePack,
+  readActiveRevision,
   readActiveVersion,
   READ_PART,
   readPackFont,
@@ -1338,6 +1339,22 @@ describe('a version with an old reader revision', () => {
     await serve(1, 2, undefined, withFestival);
     await expect(installLatestPack('te-core')).resolves.toBe('already-installed');
     expect(requested()).toEqual([MANIFEST]);
+  });
+
+  // A reader that keeps rows in memory keeps them by this name, so it reads the new rows.
+  it('gives the rows another name after it installs the version again', async () => {
+    await installByOldApp(['tracks', 'units', 'lessons', 'notes']);
+    const old = await readActiveRevision('te-core');
+    expect(old).toBe('1 lessons,notes,tracks,units');
+    await installLatestPack('te-core');
+    const now = await readActiveRevision('te-core');
+    expect(now).not.toBe(old);
+    expect(now).toMatch(/^1 .*festivals/);
+    expect(await readActiveVersion('te-core')).toBe(1);
+  });
+
+  it('gives no name with no installed pack', async () => {
+    expect(await readActiveRevision('te-core')).toBeUndefined();
   });
 
   it('does so also for a call that names the version', async () => {
