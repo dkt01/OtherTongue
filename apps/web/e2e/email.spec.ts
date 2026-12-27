@@ -275,6 +275,22 @@ test.describe('the verification link', () => {
     await expectNoViolations(page);
   });
 
+  // The token is in memory only, so a reload would lose it: the page offers none.
+  test('that cannot load its page asks to open the link again', async ({ page }) => {
+    await page.route('**/assets/VerifyEmail-*.js', (route) => route.abort());
+    await page.goto('/verify-email#token=abc');
+    await expect(h1(page)).toHaveText('We could not load this page.');
+    await expect(h1(page)).toBeFocused();
+    await expect(page).toHaveTitle('We could not load this page - Other Tongue');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Connect to the internet, then open the link in the email again.',
+    );
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expectNoViolations(page);
+    await page.getByRole('button', { name: 'Back to the path' }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+  });
+
   test('that the address does not have asks for the link', async ({ page }) => {
     await page.goto('/verify-email');
     await expect(page.getByText('There is nothing to verify')).toBeVisible();

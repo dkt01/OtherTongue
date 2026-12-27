@@ -345,12 +345,17 @@
   onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
 />
 
-{#snippet loadError(what: string, onback: () => void)}
+<!-- `link`: a mailed link opened the page. Its token is in memory only, so no reload is offered. -->
+{#snippet loadError(what: string, onback: () => void, link = false)}
   <main class="fallback">
     <h1 tabindex="-1" use:showLoadError>We could not load this {what}.</h1>
-    <p role="alert">Connect to the internet, then try again.</p>
+    <p role="alert">
+      Connect to the internet, then {link ? 'open the link in the email again' : 'try again'}.
+    </p>
     <div class="actions">
-      <button type="button" onclick={() => location.reload()}>Try again</button>
+      {#if !link}
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+      {/if}
       <button type="button" onclick={onback}>Back to the path</button>
     </div>
   </main>
@@ -455,15 +460,15 @@
   {/await}
 {:else if authForm === 'verify'}
   <!-- Only a mailed link opens this page, and its check needs the server. -->
-  {#key verification}
-    {#await import('./lib/auth/VerifyEmail.svelte')}
-      <main class="fallback"><p role="status">Loading…</p></main>
-    {:then { default: VerifyEmail }}
+  {#await import('./lib/auth/VerifyEmail.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: VerifyEmail }}
+    {#key verification}
       <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
-    {:catch}
-      {@render loadError('page', goHome)}
-    {/await}
-  {/key}
+    {/key}
+  {:catch}
+    {@render loadError('page', goHome, true)}
+  {/await}
 {:else if isPrivacyPath(path)}
   <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
   {#await import('./lib/privacy/PrivacyScreen.svelte')}
