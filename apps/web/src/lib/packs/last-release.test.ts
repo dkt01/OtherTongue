@@ -5,10 +5,10 @@
  * `PACK_SCHEMA_VERSION` (`packages/content-tools/src/pack/format.ts`), or keep the pack as the
  * last release reads it. See docs/building.md, "Pack format and the last release".
  *
- * A pass shows only that the old app does not refuse the pack. The old installer stores the lists
- * that it knows and drops the list `festivals`. The same pack version does not install again after
- * an app update (ADR-0002, "Content packs", rule 14), so the festivals stay absent on that device
- * until a later pack version. Bead OtherTongue-cdta.80 holds the mechanism for that gap.
+ * The old installer stores the lists that it knows and drops each list that it does not know. So the
+ * test also starts the app of this commit on the same database, and checks that this app then has
+ * each list. If the release lacks a list, the app installs the same pack version again (ADR-0002,
+ * "Content packs", rule 14). A release that has each list needs no second install.
  */
 import 'fake-indexeddb/auto';
 import { execFileSync } from 'node:child_process';
@@ -16,6 +16,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installLatestPack, readActivePack } from './packs';
 
 // `URL` is the class of the test DOM here, and `fileURLToPath` needs a string or a Node URL.
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -174,14 +175,45 @@ describe('the app of the last release and a pack of this commit', () => {
     const result = await installer.installPack(PACK_ID, version, undefined, undefined, NO_KEYS);
     expect(result, `the app of ${tag} accepts the pack`).toBe('installed');
 
-    // The app reads the records that it knows. The culture note of a festival is one of them.
-    // The festival rows are not: the installer of the release dropped the list (see the top).
+    // The old app reads the records that it knows. The culture note of a festival is one of them.
     const rows = await installer.readActivePack(PACK_ID, NO_KEYS);
     const ids = new Set((rows ?? []).map((row) => row.id));
     for (const item of pack.items) expect(ids.has(item.id), item.id).toBe(true);
     for (const festival of pack.festivals) {
       expect(ids.has(festival.culture_note), festival.culture_note).toBe(true);
     }
+  });
+
+  it('gets each list when the app of this commit starts on the same database', async () => {
+    const pack = JSON.parse(fixture.pack) as Record<string, unknown> & {
+      festivals: { id: string }[];
+    };
+    const { version } = JSON.parse(fixture.manifest) as { version: number };
+    serve(fixture.manifest, fixture.pack, fixture.assets);
+    await installer.installPack(PACK_ID, version, undefined, undefined, NO_KEYS);
+
+    // The app of this commit reads the install of the old app, before it changes anything.
+    const before = (await readActivePack(PACK_ID, NO_KEYS)) ?? [];
+    expect(before.length, `the install of ${tag}`).toBeGreaterThan(0);
+
+    // The app start of this commit does this call. A new stub, to record its requests only.
+    serve(fixture.manifest, fixture.pack, fixture.assets);
+    await installLatestPack(PACK_ID, undefined, NO_KEYS);
+    const requested = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    const own = [`/packs/${PACK_ID}/manifest.json`, `/packs/${PACK_ID}/${version}/pack.json`];
+    expect(
+      requested.filter((path) => !own.includes(path)),
+      'no asset file',
+    ).toEqual([]);
+
+    const rows = (await readActivePack(PACK_ID, NO_KEYS)) ?? [];
+    const ids = new Set(rows.map((row) => row.id));
+    const festivals = rows.filter((row) => row.type === 'festival').map((row) => row.id);
+    expect(festivals.sort()).toEqual(pack.festivals.map((festival) => festival.id).sort());
+    // Each list of the pack, so that a new list of the pack build cannot stay out of the app.
+    for (const [list, records] of Object.entries(pack).filter(([, value]) => Array.isArray(value)))
+      for (const { id } of records as { id: string }[])
+        expect(ids.has(id), `${list}: ${id}`).toBe(true);
   });
 
   it('refuses a pack with a higher format version, so the test can fail', async () => {

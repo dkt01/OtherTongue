@@ -1578,7 +1578,9 @@ The test `apps/web/src/lib/packs/last-release.test.ts` checks this. It runs in `
 3. It builds a pack with the list `festivals` from a test fixture (`packages/content-tools/test/festival-pack-fixture.ts`), with the pack build of your checkout.
 4. It installs that pack with the installer of the tag (`installPack`), and reads the stored items.
 
-The test shows only that the app of the last release does not refuse the pack. It does not show that the learner gets the new part. That app stores the items and the lists that it knows, and it drops the list `festivals`. An app also does not install a pack version that is already the active version ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14). Thus a newer app does not get the list from a pack version that an older app installed, and the festivals stay absent on that device until a later pack version comes. Bead OtherTongue-cdta.80 holds the mechanism for this. No mechanism is selected yet ([ADR-0008](adr/0008-content-schema.md) Amendment 5, "The pack", point 6). That bead must be done before a release ships the first festival row.
+The app of the last release stores the items and the lists that it knows, and it drops each list that it does not know. So the test also starts the app of your checkout on the same database. It checks that this app has each list of the pack. The app installs the same pack version again when the old app did not store a list that the new app stores ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14). The device needs a network for this, and the server must still offer that version.
+
+To add a list of records to the pack, add it to `PACK_LISTS` in `apps/web/src/lib/packs/packs.ts`. Adding the list changes the reader revision. Do not raise `PACK_SCHEMA_VERSION` for this. This does not cover a new top-level key that is not a list of records, or a new field that needs a new file.
 
 The test needs the release tags. If it reports that no release tag is in the history, run `git fetch --tags origin`. A shallow clone also needs `git fetch --unshallow`.
 
@@ -1587,7 +1589,7 @@ If the test fails after your change, an installed app refuses the new pack. Then
 - Keep the pack as the last release reads it.
 - Raise `PACK_SCHEMA_VERSION`, and change the test and `apps/web/src/lib/packs/packs.ts` in the same PR. An installed app then keeps its old pack until the learner gets the new app.
 
-A new key that the installer of the last release drops also passes the test. That does not make the key safe, as the paragraph after the 4 steps says.
+A new key that the installer of the last release drops also passes the test. A new list reaches the app only if the app adds it to `PACK_LISTS`, as the text after the 4 steps says.
 
 #### Pack mode and release check
 
@@ -1641,7 +1643,9 @@ Run the bump once for each PR. A second run adds 1 again. IDs that the first run
 
 To switch modes after a release without a content change, run `npm run content:pack -- --bump --register --advance` and commit the resulting version before the next release. A deployed pack that changes mode needs a higher version than the previous release, even if the pack bytes are the same. The release check rejects a changed mode or payload at the same version.
 
-An installer change is an exception to the bump rule. This means a change to what the app installer stores from a pack (`apps/web/src/lib/packs/packs.ts`). Such a change needs a new version, even if what ships is the same. A device does not install a version that it already has. Run the same `--advance` command and commit the result.
+An installer change is an exception to the bump rule. This means a change to what the app installer stores from a pack (`apps/web/src/lib/packs/packs.ts`). Such a change needs a new version, even if what ships is the same. A device does not install a version that it already has. Run the same `--advance` command and commit the result. Examples are a new top-level key that is not a list, and a new field that needs a new file. A change to how the app stores a record of a known list is also one.
+
+One installer change needs no new version: a new list in `PACK_LISTS`. The app then installs the same version again ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14).
 
 Rules for the file:
 
@@ -1713,7 +1717,7 @@ The installer is in [`packs.ts`](../apps/web/src/lib/packs/packs.ts). The key ch
 1. The app fetches `manifest.json` and `manifest.sig`. It checks the signature over the raw bytes with each listed key, before it parses the manifest.
 2. Then it checks `packId` and `version`, and the minimum version of the pack (`minVersions` in `signature.ts`). Raise a minimum to stop the install of an old, signed pack that has a known error.
 3. If a check fails, the app writes nothing and keeps the installed version. If that version has no checked signature, the app keeps it but shows none of its content.
-4. At each later start, the app fetches `manifest.json` again. The app keeps the SHA-256 of the last verified manifest of the installed version (`manifestSha256`). If the new bytes have the same SHA-256, the app does not fetch or check the signature. These bytes passed the check already, and the check costs much CPU time on a slow phone. Steps 2 and 3 still apply. Each other manifest gets the full check.
+4. At each later start, the app fetches `manifest.json` again. The app keeps the SHA-256 of the last verified manifest of the installed version (`manifestSha256`). If the new bytes have the same SHA-256, the app does not fetch or check the signature. These bytes passed the check already, and the check costs much CPU time on a slow phone. Steps 2 and 3 still apply. Each other manifest gets the full check. One case also gets the full check with the same bytes: the app installs the version again for an old reader revision ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs", rule 14).
 
 The app stores `signed: true` on a pack version whose signature it checked ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md#8-pack-signature-in-alpha-0) section 8, item 6). A build with keys treats a version without this value as not installed. It installs the signed pack of the same number again. Offline, such a device shows no pack content until that install succeeds. The downgrade floor still counts the number of a version with no checked signature.
 

@@ -136,7 +136,7 @@ Rules:
 3. **This is D15, as the standard proposes it:** a note can ship with the tag "Unverified", and a decoration waits for the readers. The app has no state logic of its own. It reads `decoration` and `state`.
 4. **Alpha packs and strict packs** use the same rules, as the "Unverified" label of the dictionary does ([dictionary.md](dictionary.md), section 11.1, rule 6). A culture note is not a lesson.
 5. **Notes.** The pack ships a note that a shipped festival names. Today it ships only the notes of lessons.
-6. **Pack format.** The pack format version is apart from the schema version (ADR-0008 section 13, rule 6). Bead F3 tests that the app of the last release accepts a pack with the new list. If it does not, the bead raises `schemaVersion` of the pack. The test does not show that the learner gets the list: the app of the last release drops it, and the same pack version does not install again. Bead OtherTongue-cdta.80 holds the mechanism for this (Amendment 5 of ADR-0008, "The pack", point 6).
+6. **Pack format.** The pack format version is apart from the schema version (ADR-0008 section 13, rule 6). Bead F3 tests that the app of the last release accepts a pack with the new list. If it does not, the bead raises `schemaVersion` of the pack. The test does not show that the learner gets the list, because the app of the last release drops it. A newer app then installs the same pack version again and stores the list ([ADR-0002](../adr/0002-offline-storage-and-sync.md), "Content packs", rule 14). This needs a network, and the server must still offer that version.
 7. **Unknown values.** The app ignores a date row with an unknown `certainty` (ADR-0008 section 13, rule 7).
 
 ## 6. Which festival is on, and when the app decorates

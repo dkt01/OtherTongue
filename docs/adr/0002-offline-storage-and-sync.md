@@ -58,7 +58,7 @@ Use these Dexie databases:
 
 | Database | Tables | Contents |
 |---|---|---|
-| `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
+| `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version, with the reader revision of that version ("Content packs", rule 14). The `device` table holds the current user pointer. |
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and the personal app settings that do not sync. A setting that syncs is an event in `events`, not a value in `kv` |
 | `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
@@ -81,7 +81,7 @@ Rules:
 1. **Manifest.** Each pack has a JSON manifest with these fields: `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files`. A detached signature file comes with the manifest (see "Signature").
 2. **Files list.** `files` lists every audio and font file of the pack. Each entry has `path`, `byteLength` and `sha256`.
 3. **Fetch.** The app fetches the manifest and its signature with `cache: 'no-store'`. Then it fetches the pack file. Rule 4 gives one case in which the app does not fetch the signature.
-4. **Verify before write.** The app checks the signature over the raw manifest bytes first. It parses only bytes that it verified. Then it checks that `packId` and `version` in the signed manifest are the pack and version it asked for. Then it checks the size and the SHA-256 of the pack file. If one check fails, the app writes nothing and keeps the old version. **Exception for an unchanged manifest:** when a manifest of the installed version passes the signature check, the app stores the SHA-256 of that manifest. A new manifest with the same SHA-256 is unchanged. The app does not fetch or check its signature again. This applies only if the installed version has a checked signature ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 8, item 6). The other manifest checks still apply, including rule 5 and the minimum version ("Signature", item 4). The app does not fetch the pack file, and it installs nothing from this manifest. Each other manifest gets the full check with the current key list.
+4. **Verify before write.** The app checks the signature over the raw manifest bytes first. It parses only bytes that it verified. Then it checks that `packId` and `version` in the signed manifest are the pack and version it asked for. Then it checks the size and the SHA-256 of the pack file. If one check fails, the app writes nothing and keeps the old version. **Exception for an unchanged manifest:** when a manifest of the installed version passes the signature check, the app stores the SHA-256 of that manifest. A new manifest with the same SHA-256 is unchanged. The app does not fetch or check its signature again. This applies only if the installed version has a checked signature ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 8, item 6). The other manifest checks still apply, including rule 5 and the minimum version ("Signature", item 4). The app does not fetch the pack file, and it installs nothing from this manifest. Rule 14 gives one exception: for an old reader revision, the app checks the signature again and fetches the pack file. Each other manifest gets the full check with the current key list.
 5. **Compatibility.** If the app version is lower than `minAppVersion`, the app refuses the pack. If the app cannot read `schemaVersion`, the app refuses the pack. In both cases, it keeps the old version.
 6. **Stage items.** The app writes items in chunks of 500 rows with state `staging`.
 7. **Stage files.** The app fetches each file in `files`. It checks the size and the SHA-256 of each file before `cache.put`. If one check fails, the install stops and the old version stays active. The app fills the cache of the new version **before** the switch.
@@ -92,6 +92,18 @@ Rules:
 12. **Clean up.** The app deletes a `retired` version when no screen reads it. It deletes the rows first, in one transaction. Then it deletes the cache of that version. Cache Storage is not part of an IndexedDB transaction. If the app stops between the two steps, the app deletes the orphan cache at the next start.
 13. **One pack task at a time.** Install, recover and clean-up run inside one Web Lock: `navigator.locks.request('packs', ...)`. Two tabs cannot then change packs at the same time. At app start, recovery and clean-up do not wait for the lock (`ifAvailable`). If another tab holds it, they do nothing, so that this tab reads the installed pack at once. A later start does the work.
 14. **Versions.** If the version is the same as the active version, the app does not change the active version. If the version is lower than the highest version that this device installed, the app refuses it.
+
+    **Exception: an old reader revision.** A pack has lists of records next to `items`, for example `notes` and `festivals`. An app stores the lists that it knows, and it drops each list that it does not know. The **reader revision** is the set of list names that the app stored. The app writes it in the `activePacks` row in the transaction that installs or reinstalls a version. A stored revision is **old** if there is none, or if it lacks a list name that the running app stores. If the server offers the installed version and the stored revision is old, the app installs that version again:
+
+    1. Rules 3 to 5, "Signature" and the minimum version apply. The app checks the signature again with the current key list, also for an unchanged manifest (rule 4). Then it fetches and checks the pack file.
+    2. The manifest must list the same files, by `path` and `sha256`, as the installed version. The app then downloads no file and changes no cache. If the manifest lists other files, the app keeps the old items and the old revision. A later pack version then brings the lists. Until that version, the revision stays old. Thus the app checks the signature at each start that gets the manifest.
+    3. In one transaction, the app replaces the items of the version with the records of the pack file and writes the new reader revision. It marks the version as signed only if it checked the signature. It does not use the state `staging`, so rules 6 to 8 do not apply.
+    4. If the app has no network, or if a check or the write fails, the old items and the old revision stay. A later start tries again.
+
+    This exception has two effects after an app update that adds a list:
+
+    - The items of a version can change once. A reader that keeps items in memory by version must read them again after an install that gives `installed`. Today the Dictionary keeps only records of `items`, so it shows nothing wrong. It must do this before it shows records of a list (bead OtherTongue-cdta.35).
+    - Each device that installed the active version before the update reads `pack.json` one more time. The file is below 2 MiB (rule 16). The device also reads it when the pack has no record of the new list. This occurs once for each update that adds a list.
 15. **Stable item IDs.** An item ID must not change between pack versions. Events refer to content by item ID. An item ID matches `^[a-z0-9-]{1,64}$`.
 16. **Size.** Keep each pack file below 2 MiB. Split a large language into more than one pack (for example, one pack for each unit).
 17. **Telugu text.** Pack text is stored and returned byte-exact. The spike tested conjuncts and virama sequences.
@@ -105,6 +117,13 @@ Amended 2026-12-20 (bead OtherTongue-0y1c). The human approved this on 2026-12-2
 - "Service worker caching", audio row: it includes the kept version.
 
 Amended 2026-12-23 (bead OtherTongue-xikk). The human approved this on 2026-12-23. The question was: "do you approve that the app does not check the content pack signature again when the downloaded manifest is byte-identical to the one it already verified for the installed pack?" The answer was: "Approve the amendment (Recommended)". PR #476 (bead OtherTongue-6l7.251) added this behavior before the approval. The amendment changes rules 3 and 4: the app does not check the signature of an unchanged manifest again. The check costs much CPU time on a slow phone. The removal of a public key does not remove an installed pack. This was also true before the amendment. It also adds a pointer to "Signature", item 2. ADR-0012 section 8, item 5, now states the exception.
+
+Amended 2026-12-27 (bead OtherTongue-cdta.80). The human selected the mechanism on 2026-12-27: "Reader revision (Recommended)". Approval of the text is pending: the human approves it at the merge of the PR of that bead. Without it, a device whose old app installed a pack version never gets a list that the old app dropped, until a later pack version. The amendment makes these changes:
+
+- Rule 14: the exception for an old reader revision.
+- Rule 4: it names that exception. The app checks the signature again in that case.
+- "Local databases", row `ot-content`: the `activePacks` table holds the reader revision.
+- ADR-0012 section 8, item 5, names the second signature check.
 
 ### Signature
 
