@@ -10,7 +10,6 @@
   import SignUp from './lib/auth/SignUp.svelte';
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
-  import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
@@ -455,8 +454,15 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if authForm === 'verify'}
+  <!-- Only a mailed link opens this page, and its check needs the server. -->
   {#key verification}
-    <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {#await import('./lib/auth/VerifyEmail.svelte')}
+      <main class="fallback"><p role="status">Loading…</p></main>
+    {:then { default: VerifyEmail }}
+      <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {:catch}
+      {@render loadError('page', goHome)}
+    {/await}
   {/key}
 {:else if isPrivacyPath(path)}
   <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
