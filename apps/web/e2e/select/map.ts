@@ -25,6 +25,7 @@ const ACCOUNT = [
 
 const QUIZ = [
   'lesson-end.spec.ts',
+  'lesson-end-days.spec.ts',
   'lesson.spec.ts',
   'lesson-layout.spec.ts',
   'listening.spec.ts',
@@ -160,10 +161,17 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'redo.spec.ts',
     'voice-check.spec.ts',
   ),
-  // The chips of the top bar and the note on Learn (docs/specs/practice-days.md). The page shell
-  // and the load step of home import this code. Its time guard is in `fold-time.spec.ts`, a timing
-  // test.
-  'apps/web/src/lib/practice/': [...HOME, 'offline.spec.ts', 'practice-days.spec.ts'],
+  // The practice code has the day counts (docs/specs/practice-days.md). The lesson end shows them,
+  // and so do the chips of the top bar and the note on Learn. The page shell and the load step of
+  // home import this code. A bead that shows the counts on another page adds the spec of that page
+  // here. The time guard of the counts is in `fold-time.spec.ts`, a timing test.
+  'apps/web/src/lib/practice/': union(
+    ...HOME,
+    'lesson-end.spec.ts',
+    'lesson-end-days.spec.ts',
+    'offline.spec.ts',
+    'practice-days.spec.ts',
+  ),
   'apps/web/src/lib/privacy/': ['privacy.spec.ts', 'review.spec.ts'],
   'apps/web/src/lib/pwa/': union(
     ...ACCOUNT,

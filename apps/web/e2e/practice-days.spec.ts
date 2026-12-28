@@ -947,9 +947,14 @@ test.describe('the motion of the streak', () => {
     await expectWords(dayChip(page), '1 day practiced, 1 in a row');
     expect(ofChips(await takeMotions(page))).toEqual([]);
 
-    // The first lesson end of the day, then the return to Learn.
+    // The first lesson end of the day, then the return to Learn. The day line of the lesson end
+    // has a motion of its own (lesson-end-days.spec.ts), with a number of the same class. The test
+    // drops the motions of the lesson end, so that only those of the top bar count.
     await link(page, 'Open next lesson').click();
-    await finishCourseLesson(page);
+    await finishCourseLesson(page, async () => {
+      await motionEnd(page);
+      await takeMotions(page);
+    });
     await expect(content(page)).toBeVisible();
     await expectWords(dayChip(page), '2 days practiced, 2 in a row');
     await expect(dayChip(page).locator('.old')).toHaveCount(0);

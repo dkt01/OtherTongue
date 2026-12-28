@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defaultClientConditions } from 'vite';
+import { defaultClientConditions, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -25,11 +25,43 @@ function releaseData(mode: string) {
   };
 }
 
+/**
+ * The file `.vite/chunk-modules.json` of a build. For each JS file of the build, it lists the
+ * modules of `src/` that are in the file. The Vite manifest does not list them.
+ * scripts/check-bundle-size.mjs reads the list to find the files with the practice code. Each
+ * path starts at `src/`, so the file names no folder of the computer that made the build.
+ */
+function chunkModules(): Plugin {
+  const src = fileURLToPath(new URL('./src/', import.meta.url)).replaceAll('\\', '/');
+  return {
+    name: 'ot-chunk-modules',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files: Record<string, string[]> = {};
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        // The style part of a component has the path of the component and a query.
+        const paths = chunk.moduleIds
+          .map((id) => id.replaceAll('\\', '/').replace(/\?.*$/, ''))
+          .filter((id) => id.startsWith(src))
+          .map((id) => `src/${id.slice(src.length)}`);
+        files[chunk.fileName] = [...new Set(paths)].sort();
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: '.vite/chunk-modules.json',
+        source: JSON.stringify(files),
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     svelte(),
     privacyNote(),
     noLocalPacks(),
+    chunkModules(),
     VitePWA({
       // A new version waits until the user taps "Reload" (ADR-0002). The app registers the
       // service worker itself: src/lib/pwa/update.svelte.ts.

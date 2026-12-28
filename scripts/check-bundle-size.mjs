@@ -22,6 +22,10 @@
 // The popup "What's new" is one lazy chunk with all release texts (whats-new spec section 6):
 // JS, CSS and texts, with the static imports that the home data does not have. Its files must be
 // in the service worker precache.
+// The practice code (the counts of the days practiced) is each module of
+// apps/web/src/lib/practice/. No file of the initial load holds a module of that folder, and each
+// file that holds one is in the service worker precache (practice-days spec section 8, rules 5, 6
+// and 8, and row 82 of its section 10).
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -236,6 +240,42 @@ if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('othe
   process.exit(1);
 }
 console.log('OK   the dictionary module is not in the initial chunks');
+// The practice code is each module of this folder. It has no chunk of its own: it is in the lazy
+// chunks that import it. These are the lesson player, the home data and the chips of the top bar.
+// The build writes the modules of each JS file to `chunk-modules.json` (`chunkModules` in
+// apps/web/vite.config.ts). A file that has 1 module of the folder or more holds practice code.
+const PRACTICE = 'src/lib/practice/';
+const MODULE_LIST = join(dist, '.vite', 'chunk-modules.json');
+let modulesOf;
+try {
+  modulesOf = JSON.parse(readFileSync(MODULE_LIST, 'utf8'));
+} catch {
+  console.error(`FAIL no list of the modules of each file in ${MODULE_LIST}.`);
+  console.error('The plugin "chunkModules" of apps/web/vite.config.ts writes it. Build again.');
+  process.exit(1);
+}
+// A list of another build has other file names, and it would hide a file of this build.
+const unlisted = [...files.js].filter((f) => !Array.isArray(modulesOf[f]));
+if (unlisted.length > 0) {
+  console.error(`FAIL ${MODULE_LIST} does not list the modules of: ${unlisted.join(', ')}`);
+  console.error('The list is not from this build. Build again.');
+  process.exit(1);
+}
+const practiceIn = (f) => modulesOf[f].filter((path) => path.startsWith(PRACTICE));
+const practiceFiles = Object.keys(modulesOf).filter((f) => practiceIn(f).length > 0);
+if (practiceFiles.length === 0) {
+  console.error(`FAIL no file of the build has a module of ${PRACTICE}.`);
+  console.error('If the practice code has a new folder, give PRACTICE its path.');
+  process.exit(1);
+}
+const practiceInitial = practiceFiles.filter((f) => files.js.has(f));
+if (practiceInitial.length > 0) {
+  const found = practiceInitial.map((f) => `${f} (${practiceIn(f).join(', ')})`);
+  console.error(`FAIL the initial load holds the practice code: ${found.join('; ')}`);
+  console.error(`Only a lazy chunk can import a module of apps/web/${PRACTICE}.`);
+  process.exit(1);
+}
+console.log('OK   the practice code is not in the initial chunks');
 
 // The Telugu font and its licence files must work offline, so they must be in the precache.
 const fontRecord = JSON.parse(
@@ -301,6 +341,17 @@ if (whatsNewUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the "What\'s new" popup chunk is in the precache');
+// The counts must show at a lesson end with no network, so each file with the practice code must
+// be in the precache.
+const practiceUncached = practiceFiles.filter((file) => !serviceWorker.includes(`"${file}"`));
+if (practiceUncached.length > 0) {
+  console.error(
+    `FAIL the practice code is not in the service worker precache: ${practiceUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log(`OK   the practice code is in the precache (${practiceFiles.length} files)`);
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {

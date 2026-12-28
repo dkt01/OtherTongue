@@ -101,9 +101,10 @@ export async function keepLetters(page: Page) {
 
 /**
  * One lesson of the test course, from its start screen back to the home screen. A lesson is one
- * "New words" step, with one word on each screen.
+ * "New words" step, with one word on each screen. `atEnd` runs on the lesson end, before "Back to
+ * the path".
  */
-export async function finishCourseLesson(page: Page) {
+export async function finishCourseLesson(page: Page, atEnd?: () => Promise<unknown>) {
   await press(page, 'Start lesson');
   await keepLetters(page);
   await expect(wordsMain(page)).toBeVisible();
@@ -112,5 +113,6 @@ export async function finishCourseLesson(page: Page) {
   for (let word = 1; word < words; word += 1) await press(page, 'Next word');
   await press(page, 'Continue');
   await expect(h1(page)).toHaveText('Lesson complete');
+  await atEnd?.();
   await press(page, 'Back to the path');
 }

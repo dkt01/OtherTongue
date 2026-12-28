@@ -1,11 +1,16 @@
 <!--
   Lesson end (docs/design-standard, template "End"): the draft banner, the drawing of the skin,
-  the title, the counts of this run, the list of gains, the table of words, the install box,
-  "Report a problem" and the 2 buttons. The buttons are in the action bar of the lesson layout.
-  v1 has no pass mark. The buttons are there from the start: no motion holds them back.
+  the title, "Welcome back." after 7 or more missed days, the counts of this run, the list of
+  gains with the lines of the day counts, the table of words, the install box, "Report a problem"
+  and the 2 buttons. The buttons are in the action bar of the lesson layout. v1 has no pass mark.
+  The buttons are there from the start: no motion holds them back. The screen reads no data: the
+  player gives each value before the screen renders, and nothing comes in later.
 -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
+  import { NO_CHANGE, NO_PRACTICE, type EndPractice } from '../practice/end';
+  import type { StreakChange } from '../practice/streak';
+  import { WELCOME_BACK } from '../practice/texts';
   import InstallSteps from '../pwa/InstallSteps.svelte';
   import DraftBanner from './DraftBanner.svelte';
   import Gains from './Gains.svelte';
@@ -20,6 +25,8 @@
     summary,
     words,
     newInReview,
+    practice = NO_PRACTICE,
+    change = NO_CHANGE,
     install = false,
     onpath,
     onagain,
@@ -30,6 +37,10 @@
     words: ItemView[];
     /** The items that this run put into review. The player read them before this screen rendered. */
     newInReview: string[];
+    /** The day counts after this run. The player read them before this screen rendered. */
+    practice?: EndPractice;
+    /** The change of the streak since an end showed it last. */
+    change?: StreakChange;
     /** The install box shows. The player decided before this screen rendered. */
     install?: boolean;
     onpath: () => void;
@@ -69,8 +80,10 @@
       {#if draft}<DraftBanner />{/if}
       <Marigold />
       <h1 tabindex="-1">Lesson complete</h1>
+      <!-- Below the title, and not near the day counts. It is in no live region. -->
+      {#if practice.welcomeBack}<p class="welcome-back">{WELCOME_BACK}</p>{/if}
       <p class="counts">{summary}</p>
-      <Gains lines={gainLines({ newInReview })} />
+      <Gains lines={gainLines({ newInReview })} {practice} {change} />
       {#if words.length > 0}
         <!-- svelte-ignore a11y_no_redundant_roles (as a list of blocks, the table keeps its roles) -->
         <table class="words" class:long role="table">
@@ -161,6 +174,13 @@
     font-weight: var(--c-type-weight-title);
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
+  }
+
+  /* The first lesson end after 7 or more missed days. */
+  .welcome-back {
+    font-size: var(--c-type-size-lead);
+    font-weight: var(--c-type-weight-emphasis);
+    color: var(--s-color-text);
   }
 
   /* A count of answers. It is not a grade. */
