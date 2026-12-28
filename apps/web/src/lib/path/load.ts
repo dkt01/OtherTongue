@@ -3,6 +3,7 @@ import { getEventLog } from '../events/log';
 import {
   completedLessons,
   rebuildProgress,
+  rejectedRelease,
   type LessonProgress,
   type Progress,
 } from '../events/progress';
@@ -15,10 +16,17 @@ import { dueCount } from '../srs/due';
 import { dueCards, schedule } from '../srs/scheduler';
 import { buildCourse, type Course } from './course';
 
+// The first load of home needs these too. So they are in its chunk, not in the first one.
+export { syncedNow, tourNow } from '../onboarding/tour-now';
+export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
+
 export interface HomeData {
   course: Course;
   /** The log has `onboarding.done`. */
   onboardingDone: boolean;
+  /** `releaseSeen` and `rejectedRelease` of the log (docs/specs/progress.md section 2.1). */
+  releaseSeen: string | null;
+  rejectedRelease: string | null;
   progress: Record<string, LessonProgress>;
   /** Answers by skill, from `rebuildProgress`. */
   skills: Progress['skills'];
@@ -35,11 +43,13 @@ export interface HomeData {
 
 /** The course and the progress, from the pack rows and the event log. */
 export function summarize(rows: readonly object[], events: readonly UserEvent[]) {
-  const { lessons: progress, onboardingDone, skills } = rebuildProgress(events);
+  const { lessons: progress, onboardingDone, skills, releaseSeen } = rebuildProgress(events);
   const cards = schedule(events);
   return {
     course: buildCourse(rows),
     onboardingDone,
+    releaseSeen,
+    rejectedRelease: rejectedRelease(events),
     progress,
     skills,
     completed: completedLessons(progress),

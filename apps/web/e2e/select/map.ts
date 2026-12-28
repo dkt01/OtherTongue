@@ -141,6 +141,9 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/src/lib/path/path.css': ALL,
   'apps/web/src/lib/path/plain-click.ts': ALL,
   'apps/web/src/lib/path/routes.ts': ALL,
+  // Home starts the visit of the popup "What's new", and load.ts gives it its code.
+  'apps/web/src/lib/path/Home.svelte': [...HOME, 'offline.spec.ts', 'whats-new.spec.ts'],
+  'apps/web/src/lib/path/load.ts': [...HOME, 'offline.spec.ts', 'whats-new.spec.ts'],
   'apps/web/src/lib/path/': [...HOME, 'offline.spec.ts'],
   'apps/web/src/lib/player/Icon.svelte': ALL,
   'apps/web/src/lib/player/': union(
@@ -223,8 +226,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'path-focus.spec.ts',
     'sync.spec.ts',
   ),
-  // The popup shows on home. No app code imports the folder yet.
-  'apps/web/src/lib/whats-new/': ['path.spec.ts'],
+  // The popup shows on home.
+  'apps/web/src/lib/whats-new/': ['path.spec.ts', 'whats-new.spec.ts'],
   'apps/web/voice-check/': ['voice-check.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],

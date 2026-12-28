@@ -4,7 +4,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exception is the popup "What's new" (section 5, "What's new popup"): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -92,6 +92,21 @@ These rules apply to each step. A step fails if a rule fails.
 | H16 | After you finish a lesson (section 6), open that lesson. | The state is read as one line, for example "Done · 1 time · last activity 3 December". The check mark of the tag "Done" is not read. The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
 | H18 | Activate "Cancel". | The focus is on "Start again from scratch". |
+
+### What's new popup
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The popup needs a build with a release text that the account did not see yet. It opens some seconds after "Learn" shows, only if you use no control. Thus start the app and then only listen or read.
+
+To get such a build before a release has a text, add a sample entry to `apps/web/src/lib/whats-new/releases.json` in your own copy of the repository. Do not commit it. Then run the app as in [dev-setup.md](dev-setup.md). On Android, forward the port in `chrome://inspect` on the computer, so that the phone opens the app at `localhost`. Use an account that did the first-run tour or a lesson before. After a run closes the popup, add an entry with a higher version for the next run. Start the app again after each change of the file.
+
+| ID | Do | Expected result |
+|---|---|---|
+| W1 | Open the app on "Learn" and use no control. | A dialog "What's new" opens by itself. The focus is on its heading "What's new". The reader can say "What's new" 2 times, for the dialog and for the heading. This is not a failure. |
+| W2 | Open the app again with a new release text. Start to read the page at once, with the arrow keys (NVDA browse mode) or with swipes (TalkBack). Do not activate an item. | The popup can open while you read, at most 4 seconds after "Learn" shows. Write down if it opens, what the reader says, and if the focus is on its heading. A reader can send a key or a touch to the app: then no popup opens in this start. Write down which happens. |
+| W3 | Read the popup from the top. | After the heading "What's new" come the button "Close", then for each release a heading "Version …" and a list, then the button "Close" again. The reader says the number of items of each list. No item is a link or a control. |
+| W4 | Try to move out of the popup. | The reader cannot reach the page below. |
+| W5 | Close it: with Escape (NVDA), and in another run with the Back gesture (TalkBack), with "Close" at the top and with "Close" at the end. | The focus is on the heading "Learn". After the next start, the popup does not open. |
+| W6 | In the first half second of the popup, activate "Close". | It can do nothing (the popup ignores an early press of a pointer). An activation after that closes it. Write down if the first activation closed the popup. |
 
 ## 6. Lesson player
 

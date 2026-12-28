@@ -16,6 +16,9 @@
 // The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
 // page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
 // files must be in the service worker precache.
+// The popup "What's new" is one lazy chunk with all release texts (whats-new spec section 6):
+// JS, CSS and texts, with the static imports that the home data does not have. Its files must be
+// in the service worker precache.
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -28,6 +31,8 @@ import { gzipSync } from 'node:zlib';
 // and `dictionaryAudio` is the play and slow buttons.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
 // `culture` is the chunk of the culture notes, JS and CSS (festivals spec section 10, rule 7).
+// `whatsNew` is the popup "What's new". If an entry breaks it, remove the oldest release texts and
+// keep at least the 3 newest (whats-new spec section 6, rule 4).
 const BUDGET = {
   js: 64,
   css: 20,
@@ -37,6 +42,7 @@ const BUDGET = {
   dictionaryBody: 4,
   dictionaryAudio: 2,
   culture: 6,
+  whatsNew: 6,
   keyboardJs: 12,
   keyboardCss: 3,
 };
@@ -194,6 +200,20 @@ failed ||= cultureOver;
 console.log(
   `${cultureOver ? 'FAIL' : 'OK  '} culture notes chunk, lazy JS and CSS (gzip): ${cultureSize.toFixed(1)} KiB of ${BUDGET.culture} KiB (${cultureFiles.size} files)`,
 );
+// The popup loads from the home data.
+const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
+lazy([WHATS_NEW]);
+const whatsNewJs = staticFiles([WHATS_NEW], keysOf(staticFiles(['src/lib/path/load.ts'])));
+const whatsNewFiles = new Set([
+  ...whatsNewJs,
+  ...[...keysOf(whatsNewJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+const whatsNewSize = gzKiB(whatsNewFiles);
+const whatsNewOver = whatsNewSize > BUDGET.whatsNew;
+failed ||= whatsNewOver;
+console.log(
+  `${whatsNewOver ? 'FAIL' : 'OK  '} "What's new" popup chunk, lazy JS and CSS (gzip): ${whatsNewSize.toFixed(1)} KiB of ${BUDGET.whatsNew} KiB (${whatsNewFiles.size} files)`,
+);
 // The manifest does not list the modules of a chunk. This outcome name of search.ts stays in the
 // minified code, so an initial chunk with it holds the module.
 if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('other-script'))) {
@@ -246,6 +266,16 @@ if (cultureUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the culture notes chunk is in the precache');
+// The popup must open offline, so the files of its chunk must be in the precache.
+const whatsNewUncached = [...whatsNewFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (whatsNewUncached.length > 0) {
+  console.error(
+    `FAIL the "What's new" popup chunk is not in the service worker precache: ${whatsNewUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the "What\'s new" popup chunk is in the precache');
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {

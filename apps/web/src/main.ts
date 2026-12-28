@@ -52,6 +52,7 @@ if (import.meta.env.PROD) {
         // The lesson loads the letter names with this.
         import('@othertongue/lang-te/keyboard'),
         import('./lib/path/load'),
+        import('./lib/whats-new/WhatsNewSheet.svelte'),
         import('./lib/privacy/PrivacyPage.svelte'),
         import('./lib/auth/EmailScreen.svelte'),
         import('./lib/auth/NewCodesScreen.svelte'),

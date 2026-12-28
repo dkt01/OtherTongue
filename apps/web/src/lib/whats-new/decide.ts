@@ -7,7 +7,10 @@ import { compareReleases, higherRelease } from '../events/release';
 import type { TourFacts } from '../onboarding/decide';
 import type { ReleaseText } from './check';
 
-/** The release texts of the build, newest first. The decision reads the versions only. */
+/**
+ * Release texts, newest first. The decision reads only the newest version, so the app passes a
+ * list with that one version, or an empty list with an empty file.
+ */
 export type Releases = readonly Pick<ReleaseText, 'version'>[];
 
 export interface AccountFacts extends Pick<

@@ -5,20 +5,12 @@
   as its own page, on a wide screen beside the path. The rules are in next.ts, course.ts, view.ts
   and ../srs/due.ts. The frame of the page is PageShell.svelte.
 -->
-<script module lang="ts">
-  /** The users who got the tour in this page load. A later visit to home shows none. */
-  const tourDecided: string[] = [];
-</script>
-
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
-  import { getEventLog } from '../events/log';
   import { LANGUAGE } from '../packs/id';
-  import { appUpdate } from '../pwa/update.svelte';
   import { updatePack } from '../packs/startup';
   import ReportEntry from '../report/ReportEntry.svelte';
-  import { updateNeeded } from '../pwa/update-needed.svelte';
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
   import Icon from '../player/Icon.svelte';
   import { getSettings } from '../settings/settings.svelte';
@@ -27,7 +19,7 @@
   import { afterPaint } from './after-paint';
   import LetterGrid from './LetterGrid.svelte';
   import { scriptLetters } from './letters';
-  import type { HomeData } from './load';
+  import type { HomeData, Popup, Visit } from './load';
   import { mainNext, scriptNext } from './next';
   import NextLessonCard from './NextLessonCard.svelte';
   import PageShell from './PageShell.svelte';
@@ -111,6 +103,14 @@
   /** The units that the learner opened or closed. */
   let toggled = $state<Record<string, boolean>>({});
   let root: HTMLElement;
+  /** The lazy code of home, when the first load has it. */
+  let lazy: typeof import('./load') | undefined;
+  /** The visit to home for "What's new" (docs/specs/whats-new.md section 4). */
+  let visit: Visit | undefined;
+  /** The component is destroyed. A load that runs then does no more. */
+  let gone = false;
+  /** The open popup "What's new". */
+  let popup = $state.raw<Popup | null>(null);
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
@@ -155,10 +155,33 @@
     }
   }
 
-  async function read() {
-    // The reader and the scheduler load on demand, after the first paint.
-    const { loadHome } = await import('./load');
-    return loadHome();
+  // The reader and the scheduler load on demand, after the first paint.
+  const loadCode = async () => (lazy ??= await import('./load'));
+  const read = async () => (await loadCode()).loadHome();
+
+  /** Home is the place Learn with no chosen lesson (docs/specs/whats-new.md section 1). */
+  const isHome = (at: HomeRoute) => at.tab === 'lessons' && !at.selected;
+  const startVisit = () => lazy?.startVisit((open) => (popup = open));
+
+  /** A visit to home with no load step (docs/specs/whats-new.md section 4, rule 2). */
+  function visitWithNoLoad() {
+    visit = startVisit();
+    void visit?.check();
+    visit?.show();
+  }
+
+  /** Home is not on the screen any more. An open popup goes away, and nothing is stored. */
+  function endVisit() {
+    visit?.end();
+    visit = undefined;
+    popup = null;
+  }
+
+  /** The learner closed the popup. No control opened it, so the title takes the focus. */
+  function closePopup() {
+    popup?.store();
+    popup = null;
+    void focus('heading');
   }
 
   function show(found: HomeData) {
@@ -224,44 +247,18 @@
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 
-  /** True when a sync of this account ran to its end on this device. */
-  async function syncedNow(): Promise<boolean> {
-    try {
-      // It loads on demand: its sync key is in the sync code, which is not in the first chunk.
-      const { hasSynced } = await import('../onboarding/decide');
-      return await hasSynced(await getEventLog().database());
-    } catch (error) {
-      console.warn('tour: cannot read the sync state', error);
-      return false;
-    }
-  }
-
   /**
    * The home data, and whether a sync ran to its end before the read. The order is important: a
    * first sync that ends during the read has events that the data does not have. A "try again" load
    * decides no tour, and a sign-up here needs no sync, so those do not read the sync state.
    */
   async function readAfterSync(again: boolean) {
-    const synced = !again && !auth.signedUpHere && (await syncedNow());
+    const synced = !again && !auth.signedUpHere && (await (await loadCode()).syncedNow());
     return { synced, found: await read() };
   }
 
-  /** True when the tour is due, once for this user in this page load. */
-  async function tourNow(found: HomeData, synced: boolean): Promise<boolean> {
-    const { decideTour } = await import('../onboarding/decide');
-    return decideTour({
-      userId: auth.user?.userId,
-      hasLessons: found.course.lessons.length > 0,
-      signedUpHere: auth.signedUpHere,
-      synced: async () => synced,
-      onboardingDone: found.onboardingDone,
-      hasProgress: Object.keys(found.progress).length > 0,
-      busyPage: () => updateNeeded.active || appUpdate.visible || syncStore.failed,
-      shown: tourDecided,
-    });
-  }
-
   async function load(again = false) {
+    endVisit();
     dataVersion = syncStore.version;
     phase = 'loading';
     listShown = false;
@@ -273,6 +270,9 @@
     announcement = 'Loading your lessons…';
     try {
       await settings.ready;
+      const code = await loadCode();
+      // It listens before the content of home shows. "Try again" starts no decision.
+      if (!gone && !again && isHome(route)) visit = startVisit();
       let { found, synced } = await readAfterSync(again);
       if (again || !found?.course.lessons.length) {
         // The first visit, or a try again: wait for the pack.
@@ -288,9 +288,23 @@
           })
           .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
       }
+      if (gone) return;
       if (!found) throw new Error('No content pack is installed');
+      // "What's new" reads these facts before the tour: a new account gets its event first.
+      if (!again) {
+        const facts = {
+          synced,
+          onboardingDone: found.onboardingDone,
+          hasProgress: Object.keys(found.progress).length > 0,
+          releaseSeen: found.releaseSeen,
+          rejectedRelease: found.rejectedRelease,
+        };
+        if (isHome(route)) await (visit ??= startVisit())?.check(facts);
+        else await code.askOtherPlace(facts);
+      }
       // Decided once, before the page shows, so that no tour opens over a page that is in use.
-      if (!again && (await tourNow(found, synced))) {
+      if (!again && (await code.tourNow(found, synced))) {
+        endVisit();
         ontour(mainNext(found.course.lessons, found.completed)?.id ?? null);
         return;
       }
@@ -304,13 +318,20 @@
       // The card is on the page first. The path is a second task, because one long task blocks
       // the input of a slow phone for longer.
       await tick();
+      if (gone) return;
       if (focusOnShow || again || held) void focus('heading', 'lesson-heading');
+      // The content of home shows: the times of "What's new" start now.
+      if (!again && isHome(route)) {
+        if (visit) visit.show();
+        else visitWithNoLoad();
+      }
       await afterPaint();
       listShown = true;
       // Then the page of a lesson, so that a press on a tile shows it at once.
       void afterPaint().then(loadLessonPage);
     } catch (error) {
       console.warn('home: cannot show the lessons', error);
+      endVisit();
       phase = 'error';
       void focus('error');
     }
@@ -332,7 +353,11 @@
       void focus(key, same, 'lesson-heading', 'next-heading', 'heading');
     };
     media.addEventListener('change', relayout);
-    return () => media.removeEventListener('change', relayout);
+    return () => {
+      gone = true;
+      media.removeEventListener('change', relayout);
+      visit?.end();
+    };
   });
 
   // The focus moves when the page changes (design, "Focus order"). It does not move on the first
@@ -343,6 +368,8 @@
     untrack(() => {
       const before = shown;
       shown = now;
+      if (!isHome(now)) endVisit();
+      else if (!isHome(before) && phase === 'ready') visitWithNoLoad();
       if (now.tab !== before.tab) {
         toggled = {};
         void focus('heading');
@@ -668,5 +695,6 @@
       </div>
     {/if}
     <ReportEntry place={{ screen: script ? 'script' : 'lessons' }} />
+    {#if popup}<popup.Sheet seen={popup.seen} onclose={closePopup} />{/if}
   </div>
 </PageShell>

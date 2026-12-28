@@ -91,7 +91,7 @@
       [dictionary] = await Promise.all([loadDictionary(again), settings.ready]);
       phase = dictionary ? 'ready' : 'no-pack';
     } catch (error) {
-      console.warn('culture notes: cannot show the page', error);
+      console.warn('culture', error);
       phase = 'error';
     }
     if (gone) return;
