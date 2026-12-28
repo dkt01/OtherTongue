@@ -3,6 +3,7 @@
 // press or the focus. The lesson end has its own spec (lesson-end.spec.ts), and so have the
 // loading blocks (path.spec.ts, review.spec.ts).
 import { expect, test, type Page } from '@playwright/test';
+import { tokenColor } from './lib/computed';
 import {
   DESKTOP,
   finishCourseLesson,
@@ -19,11 +20,13 @@ import {
   finishLesson,
   goToStep,
   heading,
+  matchPairs,
   openLesson,
   PAUSE_MS,
   press,
   radio,
   resultHeading,
+  resultWords,
   scan,
 } from './lib/lesson';
 import { motionEnd, release, takeMotions, watchMotion, type Motion } from './lib/motion';
@@ -101,23 +104,22 @@ const FLOWER_IN = {
   iterations: 1,
 };
 
-/** Gives the right meaning to each word of the matching step of the lesson. */
-async function matchPairs(page: Page) {
-  const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
-  for (const [word, meaning] of Object.entries(pairs)) {
-    await page.getByRole('combobox', { name: word, exact: true }).selectOption({ label: meaning });
-  }
+/**
+ * Checks that the flower is in the line of the last word of the heading, at the right of that
+ * word. Returns the box of each line of the words.
+ */
+async function expectFlowerAfterWords(page: Page) {
+  const box = (await flower(page).boundingBox())!;
+  // `--c-icon-size-large`.
+  expect([box.width, box.height]).toEqual([24, 24]);
+  const lines = await resultWords(page);
+  const last = lines.at(-1)!;
+  expect(box.x).toBeGreaterThanOrEqual(last.x + last.width);
+  const middle = box.y + box.height / 2;
+  expect(middle).toBeGreaterThan(last.y);
+  expect(middle).toBeLessThan(last.y + last.height);
+  return lines;
 }
-
-/** The color of a token on this page now, as `rgb(r, g, b)`. */
-const tokenColor = (page: Page, token: string) =>
-  page.evaluate((name) => {
-    const probe = document.body.appendChild(document.createElement('div'));
-    probe.style.color = `var(${name})`;
-    const { color } = getComputedStyle(probe);
-    probe.remove();
-    return color;
-  }, token);
 
 const entry = (page: Page) => page.getByRole('button', { name: 'Report a problem' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Report a problem' });
@@ -184,19 +186,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(flower(page)).toHaveCSS('opacity', '1');
       await expect(flower(page)).toHaveCSS('transform', 'none');
       await expect(flower(page)).toHaveCSS('pointer-events', 'none');
-      // `--c-icon-size-large`, at the right of the words.
-      const box = (await flower(page).boundingBox())!;
-      expect([box.width, box.height]).toEqual([24, 24]);
-      const words = await resultHeading(page).evaluate((heading) => {
-        // The text of the heading, without the 2 drawings.
-        const text = [...heading.childNodes].find(
-          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-        )!;
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return range.getBoundingClientRect().right;
-      });
-      expect(box.x).toBeGreaterThanOrEqual(words);
+      await expectFlowerAfterWords(page);
       // The flower has the decoration color, and that color is not the fill of the bar.
       const deco = await tokenColor(page, '--s-color-deco');
       await expect(flower(page).locator('circle')).toHaveCount(9);
@@ -221,13 +211,33 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await press(page, 'Check');
     await expectFlower('3 of 3 pairs right on the first try');
 
-    // No part of the 2 results moved. A new step only fades.
+    // From step 3 to this result, the flower had no motion, and no motion changed `transform`.
+    // The only motions were fades of `opacity`, for example of a new step.
     await motionEnd(page);
     const moved = await takeMotions(page);
     expect(of(moved, FLOWER)).toEqual([]);
     expect(moved.filter((motion) => motion.props !== 'opacity')).toEqual([]);
   });
 }
+
+test('on a phone, the small flower is in the line of the last word of a heading of 2 lines', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openLesson(page);
+  await goToStep(page, 5);
+  await matchPairs(page);
+  await press(page, 'Check');
+  await expect(resultHeading(page)).toHaveText('3 of 3 pairs right on the first try');
+  await motionEnd(page);
+  const lines = await expectFlowerAfterWords(page);
+  expect(lines).toHaveLength(2);
+  // The flower is below the first line: it takes no width from the words.
+  const box = (await flower(page).boundingBox())!;
+  expect(box.x).toBeLessThan(lines[0]!.x + lines[0]!.width);
+  expect(box.y).toBeGreaterThan(lines[0]!.y);
+  await expect(flower(page)).toBeInViewport({ ratio: 1 });
+});
 
 test('a result that is not "Right" has no small flower', async ({ page }) => {
   await openLesson(page);

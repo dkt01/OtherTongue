@@ -62,8 +62,10 @@
     {#if value === 'correct'}<Icon name="check" />{:else if value === 'wrong'}<Icon
         name="cross"
       />{:else}<Icon name="info" />{/if}
-    {OUTCOME_TITLE[value]}
-    {#if value === 'correct'}<ResultFlower />{/if}
+    <!-- One span, with no space before the flower: the flower stays in the line of the last word. -->
+    <span>
+      {OUTCOME_TITLE[value]}{#if value === 'correct'}<ResultFlower />{/if}
+    </span>
   </h2>
 {/snippet}
 

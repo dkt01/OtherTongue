@@ -239,7 +239,35 @@ export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 export const resultHeading = (page: Page) =>
   page.locator('.abar').getByRole('heading', { level: 2 });
 
+/**
+ * The box of each line of the words of the result heading, in the viewport. A box has only the
+ * text of the heading: the round mark and the small flower are not in it.
+ */
+export const resultWords = (page: Page) =>
+  resultHeading(page).evaluate((title) => {
+    const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    let words = texts.nextNode();
+    while (words && !words.textContent?.trim()) words = texts.nextNode();
+    if (!words) throw new Error('The result heading has no words.');
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    return [...range.getClientRects()]
+      .filter((line) => line.width > 0)
+      .map(({ x, y, width, height }) => ({ x, y, width, height }));
+  });
+
 export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+/**
+ * On the matching step of the fixture lesson (step 5): selects the meaning of each Telugu word.
+ * After "Check", each pair is then right on the first try.
+ */
+export async function matchPairs(page: Page) {
+  const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
+  for (const [word, meaning] of Object.entries(pairs)) {
+    await page.getByRole('combobox', { name: word, exact: true }).selectOption({ label: meaning });
+  }
+}
 
 /** The result list of a pick step, and one line of it. */
 export const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });

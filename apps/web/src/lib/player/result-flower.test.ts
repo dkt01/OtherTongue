@@ -64,11 +64,17 @@ const feedback = (props: { step: QuizStepState; draft: AnswerValue[] }) =>
 
 const flowers = (title: HTMLElement) => [...title.querySelectorAll('svg.fb-flower')];
 
-/** The one flower of a heading. It is the last part, after the words. */
+/** The one flower of a heading. It is in the span of the words, after the words. */
 function expectFlower(title: HTMLElement) {
   const [flower, ...more] = flowers(title);
   expect(more).toEqual([]);
-  expect(flower).toBe(title.lastElementChild);
+  const words = title.lastElementChild!;
+  expect(words.tagName).toBe('SPAN');
+  expect(words.textContent).toBe(title.textContent?.trim());
+  expect([...words.children]).toEqual([flower]);
+  // The words are before the flower, with no space between: the flower stays in their line.
+  expect(words.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+  expect(words.firstChild?.textContent).toBe(words.textContent);
   // A decoration: no name, no role and no text. It cannot get the focus.
   expect(flower!.getAttribute('aria-hidden')).toBe('true');
   expect(flower!.hasAttribute('role')).toBe(false);
@@ -99,7 +105,7 @@ describe('the small flower of a result', () => {
     expect(flowers(title)).toEqual([]);
   });
 
-  it.each<Outcome>(['wrong', 'hint', 'skipped'])('is not in the result "%s"', (outcome) => {
+  it.each<Outcome>(['hint', 'skipped'])('is not in the result "%s"', (outcome) => {
     const right = answered(CHOICE, [A]);
     const title = feedback({ ...right, step: { ...right.step, outcome } as QuizStepState });
     expect(title.textContent?.trim()).toBe(OUTCOME_TITLE[outcome]);

@@ -1,5 +1,5 @@
 // What the browser computed for a page of the end-to-end tests: the color of a token, and the box
-// of an element. path.spec.ts and word-path.spec.ts use them.
+// of an element. path.spec.ts, word-path.spec.ts and motion.spec.ts use them.
 import type { Locator, Page } from '@playwright/test';
 
 /**

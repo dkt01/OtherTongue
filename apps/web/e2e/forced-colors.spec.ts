@@ -10,7 +10,15 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
-import { goToStep, openLesson, press, resultHeading, writeSettings } from './lib/lesson';
+import {
+  goToStep,
+  matchPairs,
+  openLesson,
+  press,
+  resultHeading,
+  resultWords,
+  writeSettings,
+} from './lib/lesson';
 import { motionEnd } from './lib/motion';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
 import { items, reviewSet, setQueue } from './lib/review-set';
@@ -224,9 +232,12 @@ for (const scenario of THEMES) {
         await expect(title).toHaveCSS('color', system.CanvasText);
         const mark = title.locator('svg.icon');
         expect(await inked(page, mark, system.Canvas, system.CanvasText)).toBeGreaterThan(20);
-        expect(
-          await inked(page, await textBox(title), system.Canvas, system.CanvasText),
-        ).toBeGreaterThan(LABEL_AREA);
+        // Only the boxes of the text: the check mark is not in them.
+        let text = 0;
+        for (const line of await resultWords(page)) {
+          text += await inked(page, line, system.Canvas, system.CanvasText);
+        }
+        expect(text).toBeGreaterThan(LABEL_AREA);
         // The flower keeps its box, so the words do not move. No pixel of its box has a color.
         await expect(flower).toHaveCount(1);
         await expect(flower).toHaveAttribute('aria-hidden', 'true');
@@ -243,12 +254,7 @@ for (const scenario of THEMES) {
       // A right matching result.
       await press(page, 'Continue');
       await press(page, 'Skip this step');
-      const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
-      for (const [word, meaning] of Object.entries(pairs)) {
-        await page
-          .getByRole('combobox', { name: word, exact: true })
-          .selectOption({ label: meaning });
-      }
+      await matchPairs(page);
       await press(page, 'Check');
       await expectNoFlower('3 of 3 pairs right on the first try');
     });

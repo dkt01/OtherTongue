@@ -23,6 +23,9 @@
   const right = $derived(outcomes.filter((o) => o === 'correct').length);
   const hinted = $derived(outcomes.includes('hint'));
   const allRight = $derived(right === step.left.length);
+  const title = $derived(
+    hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`,
+  );
   const missed = $derived(step.left.filter((ref) => pickedFor(draft, ref) !== ref));
   /** The number of the audio tile of this pair, in its column. None if the step has no audio. */
   const soundOf = (ref: string) => {
@@ -41,8 +44,10 @@
   <div class="feedback {allRight ? 'ok' : 'plain'}">
     <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
       <Icon name={allRight ? 'check' : 'info'} />
-      {hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`}
-      {#if allRight}<ResultFlower />{/if}
+      <!-- One span, with no space before the flower: the flower stays in the line of the last word. -->
+      <span>
+        {title}{#if allRight}<ResultFlower />{/if}
+      </span>
     </h2>
     <div id={RESULT_TEXT_ID}>
       {#each missed as ref (ref)}
