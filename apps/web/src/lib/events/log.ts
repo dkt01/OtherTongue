@@ -72,13 +72,18 @@ export function createEventLog(userId: string) {
   }
 
   /**
-   * Writes the event row and the outbox row in one transaction: both or neither. With `covered`,
-   * it writes nothing, and gives null, if `covered` is true for the stored events of the same
-   * type. That check runs in the same transaction, so no other tab can write between them.
+   * Writes the event row and the outbox row in one transaction: both or neither. With `timeOf`,
+   * that function gets the stored events of the same type and gives the `occurredAt` of the new
+   * event, or null to write nothing (`append` then gives null). It runs in the same transaction,
+   * so no other tab can write between them. In it, await only reads of `db.events` and `db.kv`.
    */
   async function append(
     input: NewEvent,
-    covered?: (stored: UserEvent[]) => boolean,
+    timeOf?: (
+      stored: UserEvent[],
+      now: string,
+      db: UserDb,
+    ) => string | null | Promise<string | null>,
   ): Promise<UserEvent | null> {
     // The same checks as the fold, before any write. Types are not enough: callers can cast.
     if (!isValidPayload(input.type, input.payload)) {
@@ -97,8 +102,13 @@ export function createEventLog(userId: string) {
       occurredAt,
       payload: input.payload,
     };
-    const written = await db.transaction('rw', db.events, db.outbox, async () => {
-      if (covered?.(await db.events.where('type').equals(input.type).toArray())) return false;
+    const written = await db.transaction('rw', db.events, db.outbox, db.kv, async () => {
+      if (timeOf) {
+        const stored = await db.events.where('type').equals(input.type).toArray();
+        const time = await timeOf(stored, occurredAt, db);
+        if (time === null) return false;
+        event.occurredAt = time;
+      }
       await db.events.add(event);
       await db.outbox.add({ id, attempts: 0 });
       return true;
