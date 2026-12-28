@@ -11,8 +11,8 @@
 // budget and a CSS budget. Its files must be in the service worker precache (keyboard spec
 // section 10, rule 2).
 // The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
-// body, the audio buttons and the word list. Each one counts with its static imports that the earlier loads do
-// not have. The initial load must not hold the module.
+// body, the audio buttons and the word list. Each one counts with its static imports that the
+// earlier loads do not have. The initial load must not hold the module.
 // The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
 // page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
 // files must be in the service worker precache.

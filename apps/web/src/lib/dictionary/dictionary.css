@@ -103,7 +103,7 @@
   line-height: 1.8;
 }
 
-/* "Only learned words" (spec section 8, rule 9) has the check box of path.css. */
+/* The check box "Only learned words" (spec section 8, rule 9) uses the style of path.css. */
 .path .show-all {
   margin: var(--c-space-1) 0;
 }
@@ -162,8 +162,8 @@
 }
 
 /*
- * Line 1 is the word, then the tags. In the markup the tags are after the meaning, so a screen
- * reader says them last: only their place in view changes. If the word leaves no room, the tags
+ * Line 1 is the word, then the tags. The markup has the tags after the meaning, so that a screen
+ * reader says them last. CSS moves them up in view only. If the word leaves no room, the tags
  * wrap to a line below the word and above line 2.
  */
 .path .result .grow {
@@ -348,7 +348,7 @@
 }
 
 /* The error of the chunk of the word list (components/feedback.md, "Error block", rule 6). */
-.path .list-error .icon {
+.path .list-error {
   color: var(--c-color-wrong-text);
 }
 

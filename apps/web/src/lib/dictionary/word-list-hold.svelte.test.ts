@@ -1,0 +1,80 @@
+/** The word list holds its place when the learned words change (spec dictionary.md 16.4). */
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Word } from './data';
+import { wordList } from './word-list';
+import WordList from './WordList.svelte';
+
+const word = (letter: string): Word => ({
+  id: letter,
+  script: 'పదం',
+  romanization_iso15919: letter,
+  romanization_casual: [letter],
+  gloss_en: ['word'],
+  part_of_speech: 'noun',
+  verification: 'native-verified',
+});
+
+const all = ['a', 'b', 'c'].map(word);
+const groups = (ids: string[]) => wordList(all, new Set(ids), true).groups;
+
+let app: ReturnType<typeof mount> | undefined;
+afterEach(() => {
+  if (app) void unmount(app);
+  app = undefined;
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+/** The list in a `main` with a field above it. `tops` gives the place of an element. */
+function show(ids: string[], tops: (element: Element) => number) {
+  document.body.innerHTML = '<main><input /></main>';
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const top = tops(this);
+    return { top, bottom: top + 10 } as DOMRect;
+  });
+  const props = $state({
+    groups: groups(ids),
+    onlyLearned: true,
+    current: null,
+    onopen: () => {},
+    onshowall: () => {},
+  });
+  app = mount(WordList, { target: document.querySelector('main')!, props });
+  flushSync();
+  return props;
+}
+
+const link = (id: string) => document.querySelector<HTMLElement>(`[data-focus="row-${id}"]`);
+/** The place of a row follows the number of rows above it. */
+const byPosition = (field: number) => (element: Element) => {
+  if (element.matches('input')) return field;
+  if (!element.matches('a.result')) return 0;
+  return 100 + [...document.querySelectorAll('a.result')].indexOf(element) * 50;
+};
+
+describe('the hold of the word list', () => {
+  it.each([
+    ['the next row', ['a', 'c'], 'c'],
+    ['the row before it, with no next row', ['a'], 'a'],
+  ])('moves the focus of a row that goes away to %s', async (_name, after, focused) => {
+    const props = show(['a', 'b', 'c'], byPosition(0));
+    link('b')!.focus();
+    props.groups = groups(after);
+    flushSync();
+    await tick();
+    expect(document.activeElement).toBe(link(focused));
+  });
+
+  it.each([
+    ['does not scroll while the field with the focus is in view', 0, 0],
+    ['holds the row in view while the field with the focus is out of view', -100, 50],
+  ])('%s', async (_name, field, scrolled) => {
+    const props = show(['b', 'c'], byPosition(field));
+    document.querySelector('input')!.focus();
+    props.groups = groups(['a', 'b', 'c']);
+    flushSync();
+    await tick();
+    expect(document.documentElement.scrollTop).toBe(scrolled);
+  });
+});

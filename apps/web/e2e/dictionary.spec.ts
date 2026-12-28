@@ -5,8 +5,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
 import { atRest } from './lib/motion';
-import { teluguWords } from './lib/script-words';
 import { FIRST_RELEASE } from './lib/releases';
+import { teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
@@ -276,7 +276,7 @@ test('with no network, one letter finds words and opens one', async ({ page, con
   await dictionaryPlace(page).press('Enter');
   await expect(field(page)).toBeFocused();
 
-  // Punctuation alone is as an empty field: the word list shows.
+  // A query of punctuation only counts as an empty field, so the word list shows.
   await page.keyboard.type('30');
   await expect(status(page)).toHaveText('Type the number as a word, for example "thirty".');
   await expect(wordList(page)).toHaveCount(0);
@@ -865,7 +865,7 @@ test.describe('word list', () => {
         expect(Math.abs((await top(listRows(page).last())) - rowTop)).toBeLessThanOrEqual(1);
         await expect(listRows(page).last()).toHaveAttribute('aria-current', 'true');
         await listRows(page)
-          .nth(count / 2)
+          .nth(Math.floor(count / 2))
           .scrollIntoViewIfNeeded();
         await expect(h1(page)).toBeInViewport();
       } else {
@@ -944,6 +944,7 @@ test.describe('word list', () => {
     await openCourse(page, long());
     await page.goto('/dictionary');
     await expect(status(page)).toHaveText(/words, A to Z\.$/);
+    // Nothing shows that no later message comes: wait longer than the 1 s delay of a message.
     await page.waitForTimeout(1200);
     expect(
       await page.evaluate(() => [...(window as unknown as { otTops: Set<number> }).otTops]),
@@ -961,6 +962,8 @@ test.describe('word list', () => {
     );
     await openSearchAfterReload(page);
     await expect(listRows(page)).toHaveCount(30);
+    // Without scroll anchoring of the browser, only the list can hold the row.
+    await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
     const held = listRows(page).nth(20);
     await held.focus();
     const before = await top(held);
@@ -978,6 +981,45 @@ test.describe('word list', () => {
     const same = wordList(page).locator(`a[href="${href}"]`);
     await expect(same).toBeFocused();
     expect(Math.abs((await top(same)) - before)).toBeLessThanOrEqual(1);
+
+    // With the focus in the field, but the field out of view, the row in view still stays.
+    await field(page).evaluate((input) => (input as HTMLElement).focus({ preventScroll: true }));
+    await same.evaluate((row) => row.scrollIntoView({ block: 'start' }));
+    await expect(field(page)).not.toBeInViewport();
+    const seen = await top(same);
+    await page.evaluate(async (event) => {
+      await window.otEventLog!.appendEvent({
+        type: event.type,
+        payload: event.payload,
+      } as Parameters<NonNullable<typeof window.otEventLog>['appendEvent']>[0]);
+    }, answered('te-long-6'));
+    await expect(listRows(page)).toHaveCount(32);
+    expect(Math.abs((await top(same)) - seen)).toBeLessThanOrEqual(1);
+  });
+
+  test('beside the list, a high entry opens with its start in view', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    const meanings = Array.from({ length: 60 }, (_, i) => `meaning ${i}`);
+    await openList(page, [...long(), word('te-high', 'పదం', 'zz', meanings)]);
+    const row = listRows(page).last();
+    await row.scrollIntoViewIfNeeded();
+    // The click would scroll a row that is only partly in view, so the pointer goes there first.
+    await row.hover();
+    const before = await top(row);
+    await row.click();
+    await expect(h1(page)).toBeFocused();
+    await expect(page.locator('.entry-page')).not.toHaveClass(/stays/);
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await top(row)) - before)).toBeLessThanOrEqual(1);
+
+    // A short entry after it does not move the list either.
+    const next = listRows(page).nth((await listRows(page).count()) - 2);
+    await next.hover();
+    const nextTop = await top(next);
+    await next.click();
+    await expect(page.locator('.entry-page')).toHaveClass(/stays/);
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await top(next)) - nextTop)).toBeLessThanOrEqual(1);
   });
 
   test('"Skip the word list" goes to the first control after the last word', async ({ page }) => {

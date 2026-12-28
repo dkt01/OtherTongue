@@ -90,7 +90,8 @@
         visit.how === 'history' && history.state?.[OPENED_NOTE]
           ? document.querySelector<HTMLElement>('[data-focus="culture-note"]')
           : null;
-      (link ?? heading)?.focus();
+      // Beside the list, the focus does not scroll: a high entry would move the list.
+      (link ?? heading)?.focus({ preventScroll: beside && !link });
     }
   }
 

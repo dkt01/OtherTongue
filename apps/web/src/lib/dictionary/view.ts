@@ -23,8 +23,9 @@ export interface FilterState {
   hasLearned: boolean;
 }
 
-const words = (count: number, more = false) =>
-  `${count} ${more ? 'more ' : ''}${count === 1 ? 'word' : 'words'}`;
+/** "1 word", "2 more words". */
+export const words = (count: number, kind = '') =>
+  `${count} ${kind}${count === 1 ? 'word' : 'words'}`;
 
 /** The text of the status region (spec section 5.1 and section 8, rules 5 and 6). */
 export function statusText(
@@ -45,7 +46,7 @@ export function statusText(
   if (total > PAGE_SIZE) text += ` ${Math.min(shown, total)} shown.`;
   if (other > 0) {
     const verb = other === 1 ? 'matches' : 'match';
-    text += ` ${words(other, total > 0)} ${verb} that you have not learned.`;
+    text += ` ${words(other, total > 0 ? 'more ' : '')} ${verb} that you have not learned.`;
   }
   return text;
 }
@@ -71,19 +72,26 @@ export interface Row {
   form?: { label: string; script: string; romanization: string };
 }
 
-/** A row never shows a `search_spellings` item: it shows stored forms only. */
-export function row(word: Word, hit: Hit): Row {
-  const { field, text, formId } = hit.matched;
-  const gloss = word.gloss_en?.[0] ?? '';
-  const form = formId ? word.forms?.find((f) => f.id === formId) : undefined;
+/** The row of a word with no match: a row of the word list. */
+export function wordRow(word: Word, learned = false): Row {
   return {
     id: word.id,
     script: word.script,
     romanization: word.romanization_casual[0] ?? '',
-    gloss,
+    gloss: word.gloss_en?.[0] ?? '',
     unverified: word.verification === 'agent-checked',
-    ...(hit.learned ? { learned: true as const } : {}),
-    ...(field === 'gloss_en' && text !== gloss ? { meaning: text } : {}),
+    ...(learned ? { learned: true as const } : {}),
+  };
+}
+
+/** A row never shows a `search_spellings` item: it shows stored forms only. */
+export function row(word: Word, hit: Hit): Row {
+  const { field, text, formId } = hit.matched;
+  const base = wordRow(word, hit.learned);
+  const form = formId ? word.forms?.find((f) => f.id === formId) : undefined;
+  return {
+    ...base,
+    ...(field === 'gloss_en' && text !== base.gloss ? { meaning: text } : {}),
     ...(form && form.script !== word.script
       ? {
           form: {

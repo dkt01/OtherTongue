@@ -60,7 +60,20 @@
   });
 
   function show(how: Visit['how']) {
-    visit = visitAt(location.pathname, how);
+    const next = visitAt(location.pathname, how);
+    keepPanes(!!next.entryId);
+    visit = next;
+  }
+
+  /**
+   * A new entry can be shorter than the last one. So that the browser does not move the list, the
+   * 2 columns keep the height down to the end of the window (spec section 16.5, rule 7). A change
+   * of the field or of the check box ends that height.
+   */
+  function keepPanes(entry: boolean) {
+    const panes = root.firstElementChild as HTMLElement;
+    const { top } = panes.getBoundingClientRect();
+    panes.style.minHeight = wide && entry && top < 0 ? `${innerHeight - top}px` : '';
   }
 
   /**
@@ -101,15 +114,25 @@
 
   /**
    * Beside the list, the entry stays in view while the list scrolls, but only while the window is
-   * high enough for it (spec section 16.5, rule 7). It is not a second box that scrolls.
+   * high enough for it (spec section 16.5, rule 7). It is not a second box that scrolls. A higher
+   * entry starts at the top of the part in view, and then scrolls with the page.
    */
   function stayInView(column: HTMLElement) {
+    // A new entry starts again.
+    void entryId;
     const main = column.closest('main')!;
-    const fit = () =>
-      column.classList.toggle(
-        'stays',
-        column.offsetHeight <= Math.min(main.clientHeight, innerHeight),
-      );
+    let tall: boolean | undefined;
+    const fit = () => {
+      const was = tall;
+      tall = column.offsetHeight > Math.min(main.clientHeight, innerHeight);
+      column.classList.toggle('stays', !tall);
+      // Only at the change: a later scroll does not move the entry.
+      if (tall === was) return;
+      const past =
+        Math.max(0, main.getBoundingClientRect().top) -
+        column.parentElement!.getBoundingClientRect().top;
+      column.style.marginTop = tall && wide ? `${Math.max(0, past)}px` : '';
+    };
     const sizes = new ResizeObserver(fit);
     sizes.observe(column);
     sizes.observe(main);
@@ -142,6 +165,7 @@
       const active = document.activeElement as HTMLElement | null;
       const key = active && root.contains(active) ? active.dataset.focus : undefined;
       wide = media.matches;
+      keepPanes(false);
       if (!key) return;
       await tick();
       // Some controls show on one layout only: then the title takes the focus.
@@ -152,7 +176,7 @@
   });
 </script>
 
-<svelte:window onpopstate={followAddress} />
+<svelte:window onpopstate={followAddress} oninput={() => keepPanes(false)} />
 
 <PageShell place="dictionary" nav={places}>
   <div class="contents" bind:this={root}>

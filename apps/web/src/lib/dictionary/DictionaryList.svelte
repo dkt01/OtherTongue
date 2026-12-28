@@ -65,8 +65,10 @@
   let searcher = $state.raw<Searcher | null>(null);
   /** The part below the status line. */
   let below = $state<HTMLElement>();
-  let wordList = $state.raw<typeof import('./WordList.svelte') | null>(null);
+  let listModule = $state.raw<typeof import('./WordList.svelte') | null>(null);
   let listFailed = $state(false);
+  /** The learner typed after the failed load: its error is not a new alert. */
+  let listAlerted = $state(false);
   let field = $state<HTMLInputElement>();
   let loading: Promise<void> | undefined;
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -98,7 +100,7 @@
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
-    if (listed) return wordList?.listStatus(listed.count, onlyLearned) ?? '';
+    if (listed) return listModule?.listStatus(listed.count, onlyLearned) ?? '';
     return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
@@ -123,17 +125,21 @@
   /** The chunk of the word list. Search works without it. */
   async function loadList() {
     try {
-      wordList = await import('./WordList.svelte');
+      listModule = await import('./WordList.svelte');
       listFailed = false;
     } catch (error) {
+      listAlerted = false;
       console.warn('dictionary: the word list did not load', error);
       listFailed = true;
     }
   }
 
+  // A wide entry page has no `dictionary-title`: its `h1` is the one in the main part.
+  const focusTitle = () => document.querySelector<HTMLElement>('main h1')?.focus();
+
   /** The button goes away, so the title of the page takes the focus. */
   async function retryList() {
-    document.querySelector<HTMLElement>('main h1')?.focus();
+    focusTitle();
     listFailed = false;
     await loadList();
     announce();
@@ -146,7 +152,9 @@
    */
   function keepHeight() {
     if (below) {
-      below.style.minHeight = `${Math.max(0, innerHeight - below.getBoundingClientRect().top)}px`;
+      // One window at most: a list that is scrolled far does not leave a long empty page.
+      const rest = innerHeight - Math.max(0, below.getBoundingClientRect().top);
+      below.style.minHeight = `${Math.max(0, rest)}px`;
     }
   }
 
@@ -155,8 +163,7 @@
     const held = document.activeElement === field;
     phase = next;
     await tick();
-    // A wide entry page has no `dictionary-title`: its `h1` is the one in the main part.
-    if (held) document.querySelector<HTMLElement>('main h1')?.focus();
+    if (held) focusTitle();
   }
 
   async function load(again = false) {
@@ -193,7 +200,7 @@
 
   /** The button goes away while it loads, so the title of the page takes the focus. */
   function retry() {
-    document.querySelector<HTMLElement>('main h1')?.focus();
+    focusTitle();
     onretry();
   }
 
@@ -213,6 +220,7 @@
 
   function type(value: string) {
     keepHeight();
+    listAlerted = true;
     query = value;
     shown = PAGE_SIZE;
     opened = undefined;
@@ -304,6 +312,8 @@
     untrack(() => {
       const first = !loading;
       if (entryId && !first) return;
+      // The next page does not keep the height of the last change.
+      if (how !== 'open' && below) below.style.minHeight = '';
       // A timer that waits would write to the entry of another page.
       clearTimeout(saveTimer);
       saveTimer = undefined;
@@ -399,8 +409,8 @@
       <button type="button" class="button primary" onclick={retry}>Try again</button>
     </div>
   {:else if listed}
-    {#if wordList}
-      {@const WordList = wordList.default}
+    {#if listModule}
+      {@const WordList = listModule.default}
       <!-- A change of the check box starts the list at its first letter. -->
       {#key onlyLearned}
         <WordList
@@ -412,7 +422,7 @@
         />
       {/key}
     {:else if listFailed}
-      <p class="list-error" role="alert">
+      <p class="list-error" role={listAlerted ? undefined : 'alert'}>
         <Icon name="alert" /> The word list did not load. You can still search.
       </p>
       <button type="button" class="button primary" onclick={retryList}>Try again</button>
