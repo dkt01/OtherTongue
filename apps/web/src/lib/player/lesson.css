@@ -811,9 +811,12 @@
   stroke: var(--_mark);
 }
 
-/* The small flower of the skin, after the words of "Right". It is a decoration: it has the
-   decoration color and takes no pointer input (docs/design-standard/motifs.md, "Slots"). It is in
-   the line of the last word, so it takes no width from words that need 2 lines or more. */
+/* The last word of "Right" and the small flower: no line breaks between them. */
+.lesson .fb-title .fb-last {
+  white-space: nowrap;
+}
+
+/* The small flower of the skin, a decoration (docs/design-standard/motifs.md, "Slots"). */
 .lesson .fb-title .fb-flower {
   display: inline-block;
   width: var(--c-icon-size-large);

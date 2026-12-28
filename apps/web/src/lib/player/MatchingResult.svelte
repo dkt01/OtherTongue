@@ -5,6 +5,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Items } from './items';
+  import { splitLastWord } from './last-word';
   import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
@@ -44,9 +45,14 @@
   <div class="feedback {allRight ? 'ok' : 'plain'}">
     <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
       <Icon name={allRight ? 'check' : 'info'} />
-      <!-- One span, with no space before the flower: the flower stays in the line of the last word. -->
       <span>
-        {title}{#if allRight}<ResultFlower />{/if}
+        {#if allRight}
+          {@const [start, last] = splitLastWord(title)}
+          <!-- `.fb-last` does not wrap: the flower stays in the line of the last word. -->
+          {start}<span class="fb-last">{last}<ResultFlower /></span>
+        {:else}
+          {title}
+        {/if}
       </span>
     </h2>
     <div id={RESULT_TEXT_ID}>

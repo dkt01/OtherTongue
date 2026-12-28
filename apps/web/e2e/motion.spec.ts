@@ -104,6 +104,9 @@ const FLOWER_IN = {
   iterations: 1,
 };
 
+/** The width that the flower takes in a line: `--c-icon-size-large` and `--c-space-2`. */
+const FLOWER_ROOM = 24 + 8;
+
 /**
  * Checks that the flower is in the line of the last word of the heading, at the right of that
  * word. Returns the box of each line of the words.
@@ -220,7 +223,48 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('on a phone, the small flower is in the line of the last word of a heading of 2 lines', async ({
+/**
+ * The width that the words of the result heading need in one line, and the width that a line of
+ * the heading has. Both come from the layout of the page, so they are correct with each font.
+ */
+async function wordRoom(page: Page) {
+  const lines = await resultWords(page);
+  const { space, room } = await resultHeading(page).evaluate((title) => {
+    const words = title.querySelector(':scope > span')!;
+    const texts = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    // The widest space: a space at the end of a line has no width.
+    let space = 0;
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const data = text.textContent ?? '';
+      for (let at = data.indexOf(' '); at >= 0; at = data.indexOf(' ', at + 1)) {
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        space = Math.max(space, range.getBoundingClientRect().width);
+      }
+    }
+    const end =
+      title.getBoundingClientRect().right - parseFloat(getComputedStyle(title).paddingRight);
+    return { space, room: end - words.getBoundingClientRect().left };
+  });
+  const need = lines.reduce((sum, line) => sum + line.width, 0) + (lines.length - 1) * space;
+  return { need, room };
+}
+
+/** Makes the page so wide that a line of the result heading has `more` px after the words. */
+async function setWordRoom(page: Page, more: number) {
+  for (let tries = 0; tries < 4; tries += 1) {
+    const { need, room } = await wordRoom(page);
+    const add = Math.round(need + more - room);
+    if (add === 0) break;
+    const { width, height } = page.viewportSize()!;
+    await page.setViewportSize({ width: width + add, height });
+  }
+  const { need, room } = await wordRoom(page);
+  expect(Math.abs(room - need - more)).toBeLessThan(1);
+}
+
+test('on a phone, the small flower is in the line of the last word, also when only the words fit in one line', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
@@ -230,12 +274,28 @@ test('on a phone, the small flower is in the line of the last word of a heading 
   await press(page, 'Check');
   await expect(resultHeading(page)).toHaveText('3 of 3 pairs right on the first try');
   await motionEnd(page);
-  const lines = await expectFlowerAfterWords(page);
-  expect(lines).toHaveLength(2);
-  // The flower is below the first line: it takes no width from the words.
-  const box = (await flower(page).boundingBox())!;
-  expect(box.x).toBeLessThan(lines[0]!.x + lines[0]!.width);
-  expect(box.y).toBeGreaterThan(lines[0]!.y);
+
+  /** The last word and the flower are in line 2, below the first words. */
+  const expectLastWordWithFlower = async () => {
+    const lines = await expectFlowerAfterWords(page);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]!.width).toBeLessThan(lines[0]!.width);
+    const box = (await flower(page).boundingBox())!;
+    expect(box.x).toBeLessThan(lines[0]!.x + lines[0]!.width);
+    expect(box.y).toBeGreaterThan(lines[0]!.y);
+    await expect(flower(page)).toBeInViewport({ ratio: 1 });
+  };
+  // 360 px: the words need 2 lines. The flower takes no width from them.
+  await expectLastWordWithFlower();
+
+  // A line has room for the words, but not for the words and the flower. The flower does not go
+  // to a new line alone: the last word goes with it.
+  await setWordRoom(page, FLOWER_ROOM / 2);
+  await expectLastWordWithFlower();
+
+  // A line has room for the words and the flower.
+  await setWordRoom(page, FLOWER_ROOM * 1.5);
+  expect(await expectFlowerAfterWords(page)).toHaveLength(1);
   await expect(flower(page)).toBeInViewport({ ratio: 1 });
 });
 

@@ -9,6 +9,7 @@ import type { Outcome, Step } from '../lesson/types';
 import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import Feedback from './Feedback.svelte';
 import { createItems } from './items';
+import { splitLastWord } from './last-word';
 import type { MatchingState } from './matching';
 import MatchingResult from './MatchingResult.svelte';
 import { OUTCOME_TITLE } from './messages';
@@ -64,17 +65,29 @@ const feedback = (props: { step: QuizStepState; draft: AnswerValue[] }) =>
 
 const flowers = (title: HTMLElement) => [...title.querySelectorAll('svg.fb-flower')];
 
-/** The one flower of a heading. It is in the span of the words, after the words. */
+/** The one flower of a heading. It is in the span of the last word, after that word. */
 function expectFlower(title: HTMLElement) {
   const [flower, ...more] = flowers(title);
   expect(more).toEqual([]);
   const words = title.lastElementChild!;
   expect(words.tagName).toBe('SPAN');
   expect(words.textContent).toBe(title.textContent?.trim());
-  expect([...words.children]).toEqual([flower]);
-  // The words are before the flower, with no space between: the flower stays in their line.
-  expect(words.firstChild?.nodeType).toBe(Node.TEXT_NODE);
-  expect(words.firstChild?.textContent).toBe(words.textContent);
+  // The span that does not wrap has only the last word and the flower, with no space.
+  const last = words.lastElementChild!;
+  expect([...words.children]).toEqual([last]);
+  expect(last.tagName).toBe('SPAN');
+  expect(last.className).toBe('fb-last');
+  expect(last.textContent).toMatch(/^\S+$/);
+  expect([...last.children]).toEqual([flower]);
+  expect(last.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+  expect(last.firstChild?.textContent).toBe(last.textContent);
+  // The words before it end with the space at which a line can break.
+  const start = words.textContent!.slice(0, -last.textContent!.length);
+  expect(start).toMatch(/^(.*\S )?$/);
+  const before = [...words.childNodes].filter((node) => node !== last && node.textContent);
+  expect(before.map((node) => [node.nodeType, node.textContent])).toEqual(
+    start ? [[Node.TEXT_NODE, start]] : [],
+  );
   // A decoration: no name, no role and no text. It cannot get the focus.
   expect(flower!.getAttribute('aria-hidden')).toBe('true');
   expect(flower!.hasAttribute('role')).toBe(false);
@@ -85,6 +98,17 @@ function expectFlower(title: HTMLElement) {
   // 8 petals and the center.
   expect(flower!.querySelectorAll('circle')).toHaveLength(9);
 }
+
+describe('splitLastWord', () => {
+  it.each([
+    ['Right', '', 'Right'],
+    ['Not quite', 'Not ', 'quite'],
+    ['3 of 3 pairs right on the first try', '3 of 3 pairs right on the first ', 'try'],
+    ['', '', ''],
+  ])('splits "%s" before its last word', (text, start, last) => {
+    expect(splitLastWord(text)).toEqual([start, last]);
+  });
+});
 
 describe('the small flower of a result', () => {
   it('is after the words of "Right", for a right choice', () => {

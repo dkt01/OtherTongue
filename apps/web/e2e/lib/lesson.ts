@@ -245,15 +245,34 @@ export const resultHeading = (page: Page) =>
  */
 export const resultWords = (page: Page) =>
   resultHeading(page).evaluate((title) => {
+    const lines: { left: number; top: number; right: number; bottom: number }[] = [];
     const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
-    let words = texts.nextNode();
-    while (words && !words.textContent?.trim()) words = texts.nextNode();
-    if (!words) throw new Error('The result heading has no words.');
     const range = document.createRange();
-    range.selectNodeContents(words);
-    return [...range.getClientRects()]
-      .filter((line) => line.width > 0)
-      .map(({ x, y, width, height }) => ({ x, y, width, height }));
+    // Each text node that has words: the last word can be in its own span.
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      if (!text.textContent?.trim()) continue;
+      range.selectNodeContents(text);
+      for (const part of range.getClientRects()) {
+        if (part.width <= 0) continue;
+        const line = lines.at(-1);
+        const middle = (part.top + part.bottom) / 2;
+        if (line && middle > line.top && middle < line.bottom) {
+          line.left = Math.min(line.left, part.left);
+          line.top = Math.min(line.top, part.top);
+          line.right = Math.max(line.right, part.right);
+          line.bottom = Math.max(line.bottom, part.bottom);
+        } else {
+          lines.push({ left: part.left, top: part.top, right: part.right, bottom: part.bottom });
+        }
+      }
+    }
+    if (lines.length === 0) throw new Error('The result heading has no words.');
+    return lines.map(({ left, top, right, bottom }) => ({
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    }));
   });
 
 export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
