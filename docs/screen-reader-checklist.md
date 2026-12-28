@@ -4,7 +4,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exception is the popup "What's new" (section 5, "What's new popup"): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup") and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -240,6 +240,23 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 | E3 | Read the install box, if it shows. Activate "Not now". | A section "Install Other Tongue". After "Not now", the focus is on the button "Back to the path". |
 | E4 | Activate "Back to the path". | The home screen opens. The focus is not lost. |
 | E5 | Finish a lesson that you do for the first time. Read from the heading to the table. Do not read the install box here: it comes after the table, and E3 tests it. | The reader does not read the drawing. The count line is read. Then a list with 1 item is read, for example "3 new words are now in review". After a second run of the same lesson, no list is there. |
+
+### 6.9 Day counts at the end of the lesson
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 68 of the [practice days spec](specs/practice-days.md#10-case-table) asks for them.
+
+The end of a lesson shows the day counts only when the data of the account is on the device. Thus continue only when the button "You" says "Synced". Use the real date of the device. For C3, use an account that finished a lesson on the day before. For C6, use an account that finished a lesson before, but had no practice on the 7 days before today or longer. If you have no such account, mark the step "Not run".
+
+| ID | Do | Expected result |
+|---|---|---|
+| C1 | Finish the first lesson of the day. After the last step, use no key and no touch. | The focus is on "Lesson complete", and the reader says it. Then the reader says the 2 counts one time, for example "3 days practiced, 3 in a row". It says them by itself: the focus does not move. |
+| C2 | Read from the heading to the table. | After the count line comes a list. Its last item is the day line: "3 days practiced, 3 in a row", read as one item. The reader does not say "dot", and it does not read the flower. Directly after the list, the reader reads the same words one more time. This is not a failure. |
+| C3 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day. Listen, and then read the day line at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". |
+| C4 | On the same day, activate "Do the lesson again" and finish the lesson. | The reader says "Lesson complete", and it does not say the counts by itself. The day line is in the list when you read the page. |
+| C5 | Use an account with a daily goal. Finish lessons until the answers of today reach the goal. Read the list. If the account has no daily goal, mark this step "Not run". | The list has the item "22 answers today. You reached your goal of 20.", with the numbers of the account. It is read as one item. Before the answers reach the goal, the list has no item about a goal. |
+| C6 | With the account that did not practice for 7 days or more, finish a lesson. Read from the heading. | After "Lesson complete" comes the text "Welcome back.". The reader does not say it by itself. No text says how many days passed, and no text says that a count ended. The day line says "1 in a row". |
+| C7 | After C6, finish a lesson again on the same day. Read from the heading. | The text "Welcome back." is not there. |
+| C8 | With TalkBack, put a finger on the day line and move it along the line. With NVDA, move the mouse pointer along the day line, with the mouse tracking of NVDA on. Then scroll the end and do the step again. | At each point of the line, the reader says the 2 counts, for example "3 days practiced, 3 in a row". It is not silent on the line, and it does not say "dot". The mark of TalkBack is around the day line, also after the scroll. |
 
 ## 7. Dictionary
 

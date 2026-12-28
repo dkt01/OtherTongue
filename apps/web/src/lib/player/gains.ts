@@ -1,10 +1,14 @@
 /**
  * The list of gains of the lesson end (docs/design-standard/components/learning.md, "List of
  * gains", and patterns/motivation.md, "Elements of stage 1"). Each number is a count of events of
- * the event log. No line has a score, a percent, a time or a count of days.
+ * the event log. No line of `gainLines` has a score, a percent, a time or a count of days. The
+ * goal line and the day line of stage 2 are not in that list: `readEnd` reads their counts with
+ * the same events (docs/specs/practice-days.md, section 4), and Gains.svelte shows them.
  */
 import { compareReplayKeys, parseOccurredAt } from '../events/progress';
 import type { UserEvent } from '../events/types';
+import { endPractice, NO_PRACTICE, type EndPractice } from '../practice/end';
+import type { PracticeStore, ReadStart } from '../practice/store.svelte';
 import { readSrsPayload } from '../srs/payload';
 
 interface Timed {
@@ -45,32 +49,77 @@ export function newInReview(events: readonly UserEvent[], run: ReadonlySet<strin
 /** The longest time that the end screen waits for the count. */
 export const COUNT_LIMIT_MS = 2000;
 
+export interface EndData {
+  /** The refs of `newInReview`. */
+  newInReview: string[];
+  /** The day counts of the end. */
+  practice: EndPractice;
+}
+
+const NO_DATA: EndData = { newInReview: [], practice: NO_PRACTICE };
+
+/** The parts of the practice store that the read of an end uses. */
+export type EndReader = Pick<PracticeStore, 'begin' | 'finish' | 'view' | 'welcomeBack'>;
+
 /**
- * Reads the refs of `newInReview` for the end screen. The player calls it before that screen
- * renders, so the line is in its first render. `saved` gives the events of the run after their
- * writes end. A failure, or no answer in `COUNT_LIMIT_MS`, gives no refs, so the end screen shows
- * no line.
+ * The day counts of the end of a run, from the events that the player read. The store takes the
+ * events of this read, so the player reads the log one time. A log without the end of the run
+ * gives no line (docs/specs/practice-days.md, section 4, rule 2).
  */
-export async function readNewInReview(
+function dayCounts(
+  practice: EndReader,
+  start: ReadStart,
+  events: readonly UserEvent[],
+  completedId: string,
+): EndPractice {
+  try {
+    practice.finish(start, events);
+    if (!events.some((event) => event.id === completedId)) return NO_PRACTICE;
+    return endPractice(practice.view, practice.welcomeBack(events, completedId));
+  } catch (error) {
+    console.warn('lesson end: cannot count the days', error);
+    return NO_PRACTICE;
+  }
+}
+
+/**
+ * Reads the data of the end screen: the refs of `newInReview` and the day counts. The player
+ * calls it before that screen renders, so each line is in its first render. `saved` gives the
+ * events of the run after their writes end. The read asks the practice store for the sync state
+ * first and reads the events after that (docs/specs/practice-days.md, section 7, rule 4). A
+ * failure, or no answer in `COUNT_LIMIT_MS`, gives no refs and no counts, so the end screen
+ * shows no line. A read that ends after the limit changes nothing in the store.
+ */
+export async function readEnd(
   saved: () => Promise<readonly UserEvent[]>,
   readEvents: () => Promise<UserEvent[]>,
-): Promise<string[]> {
-  async function read() {
+  practice: EndReader,
+): Promise<EndData> {
+  let late = false;
+  async function read(): Promise<EndData> {
     const run = await saved();
-    // No read for a run that is not saved: its count is 0.
-    if (!run.some((event) => event.type === 'lesson.completed')) return [];
-    return newInReview(await readEvents(), new Set(run.map((event) => event.id)));
+    const done = run.find((event) => event.type === 'lesson.completed');
+    // No read for a run that is not saved: its count is 0, and it has no day line.
+    if (!done) return NO_DATA;
+    const start = await practice.begin();
+    const events = await readEvents();
+    if (late) return NO_DATA;
+    const refs = newInReview(events, new Set(run.map((event) => event.id)));
+    return { newInReview: refs, practice: dayCounts(practice, start, events, done.id) };
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('storage: no answer')), COUNT_LIMIT_MS);
+    timer = setTimeout(() => {
+      late = true;
+      reject(new Error('storage: no answer'));
+    }, COUNT_LIMIT_MS);
   });
   try {
     return await Promise.race([read(), limit]);
   } catch (error) {
     console.warn('lesson end: cannot count the gains', error);
-    return [];
+    return NO_DATA;
   } finally {
     clearTimeout(timer);
   }

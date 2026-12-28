@@ -1,8 +1,12 @@
-// The list of gains of the lesson end: the new items in review, and the lines.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// The list of gains of the lesson end: the new items in review, the read of the end, and the lines.
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
+import { learnerSettings } from '../events/learner-settings';
 import type { UserEvent } from '../events/types';
-import { COUNT_LIMIT_MS, gainLines, newInReview, readNewInReview } from './gains';
+import { NO_PRACTICE } from '../practice/end';
+import type { ReadStart } from '../practice/store.svelte';
+import { practiceView } from '../practice/view';
+import { COUNT_LIMIT_MS, gainLines, newInReview, readEnd, type EndReader } from './gains';
 
 const START = Date.parse('2026-12-23T10:00:00.000Z');
 
@@ -136,13 +140,22 @@ describe('newInReview', () => {
   });
 });
 
-describe('readNewInReview', () => {
+describe('readEnd', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   const never = () => new Promise<UserEvent[]>(() => {});
+  const NOTHING = { newInReview: [], practice: NO_PRACTICE };
+
+  /** A practice store with no counts: the day counts have their tests in end-days.test.ts. */
+  const store = (): EndReader & { finish: Mock<EndReader['finish']> } => ({
+    begin: vi.fn(async () => ({}) as ReadStart),
+    finish: vi.fn<EndReader['finish']>(),
+    view: practiceView(null, learnerSettings([])),
+    welcomeBack: () => false,
+  });
 
   it.each([
     ['the writes of the run do not end', never, async () => run()],
@@ -151,38 +164,63 @@ describe('readNewInReview', () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const done = vi.fn();
-    void readNewInReview(saved, read).then(done);
+    const practice = store();
+    void readEnd(saved, read, practice).then(done);
     await vi.advanceTimersByTimeAsync(COUNT_LIMIT_MS - 1);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(done).toHaveBeenCalledExactlyOnceWith([]);
+    expect(done).toHaveBeenCalledExactlyOnceWith(NOTHING);
     expect(warn).toHaveBeenCalledOnce();
+    expect(practice.finish).not.toHaveBeenCalled();
   });
 
-  it('gives the refs of the saved run', async () => {
+  it('gives the refs of the saved run, and gives the events of the read to the store', async () => {
     const events = run();
+    const practice = store();
     await expect(
-      readNewInReview(
+      readEnd(
         async () => events,
         async () => events,
+        practice,
       ),
-    ).resolves.toEqual(['te-amma', 'te-akka', 'te-anna']);
+    ).resolves.toEqual({ newInReview: ['te-amma', 'te-akka', 'te-anna'], practice: NO_PRACTICE });
+    expect(practice.finish).toHaveBeenCalledExactlyOnceWith({}, events);
   });
 
   it('does not read the log for a run that is not saved whole', async () => {
     const read = vi.fn(async () => run());
-    await expect(readNewInReview(async () => run().slice(0, -1), read)).resolves.toEqual([]);
+    const practice = store();
+    await expect(readEnd(async () => run().slice(0, -1), read, practice)).resolves.toEqual(NOTHING);
     expect(read).not.toHaveBeenCalled();
+    expect(practice.begin).not.toHaveBeenCalled();
   });
 
   it('gives no refs when the log cannot be read', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await expect(
-      readNewInReview(
+      readEnd(
         async () => run(),
         () => Promise.reject(new Error('no database')),
+        store(),
       ),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual(NOTHING);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the refs when the day counts fail', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const events = run();
+    const practice = store();
+    practice.finish.mockImplementation(() => {
+      throw new Error('bad counts');
+    });
+    await expect(
+      readEnd(
+        async () => events,
+        async () => events,
+        practice,
+      ),
+    ).resolves.toEqual({ newInReview: ['te-amma', 'te-akka', 'te-anna'], practice: NO_PRACTICE });
     expect(warn).toHaveBeenCalledOnce();
   });
 });
