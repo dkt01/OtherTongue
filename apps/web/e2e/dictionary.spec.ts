@@ -799,6 +799,26 @@ test.describe('word list', () => {
   /** The top of an element in the window. */
   const top = (locator: Locator) =>
     locator.evaluate((element) => element.getBoundingClientRect().top);
+  /**
+   * The top of an element after 10 frames with no change. After a scroll, a letter part gets its
+   * real height in a later frame.
+   */
+  const restingTop = (locator: Locator) =>
+    locator.evaluate(
+      (element) =>
+        new Promise<number>((done) => {
+          let last = NaN;
+          let same = 0;
+          const look = () => {
+            const { top } = element.getBoundingClientRect();
+            same = top === last ? same + 1 : 0;
+            last = top;
+            if (same === 10) done(top);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
   const eventCount = (page: Page) =>
     page.evaluate(async () => (await window.otEventLog!.events()).length);
   const storedFilter = (page: Page) =>
@@ -966,7 +986,7 @@ test.describe('word list', () => {
     await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
     const held = listRows(page).nth(20);
     await held.focus();
-    const before = await top(held);
+    const before = await restingTop(held);
     const href = await held.getAttribute('href');
 
     // A word of the letter B: above the row in view.
@@ -980,13 +1000,13 @@ test.describe('word list', () => {
     await expect(status(page)).toHaveText('31 learned words, A to Z.');
     const same = wordList(page).locator(`a[href="${href}"]`);
     await expect(same).toBeFocused();
-    expect(Math.abs((await top(same)) - before)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await restingTop(same)) - before)).toBeLessThanOrEqual(1);
 
     // With the focus in the field, but the field out of view, the row in view still stays.
     await field(page).evaluate((input) => (input as HTMLElement).focus({ preventScroll: true }));
     await same.evaluate((row) => row.scrollIntoView({ block: 'start' }));
     await expect(field(page)).not.toBeInViewport();
-    const seen = await top(same);
+    const seen = await restingTop(same);
     await page.evaluate(async (event) => {
       await window.otEventLog!.appendEvent({
         type: event.type,
@@ -994,7 +1014,7 @@ test.describe('word list', () => {
       } as Parameters<NonNullable<typeof window.otEventLog>['appendEvent']>[0]);
     }, answered('te-long-6'));
     await expect(listRows(page)).toHaveCount(32);
-    expect(Math.abs((await top(same)) - seen)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await restingTop(same)) - seen)).toBeLessThanOrEqual(1);
   });
 
   test('beside the list, a high entry opens with its start in view', async ({ page }) => {
