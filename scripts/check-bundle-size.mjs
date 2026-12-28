@@ -19,6 +19,9 @@
 // The popup "What's new" is one lazy chunk with all release texts (whats-new spec section 6):
 // JS, CSS and texts, with the static imports that the home data does not have. Its files must be
 // in the service worker precache.
+// The practice code (the counts of the days practiced, apps/web/src/lib/practice/) is in no file
+// of the initial load, and each file that holds it is in the service worker precache
+// (practice-days spec section 8, rules 5, 6 and 8, and row 82 of its section 10).
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -221,6 +224,28 @@ if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('othe
   process.exit(1);
 }
 console.log('OK   the dictionary module is not in the initial chunks');
+// The practice code has no chunk with a fixed name: it is in the lazy chunks that use it (the
+// lesson player is the first). This start of a `kv` key (apps/web/src/lib/practice/streak.ts)
+// stays in the minified code, so a file with it holds the practice code.
+const PRACTICE_MARKER = 'streakSeen:';
+const practiceFiles = assets
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => `assets/${f}`)
+  .filter((f) => readFileSync(join(dist, f), 'utf8').includes(PRACTICE_MARKER));
+if (practiceFiles.length === 0) {
+  console.error(
+    `FAIL no file of the build has the text "${PRACTICE_MARKER}" of the practice code.`,
+  );
+  console.error('Give PRACTICE_MARKER a text that apps/web/src/lib/practice/ keeps in the build.');
+  process.exit(1);
+}
+const practiceInitial = practiceFiles.filter((f) => files.js.has(f));
+if (practiceInitial.length > 0) {
+  console.error(`FAIL the initial load holds the practice code: ${practiceInitial.join(', ')}`);
+  console.error('Only a lazy chunk can import apps/web/src/lib/practice/.');
+  process.exit(1);
+}
+console.log('OK   the practice code is not in the initial chunks');
 
 // The Telugu font and its licence files must work offline, so they must be in the precache.
 const fontRecord = JSON.parse(
@@ -276,6 +301,17 @@ if (whatsNewUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the "What\'s new" popup chunk is in the precache');
+// The counts must show at a lesson end with no network, so each file with the practice code must
+// be in the precache.
+const practiceUncached = practiceFiles.filter((file) => !serviceWorker.includes(`"${file}"`));
+if (practiceUncached.length > 0) {
+  console.error(
+    `FAIL the practice code is not in the service worker precache: ${practiceUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log(`OK   the practice code is in the precache (${practiceFiles.length} files)`);
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {

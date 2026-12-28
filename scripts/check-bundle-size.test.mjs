@@ -19,6 +19,8 @@ const SCREEN = 'src/lib/dictionary/screen.ts';
 const CULTURE = 'src/lib/culture/Culture.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
+// `seenKey` of apps/web/src/lib/practice/streak.ts in a minified build.
+const PRACTICE_CODE = 'const s=e=>`streakSeen:${e}`;';
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
@@ -40,6 +42,8 @@ function build({
   culturePrecache = true,
   whatsNewJs = 2,
   whatsNewPrecache = true,
+  practiceIn = 'LessonPlayer',
+  practicePrecache = true,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -47,8 +51,10 @@ function build({
   mkdirSync(join(dist, 'assets'));
   mkdirSync(join(root, 'scripts', 'fonts'), { recursive: true });
   cpSync(fontRecord, join(root, 'scripts', 'fonts', 'noto-sans-telugu.source.json'));
+  // The practice code, as the build keeps it. `practiceIn` names the file that holds it.
+  const withPractice = (name) => (practiceIn === name ? PRACTICE_CODE : '1');
   const files = {
-    'assets/index.js': '1',
+    'assets/index.js': withPractice('index'),
     'assets/index.css': '1',
     'assets/KeyboardPanel.js': bytes(panelJs),
     'assets/KeyboardPanel.css': bytes(panelCss),
@@ -59,7 +65,7 @@ function build({
     'assets/ClipButton.js': bytes(clipJs),
     'assets/SlowSwitch.js': '1',
     'assets/shared.js': bytes(sharedJs),
-    'assets/LessonPlayer.js': '1',
+    'assets/LessonPlayer.js': withPractice('LessonPlayer'),
     'assets/Culture.js': bytes(cultureJs),
     'assets/Culture.css': bytes(cultureCss),
     'assets/note.js': bytes(0.5),
@@ -138,6 +144,7 @@ function build({
     for (const f of ['WhatsNew.js', 'WhatsNew.css'])
       cached.push(`{url:"assets/${f}",revision:null}`);
   }
+  if (practicePrecache) cached.push('{url:"assets/LessonPlayer.js",revision:null}');
   writeFileSync(join(dist, 'sw.js'), `precacheAndRoute([${cached.join(',')}])`);
   return root;
 }
@@ -287,5 +294,40 @@ test('a popup chunk that is not in the precache fails', () => {
   check({ whatsNewPrecache: false }, ({ status, err }) => {
     assert.equal(status, 1);
     assert.match(err, /popup chunk is not in the service worker precache/);
+  });
+});
+
+// Row 82 of docs/specs/practice-days.md.
+test('practice code in a lazy chunk that is in the precache passes', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}the practice code is not in the initial chunks/);
+    assert.match(out, /OK {3}the practice code is in the precache \(1 files\)/);
+  });
+});
+
+test('practice code in the initial load fails', () => {
+  // The initial file is in the precache, so only the initial load is wrong.
+  check({ practiceIn: 'index' }, ({ status, out, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /the initial load holds the practice code: assets\/index\.js/);
+    assert.doesNotMatch(out, /the practice code is not in the initial chunks/);
+  });
+});
+
+test('practice code in a chunk that is not in the precache fails', () => {
+  check({ practicePrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(
+      err,
+      /the practice code is not in the service worker precache: assets\/LessonPlayer\.js/,
+    );
+  });
+});
+
+test('a build with no practice code fails, because the check has nothing to find', () => {
+  check({ practiceIn: 'none' }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /no file of the build has the text "streakSeen:"/);
   });
 });
