@@ -78,6 +78,14 @@ npx playwright install chromium firefox webkit
 
 On Linux, add `--with-deps` to install the system libraries too.
 
+All checkouts share these browsers. An install that stops before its end leaves a folder that WebKit, Chromium or Firefox tests cannot use. The next `npx playwright install` can then stop with `EEXIST`, because a browser process from an earlier test run holds files in that folder. To repair it, run:
+
+```sh
+node scripts/playwright-browsers.mjs --repair
+```
+
+The script moves the files of the half-finished folder into a `.broken-` folder and installs that browser again. It stops no process. A file that a process holds stays in the `.broken-` folder until a later repair. Without `--repair`, it only reports. It does nothing while another install runs. `npm run doctor` also reports a half-finished install.
+
 `npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
 
 ## 5. Optional: Playwright browser for research agents
