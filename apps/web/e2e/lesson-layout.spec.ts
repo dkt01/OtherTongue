@@ -14,7 +14,7 @@ import {
   press,
   radio,
 } from './lib/lesson';
-import { look, measured, quizThenTyping, walk } from './lib/task-layout';
+import { look, measured, quizThenTyping, walk, walkChoices } from './lib/task-layout';
 
 // With motion on, as most learners have it (docs/building.md, "Motion in the tests"): each part is
 // in its place, and the control with the focus is in view, also after a step or a result came in.
@@ -43,7 +43,8 @@ for (const [name, textSize, viewport, reducedMotion] of [
   test(`${name}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus${motion}`, async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    // The Firefox project has a higher limit (FIREFOX_TEST_TIMEOUT_MS). Keep the higher one.
+    test.setTimeout(Math.max(test.info().timeout, 120_000));
     await page.emulateMedia({ reducedMotion });
     await page.setViewportSize(viewport);
     await openLesson(page, { data: quizThenTyping });
@@ -57,6 +58,9 @@ for (const [name, textSize, viewport, reducedMotion] of [
     await press(page, 'Start lesson');
     await expect(heading(page)).toHaveText('Choose the meaning');
     expect((await walk(page, 0.5)).slice(-2)).toEqual(['BUTTON Report a problem', 'BUTTON Check']);
+    // Each answer choice: with the arrow keys, and with Shift+Tab from the action bar. The card of
+    // the choice is fully in view, not only its radio button.
+    await walkChoices(page, 'Check');
     if (name === 'run 1') {
       // A short phone at 100% text keeps its bars: the action bar is at the bottom edge, and
       // the document does not scroll. The hidden status regions of the app shell are after the
@@ -86,7 +90,7 @@ for (const [name, textSize, viewport] of [
   ['a wide window', '100%', { width: 1280, height: 800 }],
 ] as const) {
   test(`${name}, with a failed save: the banner counts as a pinned part`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(Math.max(test.info().timeout, 120_000));
     await page.setViewportSize(viewport);
     await openLesson(page, { data: quizThenTyping });
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);

@@ -231,7 +231,9 @@ describe('followKeys', () => {
   });
 
   it('leaves a new focus to the lesson page: it has no focus handler of its own', () => {
-    // focus-in-view.ts has the handler, on the lesson page. A second one here would scroll twice.
+    // The lesson page of this test has no `focusin` handler: LessonPlayer.svelte adds the one of
+    // focus-in-view.ts, and focus-in-view.test.ts tests it. So a scroll here would come from a
+    // handler of followKeys. Such a second handler would scroll twice in the app.
     const { button, end } = mount();
     const scroll = vi.spyOn(button, 'scrollIntoView').mockImplementation(() => {});
     vi.spyOn(button, 'matches').mockReturnValue(true);
@@ -249,7 +251,8 @@ describe('followKeys', () => {
     end();
     expect(lesson.style.getPropertyValue(KEYS_PROPERTY)).toBe('');
     expect(heights).toEqual([400, 0]);
-    // A higher panel would scroll to the button again.
+    // After end(), followKeys listens to nothing. Before it, a higher panel scrolled to the
+    // button again: the count of 1 below shows that this stopped.
     await panel(450);
     window.dispatchEvent(new Event('resize'));
     expect(part.style.height).toBe('240px');

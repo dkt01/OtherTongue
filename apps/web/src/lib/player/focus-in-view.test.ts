@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { show, showFocused } from './focus-in-view';
 
 const NEAREST = { block: 'nearest', inline: 'nearest' };
+const START = { block: 'start', inline: 'nearest' };
 
 /** A lesson page with a button, and the handler on the page. */
 function mount() {
@@ -19,9 +20,38 @@ function mount() {
   return { lesson, button, scroll, ring, focusIn };
 }
 
+/**
+ * A part that scrolls, with an answer choice in it: a label (the card) around an input and a text.
+ * `calls` has each scroll into view, in order. `heights` gives the height of the card, and the
+ * inner height of the part, in px. Without them, each height is 0, as in a page with no layout.
+ */
+function mountChoice(type: string, heights?: { card: number; part: number; cuts?: boolean }) {
+  const part = document.createElement('div');
+  const card = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = type;
+  card.append(input, 'older sister');
+  part.append(card);
+  document.body.append(part);
+  if (heights) {
+    part.style.overflowY = heights.cuts === false ? 'visible' : 'auto';
+    Object.defineProperty(part, 'clientHeight', { value: heights.part });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ height: heights.card } as DOMRect);
+  }
+  const calls: [string, unknown][] = [];
+  for (const [name, element] of [
+    ['card', card],
+    ['input', input],
+  ] as const) {
+    vi.spyOn(element, 'scrollIntoView').mockImplementation((how) => void calls.push([name, how]));
+  }
+  return { card, input, calls };
+}
+
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('show', () => {
@@ -29,6 +59,62 @@ describe('show', () => {
     const { button, scroll } = mount();
     show(button);
     expect(scroll).toHaveBeenCalledExactlyOnceWith(NEAREST);
+  });
+
+  it.each(['radio', 'checkbox'])(
+    'shows the card of a %s: the label around it, which has the focus ring',
+    (type) => {
+      const { input, calls } = mountChoice(type);
+      show(input);
+      expect(calls).toEqual([['card', NEAREST]]);
+    },
+  );
+
+  it('shows a radio button itself if no label is around it', () => {
+    const { card, input, calls } = mountChoice('radio');
+    card.replaceWith(input);
+    show(input);
+    expect(calls).toEqual([['input', NEAREST]]);
+  });
+
+  it('shows a text field itself, also in a label', () => {
+    const { input, calls } = mountChoice('text');
+    show(input);
+    expect(calls).toEqual([['input', NEAREST]]);
+  });
+
+  it('shows only the card if the card is as high as the part that scrolls, or lower', () => {
+    // The browser gives the height of the part as a whole number: 300.4 px shows as 300.
+    const { input, calls } = mountChoice('radio', { card: 300.4, part: 300 });
+    show(input);
+    expect(calls).toEqual([['card', NEAREST]]);
+  });
+
+  it('shows the start of a card that is higher than the part that scrolls, then the radio button', () => {
+    const { input, calls } = mountChoice('radio', { card: 302, part: 300 });
+    show(input);
+    expect(calls).toEqual([
+      ['card', NEAREST],
+      ['card', START],
+      ['input', NEAREST],
+    ]);
+  });
+
+  it('shows the start of a card that is higher than the window, then the radio button', () => {
+    vi.stubGlobal('innerHeight', 568);
+    const { input, calls } = mountChoice('radio', { card: 600, part: 900 });
+    show(input);
+    expect(calls).toEqual([
+      ['card', NEAREST],
+      ['card', START],
+      ['input', NEAREST],
+    ]);
+  });
+
+  it('does not count a lower part that does not cut its content', () => {
+    const { input, calls } = mountChoice('radio', { card: 302, part: 300, cuts: false });
+    show(input);
+    expect(calls).toEqual([['card', NEAREST]]);
   });
 });
 
@@ -62,6 +148,20 @@ describe('showFocused', () => {
     focusIn();
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(page).not.toHaveBeenCalled();
+  });
+
+  it('shows the card of an answer choice that gets the focus from the keyboard', () => {
+    const { card, input, calls } = mountChoice('radio');
+    const lesson = document.createElement('main');
+    card.parentElement!.replaceWith(lesson);
+    lesson.append(card);
+    lesson.addEventListener('focusin', showFocused);
+    const matches = input.matches.bind(input);
+    vi.spyOn(input, 'matches').mockImplementation(
+      (selector) => selector === ':focus-visible' || matches(selector),
+    );
+    input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(calls).toEqual([['card', NEAREST]]);
   });
 
   it('does nothing for a target that is not an element', () => {

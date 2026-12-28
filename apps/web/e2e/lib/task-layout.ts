@@ -3,7 +3,7 @@
  * panel (docs/design-standard/accessibility.md, "Tests for pinned parts"). lesson-layout.spec.ts
  * and typed-step-layout.spec.ts use them.
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { PlayerRecord } from '../../src/lib/player/types';
 import { fixture, heading } from './lesson';
 
@@ -63,9 +63,18 @@ const PARTS = ':scope > header, :scope > .abar, :scope > .save-failed';
  *   keys. The keyboard panel is open while such a control has the focus.
  * - `problem` says how a part covers the control. It checks the rectangles, and it does a hit test
  *   at the center of the control.
+ *
+ * For a radio button or a checkbox in a label, the rectangle is that of the label. The label is the
+ * card that the learner sees: it has the touch target and the focus ring (`.opt:focus-within` in
+ * src/lib/player/lesson.css). `name` then has the text of the label.
+ *
+ * An edge can cut less than 1 px of the rectangle (`SLACK`). Chromium scrolls by whole px, and the
+ * layout has parts of a px. In Chromium, the top edge of an answer card was 0.55 px above the
+ * view after the page scrolled it fully into view.
  */
 export function look(page: Page) {
   return page.evaluate((selector) => {
+    const SLACK = 1;
     const lesson = document.querySelector('main.lesson')!;
     const pinned = lesson.getAttribute('data-pinned') === 'true';
     const panel = document.querySelector('#ot-keyboard-panel');
@@ -78,19 +87,25 @@ export function look(page: Page) {
       return { free, keys, pinned, keyed: false, name: null, problem: null };
     }
     const keyed = control.matches('[aria-keyshortcuts], [data-keyboard-toggle]');
-    const text = control.getAttribute('aria-label') ?? control.textContent ?? '';
-    const name = `${control.tagName} ${text.trim().slice(0, 30)}`.trim();
-    const box = control.getBoundingClientRect();
+    const card = control.matches('input[type="radio"], input[type="checkbox"]')
+      ? control.closest('label')
+      : null;
+    const text = control.getAttribute('aria-label') ?? (card ?? control).textContent ?? '';
+    const words = card ? text.replace(/\s+/g, ' ') : text;
+    const name = `${control.tagName} ${words.trim().slice(0, 30)}`.trim();
+    const box = (card ?? control).getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     let problem: string | null = null;
-    if (box.top < -0.5 || box.bottom > window.innerHeight + 0.5) problem = 'not fully in view';
+    if (box.top <= -SLACK || box.bottom >= window.innerHeight + SLACK)
+      problem = 'not fully in view';
     else if (!hit || !(control.contains(hit) || hit.closest('label')?.contains(control))) {
       problem = 'not on top';
     }
     for (const part of parts) {
       if (part.contains(control)) continue;
       const edge = part.getBoundingClientRect();
-      if (box.bottom > edge.top + 0.5 && box.top < edge.bottom - 0.5) problem = 'under a part';
+      if (box.bottom >= edge.top + SLACK && box.top <= edge.bottom - SLACK)
+        problem = 'under a part';
     }
     return { free, keys, pinned, keyed, name, problem };
   }, PARTS);
@@ -135,4 +150,58 @@ export async function walk(page: Page, share = CONTENT_SHARE) {
     names.push(name);
   }
   return names;
+}
+
+/**
+ * Moves the focus through the answer choices of a quiz step, as a learner with a keyboard does. No
+ * choice is selected at the start. An arrow key selects the choice that it goes to.
+ *
+ * 1. With Tab from the heading to the first choice.
+ * 2. With ArrowDown to the last choice, then with Tab to the button `after` in the action bar, and
+ *    with Shift+Tab back to the last choice.
+ * 3. With ArrowUp to the first choice, then to `after` and back again.
+ *
+ * After each key that brings the focus to a choice, no part covers the card of that choice (`look`).
+ * The first choice stays selected.
+ */
+export async function walkChoices(page: Page, after: string) {
+  const radios = page.getByRole('radio');
+  const count = await radios.count();
+  expect(count).toBeGreaterThan(1);
+
+  /** Presses `key` until `target` has the focus. */
+  const go = async (key: string, target: Locator) => {
+    for (let stop = 0; stop < 40; stop++) {
+      await page.keyboard.press(key);
+      if (await target.evaluate((node) => node === document.activeElement)) return;
+    }
+    await expect(target, key).toBeFocused();
+  };
+  /** The choice `index` has the focus after `key`, and its card is fully in view. */
+  const shows = async (index: number, key: string) => {
+    const step = `${key} to choice ${index + 1} of ${count}`;
+    await expect(radios.nth(index), step).toBeFocused();
+    await measured(page);
+    await expect.poll(async () => (await look(page)).problem, { message: step }).toBeNull();
+  };
+  /** To the button in the action bar and back. The choice that is selected gets the focus. */
+  const leaveAndReturn = async (index: number) => {
+    await go('Tab', page.getByRole('button', { name: after, exact: true }));
+    await go('Shift+Tab', radios.nth(index));
+    await shows(index, `Shift+Tab from "${after}"`);
+  };
+
+  await heading(page).focus();
+  await go('Tab', radios.first());
+  await shows(0, 'Tab');
+  for (let index = 1; index < count; index++) {
+    await page.keyboard.press('ArrowDown');
+    await shows(index, 'ArrowDown');
+  }
+  await leaveAndReturn(count - 1);
+  for (let index = count - 2; index >= 0; index--) {
+    await page.keyboard.press('ArrowUp');
+    await shows(index, 'ArrowUp');
+  }
+  await leaveAndReturn(0);
 }
