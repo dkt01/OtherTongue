@@ -128,8 +128,8 @@ describe('key round trip from text', () => {
     }
   });
 
-  it('types random well-formed strings', () => {
-    fc.assert(
+  it('types random well-formed strings', async () => {
+    await fc.assert(
       fc.property(wellFormed, (w) => {
         const keys = keysFor(w);
         return keys !== null && pressAll(keys) === w.normalize('NFC');
@@ -140,8 +140,8 @@ describe('key round trip from text', () => {
 });
 
 describe('backspace', () => {
-  it('undoes a plain insert', () => {
-    fc.assert(
+  it('undoes a plain insert', async () => {
+    await fc.assert(
       fc.property(keySeq, noBackspace, (seq, key) => {
         const before = pressAll(seq);
         const s: EditState = { text: before, start: before.length, end: before.length };
@@ -154,8 +154,8 @@ describe('backspace', () => {
     );
   });
 
-  it('reaches the empty string after one press for each code point, and never throws', () => {
-    fc.assert(
+  it('reaches the empty string after one press for each code point, and never throws', async () => {
+    await fc.assert(
       fc.property(keySeq, (seq) => {
         let text = pressAll(seq);
         for (let n = cps(text).length; n > 0; n--) text = step(text, BACKSPACE);
@@ -167,8 +167,8 @@ describe('backspace', () => {
 });
 
 describe('output form', () => {
-  it('is NFC after any key sequence', () => {
-    fc.assert(
+  it('is NFC after any key sequence', async () => {
+    await fc.assert(
       fc.property(keySeq, (seq) => {
         const text = pressAll(seq);
         return text === text.normalize('NFC');
@@ -177,10 +177,10 @@ describe('output form', () => {
     );
   });
 
-  it('is well formed: no sign, virama or modifier after a space, the start or a joiner', () => {
+  it('is well formed: no sign, virama or modifier after a space, the start or a joiner', async () => {
     const MARK = /^[\u0c01-\u0c03\u0c3e-\u0c4d]$/u;
     const BREAK = /^[\s\u200c\u200d]$/u;
-    fc.assert(
+    await fc.assert(
       fc.property(keySeq, (seq) => {
         const chars = cps(pressAll(seq));
         return chars.every(
@@ -197,8 +197,8 @@ describe('caret independence', () => {
     .array(fc.constantFrom(...cps('కాి్ a😀\n౧')), { maxLength: 8 })
     .map((a) => a.join(''));
 
-  it('gives composed(before) + after for keys at a caret in the middle', () => {
-    fc.assert(
+  it('gives composed(before) + after for keys at a caret in the middle', async () => {
+    await fc.assert(
       fc.property(keySeq, keySeq, after, (first, more, tail) => {
         const before = pressAll(first);
         let s: EditState = { text: before + tail, start: before.length, end: before.length };
@@ -214,8 +214,8 @@ describe('caret independence', () => {
 });
 
 describe('text rules', () => {
-  it('segments without loss: aksharas(s).join("") is s (in NFC)', () => {
-    fc.assert(
+  it('segments without loss: aksharas(s).join("") is s (in NFC)', async () => {
+    await fc.assert(
       fc.property(anyString, (s) => {
         const nfc = s.normalize('NFC');
         return aksharas(nfc).join('') === nfc && aksharas(s).join('') === nfc;
@@ -224,8 +224,8 @@ describe('text rules', () => {
     );
   });
 
-  it('normalizeTelugu is idempotent', () => {
-    fc.assert(
+  it('normalizeTelugu is idempotent', async () => {
+    await fc.assert(
       fc.property(anyString, fc.boolean(), (s, foldDigits) => {
         const once = normalizeTelugu(s, { foldDigits });
         return normalizeTelugu(once, { foldDigits }) === once;
@@ -234,8 +234,8 @@ describe('text rules', () => {
     );
   });
 
-  it('normalizeLatin is idempotent', () => {
-    fc.assert(
+  it('normalizeLatin is idempotent', async () => {
+    await fc.assert(
       fc.property(anyString, (s) => {
         const once = normalizeLatin(s);
         return normalizeLatin(once) === once;
@@ -244,8 +244,8 @@ describe('text rules', () => {
     );
   });
 
-  it('compareAnswer(x, x) is exact for every normalized Telugu x', () => {
-    fc.assert(
+  it('compareAnswer(x, x) is exact for every normalized Telugu x', async () => {
+    await fc.assert(
       fc.property(poolString, fc.boolean(), fc.boolean(), (s, requireTeluguDigits, allow) => {
         const x = normalizeTelugu(s, { foldDigits: !requireTeluguDigits });
         if (/\p{Script=Latin}/u.test(x)) return true; // the romanized path has its own rules
@@ -262,7 +262,7 @@ describe('text rules', () => {
 });
 
 describe('a failing property', () => {
-  it('prints the shrunk key sequence', () => {
+  it('prints the shrunk key sequence', async () => {
     // A broken composer: the consonant key adds a sequence that is not NFC (U+0C46 U+0C56).
     const broken: Composer = {
       ...teluguComposer,
@@ -271,15 +271,23 @@ describe('a failing property', () => {
           ? { deleteBefore: 0, insert: 'క\u0c46\u0c56' }
           : teluguComposer.compose(before, key),
     };
-    const run = fc.check(
-      fc.property(keySeq, (seq) => {
-        const text = seq.reduce((t, k) => step(t, k, broken), '');
-        return text === text.normalize('NFC');
-      }),
-      RUNS,
-    );
-    expect(run.failed).toBe(true);
-    expect(run.counterexample?.[0]).toEqual(['క']); // shrunk to one key
-    expect(fc.defaultReportMessage(run)).toContain('Counterexample: [["క"]]');
+    let run: fc.RunDetails<[string[]]> | undefined;
+    const keepRun: fc.Plugin<[string[]]> = () => ({
+      onAllRunsComplete: (details) => {
+        run = details;
+      },
+    });
+    // defaultReporter rejects with the report that a failing test prints.
+    await expect(
+      fc.assert<[string[]]>(
+        fc.property(keySeq, (seq) => {
+          const text = seq.reduce((t, k) => step(t, k, broken), '');
+          return text === text.normalize('NFC');
+        }),
+        { ...RUNS, noDefaultPlugins: true, plugins: [keepRun, fc.defaultReporter()] },
+      ),
+    ).rejects.toThrow('Counterexample: [["క"]]');
+    expect(run?.failed).toBe(true);
+    expect(run?.counterexample?.[0]).toEqual(['క']); // shrunk to one key
   });
 });
