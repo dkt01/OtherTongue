@@ -405,7 +405,8 @@ test('at 320 px with 200% text, all content can be reached', async ({ page, site
   for (const button of [barClose(page), mainClose(page)]) {
     await page.keyboard.press('Tab');
     await expect(button).toBeFocused();
-    await expect(button).toBeInViewport({ ratio: 1 });
+    // Not 1: a scroll can leave a part of a pixel outside.
+    await expect(button).toBeInViewport({ ratio: 0.99 });
   }
   // In a low window the bar takes more than 25% of the sheet, so it scrolls with the body.
   await page.setViewportSize({ width: 320, height: 480 });
@@ -415,7 +416,7 @@ test('at 320 px with 200% text, all content can be reached', async ({ page, site
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await mainClose(page).scrollIntoViewIfNeeded();
-  await expect(mainClose(page)).toBeInViewport({ ratio: 1 });
+  await expect(mainClose(page)).toBeInViewport({ ratio: 0.99 });
 });
 
 /** The names of the animations that run on the dialog and its scrim. */
