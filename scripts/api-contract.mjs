@@ -14,6 +14,19 @@ const LEVELS = fileURLToPath(new URL('api-contract-levels.txt', import.meta.url)
 const ACCEPTED = new URL('api-contract-accepted.txt', import.meta.url);
 const PREFIX = /^\/api\/v(\d+)\//;
 
+const MISSING_OASDIFF =
+  'oasdiff is not on PATH, so the API contract check cannot run. Install it: see "API contract check" in docs/building.md.';
+
+/** Runs oasdiff. A missing program gives an error that says how to install it. */
+export function oasdiff(args, options) {
+  try {
+    return execFileSync('oasdiff', args, options);
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Error(MISSING_OASDIFF, { cause: error });
+    throw error;
+  }
+}
+
 const versionOf = (path) => {
   const match = PREFIX.exec(path);
   return match ? Number(match[1]) : undefined;
@@ -52,8 +65,7 @@ export function breakingChanges(oldDocument, newDocument) {
         return file;
       },
     );
-    const output = execFileSync(
-      'oasdiff',
+    const output = oasdiff(
       [
         'breaking',
         ...files,
