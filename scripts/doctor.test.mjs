@@ -186,7 +186,7 @@ test('--dispatch reads the user and project settings from a path with a space', 
   const root = mkdtempSync(join(tmpdir(), 'ot doctor-'));
   try {
     for (const dir of ['scripts', '.claude', 'user']) mkdirSync(join(root, dir));
-    for (const file of ['package.json', 'scripts/doctor.mjs']) {
+    for (const file of ['package.json', 'scripts/doctor.mjs', 'scripts/playwright-browsers.mjs']) {
       copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
     }
     const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'user') };

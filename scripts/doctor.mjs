@@ -6,6 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { brokenBrowsers, playwright, registryDir } from './playwright-browsers.mjs';
 
 const win = process.platform === 'win32';
 
@@ -208,6 +209,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
         ? `${out} — need ${c.range}`
         : out;
     console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
+  }
+  // A line shows only for a half-finished install. Without `npm ci`, there is no check.
+  const core = playwright();
+  const root = registryDir();
+  for (const { name } of core && root ? brokenBrowsers(root, core.browsers) : []) {
+    console.log(
+      `WARN ${'Playwright'.padEnd(11)} half-finished install of ${name}: node scripts/playwright-browsers.mjs --repair`,
+    );
   }
   // Only contributors who use Claude Code need the line.
   if (existsSync(claudeDir)) console.log(line);

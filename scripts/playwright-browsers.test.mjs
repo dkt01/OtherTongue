@@ -1,0 +1,222 @@
+// Tests of the repair of a half-finished browser install. No test downloads a browser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  brokenBrowsers,
+  installRunning,
+  missingBrowsers,
+  moveAside,
+  registryDir,
+  removeMoved,
+} from './playwright-browsers.mjs';
+
+// scripts/playwright-browsers.mjs: the repair of a half-finished browser install.
+const BROWSERS = [
+  { name: 'webkit', revision: '10' },
+  { name: 'chromium-headless-shell', revision: '20' },
+  { name: 'firefox', revision: '30' },
+  { name: 'android', revision: '40' },
+];
+
+function registry(t) {
+  const root = mkdtempSync(join(tmpdir(), 'pw-browsers-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10 }));
+  return root;
+}
+
+function folder(root, name, { complete = false } = {}) {
+  const dir = join(root, name);
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'file.dll'), 'x');
+  if (complete) writeFileSync(join(dir, 'INSTALLATION_COMPLETE'), '');
+  return dir;
+}
+
+test('finds only the needed folders that have no marker', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10');
+  folder(root, 'chromium_headless_shell-20');
+  folder(root, 'firefox-30', { complete: true });
+  folder(root, 'webkit-9'); // Another version. Another checkout can use it.
+  folder(root, 'android-40');
+
+  assert.deepEqual(
+    brokenBrowsers(root, BROWSERS).map((b) => b.name),
+    ['webkit', 'chromium-headless-shell'],
+  );
+});
+
+test('a browser that is not installed is not broken', (t) => {
+  assert.deepEqual(brokenBrowsers(registry(t), BROWSERS), []);
+});
+
+test('a fresh lock means that an install runs', (t) => {
+  const root = registry(t);
+  assert.equal(installRunning(root), false);
+  mkdirSync(join(root, '__dirlock'));
+  assert.equal(installRunning(root), true);
+  const old = new Date(Date.now() - 3_600_000);
+  utimesSync(join(root, '__dirlock'), old, old);
+  assert.equal(installRunning(root), false);
+});
+
+test('moves a folder away while a program in it runs', async (t) => {
+  const root = registry(t);
+  const dir = folder(root, 'webkit-10');
+  const exe = join(dir, process.platform === 'win32' ? 'held.exe' : 'held');
+  copyFileSync(process.execPath, exe);
+  // On some systems, a copy of node stops at once, because its libraries are not next to it.
+  // The assertions about the move are true in that case too.
+  // The program gets `dir` as its working folder. On Windows, this prevents a rename of `dir`,
+  // so the test fails if the script moves the folder and not its files.
+  const child = spawn(exe, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore', cwd: dir });
+  mkdirSync(join(dir, 'sub'));
+  writeFileSync(join(dir, 'sub', 'deep.dll'), 'x');
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  await new Promise((resolve) => {
+    child.once('spawn', resolve);
+    child.once('error', resolve);
+  });
+
+  // Stop the program here, not in a later t.after hook. The hook of registry() runs first, and
+  // it cannot remove `root` while the program runs.
+  try {
+    moveAside(root, brokenBrowsers(root, BROWSERS), 1);
+
+    // No file stays, so a new install can write each one.
+    assert.equal(existsSync(exe), false);
+    assert.equal(existsSync(join(dir, 'file.dll')), false);
+    assert.equal(existsSync(join(dir, 'sub', 'deep.dll')), false);
+  } finally {
+    child.kill();
+    await closed;
+  }
+});
+
+test('uses the folder that Playwright uses on each system', () => {
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: '0' }), null);
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: 'x' }), 'x');
+  assert.equal(registryDir({ LOCALAPPDATA: 'l' }, 'win32', 'h'), join('l', 'ms-playwright'));
+  assert.equal(registryDir({}, 'darwin', 'h'), join('h', 'Library', 'Caches', 'ms-playwright'));
+  assert.equal(registryDir({}, 'linux', 'h'), join('h', '.cache', 'ms-playwright'));
+});
+
+test('removes each moved file that no program holds', async (t) => {
+  const root = registry(t);
+  const aside = folder(root, '.broken-webkit-1');
+  const exe = join(aside, process.platform === 'win32' ? 'a-held.exe' : 'a-held');
+  copyFileSync(process.execPath, exe);
+  mkdirSync(join(aside, 'sub'));
+  writeFileSync(join(aside, 'sub', 'z.dll'), 'x');
+  const other = folder(root, '.broken-firefox-1');
+  const child = spawn(exe, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  await new Promise((resolve) => {
+    child.once('spawn', resolve);
+    child.once('error', resolve);
+  });
+
+  try {
+    removeMoved(root);
+
+    assert.equal(existsSync(join(aside, 'file.dll')), false);
+    assert.equal(existsSync(join(aside, 'sub')), false);
+    assert.equal(existsSync(other), false);
+    // Only Windows refuses to delete the file of a program that runs.
+    assert.equal(existsSync(exe), process.platform === 'win32');
+  } finally {
+    child.kill();
+    await closed;
+  }
+});
+
+test('names the test browsers that have no folder', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10');
+  assert.deepEqual(missingBrowsers(root, BROWSERS), ['chromium', 'firefox']);
+});
+
+const SCRIPT = fileURLToPath(new URL('./playwright-browsers.mjs', import.meta.url));
+const { browsers: NEEDED } = JSON.parse(
+  readFileSync(new URL('../node_modules/playwright-core/browsers.json', import.meta.url), 'utf8'),
+);
+const WEBKIT = `webkit-${NEEDED.find((b) => b.name === 'webkit').revision}`;
+
+/** Run the script against `browsersPath`. The download host refuses each connection. */
+function script(browsersPath, ...args) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    env: {
+      ...process.env,
+      PLAYWRIGHT_BROWSERS_PATH: browsersPath,
+      PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:1',
+    },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+}
+
+function assertNothingMoved(root) {
+  assert.deepEqual(readdirSync(root).sort(), ['__dirlock', WEBKIT].sort());
+  assert.deepEqual(readdirSync(join(root, WEBKIT)), ['file.dll']);
+}
+
+test('--repair moves nothing while an install runs', (t) => {
+  const root = registry(t);
+  folder(root, WEBKIT);
+  mkdirSync(join(root, '__dirlock'));
+
+  const run = script(root, '--repair');
+
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /An install runs now/);
+  assertNothingMoved(root);
+});
+
+test('without --repair, the script only reports', (t) => {
+  const root = registry(t);
+  folder(root, WEBKIT);
+  mkdirSync(join(root, '__dirlock'));
+  const old = new Date(Date.now() - 3_600_000);
+  utimesSync(join(root, '__dirlock'), old, old);
+
+  const run = script(root);
+
+  assert.equal(run.status, 1);
+  assert.match(run.stdout, /Half-finished install of webkit/);
+  assert.match(run.stdout, /To repair:/);
+  assertNothingMoved(root);
+});
+
+test('--repair removes old moved files when no install is half-finished', (t) => {
+  const root = registry(t);
+  const aside = folder(root, '.broken-webkit-1');
+
+  const run = script(root, '--repair');
+
+  assert.equal(run.status, 0);
+  assert.equal(existsSync(aside), false);
+  assert.match(run.stdout, /npx playwright install chromium firefox webkit/);
+});
+
+test('says that browsers inside node_modules are not checked', () => {
+  const run = script('0');
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /does not check browsers inside node_modules/);
+  assert.equal(run.stdout, '');
+});
