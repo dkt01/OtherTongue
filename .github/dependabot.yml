@@ -44,6 +44,10 @@ updates:
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # Newer Svelte deprecates markup forms, and svelte-check fails on warnings.
+      # Bead OtherTongue-pmqx removes this rule. See docs/dependencies.md.
+      - dependency-name: 'svelte'
+        update-types: ['version-update:semver-minor']
     commit-message:
       prefix: build
       include: scope

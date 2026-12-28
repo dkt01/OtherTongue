@@ -234,18 +234,18 @@ test('a culture notes chunk within its budget passes and prints its size', () =>
     // The chunk, its own import and its CSS. The screens are not in the count.
     assert.match(
       out,
-      /OK {3}culture notes chunk, lazy JS and CSS \(gzip\): 3\.\d KiB of 6 KiB \(3 files\)/,
+      /OK {3}culture notes chunk, lazy JS and CSS \(gzip\): 3\.\d KiB of 7 KiB \(3 files\)/,
     );
     assert.match(out, /the culture notes chunk is in the precache/);
   });
 });
 
-test('a culture notes chunk over 6 KiB fails, and its CSS counts', () => {
-  check({ cultureJs: 6 }, ({ status, out }) => {
+test('a culture notes chunk over 7 KiB fails, and its CSS counts', () => {
+  check({ cultureJs: 7 }, ({ status, out }) => {
     assert.equal(status, 1);
     assert.match(out, /FAIL culture notes chunk/);
   });
-  check({ cultureJs: 3, cultureCss: 3 }, ({ status, out }) => {
+  check({ cultureJs: 3.5, cultureCss: 3.5 }, ({ status, out }) => {
     assert.equal(status, 1);
     assert.match(out, /FAIL culture notes chunk/);
   });

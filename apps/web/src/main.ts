@@ -85,6 +85,9 @@ if (import.meta.env.MODE === 'e2e') {
       schedule(events);
     };
   };
+  // The counts of docs/specs/practice-days.md section 8, rule 2, for the same guard. A dynamic
+  // import: the practice code must stay out of the initial load.
+  window.otPracticeCounts = async () => (await import('./lib/practice/counts')).practiceCounts;
 }
 
 // The keyboard playground, for manual use (docs/building.md). VITE_PLAYGROUND is a constant, so a
