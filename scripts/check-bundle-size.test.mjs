@@ -18,15 +18,21 @@ const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 const SCREEN = 'src/lib/dictionary/screen.ts';
 const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
 const CULTURE = 'src/lib/culture/Culture.svelte';
+const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
 // The runtime modules of apps/web/src/lib/practice/.
 const PRACTICE_MODULES = [
+  'bar-text.ts',
+  'bar.svelte.ts',
   'counts.ts',
+  'DayNote.svelte',
   'end.ts',
+  'SmallFlower.svelte',
   'store.svelte.ts',
   'streak.ts',
   'texts.ts',
+  'TopChips.svelte',
   'view.ts',
 ];
 
@@ -46,6 +52,8 @@ function build({
   reviewJs = 1,
   wordListJs = 1,
   wordListLazy = true,
+  chipsLazy = true,
+  chipsPrecache = true,
   cultureJs = 2,
   cultureCss = 0.5,
   cultureLazy = true,
@@ -81,6 +89,9 @@ function build({
     'assets/Culture.js': bytes(cultureJs),
     'assets/Culture.css': bytes(cultureCss),
     'assets/note.js': bytes(0.5),
+    'assets/TopChips.js': bytes(1),
+    'assets/TopChips.css': bytes(0.5),
+    'assets/counts.js': bytes(1),
     'assets/load.js': '1',
     'assets/WhatsNew.js': bytes(whatsNewJs),
     'assets/WhatsNew.css': bytes(0.5),
@@ -129,6 +140,14 @@ function build({
     },
     '_decide.js': { file: 'assets/decide.js' },
     [WORD_LIST]: { file: 'assets/WordList.js', ...(wordListLazy ? { isDynamicEntry: true } : {}) },
+    // The chunk of the chips, with its CSS and the practice code that it imports.
+    [TOP_CHIPS]: {
+      file: 'assets/TopChips.js',
+      ...(chipsLazy ? { isDynamicEntry: true } : {}),
+      imports: ['index.html', '_counts.js'],
+      css: ['assets/TopChips.css'],
+    },
+    '_counts.js': { file: 'assets/counts.js' },
     [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
     [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
     [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
@@ -164,6 +183,10 @@ function build({
   );
   if (precache) {
     for (const f of ['KeyboardPanel.js', 'KeyboardPanel.css', 'keyboard.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (chipsPrecache) {
+    for (const f of ['TopChips.js', 'TopChips.css', 'counts.js'])
       cached.push(`{url:"assets/${f}",revision:null}`);
   }
   if (culturePrecache) {
@@ -314,6 +337,35 @@ test('a culture notes chunk that is not in the precache fails', () => {
     assert.equal(status, 1);
     assert.match(err, /culture notes chunk is not in the service worker precache/);
     assert.match(err, /Culture\.css/);
+  });
+});
+
+// Row 82 of docs/specs/practice-days.md, for the chips of the top bar.
+test('chips of the top bar that are a lazy chunk in the precache pass', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    // The chunk, the practice code that it imports and its CSS. The initial load is not in it.
+    assert.match(
+      out,
+      /OK {3}the chips of the top bar are a lazy chunk, JS and CSS \(gzip\): 2\.\d KiB \(3 files\)/,
+    );
+    assert.match(out, /OK {3}the chips of the top bar are in the precache/);
+  });
+});
+
+test('chips of the top bar that are not a lazy chunk of their own fail', () => {
+  check({ chipsLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /TopChips\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('chips of the top bar that are not in the precache fail', () => {
+  check({ chipsPrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /chips of the top bar are not in the service worker precache/);
+    assert.match(err, /TopChips\.css/);
+    assert.match(err, /counts\.js/);
   });
 });
 

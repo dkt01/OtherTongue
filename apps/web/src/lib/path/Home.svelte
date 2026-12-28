@@ -163,6 +163,13 @@
   const isHome = (at: HomeRoute) => at.tab === 'lessons' && !at.selected;
   const startVisit = () => lazy?.startVisit((open) => (popup = open));
 
+  /**
+   * The note "New: days practiced", if this page view shows it (../practice/DayNote.svelte). The
+   * top bar decides it, so a page with no day chip has no note. The lazy code is there when the
+   * phase is `ready`.
+   */
+  const DayNote = $derived(phase === 'ready' ? lazy?.dayNoteNow() : null);
+
   /** A visit to home with no load step (docs/specs/whats-new.md section 4, rule 2). */
   function visitWithNoLoad() {
     visit = startVisit();
@@ -510,6 +517,7 @@
     {/if}
     {@render switches()}
     {@render notice()}
+    {#if DayNote}<DayNote />{/if}
     {#if next}
       {@const text = cardText(next, { tab, isNext: true, newLearner: newLearner && !script })}
       <NextLessonCard
@@ -595,7 +603,7 @@
   {/if}
 {/snippet}
 
-<PageShell place={script ? 'script' : 'learn'} {nav}>
+<PageShell place={script ? 'script' : 'learn'} {nav} content={phase === 'ready'} loads>
   <div class="contents" bind:this={root}>
     {#if phase !== 'ready'}
       <div class="page" class:tall>

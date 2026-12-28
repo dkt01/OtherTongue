@@ -10,6 +10,9 @@ import {
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
+import { noteView } from '../practice/bar.svelte';
+import DayNote from '../practice/DayNote.svelte';
+import { getPractice } from '../practice/store.svelte';
 import type { VoiceCheck } from '../settings/definitions';
 import { getSettings } from '../settings/settings.svelte';
 import { dueCount } from '../srs/due';
@@ -19,6 +22,13 @@ import { buildCourse, type Course } from './course';
 // The first load of home needs these too. So they are in its chunk, not in the first one.
 export { syncedNow, tourNow } from '../onboarding/tour-now';
 export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
+
+/**
+ * The component of the note "New: days practiced" if the page view of Learn or Script shows it
+ * now, or null (docs/specs/practice-days.md, section 6). Reactive. The top bar decides it when the
+ * page view starts, because the note needs the day chip. The note stays until that page view ends.
+ */
+export const dayNoteNow = () => (noteView.due ? DayNote : null);
 
 export interface HomeData {
   course: Course;
@@ -77,11 +87,28 @@ async function findVoiceURI(): Promise<string | null> {
   return pickTeluguVoice(synth?.getVoices() ?? [])?.voiceURI ?? null;
 }
 
+/**
+ * The events of the log. The practice store counts the days from the same read, so the page does
+ * not read the log a second time (docs/specs/practice-days.md, section 8, rule 1). The store reads
+ * the sync state before the events (section 7, rule 4).
+ */
+async function readEvents(): Promise<UserEvent[]> {
+  const practice = getPractice();
+  const start = await practice.begin();
+  let events: UserEvent[] | null = null;
+  try {
+    events = await getEventLog().events();
+    return events;
+  } finally {
+    practice.finish(start, events);
+  }
+}
+
 /** Null if no content pack is installed. Rejects if the device storage fails. */
 export async function loadHome(): Promise<HomeData | null> {
   const rows = await readCourseRows();
   if (!rows) return null;
-  const events = await getEventLog().events();
+  const events = await readEvents();
   const { cards, ...home } = summarize(rows, events);
   const now = Date.now();
   const countDue = async () => {
