@@ -1,6 +1,6 @@
 # Spec: days practiced, the streak, the daily goal and "Welcome back."
 
-- **Status:** Proposed (bead OtherTongue-cdta.74.6). Only the event `setting.changed` is built: the API server check (OtherTongue-cdta.74.14), and the web writer and fold (OtherTongue-cdta.74.16). The rest is not built. These beads build it: OtherTongue-cdta.74.7 (the counts and the store), OtherTongue-cdta.74.8 (the top bar and the note), OtherTongue-cdta.74.9 (the "Today" card), OtherTongue-cdta.74.10 (the lesson end), OtherTongue-cdta.74.11 (the settings) and OtherTongue-6l7.67 (the review end).
+- **Status:** Proposed (bead OtherTongue-cdta.74.6). The event `setting.changed` is built: the API server check (OtherTongue-cdta.74.14), and the web writer and fold (OtherTongue-cdta.74.16). The counts and the store are built, with no UI (OtherTongue-cdta.74.7, `apps/web/src/lib/practice/`). No page uses the store yet. OtherTongue-cdta.74.8 builds the top bar, the note and the check of the build (row 82). OtherTongue-cdta.74.9 builds the "Today" card, and OtherTongue-cdta.74.10 builds the lesson end. OtherTongue-cdta.74.11 builds the settings, and OtherTongue-6l7.67 builds the review end.
 - **Decisions:** the answers of the human (section 1). [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, derived state, local databases). If this spec and an ADR disagree, the ADR wins.
 - **Limits:** [Motivation](../design-standard/patterns/motivation.md) of the design standard, mainly "Stage 2" and "The streak".
 - **Look:** not in this spec. The human selected option A of [design/OtherTongue-cdta.74.3](../../design/OtherTongue-cdta.74.3/README.md). Bead cdta.74.5 puts the look and the exact texts into the standard. The texts in this spec are examples.
@@ -193,9 +193,10 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 6. **Bad value.** A bad seen streak counts as no seen streak.
 7. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
 8. **Connection.** Use the connection of `getEventLog()`. Do not open a second connection: a late write could make a deleted database again.
-9. **User change.** The store empties its memory when the user changes. A value of one user never shows for another user.
+9. **User change.** The store empties its memory when the user changes. It also empties its memory when the same user signs in again with no reload. A choice that rule 7 keeps in memory also goes away then. A value of one user never shows for another user.
 10. **Two tabs.** The latest choice wins, and so does the last write of a seen streak. The other tab gets the value at its next read.
 11. **A new goal** applies to the answers of today at once.
+12. **Two reads.** If 2 reads of the store run at the same time, the read that started last wins.
 
 | State | Owner | Persisted |
 |---|---|---|
@@ -214,7 +215,7 @@ The top bar and the "Today" card read the same store, so they always show the sa
 3. **Reference phone.** The time also counts for the 100 ms of ADR-0002 question Q4. Bead OtherTongue-6l7.164 measures it with the rebuild.
 4. **Hint for the build.** Do not call `Intl.DateTimeFormat` for each event. Use the `Date` getters (section 2, rule 1).
 5. **Chunks.** The code is in `apps/web/src/lib/practice/`. No file of the initial load has a static import of it. It loads with `path/load.ts` and with the lesson player. Both load lazily. The other main pages load it with a dynamic import.
-6. **Initial JS.** Bead cdta.74.7 adds nothing to it, and it adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load. Bead cdta.74.8 puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room. Bead cdta.74.16 also needs that room, because it changes `events/log.ts` and `events/payload.ts`, which are in the initial load.
+6. **Initial JS.** Bead cdta.74.7 adds nothing to it: no page imports the code of rule 5 yet. Bead cdta.74.8 adds a check to `scripts/check-bundle-size.mjs`: the counts module is not in the initial load (row 82). It puts only a slot for the chips into `PageShell.svelte`. The chips are a lazy component. The budget stays 64 KiB, and bead OtherTongue-n1rg must first make room. Bead cdta.74.16 also needs that room, because it changes `events/log.ts` and `events/payload.ts`, which are in the initial load.
 7. **First paint.** A page never waits for the counts.
    - The chips show with the page content only if the counts are ready when the content is ready. Then both show in the same paint. On Learn and Script, the load step gives both. The store keeps the counts between main pages, so the next page has the chips in its first paint.
    - If the counts are not ready then, or the read fails, the content shows without the chips. This can occur after a cold start on another main page. The chips wait for the next page view. Thus a late chip never moves content that the learner reads.
@@ -240,7 +241,7 @@ Tests: **U** is a Vitest unit test in `apps/web/src/lib/practice/`. A unit test 
 
 The column "Bead" has the last number of `cdta.74.<n>`, or the ID `6l7.67`. Each bead that a row names covers the row for its own part. A row number does not change, so a new row has the next free number and can be out of order.
 
-**The real `localDay`.** Rows 23, 24 and 84 call the counts with the default `dayOf`. The test sets `process.env.TZ` to `America/New_York` and restores it after the test. It first checks that the zone applies: `getTimezoneOffset()` is 300 for a time in January and 240 for a time in July. A `localDay` that uses one fixed offset fails these rows.
+**The real `localDay`.** Rows 23, 24 and 84 call the counts with the default `dayOf`. The test sets `process.env.TZ` to `America/New_York` and restores it after the test. It first checks that the zone applies: `getTimezoneOffset()` is 300 for a time in January and 240 for a time in July. A `localDay` that uses one fixed offset fails 1 or more of these rows.
 
 ### Days and counts
 
@@ -374,7 +375,7 @@ All times of rows 16 to 21 are UTC, in January 2027. Each time is a `lesson.comp
 | 79 | The goal is 20, with 0 answers today | No goal chip, no ring and no goal line | U, E | 7, 8, 9 |
 | 80 | 14 answers today. The learner changes the goal from 20 to 10 | The chip has 14 of 10. The next end has the goal line | E | 11 |
 | 81 | The 10,000 events of section 8 | The median is 150 ms or less at 4x CPU throttle | E | 7 |
-| 82 | The build of the app | The counts module is not in the initial load, and each new chunk is in the precache | S | 7 |
+| 82 | The build of the app | The counts module is not in the initial load, and each new chunk is in the precache | S | 8 |
 | 83 | No network | Each count, setting and seen value works | E | 8, 10, 11 |
 | 94 | The same settings as in row 75, and all events are synced. The learner signs in on a second device | The result of row 75, on the second device | E | 11 |
 | 95 | As row 75, but another user signs in on the device | The values of that user, or the defaults | U | 7 |
