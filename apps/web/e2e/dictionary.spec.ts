@@ -964,7 +964,7 @@ test.describe('word list', () => {
     await openCourse(page, long());
     await page.goto('/dictionary');
     await expect(status(page)).toHaveText(/words, A to Z\.$/);
-    // Nothing shows that no later message comes: wait longer than the 1 s delay of a message.
+    // No event says that no more messages will come. So wait longer than the 1 s message delay.
     await page.waitForTimeout(1200);
     expect(
       await page.evaluate(() => [...(window as unknown as { otTops: Set<number> }).otTops]),
@@ -1017,29 +1017,114 @@ test.describe('word list', () => {
     expect(Math.abs((await restingTop(same)) - seen)).toBeLessThanOrEqual(1);
   });
 
-  test('beside the list, a high entry opens with its start in view', async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
-    const meanings = Array.from({ length: 60 }, (_, i) => `meaning ${i}`);
-    await openList(page, [...long(), word('te-high', 'పదం', 'zz', meanings)]);
-    const row = listRows(page).last();
-    await row.scrollIntoViewIfNeeded();
-    // The click would scroll a row that is only partly in view, so the pointer goes there first.
-    await row.hover();
-    const before = await top(row);
-    await row.click();
-    await expect(h1(page)).toBeFocused();
-    await expect(page.locator('.entry-page')).not.toHaveClass(/stays/);
-    await expect(h1(page)).toBeInViewport({ ratio: 1 });
-    expect(Math.abs((await top(row)) - before)).toBeLessThanOrEqual(1);
+  /** The entry column, and how far it starts below the top of the 2 columns. */
+  const column = (page: Page) => page.locator('.entry-page');
+  const offset = (page: Page) =>
+    column(page).evaluate(
+      (element) =>
+        element.getBoundingClientRect().top - element.parentElement!.getBoundingClientRect().top,
+    );
+  const meanings = Array.from({ length: 60 }, (_, i) => `meaning ${i}`);
+  /** The list with one entry that is higher than the window. Its word is the last one. */
+  const withHigh = () => [...long(), word('te-high', 'పదం', 'zz', meanings)];
 
-    // A short entry after it does not move the list either.
-    const next = listRows(page).nth((await listRows(page).count()) - 2);
-    await next.hover();
-    const nextTop = await top(next);
-    await next.click();
-    await expect(page.locator('.entry-page')).toHaveClass(/stays/);
+  /** The rows come in steps: this waits until the last word of `withHigh` is there. */
+  const openHighList = async (page: Page) => {
+    await openList(page, withHigh());
+    await expect(listRows(page).last()).toHaveAttribute('href', '/dictionary/te-high');
+  };
+
+  for (const how of ['a click', 'Enter']) {
+    test(`beside the list, ${how} opens a high entry with its start in view`, async ({ page }) => {
+      await page.setViewportSize(DESKTOP);
+      await openHighList(page);
+      /** Opens a row far down the list and checks that the list does not move. */
+      const openStill = async (row: Locator) => {
+        await row.scrollIntoViewIfNeeded();
+        // A click would scroll a row that is only partly in view, so the pointer goes there first.
+        await row.hover();
+        const before = await restingTop(row);
+        if (how === 'Enter') await row.press('Enter');
+        else await row.click();
+        await expect(row).toHaveAttribute('aria-current', 'true');
+        await expect(h1(page)).toBeFocused();
+        await expect(h1(page)).toBeInViewport({ ratio: 1 });
+        expect(Math.abs((await restingTop(row)) - before)).toBeLessThanOrEqual(1);
+      };
+
+      await openStill(listRows(page).last());
+      await expect(column(page)).not.toHaveClass(/stays/);
+      // The column is not a second box that scrolls, and the page reaches its end.
+      expect(
+        await column(page).evaluate((element) => element.scrollHeight - element.clientHeight),
+      ).toBeLessThanOrEqual(1);
+      const end = column(page).locator('section').last();
+      await end.scrollIntoViewIfNeeded();
+      await expect(end).toBeInViewport();
+
+      // A shorter entry after it does not move the list either.
+      await openStill(listRows(page).nth((await listRows(page).count()) - 2));
+      await expect(column(page)).toHaveClass(/stays/);
+    });
+  }
+
+  test('beside the list, a high entry leaves no blank column after a change', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await openHighList(page);
+    // With no offset, the column starts where it starts with no entry.
+    const none = (await offset(page)) + 1;
+    const openLast = async () => {
+      await expect(listRows(page).last()).toHaveAttribute('href', '/dictionary/te-high');
+      await listRows(page).last().click();
+      await expect(column(page)).not.toHaveClass(/stays/);
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => offset(page)).toBeGreaterThan(DESKTOP.height);
+    };
+
+    // A scroll up takes the entry up with the page.
+    await openLast();
+    await page.locator('main').hover();
+    const scroll = () => page.locator('main').evaluate((main) => main.scrollTop);
+    const from = await scroll();
+    await page.mouse.wheel(0, -600);
+    await expect.poll(scroll).toBeLessThan(from);
+    await expect.poll(async () => (await restingTop(h1(page))) >= 0).toBe(true);
     await expect(h1(page)).toBeInViewport({ ratio: 1 });
-    expect(Math.abs((await top(next)) - nextTop)).toBeLessThanOrEqual(1);
+    // The entry that comes up does not move the page a second time.
+    expect(Math.abs(from - (await scroll()) - 600)).toBeLessThan(100);
+    await page.mouse.wheel(0, -100_000);
+    await expect.poll(() => offset(page)).toBeLessThanOrEqual(none);
+
+    // A change of the check box, also when it is out of view and the page does not scroll.
+    await openLast();
+    await onlyLearned(page).evaluate((box) => (box as HTMLElement).focus({ preventScroll: true }));
+    await page.keyboard.press('Space');
+    await expect(onlyLearned(page)).toBeChecked();
+    await expect.poll(() => offset(page)).toBeLessThanOrEqual(none);
+    await onlyLearned(page).uncheck();
+
+    // Typing.
+    await openLast();
+    await field(page).fill('amma');
+    await expect(results(page)).toHaveCount(1);
+    await expect.poll(() => offset(page)).toBeLessThanOrEqual(none);
+    await field(page).fill('');
+    await expect(listRows(page).last()).toBeAttached();
+
+    // 1 column has no offset. Back at 2 columns, the start of the entry is in view.
+    await openLast();
+    await page.setViewportSize({ width: 800, height: DESKTOP.height });
+    await expect(column(page)).toHaveCSS('margin-top', '0px');
+    await page.setViewportSize(DESKTOP);
+    await expect(page.locator('.panes')).toBeVisible();
+    await expect.poll(async () => (await restingTop(h1(page))) >= 0).toBe(true);
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
+
+    // A direct link.
+    await page.goto('/dictionary/te-high');
+    await expect(column(page)).not.toHaveClass(/stays/);
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
+    expect(await offset(page)).toBeLessThanOrEqual(none);
   });
 
   test('"Skip the word list" goes to the first control after the last word', async ({ page }) => {
