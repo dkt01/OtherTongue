@@ -376,7 +376,7 @@
   of the page that comes does not find this one.
 -->
 {#snippet loading(place: Place | null)}
-  <PageShell {place} nav={shellNav} help={path === HELP_PATH}>
+  <PageShell {place} nav={shellNav} help={path === HELP_PATH} content={false}>
     <div class="page" role="status">
       <h1>Loading…</h1>
       {@render blocks()}
@@ -530,7 +530,7 @@
   {#if dictionary}
     <dictionary.Page arrived={returned} nav={shellNav} onnavigate={go} />
   {:else}
-    <PageShell place="dictionary" nav={shellNav}>
+    <PageShell place="dictionary" nav={shellNav} content={dictionaryFailed}>
       <div class="page">
         <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
         {#if dictionaryFailed}
