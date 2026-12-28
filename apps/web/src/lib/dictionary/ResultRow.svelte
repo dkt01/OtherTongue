@@ -1,6 +1,7 @@
 <!--
   One word as one link (docs/design-standard/components/content.md, "Dictionary result"): a search
-  result and a row of the word list. The tags come after the meaning.
+  result and a row of the word list. The tags come after the meaning. CSS shows them at the
+  end of line 1, after the word.
 -->
 <script lang="ts">
   import { plainClick } from '../path/plain-click';
@@ -62,7 +63,7 @@
       </span>
     {/if}
     {#if word.unverified || (word.learned && learnedTag)}
-      <span>
+      <span class="tags">
         {#if word.learned && learnedTag}
           <span class="tag learned"><Icon name="check" /> Learned</span>
         {/if}

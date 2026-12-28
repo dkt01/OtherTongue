@@ -990,6 +990,13 @@ test.describe('word list', () => {
     await page.keyboard.press('Tab');
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
+    // On focus, the link is on top of the start of the list: the list does not move.
+    const heading = wordList(page).getByRole('heading', { level: 2 }).first();
+    const focused = await top(heading);
+    await skip.blur();
+    expect(await top(heading)).toBe(focused);
+    await skip.focus();
+    expect(await top(skip)).toBe(await top(wordList(page)));
     await page.keyboard.press('Enter');
     await expect(showAll(page)).toBeFocused();
 
@@ -1009,9 +1016,11 @@ test.describe('word list', () => {
       );
       await openCourse(page);
       await page.goto('/dictionary');
-      await expect(page.getByRole('alert')).toContainText(
+      // The alert is the text only. The button is not part of it.
+      await expect(page.getByRole('alert')).toHaveText(
         'The word list did not load. You can still search.',
       );
+      await expect(page.getByRole('alert').getByRole('button')).toHaveCount(0);
       await expect(status(page)).toHaveText('');
       await field(page).fill('amma');
       await expect(results(page)).toHaveCount(1);
@@ -1023,6 +1032,54 @@ test.describe('word list', () => {
       await expect(h1(page)).toBeFocused();
       await expect(status(page)).toHaveText(/words, A to Z\.$/);
     });
+  });
+
+  test('shows the tags at the end of line 1, or below a word that leaves no room', async ({
+    page,
+  }) => {
+    const draft = { verification: 'agent-checked' };
+    await openCourse(
+      page,
+      [
+        ...words(),
+        word('te-short', 'ఆట', 'aata', ['game'], draft),
+        word('te-wide', 'ఎనిమిదొందలు', 'enimidondalu', ['800'], draft),
+      ],
+      '/',
+    );
+    // A learned word in the list of all words has 2 tags.
+    await addEvents(page, [answered('te-wide')]);
+    await openSearchAfterReload(page);
+    const boxes = async (roman: string) => {
+      const row = listRows(page).filter({ hasText: roman });
+      await row.scrollIntoViewIfNeeded();
+      const box = async (selector: string) => (await row.locator(selector).boundingBox())!;
+      return { word: await box('.mid'), tags: await box('.tags'), line: await box('.line') };
+    };
+
+    await page.setViewportSize(PHONE);
+    const short = await boxes('aata');
+    expect(short.tags.x).toBeGreaterThanOrEqual(short.word.x + short.word.width);
+    const middle = short.tags.y + short.tags.height / 2;
+    expect(middle).toBeGreaterThan(short.word.y);
+    expect(middle).toBeLessThan(short.word.y + short.word.height);
+    expect(short.line.y).toBeGreaterThanOrEqual(short.word.y + short.word.height - 1);
+    // A screen reader still says the tags after the meaning.
+    await expect(listRows(page).filter({ hasText: 'aata' })).toHaveAccessibleName(
+      /game.*Unverified/,
+    );
+
+    for (const [width, size] of [
+      [320, '100%'],
+      [360, '200%'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+      const wide = await boxes('enimidondalu');
+      expect(wide.tags.y).toBeGreaterThanOrEqual(wide.word.y + wide.word.height - 1);
+      expect(wide.line.y).toBeGreaterThanOrEqual(wide.tags.y + wide.tags.height - 1);
+      expect((await teluguWords(page, '.word-list')).split).toEqual([]);
+    }
   });
 
   test('has no sideways scroll and no split word with large or spaced text', async ({ page }) => {

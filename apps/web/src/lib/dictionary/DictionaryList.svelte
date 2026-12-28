@@ -412,12 +412,10 @@
         />
       {/key}
     {:else if listFailed}
-      <div role="alert">
-        <p class="list-error">
-          <Icon name="alert" /> The word list did not load. You can still search.
-        </p>
-        <button type="button" class="button primary" onclick={retryList}>Try again</button>
-      </div>
+      <p class="list-error" role="alert">
+        <Icon name="alert" /> The word list did not load. You can still search.
+      </p>
+      <button type="button" class="button primary" onclick={retryList}>Try again</button>
     {/if}
   {:else if rows.length > 0}
     <ul class="results">

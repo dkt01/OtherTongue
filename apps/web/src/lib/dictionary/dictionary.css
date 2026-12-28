@@ -161,8 +161,35 @@
   }
 }
 
+/*
+ * Line 1 is the word, then the tags. In the markup the tags are after the meaning, so a screen
+ * reader says them last: only their place in view changes. If the word leaves no room, the tags
+ * wrap to a line below the word and above line 2.
+ */
+.path .result .grow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--c-space-2);
+}
+
 .path .result .grow > span {
   display: block;
+  order: 2;
+  flex-basis: 100%;
+}
+
+.path .result .grow > .mid {
+  order: 0;
+  flex-basis: auto;
+}
+
+.path .result .grow > .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1);
+  order: 1;
+  flex-basis: auto;
 }
 
 .path .result .grow > .line {
@@ -269,6 +296,21 @@
 
 .path .loading .letter-part {
   min-height: var(--_height);
+}
+
+/*
+ * "Skip the word list" shows on focus only. It is on top of the start of the list, as a skip link
+ * of a page is, so the list does not move.
+ */
+.path .word-list {
+  position: relative;
+}
+
+.path .word-list > .button.skip:focus {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
 }
 
 /* The letter heading. The side padding does not grow with the text. */
