@@ -72,12 +72,12 @@ Notes on the names. The column "Casual forms" has no search-only spelling: `rama
 - **దీపావళి.** `diwali` is the Hindi and English form. It is another word, not a spelling of దీపావళి. Search-only.
 - **ఉగాది.** An older and formal variant is యుగాది (yugādi). Register: old-fashioned or formal. Not verified.
 - **బతుకమ్మ.** The 2027 Telangana list writes "Bathukamma" in English. Related word: బతుకు ("life"). The bookish form is బ్రతుకు.
-- **New Year's Day (A8). The human accepted the name కొత్త సంవత్సరం on 2026-12-25** (bead OtherTongue-cdta.45). **No native speaker checked it.** The festival record has 1 name (the spec, section 3, rule 12), and this file has 3 drafts. The answer of 2026-12-23 accepted only the names of A1 to A7 and B1 to B8. A reader gets row F-38 only after release 0.1.0-alpha.3 (the spec, section 15, rule 4). The question to the human said that the name would be unchecked, and that row F-38 can still ask later. The human then accepted this name without the answer of a reader. Row F-38 stays, as a check of the name for later. The register of each of the 3 drafts is not verified.
+- **New Year's Day (A8). The human accepted the name కొత్త సంవత్సరం on 2026-12-25** (bead OtherTongue-cdta.45). **No native speaker checked it.** The festival record has 1 name (the spec, section 3, rule 12), and this file has 3 drafts. The answer of 2026-12-23 accepted only the names of A1 to A7 and B1 to B8. Row F-38 asks a reader which name people use. A reader gets that row only after release 0.1.0-alpha.3 (the spec, section 15, rule 4). The question to the human said 3 things: the native speaker cannot get a question before that release, the accepted name would have no check of a native speaker, and row F-38 can still ask a reader later. The human then accepted this name without the answer of a reader. Row F-38 stays in section 7. The answer of a reader to that row is then a check of the accepted name. The register of each of the 3 drafts is not verified.
   - నూతన సంవత్సరం and కొత్త సంవత్సరం are the 2 drafts of the linguist, from the candidate row of this day. The first is the form in the greeting నూతన సంవత్సర శుభాకాంక్షలు.
   - నూతన సంవత్సర రోజు is the title of the Telugu Wikipedia page that the English Wikipedia page "New Year's Day" links to.
-  - Telugu Wikipedia also has a page with the title కొత్త సంవత్సరం, and నూతన సంవత్సరం redirects to it. Only the titles and the redirects were read (section 8), not the text of a page. Thus it is not known if that page is about 1 January.
+  - Telugu Wikipedia also has a page with the title కొత్త సంవత్సరం, and నూతన సంవత్సరం redirects to it. For this file, only the titles and the redirects were read (section 8), not the text of a page. Thus this file did not know if that page is about 1 January. Bead OtherTongue-cdta.32 read the page on 2026-12-26 (source record `te-src-tewiki-kotta-samvatsaram`). The lexeme record `te-kotta-samvatsaram` cites it with this note: the article is about the first day of a year in each calendar, not only 1 January.
   - The word list of Ugadi (2.2) also has కొత్త సంవత్సరం ("new year"). Ugadi is the Telugu New Year.
-  - The casual forms of నూతన (`noothana`, `nutana`) are made from the unit table of romanization.md (4.3). The casual forms of రోజు are from its record (`te-roju`). The casual forms of కొత్త సంవత్సరం (`kotha samvatsaram`, `kotta samvatsaram`) are those of its row in the word list in 2.2. The form `samvatsaram` in the 2 other drafts is from the same row. That row does not have `samvathsaram`, and the unit table (4.3) puts `th` first for త. The content bead decided this point: the record `te-kotta-samvatsaram` has the 2 forms of that row, and also `kotha samvathsaram` and `kotta samvathsaram`. The linguist did not check the casual forms of row A8 for this file.
+  - The casual forms of నూతన (`noothana`, `nutana`) are made from the unit table of romanization.md (4.3). The casual forms of రోజు are from its record (`te-roju`). The casual forms of కొత్త సంవత్సరం (`kotha samvatsaram`, `kotta samvatsaram`) are those of its row in the word list in 2.2. The form `samvatsaram` in the 2 other drafts is from the same row. That row does not have `samvathsaram`, and the unit table (4.3) puts `th` first for త. The content bead (OtherTongue-cdta.32) decided this point: the lexeme record `te-kotta-samvatsaram` has the 2 forms of that row, and also `kotha samvathsaram` and `kotta samvathsaram`. The linguist did not check the casual forms of row A8 for this file.
 - **"A state festival of Telangana"** for Bathukamma (A4) and Bonalu (B1) is from my knowledge. I did not read a source for it. The Telugu spellings of the names in 1.1 and 1.2 have one source: the page titles of Telugu Wikipedia. Exceptions with no source: శుభ శుక్రవారం, మేడారం జాతర and సమ్మక్క సారలమ్మ జాతర (Telugu Wikipedia has no page with these 2 last titles; the second is the name in the box of the English Wikipedia page).
 
 ### 1.2 Group B: kind `note-only`
@@ -171,7 +171,7 @@ The app teaches the greeting as something that people say. It does not say "Happ
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
-| కొత్త సంవత్సరం | kotta saṁvatsaraṁ | kotha samvatsaram, kotta samvatsaram | new year | కొత్త: yes (`te-kotta`). సంవత్సరం: no |
+| కొత్త సంవత్సరం | kotta saṁvatsaraṁ | kotha samvatsaram, kotta samvatsaram | new year | yes (`te-kotta-samvatsaram`). కొత్త: yes (`te-kotta`). సంవత్సరం: yes (`te-samvatsaram`) |
 | ఉగాది పచ్చడి | ugādi paccaḍi | ugadi pachadi | the Ugadi dish | పచ్చడి: yes (`te-pachchadi`) |
 | వేప పువ్వు | vēpa puvvu | vepa puvvu | neem flower | పువ్వు: yes (`te-puvvu`, draft) |
 | మామిడికాయ | māmiḍikāya | mamidikaya | raw mango | no. మామిడిపండు ("mango") is in content |
@@ -300,8 +300,8 @@ The agent of bead OtherTongue-cdta.40 wrote this part on 2026-12-23, after the h
 
 | Telugu (draft) | ISO 15919 | Casual | English | In content |
 |---|---|---|---|---|
-| నూతన సంవత్సరం | nūtana saṁvatsaraṁ | noothana samvatsaram, nutana samvatsaram | draft name of New Year's Day. The human did not accept it | no |
-| కొత్త సంవత్సరం | kotta saṁvatsaraṁ | kotha samvatsaram, kotta samvatsaram | new year (as in 2.2). The name of New Year's Day that the human accepted on 2026-12-25 (1.1). No native speaker checked it | కొత్త: yes (`te-kotta`). సంవత్సరం: no |
+| నూతన సంవత్సరం | nūtana saṁvatsaraṁ | noothana samvatsaram, nutana samvatsaram | draft name of New Year's Day. The human did not accept it | నూతన: no. సంవత్సరం: yes (`te-samvatsaram`) |
+| కొత్త సంవత్సరం | kotta saṁvatsaraṁ | kotha samvatsaram, kotta samvatsaram | new year (as in 2.2). The name of New Year's Day that the human accepted on 2026-12-25 (1.1). No native speaker checked it | yes (`te-kotta-samvatsaram`). కొత్త: yes (`te-kotta`). సంవత్సరం: yes (`te-samvatsaram`) |
 | నూతన సంవత్సర రోజు | nūtana saṁvatsara rōju | noothana samvatsara roju, nutana samvatsara roju | draft name of New Year's Day (the page title of 1.1). The human did not accept it | రోజు ("day"): yes (`te-roju`) |
 | శుభాకాంక్షలు | (see record) | (see record) | best wishes | yes (`te-shubhakankshalu`) |
 
@@ -554,7 +554,7 @@ Part 1 has one row for each of the 16 festivals of groups A and B, in the order 
 - New Year's Day: in the list, in group A.
 - The cockfights in the Sankranti note (F-31): the note does not name them.
 
-The answers of 2026-12-23 left 5 more points for the human. The spec lists each point with its state (the spec, section 16, "Points after the answers, and the state of each"). The name of New Year's Day is point 1. The human accepted the name కొత్త సంవత్సరం on 2026-12-25, without the answer to F-38 (1.1). No native speaker checked it.
+After the answers of 2026-12-23, the human had 5 points to decide. The spec lists each point with its state (the spec, section 16, "Points after the answers, and the state of each"). The name of New Year's Day is point 1. The human accepted the name కొత్త సంవత్సరం on 2026-12-25, without the answer to F-38 (1.1). No native speaker checked it.
 
 **Privacy.** The answers go into a batch file of a public repository, beside a reader role. No row asks about the faith, the home region or the community of a reader. The `legal-privacy` agent still checks these rows before the batch is sent (the spec, section 2, rule 4; bead OtherTongue-cdta.30):
 
