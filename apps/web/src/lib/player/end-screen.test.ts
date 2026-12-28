@@ -188,7 +188,8 @@ describe('the list of gains', () => {
     expect(render().querySelector('.gains')).toBeNull();
   });
 
-  it('has no score, percent, time or count of days on the page', () => {
+  // The lines of the day counts have their tests in gains-lines.test.ts.
+  it('has no score, percent or time on the page, and no day count when the player gives none', () => {
     const target = render({ newInReview: ['te-amma'] });
     expect(target.textContent).not.toMatch(/%|percent|score|points|minute|streak|day|goal/i);
   });

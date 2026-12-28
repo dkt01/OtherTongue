@@ -15,13 +15,16 @@
     resolvableDueReviews,
   } from '../lesson/engine';
   import type { LessonInput } from '../lesson/types';
+  import { NO_CHANGE, NO_PRACTICE, showEndStreak, type EndPractice } from '../practice/end';
+  import { getPractice } from '../practice/store.svelte';
+  import type { StreakChange } from '../practice/streak';
   import { decideInstallBox } from '../pwa/decide';
   import type { VoiceCheck } from '../settings/definitions';
   import { getSettings } from '../settings/settings.svelte';
   import { createDeviceVoice, setDeviceVoice } from './device-voice.svelte';
   import EndScreen from './EndScreen.svelte';
   import type { Helpers } from './HelperSwitches.svelte';
-  import { readNewInReview } from './gains';
+  import { readEnd } from './gains';
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
   import { followKeys } from './keys-room';
@@ -88,6 +91,10 @@
   let installBox = $state(false);
   /** The items that this run put into review. Read before the end screen renders. */
   let newInReview = $state.raw<string[]>([]);
+  /** The day counts after this run, and the change of the streak. Read before the end renders. */
+  const practice = getPractice();
+  let endPractice = $state.raw<EndPractice>(NO_PRACTICE);
+  let streakChange = $state.raw<StreakChange>(NO_CHANGE);
   let message = $state('');
   let feedbackKey = $state(0);
   let announcement = $state('');
@@ -400,18 +407,23 @@
   }
 
   /**
-   * The end screen: count the new items in review and then decide about the install box, so that
-   * nothing shows later. The decision saves that the box was shown, so it is the last wait.
+   * The end screen: one read of the events for the new items in review and the day counts, and
+   * then the decision about the install box, so that nothing shows later. The decision saves that
+   * the box was shown, so it is the last wait.
    */
   async function finish() {
     if (phase === 'finishing') return;
     // The engine has no step now: no step screen can render while the app decides.
     phase = 'finishing';
-    const refs = await readNewInReview(recorder.saved, () => getEventLog().events());
+    const data = await readEnd(recorder.saved, () => getEventLog().events(), practice);
     const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
     installBox = box;
-    newInReview = refs;
+    newInReview = data.newInReview;
+    endPractice = data.practice;
+    // The end shows the streak now, so the store saves it as seen. No await from here to the
+    // render: an end that does not show saves nothing.
+    streakChange = showEndStreak(practice, data.practice);
     phase = 'end';
     void focus();
   }
@@ -663,6 +675,8 @@
       summary={summary(session)}
       {words}
       {newInReview}
+      practice={endPractice}
+      change={streakChange}
       install={installBox}
       onpath={() => history.leave()}
       onagain={() => void again()}
