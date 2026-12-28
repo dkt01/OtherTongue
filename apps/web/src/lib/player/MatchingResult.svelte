@@ -8,6 +8,7 @@
   import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
+  import ResultFlower from './ResultFlower.svelte';
   import { isSkipped, type AnswerValue } from './session';
 
   let {
@@ -41,6 +42,7 @@
     <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
       <Icon name={allRight ? 'check' : 'info'} />
       {hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`}
+      {#if allRight}<ResultFlower />{/if}
     </h2>
     <div id={RESULT_TEXT_ID}>
       {#each missed as ref (ref)}

@@ -19,6 +19,7 @@
   import RecallAskAgain from './RecallAskAgain.svelte';
   import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
+  import ResultFlower from './ResultFlower.svelte';
   import RetypeField from './RetypeField.svelte';
   import type { AnswerValue } from './session';
   import { TYPING_SCRIPT_ONLY } from './typing';
@@ -62,6 +63,7 @@
         name="cross"
       />{:else}<Icon name="info" />{/if}
     {OUTCOME_TITLE[value]}
+    {#if value === 'correct'}<ResultFlower />{/if}
   </h2>
 {/snippet}
 

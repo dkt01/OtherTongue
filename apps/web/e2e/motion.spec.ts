@@ -30,7 +30,7 @@ import { motionEnd, release, takeMotions, watchMotion, type Motion } from './lib
 
 // The values of the motion tokens (apps/web/src/tokens/core.css).
 const MS = { press: 110, quick: 140, tab: 260, open: 340, leaveStep: 160, step: 280 };
-const MORE_MS = { result: 300, grow: 450, sheet: 320, pop: 420, fade: 120, stagger: 45 };
+const MORE_MS = { result: 300, grow: 450, sheet: 320, pop: 420, end: 560, fade: 120, stagger: 45 };
 /**
  * A motion takes this time or less, with its delay (motion.md, "Rules", rule 3). The loading
  * blocks are an exception of that rule: 3 beats and 2 delays.
@@ -86,6 +86,39 @@ function expectRules(list: Motion[]) {
   ).toEqual([]);
 }
 
+/** The small flower of the skin, in the heading of a result "Right". */
+const FLOWER = 'svg.fb-flower';
+const flower = (page: Page) => resultHeading(page).locator(FLOWER);
+/** The motion of the small flower: half a turn from 20%, after the check mark starts. */
+const FLOWER_IN = {
+  name: 'from',
+  props: 'opacity transform',
+  from: 'rotate(-180deg) scale(0.2)',
+  fromOpacity: '0',
+  duration: MORE_MS.end,
+  end: MS.quick * 1.5 + MORE_MS.end,
+  easing: EASE.pop,
+  iterations: 1,
+};
+
+/** Gives the right meaning to each word of the matching step of the lesson. */
+async function matchPairs(page: Page) {
+  const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
+  for (const [word, meaning] of Object.entries(pairs)) {
+    await page.getByRole('combobox', { name: word, exact: true }).selectOption({ label: meaning });
+  }
+}
+
+/** The color of a token on this page now, as `rgb(r, g, b)`. */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.color = `var(${name})`;
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, token);
+
 const entry = (page: Page) => page.getByRole('button', { name: 'Report a problem' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Report a problem' });
 
@@ -125,6 +158,92 @@ test('with reduced motion, the first lesson and each kind of step move no part',
   }
   // The copy of the old step has no fade, so it is never in the page.
   expect(all.some((motion) => motion.inert)).toBe(false);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`with reduced motion, the small flower of "Right" shows at once, ${colorScheme} theme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await watchMotion(page);
+    await openLesson(page);
+    await goToStep(page, 3);
+    await motionEnd(page);
+    await takeMotions(page);
+
+    /** The flower is a decoration in the decoration color of the skin, after the words. */
+    const expectFlower = async (title: string) => {
+      await expect(resultHeading(page)).toHaveText(title);
+      await expect(resultHeading(page)).toBeFocused();
+      // A screen reader gets the words only.
+      await expect(resultHeading(page)).toHaveAccessibleName(title);
+      await expect(flower(page)).toHaveCount(1);
+      await expect(flower(page)).toHaveAttribute('aria-hidden', 'true');
+      await expect(flower(page)).toBeInViewport({ ratio: 1 });
+      await expect(flower(page)).toHaveCSS('animation-name', 'none');
+      await expect(flower(page)).toHaveCSS('opacity', '1');
+      await expect(flower(page)).toHaveCSS('transform', 'none');
+      await expect(flower(page)).toHaveCSS('pointer-events', 'none');
+      // `--c-icon-size-large`, at the right of the words.
+      const box = (await flower(page).boundingBox())!;
+      expect([box.width, box.height]).toEqual([24, 24]);
+      const words = await resultHeading(page).evaluate((heading) => {
+        // The text of the heading, without the 2 drawings.
+        const text = [...heading.childNodes].find(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        )!;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().right;
+      });
+      expect(box.x).toBeGreaterThanOrEqual(words);
+      // The flower has the decoration color, and that color is not the fill of the bar.
+      const deco = await tokenColor(page, '--s-color-deco');
+      await expect(flower(page).locator('circle')).toHaveCount(9);
+      await expect(flower(page).locator('circle').first()).toHaveCSS('fill', deco);
+      await expect(flower(page).locator('circle').last()).toHaveCSS('fill', deco);
+      await expect(page.locator('.abar')).not.toHaveCSS('background-color', deco);
+      await expect(page.locator('.abar')).toHaveCSS(
+        'background-color',
+        await tokenColor(page, '--c-color-ok-fill'),
+      );
+    };
+
+    await radio(page, 'mother').check();
+    await press(page, 'Check');
+    await expectFlower('Right');
+
+    // The matching step: each pair right on the first try.
+    await press(page, 'Continue');
+    await press(page, 'Skip this step');
+    await expectStep(page, 5, 'Match the pairs');
+    await matchPairs(page);
+    await press(page, 'Check');
+    await expectFlower('3 of 3 pairs right on the first try');
+
+    // No part of the 2 results moved. A new step only fades.
+    await motionEnd(page);
+    const moved = await takeMotions(page);
+    expect(of(moved, FLOWER)).toEqual([]);
+    expect(moved.filter((motion) => motion.props !== 'opacity')).toEqual([]);
+  });
+}
+
+test('a result that is not "Right" has no small flower', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  await radio(page, 'older brother').check();
+  await press(page, 'Check');
+  await expect(resultHeading(page)).toHaveText('Not quite');
+  await expect(page.locator(FLOWER)).toHaveCount(0);
+
+  // "Show answer" on the next steps: no flower in "Counted as a hint".
+  await press(page, 'Continue');
+  await press(page, 'Skip this step');
+  await expectStep(page, 5, 'Match the pairs');
+  await press(page, 'Show answer');
+  await expect(resultHeading(page)).toHaveText('Counted as a hint');
+  await expect(page.locator(FLOWER)).toHaveCount(0);
 });
 
 test('with reduced motion, a pressed control keeps its size', async ({ page }) => {
@@ -442,7 +561,10 @@ test.describe('with motion', () => {
     await press(page, 'Check');
     await expect(resultHeading(page)).toHaveText('Right');
     await expect(resultHeading(page)).toBeFocused();
-    moved = await collect(page, (list) => has('svg.icon')(list) && has('li.opt.ok')(list));
+    moved = await collect(
+      page,
+      (list) => has('svg.icon')(list) && has('li.opt.ok')(list) && has(FLOWER)(list),
+    );
     expect(of(moved, 'div.abar')[0]).toMatchObject({
       name: 'from',
       from: BAR_START,
@@ -468,13 +590,18 @@ test.describe('with motion', () => {
       duration: MS.tab,
       iterations: 1,
     });
+    // The small flower turns in one time, with the spring.
+    expect(of(moved, FLOWER)).toEqual([expect.objectContaining(FLOWER_IN)]);
     // "Right" takes 0.8 s or less for all its parts.
     expect(Math.max(...moved.map((motion) => motion.end))).toBeLessThanOrEqual(800);
     expectRules(moved);
 
-    // The bar is in its place at the end, and "Continue" works.
+    // The bar is in its place at the end, and "Continue" works. The flower is at rest.
     await motionEnd(page);
     await expect(page.locator('.abar')).toBeInViewport({ ratio: 1 });
+    await expect(flower(page)).toBeInViewport({ ratio: 1 });
+    await expect(flower(page)).toHaveCSS('opacity', '1');
+    await expect(flower(page)).toHaveCSS('transform', AT_REST);
     await press(page, 'Continue');
     await expectStep(page, 4, 'Listen, then choose the word');
 
@@ -487,7 +614,34 @@ test.describe('with motion', () => {
     moved = await collect(page, (list) => of(list, 'div.resp').length === 2);
     await motionEnd(page);
     moved.push(...(await takeMotions(page)));
-    expect([...of(moved, 'div.abar'), ...of(moved, 'li.opt')]).toEqual([]);
+    expect([...of(moved, 'div.abar'), ...of(moved, 'li.opt'), ...of(moved, FLOWER)]).toEqual([]);
+    await expect(flower(page)).toBeVisible();
+  });
+
+  test('the small flower of a right matching result turns in', async ({ page }) => {
+    await watchMotion(page);
+    await openLesson(page);
+    await goToStep(page, 5);
+    await matchPairs(page);
+    await motionEnd(page);
+    await takeMotions(page);
+
+    await press(page, 'Check');
+    await expect(resultHeading(page)).toHaveText('3 of 3 pairs right on the first try');
+    await expect(resultHeading(page)).toBeFocused();
+    const moved = await collect(page, (list) => has('svg.icon')(list) && has(FLOWER)(list));
+    // The same 2 motions as for "Right": the check mark grows, and the flower turns in.
+    expect(of(moved, 'svg.icon')).toEqual([
+      expect.objectContaining({ name: 'from', from: 'scale(0.3)', easing: EASE.pop }),
+    ]);
+    expect(of(moved, FLOWER)).toEqual([expect.objectContaining(FLOWER_IN)]);
+    expect(Math.max(...moved.map((motion) => motion.end))).toBeLessThanOrEqual(800);
+    expectRules(moved);
+
+    await motionEnd(page);
+    await expect(flower(page)).toBeInViewport({ ratio: 1 });
+    await press(page, 'Continue');
+    await expectStep(page, 6, /Type the word/);
   });
 
   test('on a short screen, the result bar does not come up, and the result is in view', async ({
@@ -536,6 +690,9 @@ test.describe('with motion', () => {
       duration: MORE_MS.result,
       easing: EASE.fade,
     });
+    // "Not quite" has no flower.
+    await expect(page.locator(FLOWER)).toHaveCount(0);
+    expect(of(moved, FLOWER)).toEqual([]);
     // The wrong choice does not move. The right choice gets larger one time, as for "Right".
     expect(of(moved, 'li.opt.bad')).toEqual([]);
     expect(moved.filter((motion) => motion.iterations !== 1)).toEqual([]);
