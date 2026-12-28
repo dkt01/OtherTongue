@@ -193,9 +193,10 @@ Reasons: a link needs a purpose in its name (WCAG 2.4.4), and a count is not a p
 6. **Bad value.** A bad seen streak counts as no seen streak.
 7. **Failure.** If the read fails, the defaults apply, and the page shows. If a write of a setting fails, the choice stays in memory until the page reloads. The store then has `persistent` = `false`, as the settings store has.
 8. **Connection.** Use the connection of `getEventLog()`. Do not open a second connection: a late write could make a deleted database again.
-9. **User change.** The store empties its memory when the user changes. A value of one user never shows for another user.
+9. **User change.** The store empties its memory when the user changes. It also empties its memory when the same user signs in again with no reload. A choice that rule 7 keeps in memory also goes away then. A value of one user never shows for another user.
 10. **Two tabs.** The latest choice wins, and so does the last write of a seen streak. The other tab gets the value at its next read.
 11. **A new goal** applies to the answers of today at once.
+12. **Two reads.** If 2 reads of the store run at the same time, the read that started last wins.
 
 | State | Owner | Persisted |
 |---|---|---|

@@ -12,7 +12,8 @@
  *   no seen note. The settings do not wait: they have the values of the events on this device.
  * - **No step rejects.** A failed read gives the defaults (section 7, rule 7). A choice of this
  *   page load stays, if its write failed or the learner made it during that read. A failed write
- *   of the daily goal or of "Show the day count" makes `persistent` false.
+ *   of a setting makes `persistent` false (section 7, rule 7). `dayNoteSeen` is a setting too:
+ *   after a failed write of it, the note does not show again until the page reloads.
  * - **Synced settings** come from the fold of `setting.changed`, and only `saveSetting` writes
  *   them. `kv` of the user database keeps only the seen streaks, through the connection of the
  *   event log.
@@ -48,9 +49,6 @@ import { practiceView, type PracticeView } from './view';
 const DEFAULTS: LearnerSettings = learnerSettings([]);
 
 const FIELDS = Object.keys(DEFAULTS) as (keyof LearnerSettings)[];
-
-/** The choices of the learner. `dayNoteSeen` is not one: the app writes it. */
-const CHOICES = ['dailyGoal', 'showDayCount'] as const satisfies readonly (keyof LearnerSettings)[];
 
 type Seen = Partial<Record<Place, Streak>>;
 
@@ -120,7 +118,7 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   let readDay = NaN;
   let readOffset = NaN;
   let seen: Seen = {};
-  /** The choices that are in memory only: their write failed. They stay until a reload. */
+  /** The settings that are in memory only: their write failed. They stay until a reload. */
   let unsaved: Partial<LearnerSettings> = {};
   /** They go up when a write of a setting starts or ends, and when a seen streak changes here. */
   let settingWrites = 0;
@@ -298,8 +296,8 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
       if (failed) Object.assign(unsaved, change);
       else for (const field of fields) delete unsaved[field];
       mark();
-      // The note is not a choice, so a failed write of `dayNoteSeen` does not count here.
-      persistent = !CHOICES.some((field) => field in unsaved);
+      // Each setting counts, also `dayNoteSeen`, which the app writes (section 7, rule 7).
+      persistent = Object.keys(unsaved).length === 0;
     };
     return track(save());
   }
@@ -366,7 +364,7 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     get view(): PracticeView {
       return view();
     },
-    /** False while a choice is in memory only, because its write failed. Reactive. */
+    /** False while a setting is in memory only, because its write failed. Reactive. */
     get persistent(): boolean {
       return !mine() || persistent;
     },

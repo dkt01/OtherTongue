@@ -765,15 +765,21 @@ describe('the note "New: days practiced"', () => {
     await store.read();
     const append = vi.spyOn(log(), 'append').mockRejectedValue(new Error('QuotaExceededError'));
     await expect(store.noteShown()).resolves.toBeUndefined();
-    // The note is not a choice of the learner, so the settings do not show "not saved".
-    expect(store.persistent).toBe(true);
+    // `dayNoteSeen` is a setting, so its failed write counts (spec section 7, rule 7).
+    expect(store.persistent).toBe(false);
+    // The value stays in memory, so the note does not show again in this page load.
+    append.mockRestore();
+    await store.read();
+    expect(store.settings.dayNoteSeen).toBe(true);
+    expect(store.view.note).toBe(false);
+    await store.noteShown();
+    expect(await settingEvents()).toHaveLength(0);
+    // A saved choice of the goal does not save the note.
     await store.setDailyGoal(20);
     expect(store.persistent).toBe(false);
-    // The goal is saved now. The note is not.
-    append.mockRestore();
-    await store.setDailyGoal(20);
-    expect(store.persistent).toBe(true);
+    // After a reload, the note shows again (spec section 6, rule 6).
     const next = await reload();
+    expect(next.persistent).toBe(true);
     expect(next.settings.dailyGoal).toBe(20);
     expect(next.view.note).toBe(true);
   });
