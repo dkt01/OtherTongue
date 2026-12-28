@@ -277,14 +277,14 @@ describe('a failing property', () => {
         run = details;
       },
     });
-    // defaultReporter rejects with the report that a failing test prints.
+    // fc.assert rejects with the report that a failing run prints.
     await expect(
       fc.assert<[string[]]>(
         fc.property(keySeq, (seq) => {
           const text = seq.reduce((t, k) => step(t, k, broken), '');
           return text === text.normalize('NFC');
         }),
-        { ...RUNS, noDefaultPlugins: true, plugins: [keepRun, fc.defaultReporter()] },
+        { ...RUNS, plugins: [keepRun] },
       ),
     ).rejects.toThrow('Counterexample: [["క"]]');
     expect(run?.failed).toBe(true);
