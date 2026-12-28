@@ -19,8 +19,15 @@ const SCREEN = 'src/lib/dictionary/screen.ts';
 const CULTURE = 'src/lib/culture/Culture.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
-// `seenKey` of apps/web/src/lib/practice/streak.ts in a minified build.
-const PRACTICE_CODE = 'const s=e=>`streakSeen:${e}`;';
+// The runtime modules of apps/web/src/lib/practice/.
+const PRACTICE_MODULES = [
+  'counts.ts',
+  'end.ts',
+  'store.svelte.ts',
+  'streak.ts',
+  'texts.ts',
+  'view.ts',
+];
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
@@ -42,8 +49,11 @@ function build({
   culturePrecache = true,
   whatsNewJs = 2,
   whatsNewPrecache = true,
-  practiceIn = 'LessonPlayer',
+  // The modules of the practice code in each file. A file with no key has none.
+  practice = { 'assets/LessonPlayer.js': PRACTICE_MODULES },
   practicePrecache = true,
+  // False: the build has no list of modules. A function changes the list.
+  moduleList = true,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -51,10 +61,8 @@ function build({
   mkdirSync(join(dist, 'assets'));
   mkdirSync(join(root, 'scripts', 'fonts'), { recursive: true });
   cpSync(fontRecord, join(root, 'scripts', 'fonts', 'noto-sans-telugu.source.json'));
-  // The practice code, as the build keeps it. `practiceIn` names the file that holds it.
-  const withPractice = (name) => (practiceIn === name ? PRACTICE_CODE : '1');
   const files = {
-    'assets/index.js': withPractice('index'),
+    'assets/index.js': '1',
     'assets/index.css': '1',
     'assets/KeyboardPanel.js': bytes(panelJs),
     'assets/KeyboardPanel.css': bytes(panelCss),
@@ -65,7 +73,7 @@ function build({
     'assets/ClipButton.js': bytes(clipJs),
     'assets/SlowSwitch.js': '1',
     'assets/shared.js': bytes(sharedJs),
-    'assets/LessonPlayer.js': withPractice('LessonPlayer'),
+    'assets/LessonPlayer.js': '1',
     'assets/Culture.js': bytes(cultureJs),
     'assets/Culture.css': bytes(cultureCss),
     'assets/note.js': bytes(0.5),
@@ -126,6 +134,23 @@ function build({
     },
   };
   writeFileSync(join(dist, '.vite', 'manifest.json'), JSON.stringify(manifest));
+  // The list of the plugin `chunkModules` (apps/web/vite.config.ts): each JS file, with its
+  // modules of `src/`.
+  if (moduleList) {
+    const list = Object.fromEntries(
+      Object.keys(files)
+        .filter((name) => name.endsWith('.js'))
+        .map((name) => [
+          name,
+          [
+            `src/lib/${name.slice('assets/'.length, -'.js'.length)}.ts`,
+            ...(practice[name] ?? []).map((module) => `src/lib/practice/${module}`),
+          ],
+        ]),
+    );
+    const changed = typeof moduleList === 'function' ? moduleList(list) : list;
+    writeFileSync(join(dist, '.vite', 'chunk-modules.json'), JSON.stringify(changed));
+  }
   const record = JSON.parse(readFileSync(fontRecord, 'utf8'));
   const fontUrl = record.output.path.replace('apps/web/public/', '');
   const folder = fontUrl.slice(0, fontUrl.lastIndexOf('/'));
@@ -306,13 +331,39 @@ test('practice code in a lazy chunk that is in the precache passes', () => {
   });
 });
 
-test('practice code in the initial load fails', () => {
-  // The initial file is in the precache, so only the initial load is wrong.
-  check({ practiceIn: 'index' }, ({ status, out, err }) => {
-    assert.equal(status, 1);
-    assert.match(err, /the initial load holds the practice code: assets\/index\.js/);
-    assert.doesNotMatch(out, /the practice code is not in the initial chunks/);
+// Each module alone: the check does not depend on one module of the folder.
+for (const module of PRACTICE_MODULES) {
+  test(`${module} of the practice code alone in the initial load fails`, () => {
+    const rest = PRACTICE_MODULES.filter((other) => other !== module);
+    // The initial file is in the precache, so only the initial load is wrong.
+    const practice = { 'assets/index.js': [module], 'assets/LessonPlayer.js': rest };
+    check({ practice }, ({ status, out, err }) => {
+      assert.equal(status, 1);
+      assert.ok(
+        err.includes(
+          `the initial load holds the practice code: assets/index.js (src/lib/practice/${module})`,
+        ),
+        err,
+      );
+      assert.doesNotMatch(out, /the practice code is not in the initial chunks/);
+    });
   });
+}
+
+test('practice code in a file that the entry imports fails', () => {
+  // `decide.js` is not an initial file in the build of the other tests. Here the entry imports it.
+  const root = build({ practice: { 'assets/decide.js': ['counts.ts'] } });
+  try {
+    const manifestFile = join(root, 'apps', 'web', 'dist', '.vite', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+    manifest['index.html'].imports = ['_decide.js'];
+    writeFileSync(manifestFile, JSON.stringify(manifest));
+    const { status, err } = run(root);
+    assert.equal(status, 1);
+    assert.match(err, /the initial load holds the practice code: assets\/decide\.js/);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });
 
 test('practice code in a chunk that is not in the precache fails', () => {
@@ -326,8 +377,27 @@ test('practice code in a chunk that is not in the precache fails', () => {
 });
 
 test('a build with no practice code fails, because the check has nothing to find', () => {
-  check({ practiceIn: 'none' }, ({ status, err }) => {
+  check({ practice: {} }, ({ status, err }) => {
     assert.equal(status, 1);
-    assert.match(err, /no file of the build has the text "streakSeen:"/);
+    assert.match(err, /no file of the build has a module of src\/lib\/practice\//);
+  });
+});
+
+test('a build with no list of modules fails', () => {
+  check({ moduleList: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /no list of the modules of each file/);
+  });
+});
+
+test('a list of modules from another build fails', () => {
+  // The list has no key for the initial file of this build.
+  const other = ({ 'assets/index.js': index, ...rest }) => ({
+    ...rest,
+    'assets/index-old.js': index,
+  });
+  check({ moduleList: other }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /does not list the modules of: assets\/index\.js/);
   });
 });

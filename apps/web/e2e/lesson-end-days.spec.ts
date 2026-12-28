@@ -38,6 +38,12 @@ const welcome = (page: Page) => page.getByText('Welcome back.');
 const NEW_WORDS = '3 new words are now in review';
 
 /**
+ * A wait that is longer than the wait of the app before it writes the status region (`ANNOUNCE_MS`
+ * in Gains.svelte, 150 ms). A region that is empty after this time gets no text.
+ */
+const NO_TEXT_MS = 600;
+
+/**
  * The text of each line for a screen reader: no part with `aria-hidden`. The day line has one
  * text for a screen reader, and its parts in view are hidden from it.
  */
@@ -256,6 +262,46 @@ const linesOf = (element: Element) => {
   return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
 };
 
+/** The class of the element that a pointer finds at the middle of a part of the day line. */
+const under = (page: Page, selector: string) =>
+  dayLine(page)
+    .locator(selector)
+    .evaluate((part) => {
+      const { x, y, width, height } = part.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2)?.className.split(' ')[0];
+    });
+
+/**
+ * The width of each fact of the day line when it is on one line, and the room that the line has
+ * for its text, in px. The first fact counts with its dot. A fact fits in one piece if it is not
+ * wider than the room. The font of the computer decides the width of a fact, so the test measures
+ * it.
+ */
+const measureFacts = (page: Page) =>
+  dayLine(page).evaluate((line) => {
+    const width = (selector: string) => line.querySelector(selector)!.getBoundingClientRect().width;
+    const facts = line.querySelector<HTMLElement>('.day-facts')!;
+    facts.style.whiteSpace = 'nowrap';
+    const first = width('strong') + width('.dot');
+    const second = width('.streak');
+    facts.style.whiteSpace = '';
+    const style = getComputedStyle(line);
+    const px = (value: string) => parseFloat(value) || 0;
+    const room =
+      line.getBoundingClientRect().width -
+      px(style.borderLeftWidth) -
+      px(style.borderRightWidth) -
+      px(style.paddingLeft) -
+      px(style.paddingRight) -
+      px(style.columnGap) -
+      width('.flower');
+    return { first, second, room };
+  });
+
+/** A fact against the room of the line. Within 1 px of the room, the test does not judge it. */
+const fit = (fact: number, room: number) =>
+  fact <= room - 1 ? 'fits' : fact >= room + 1 ? 'too wide' : 'at the limit';
+
 const sidewaysScroll = (page: Page) =>
   page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -323,8 +369,7 @@ test('the day line shows the counts after this run in the first render, and a se
   await expect(inView(page)).toHaveText('3 days practiced · 3 in a row');
   // Each word has a review now, so the day line is the only line.
   await expect(lines(page)).toHaveCount(1);
-  // Longer than the wait for the text of the region.
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(NO_TEXT_MS);
   await expect(region(page)).toHaveText('');
   expect((await endWatch(page)).writes).toEqual([]);
 });
@@ -374,7 +419,7 @@ test('rows 35, 36 and 52: "Welcome back." shows one time, and after a break only
     await page.locator('main .end .column').evaluate((column) => {
       const parts = [...column.children];
       const at = (selector: string) => parts.findIndex((part) => part.matches(selector));
-      return [at('h1'), at('p.welcome-back'), at('p.counts'), at('ul.gains')];
+      return [at('h1'), at('p.welcome-back'), at('p.counts'), at('.gains-box')];
     }),
   ).toEqual([1, 2, 3, 4]);
   await expect(welcome(page)).toHaveCSS('font-weight', '600');
@@ -441,7 +486,7 @@ test('rows 35, 36 and 52: "Welcome back." shows one time, and after a break only
   expect((await endWatch(page)).first).toMatchObject({ welcome: false, region: '' });
 });
 
-test('rows 59 and 87: at a rise, the old number goes out and the new number comes in, inside 1.5 s', async ({
+test('rows 59 and 87: at a rise, the old number goes out and the new number comes in, inside 1.6 s', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -497,6 +542,9 @@ test('rows 59 and 87: at a rise, the old number goes out and the new number come
   ]);
   // The line has the same height before and after the motion.
   expect((await dayLine(page).boundingBox())!.height).toBe(watch.first!.height);
+  // A part that moved is not on top of the text for a screen reader.
+  expect(await under(page, '.new')).toBe('spoken');
+  expect(await under(page, '.flower')).toBe('spoken');
 });
 
 test('rows 77 and 78: a goal that the learner reached has its line, and a goal that the learner did not reach has none', async ({
@@ -533,7 +581,7 @@ test('row 69: with the day count off, the end has no day line, and the region st
   await expect(dayLine(page)).toHaveCount(0);
   // The control does not hide "Welcome back.": the text has no count.
   await expect(welcome(page)).toBeVisible();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(NO_TEXT_MS);
   await expect(region(page)).toHaveText('');
   expect((await endWatch(page)).writes).toEqual([]);
   expect(await seenAtEnd(page)).toBeUndefined();
@@ -553,7 +601,7 @@ test('row 67: when the log does not answer in time, the end shows with no line a
   await expect(welcome(page)).toHaveCount(0);
   expect((await endWatch(page)).first).toMatchObject({ lines: [], region: '', welcome: false });
   await expect(button(page, 'Back to the path')).toBeEnabled();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(NO_TEXT_MS);
   await expect(region(page)).toHaveText('');
   expect(await seenAtEnd(page)).toBeUndefined();
 });
@@ -630,7 +678,7 @@ test.describe('with the sync API of an account', () => {
       region: '',
       welcome: false,
     });
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(NO_TEXT_MS);
     await expect(region(page)).toHaveText('');
     // The app saves no seen streak.
     expect(await seenAtEnd(page)).toBeUndefined();
@@ -672,13 +720,13 @@ test.describe('with the sync API of an account', () => {
     more = [late];
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect.poll(() => storedIds(page), { timeout: 30_000 }).toContain(late.id);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(NO_TEXT_MS);
     expect(await page.locator('main .end').innerHTML()).toBe(before);
     expect((await endWatch(page)).writes).toHaveLength(1);
   });
 });
 
-test('at 320 px and at 200% text, the day line breaks between its 2 facts, and the keyboard reaches the buttons', async ({
+test('at 320 px and at 200% text, the day line breaks between its 2 facts, a fact breaks only if it is wider than the line, and the keyboard reaches the buttons', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -696,29 +744,57 @@ test('at 320 px and at 200% text, the day line breaks between its 2 facts, and t
   const streak = dayLine(page).locator('.streak');
   const first = dayLine(page).locator('strong');
   const heights: number[] = [];
-  const CASES = [
-    { width: 320, textSize: '100%', whole: true },
+  const CASES: { width: number | 'fits' | 'too wide'; textSize: string }[] = [
+    { width: 320, textSize: '100%' },
     // The size of the mockup of the standard.
-    { width: 360, textSize: '200%', whole: true },
-    // The narrowest case. "128 in a row" is wider than the line, so it breaks inside: no text
-    // goes out of the page.
-    { width: 320, textSize: '200%', whole: false },
+    { width: 360, textSize: '200%' },
+    // The narrowest case.
+    { width: 320, textSize: '200%' },
+    // The 2 widths at the limit of the second fact: the fact has 2 px of room, and the fact is
+    // 2 px too wide. The test gets the 2 widths from the measure, so each computer runs the 2
+    // cases with its own font.
+    { width: 'fits', textSize: '200%' },
+    { width: 'too wide', textSize: '200%' },
   ];
-  for (const { width, textSize: size, whole } of CASES) {
-    const textSize = `${width} px, ${size}`;
-    await page.setViewportSize({ width, height: 640 });
+  for (const { width: at, textSize: size } of CASES) {
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+    let width = at;
+    if (typeof width !== 'number') {
+      // The line gets each px of a wider window, so its room grows as the window does.
+      await page.setViewportSize({ width: 360, height: 640 });
+      const { second, room } = await measureFacts(page);
+      const limit = 360 + second - room;
+      width = at === 'fits' ? Math.ceil(limit) + 2 : Math.floor(limit) - 2;
+    }
+    const textSize = `${at === width ? '' : `${at}: `}${width} px, ${size}`;
+    await page.setViewportSize({ width, height: 640 });
     expect(await sidewaysScroll(page), textSize).toBe(0);
-    if (whole) {
+    const facts = await measureFacts(page);
+    const second = fit(facts.second, facts.room);
+    // At 100% text, the second fact fits with each font. At the limit, the case gives the result.
+    if (size === '100%') expect(second, textSize).toBe('fits');
+    if (typeof at !== 'number') expect(second, textSize).toBe(at);
+    const [number, words] = await Promise.all([
+      streak.locator('.streak-count').boundingBox(),
+      streak.locator('.streak-words').boundingBox(),
+    ]);
+    if (second === 'fits') {
       // The second fact is whole: its words are on one line, and the number is on that line.
       expect(await streak.locator('.streak-words').evaluate(linesOf), textSize).toBe(1);
-      const [number, words] = await Promise.all([
-        streak.locator('.streak-count').boundingBox(),
-        streak.locator('.streak-words').boundingBox(),
-      ]);
       expect(number!.y, textSize).toBeLessThan(words!.y + words!.height);
       expect(words!.y, textSize).toBeLessThan(number!.y + number!.height);
       expect(number!.x + number!.width, textSize).toBeLessThanOrEqual(words!.x);
+    }
+    if (second === 'too wide') {
+      // The fact is wider than the line, so it breaks inside, and no text goes out of the page.
+      // The number is on the first line, and words are on a line below it.
+      expect(words!.y + words!.height, textSize).toBeGreaterThan(number!.y + number!.height * 1.5);
+    }
+    // The first fact, with its dot, breaks only if it is wider than the line.
+    const firstLines = await first.evaluate(linesOf);
+    if (fit(facts.first, facts.room) === 'fits') expect(firstLines, textSize).toBe(1);
+    if (fit(facts.first, facts.room) === 'too wide') {
+      expect(firstLines, textSize).toBeGreaterThan(1);
     }
     const [top, below] = await Promise.all([first.boundingBox(), streak.boundingBox()]);
     // With large text, the second fact starts on a line below the first fact.
@@ -778,6 +854,65 @@ test('at 320 px and at 200% text, the day line breaks between its 2 facts, and t
   expect(colors.edges).toEqual([true, true, true]);
   expect(colors.flower).toBe(colors.canvas);
   expect(colors.icons).toEqual([colors.text, colors.text]);
+});
+
+test('at 640 by 320 px, the end does not make the page longer, and the parts that are not in view move with the list', async ({
+  page,
+}) => {
+  const pageScroll = () =>
+    page.evaluate(() => {
+      const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
+      return [scrollHeight - clientHeight, scrollWidth - clientWidth];
+    });
+  await page.setViewportSize({ width: 640, height: 320 });
+  await openOn(page, { practiced: [jan(8), jan(9)], answers: 17, settings: [{ dailyGoal: 10 }] });
+  // How much longer and wider than the window the page is, before the end. The parts of the app
+  // outside the lesson decide these values.
+  const before = await pageScroll();
+  await finishWatched(page);
+  await expect(region(page)).toHaveText('3 days practiced, 3 in a row');
+  // The bars are pinned: only the part between them scrolls.
+  await expect(page.locator('main.lesson')).toHaveAttribute('data-pinned', 'true');
+  const boxes = () =>
+    page.evaluate(() => {
+      const box = (selector: string) => {
+        const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+        return { x, y, width, height, bottom: y + height };
+      };
+      return {
+        line: box('main li.day'),
+        text: box('main li.day .spoken'),
+        list: box('main ul.gains'),
+        region: box('main .end [role="status"]'),
+      };
+    });
+  const first = await boxes();
+  // The day line is below the part that scrolls: the action bar is on top of it.
+  expect(first.line.y).toBeGreaterThan((await page.locator('main .abar').boundingBox())!.y);
+  // A part that is not in view does not make the page longer or wider.
+  expect(await pageScroll()).toEqual(before);
+
+  // The line comes into view. The parts that are not in view moved with it.
+  await dayLine(page).evaluate((line) => line.scrollIntoView({ block: 'center' }));
+  const moved = await boxes();
+  const down = first.line.y - moved.line.y;
+  expect(down).toBeGreaterThan(100);
+  expect(first.text.y - moved.text.y).toBeCloseTo(down, 0);
+  expect(first.region.y - moved.region.y).toBeCloseTo(down, 0);
+  expect(await pageScroll()).toEqual(before);
+  // The text for a screen reader has the box of the line, inside its edge.
+  for (const side of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(moved.text[side] - moved.line[side]), side).toBeLessThanOrEqual(4);
+  }
+  // The status region is at the end of the list.
+  expect(moved.region.y).toBeGreaterThanOrEqual(moved.list.bottom - 1);
+  expect(moved.region.y).toBeLessThanOrEqual(moved.list.bottom + 16);
+  // A touch or a pointer on a part of the line finds the text for a screen reader.
+  for (const part of ['.flower', 'strong', '.dot', '.streak-count', '.streak-words']) {
+    expect(await under(page, part), part).toBe('spoken');
+  }
+  await expect(dayLine(page).locator('.spoken')).toHaveCSS('opacity', '0');
+  await scan(page, 'end with the day counts at 640 by 320 px');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

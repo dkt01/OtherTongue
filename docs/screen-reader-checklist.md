@@ -256,6 +256,7 @@ The end of a lesson shows the day counts only when the data of the account is on
 | C5 | Use an account with a daily goal. Finish lessons until the answers of today reach the goal. Read the list. If the account has no daily goal, mark this step "Not run". | The list has the item "22 answers today. You reached your goal of 20.", with the numbers of the account. It is read as one item. Before the answers reach the goal, the list has no item about a goal. |
 | C6 | With the account that did not practice for 7 days or more, finish a lesson. Read from the heading. | After "Lesson complete" comes the text "Welcome back.". The reader does not say it by itself. No text says how many days passed, and no text says that a count ended. The day line says "1 in a row". |
 | C7 | After C6, finish a lesson again on the same day. Read from the heading. | The text "Welcome back." is not there. |
+| C8 | With TalkBack, put a finger on the day line and move it along the line. With NVDA, move the mouse pointer along the day line, with the mouse tracking of NVDA on. Then scroll the end and do the step again. | At each point of the line, the reader says the 2 counts, for example "3 days practiced, 3 in a row". It is not silent on the line, and it does not say "dot". The mark of TalkBack is around the day line, also after the scroll. |
 
 ## 7. Dictionary
 

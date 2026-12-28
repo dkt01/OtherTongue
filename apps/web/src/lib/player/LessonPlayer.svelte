@@ -91,8 +91,9 @@
   let installBox = $state(false);
   /** The items that this run put into review. Read before the end screen renders. */
   let newInReview = $state.raw<string[]>([]);
+  /** The store of the day counts. The end reads it one time. */
+  const practiceStore = getPractice();
   /** The day counts after this run, and the change of the streak. Read before the end renders. */
-  const practice = getPractice();
   let endPractice = $state.raw<EndPractice>(NO_PRACTICE);
   let streakChange = $state.raw<StreakChange>(NO_CHANGE);
   let message = $state('');
@@ -415,7 +416,7 @@
     if (phase === 'finishing') return;
     // The engine has no step now: no step screen can render while the app decides.
     phase = 'finishing';
-    const data = await readEnd(recorder.saved, () => getEventLog().events(), practice);
+    const data = await readEnd(recorder.saved, () => getEventLog().events(), practiceStore);
     const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
     installBox = box;
@@ -423,7 +424,7 @@
     endPractice = data.practice;
     // The end shows the streak now, so the store saves it as seen. No await from here to the
     // render: an end that does not show saves nothing.
-    streakChange = showEndStreak(practice, data.practice);
+    streakChange = showEndStreak(practiceStore, data.practice);
     phase = 'end';
     void focus();
   }

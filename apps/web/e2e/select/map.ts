@@ -161,9 +161,9 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'redo.spec.ts',
     'voice-check.spec.ts',
   ),
-  // The lesson end shows the day counts (docs/specs/practice-days.md). No main page imports the
-  // practice code yet: the bead that shows the counts there adds its spec here. The time guard
-  // of the counts is in `fold-time.spec.ts`, a timing test.
+  // The practice code has the day counts (docs/specs/practice-days.md). Only the lesson end shows
+  // them. A bead that shows the counts on another page adds the spec of that page here. The time
+  // guard of the counts is in `fold-time.spec.ts`, a timing test.
   'apps/web/src/lib/practice/': ['lesson-end.spec.ts', 'lesson-end-days.spec.ts'],
   'apps/web/src/lib/privacy/': ['privacy.spec.ts', 'review.spec.ts'],
   'apps/web/src/lib/pwa/': union(

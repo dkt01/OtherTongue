@@ -233,12 +233,17 @@ describe('the status region of an end', () => {
     expect(target.querySelectorAll('[role="status"]')).toHaveLength(1);
     expect(status.previousElementSibling).toBe(target.querySelector('ul.gains'));
     expect(status.textContent).toBe('');
+    // The list and the region are in one box, so the region moves with the list.
+    expect(status.parentElement!.className).toMatch(/\bgains-box\b/);
     // The day line in view is in no live region.
     expect(target.querySelector('li.day')!.closest('[role="status"], [aria-live]')).toBeNull();
   });
 
   it('is there with no line too', () => {
-    expect(region(render()).textContent).toBe('');
+    const target = render();
+    expect(target.querySelector('.gains-box')).toBeNull();
+    expect(target.querySelectorAll('[role="status"]')).toHaveLength(1);
+    expect(region(target).textContent).toBe('');
   });
 
   it.each<[string, boolean, StreakChange]>([

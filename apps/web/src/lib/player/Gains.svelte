@@ -8,9 +8,12 @@
   - Each line is in the first render. The one part that changes is the streak in view, where the
     motion of the count plays (docs/design-standard/motion.md, named motion 15). The text for a
     screen reader has the new count from the first render: the day line has that text one time,
-    not in view, and its parts in view are hidden from a screen reader.
+    not in view, and its parts in view are hidden from a screen reader. The box of that text is
+    the box of the line, so a touch or a pointer on the line finds the text.
   - The status region is always there, and it starts empty. It gets the text of the day line one
     time, after the focus is on the title, and only at an end where the count changed.
+  - A part that is not in view has its place in a box of this component. Thus it moves with the
+    part of the page that scrolls, and it does not make the page longer.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
@@ -94,74 +97,95 @@
     return () => clearTimeout(timer);
   });
 
-  const any = $derived(lines.length > 0 || practice.goal !== null || practice.days !== null);
+  const hasList = $derived(lines.length > 0 || practice.goal !== null || practice.days !== null);
 </script>
 
-{#if any}
-  <!-- The role: a list with no markers is not a list in Safari. -->
-  <ul class="gains" role="list">
-    {#each lines as line (line.id)}
-      <li class="gain">
-        <!-- The icon "spark" of the design standard. The words beside it carry the meaning. -->
-        <svg class="gain-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" />
-        </svg>
-        <span><strong>{line.count}</strong> {line.text}</span>
-      </li>
-    {/each}
-    {#if practice.goal}
-      <li class="gain goal">
-        <!-- The icon "target" of the design standard. -->
-        <svg class="gain-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 11.8v.4" />
-        </svg>
-        <span>
-          <strong>{answersToday(practice.goal.answers)}</strong>
-          {reachedGoal(practice.goal.of)}
-        </span>
-      </li>
-    {/if}
-    {#if practice.days !== null}
-      <li class="gain day" class:rise={motion === 'rise'} class:enter={motion === 'enter'}>
-        <!-- The small flower of the skin. It is a decoration, and it is the same for each count. -->
-        <svg class="flower" viewBox="0 0 24 24" aria-hidden="true">
-          {#each PETALS as [cx, cy] (`${cx} ${cy}`)}<circle {cx} {cy} r="3.1" />{/each}
-          <circle cx="12" cy="12" r="3.4" />
-        </svg>
-        <!--
-          One text for a screen reader: "12 days practiced, 5 in a row". It has the new count from
-          the first render, and a screen reader reads the line as one part. The text in view has
-          the same words, with the middle dot, and with the number that moves.
-        -->
-        <span class="unseen">{dayCountText(practice.days, practice.streak?.count ?? null)}</span>
-        <!-- No white space before the dot: it stays on the line of the first fact. -->
-        <span class="day-facts" aria-hidden="true">
-          <strong>{daysPracticed(practice.days)}</strong>{#if practice.streak}<span
-              class="dot"
-              aria-hidden="true"
-            >
-              {DOT}
-            </span>
-            <span class="streak">
-              <span class="streak-count">
-                {#if old !== null}
-                  <span class="old" aria-hidden="true" use:whenMotionEnds={() => (old = null)}>
-                    {old}
-                  </span>
-                {/if}
-                <span class="new">{practice.streak.count}</span>
-              </span>
-              <span class="streak-words">{IN_A_ROW}</span>
-            </span>{/if}
-        </span>
-      </li>
-    {/if}
-  </ul>
-{/if}
 <!-- The next element after the list. The day line in view is not in a live region. -->
-<p class="unseen" role="status">{announcement}</p>
+{#snippet region()}
+  <p class="visually-hidden region" role="status">{announcement}</p>
+{/snippet}
+
+{#if hasList}
+  <!-- The box of the list and of the status region: the region has its place after the list. -->
+  <div class="gains-box">
+    <!-- The role: a list with no markers is not a list in Safari. -->
+    <ul class="gains" role="list">
+      {#each lines as line (line.id)}
+        <li class="gain">
+          <!-- The icon "spark" of the design standard. The words beside it carry the meaning. -->
+          <svg class="gain-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" />
+          </svg>
+          <span><strong>{line.count}</strong> {line.text}</span>
+        </li>
+      {/each}
+      {#if practice.goal}
+        <li class="gain goal">
+          <!-- The icon "target" of the design standard. -->
+          <svg class="gain-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 11.8v.4" />
+          </svg>
+          <span>
+            <strong>{answersToday(practice.goal.answers)}</strong>
+            {reachedGoal(practice.goal.of)}
+          </span>
+        </li>
+      {/if}
+      {#if practice.days !== null}
+        <li class="gain day" class:rise={motion === 'rise'} class:enter={motion === 'enter'}>
+          <!-- The small flower of the skin. It is a decoration, the same for each count. -->
+          <svg class="flower" viewBox="0 0 24 24" aria-hidden="true">
+            {#each PETALS as [cx, cy] (`${cx} ${cy}`)}<circle {cx} {cy} r="3.1" />{/each}
+            <circle cx="12" cy="12" r="3.4" />
+          </svg>
+          <!--
+            One text for a screen reader: "12 days practiced, 5 in a row". It has the new count
+            from the first render, and a screen reader reads the line as one part. The text in
+            view has the same words, with the middle dot, and with the number that moves.
+          -->
+          <span class="spoken">{dayCountText(practice.days, practice.streak?.count ?? null)}</span>
+          <!-- No white space before the dot: it stays on the line of the first fact. -->
+          <span class="day-facts" aria-hidden="true">
+            <strong>{daysPracticed(practice.days)}</strong>{#if practice.streak}<span
+                class="dot"
+                aria-hidden="true"
+              >
+                {DOT}
+              </span>
+              <span class="streak">
+                <span class="streak-count">
+                  {#if old !== null}
+                    <span class="old" aria-hidden="true" use:whenMotionEnds={() => (old = null)}>
+                      {old}
+                    </span>
+                  {/if}
+                  <span class="new">{practice.streak.count}</span>
+                </span>
+                <span class="streak-words">{IN_A_ROW}</span>
+              </span>{/if}
+          </span>
+        </li>
+      {/if}
+    </ul>
+    {@render region()}
+  </div>
+{:else}
+  <!-- With no list, the end has no day line, so the region gets no text. Each end has the region. -->
+  {@render region()}
+{/if}
 
 <style>
+  /* The status region is out of the flow. This box holds it, so it moves with the list. */
+  .gains-box {
+    position: relative;
+    width: 100%;
+  }
+
+  /* The style sheet of the lesson gives a paragraph with text a margin. */
+  .region {
+    margin: 0;
+  }
+
   .gains {
     display: grid;
     gap: var(--c-space-2);
@@ -173,6 +197,8 @@
   }
 
   .gain {
+    /* The box of the text for a screen reader of the day line. */
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--c-space-3);
@@ -207,15 +233,17 @@
     fill: var(--s-color-deco);
   }
 
-  /* Not in view, and still there for a screen reader. */
-  .unseen {
+  /*
+   * The text of the day line for a screen reader. It is not in view. Its box is the box of the
+   * line, on top of the parts in view. Thus a touch or a pointer at each point of the line finds
+   * this text, and not a part that a screen reader does not get.
+   */
+  .spoken {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
+    inset: 0;
+    z-index: 1;
     overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    opacity: 0;
   }
 
   /*
@@ -243,6 +271,15 @@
     grid-area: 1 / 1;
   }
 
+  /*
+   * The old number of a rise is in view only while its motion plays. If the motion does not run,
+   * for example with a style sheet of the learner that stops each animation, the old number is
+   * not on top of the new number.
+   */
+  .old {
+    opacity: 0;
+  }
+
   /* Only `opacity` and `transform` change. Each part ends in its own state. */
   @keyframes rise {
     from {
@@ -251,15 +288,19 @@
     }
   }
 
-  /* The parts of the count of the streak. Each part gives its own start or end state. */
-  @keyframes from {
+  /* A part of the count of the streak comes in. Each part gives its own start state. */
+  @keyframes streak-in {
     from {
       opacity: var(--_opacity);
       transform: var(--_from);
     }
   }
 
-  @keyframes to {
+  /* The old number goes out. It is in view from the start of the end to the end of its motion. */
+  @keyframes streak-out {
+    from {
+      opacity: 1;
+    }
     to {
       opacity: 0;
       transform: var(--_to);
@@ -294,17 +335,17 @@
     :is(.rise, .enter) .flower {
       --_from: rotate(-180deg);
       --_opacity: 1;
-      animation: from var(--c-motion-pop) var(--c-ease-enter) var(--_start) both;
+      animation: streak-in var(--c-motion-pop) var(--c-ease-enter) var(--_start) both;
     }
     /* A rise: the old number moves up by the height of its line and out. Then the new one comes. */
     .rise .old {
       --_to: translateY(-100%);
-      animation: to var(--c-motion-leave-step) var(--c-ease-exit) var(--_start) both;
+      animation: streak-out var(--c-motion-leave-step) var(--c-ease-exit) var(--_start) both;
     }
     :is(.rise, .enter) .new {
       --_from: translateY(100%);
       --_opacity: 0;
-      animation: from var(--c-motion-step) var(--c-ease-enter) var(--_start) both;
+      animation: streak-in var(--c-motion-step) var(--c-ease-enter) var(--_start) both;
     }
     .rise .new {
       animation-delay: calc(var(--_start) + var(--c-motion-end-gap) * 2);
@@ -316,7 +357,7 @@
     .enter :is(.dot, .streak-words) {
       --_from: none;
       --_opacity: 0;
-      animation: from var(--c-motion-step) var(--c-ease-enter) var(--_start) both;
+      animation: streak-in var(--c-motion-step) var(--c-ease-enter) var(--_start) both;
     }
   }
 
