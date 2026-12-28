@@ -10,12 +10,16 @@
  * - **Not ready.** `counts` is null before the first read, after a failed read and while the data
  *   of the account is not ready. Then `view` shows nothing, and the store saves no seen streak and
  *   no seen note. The settings do not wait: they have the values of the events on this device.
- * - **No step rejects.** A failed read keeps the settings in memory (the defaults at first). A
- *   failed write of a setting keeps the choice in memory, and `persistent` is false.
+ * - **No step rejects.** A failed read gives the defaults (section 7, rule 7). A choice of this
+ *   page load stays, if its write failed or the learner made it during that read. A failed write
+ *   of the daily goal or of "Show the day count" makes `persistent` false.
  * - **Synced settings** come from the fold of `setting.changed`, and only `saveSetting` writes
  *   them. `kv` of the user database keeps only the seen streaks, through the connection of the
  *   event log.
- * - **User change.** The values of one user never show for another user.
+ * - **User change.** The memory is that of one sign-in: one user with one event log. The values
+ *   of one sign-in never show for another user, or after the same user signs in again.
+ * - **2 reads at the same time.** The read that started last wins. A `finish` of an older read
+ *   does nothing after it.
  */
 import { getAuth } from '../auth/auth.svelte';
 import { learnerSettings, rejectedDayNote, saveSetting } from '../events/learner-settings';
@@ -40,12 +44,27 @@ import {
 } from './streak';
 import { practiceView, type PracticeView } from './view';
 
-/** The values with no `setting.changed` event (docs/specs/progress.md section 2.2). */
-const DEFAULTS: LearnerSettings = { dailyGoal: 0, showDayCount: true, dayNoteSeen: false };
+/** The values with no `setting.changed` event: the fold has them (progress.md section 2.2). */
+const DEFAULTS: LearnerSettings = learnerSettings([]);
 
 const FIELDS = Object.keys(DEFAULTS) as (keyof LearnerSettings)[];
 
+/** The choices of the learner. `dayNoteSeen` is not one: the app writes it. */
+const CHOICES = ['dailyGoal', 'showDayCount'] as const satisfies readonly (keyof LearnerSettings)[];
+
 type Seen = Partial<Record<Place, Streak>>;
+
+/**
+ * One sign-in in this page load: the user, and the event log of that sign-in. Sign-out takes the
+ * log away with no reload, so a later sign-in has a new log, also for the same user.
+ */
+interface SignIn {
+  userId: string;
+  log: EventLog;
+}
+
+const sameSignIn = (one: SignIn | undefined, other: SignIn | undefined): boolean =>
+  one !== undefined && one.userId === other?.userId && one.log === other.log;
 
 /** What the store reads from the page. A test gives its own. */
 export interface PracticeDeps {
@@ -73,7 +92,10 @@ const pageDeps: PracticeDeps = {
 
 /** The first step of a read. Give it to `finish` with the events that were read after it. */
 export interface ReadStart {
-  userId: string | undefined;
+  /** The sign-in when the step started. `undefined`: no user, or the user has no log. */
+  signIn: SignIn | undefined;
+  /** The number of the step. A step that started later has a higher number. */
+  read: number;
   /** The data of the account is ready (docs/specs/whats-new.md section 1). */
   ready: boolean;
   seen: Seen;
@@ -86,7 +108,8 @@ export interface ReadStart {
 export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   const deps = { ...pageDeps, ...given };
 
-  let owner = $state<string | undefined>(undefined);
+  /** Raw: a proxy of the log is not the log. */
+  let owner = $state.raw<SignIn | undefined>(undefined);
   let counts = $state.raw<PracticeCounts | null>(null);
   let settings = $state.raw<LearnerSettings>(DEFAULTS);
   let rejectedNote = $state(false);
@@ -106,13 +129,27 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   let written: Partial<Record<keyof LearnerSettings, number>> = {};
   /** The writes that run now. None of them rejects. */
   let writing: Promise<void> = Promise.resolve();
+  /** The number of the last `begin`, and that of the last read that `finish` applied. */
+  let begun = 0;
+  let applied = 0;
 
-  const mine = () => owner !== undefined && owner === deps.userId();
+  /** The sign-in now. `undefined`: no user, or the user has no log during a sign-in or sign-out. */
+  function signInNow(): SignIn | undefined {
+    const userId = deps.userId();
+    if (userId === undefined) return undefined;
+    try {
+      return { userId, log: deps.log() };
+    } catch {
+      return undefined;
+    }
+  }
 
-  /** Empties the memory when the user changes. */
-  function adopt(userId: string) {
-    if (owner === userId) return;
-    owner = userId;
+  const mine = () => sameSignIn(owner, signInNow());
+
+  /** Empties the memory when the sign-in changes. */
+  function adopt(signIn: SignIn) {
+    if (sameSignIn(owner, signIn)) return;
+    owner = signIn;
     counts = null;
     settings = DEFAULTS;
     rejectedNote = false;
@@ -130,19 +167,23 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
 
   /** Step 1: the sync state, then the seen streaks. It never rejects. */
   async function begin(): Promise<ReadStart> {
-    const userId = deps.userId();
+    const signIn = signInNow();
     const start: ReadStart = {
-      userId,
+      signIn,
+      read: ++begun,
       ready: false,
       seen: {},
-      failed: userId === undefined,
+      failed: signIn === undefined,
       settingWrites,
       seenWrites,
     };
-    if (userId === undefined) return start;
-    adopt(userId);
+    if (!signIn) {
+      if (deps.userId() !== undefined) console.warn('practice: the user has no event log');
+      return start;
+    }
+    adopt(signIn);
     try {
-      const db = await deps.log().database();
+      const db = await signIn.log.database();
       start.ready = deps.signedUpHere() || (await hasSynced(db));
       const rows = await db.kv.bulkGet(PLACES.map(seenKey));
       PLACES.forEach((place, i) => {
@@ -156,37 +197,59 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     return start;
   }
 
+  /** The settings of a read, with the choices of this page load that the read does not have. */
+  function withChoices(read: LearnerSettings, start: ReadStart): LearnerSettings {
+    const next = { ...read, ...unsaved };
+    // A choice that was made during this read is newer than the events of the read.
+    for (const field of FIELDS) {
+      if ((written[field] ?? 0) > start.settingWrites) {
+        Object.assign(next, { [field]: settings[field] });
+      }
+    }
+    return next;
+  }
+
+  /** A failed read: no counts, and the defaults (section 7, rule 7). */
+  function failRead(start: ReadStart) {
+    counts = null;
+    settings = withChoices(DEFAULTS, start);
+    rejectedNote = false;
+  }
+
   /**
    * Step 2: the events that the caller read after `begin`, or null if that read failed. It reads
-   * the device clock one time. It never throws. A step for another user than the one now does
-   * nothing.
+   * the device clock one time. It never throws. It does nothing for a step of another sign-in
+   * than the one now, and for a step that started before the last one that it applied.
    */
   function finish(start: ReadStart, events: readonly UserEvent[] | null): void {
-    if (start.userId === undefined || start.userId !== deps.userId()) return;
-    adopt(start.userId);
+    const signIn = start.signIn;
+    if (!signIn || !sameSignIn(signIn, signInNow()) || start.read < applied) return;
+    adopt(signIn);
+    applied = start.read;
     if (start.failed || !events) {
-      counts = null;
+      failRead(start);
       return;
     }
     try {
       const now = deps.now();
-      const folded = { ...learnerSettings(events), ...unsaved };
-      // A choice that was made during this read is newer than the events of the read.
-      for (const field of FIELDS) {
-        if ((written[field] ?? 0) > start.settingWrites) {
-          Object.assign(folded, { [field]: settings[field] });
-        }
-      }
-      settings = folded;
-      rejectedNote = rejectedDayNote(events);
+      // Calculate each value before the store changes, so that a failure changes no part alone.
+      const read = {
+        settings: learnerSettings(events),
+        rejectedNote: rejectedDayNote(events),
+        day: deps.dayOf(now),
+        offset: deps.offsetOf(now),
+        counts: start.ready ? practiceCounts(events, now, deps.dayOf) : null,
+      };
+      settings = withChoices(read.settings, start);
+      rejectedNote = read.rejectedNote;
       if (start.seenWrites === seenWrites) seen = start.seen;
       readAt = now;
-      readDay = deps.dayOf(now);
-      readOffset = deps.offsetOf(now);
-      counts = start.ready ? practiceCounts(events, now, deps.dayOf) : null;
+      readDay = read.day;
+      readOffset = read.offset;
+      counts = read.counts;
     } catch (error) {
       console.warn('practice: cannot count', error);
-      counts = null;
+      failRead(start);
     }
   }
 
@@ -194,9 +257,9 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   async function read(): Promise<void> {
     const start = await begin();
     let events: UserEvent[] | null = null;
-    if (!start.failed) {
+    if (start.signIn && !start.failed) {
       try {
-        events = await deps.log().events();
+        events = await start.signIn.log.events();
       } catch (error) {
         console.warn('practice: cannot read the events', error);
       }
@@ -216,9 +279,9 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
 
   /** The choice applies at once, with no new read of the events. Then the writer stores it. */
   function choose(change: SettingChange): Promise<void> {
-    const userId = deps.userId();
-    if (userId === undefined) return Promise.resolve();
-    adopt(userId);
+    const signIn = signInNow();
+    if (!signIn) return Promise.resolve();
+    adopt(signIn);
     settings = { ...settings, ...change };
     const fields = Object.keys(change) as (keyof LearnerSettings)[];
     const mark = () => fields.forEach((field) => (written[field] = ++settingWrites));
@@ -226,16 +289,17 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     const save = async () => {
       let failed = false;
       try {
-        await saveSetting(deps.log(), change, deps.signedUpHere());
+        await saveSetting(signIn.log, change, deps.signedUpHere());
       } catch (error) {
         failed = true;
         console.warn('practice: cannot save the setting; it stays in memory only', error);
       }
-      if (owner !== userId) return;
+      if (!sameSignIn(owner, signIn)) return;
       if (failed) Object.assign(unsaved, change);
       else for (const field of fields) delete unsaved[field];
       mark();
-      persistent = Object.keys(unsaved).length === 0;
+      // The note is not a choice, so a failed write of `dayNoteSeen` does not count here.
+      persistent = !CHOICES.some((field) => field in unsaved);
     };
     return track(save());
   }
@@ -255,22 +319,26 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   /**
    * A place shows the streak now. It gives the kind of the change since that place showed a streak
    * last, and saves the streak as seen at once, also for the kind `none`. With no streak in view,
-   * the kind is `none` and the last value stays. A failed save shows no error: the motion can play
-   * again after a reload. Call it one time when a page view or an end starts. After a change in
-   * view, call it again and play no motion (section 5, rule 4).
+   * the kind is `none` and the last value stays. A failed save shows no error: the next read takes
+   * the stored value again, so the motion can play again in the next page view. Call it one time
+   * when a page view or an end starts. After a change in view, call it again and play no motion
+   * (section 5, rule 4).
    */
   function showStreak(place: Place): StreakChange {
     const streak = view().streak;
     const before = seen[place] ?? null;
     const change = streakChange(before, streak);
-    if (!streak || (before?.count === streak.count && before.start === streak.start)) return change;
+    // A streak in view is that of the owner.
+    const signIn = owner;
+    if (!streak || !signIn) return change;
+    if (before?.count === streak.count && before.start === streak.start) return change;
     seen = { ...seen, [place]: streak };
     seenWrites++;
     const row = { key: seenKey(place), value: { count: streak.count, start: streak.start } };
     const save = async () => {
       try {
         // The connection of the log: a second one could make a deleted database again.
-        await (await deps.log().database()).kv.put(row);
+        await (await signIn.log.database()).kv.put(row);
       } catch (error) {
         console.warn('practice: cannot save the seen streak', error);
       }

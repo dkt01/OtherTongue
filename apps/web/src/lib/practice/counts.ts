@@ -121,12 +121,8 @@ export function welcomeBack(
   );
   const days = [...new Set(upTo.map((other) => other.day))].sort((a, b) => a - b);
   // The day after the latest gap.
-  let back: DayNumber | null = null;
-  for (let i = 1; i < days.length; i++) {
-    if (days[i]! - days[i - 1]! >= GAP_DAYS) back = days[i]!;
-  }
-  if (back === null) return false;
-  const after = back;
+  const after = days.findLast((day, i) => i > 0 && day - days[i - 1]! >= GAP_DAYS);
+  if (after === undefined) return false;
   return !upTo.some(
     (other) => other !== done && other.event.type === 'lesson.completed' && other.day >= after,
   );

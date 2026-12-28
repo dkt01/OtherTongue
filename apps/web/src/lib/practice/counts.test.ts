@@ -266,7 +266,7 @@ describe('the real localDay, in America/New_York', () => {
 
   /**
    * Sets the `TZ` variable of the process, which Node reads again at each change. A `localDay`
-   * with one fixed offset fails these rows. First check that the zone applies.
+   * with one fixed offset fails 1 or more of these rows. First check that the zone applies.
    */
   function inNewYork() {
     vi.stubEnv('TZ', 'America/New_York');
@@ -480,10 +480,11 @@ describe('"Welcome back."', () => {
     const events = [event('lesson.completed', Date.UTC(2026, 11, 20, 12), { lessonId: 'l1' })];
     events.push(lesson(jan(2)), lesson(jan(3)), end);
     expect(back(events, end, jan(20, 23))).toBe(true);
-    // 2 January 02:30 UTC and 10 January 04:00 UTC: 8 days apart in K, 7 days apart in N.
+    // 2 January 02:30 UTC and 10 January 04:00 UTC: 8 days apart in K and in N.
     const zoned = lesson(jan(10, 4));
-    const pair = [lesson(jan(2, 2, 30)), lesson(jan(3, 2, 30)), zoned];
-    expect(back(pair, zoned, jan(10, 6), K)).toBe(false);
+    // With practice on 3 January in K, the last 2 practice days are 7 days apart: no gap.
+    const noGap = [lesson(jan(2, 2, 30)), lesson(jan(3, 2, 30)), zoned];
+    expect(back(noGap, zoned, jan(10, 6), K)).toBe(false);
     const alone = [lesson(jan(2, 2, 30)), zoned];
     expect(back(alone, zoned, jan(10, 6), K)).toBe(true);
     // In N: 1 January 21:30 and 9 January 23:00.

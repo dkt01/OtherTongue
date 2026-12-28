@@ -71,6 +71,15 @@ async function reload(over: Partial<PracticeDeps> = {}) {
   return store;
 }
 
+/** Sign-out with no page load: it deletes the user database and takes the log away. */
+async function signOut() {
+  const old = log();
+  await (await old.database()).delete();
+  await old.close();
+  logs.delete(page.user!);
+  page.user = undefined;
+}
+
 const settingEvents = async (of = log()) =>
   (await of.events()).filter((event) => event.type === 'setting.changed');
 
@@ -164,12 +173,19 @@ describe('a read', () => {
 
   it('row 73: a database that does not open gives the defaults, and no step rejects', async () => {
     const warn = quiet();
+    await pulled([setting(jan(8), { dailyGoal: 20 })]);
+    // Each one is one log for the whole sign-in, as the log of the app is.
+    const noDatabase = {
+      ...log(),
+      database: () => Promise.reject(new Error('storage: no answer')),
+    };
+    const noEvents = { ...log(), events: () => Promise.reject(new Error('cannot read')) };
     const broken = [
       () => {
         throw new Error('event log: no user is signed in');
       },
-      () => ({ ...log(), database: () => Promise.reject(new Error('storage: no answer')) }),
-      () => ({ ...log(), events: () => Promise.reject(new Error('cannot read')) }),
+      () => noDatabase,
+      () => noEvents,
     ];
     for (const failing of broken) {
       const store = newStore({ log: failing });
@@ -184,25 +200,81 @@ describe('a read', () => {
     expect(warn).toHaveBeenCalledTimes(broken.length);
   });
 
-  it('row 73: a failed read after a good one shows no counts and keeps the settings', async () => {
+  it('row 73: a failed read after a good one gives no counts and the defaults', async () => {
     quiet();
     await pulled([...practice(), setting(jan(8), { dailyGoal: 20 })]);
     await synced();
-    let fail = false;
-    const store = newStore({
-      log: () => (fail ? { ...log(), events: () => Promise.reject(new Error('gone')) } : log()),
-    });
+    const store = newStore();
     await store.read();
     expect(store.counts?.days).toBe(3);
-    fail = true;
+    expect(store.settings.dailyGoal).toBe(20);
+    vi.spyOn(log(), 'events').mockRejectedValueOnce(new Error('gone'));
     await store.read();
     expect(store.counts).toBeNull();
+    expect(store.settings).toEqual(DEFAULTS);
+    expect(store.view).toEqual(NOTHING);
+    expect(store.needsRead()).toBe(true);
+    // The next read is good again.
+    await store.read();
     expect(store.settings.dailyGoal).toBe(20);
     // A load step that could not read its events.
-    fail = false;
-    await store.read();
     store.finish(await store.begin(), null);
     expect(store.counts).toBeNull();
+    expect(store.settings).toEqual(DEFAULTS);
+  });
+
+  it('row 73: after a failed read, a choice that is in memory only stays', async () => {
+    quiet();
+    await pulled([...practice(), setting(jan(8), { dailyGoal: 20 })]);
+    await synced();
+    const store = newStore();
+    await store.read();
+    // A choice whose write failed.
+    vi.spyOn(log(), 'append').mockRejectedValueOnce(new Error('QuotaExceededError'));
+    await store.setDailyGoal(30);
+    store.finish(await store.begin(), null);
+    expect(store.settings).toEqual({ ...DEFAULTS, dailyGoal: 30 });
+    expect(store.persistent).toBe(false);
+    // A choice that the learner makes during the read.
+    const start = await store.begin();
+    const saving = store.setShowDayCount(false);
+    store.finish(start, null);
+    expect(store.settings).toEqual({ ...DEFAULTS, dailyGoal: 30, showDayCount: false });
+    await saving;
+    // The next good read has the stored choice, and the choice whose write failed.
+    await store.read();
+    expect(store.settings).toEqual({ ...DEFAULTS, dailyGoal: 30, showDayCount: false });
+  });
+
+  it('2 reads at the same time: the read that started last wins', async () => {
+    await pulled(practice());
+    await synced();
+    const store = newStore();
+    const first = await store.begin();
+    const old = await log().events();
+    await pulled([lesson(jan(7)), setting(jan(9), { dailyGoal: 20 })]);
+    const second = await store.begin();
+    const current = await log().events();
+    store.finish(second, current);
+    expect(store.counts?.days).toBe(4);
+    expect(store.settings.dailyGoal).toBe(20);
+    // The older read ends last, with its events or with a failure. It changes nothing.
+    store.finish(first, old);
+    expect(store.counts?.days).toBe(4);
+    expect(store.settings.dailyGoal).toBe(20);
+    store.finish(first, null);
+    expect(store.counts?.days).toBe(4);
+    expect(store.settings.dailyGoal).toBe(20);
+
+    // 2 reads that end in the order of their starts: each one applies.
+    const third = await store.begin();
+    const fourth = await store.begin();
+    store.finish(third, old);
+    expect(store.counts?.days).toBe(3);
+    expect(store.settings.dailyGoal).toBe(0);
+    store.finish(fourth, current);
+    expect(store.counts?.days).toBe(4);
+    expect(store.settings.dailyGoal).toBe(20);
   });
 
   it('does nothing with no user', async () => {
@@ -415,6 +487,74 @@ describe('the settings', () => {
     expect(store.settings).toEqual({ ...DEFAULTS, dailyGoal: 20, showDayCount: false });
   });
 
+  it('the same user signs out and in again with no reload: no old value shows', async () => {
+    const account = [...practice(), setting(jan(8), { dailyGoal: 20 })];
+    await pulled(account);
+    await synced();
+    // One store for the whole test, as in the app.
+    const store = newStore();
+    await store.read();
+    expect(store.view).toMatchObject({ days: 3, goal: { answers: 14, of: 20 } });
+    expect(store.showStreak('bar')).toEqual({ kind: 'other' });
+    await store.saved();
+    // A read starts before the sign-out. It ends after the next sign-in.
+    const before = await store.begin();
+    const events = await log().events();
+
+    const name = page.user!;
+    await signOut();
+    expect(store.counts).toBeNull();
+    expect(store.settings).toEqual(DEFAULTS);
+
+    // The same user signs in: a new log. The first sync brought only 1 event until now.
+    page.user = name;
+    await pulled([account[0]!]);
+    const empty = () => {
+      expect(store.counts).toBeNull();
+      expect(store.settings).toEqual(DEFAULTS);
+      expect(store.view).toEqual(NOTHING);
+      expect(store.persistent).toBe(true);
+      expect(store.needsRead()).toBe(true);
+      expect(store.showStreak('bar')).toEqual({ kind: 'none' });
+    };
+    empty();
+    // The read of the old sign-in ends now.
+    store.finish(before, events);
+    empty();
+    // The data of the account is not ready: nothing shows, and the app saves nothing.
+    await store.read();
+    expect(store.counts).toBeNull();
+    expect(store.view).toEqual(NOTHING);
+    expect(store.showStreak('bar')).toEqual({ kind: 'none' });
+    await store.noteShown();
+    await store.saved();
+    expect(await seenRows()).toEqual([]);
+    expect(await settingEvents()).toEqual([]);
+
+    // The first sync ends. The seen streak did not come back (section 5, rule 7).
+    await pulled(account);
+    await synced();
+    await store.read();
+    expect(store.view).toMatchObject({ days: 3, goal: { answers: 14, of: 20 } });
+    expect(store.showStreak('bar')).toEqual({ kind: 'other' });
+    await store.saved();
+  });
+
+  it('a choice after a new sign-in of the same user starts from the defaults', async () => {
+    await pulled([setting(jan(8), { dailyGoal: 20 })]);
+    await synced();
+    const store = newStore();
+    await store.read();
+    const name = page.user!;
+    await signOut();
+    page.user = name;
+    await store.setShowDayCount(false);
+    expect(store.settings).toEqual({ ...DEFAULTS, showDayCount: false });
+    expect((await settingEvents()).map((event) => event.payload)).toEqual([
+      { showDayCount: false },
+    ]);
+  });
+
   it('a read that ends for another user changes nothing', async () => {
     await pulled([...practice(), setting(jan(8), { dailyGoal: 20 })]);
     await synced();
@@ -623,10 +763,19 @@ describe('the note "New: days practiced"', () => {
     await synced();
     const store = newStore();
     await store.read();
-    vi.spyOn(log(), 'append').mockRejectedValue(new Error('QuotaExceededError'));
+    const append = vi.spyOn(log(), 'append').mockRejectedValue(new Error('QuotaExceededError'));
     await expect(store.noteShown()).resolves.toBeUndefined();
-    vi.restoreAllMocks();
-    expect((await reload()).view.note).toBe(true);
+    // The note is not a choice of the learner, so the settings do not show "not saved".
+    expect(store.persistent).toBe(true);
+    await store.setDailyGoal(20);
+    expect(store.persistent).toBe(false);
+    // The goal is saved now. The note is not.
+    append.mockRestore();
+    await store.setDailyGoal(20);
+    expect(store.persistent).toBe(true);
+    const next = await reload();
+    expect(next.settings.dailyGoal).toBe(20);
+    expect(next.view.note).toBe(true);
   });
 });
 

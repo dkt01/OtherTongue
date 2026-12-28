@@ -12,7 +12,7 @@ export interface PracticeView {
   /** The streak, the second fact of the day count. Null: the days show alone, or nothing shows. */
   streak: Streak | null;
   /** The goal chip and the goal row of the "Today" card. `answers` is not limited to `of`. */
-  goal: { answers: number; of: 10 | 20 | 30 } | null;
+  goal: { answers: number; of: Exclude<LearnerSettings['dailyGoal'], 0> } | null;
   /** The goal line at an end: the answers of today are the goal or more. */
   goalReached: boolean;
   /** The "Today" card: 1 or more of its rows shows. */
