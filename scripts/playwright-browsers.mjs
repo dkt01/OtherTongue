@@ -111,7 +111,9 @@ function main(repair) {
   }
   for (const { name, dir } of broken) console.log(`Half-finished install of ${name}: ${dir}`);
   if (installRunning(root)) {
-    console.error('An install runs now, or one stopped less than a minute ago. Wait, then run this again.');
+    console.error(
+      'An install runs now, or one stopped less than a minute ago. Wait, then run this again.',
+    );
     return 1;
   }
   if (!repair) {
