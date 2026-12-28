@@ -4,8 +4,8 @@
 // counts have unit tests in src/lib/practice/.
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
-import { DESKTOP, finishCourseLesson, h1, link, openHome, PHONE, place } from './lib/course';
-import { release, takeMotions, watchMotion, type Motion } from './lib/motion';
+import { DESKTOP, finishCourseLesson, h1, link, openHome, PHONE, place, row } from './lib/course';
+import { motionEnd, release, takeMotions, watchMotion, type Motion } from './lib/motion';
 import { systemColors } from './lib/pixels';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -651,22 +651,22 @@ const contentFrames = (page: Page) =>
     (window as unknown as { otFrames: Frame[] }).otFrames.filter((frame) => frame.content),
   );
 
+/** Holds each request that matches, until the function that it gives is called. */
+async function holdRequests(page: Page, url: string) {
+  let let_go = () => {};
+  const gate = new Promise<void>((resolve) => (let_go = resolve));
+  await page.route(url, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return let_go;
+}
+
 test.describe('a cold start on another main page', () => {
   // So that `page.route` sees the requests for the chunks.
   test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 740 } });
 
   const practice = [NOTE_SEEN, goalOf(10), ...practiceOn(8, 9), ...answersAt(14, jan(10, 9))];
-
-  /** Holds each request that matches, until the function that it gives is called. */
-  async function holdRequests(page: Page, url: string) {
-    let let_go = () => {};
-    const gate = new Promise<void>((resolve) => (let_go = resolve));
-    await page.route(url, async (route) => {
-      await gate;
-      await route.continue();
-    });
-    return let_go;
-  }
 
   test('on the Dictionary, the chips and the content show in the same paint (row 90)', async ({
     page,
@@ -749,6 +749,114 @@ test.describe('a cold start on another main page', () => {
     await you(page).click();
     await expect(h1(page)).toHaveText('You');
     await expectWords(goalChip(page), '14 of 20 answers today');
+  });
+});
+
+// --- The note needs the day chip ---------------------------------------------------------------
+
+const CHIPS_CODE = '**/assets/TopChips-*.js';
+
+/** Records each chip and each note that is in the page, at any time of a page load. */
+const watchChipsAndNote = (page: Page) =>
+  page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { otParts: string[] }).otParts = seen;
+    new MutationObserver(() => {
+      for (const part of document.querySelectorAll('header.topbar .stat, main .day-note'))
+        seen.push(part.className);
+    }).observe(document, { subtree: true, childList: true });
+  });
+const chipsAndNotes = (page: Page) =>
+  page.evaluate(() => (window as unknown as { otParts: string[] }).otParts);
+
+/** The next response with the code of the chips. Call it before the request can start. */
+const chipsCodeResponse = (page: Page) =>
+  page.waitForResponse((response) => /\/assets\/TopChips-[^/]*\.js$/.test(response.url()));
+
+/** Waits until the page has run the code of the chips, and the tasks that waited for it. */
+async function chipsCodeRan(page: Page, response: ReturnType<typeof chipsCodeResponse>) {
+  const url = (await response).url();
+  // The text of an import: the test transform does not change it.
+  await page.evaluate(`import(${JSON.stringify(url)}).then(() => {})`);
+}
+
+test.describe('on Learn, with a note that is due and no code of the chips', () => {
+  // So that `page.route` sees the requests for the chunks.
+  test.use({ serviceWorkers: 'block' });
+
+  /** A learner with 2 practice days, who did not see the note, has Learn open. */
+  async function ready(page: Page) {
+    await page.clock.setFixedTime(NOW);
+    await watchChipsAndNote(page);
+    await openHome(page);
+    await seed(page, [DONE, ...practiceOn(9, 10)]);
+  }
+
+  /** This page load had no chip and no note at any time, and it saved nothing. */
+  async function expectNothingShown(page: Page) {
+    await expect(chips(page)).toHaveCount(0);
+    await expect(note(page)).toHaveCount(0);
+    expect(await chipsAndNotes(page)).toEqual([]);
+    expect(await settings(page)).toEqual([]);
+    expect(await seenRows(page)).toEqual({});
+  }
+
+  test('code that arrives after the content shows no chip and no note, and the next page view has both', async ({
+    page,
+  }) => {
+    await ready(page);
+    const letGo = await holdRequests(page, CHIPS_CODE);
+    await reload(page);
+    await expect(h1(page)).toHaveText('Learn');
+    await expectNothingShown(page);
+
+    // The code arrives while Learn is in view. Learn does not change, and nothing is saved.
+    const arrived = chipsCodeResponse(page);
+    letGo();
+    await chipsCodeRan(page, arrived);
+    await expectNothingShown(page);
+
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expectWords(dayChip(page), '2 days practiced, 2 in a row');
+    await expect(note(page)).toBeVisible();
+    await expect.poll(() => settings(page)).toEqual([{ dayNoteSeen: true }]);
+  });
+
+  test('code that does not load shows no chip and no note, and a later page view has both', async ({
+    page,
+  }) => {
+    await ready(page);
+    // Each request fails: the page can ask 2 times, to preload the file and to import it.
+    let fails = true;
+    await page.route(CHIPS_CODE, (route) => (fails ? route.abort() : route.continue()));
+    const warned = page.waitForEvent('console', (message) =>
+      message.text().includes('cannot load the chips of the top bar'),
+    );
+    await reload(page);
+    await warned;
+    await expect(h1(page)).toHaveText('Learn');
+    await expectNothingShown(page);
+
+    // The same page shell does not ask for the code again: Script has no chip and no note.
+    fails = false;
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expect(content(page)).toBeVisible();
+    await expectNothingShown(page);
+
+    // The next page shell loads the code. Learn then has the chip and the note.
+    const arrived = chipsCodeResponse(page);
+    await place(page, 'Dictionary').click();
+    await expect(h1(page)).toHaveText('Dictionary');
+    await chipsCodeRan(page, arrived);
+    await expect(note(page)).toHaveCount(0);
+    expect(await settings(page)).toEqual([]);
+    await place(page, 'Learn').click();
+    await expect(content(page)).toBeVisible();
+    await expectWords(dayChip(page), '2 days practiced, 2 in a row');
+    await expect(note(page)).toBeVisible();
+    await expect.poll(() => settings(page)).toEqual([{ dayNoteSeen: true }]);
   });
 });
 
@@ -910,6 +1018,35 @@ test.describe('the motion of the streak', () => {
     await release(page);
     await expect(note(page)).toBeVisible();
   });
+
+  test('the note and the chip come in one time, also after the page of a lesson and "Back to the path"', async ({
+    page,
+  }) => {
+    await watchMotion(page);
+    await start(page, practiceOn(8, 9, 10));
+    await expect(note(page)).toBeVisible();
+    await motionEnd(page);
+    const first = ofChips(await takeMotions(page)).map(({ on }) =>
+      on.split('.').slice(0, 2).join('.'),
+    );
+    expect(first.sort()).toEqual(['p.day-note', 'p.stat', 'svg.small-flower']);
+
+    // On a phone, the page of a lesson takes the place of the path. The top bar stays.
+    await row(page, 'Mother').click();
+    await expect(h1(page)).toHaveText('Mother');
+    await expect(note(page)).toHaveCount(0);
+    await expectWords(dayChip(page), '3 days practiced, 3 in a row');
+    await page.getByRole('button', { name: 'Back to the path' }).click();
+    await expect(h1(page)).toHaveText('Learn');
+
+    // The same page view: the note is there, and nothing comes in a second time.
+    await expect(note(page)).toBeVisible();
+    await expect(note(page)).toHaveCSS('opacity', '1');
+    await expect(dayChip(page)).toHaveCSS('opacity', '1');
+    await motionEnd(page);
+    expect(ofChips(await takeMotions(page))).toEqual([]);
+    expect(await settings(page)).toEqual([{ dayNoteSeen: true }]);
+  });
 });
 
 test.describe('with the sync API and motion', () => {
@@ -981,6 +1118,28 @@ const barHeight = async (page: Page) => Math.round((await box(bar(page))).height
 type Box = Awaited<ReturnType<typeof box>>;
 /** `lower` is on a line below `upper`. The boxes of 2 lines of text can share 1 or 2 px. */
 const lineBelow = (lower: Box, upper: Box) => lower.y >= upper.y + upper.height / 2;
+/** `later` comes after `earlier` in view: below it, or at the right of it. */
+const comesAfter = (later: Box, earlier: Box) =>
+  later.y >= earlier.y + earlier.height || later.x >= earlier.x + earlier.width;
+
+/**
+ * True if the group of chips fits beside the logo tile, in the first line of the top bar. The top
+ * bar is a row that wraps. The group is in its first line only if the line has room for the
+ * narrowest form of the group. The page gives each size, because the width of a text depends on
+ * the font of the device.
+ */
+const chipsFitBesideLogo = (page: Page) =>
+  bar(page).evaluate((top) => {
+    const style = getComputedStyle(top);
+    const inner = top.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const logo = top.querySelector('.brand')!.getBoundingClientRect().width;
+    const group = top.querySelector<HTMLElement>('.stats')!;
+    const before = group.style.cssText;
+    group.style.cssText = 'flex: none; width: min-content';
+    const narrowest = group.getBoundingClientRect().width;
+    group.style.cssText = before;
+    return logo + parseFloat(style.columnGap) + narrowest <= inner;
+  });
 
 /** The page and `main` do not scroll sideways. */
 async function expectNoSidewaysScroll(page: Page) {
@@ -1108,7 +1267,7 @@ test.describe('the chips on a phone', () => {
     expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(320);
   });
 
-  test('at 360 px with 200% text, the chips are in a column beside the logo, and "Help" is below them', async ({
+  test('at 360 px with 200% text, the chips are in a column, beside the logo if they fit there, and "Help" is after them', async ({
     page,
   }) => {
     await start(page, BOTH);
@@ -1118,13 +1277,51 @@ test.describe('the chips on a phone', () => {
     const logo = await box(bar(page).locator('.brand'));
     const helpBox = await box(help(page));
     expect(goal.y).toBeGreaterThanOrEqual(day.y + day.height);
-    expect(day.x).toBeGreaterThanOrEqual(logo.x + logo.width);
-    expect(day.y).toBeLessThan(logo.y + logo.height);
-    expect(helpBox.y).toBeGreaterThanOrEqual(goal.y + goal.height);
+    // The width of a text depends on the font of the device: the font of the CI runner is wider
+    // than that of Windows. So the page says if the column fits beside the logo tile.
+    if (await chipsFitBesideLogo(page)) {
+      expect(day.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+      expect(day.y).toBeLessThan(logo.y + logo.height);
+    } else {
+      // The column has its own lines, below the logo tile. No part covers another part.
+      expect(day.y).toBeGreaterThanOrEqual(logo.y + logo.height);
+    }
+    expect(comesAfter(helpBox, day)).toBe(true);
+    expect(comesAfter(helpBox, goal)).toBe(true);
     await expectEachWordInView(page, BOTH_WORDS);
     await expectNoSidewaysScroll(page);
     // The keyboard order does not change: no chip is a stop.
     await expect(bar(page).locator('.stat [tabindex], .stat a, .stat button')).toHaveCount(0);
+  });
+
+  test('at 320 px with 200% text, each word of the chips and the note is in view, and nothing scrolls sideways', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await start(page, [goalOf(20), ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))]);
+    await textSize(page, 200);
+    await expect(page.locator('.shell')).toHaveAttribute('data-pinned', 'false');
+    await expectWords(dayChip(page), '12 days practiced, 5 in a row');
+    await expectWords(goalChip(page), '14 of 20 answers today');
+    const [day, goal] = [await box(dayChip(page)), await box(goalChip(page))];
+    const helpBox = await box(help(page));
+    // The order in view is the day chip, the goal chip, "Help". The test does not assume the
+    // width of a text, so it does not say which parts share a line.
+    expect(comesAfter(goal, day)).toBe(true);
+    expect(comesAfter(helpBox, day)).toBe(true);
+    expect(comesAfter(helpBox, goal)).toBe(true);
+    expect(helpBox.x).toBeGreaterThanOrEqual(0);
+    expect(helpBox.x + helpBox.width).toBeLessThanOrEqual(320);
+    await expectEachWordInView(page, BOTH_WORDS);
+    await expectNoSidewaysScroll(page);
+    await expect(note(page)).toBeVisible();
+    const noteBox = await box(note(page));
+    expect(noteBox.x).toBeGreaterThanOrEqual(0);
+    expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(320);
+    // The keyboard order does not change: in the top bar, only "Help" is a stop.
+    await expect(bar(page).locator('a, button, [tabindex]')).toHaveCount(1);
+    await help(page).focus();
+    await expect(help(page)).toBeFocused();
   });
 });
 

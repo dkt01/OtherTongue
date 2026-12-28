@@ -12,9 +12,9 @@
     docs/design-standard/motion.md). The old number of a rise is in the markup only while it moves.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { syncStore } from '../sync/store.svelte';
-  import { createBar, dayNote } from './bar.svelte';
+  import { createBar, noteView } from './bar.svelte';
   import { daysText, goalText, RING_RADIUS, ringDash } from './bar-text';
   import SmallFlower from './SmallFlower.svelte';
   import { getPractice } from './store.svelte';
@@ -43,6 +43,7 @@
     const at = content ? place : null;
     untrack(() => bar.view(at));
   });
+  onDestroy(bar.leave);
 
   $effect(() => {
     const { version, syncing } = syncStore;
@@ -56,8 +57,11 @@
     untrack(() => bar.inView(streak));
   });
 
-  /** In the page view that shows the note, the chip grows in as one part (motion.md, rule 12). */
-  const fresh = $derived(dayNote.shown);
+  /**
+   * In the page view that shows the note, the chip grows in as one part (motion.md, rule 12). The
+   * class stays until the page view ends, so the chip does not grow in a second time.
+   */
+  const fresh = $derived(noteView.entered);
   const change = $derived(fresh ? { kind: 'none' as const } : bar.change);
 
   function back() {

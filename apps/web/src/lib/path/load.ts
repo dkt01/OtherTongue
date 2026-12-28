@@ -10,7 +10,7 @@ import {
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
-import { noteDue } from '../practice/bar.svelte';
+import { noteView } from '../practice/bar.svelte';
 import DayNote from '../practice/DayNote.svelte';
 import { getPractice } from '../practice/store.svelte';
 import type { VoiceCheck } from '../settings/definitions';
@@ -24,10 +24,11 @@ export { syncedNow, tourNow } from '../onboarding/tour-now';
 export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
 
 /**
- * The note "New: days practiced" if Learn or Script shows it in the page view that starts now, or
- * null (docs/specs/practice-days.md, section 6). The note stays until that page view ends.
+ * The component of the note "New: days practiced" if the page view of Learn or Script shows it
+ * now, or null (docs/specs/practice-days.md, section 6). Reactive. The top bar decides it when the
+ * page view starts, because the note needs the day chip. The note stays until that page view ends.
  */
-export const dayNote = () => (noteDue() ? DayNote : null);
+export const dayNoteNow = () => (noteView.due ? DayNote : null);
 
 export interface HomeData {
   course: Course;
@@ -96,7 +97,8 @@ async function readEvents(): Promise<UserEvent[]> {
   const start = await practice.begin();
   let events: UserEvent[] | null = null;
   try {
-    return (events = await getEventLog().events());
+    events = await getEventLog().events();
+    return events;
   } finally {
     practice.finish(start, events);
   }

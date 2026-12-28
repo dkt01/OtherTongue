@@ -95,14 +95,14 @@ These rules apply to each step. A step fails if a rule fails.
 
 ### Day counts in the top bar
 
-Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for them.
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) has a manual test: the screen reader does not say a count by itself. Steps K1, K7 and K8 are that test.
 
 The top bar shows the day counts only when the data of the account is on the device. Thus continue only when the place "You" says "Synced". Use the real date of the device. A count shows from the first page that you open after the counts are ready. Thus, if a step finds no count, open another place and come back.
 
 | ID | Do | Expected result |
 |---|---|---|
 | K1 | Use an account that did not see the day count before, for example a new account. Finish a lesson (section 6) and activate "Back to the path". Use no key and no touch after that. | The home screen opens, and the focus is not lost (E4). The reader does not say a count by itself, and it does not say the text "New: days practiced" by itself. |
-| K2 | Read the banner from its start. | Before the link "Help", the reader reads the day count with the numbers of the account. For a new account, it is "1 day practiced, 1 in a row". For an older account, an example is "12 days practiced, 5 in a row". The reader can make a pause after the number of days. It does not say "dot", and it does not read the flower. The count is text: the reader does not say "link" or "button". |
+| K2 | Read the banner from its start. | Before the link "Help", the reader says the day count: the days practiced, then the days in a row. After step K1 with a new account, the words are "1 day practiced, 1 in a row". An account with more practice has other numbers, for example "12 days practiced, 5 in a row". The reader can say the count in 2 or 3 parts, with a pause between them. That is correct. The reader says no other word for the count: not "dot", not "image", not "link" and not "button". |
 | K3 | Read the main region from the heading "Learn". | After the helpers "Romanization" and "English" comes the text "New: days practiced. The count at the top shows the days on which you practiced, and the days in a row. You can hide it in Settings." It is text in the order of the page, with no control. If the account saw this text before, it is not there: mark this step "Not run". |
 | K4 | Open the place "Script", and then the place "Learn". Read the main region. | The text "New: days practiced" is not there. The banner has the day count on each of the 2 pages. |
 | K5 | Move through the page with the Tab key. On a phone, move from control to control. | The focus does not stop on a count. In the banner, it stops only on "Help". |

@@ -10,7 +10,7 @@ import type { UserEvent } from '../events/types';
 import { LAST_SUCCESS_KEY } from '../sync/engine';
 import { syncStore } from '../sync/store.svelte';
 import { answers, jan, janDay, lesson, NOW, setting, UTC } from '../../test/practice-fixtures';
-import { dayNote } from './bar.svelte';
+import { noteView } from './bar.svelte';
 import { createPracticeStore, type PracticeStore } from './store.svelte';
 import TopChips from './TopChips.svelte';
 
@@ -44,7 +44,6 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   cleanup = () => {};
-  dayNote.shown = false;
   vi.unstubAllGlobals();
   await store.saved();
   await log.close();
@@ -365,11 +364,58 @@ describe('the motion of the streak', () => {
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    dayNote.shown = true;
-    const { target } = render();
+    const { target, state } = render();
+    // The top bar of Learn has the day chip, so the note is due. The chip waits for the note.
+    expect(noteView).toEqual({ due: true, entered: false });
+    expect(day(target)!.classList.contains('fresh')).toBe(false);
+    // DayNote.svelte rendered.
+    noteView.entered = true;
+    flushSync();
     expect(day(target)!.classList.contains('fresh')).toBe(true);
     expect(target.querySelector('.old, .box')).toBeNull();
     expect(day(target)!.className).not.toMatch(/rise|enter/);
+
+    // The next page view: the note is stored as seen, and the chip is at rest.
+    await store.noteShown();
+    state.place = 'script';
+    flushSync();
+    expect(noteView).toEqual({ due: false, entered: false });
+    expect(day(target)!.className).not.toMatch(/fresh|rise|enter/);
+  });
+});
+
+describe('the note "New: days practiced"', () => {
+  it('is not due in a page view with no chip, and is due in the next one', async () => {
+    await pulled(twelveDays());
+    await store.read();
+    // The code of the chips came after the content of Learn.
+    const { target, state } = render({ waited: true, loads: true });
+    expect(target.children).toHaveLength(0);
+    expect(noteView.due).toBe(false);
+    state.place = 'script';
+    flushSync();
+    expect(words(day(target))).toBe('12 days practiced, 5 in a row');
+    expect(noteView.due).toBe(true);
+  });
+
+  it('is not due on another main page, and for a learner who saw it', async () => {
+    await pulled(twelveDays());
+    await store.read();
+    const { state } = render({ place: 'dictionary' });
+    expect(noteView.due).toBe(false);
+    await store.noteShown();
+    state.place = 'learn';
+    flushSync();
+    expect(noteView.due).toBe(false);
+  });
+
+  it('goes away with the top bar', async () => {
+    await pulled(twelveDays());
+    await store.read();
+    render();
+    expect(noteView.due).toBe(true);
+    cleanup();
+    expect(noteView.due).toBe(false);
   });
 });
 

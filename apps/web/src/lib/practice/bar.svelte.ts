@@ -15,6 +15,8 @@
  *   (../path/load.ts), so this module does not read the log a second time for it. For each other
  *   main page, this module reads when the store needs it.
  * - **No timer.** A page that stays in view over midnight keeps its counts (section 3).
+ * - **The note "New: days practiced"** needs the day chip (section 6, rule 1). So this module
+ *   decides it, when a page view starts: only a live page view of Learn or Script can have it.
  */
 import { getPractice, type PracticeStore } from './store.svelte';
 import type { Streak } from './counts';
@@ -22,11 +24,38 @@ import type { StreakChange } from './streak';
 
 const NONE: StreakChange = { kind: 'none' };
 
-/** True while the note "New: days practiced" is in the page (DayNote.svelte). */
-export const dayNote = $state({ shown: false });
+/** The places that show the note "New: days practiced" (section 6, rule 1). */
+const NOTE_PLACES: readonly string[] = ['learn', 'script'];
+
+/**
+ * The note "New: days practiced" in the page view of the top bar (section 6). The bar of that page
+ * view sets `due`, and DayNote.svelte sets `entered`. A page with no chips has no note: the code
+ * of the chips did not load, or it arrived after the content.
+ */
+export const noteView = $state({
+  /**
+   * This page view shows the note. Its top bar has the day chip, and the learner did not see the
+   * note when the page view started. It stays true until the page view ends.
+   */
+  due: false,
+  /**
+   * The note was in the page in this page view. Then the note and the day chip do not come in a
+   * second time, for example after the page of a lesson on a phone.
+   */
+  entered: false,
+});
+
+/** The bar of the page view that has the note. */
+let noteBar: object | undefined;
 
 /** The reads that this module started and that run now. */
 let running = 0;
+
+/**
+ * For each store, the sync version that a bar saw last. All the bars of a store share it: a sync
+ * can change the events while no page shell is there, for example in a lesson.
+ */
+const seenVersions = new WeakMap<PracticeStore, number>();
 
 function read(store: PracticeStore) {
   running++;
@@ -65,30 +94,39 @@ export function createBar(options: BarOptions = {}) {
   let at: string | null | undefined;
   /** The streak that the bar showed last in this page view. */
   let shown: Streak | null = null;
-  let seenVersion: number | undefined;
   let wasSyncing = false;
 
   // The counts can be ready when the content is ready, also after a cold start (section 10, row 90).
   if (!loads) readIfNeeded(store);
 
+  /** The note of the page view that starts or ends now. */
+  function setNote(due: boolean) {
+    noteView.due = due;
+    noteView.entered = false;
+    noteBar = due ? bar : undefined;
+  }
+
   /** `direct`: the place changed with no load step between. */
-  function start(direct: boolean) {
+  function start(place: string, direct: boolean) {
     const tooLate = late;
     late = false;
     change = NONE;
+    setNote(false);
     if (tooLate || store.needsRead()) {
       live = false;
       if (!loads || direct) readIfNeeded(store);
       return;
     }
     live = true;
+    // `view.note` is true only with a day count, so this page view has the day chip.
+    setNote(NOTE_PLACES.includes(place) && store.view.note);
     // It saves the streak as seen at once, also with reduced motion (section 5, rules 3 and 5).
     const kind = store.showStreak('bar');
     shown = store.view.streak;
     change = reducedMotion() ? NONE : kind;
   }
 
-  return {
+  const bar = {
     /** Reactive. */
     get live() {
       return live;
@@ -108,7 +146,12 @@ export function createBar(options: BarOptions = {}) {
       if (place === null) {
         live = false;
         change = NONE;
-      } else start(typeof before === 'string');
+        setNote(false);
+      } else start(place, typeof before === 'string');
+    },
+    /** The top bar goes away, so its page view ends. A newer bar can have the note then. */
+    leave() {
+      if (noteBar === bar) setNote(false);
     },
     /** The motion ended: the old number goes out of the markup. */
     rest() {
@@ -132,12 +175,10 @@ export function createBar(options: BarOptions = {}) {
     sync(version: number, syncing: boolean) {
       const ended = wasSyncing && !syncing;
       wasSyncing = syncing;
-      if (seenVersion === undefined) seenVersion = version;
-      else if (version !== seenVersion) {
-        seenVersion = version;
-        // A page with a load step reads the events itself, and gives them to the store.
-        if (!loads) return read(store);
-      }
+      const seenVersion = seenVersions.get(store);
+      seenVersions.set(store, version);
+      // A page with a load step reads the events itself, and gives them to the store.
+      if (seenVersion !== undefined && version !== seenVersion && !loads) return read(store);
       // Only for counts that are not there. Counts of the day before stay until a moment of
       // section 3: the end of a sync is not one. Not `readIfNeeded`: a read that runs now can be
       // older than the end of the sync.
@@ -148,14 +189,5 @@ export function createBar(options: BarOptions = {}) {
       readIfNeeded(store);
     },
   };
+  return bar;
 }
-
-export type Bar = ReturnType<typeof createBar>;
-
-/**
- * True if Learn or Script shows the note "New: days practiced" in the page view that starts now
- * (section 6): the top bar of that page view has the day count, and the learner did not see the
- * note. Call it one time when the page view starts. The note then stays until the page view ends.
- */
-export const noteDue = (store: PracticeStore = getPractice()): boolean =>
-  !store.needsRead() && store.view.note;

@@ -91,7 +91,8 @@
     if (!Chips)
       void import('../practice/TopChips.svelte').then(
         (chunk) => (Chips = chunk.default),
-        () => {},
+        // The page shows with no chips. The next page shell tries again.
+        (error: unknown) => console.warn('shell: cannot load the chips of the top bar', error),
       );
     // The places move in the page, so the focused one is a new element: focus it again.
     const relayout = async () => {

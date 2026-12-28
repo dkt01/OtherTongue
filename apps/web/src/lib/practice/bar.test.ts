@@ -1,8 +1,8 @@
 // The page views of the top bar (docs/specs/practice-days.md, sections 3, 5 and 8): when a page
 // view shows the chips, which motion it plays, and when the store reads. The store is a pretend
-// one. TopChips.test.ts has the real store.
+// one. TopChips.svelte.test.ts has the real store.
 import { describe, expect, it } from 'vitest';
-import { createBar, noteDue } from './bar.svelte';
+import { createBar, noteView } from './bar.svelte';
 import type { Streak } from './counts';
 import type { PracticeStore } from './store.svelte';
 import type { StreakChange } from './streak';
@@ -207,6 +207,30 @@ describe('the reads', () => {
     expect(other.state.reads).toBe(0);
   });
 
+  it('reads for a sync that changed the events while no top bar was there', async () => {
+    const { state, store, settle } = pretendStore();
+    // Learn has a load step. Then a lesson: no page shell, and so no bar. A sync ends there.
+    createBar({ store, loads: true, reducedMotion: motion }).sync(3, false);
+    const bar = createBar({ store, reducedMotion: motion });
+    bar.view('dictionary');
+    bar.sync(4, false);
+    expect(state.reads).toBe(1);
+    await settle();
+    // The next bar saw that version.
+    createBar({ store, reducedMotion: motion }).sync(4, false);
+    expect(state.reads).toBe(1);
+  });
+
+  it('does not read for a sync that a page with a load step saw', () => {
+    const { state, store } = pretendStore();
+    const home = createBar({ store, loads: true, reducedMotion: motion });
+    home.sync(3, false);
+    // The load step of that page reads the events of version 4.
+    home.sync(4, false);
+    createBar({ store, reducedMotion: motion }).sync(4, false);
+    expect(state.reads).toBe(0);
+  });
+
   it('reads at the end of a sync if the data of the account was not ready (row 98)', async () => {
     const { state, store, settle } = pretendStore({ ready: false });
     const bar = createBar({ store, loads: true, reducedMotion: motion });
@@ -274,7 +298,7 @@ describe('a change in view', () => {
     expect(state.shown).toBe(2);
   });
 
-  it('saves nothing when the streak goes away', () => {
+  it('plays no motion when the streak goes away', () => {
     const { state, store } = pretendStore();
     const bar = createBar({ store, reducedMotion: motion });
     bar.view('learn');
@@ -293,11 +317,97 @@ describe('a change in view', () => {
   });
 });
 
-describe('noteDue', () => {
-  it('needs ready counts and a note that the learner did not see', () => {
-    expect(noteDue(pretendStore({ note: true }).store)).toBe(true);
-    expect(noteDue(pretendStore({ note: false }).store)).toBe(false);
-    // The top bar of that page view has no chip, so the note waits.
-    expect(noteDue(pretendStore({ ready: false, note: true }).store)).toBe(false);
+describe('the note "New: days practiced"', () => {
+  const noteBar = (given: Parameters<typeof pretendStore>[0], late = false) => {
+    const pretend = pretendStore(given);
+    const bar = createBar({ store: pretend.store, loads: true, late, reducedMotion: motion });
+    return { ...pretend, bar };
+  };
+
+  it('is due in a live page view of Learn or Script, if the learner did not see it', () => {
+    for (const place of ['learn', 'script']) {
+      const { bar } = noteBar({ note: true });
+      expect(noteView.due).toBe(false);
+      bar.view(place);
+      expect(bar.live).toBe(true);
+      expect(noteView.due).toBe(true);
+      bar.leave();
+    }
+    const { bar } = noteBar({ note: false });
+    bar.view('learn');
+    expect(noteView.due).toBe(false);
+  });
+
+  it('is not due on another main page: the note waits for Learn (row 46)', () => {
+    const { bar } = noteBar({ note: true });
+    for (const place of ['dictionary', 'you', 'help']) {
+      bar.view(place);
+      expect(bar.live).toBe(true);
+      expect(noteView.due).toBe(false);
+    }
+  });
+
+  it('is not due if the counts are not ready: that page view has no chip', async () => {
+    const { bar, settle } = noteBar({ ready: false, note: true });
+    bar.view('learn');
+    expect(noteView.due).toBe(false);
+    // The end of a read does not bring the note into that page view.
+    bar.back();
+    await settle();
+    expect(bar.live).toBe(false);
+    expect(noteView.due).toBe(false);
+    // The next page view has the chip and the note.
+    bar.view('script');
+    expect(noteView.due).toBe(true);
+    bar.leave();
+  });
+
+  it('is not due if the chips code arrived after the content, until the next page view', () => {
+    const { bar } = noteBar({ note: true }, true);
+    bar.view('learn');
+    expect(bar.live).toBe(false);
+    expect(noteView.due).toBe(false);
+    bar.view('script');
+    expect(bar.live).toBe(true);
+    expect(noteView.due).toBe(true);
+    bar.leave();
+  });
+
+  it('stays until the page view ends, also after the store has it as seen', () => {
+    const { state, bar } = noteBar({ note: true });
+    bar.view('learn');
+    // DayNote.svelte rendered: the store has the note as seen.
+    noteView.entered = true;
+    state.note = false;
+    bar.inView(STREAK);
+    bar.sync(0, false);
+    bar.back();
+    expect(noteView).toEqual({ due: true, entered: true });
+    // The next page view has no note, and nothing came in there.
+    bar.view('script');
+    expect(noteView).toEqual({ due: false, entered: false });
+  });
+
+  it('goes away while the page loads again', () => {
+    const { bar } = noteBar({ note: true });
+    bar.view('learn');
+    noteView.entered = true;
+    bar.view(null);
+    expect(noteView).toEqual({ due: false, entered: false });
+  });
+
+  it('goes away with its top bar, and the end of an older bar keeps the note of a newer one', () => {
+    const older = noteBar({ note: true });
+    older.bar.view('learn');
+    older.bar.leave();
+    expect(noteView.due).toBe(false);
+
+    older.bar.view('script');
+    const newer = noteBar({ note: true });
+    newer.bar.view('learn');
+    older.bar.leave();
+    expect(noteView.due).toBe(true);
+    newer.bar.leave();
+    expect(noteView.due).toBe(false);
   });
 });

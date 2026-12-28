@@ -9,11 +9,22 @@ interface Row {
   id: string;
   type?: string;
   serverSeq?: number;
+  payload?: Record<string, unknown>;
 }
 
-/** The events and the outbox of one user, read with plain IndexedDB. */
-function stored(page: Page, userId: string) {
-  return page.evaluate(async (name) => {
+/**
+ * True for the 2 events that the app writes by itself. Skipping the first-run tour writes
+ * `onboarding.done`. The note "New: days practiced" on Learn writes `setting.changed` with
+ * `dayNoteSeen` when it shows, after the first practice day (docs/specs/practice-days.md,
+ * section 6). These tests count the other events, also each other `setting.changed` event.
+ */
+const byApp = (event: Row) =>
+  event.type === 'onboarding.done' ||
+  (event.type === 'setting.changed' && event.payload?.dayNoteSeen === true);
+
+/** The events and the outbox of one user, read with plain IndexedDB, without those of `byApp`. */
+async function stored(page: Page, userId: string) {
+  const found = await page.evaluate(async (name) => {
     if (!(await indexedDB.databases()).some((db) => db.name === name)) return null;
     const wait = <T>(request: IDBRequest<T>) =>
       new Promise<T>((resolve, reject) => {
@@ -26,26 +37,22 @@ function stored(page: Page, userId: string) {
     const events = await all('events');
     const outbox = await all('outbox');
     db.close();
-    // The app writes 2 events by itself. Skipping the first-run tour writes `onboarding.done`. The
-    // note "New: days practiced" on Learn writes `setting.changed` when it shows, after the first
-    // practice day (docs/specs/practice-days.md, section 6). These tests count the other events.
-    const byApp = new Set(
-      events
-        .filter((e) => e.type === 'onboarding.done' || e.type === 'setting.changed')
-        .map((e) => e.id),
-    );
-    return {
-      events: events.filter((e) => !byApp.has(e.id)),
-      outbox: outbox.filter((r) => !byApp.has(r.id)),
-    };
+    return { events, outbox };
   }, `ot-user-${userId}`);
+  if (!found) return null;
+  // An outbox row has the ID of its event.
+  const left = new Set(found.events.filter(byApp).map((event) => event.id));
+  return {
+    events: found.events.filter((event) => !left.has(event.id)),
+    outbox: found.outbox.filter((row) => !left.has(row.id)),
+  };
 }
 
-/** The events that the server has for the user of the session, without those of `stored`. */
+/** The events that the server has for the user of the session, without those of `byApp`. */
 async function onServer(page: Page) {
   const answer = await apiFetch(page, '/api/v1/sync/events?after=0');
   const events = (answer.body as { events: (Row & { userId: string })[] }).events;
-  return events.filter((e) => e.type !== 'onboarding.done' && e.type !== 'setting.changed');
+  return events.filter((event) => !byApp(event));
 }
 
 /** The sequence numbers, from 1: the tour event of the account can come before them. */
