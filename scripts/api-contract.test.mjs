@@ -12,8 +12,18 @@ import {
   breakingChanges,
   formatChange,
   notAccepted,
+  oasdiff,
   withoutReplacedPrefixes,
 } from './api-contract.mjs';
+
+// Without oasdiff, stop here with one message, not one failure for each test. This is not a skip:
+// a skip would let the gate pass.
+try {
+  oasdiff(['--version'], { stdio: 'ignore' });
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 // The shapes that utoipa makes: OpenAPI 3.1, `$ref` components and `type` arrays.
 const text = { type: 'string' };
