@@ -230,33 +230,34 @@ describe('followKeys', () => {
     end();
   });
 
-  it('shows a control that gets the focus from the keyboard, and not one that a pointer pressed', () => {
+  it('leaves a new focus to the lesson page: it has no focus handler of its own', () => {
+    // The lesson page of this test has no `focusin` handler: LessonPlayer.svelte adds the one of
+    // focus-in-view.ts, and focus-in-view.test.ts tests it. So a scroll here would come from a
+    // handler of followKeys. Such a second handler would scroll twice in the app.
     const { button, end } = mount();
     const scroll = vi.spyOn(button, 'scrollIntoView').mockImplementation(() => {});
-    const matches = vi.spyOn(button, 'matches');
-    matches.mockImplementation((selector) => selector === ':focus-visible');
+    vi.spyOn(button, 'matches').mockReturnValue(true);
     button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
-    matches.mockImplementation(() => false);
-    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).not.toHaveBeenCalled();
     end();
   });
 
   it('ends: the page has no panel height, the caller gets 0, and nothing follows', async () => {
     const { lesson, part, button, heights, end } = mount();
     const scroll = vi.spyOn(button, 'scrollIntoView').mockImplementation(() => {});
-    vi.spyOn(button, 'matches').mockReturnValue(true);
+    button.focus();
     await panel(400);
+    expect(scroll).toHaveBeenCalledTimes(1);
     end();
     expect(lesson.style.getPropertyValue(KEYS_PROPERTY)).toBe('');
     expect(heights).toEqual([400, 0]);
-    await panel(300);
+    // After end(), followKeys listens to nothing. Before it, a higher panel scrolled to the
+    // button again: the count of 1 below shows that this stopped.
+    await panel(450);
     window.dispatchEvent(new Event('resize'));
-    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(part.style.height).toBe('240px');
     expect(heights).toEqual([400, 0]);
-    expect(scroll).not.toHaveBeenCalled();
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('tells no 0 at its end if the panel was closed', () => {
