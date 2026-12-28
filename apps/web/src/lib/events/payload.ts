@@ -1,6 +1,6 @@
 import { hasOnlyKeys, ID, readSrsPayload, srsVersion } from '../srs/payload';
 import { RELEASE_VERSION } from './release';
-import { EVENT_VERSIONS, type EventType, type FeatureId } from './types';
+import { EVENT_VERSIONS, type EventType, type FeatureId, type SettingChange } from './types';
 
 /**
  * The run-time payload checks of the events (docs/specs/progress.md section 2). The fold and
@@ -29,6 +29,19 @@ export const isOnboardingPayload = (payload: Payload): boolean => hasOnlyKeys(pa
 export const readFeature = (payload: Payload) =>
   readText(payload, 'feature', /^dictionary$/) as FeatureId | null;
 
+const SETTING_VALUES: Record<string, readonly unknown[]> = {
+  dailyGoal: [0, 10, 20, 30],
+  showDayCount: [true, false],
+  dayNoteSeen: [true],
+};
+
+/** A `setting.changed` payload, or null if it is not exactly one setting with a listed value. */
+export function readSetting(payload: Payload): SettingChange | null {
+  const key = Object.keys(payload ?? {})[0] ?? '';
+  if (!Object.hasOwn(SETTING_VALUES, key) || !hasOnlyKeys(payload, [key])) return null;
+  return SETTING_VALUES[key]!.includes(payload![key]) ? (payload as SettingChange) : null;
+}
+
 /** The `v` that the writer gives to this event. Only `srs.reviewed` has a v2. */
 export function payloadVersion(type: EventType, payload: Payload): number {
   return type === 'srs.reviewed' && payload ? srsVersion(payload) : EVENT_VERSIONS[type];
@@ -50,5 +63,7 @@ export function isValidPayload(type: string, payload: Payload): boolean {
       return readFeature(payload) !== null;
     case 'release.seen':
       return readReleaseVersion(payload) !== null;
+    case 'setting.changed':
+      return readSetting(payload) !== null;
   }
 }

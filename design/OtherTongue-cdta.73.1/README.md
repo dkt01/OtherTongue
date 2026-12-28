@@ -2,7 +2,13 @@
 
 - **Bead:** OtherTongue-cdta.73.1. The choice bead is OtherTongue-cdta.73.2.
 - **Date:** 2026-12-25
-- **Status:** Options ready for the human to choose. The `accessibility` agent reviewed the first version (commit 8bfd4f1b) and the revision (commit 19f96293) on 2026-12-25. Its verdict on the revision is PASS, with 5 small findings. This version fixes them. See [Accessibility notes](#accessibility-notes).
+- **Status:** The human selected option A, "Sticky letters", on 2026-12-25 (bead OtherTongue-cdta.73.2): "I choose option a for cdta.73.1". The human answered open points 1 to 3 on the same day: "Keep on each row", "Leave them out" and "Leave as is". The `accessibility` agent reviewed the first version (commit 8bfd4f1b) and the revision (commit 19f96293) on 2026-12-25. Its verdict on the revision is PASS, with 5 small findings. This version fixes them. See [Accessibility notes](#accessibility-notes).
+- **Standard:** Version 10 of the design standard has the selected design: [Dictionary word list](../../docs/design-standard/components/content.md#dictionary-word-list). If this README and the standard differ, the standard is correct. They differ on 5 points:
+  - In the standard, the entrance motion has the number 16.
+  - The list does not have the 9 Telugu digits.
+  - The entry column on desktop is not a second box that scrolls.
+  - The standard gives the result for the focus below a pinned heading. It does not require the `scroll-padding-top` of [build requirement 5](#build-requirements).
+  - The current letter of the sheet "Go to a letter" also has an underline.
 - **Designer:** the `ux-designer` agent ran with the model fable, as the human asked.
 - **Inputs:** bead cdta.73 (the feature), bead cdta.73.2 (the 4 answers of the owner, 2026-12-25), version 4 of the [design standard](../../docs/design-standard/README.md), the [dictionary spec](../../docs/specs/dictionary.md) sections 5, 8, 9 and 11, and the dictionary page of `apps/web`.
 - **Telugu text.** Each word comes from `content/te/`. The mockups show 287 words: the dictionary entries that an agent has checked. `content/te/` has 357 agent-checked lexemes. 70 of them are aksharas (letters), and an akshara is not a dictionary entry (dictionary spec, section 2). The 55 draft entries do not ship, so the mockups do not show them. The sample learner has 54 learned words. No native speaker has verified the words.

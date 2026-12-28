@@ -72,8 +72,8 @@ function sortedEntries(o: Record<string, unknown>): [string, unknown][] {
   return Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-/** `srs.reviewed` also has v2, which `readSrsPayload` checks. */
-const isKnown = (e: UserEvent) =>
+/** A type and version that this app folds. `srs.reviewed` also has v2 (`readSrsPayload`). */
+export const isKnown = (e: UserEvent) =>
   Object.hasOwn(EVENT_VERSIONS, e.type) &&
   (e.type === 'srs.reviewed' || EVENT_VERSIONS[e.type as EventType] === e.v);
 
@@ -88,16 +88,10 @@ const fresh = (lessonId: string, at: string): LessonProgress => ({
 const noCounts = (): AnswerCounts => ({ correct: 0, hint: 0, wrong: 0 });
 
 /**
- * Pure fold from events to progress (docs/specs/progress.md section 3; ADR-0002, "Derived state
- * and conflict rules"). It reads no content pack and no clock.
- * - `lesson.*` events fold in `(occurredAt, id)` order and change `lessons` only.
- * - `srs.reviewed` counts once by grade in the skill rows. It never makes a lesson entry.
- * - `onboarding.done` and `feature.unlocked` set `onboardingDone` and `featureNotices`.
- * - `release.seen` sets `releaseSeen`, the highest version, and nothing else.
- * - Duplicate IDs count once. Rejected events are skipped.
- * - Unknown types, unknown versions, bad times and bad payloads are skipped, never an error.
+ * The events that a fold reads: one for each ID, without the rejected events and the times that
+ * do not parse. The result does not depend on the order of arrival.
  */
-export function rebuildProgress(events: Iterable<UserEvent>): Progress {
+export function uniqueEvents(events: Iterable<UserEvent>): Iterable<UserEvent> {
   const unique = new Map<string, UserEvent>();
   for (const e of events) {
     if (e.rejected || Number.isNaN(parseOccurredAt(e.occurredAt))) continue;
@@ -110,14 +104,28 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
       if (c < 0 || (c === 0 && sortsFirst(e, seen))) unique.set(e.id, e);
     }
   }
+  return unique.values();
+}
 
+/**
+ * Pure fold from events to progress (docs/specs/progress.md section 3; ADR-0002, "Derived state
+ * and conflict rules"). It reads no content pack and no clock.
+ * - `lesson.*` events fold in `(occurredAt, id)` order and change `lessons` only.
+ * - `srs.reviewed` counts once by grade in the skill rows. It never makes a lesson entry.
+ * - `onboarding.done` and `feature.unlocked` set `onboardingDone` and `featureNotices`.
+ * - `release.seen` sets `releaseSeen`, the highest version, and nothing else.
+ * - `setting.changed` changes nothing here (`learnerSettings`, learner-settings.ts).
+ * - Duplicate IDs count once. Rejected events are skipped.
+ * - Unknown types, unknown versions, bad times and bad payloads are skipped, never an error.
+ */
+export function rebuildProgress(events: Iterable<UserEvent>): Progress {
   const skills = { listening: noCounts(), readingScript: noCounts(), typedRecall: noCounts() };
   const features = new Set<string>();
   let onboardingDone = false;
   let releaseSeen: string | null = null;
   const lessonEvents: { e: UserEvent; t: number; lessonId: string }[] = [];
 
-  for (const e of unique.values()) {
+  for (const e of uniqueEvents(events)) {
     if (!isKnown(e)) continue;
     switch (e.type as EventType) {
       case 'srs.reviewed': {
