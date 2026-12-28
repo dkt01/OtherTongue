@@ -4,7 +4,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exception is the popup "What's new" (section 5, "What's new popup"): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup") and the day counts in the top bar (section 5, "Day counts in the top bar"): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -92,6 +92,23 @@ These rules apply to each step. A step fails if a rule fails.
 | H16 | After you finish a lesson (section 6), open that lesson. | The state is read as one line, for example "Done · 1 time · last activity 3 December". The check mark of the tag "Done" is not read. The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
 | H18 | Activate "Cancel". | The focus is on "Start again from scratch". |
+
+### Day counts in the top bar
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for them.
+
+The top bar shows the day counts only when the data of the account is on the device. Thus continue only when the place "You" says "Synced". Use the real date of the device. A count shows from the first page that you open after the counts are ready. Thus, if a step finds no count, open another place and come back.
+
+| ID | Do | Expected result |
+|---|---|---|
+| K1 | Use an account that did not see the day count before, for example a new account. Finish a lesson (section 6) and activate "Back to the path". Use no key and no touch after that. | The home screen opens, and the focus is not lost (E4). The reader does not say a count by itself, and it does not say the text "New: days practiced" by itself. |
+| K2 | Read the banner from its start. | Before the link "Help", the reader reads the day count with the numbers of the account. For a new account, it is "1 day practiced, 1 in a row". For an older account, an example is "12 days practiced, 5 in a row". The reader can make a pause after the number of days. It does not say "dot", and it does not read the flower. The count is text: the reader does not say "link" or "button". |
+| K3 | Read the main region from the heading "Learn". | After the helpers "Romanization" and "English" comes the text "New: days practiced. The count at the top shows the days on which you practiced, and the days in a row. You can hide it in Settings." It is text in the order of the page, with no control. If the account saw this text before, it is not there: mark this step "Not run". |
+| K4 | Open the place "Script", and then the place "Learn". Read the main region. | The text "New: days practiced" is not there. The banner has the day count on each of the 2 pages. |
+| K5 | Move through the page with the Tab key. On a phone, move from control to control. | The focus does not stop on a count. In the banner, it stops only on "Help". |
+| K6 | Use an account with a daily goal, and finish a lesson with a quiz today. Read the banner. If the account has no daily goal, mark this step "Not run". | After the day count, the reader reads the answers of today and the goal, for example "14 of 20 answers today". It does not read the ring. |
+| K7 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the day count at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
+| K8 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the banner after that, it has the counts with the lesson of the second device. If the account had no practice today before this step, the number of days is 1 more. |
 
 ### What's new popup
 

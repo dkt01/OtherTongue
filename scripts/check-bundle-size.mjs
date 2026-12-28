@@ -16,6 +16,9 @@
 // The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
 // page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
 // files must be in the service worker precache.
+// The chips of the top bar (the day counts) are a lazy chunk of their own (practice-days spec
+// section 8, rules 5, 6 and 8): the page shell has only a slot for them. The files of the chunk,
+// JS and CSS, must be in the service worker precache.
 // The popup "What's new" is one lazy chunk with all release texts (whats-new spec section 6):
 // JS, CSS and texts, with the static imports that the home data does not have. Its files must be
 // in the service worker precache.
@@ -200,6 +203,18 @@ failed ||= cultureOver;
 console.log(
   `${cultureOver ? 'FAIL' : 'OK  '} culture notes chunk, lazy JS and CSS (gzip): ${cultureSize.toFixed(1)} KiB of ${BUDGET.culture} KiB (${cultureFiles.size} files)`,
 );
+// The page shell is in the initial load, and it loads the chips of the top bar after it shows.
+// A static import of the chips would put the practice code into the initial load.
+const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
+lazy([TOP_CHIPS]);
+const chipsJs = staticFiles([TOP_CHIPS]);
+const chipsFiles = new Set([
+  ...chipsJs,
+  ...[...keysOf(chipsJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+console.log(
+  `OK   the chips of the top bar are a lazy chunk, JS and CSS (gzip): ${gzKiB(chipsFiles).toFixed(1)} KiB (${chipsFiles.size} files)`,
+);
 // The popup loads from the home data.
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
 lazy([WHATS_NEW]);
@@ -266,6 +281,16 @@ if (cultureUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the culture notes chunk is in the precache');
+// The chips must show with no network, so the files of their chunk must be in the precache.
+const chipsUncached = [...chipsFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (chipsUncached.length > 0) {
+  console.error(
+    `FAIL the chips of the top bar are not in the service worker precache: ${chipsUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the chips of the top bar are in the precache');
 // The popup must open offline, so the files of its chunk must be in the precache.
 const whatsNewUncached = [...whatsNewFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
 if (whatsNewUncached.length > 0) {

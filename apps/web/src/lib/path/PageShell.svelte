@@ -4,9 +4,17 @@
   phone and a rail at the left on desktop. They are in the page one time, in the DOM order of the
   layout in use. The bars stay pinned only while they take half of the viewport height or less
   (../layout/pinned.ts). Pinned, the page scrolls in `main`. Not pinned, the document scrolls.
+
+  The top bar has a slot for the chips of the day counts (../practice/TopChips.svelte). Their code
+  is a lazy chunk: the first page shell loads it, and each later one has it from its start. If the
+  chunk does not load, the page shows with no chips (docs/specs/practice-days.md, section 8).
 -->
+<script lang="ts" module>
+  let Chips = $state.raw<typeof import('../practice/TopChips.svelte').default>();
+</script>
+
 <script lang="ts">
-  import { onMount, tick, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { pinnedParts } from '../layout/pinned';
   import { sendScrollKey } from '../layout/scroll-keys';
   import Icon from '../player/Icon.svelte';
@@ -24,6 +32,8 @@
     place,
     nav,
     help = false,
+    content = true,
+    loads = false,
     children,
   }: {
     /** The current place. Null on a page that is in no place: Help. */
@@ -31,8 +41,18 @@
     nav: ShellNav;
     /** True on the Help page. */
     help?: boolean;
+    /** False while the page shows only its loading blocks. The chips come with the content. */
+    content?: boolean;
+    /** The load step of the page gives its events to the practice store (load.ts). */
+    loads?: boolean;
     children: Snippet;
   } = $props();
+
+  /**
+   * True if this shell was there before the code of the chips. Its content can then be in view
+   * when the code arrives, and that page view shows no chip (spec practice-days.md, section 8).
+   */
+  const waited = untrack(() => !Chips);
 
   const media = window.matchMedia(RAIL_MEDIA);
   /** True on desktop: the places are a rail. */
@@ -68,6 +88,11 @@
   }
 
   onMount(() => {
+    if (!Chips)
+      void import('../practice/TopChips.svelte').then(
+        (chunk) => (Chips = chunk.default),
+        () => {},
+      );
     // The places move in the page, so the focused one is a new element: focus it again.
     const relayout = async () => {
       const active = document.activeElement as HTMLElement | null;
@@ -151,6 +176,7 @@
   <div class="col">
     <header class="topbar" bind:this={topBar}>
       {#if !desktop}<Brand quiet />{/if}
+      {#if Chips}<Chips place={place ?? 'help'} {content} {loads} {waited} />{/if}
       <a
         class="help"
         href={HELP_PATH}

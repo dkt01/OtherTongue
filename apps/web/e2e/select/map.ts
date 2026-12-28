@@ -160,9 +160,10 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'redo.spec.ts',
     'voice-check.spec.ts',
   ),
-  // No page imports the practice code yet (docs/specs/practice-days.md). Its time guard is in
-  // `fold-time.spec.ts`, a timing test. The bead that shows the counts adds its spec here.
-  'apps/web/src/lib/practice/': [],
+  // The chips of the top bar and the note on Learn (docs/specs/practice-days.md). The page shell
+  // and the load step of home import this code. Its time guard is in `fold-time.spec.ts`, a timing
+  // test.
+  'apps/web/src/lib/practice/': [...HOME, 'offline.spec.ts', 'practice-days.spec.ts'],
   'apps/web/src/lib/privacy/': ['privacy.spec.ts', 'review.spec.ts'],
   'apps/web/src/lib/pwa/': union(
     ...ACCOUNT,

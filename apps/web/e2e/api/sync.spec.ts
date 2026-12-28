@@ -26,20 +26,26 @@ function stored(page: Page, userId: string) {
     const events = await all('events');
     const outbox = await all('outbox');
     db.close();
-    // Skipping the first-run tour writes `onboarding.done`. These tests count the other events.
-    const tour = new Set(events.filter((e) => e.type === 'onboarding.done').map((e) => e.id));
+    // The app writes 2 events by itself. Skipping the first-run tour writes `onboarding.done`. The
+    // note "New: days practiced" on Learn writes `setting.changed` when it shows, after the first
+    // practice day (docs/specs/practice-days.md, section 6). These tests count the other events.
+    const byApp = new Set(
+      events
+        .filter((e) => e.type === 'onboarding.done' || e.type === 'setting.changed')
+        .map((e) => e.id),
+    );
     return {
-      events: events.filter((e) => !tour.has(e.id)),
-      outbox: outbox.filter((r) => !tour.has(r.id)),
+      events: events.filter((e) => !byApp.has(e.id)),
+      outbox: outbox.filter((r) => !byApp.has(r.id)),
     };
   }, `ot-user-${userId}`);
 }
 
-/** The events that the server has for the user of the session. */
+/** The events that the server has for the user of the session, without those of `stored`. */
 async function onServer(page: Page) {
   const answer = await apiFetch(page, '/api/v1/sync/events?after=0');
   const events = (answer.body as { events: (Row & { userId: string })[] }).events;
-  return events.filter((e) => e.type !== 'onboarding.done');
+  return events.filter((e) => e.type !== 'onboarding.done' && e.type !== 'setting.changed');
 }
 
 /** The sequence numbers, from 1: the tour event of the account can come before them. */

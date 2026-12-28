@@ -92,7 +92,9 @@
   });
 </script>
 
-<PageShell place="you" {nav}>
+<!-- `loads`: the progress comes from the load step of home, which gives its events to the practice
+     store. So the chips of the top bar do not read the log a second time. -->
+<PageShell place="you" {nav} loads>
   <!-- The progress is the last part, and the page is as tall as the screen until the progress is
        there. So no part moves on the screen when it arrives. -->
   <div class="page" class:tall={phase !== 'ready'}>

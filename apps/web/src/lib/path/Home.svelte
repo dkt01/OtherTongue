@@ -111,6 +111,8 @@
   let gone = false;
   /** The open popup "What's new". */
   let popup = $state.raw<Popup | null>(null);
+  /** The note "New: days practiced", if this page view shows it (../practice/DayNote.svelte). */
+  let DayNote = $state.raw<ReturnType<typeof import('./load').dayNote>>(null);
 
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
@@ -313,6 +315,8 @@
       const held = document.activeElement === root.querySelector('[data-focus="heading"]');
       // The lesson that the address names shows with the page, not after it.
       if (route.selected) await loadLessonPage();
+      // A page view starts. The note is in its first paint, or it is not in that page view.
+      DayNote = code.dayNote();
       show(found);
       phase = 'ready';
       // The card is on the page first. The path is a second task, because one long task blocks
@@ -371,6 +375,8 @@
       if (!isHome(now)) endVisit();
       else if (!isHome(before) && phase === 'ready') visitWithNoLoad();
       if (now.tab !== before.tab) {
+        // The other place is a new page view.
+        DayNote = lazy?.dayNote() ?? null;
         toggled = {};
         void focus('heading');
       } else if (now.selected && now.selected !== before.selected) {
@@ -510,6 +516,7 @@
     {/if}
     {@render switches()}
     {@render notice()}
+    {#if DayNote}<DayNote />{/if}
     {#if next}
       {@const text = cardText(next, { tab, isNext: true, newLearner: newLearner && !script })}
       <NextLessonCard
@@ -595,7 +602,7 @@
   {/if}
 {/snippet}
 
-<PageShell place={script ? 'script' : 'learn'} {nav}>
+<PageShell place={script ? 'script' : 'learn'} {nav} content={phase === 'ready'} loads>
   <div class="contents" bind:this={root}>
     {#if phase !== 'ready'}
       <div class="page" class:tall>
