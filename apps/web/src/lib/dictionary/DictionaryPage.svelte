@@ -90,7 +90,32 @@
     openHelp: () => nav.openHelp(),
   };
 
-  const openEntry = (id: string) => open(entryPath(id), { [FROM_RESULTS]: true });
+  function openEntry(id: string) {
+    open(entryPath(id), { [FROM_RESULTS]: true });
+    // On a phone, the entry is a page of its own. It starts at its top, not where the list was.
+    if (!wide) {
+      root.closest('main')!.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
+    }
+  }
+
+  /**
+   * Beside the list, the entry stays in view while the list scrolls, but only while the window is
+   * high enough for it (spec section 16.5, rule 7). It is not a second box that scrolls.
+   */
+  function stayInView(column: HTMLElement) {
+    const main = column.closest('main')!;
+    const fit = () =>
+      column.classList.toggle(
+        'stays',
+        column.offsetHeight <= Math.min(main.clientHeight, innerHeight),
+      );
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(column);
+    sizes.observe(main);
+    fit();
+    return () => sizes.disconnect();
+  }
 
   /** The path held the ID of an alias or of a form: the page now shows the lexeme. */
   function redirect(id: string) {
@@ -165,7 +190,7 @@
           />
         </div>
         {#if entryId}
-          <div class="entry-page">
+          <div class="entry-page" {@attach stayInView}>
             <!-- A new entry is a new page: no state of the last one stays. -->
             {#key entryId}
               <DictionaryEntry
@@ -180,7 +205,7 @@
             {/key}
           </div>
         {:else if wide}
-          <div class="entry-page">
+          <div class="entry-page" {@attach stayInView}>
             <p class="muted">Choose a word to see more about it.</p>
           </div>
         {/if}

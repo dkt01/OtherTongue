@@ -3,6 +3,7 @@ import type { Clip } from '../packs/clip';
 import { PACK_ID } from '../packs/id';
 import { packsReady, readCourseRows, updatePack } from '../packs/startup';
 import type { Lexeme, SearchOptions, SearchResult } from './search';
+import type { WordList } from './word-list';
 
 /** What a form and a lexeme share on the entry page. `clip` comes from the pack read layer. */
 interface Shown {
@@ -35,6 +36,8 @@ export interface Searcher {
   search(query: string, options?: SearchOptions): SearchResult;
   normalize(text: string): string;
   aksharas(text: string): string[];
+  /** The word list (spec section 16). */
+  list(learnedIds: ReadonlySet<string>, onlyLearned: boolean): WordList<Word>;
 }
 
 export interface Dictionary {
@@ -117,12 +120,14 @@ export function dictionary(
     ),
     rows: more.rows ?? words,
     searcher() {
-      built ??= import('./engine').then(async ({ buildIndexInSlices, search, lang }) => {
+      built ??= import('./engine').then(async ({ buildIndexInSlices, search, lang, wordList }) => {
         const index = await buildIndexInSlices(words, lang);
         return {
           search: (query: string, options?: SearchOptions) => search(index, query, lang, options),
           normalize: (text: string) => lang.normalizeTelugu(text),
           aksharas: lang.aksharas,
+          list: (learnedIds: ReadonlySet<string>, onlyLearned: boolean) =>
+            wordList(words, learnedIds, onlyLearned),
         };
       });
       built.catch(() => (built = undefined));

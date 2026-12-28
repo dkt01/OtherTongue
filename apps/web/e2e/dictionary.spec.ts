@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import { addEvents, DESKTOP, h1, openHome, PHONE, rows, serveCourse, type Row } from './lib/course';
 import { atRest } from './lib/motion';
+import { teluguWords } from './lib/script-words';
 import { FIRST_RELEASE } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -61,6 +62,7 @@ const dictionaryPlace = (page: Page) =>
 const openSearchAfterReload = (page: Page) => dictionaryPlace(page).press('Enter');
 const results = (page: Page) => page.locator('.results a');
 const result = (page: Page, script: string) => results(page).filter({ hasText: script });
+const wordList = (page: Page) => page.locator('.word-list');
 
 /**
  * Waits until the screens can render in the tap of the place "Dictionary". Most tests are not
@@ -274,12 +276,13 @@ test('with no network, one letter finds words and opens one', async ({ page, con
   await dictionaryPlace(page).press('Enter');
   await expect(field(page)).toBeFocused();
 
-  // Punctuation alone is as an empty field. A message shows first, so that its removal is seen.
+  // Punctuation alone is as an empty field: the word list shows.
   await page.keyboard.type('30');
   await expect(status(page)).toHaveText('Type the number as a word, for example "thirty".');
+  await expect(wordList(page)).toHaveCount(0);
   await field(page).fill('-');
-  await expect(status(page)).toHaveText('');
-  await expect(results(page)).toHaveCount(0);
+  await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+  await expect(wordList(page)).toBeVisible();
 
   await field(page).fill('t');
   await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
@@ -774,6 +777,291 @@ test.describe('only learned words', () => {
         await expect(result(page, 'అమ్మ')).toContainText('Learned');
         expect(await axe(page)).toEqual([]);
         await expect(result(page, 'అమ్మ').locator('[lang="te"]').first()).toBeVisible();
+      }
+    });
+  }
+});
+
+/**
+ * The word list of the landing page (spec dictionary.md section 16). The words of `long` are made
+ * up: 60 words in 6 letters, so the list is much longer than the screen.
+ */
+test.describe('word list', () => {
+  const long = () => [
+    ...words(),
+    ...Array.from({ length: 60 }, (_, i) =>
+      word(`te-long-${i}`, 'పదం', `${'bdfgpv'[i % 6]}${String(i).padStart(2, '0')}`, ['sample'], {
+        verification: 'agent-checked',
+      }),
+    ),
+  ];
+  const listRows = (page: Page) => wordList(page).locator('a.result');
+  /** The top of an element in the window. */
+  const top = (locator: Locator) =>
+    locator.evaluate((element) => element.getBoundingClientRect().top);
+  const eventCount = (page: Page) =>
+    page.evaluate(async () => (await window.otEventLog!.events()).length);
+  const storedFilter = (page: Page) =>
+    page.evaluate(async () => {
+      const db = await window.otEventLog!.database();
+      return (await db.kv.get('dictionaryOnlyLearned'))?.value;
+    });
+
+  async function openList(page: Page, items = long(), learnedOnly = false) {
+    await openCourse(page, items, '/', learnedOnly);
+    await dictionaryPlace(page).press('Enter');
+    await expect(field(page)).toBeFocused();
+  }
+
+  for (const [layout, viewport] of [
+    ['phone', PHONE],
+    ['desktop', DESKTOP],
+  ] as const) {
+    test(`on a ${layout} with no network, scrolls to the last word and opens it`, async ({
+      page,
+      context,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openCourse(page, long());
+      await waitForServiceWorker(page);
+      await page.unroute('**/packs/te-core/**');
+      await context.setOffline(true);
+      await page.reload();
+      await waitForDictionaryPreload(page);
+      await openSearchAfterReload(page);
+
+      await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+      const count = Number.parseInt((await status(page).textContent())!, 10);
+      await expect(listRows(page)).toHaveCount(count);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      // Each letter is a heading of level 2, and its name has the word "Letter" and the count.
+      const headings = wordList(page).getByRole('heading', { level: 2 });
+      await expect(
+        wordList(page).getByRole('heading', { level: 2, name: /^Letter [A-Z], \d+ words?$/ }),
+      ).toHaveCount(await headings.count());
+      await expect(
+        wordList(page).getByRole('heading', { level: 2, name: 'Letter D, 10 words', exact: true }),
+      ).toHaveCount(1);
+      const letters = await wordList(page).locator('h2 .letter').allTextContents();
+      expect(letters).toEqual([...letters].sort());
+
+      const events = await eventCount(page);
+      const last = listRows(page).last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+      const href = await last.getAttribute('href');
+      // The click would scroll a row that is only partly in view, so the pointer goes there first.
+      // Then measure that row: a row far above can move when a letter part gets its real height.
+      await last.hover();
+      const rowTop = await top(last);
+      await last.click();
+      await expect(page).toHaveURL(href!);
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport();
+      // No quiz and no new event, so the review schedule does not change (H22).
+      expect(await eventCount(page)).toBe(events);
+      if (viewport === DESKTOP) {
+        // The list did not move, the entry is in view beside it, and the row is current.
+        expect(Math.abs((await top(listRows(page).last())) - rowTop)).toBeLessThanOrEqual(1);
+        await expect(listRows(page).last()).toHaveAttribute('aria-current', 'true');
+        await listRows(page)
+          .nth(count / 2)
+          .scrollIntoViewIfNeeded();
+        await expect(h1(page)).toBeInViewport();
+      } else {
+        await page.getByRole('button', { name: 'Back to results' }).click();
+        await expect(listRows(page).last()).toBeFocused();
+        await expect(listRows(page).last()).toBeInViewport();
+      }
+    });
+  }
+
+  test('shows the learned words, then all words with "Show all words"', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openCourse(page, long(), '/', true);
+    await addEvents(page, [answered('te-kallu-plural')]);
+    await openSearchAfterReload(page);
+
+    await expect(status(page)).toHaveText('1 learned word, A to Z.');
+    await expect(listRows(page)).toHaveCount(1);
+    await expect(listRows(page)).toContainText('కన్ను');
+    await expect(listRows(page)).not.toContainText('Learned');
+    await expect(wordList(page)).toContainText('Words that you learn in a lesson come here.');
+
+    await showAll(page).press('Enter');
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await expect.poll(() => storedFilter(page)).toBe(false);
+    await expect(listRows(page).first()).toBeFocused();
+    await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+    const learned = listRows(page).filter({ hasText: 'కన్ను' });
+    // The tags come after the meaning, also in the name of the link.
+    await expect(learned).toHaveAccessibleName(/^కన్ను kannu eye Learned$/);
+    await onlyLearned(page).check();
+    await expect(listRows(page)).toHaveCount(1);
+  });
+
+  test('a search replaces the list, and a change does not move the control', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openList(page);
+    await expect(listRows(page).first()).toBeVisible();
+    // A little down, with the field and the check box in view.
+    await page.locator('main').evaluate((main) => (main.scrollTop = 60));
+    const scrolled = await top(field(page));
+
+    await field(page).fill('amma');
+    await expect(wordList(page)).toHaveCount(0);
+    await expect(results(page)).toHaveCount(1);
+    expect(await top(field(page))).toBe(scrolled);
+    await field(page).fill('');
+    // The message of the list comes at once, with the list.
+    await expect(status(page)).toHaveText(/words, A to Z\.$/, { timeout: 500 });
+    await expect(listRows(page).first()).toContainText('అక్క');
+    expect(await top(field(page))).toBe(scrolled);
+
+    await onlyLearned(page).focus();
+    const box = await top(onlyLearned(page));
+    await onlyLearned(page).press('Space');
+    await expect(wordList(page)).toHaveCount(0);
+    expect(await top(onlyLearned(page))).toBe(box);
+    await onlyLearned(page).press('Space');
+    await expect(listRows(page).first()).toBeVisible();
+    await expect(onlyLearned(page)).toBeFocused();
+    expect(await top(onlyLearned(page))).toBe(box);
+  });
+
+  test('the status message moves no row', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => {
+      const tops = new Set<number>();
+      Object.assign(window, { otTops: tops });
+      const look = () => {
+        const row = document.querySelector('.word-list a.result');
+        if (row) tops.add(Math.round(row.getBoundingClientRect().top));
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await openCourse(page, long());
+    await page.goto('/dictionary');
+    await expect(status(page)).toHaveText(/words, A to Z\.$/);
+    await page.waitForTimeout(1200);
+    expect(
+      await page.evaluate(() => [...(window as unknown as { otTops: Set<number> }).otTops]),
+    ).toHaveLength(1);
+  });
+
+  test('a word learned during a visit does not move the row in view or the focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openCourse(page, long(), '/', true);
+    await addEvents(
+      page,
+      Array.from({ length: 30 }, (_, i) => answered(`te-long-${i + 10}`)),
+    );
+    await openSearchAfterReload(page);
+    await expect(listRows(page)).toHaveCount(30);
+    const held = listRows(page).nth(20);
+    await held.focus();
+    const before = await top(held);
+    const href = await held.getAttribute('href');
+
+    // A word of the letter B: above the row in view.
+    await page.evaluate(async (event) => {
+      await window.otEventLog!.appendEvent({
+        type: event.type,
+        payload: event.payload,
+      } as Parameters<NonNullable<typeof window.otEventLog>['appendEvent']>[0]);
+    }, answered('te-long-0'));
+    await expect(listRows(page)).toHaveCount(31);
+    await expect(status(page)).toHaveText('31 learned words, A to Z.');
+    const same = wordList(page).locator(`a[href="${href}"]`);
+    await expect(same).toBeFocused();
+    expect(Math.abs((await top(same)) - before)).toBeLessThanOrEqual(1);
+  });
+
+  test('"Skip the word list" goes to the first control after the last word', async ({ page }) => {
+    await openCourse(page, words(), '/', true);
+    await addEvents(page, [answered('te-amma')]);
+    await openSearchAfterReload(page);
+    const skip = page.getByRole('link', { name: 'Skip the word list' });
+    await expect(listRows(page)).toHaveCount(1);
+    await onlyLearned(page).focus();
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(showAll(page)).toBeFocused();
+
+    await onlyLearned(page).uncheck();
+    await skip.press('Enter');
+    await expect(page.getByRole('button', { name: 'Report a problem' })).toBeFocused();
+  });
+
+  test.describe('when the file of the list does not load', () => {
+    // With a service worker, the route below does not get the request.
+    test.use({ serviceWorkers: 'block' });
+
+    test('search still works, and "Try again" loads the list', async ({ page }) => {
+      let fail = true;
+      await page.route('**/assets/WordList-*.js', (route) =>
+        fail ? route.abort() : route.continue(),
+      );
+      await openCourse(page);
+      await page.goto('/dictionary');
+      await expect(page.getByRole('alert')).toContainText(
+        'The word list did not load. You can still search.',
+      );
+      await expect(status(page)).toHaveText('');
+      await field(page).fill('amma');
+      await expect(results(page)).toHaveCount(1);
+      await field(page).fill('');
+
+      fail = false;
+      await page.getByRole('button', { name: 'Try again' }).press('Enter');
+      await expect(listRows(page).first()).toBeVisible();
+      await expect(h1(page)).toBeFocused();
+      await expect(status(page)).toHaveText(/words, A to Z\.$/);
+    });
+  });
+
+  test('has no sideways scroll and no split word with large or spaced text', async ({ page }) => {
+    // The widest word of the course.
+    await openList(page, [...words(), word('te-wide', 'ఎనిమిదొందలు', 'enimidondalu', ['800'])]);
+    const wide = listRows(page).filter({ hasText: 'enimidondalu' });
+    const check = async () => {
+      await wide.scrollIntoViewIfNeeded();
+      expect(
+        await page.evaluate(() =>
+          [document.documentElement, document.querySelector('main')!].map(
+            (box) => box.scrollWidth - box.clientWidth,
+          ),
+        ),
+      ).toEqual([0, 0]);
+      expect((await teluguWords(page, '.word-list')).split).toEqual([]);
+    };
+    await page.setViewportSize({ width: 320, height: 640 });
+    await check();
+    const spacing = await page.addStyleTag({
+      content:
+        '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
+    });
+    await check();
+    // Each rule is its own case: the text spacing goes before the large text.
+    await spacing.evaluate((style) => (style as Element).remove());
+    await page.setViewportSize(PHONE);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await check();
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      for (const viewport of [PHONE, DESKTOP]) {
+        await page.setViewportSize(viewport);
+        await openList(page, words());
+        await expect(listRows(page).first()).toBeVisible();
+        expect(await axe(page)).toEqual([]);
       }
     });
   }

@@ -16,6 +16,7 @@ const BODY = 'src/lib/dictionary/EntryBody.svelte';
 const CLIP = 'src/lib/dictionary/ClipButton.svelte';
 const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 const SCREEN = 'src/lib/dictionary/screen.ts';
+const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
 const CULTURE = 'src/lib/culture/Culture.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
@@ -43,6 +44,8 @@ function build({
   sharedJs = 0.5,
   bodyLazy = true,
   reviewJs = 1,
+  wordListJs = 1,
+  wordListLazy = true,
   cultureJs = 2,
   cultureCss = 0.5,
   cultureLazy = true,
@@ -69,6 +72,7 @@ function build({
     'assets/keyboard.js': bytes(layoutJs),
     'assets/engine.js': '1',
     'assets/screen.js': '1',
+    'assets/WordList.js': bytes(wordListJs),
     'assets/EntryBody.js': bytes(bodyJs),
     'assets/ClipButton.js': bytes(clipJs),
     'assets/SlowSwitch.js': '1',
@@ -124,6 +128,7 @@ function build({
       css: ['assets/WhatsNew.css'],
     },
     '_decide.js': { file: 'assets/decide.js' },
+    [WORD_LIST]: { file: 'assets/WordList.js', ...(wordListLazy ? { isDynamicEntry: true } : {}) },
     [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
     [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
     [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
@@ -257,6 +262,20 @@ test('an entry body that is not a lazy chunk of its own fails', () => {
   check({ bodyLazy: false }, ({ status, err }) => {
     assert.equal(status, 1);
     assert.match(err, /EntryBody\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a word list chunk over 3 KiB fails', () => {
+  check({ wordListJs: 3.5 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL dictionary word list chunk/);
+  });
+});
+
+test('a word list that is not a lazy chunk of its own fails', () => {
+  check({ wordListLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /WordList\.svelte is not a lazy chunk of its own/);
   });
 });
 

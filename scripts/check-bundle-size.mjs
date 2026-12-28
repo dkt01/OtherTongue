@@ -11,7 +11,7 @@
 // budget and a CSS budget. Its files must be in the service worker precache (keyboard spec
 // section 10, rule 2).
 // The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
-// body and the audio buttons. Each one counts with its static imports that the earlier loads do
+// body, the audio buttons and the word list. Each one counts with its static imports that the earlier loads do
 // not have. The initial load must not hold the module.
 // The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
 // page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
@@ -34,6 +34,8 @@ import { gzipSync } from 'node:zlib';
 // rules). `dictionaryScreen` is the dictionary screens. `dictionaryBody` is the entry body chunk
 // and `dictionaryAudio` is the play and slow buttons.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
+// `dictionaryWordList` is the word list of the landing page (dictionary spec section 9,
+// definition 10).
 // `culture` is the chunk of the culture notes, JS and CSS (festivals spec section 10, rule 7).
 // `whatsNew` is the popup "What's new". If an entry breaks it, remove the oldest release texts and
 // keep at least the 3 newest (whats-new spec section 6, rule 4).
@@ -45,6 +47,7 @@ const BUDGET = {
   dictionaryScreen: 9,
   dictionaryBody: 4,
   dictionaryAudio: 2,
+  dictionaryWordList: 3,
   culture: 7,
   whatsNew: 6,
   keyboardJs: 12,
@@ -188,6 +191,14 @@ const skipForAudio = new Set([
   ...keysOf(staticFiles([LESSON_PLAYER])),
 ]);
 report(staticFiles(AUDIO, skipForAudio), BUDGET.dictionaryAudio, 'dictionary audio chunks');
+// The word list loads with the screens. It is a lazy chunk of its own.
+const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
+lazy([WORD_LIST]);
+report(
+  staticFiles([WORD_LIST], screenKeys),
+  BUDGET.dictionaryWordList,
+  'dictionary word list chunk',
+);
 // The culture notes load from the dictionary screens, when the learner opens the view or a note.
 // The chunk counts with its CSS. It shares the audio buttons with the entry page: they have their
 // own row.
