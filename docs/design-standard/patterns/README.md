@@ -14,13 +14,13 @@ A helper is a line or a sound that helps the learner read script text. The learn
 
 1. **The language skin gives the list of helpers.** Telugu has "Romanization", "English" and "Sound". A language with no new script has no "Romanization". Japanese has "Furigana" and "Romaji" ([outlines](../skins/outlines.md)).
 2. Each helper has one [helper switch](../components/actions.md#helper-switch). The switches keep their names on each page.
-3. **The choice of the learner applies on each screen.** It is saved on the device.
+3. **The choice of the learner applies on each screen.** It is saved on the device. Rules 8 and 9 give the places that do not follow it.
 4. The switches are on the pages where the learner studies or answers ([templates](../layout-navigation.md#page-templates)).
 5. The order of a word and its helpers is always: script, romanization, meaning, sound.
 6. A helper line is smaller and quieter than the script text. The script text is never smaller than its helper.
 7. The learner can do each task with each helper off. A quiz question always shows.
 8. These places keep a helper line when its switch is off, because the learner checks an answer there: the result of a quiz, the table of words at the lesson end, the name of an audio button, and the result of an Easter egg.
-9. A page that shows a helper line and has no switch obeys the choice of the learner. Example: the dictionary search.
+9. A page that shows a helper line and has no switch obeys the choice of the learner. **The lists of the Dictionary are the exception.** The dictionary word list, the search results and a category list always show the romanization and the English meaning. They do not follow the switches "Romanization" and "English". The human decided it on 2026-12-13 ([dictionary spec](../../specs/dictionary.md), decision H13). Reason: the Dictionary is a reference, and a row with only the script is of no use to a learner who cannot read the script yet. In the word list, the romanization also gives the order of the rows. H13 also names the entry page, and this rule does not: the standard gives the entry page the helper switches ([Page templates](../layout-navigation.md#page-templates), rule 2). That difference is open, and this rule does not decide it. The human decides: [D26](../changing-the-standard.md#open-decisions), bead OtherTongue-7gd0.
 10. The lesson start says: "You can hide the romanization and the English at any time. A quiz question always shows."
 
 The helper model of Telugu, with its casual romanization, is in [the Telugu skin](../skins/telugu.md#helpers).
@@ -99,8 +99,11 @@ Each page has these states. A design is not complete until each is drawn or has 
 | State | Rule |
 | --- | --- |
 | Loading | [Loading block](../components/feedback.md#loading-block), with a text |
-| Empty | A text that says what comes here, and one action. A new learner sees no zero ([The first run](#the-first-run)) |
+| Empty | A text that says what comes here, and one action. A new learner sees no zero ([The first run](#the-first-run)). Example: "You have no learned words yet. Words that you learn in a lesson come here.", with the button "Show all words" |
+| End of a list that a filter makes shorter | After the last row: a text that says what comes here, and the one action that shows the other rows. Example: the end of a learned list in the Dictionary has "Words that you learn in a lesson come here." and the button "Show all words" ([Parts of the word list](../components/content.md#parts-of-the-word-list)) |
 | Error | [Error block](../components/feedback.md#error-block), or an error text near the control |
 | Offline | The page works. See [Offline](#offline) |
 | Draft | See [Draft content](#draft-content) |
 | Search | The status line says what matches. If words outside the filter match, the button "Show all words" is the next step |
+
+The [dictionary word list](../components/content.md#states-of-the-word-list) has each of these states, with its look.

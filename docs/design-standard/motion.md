@@ -85,6 +85,7 @@ The style sheet has 5 keyframe sets. A motion gives its start or end state with 
 | 13 | Loading | 3 blocks fade to 45% and back, 3 times. Each block starts `--c-motion-stagger` after the block before it. Then they rest | 1.53 s for all | `--c-ease-both` | None |
 | 14 | Return to the path with new progress | The path comes in from 104%. Then the tile gets its "done" mark, the bar of the unit grows, and the tile of the next lesson gets 4% larger one time | `--c-motion-open`, then 1.1 s for the marks | `--c-ease-enter`, `--c-ease-pop` | Fade, and the marks show at once |
 | 15 | The count of the streak changes | **A rise by 1 in the same streak:** the old number is in view from the first paint. It moves up by the height of its line and fades out. Then the new number comes up from below by the same distance, with a fade. **A start at 1, and a change by more than 1:** only the new number comes up, with a fade, and the words "in a row" fade in with it. Nothing goes out. **In each case:** the new number is not in view before it comes up (rule 16). The box of the number cuts what is outside it. The words "in a row" do not move. In the day chip and in the day line at an end, the small flower turns half a turn (rule 15) | `--c-motion-leave-step` for the old number. `--c-motion-step` for the new number and for the words that fade in. `--c-motion-pop` for the flower | `--c-ease-exit`, `--c-ease-enter` | None: the new count shows at once. No old number is in the markup |
+| 16 | The dictionary word list comes in after the load | The loading blocks go away at once. The first 8 parts of the list rise 12 px with a fade, one after the other, with `--c-motion-stagger` between them. In the mockups these parts are the heading of the first letter and the first 7 rows. Each other part is there at once | `--c-motion-step` for one part. 595 ms for all | `--c-ease-enter` | None: the list shows at once |
 
 Notes:
 
@@ -96,6 +97,7 @@ Notes:
   - In row 46, the Dictionary shows the chip first, with motion 15 and with no note. On Learn the chip then grows in one more time, with the note. This motion shows the learner the part that the note is about.
   - With reduced motion, the chip and the note show at once.
 - Motion 15 has its rules in [The count of the streak](#the-count-of-the-streak).
+- Motion 16 has its rules in [The entrance of the dictionary word list](#the-entrance-of-the-dictionary-word-list).
 - The 2 drawn Easter eggs use `pulse` with `--c-motion-pop` and `--c-ease-pop`. The flower gets 12% larger and turns 22.5 degrees. Each letter block jumps 0.22 em, one after the other ([Easter eggs](patterns/easter-eggs.md)).
 - The step change needs the old step and the new step in the page at the same time for `--c-motion-leave-step`. The old step takes no pointer input, and its action bar is hidden.
 - A change of page must know its direction: to a place, into a lesson, out of a lesson, forward or back.
@@ -147,6 +149,25 @@ Rules:
     - With reduced motion, the first paint shows the new count with its words.
 
 **No mockup shows the number motion in option A.** The frames of `option-a.html` play an earlier motion: the text of the streak grows in, and no old number shows. Screen 4 of `option-b.html` plays the number motion of option B, which has a distance of 12 px and no box that cuts ([design/OtherTongue-cdta.74.3](../../design/OtherTongue-cdta.74.3/README.md)). In option A the streak is below or beside another text, so a number that moves 12 px with no cut can be on top of that text. Thus the standard gives the box of rule 5.
+
+### The entrance of the dictionary word list
+
+Motion 16 is the entrance of the [dictionary word list](components/content.md#dictionary-word-list). The human asked for it on 2026-12-24: "Make sure the page loads in an aesthetically pleasing manner". It is the motion of option A of bead OtherTongue-cdta.73.1, which the human selected on 2026-12-25. Screen 2 of `option-a.html` plays it ([design/OtherTongue-cdta.73.1](../../design/OtherTongue-cdta.73.1/README.md)). In the mockups the motion has the number 15. That number now belongs to the count of the streak.
+
+The rise of 12 px is the rise of the lines of the list of gains in motion 10. The motion has no spring.
+
+Rules:
+
+1. **A part is a letter heading or a row.** The parts that rise are the first 8 parts of the list, in the order of the page. Part 1 starts at once. Each next part starts one unit of `--c-motion-stagger` after the part before it. Thus the last part starts after 7 units, and the motion ends after 595 ms. A list with fewer than 8 parts moves each of its parts.
+2. The mockups show a list whose first letter has 7 rows or more. There the 8 parts are the heading of the first letter and its first 7 rows. In a list whose first letter has fewer rows, the heading of the next letter is one of the 8 parts ([R23](changing-the-standard.md#open-decisions)).
+3. Each other part of the list is there at once. It does not wait for the 8 parts.
+4. **The motion plays one time,** after the first load of a visit. It does not play after "Back" from a word, after a change of the check box, after a search or after an emptied field. The [dictionary spec](../specs/dictionary.md) owns this rule (its section 16.4, rule 9).
+5. The loading blocks go away at once. They do not fade out. The first row has the place and the height of the first block ([States of the word list](components/content.md#states-of-the-word-list), rule 2). Thus the page does not jump, and only `opacity` and `transform` change (rule 1 of [Rules](#rules)).
+6. A row takes a press and the focus while it moves, and so does a heading button (rule 8 of [Rules](#rules)). The focus on arrival does not wait for the motion ([Motion and focus](#motion-and-focus)).
+7. If the words are ready when the page opens, no loading block shows. The motion then plays from the first paint of the list.
+8. A jump to a letter, the return to a place in the list, and a new row have no motion. The list does not scroll with a motion (`scroll-behavior: auto`).
+9. With reduced motion, the list shows at once in its end state, and the loading blocks do not fade. The app does not play the motion later.
+10. The motion carries no meaning. The status line says the count and the order of the list in words.
 
 ## Reduced motion
 

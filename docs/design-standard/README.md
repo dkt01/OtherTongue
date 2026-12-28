@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 9 (2026-12-27). [Change log](changing-the-standard.md#change-log).
+- **Version:** 10 (2026-12-27). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. No native speaker has confirmed a festival drawing or a festival color. The Hindi, Tamil, Japanese and Spanish words are sample text.
@@ -31,6 +31,7 @@ Only these points are decisions of the human. The date is 2026-12-23, if a point
    - On 2026-12-27 the human selected the drawings of the 8 decorated festivals of Telugu, from the options of bead OtherTongue-cdta.34: "I agree with the recommendations except I like A better for Dasara". The choices are in [the Telugu skin](skins/telugu.md#drawings-of-the-drawn-skins).
    - On the same day the human accepted the 36 new color values ("Accept all"), the rule for the drawing sheet of a reader ("Accept as written (Recommended)") and the fix for the notice at large text ("Accept fix"). The human also decided that bead OtherTongue-cdta.38 puts the selected skins into the standard ("cdta.38").
    - No reader has confirmed a drawing or a color. The selection is not a confirmation.
+10. The dictionary word list. With an empty search field, the Dictionary shows the words in one list that the learner can scroll. The human asked for it on 2026-12-24: "I would like the dictionary landing page to have a scrollable alphabetical list of all learned (or include unlearned based on the check box state) so a learner can scroll through and tap a word to review it without searching." The human also asked: "Make sure the page loads in an aesthetically pleasing manner". The design is option A, "Sticky letters", of bead OtherTongue-cdta.73.1. The human selected it on 2026-12-25: "I choose option a for cdta.73.1". On the same day the human answered 7 points of the design. [Dictionary word list](components/content.md#dictionary-word-list) has the answers. One older decision applies to the list also: the lists of the Dictionary always show the romanization and the meaning (2026-12-13, [Helpers](patterns/README.md#helpers), rule 9). That decision also names the entry page, and the standard differs there: [D26](changing-the-standard.md#open-decisions) is open.
 
 One point about the festival skins is not a decision of the human. It is a proposal: a festival skin decorates the app only after a reader confirms it ([D15](changing-the-standard.md#open-decisions)).
 
@@ -50,11 +51,11 @@ Read the chapters in this order. A file name has no number, so a new chapter ren
 | 4 | [Color](color/README.md) | Color tokens, contrast rules, light, dark and forced colors. [Pairs](color/pairs.md). [Recipe](color/recipe.md) | Complete. Open: L1, R1, R2, R5, R9, R10 |
 | 5 | [Type](type.md) | Type scale for Latin text. Script type. The fit rule and the wrap rule | Complete. Open: A5, D10 |
 | 6 | [Layout and navigation](layout-navigation.md) | Places, breakpoints, page templates, pinned parts | Complete for phone and desktop. Interim rules for the widths between |
-| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, R12, R13, R16, R19, R20 |
-| 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete |
+| 7 | [Components](components/README.md) | Each component with its states | Complete for the drawn components. Open: L7, R12, R13, R16, R19, R20, R21, R22, R24, R25 |
+| 8 | [Patterns](patterns/README.md) | Helpers, first run, draft content, sound, offline, "Report a problem". [Motivation](patterns/motivation.md). [Easter eggs](patterns/easter-eggs.md) | Complete. Open: D26 |
 | 9 | [Motifs and drawings](motifs.md) | Slots, drawing rules, the lesson-end drawing, rules of respect | Complete. Open: R18 |
 | 10 | [Festivals](festivals.md) | Decoration, notice, culture note, data | Proposal, with the answers of 2026-12-23. Open: D14 to D16, A3 |
-| 11 | [Motion](motion.md) | Motion tokens, named motions, reduced motion | Complete |
+| 11 | [Motion](motion.md) | Motion tokens, named motions, reduced motion | Complete. Open: R23 |
 | 12 | [Words in the interface](words.md) | Voice, fixed terms, text budgets | Complete |
 | 13 | [Accessibility](accessibility.md) | The checks for each component and each page | Complete |
 | 14 | [Add a language](add-a-language.md) | Check list for a language skin | Complete |
@@ -76,7 +77,7 @@ A view shows the standard. It is never a source. If a view and a chapter differ,
 
 | View | Path | State |
 | --- | --- | --- |
-| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3, and 2 parts of version 9: the 8 festival skins of Telugu (their colors and their drawings) and the narrow festival notice. Thus it does not show the retype of version 4, the answers of version 5, the streak, the named exception of version 6, "What's new" of version 7, the design of the streak of version 8 or the other festival rules of version 9. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
+| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3, and 2 parts of version 9: the 8 festival skins of Telugu (their colors and their drawings) and the narrow festival notice. Thus it does not show the retype of version 4, the answers of version 5, the streak, the named exception of version 6, "What's new" of version 7, the design of the streak of version 8, the other festival rules of version 9 or the dictionary word list of version 10. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
 
 The reference page shows the version and the date of the standard that it shows.
 

@@ -11,7 +11,7 @@ A component is a part that 2 or more pages use. This chapter gives each componen
 | [Learning](learning.md) | Word tile, path, unit header, next-lesson card, due card, word card, word list, letter grid, progress bar, step dots, lesson-end drawing, list of gains, unit stamp, day count and daily goal |
 | [Input](input.md) | Text field, search field, check box and radio group, quiz choice, on-screen keys |
 | [Feedback](feedback.md) | Result bar, draft banner, notice, status line, loading block, error block, sheet and side panel, "What's new" and its list of changes |
-| [Content](content.md) | Dictionary result and entry, culture note and its list, table of words, settings group, review portal card |
+| [Content](content.md) | Dictionary result and entry, dictionary word list with its letter heading and its sheet "Go to a letter", culture note and its list, table of words, settings group, review portal card |
 
 A **chip** is a pill with a label: a helper switch, a tag, a page tab of the keyboard panel, or a count in the top bar.
 
