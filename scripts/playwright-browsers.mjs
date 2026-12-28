@@ -13,8 +13,9 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
+  rmdirSync,
   statSync,
+  unlinkSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -23,6 +24,9 @@ import { pathToFileURL } from 'node:url';
 
 const NAMES = ['chromium', 'chromium-headless-shell', 'firefox', 'webkit', 'ffmpeg', 'winldd'];
 const MOVED = '.broken-'; // Playwright ignores a name with this prefix.
+
+/** The browsers that the end-to-end tests of this repository use. */
+const E2E = ['chromium', 'firefox', 'webkit'];
 
 /** A running install renews its lock folder every few seconds. An older lock is dead. */
 const LOCK_FRESH_MS = 60_000;
@@ -39,18 +43,32 @@ export function registryDir(env = process.env, platform = process.platform, home
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'ms-playwright');
 }
 
-/**
- * The browsers of this Playwright version that have a folder without the marker file.
- * Playwright writes the marker last. A browser with no folder is not in the list.
- */
-export function brokenBrowsers(root, browsers) {
+// Not covered: `revisionOverrides` in browsers.json (WebKit on macOS 14 has another revision).
+function folders(root, browsers) {
   return browsers
     .filter(({ name }) => NAMES.includes(name))
     .map(({ name, revision }) => ({
       name,
       dir: join(root, `${name.replaceAll('-', '_')}-${revision}`),
-    }))
-    .filter(({ dir }) => existsSync(dir) && !existsSync(join(dir, 'INSTALLATION_COMPLETE')));
+    }));
+}
+
+/**
+ * The browsers of this Playwright version that have a folder without the marker file.
+ * Playwright writes the marker last. A browser with no folder is not in the list.
+ */
+export function brokenBrowsers(root, browsers) {
+  return folders(root, browsers).filter(
+    ({ dir }) => existsSync(dir) && !existsSync(join(dir, 'INSTALLATION_COMPLETE')),
+  );
+}
+
+/** The names to give to `playwright install` for the test browsers that have no folder. */
+export function missingBrowsers(root, browsers) {
+  const names = folders(root, browsers)
+    .filter(({ dir }) => !existsSync(dir))
+    .map(({ name }) => name.replace('-headless-shell', ''));
+  return [...new Set(names)].filter((name) => E2E.includes(name));
 }
 
 export function installRunning(root, now = Date.now()) {
@@ -62,7 +80,7 @@ export function installRunning(root, now = Date.now()) {
 }
 
 /**
- * Move each file of each broken folder away, then delete what no process holds open.
+ * Move each file of each broken folder away.
  * The empty folders stay. The install removes them or writes into them.
  */
 export function moveAside(root, broken, now = Date.now()) {
@@ -76,11 +94,29 @@ export function moveAside(root, broken, now = Date.now()) {
       renameSync(file, target);
     }
   }
-  for (const entry of readdirSync(root).filter((e) => e.startsWith(MOVED))) {
-    try {
-      rmSync(join(root, entry), { recursive: true, force: true });
-    } catch {
-      // A process holds a file. A later repair removes it.
+}
+
+function removeWhatIsFree(path, isDirectory) {
+  try {
+    if (isDirectory) {
+      for (const entry of readdirSync(path, { withFileTypes: true })) {
+        removeWhatIsFree(join(path, entry.name), entry.isDirectory());
+      }
+      rmdirSync(path);
+    } else {
+      unlinkSync(path);
+    }
+  } catch {
+    // A process holds a file. It and its folders stay for a later repair.
+  }
+}
+
+/** Delete the files that `moveAside` moved, one by one, so that only held files stay. */
+export function removeMoved(root) {
+  if (!existsSync(root)) return;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.name.startsWith(MOVED)) {
+      removeWhatIsFree(join(root, entry.name), entry.isDirectory());
     }
   }
 }
@@ -104,13 +140,27 @@ function main(repair) {
     return 1;
   }
   const root = registryDir();
-  const broken = root ? brokenBrowsers(root, core.browsers) : [];
+  if (!root) {
+    console.error(
+      'PLAYWRIGHT_BROWSERS_PATH is 0. This script does not check browsers inside node_modules.',
+    );
+    return 1;
+  }
+  const broken = brokenBrowsers(root, core.browsers);
+  const busy = installRunning(root);
   if (!broken.length) {
+    if (repair && !busy) removeMoved(root);
     console.log('No half-finished browser install.');
+    const missing = missingBrowsers(root, core.browsers).join(' ');
+    if (missing) {
+      console.log(
+        `Not installed: ${missing}. Set PLAYWRIGHT_SKIP_BROWSER_GC=1, then run: npx playwright install ${missing}`,
+      );
+    }
     return 0;
   }
   for (const { name, dir } of broken) console.log(`Half-finished install of ${name}: ${dir}`);
-  if (installRunning(root)) {
+  if (busy) {
     console.error(
       'An install runs now, or one stopped less than a minute ago. Wait, then run this again.',
     );
@@ -126,6 +176,7 @@ function main(repair) {
     console.error(`Cannot move a file (${error.code}): ${error.path}. Run this again.`);
     return 1;
   }
+  removeMoved(root);
   const names = broken.map(({ name }) => name);
   // Skip the removal of other browser versions: other checkouts can use them.
   const run = spawnSync(process.execPath, [join(core.dir, 'cli.js'), 'install', ...names], {

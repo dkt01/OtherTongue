@@ -210,7 +210,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
         : out;
     console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
   }
-  // Before `npm ci`, or with no half-finished install, there is no line.
+  // A line shows only for a half-finished install. Without `npm ci`, there is no check.
   const core = playwright();
   const root = registryDir();
   for (const { name } of core && root ? brokenBrowsers(root, core.browsers) : []) {
