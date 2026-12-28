@@ -10,7 +10,15 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, SESSION } from './lib/account';
 import { addEvents, DESKTOP, h1, openHome, PHONE, place, row, settleHome } from './lib/course';
-import { openLesson, press, writeSettings } from './lib/lesson';
+import {
+  goToStep,
+  matchPairs,
+  openLesson,
+  press,
+  resultHeading,
+  resultWords,
+  writeSettings,
+} from './lib/lesson';
 import { motionEnd } from './lib/motion';
 import { inkArea, paintedColors, systemColors, type Box } from './lib/pixels';
 import { items, reviewSet, setQueue } from './lib/review-set';
@@ -201,6 +209,54 @@ for (const scenario of THEMES) {
       expect(await painted(page, other, system.Highlight)).toBe(0);
       // An edge that is not chosen is in view also.
       expect(await painted(page, other, system.CanvasText)).toBeGreaterThan(100);
+    });
+
+    test('a right result shows its words and its mark, and the small flower does not show', async ({
+      page,
+    }) => {
+      await start(page, scenario);
+      await openLesson(page);
+      await expectTheme(page, scenario);
+      await goToStep(page, 3);
+      const system = await systemColors(page);
+      const title = resultHeading(page);
+      const flower = title.locator('svg.fb-flower');
+
+      /** The words and the mark say the result. The flower of the heading paints nothing. */
+      const expectNoFlower = async (words: string) => {
+        await expect(title).toHaveText(words);
+        await expect(title).toHaveAccessibleName(words);
+        await motionEnd(page);
+        // The check mark and the words say the state, on `Canvas`.
+        await expect(page.locator('.abar')).toHaveCSS('background-color', system.Canvas);
+        await expect(title).toHaveCSS('color', system.CanvasText);
+        const mark = title.locator('svg.icon');
+        expect(await inked(page, mark, system.Canvas, system.CanvasText)).toBeGreaterThan(20);
+        // Only the boxes of the text: the check mark is not in them.
+        let text = 0;
+        for (const line of await resultWords(page)) {
+          text += await inked(page, line, system.Canvas, system.CanvasText);
+        }
+        expect(text).toBeGreaterThan(LABEL_AREA);
+        // The flower keeps its box, so the words do not move. No pixel of its box has a color.
+        await expect(flower).toHaveCount(1);
+        await expect(flower).toHaveAttribute('aria-hidden', 'true');
+        await expect(flower).toHaveCSS('visibility', 'hidden');
+        const box = (await flower.boundingBox())!;
+        expect([box.width, box.height]).toEqual([24, 24]);
+        expect(drawnOn(await paintedColors(page, box), system.Canvas)).toBe(0);
+      };
+
+      await page.getByRole('radio', { name: 'mother', exact: true }).check();
+      await press(page, 'Check');
+      await expectNoFlower('Right');
+
+      // A right matching result.
+      await press(page, 'Continue');
+      await press(page, 'Skip this step');
+      await matchPairs(page);
+      await press(page, 'Check');
+      await expectNoFlower('3 of 3 pairs right on the first try');
     });
 
     test('the current place, the next-lesson card and the chosen setting are in view', async ({

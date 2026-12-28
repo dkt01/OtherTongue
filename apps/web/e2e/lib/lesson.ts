@@ -239,7 +239,54 @@ export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 export const resultHeading = (page: Page) =>
   page.locator('.abar').getByRole('heading', { level: 2 });
 
+/**
+ * The box of each line of the words of the result heading, in the viewport. A box has only the
+ * text of the heading: the round mark and the small flower are not in it.
+ */
+export const resultWords = (page: Page) =>
+  resultHeading(page).evaluate((title) => {
+    const lines: { left: number; top: number; right: number; bottom: number }[] = [];
+    const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    // Each text node that has words: the last word can be in its own span.
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      if (!text.textContent?.trim()) continue;
+      range.selectNodeContents(text);
+      for (const part of range.getClientRects()) {
+        if (part.width <= 0) continue;
+        const line = lines.at(-1);
+        const middle = (part.top + part.bottom) / 2;
+        if (line && middle > line.top && middle < line.bottom) {
+          line.left = Math.min(line.left, part.left);
+          line.top = Math.min(line.top, part.top);
+          line.right = Math.max(line.right, part.right);
+          line.bottom = Math.max(line.bottom, part.bottom);
+        } else {
+          lines.push({ left: part.left, top: part.top, right: part.right, bottom: part.bottom });
+        }
+      }
+    }
+    if (lines.length === 0) throw new Error('The result heading has no words.');
+    return lines.map(({ left, top, right, bottom }) => ({
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    }));
+  });
+
 export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+/**
+ * On the matching step of the fixture lesson (step 5): selects the meaning of each Telugu word.
+ * After "Check", each pair is then right on the first try.
+ */
+export async function matchPairs(page: Page) {
+  const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
+  for (const [word, meaning] of Object.entries(pairs)) {
+    await page.getByRole('combobox', { name: word, exact: true }).selectOption({ label: meaning });
+  }
+}
 
 /** The result list of a pick step, and one line of it. */
 export const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });

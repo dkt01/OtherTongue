@@ -91,6 +91,9 @@ test('with no network, right pairs are scored and saved', async ({ page, context
   await pickMeanings(page, rightMeanings);
   await press(page, 'Check');
   await expect(page.getByText('3 of 3 pairs right on the first try')).toBeVisible();
+  // The small flower of the skin is in the heading, as a decoration. It needs no network.
+  await expect(resultHeading(page)).toHaveAccessibleName('3 of 3 pairs right on the first try');
+  await expect(resultHeading(page).locator('svg.fb-flower[aria-hidden="true"]')).toBeVisible();
   await expect
     .poll(() => matched(page))
     .toEqual(['matching te-akka correct', 'matching te-amma correct', 'matching te-anna correct']);

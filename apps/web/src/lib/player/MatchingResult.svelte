@@ -5,9 +5,11 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Items } from './items';
+  import { splitLastWord } from './last-word';
   import { getLetterNaming, namesForQuiz } from './letter-names';
   import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE, RESULT_TEXT_ID } from './messages';
+  import ResultFlower from './ResultFlower.svelte';
   import { isSkipped, type AnswerValue } from './session';
 
   let {
@@ -22,6 +24,9 @@
   const right = $derived(outcomes.filter((o) => o === 'correct').length);
   const hinted = $derived(outcomes.includes('hint'));
   const allRight = $derived(right === step.left.length);
+  const title = $derived(
+    hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`,
+  );
   const missed = $derived(step.left.filter((ref) => pickedFor(draft, ref) !== ref));
   /** The number of the audio tile of this pair, in its column. None if the step has no audio. */
   const soundOf = (ref: string) => {
@@ -40,7 +45,15 @@
   <div class="feedback {allRight ? 'ok' : 'plain'}">
     <h2 class="fb-title" tabindex="-1" aria-describedby={RESULT_TEXT_ID}>
       <Icon name={allRight ? 'check' : 'info'} />
-      {hinted ? OUTCOME_TITLE.hint : `${right} of ${step.left.length} pairs right on the first try`}
+      <span>
+        {#if allRight}
+          {@const [start, last] = splitLastWord(title)}
+          <!-- `.fb-last` does not wrap: the flower stays in the line of the last word. -->
+          {start}<span class="fb-last">{last}<ResultFlower /></span>
+        {:else}
+          {title}
+        {/if}
+      </span>
     </h2>
     <div id={RESULT_TEXT_ID}>
       {#each missed as ref (ref)}

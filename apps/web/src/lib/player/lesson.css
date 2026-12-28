@@ -811,6 +811,22 @@
   stroke: var(--_mark);
 }
 
+/* The last word of "Right" and the small flower: no line breaks between them. */
+.lesson .fb-title .fb-last {
+  white-space: nowrap;
+}
+
+/* The small flower of the skin, a decoration (docs/design-standard/motifs.md, "Slots"). */
+.lesson .fb-title .fb-flower {
+  display: inline-block;
+  width: var(--c-icon-size-large);
+  height: var(--c-icon-size-large);
+  margin-inline-start: var(--c-space-2);
+  vertical-align: middle;
+  fill: var(--s-color-deco);
+  pointer-events: none;
+}
+
 /* --- Matching: one native select for each left tile ----------------------------------------- */
 
 /* The row wraps: the select goes under a long label, an audio tile or large text. So the select
@@ -962,6 +978,11 @@
     padding: 0;
     background: none;
     stroke: currentColor;
+  }
+  /* The small flower does not show (motifs.md, "Slots", rule 8). It keeps its box, so the words
+     of the heading have the same lines. */
+  .lesson .fb-title .fb-flower {
+    visibility: hidden;
   }
   /* The fills of the bar do not show, so it has a border and a system color for its value. */
   .lesson progress {
@@ -1167,6 +1188,13 @@
     --_motion-from: scale(0.3);
     --_motion-o: 0;
     animation: from var(--c-motion-pop) var(--c-ease-pop) var(--c-motion-quick) both;
+  }
+
+  /* "Right": the small flower turns in half a turn, from 20%. All of "Right" takes 0.8 s or less. */
+  .lesson[data-up] .abar .feedback.ok .fb-title .fb-flower {
+    --_motion-from: rotate(-180deg) scale(0.2);
+    --_motion-o: 0;
+    animation: from var(--c-motion-end) var(--c-ease-pop) calc(var(--c-motion-quick) * 1.5) both;
   }
 
   /* "Not quite": the cross fades in. Nothing shakes and nothing springs. */

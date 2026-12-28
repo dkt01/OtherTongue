@@ -11,6 +11,7 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import { splitLastWord } from './last-word';
   import { getLetterNaming, isScriptQuiz, namesForQuiz } from './letter-names';
   import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE, RESULT_ALSO_ID, RESULT_TEXT_ID, RETYPE } from './messages';
@@ -19,6 +20,7 @@
   import RecallAskAgain from './RecallAskAgain.svelte';
   import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
+  import ResultFlower from './ResultFlower.svelte';
   import RetypeField from './RetypeField.svelte';
   import type { AnswerValue } from './session';
   import { TYPING_SCRIPT_ONLY } from './typing';
@@ -61,7 +63,15 @@
     {#if value === 'correct'}<Icon name="check" />{:else if value === 'wrong'}<Icon
         name="cross"
       />{:else}<Icon name="info" />{/if}
-    {OUTCOME_TITLE[value]}
+    <span>
+      {#if value === 'correct'}
+        {@const [start, last] = splitLastWord(OUTCOME_TITLE[value])}
+        <!-- `.fb-last` does not wrap: the flower stays in the line of the last word. -->
+        {start}<span class="fb-last">{last}<ResultFlower /></span>
+      {:else}
+        {OUTCOME_TITLE[value]}
+      {/if}
+    </span>
   </h2>
 {/snippet}
 
