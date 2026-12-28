@@ -1,7 +1,8 @@
 // The layout of the lesson player (docs/design-standard, chapter 6, "Task pages"): the header, the
 // part that scrolls and the action bar. The 3 runs are those of "Tests for pinned parts" in
 // docs/design-standard/accessibility.md, for a quiz step and a result. The typed answer of the
-// same runs is in typed-step-layout.spec.ts, which also runs in Firefox.
+// same runs is in typed-step-layout.spec.ts. The 2 specs also run in Firefox, which does not scroll
+// a control that is partly in view when it gets the focus (src/lib/player/focus-in-view.ts).
 import { expect, test, type Page } from '@playwright/test';
 import {
   button,

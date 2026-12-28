@@ -20,6 +20,7 @@
   import { getSettings } from '../settings/settings.svelte';
   import { createDeviceVoice, setDeviceVoice } from './device-voice.svelte';
   import EndScreen from './EndScreen.svelte';
+  import { showFocused } from './focus-in-view';
   import type { Helpers } from './HelperSwitches.svelte';
   import { readNewInReview } from './gains';
   import { createLessonHistory } from './history';
@@ -552,7 +553,8 @@
   />
 {/snippet}
 
-<main class="lesson" bind:this={root} {@attach pin}>
+<!-- On each screen of the lesson, a control that gets the focus from the keyboard is fully in view. -->
+<main class="lesson" bind:this={root} onfocusin={showFocused} {@attach pin}>
   {#if saveFailed}
     <div class="save-failed" role="alert" bind:this={saveBanner}>
       {#key saveAttempt}

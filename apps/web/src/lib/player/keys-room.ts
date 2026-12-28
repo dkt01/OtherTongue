@@ -11,6 +11,7 @@
  */
 import { tick } from 'svelte';
 import { KEYBOARD_PANEL_ID, keyboard } from '../keyboard/controller.svelte';
+import { show } from './focus-in-view';
 
 /** The share of the viewport height that the content keeps while the keyboard panel is open. */
 export const KEYS_CONTENT_SHARE = 0.3;
@@ -59,10 +60,6 @@ function viewportHeight(): number {
   return view ? view.height * view.scale : window.innerHeight;
 }
 
-/** Brings a control fully into view, with the smallest scroll. */
-const show = (control: Element): void =>
-  control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
 /**
  * Svelte attachment for the measuring element of a step with the on-screen keyboard (`part`). The
  * element is a child of the lesson page, and the style sheet hides it. Give it to `pinnedParts` as
@@ -77,10 +74,9 @@ const show = (control: Element): void =>
  * - After the panel opens or grows, the control that has the focus is fully in view again. The
  *   keyboard dock scrolls its field into view before the page has its new height. If the focus is
  *   then already on a key of the panel, the field of those keys is in view again.
- * - A control that gets the focus from the keyboard scrolls fully into view. Firefox does not
- *   scroll for a control that is partly in view, so an edge of the page or the panel can cover a
- *   part of it (WCAG 2.4.11). A press with a mouse or a finger does not scroll: the control must
- *   not move under the pointer before the press ends.
+ *
+ * A control that gets the focus from the keyboard scrolls fully into view on each screen of the
+ * lesson, with or without the panel. The lesson page has that handler (focus-in-view.ts).
  */
 export function followKeys(onHeight: (height: number) => void) {
   return (part: HTMLElement): (() => void) => {
@@ -115,25 +111,18 @@ export function followKeys(onHeight: (height: number) => void) {
       });
     };
 
-    const focused = (event: FocusEvent): void => {
-      const control = event.target;
-      if (control instanceof Element && control.matches(':focus-visible')) show(control);
-    };
-
     // keyboard/placement.ts writes the padding in the `style` attribute of the root element.
     const observer = new MutationObserver(measure);
     observer.observe(page, { attributes: true, attributeFilter: ['style'] });
     const view = window.visualViewport;
     view?.addEventListener('resize', measure);
     window.addEventListener('resize', measure);
-    lesson.addEventListener('focusin', focused);
     measure();
 
     return () => {
       observer.disconnect();
       view?.removeEventListener('resize', measure);
       window.removeEventListener('resize', measure);
-      lesson.removeEventListener('focusin', focused);
       lesson.style.removeProperty(KEYS_PROPERTY);
       if (last !== 0) onHeight(0);
     };

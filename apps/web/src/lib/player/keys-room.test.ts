@@ -230,33 +230,31 @@ describe('followKeys', () => {
     end();
   });
 
-  it('shows a control that gets the focus from the keyboard, and not one that a pointer pressed', () => {
+  it('leaves a new focus to the lesson page: it has no focus handler of its own', () => {
+    // focus-in-view.ts has the handler, on the lesson page. A second one here would scroll twice.
     const { button, end } = mount();
     const scroll = vi.spyOn(button, 'scrollIntoView').mockImplementation(() => {});
-    const matches = vi.spyOn(button, 'matches');
-    matches.mockImplementation((selector) => selector === ':focus-visible');
+    vi.spyOn(button, 'matches').mockReturnValue(true);
     button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
-    matches.mockImplementation(() => false);
-    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).not.toHaveBeenCalled();
     end();
   });
 
   it('ends: the page has no panel height, the caller gets 0, and nothing follows', async () => {
     const { lesson, part, button, heights, end } = mount();
     const scroll = vi.spyOn(button, 'scrollIntoView').mockImplementation(() => {});
-    vi.spyOn(button, 'matches').mockReturnValue(true);
+    button.focus();
     await panel(400);
+    expect(scroll).toHaveBeenCalledTimes(1);
     end();
     expect(lesson.style.getPropertyValue(KEYS_PROPERTY)).toBe('');
     expect(heights).toEqual([400, 0]);
-    await panel(300);
+    // A higher panel would scroll to the button again.
+    await panel(450);
     window.dispatchEvent(new Event('resize'));
-    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(part.style.height).toBe('240px');
     expect(heights).toEqual([400, 0]);
-    expect(scroll).not.toHaveBeenCalled();
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('tells no 0 at its end if the panel was closed', () => {
