@@ -69,7 +69,6 @@ describe('the names of a choice step', () => {
         draft: [],
         ondraft: () => {},
         onsubmit: () => {},
-        focusMain: () => {},
         number: 4,
         played: [],
         onplayed: () => {},

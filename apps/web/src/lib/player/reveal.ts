@@ -6,7 +6,8 @@
 import { tick } from 'svelte';
 import { PINNED_ATTRIBUTE } from '../layout/pinned';
 import { keyboardInset } from '../report/report';
-import { revealScroll, scrollKeyDelta, type Span } from './task';
+import { show } from './focus-in-view';
+import { revealScroll, scrollKeyDelta, showsIn, type Span } from './task';
 
 /** The focus ring of a field is outside its box. */
 export const RING_PX = 8;
@@ -50,6 +51,55 @@ export function showInTask(box: Span, panes: Element, pinned: boolean) {
     bottom: Math.min(bottom, free.bottom),
   });
   if (down !== 0) panes.scrollBy({ top: down });
+}
+
+/** True if all of the element shows in the part of the window that nothing covers. */
+export function inFree(element: Element): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  return showsIn({ top, bottom }, freeSpan());
+}
+
+/**
+ * One look at the page after Enter on a choice gave the text that asks again, and no result
+ * (docs/design-standard, chapter 7, "Quiz choice", rule 8). `text` is that text, in the action
+ * bar. `panes` is the part of the step that scrolls while the bars are pinned. `main` is the main
+ * button, directly after the text.
+ *
+ * - The focus is on `main`: the step screen moved it there, before the text came. The text can
+ *   have more than one line, and the button is then lower than before. The button comes fully
+ *   into view again, and the text is directly above it.
+ * - The focus is on the choice, and the bars are pinned: the text is in view. It can make the
+ *   action bar higher, and the bar takes that height from `panes`. The choice comes fully into
+ *   view again.
+ * - The focus is on the choice, and the bars are not pinned: the action bar is after the content.
+ *   If a part of the text is out of view, the focus moves to `main`. The browser and the lesson
+ *   page (focus-in-view.ts) bring the button into view, with the text above it.
+ *
+ * Gives true while a later look can have more to do: the focus is still on the choice.
+ */
+export function keepChoiceAsk(text: Element, panes: Element, main: HTMLElement): boolean {
+  const control = document.activeElement;
+  if (!text.isConnected || !control) return false;
+  if (control === main) {
+    show(main);
+    return false;
+  }
+  if (!panes.contains(control)) return false;
+  if (panes.closest(`[${PINNED_ATTRIBUTE}="true"]`)) show(control);
+  else if (!inFree(text)) {
+    main.focus();
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Calls `look` now, and then in each of the next `frames` animation frames. It stops when `look`
+ * gives false.
+ */
+export function eachFrame(look: () => boolean, frames: number): void {
+  if (!look() || frames <= 0) return;
+  requestAnimationFrame(() => eachFrame(look, frames - 1));
 }
 
 /**

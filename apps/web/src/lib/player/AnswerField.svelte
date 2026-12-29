@@ -7,7 +7,6 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { KEYBOARD_PANEL_ID } from '../keyboard/controller.svelte';
   import AnswerInput from './AnswerInput.svelte';
   import type { QuizItemProps } from './quiz-items';
   import { typedText } from './recall';
@@ -19,7 +18,6 @@
     draft,
     ondraft,
     onsubmit,
-    focusMain,
     ask,
     label,
     hint,
@@ -51,28 +49,14 @@
   let input = $state<HTMLInputElement>();
   let seen = untrack(() => attempts);
 
-  /**
-   * True when the focus is in the field, in the keyboard panel, on the toggle or on the page. The
-   * result removes the keyboard, so the focus would be lost there.
-   */
-  function focusWillBeLost(): boolean {
-    const active = document.activeElement;
-    return (
-      !active ||
-      active === document.body ||
-      active === input ||
-      !!active.closest(`#${KEYBOARD_PANEL_ID}, [data-keyboard-toggle]`)
-    );
-  }
-
-  // After a checked answer: "ask again" keeps the focus in the field. A result moves it to
-  // the heading of the result, which also closes the on-screen keyboard of a phone.
+  // After a checked answer: "ask again" keeps the focus in the field. After a result, the player
+  // moves the focus to the heading of the result (LessonPlayer.svelte), which also closes the
+  // on-screen keyboard of a phone. This field does not move it there.
   $effect(() => {
     if (attempts === seen) return;
     seen = attempts;
     untrack(() => {
       if (!outcome) input?.focus();
-      else if (focusWillBeLost()) focusMain();
     });
   });
 

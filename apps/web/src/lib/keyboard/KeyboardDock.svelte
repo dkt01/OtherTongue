@@ -68,10 +68,15 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--s-color-surface);
   }
+  /*
+   * The regions are after the page. The margin puts their 1 px inside the page, so that a page of
+   * the window height does not scroll.
+   */
   .announce {
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: -1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

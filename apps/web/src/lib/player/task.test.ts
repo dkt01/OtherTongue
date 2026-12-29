@@ -13,7 +13,7 @@ import {
   type Session,
   type Sound,
 } from './session';
-import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
+import { hasKeyboard, revealScroll, scrollKeyDelta, showsIn, showsResult } from './task';
 
 const engine = createLessonEngine(stubCompare);
 const on: Sound = { on: true, voice: true };
@@ -192,5 +192,51 @@ describe('revealScroll', () => {
     expect(revealScroll({ top: 20, bottom: 120 }, below)).toBe(-40);
     expect(revealScroll({ top: 100, bottom: 400 }, below)).toBe(40);
     expect(revealScroll({ top: 60, bottom: 300 }, below)).toBe(0);
+  });
+
+  // WebKit drops the part of a px from a scroll distance.
+  it('gives a whole number of px that keeps the edge in the free part', () => {
+    // The bottom edge: rounded up, so the box does not end under the keyboard panel.
+    expect(revealScroll({ top: 150, bottom: 350.92 }, free)).toBe(51);
+    expect(revealScroll({ top: 150, bottom: 350.08 }, free)).toBe(51);
+    // The top edge: rounded down, so the box does not start above the free part.
+    expect(revealScroll({ top: -120.4, bottom: 80 }, free)).toBe(-121);
+    expect(revealScroll({ top: 100.6, bottom: 500 }, free)).toBe(100);
+    // A box that is in the free part does not move.
+    expect(revealScroll({ top: 0.5, bottom: 299.5 }, free)).toBe(0);
+  });
+
+  it('keeps the top of a box in view when the box fits by less than 1 px', () => {
+    // 299.6 px high in a free part of 300 px: 1 px down would put the top above the edge.
+    expect(revealScroll({ top: 0.8, bottom: 300.4 }, free)).toBe(0);
+    expect(revealScroll({ top: 1.2, bottom: 300.8 }, free)).toBe(1);
+  });
+});
+
+describe('showsIn', () => {
+  const free = { top: 0, bottom: 360 };
+
+  it('is true for a box that is fully in the free part', () => {
+    expect(showsIn({ top: 256, bottom: 280 }, free)).toBe(true);
+    expect(showsIn({ top: 0, bottom: 360 }, free)).toBe(true);
+  });
+
+  it('is false for a box that is below, above or partly outside the free part', () => {
+    expect(showsIn({ top: 722, bottom: 746 }, free)).toBe(false);
+    expect(showsIn({ top: -60, bottom: -36 }, free)).toBe(false);
+    expect(showsIn({ top: 340, bottom: 388 }, free)).toBe(false);
+    expect(showsIn({ top: -8, bottom: 40 }, free)).toBe(false);
+  });
+
+  it('does not count less than 1 px outside an edge', () => {
+    expect(showsIn({ top: -0.6, bottom: 360.4 }, free)).toBe(true);
+    expect(showsIn({ top: 300, bottom: 361 }, free)).toBe(false);
+    expect(showsIn({ top: -1, bottom: 40 }, free)).toBe(false);
+  });
+
+  it('counts from the edges of the free part, not of the window', () => {
+    expect(showsIn({ top: 200, bottom: 240 }, { top: 60, bottom: 220 })).toBe(false);
+    expect(showsIn({ top: 40, bottom: 100 }, { top: 60, bottom: 220 })).toBe(false);
+    expect(showsIn({ top: 60, bottom: 220 }, { top: 60, bottom: 220 })).toBe(true);
   });
 });

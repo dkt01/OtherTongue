@@ -128,6 +128,49 @@ test('the keyboard picks a choice, and number keys work only in the choices', as
   await expect(choices(page)).toContainText('Correct answer');
 });
 
+test('Enter on a choice does the same as "Check"', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  const radios = page.getByRole('radio');
+  await expect(heading(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(radios.first()).toBeFocused();
+
+  // No choice yet: the text asks for one, and the focus stays on the choice.
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Choose an answer.')).toBeVisible();
+  await expect(radios.first()).toBeFocused();
+  await expect(page.locator('input:checked')).toHaveCount(0);
+
+  // With a choice, one press gives the result, and the focus goes to its heading.
+  await page.keyboard.press('ArrowDown');
+  await expect(radios.nth(1)).toBeChecked();
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Enter');
+  await expect(resultHeading(page)).toBeFocused();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(choices(page)).toContainText('Your answer');
+  await expect.poll(() => reviews(page)).toHaveLength(1);
+});
+
+test('Enter on the play button of an audio choice plays the sound, and does not check', async ({
+  page,
+}) => {
+  await openQuiz(page, 'script', 'audio');
+  await expect(heading(page)).toHaveText('Choose the sound');
+  await radio(page, 'Choice 1').check();
+  await button(page, 'Play audio, choice 1').focus();
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await spoken(page)).length).toBe(1);
+  // A check before the sound played would ask for it. A check after it would give the result.
+  await expect(page.getByText('Play the answer you chose before you check it.')).toHaveCount(0);
+  await expect(page.getByRole('radio')).toHaveCount(3);
+  await expect(resultHeading(page)).toHaveCount(0);
+  expect(await reviews(page)).toEqual([]);
+});
+
 test('Telugu choices are marked as Telugu, before and after the answer', async ({ page }) => {
   await openQuiz(page, 'gloss', 'script');
   await expect(page.getByRole('group', { name: 'Word for mother' })).toBeVisible();

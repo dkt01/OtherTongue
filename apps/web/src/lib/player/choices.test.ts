@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createLessonEngine } from '../lesson/engine';
 import type { Facet } from '../lesson/types';
 import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
-import { choiceForKey, choiceMark, facetText } from './choices';
+import { checksChoice, choiceForKey, choiceMark, facetText } from './choices';
 import { createItems } from './items';
 import { quizItemFor } from './quiz-items';
 import ChoiceItem from './ChoiceItem.svelte';
@@ -40,6 +40,36 @@ describe('choiceForKey', () => {
     }
     for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
       expect(choiceForKey(key('1', { [modifier]: true }), 3), modifier).toBe(-1);
+    }
+  });
+});
+
+describe('checksChoice', () => {
+  const enter = (more = {}) => ({
+    key: 'Enter',
+    repeat: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    shiftKey: false,
+    ...more,
+  });
+
+  it('is true for Enter on a choice', () => {
+    expect(checksChoice(enter(), true)).toBe(true);
+  });
+
+  it('is false on the play button of an audio choice', () => {
+    expect(checksChoice(enter(), false)).toBe(false);
+  });
+
+  it('is false for another key, a held key and Enter with a modifier key', () => {
+    for (const key of [' ', '1', 'ArrowDown', 'Tab']) {
+      expect(checksChoice(enter({ key }), true), key).toBe(false);
+    }
+    expect(checksChoice(enter({ repeat: true }), true)).toBe(false);
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey', 'shiftKey']) {
+      expect(checksChoice(enter({ [modifier]: true }), true), modifier).toBe(false);
     }
   });
 });

@@ -194,6 +194,8 @@ Use `te-lesson-hello-name`.
 | R4 | Read the choices. | A list "Choices". "Your answer" and "Correct answer" are read with the two choices. |
 | R5 | Step 6. Choose "my name is". Activate "Check". | "Right", "You chose the right answer" and the word are read. |
 | R6 | Step 7 (meaning to romanization). | The radio group is "Romanization of What is your name?". The right answer is "mee peru enti". |
+| R6a | Make the text larger or the window smaller, until the button "Check" is out of view while the first choice is in view. An example is a browser zoom of 300% or more. Move the focus to the first choice with Tab. Do not select a choice. Press Enter. A reader with a browse mode must be in its focus mode. After this step, set the text and the window back. | The focus moves to the button "Check". The reader says the button, and then "Choose an answer." If the reader does not say "Choose an answer.", the step fails. |
+| R6b | Choose a choice with the arrow keys. Then press Enter on that choice. A reader with a browse mode must be in its focus mode. | Enter does the same as "Check". The focus is on the heading of the result. The result is read one time. |
 | R7 | `te-lesson-vowel-letters-1`, step 9 (letter to sound). | The group is "Sound of" and the letter. The choices are "Choice 1" and so on, each with a button "Play audio, choice N". |
 | R8 | Choose a sound that you did not play. Activate "Check". | "Play the answer you chose before you check it." is read. |
 | R9 | `te-lesson-digits-1-3`, step 4 (digit to meaning). | The group is "Meaning of" and the digit ౧. The right answer is "the digit 1 (one)". |
@@ -248,6 +250,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 | Y1 | Open a typing step. | The heading "Type the word in Telugu". A field "Your answer in Telugu letters" with its hint, and a button "Telugu keys". |
 | Y2 | Activate "Telugu keys". Type a key. | The focus is in the panel "Telugu keyboard". The reader gives the English name of the key. |
 | Y3 | Type English letters and check. | The reader says that this step takes Telugu letters only. The focus is in the field. |
+| Y3b | Keep the English letters. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field. Then it says one time that this step takes Telugu letters only. A second reading of that text is a failure. It can occur, because the text is also the description of the field. |
 | Y4 | Empty the field. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field, and then "Type an answer." one time. |
 | Y5 | Type a wrong word in Telugu letters and check. | The focus moves to the heading "Not quite". The reader says the result and the right word one time. The keyboard panel is closed. |
 | Y6 | Move to the field "Now type the right answer". Activate "Telugu keys". Type a wrong word. Then press the Enter key of the panel. | The focus is in the field. The reader says "That does not match." and each difference. |

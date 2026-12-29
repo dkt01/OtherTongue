@@ -172,14 +172,13 @@ test('on a phone, the 2 buttons are in the action bar and stay in view while the
       const { scrollHeight, clientHeight } = document.documentElement;
       return scrollHeight - clientHeight;
     }),
-  ).toBeLessThanOrEqual(1);
+  ).toBe(0);
   expect(await panes.evaluate((one) => one.scrollHeight - one.clientHeight)).toBeGreaterThan(0);
   expect(await underBar(page)).toBeLessThanOrEqual(0);
   expect(await panes.evaluate((one) => one.scrollTop)).toBeGreaterThan(0);
   await expect(button(page, 'Report a problem')).toBeInViewport({ ratio: 1 });
   const edge = await bar(page).evaluate((element) => element.getBoundingClientRect().bottom);
-  // The hidden status regions of the app shell are after the page, and they are 1 px high.
-  expect(Math.abs(edge - height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(edge - height)).toBeLessThan(1);
   for (const name of ['Back to the path', 'Do the lesson again']) {
     await expect(button(page, name)).toBeInViewport({ ratio: 1 });
   }
