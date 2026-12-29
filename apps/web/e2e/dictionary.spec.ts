@@ -1442,8 +1442,18 @@ test.describe('word list: loading, entrance and empty state', () => {
           expect(delay).toBeLessThan(0);
         } else {
           // With no mark, the fade of the screens does not start again.
-          await page.evaluate(() => delete document.documentElement.dataset.waited);
-          await expect(page.locator('main > .contents > :first-child')).toHaveCSS('opacity', '1');
+          // Read 2 frames later, with no retry: a retry would wait for the end of a new fade. An
+          // opacity is no measure: in Firefox the old fade can still have some of its time left.
+          const restarted = await page.evaluate(async () => {
+            const since = Number(document.timeline.currentTime);
+            delete document.documentElement.dataset.waited;
+            for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+            return document
+              .querySelector('main > .contents > :first-child')!
+              .getAnimations()
+              .filter((fade) => fade.startTime === null || Number(fade.startTime) >= since).length;
+          });
+          expect(restarted).toBe(0);
         }
         const controls = [await box(field(page)), await box(onlyLearned(page))];
         const first = await box(blocks(page).first());
@@ -1503,7 +1513,7 @@ test.describe('word list: loading, entrance and empty state', () => {
       }).observe(document.body, { childList: true, subtree: true, attributes: true });
     });
     await dictionaryPlace(page).press('Enter');
-    // The first 8 parts, without those below the window: nobody sees them.
+    // The first 8 parts, without those below the window or `main`: nobody sees them.
     const entering = page.locator('.word-list .enter');
     await expect(entering.first()).toBeVisible();
     const tops = await entering.evaluateAll((parts) =>
@@ -1511,7 +1521,8 @@ test.describe('word list: loading, entrance and empty state', () => {
     );
     expect(tops.length).toBeGreaterThan(3);
     expect(tops.length).toBeLessThanOrEqual(8);
-    expect(Math.max(...tops)).toBeLessThan(PHONE.height);
+    const { y, height } = (await page.getByRole('main').boundingBox())!;
+    expect(Math.max(...tops)).toBeLessThan(Math.min(PHONE.height, y + height));
     const moving = await page
       .locator('.word-list .enter')
       .evaluateAll((parts) =>

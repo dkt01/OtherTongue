@@ -172,6 +172,7 @@
 
   async function load(again = false) {
     phase = 'loading';
+    unread = false;
     announce();
     try {
       const found = await loadDictionary(again);

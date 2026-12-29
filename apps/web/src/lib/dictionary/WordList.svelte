@@ -66,10 +66,15 @@
     // A list beside no screen (the entry page of a phone) is not in view.
     if (!arrival || list.closest('[hidden]')) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    // Not a part below the window. Firefox does not run its motion there, so it would have no end.
+    // Not a part below the window or below `main`, which ends at the bar of a pinned page. Firefox
+    // does not run the motion of a part below the window, so it would have no end.
+    const bottom = Math.min(
+      innerHeight,
+      list.closest('main')?.getBoundingClientRect().bottom ?? innerHeight,
+    );
     const first = [...list.querySelectorAll<HTMLElement>('h2, li')]
       .slice(0, 8)
-      .filter((part) => part.getBoundingClientRect().top < innerHeight);
+      .filter((part) => part.getBoundingClientRect().top < bottom);
     const end = () => first.forEach((part) => part.classList.remove('enter'));
     first.forEach((part, index) => {
       part.style.setProperty('--_i', `${index}`);
