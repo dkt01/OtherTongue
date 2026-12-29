@@ -1,5 +1,7 @@
 // Find and repair a half-finished Playwright browser install.
 // Run: node scripts/playwright-browsers.mjs [--repair]
+// Find a checkout whose packages can start an installed browser, for a render script:
+//      node scripts/playwright-browsers.mjs --checkout [chromium|firefox|webkit]
 //
 // A WebKit process can stay alive after its test run is killed. It holds files open in the
 // shared browser folder. A later `playwright install` then removes only some of the files and
@@ -133,6 +135,67 @@ export function playwright() {
   }
 }
 
+/** The packages that a render script loads (.claude/agents/accessibility.md). */
+const RENDER_PACKAGES = ['@playwright/test', '@axe-core/playwright', 'playwright-core'];
+
+/** True if the packages of `checkout` are installed and their `engine` is on the computer. */
+export function canRender(checkout, engine = 'chromium', env = process.env) {
+  const modules = join(checkout, 'node_modules');
+  if (!RENDER_PACKAGES.every((name) => existsSync(join(modules, name, 'package.json')))) {
+    return false;
+  }
+  let browsers;
+  try {
+    const file = join(modules, 'playwright-core', 'browsers.json');
+    ({ browsers } = JSON.parse(readFileSync(file, 'utf8')));
+  } catch {
+    return false;
+  }
+  const root = registryDir(env) ?? join(modules, 'playwright-core', '.local-browsers');
+  // A headless launch of Chromium uses the headless shell. A normal install gives both builds,
+  // and the render scripts and the end-to-end setup expect both. So one build alone is refused.
+  const names = engine === 'chromium' ? ['chromium', 'chromium-headless-shell'] : [engine];
+  const needed = folders(
+    root,
+    browsers.filter(({ name }) => names.includes(name)),
+  );
+  return (
+    needed.length === names.length &&
+    needed.every(({ dir }) => existsSync(join(dir, 'INSTALLATION_COMPLETE')))
+  );
+}
+
+/** The checkouts of this repository, with the one that holds the current folder first. */
+function checkouts(cwd = process.cwd()) {
+  const git = (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout ?? '';
+  const own = git('rev-parse', '--show-toplevel').trim();
+  const all = git('worktree', 'list', '--porcelain')
+    .split('\n')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => line.slice('worktree '.length).trim());
+  return [...new Set([own, ...all])].filter(Boolean);
+}
+
+function findCheckout(engine) {
+  if (!['chromium', 'firefox', 'webkit'].includes(engine)) {
+    console.error(
+      'Usage: node scripts/playwright-browsers.mjs --checkout [chromium|firefox|webkit]',
+    );
+    return 1;
+  }
+  const found = checkouts().find((checkout) => canRender(checkout, engine));
+  if (found) {
+    console.log(found);
+    return 0;
+  }
+  console.error(
+    `No checkout has both the packages and an installed ${engine} browser. ` +
+      'In a checkout that you made, run npm ci. Then set PLAYWRIGHT_SKIP_BROWSER_GC=1. ' +
+      `Run: npx playwright install ${engine}`,
+  );
+  return 1;
+}
+
 function main(repair) {
   const core = playwright();
   if (!core) {
@@ -188,5 +251,10 @@ function main(repair) {
 
 // import.meta.url has no symbolic links, so remove them from argv[1] too.
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  process.exit(main(process.argv.includes('--repair')));
+  const at = process.argv.indexOf('--checkout');
+  process.exit(
+    at === -1
+      ? main(process.argv.includes('--repair'))
+      : findCheckout(process.argv[at + 1] ?? 'chromium'),
+  );
 }

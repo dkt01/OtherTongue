@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   utimesSync,
   writeFileSync,
@@ -19,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   brokenBrowsers,
+  canRender,
   installRunning,
   missingBrowsers,
   moveAside,
@@ -219,4 +221,111 @@ test('says that browsers inside node_modules are not checked', () => {
   assert.equal(run.status, 1);
   assert.match(run.stderr, /does not check browsers inside node_modules/);
   assert.equal(run.stdout, '');
+});
+
+/** A checkout with the render packages. Its Playwright needs the revisions of BROWSERS. */
+function checkout(t, names) {
+  return install(registry(t), names);
+}
+
+function install(dir, names = ['@playwright/test', '@axe-core/playwright', 'playwright-core']) {
+  for (const name of names) {
+    mkdirSync(join(dir, 'node_modules', name), { recursive: true });
+    writeFileSync(join(dir, 'node_modules', name, 'package.json'), '{}');
+  }
+  const browsers = [...BROWSERS, { name: 'chromium', revision: '20' }];
+  mkdirSync(join(dir, 'node_modules', 'playwright-core'), { recursive: true });
+  writeFileSync(
+    join(dir, 'node_modules', 'playwright-core', 'browsers.json'),
+    JSON.stringify({ browsers }),
+  );
+  return dir;
+}
+
+test('a checkout can render only with each package and a complete browser', (t) => {
+  const root = registry(t);
+  const env = { PLAYWRIGHT_BROWSERS_PATH: root };
+  const dir = checkout(t);
+
+  folder(root, 'chromium-20', { complete: true });
+  assert.equal(canRender(dir, 'chromium', env), false); // No headless shell.
+  const shell = folder(root, 'chromium_headless_shell-20');
+  assert.equal(canRender(dir, 'chromium', env), false); // Half-finished.
+  writeFileSync(join(shell, 'INSTALLATION_COMPLETE'), '');
+  assert.equal(canRender(dir, 'chromium', env), true);
+  assert.equal(canRender(dir, 'firefox', env), false);
+
+  assert.equal(canRender(checkout(t, ['@playwright/test']), 'chromium', env), false);
+  const noAxe = checkout(t, ['@playwright/test', 'playwright-core']);
+  assert.equal(canRender(noAxe, 'chromium', env), false);
+  assert.equal(canRender(registry(t), 'chromium', env), false); // No npm ci.
+});
+
+test('--checkout prints a checkout that can render, or says what to do', (t) => {
+  const root = registry(t);
+  const dir = checkout(t);
+  spawnSync('git', ['init', '--quiet'], { cwd: dir });
+  const run = () =>
+    spawnSync(process.execPath, [SCRIPT, '--checkout', 'firefox'], {
+      cwd: dir,
+      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: root },
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+
+  const none = run();
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /npx playwright install firefox/);
+
+  folder(root, 'firefox-30', { complete: true });
+  const found = run();
+  assert.equal(found.status, 0);
+  assert.equal(realpathSync(found.stdout.trim()), realpathSync(dir));
+});
+
+test('--checkout refuses an unknown browser', () => {
+  const run = spawnSync(process.execPath, [SCRIPT, '--checkout', 'chrome'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^Usage: /);
+  assert.equal(run.stdout, '');
+});
+
+test('--checkout uses its own checkout first, then another checkout', (t) => {
+  const root = registry(t);
+  folder(root, 'firefox-30', { complete: true });
+  const main = checkout(t);
+  const linked = join(registry(t), 'linked');
+  // A git hook sets GIT_ variables that point at this repository.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  );
+  const git = (...args) => {
+    const done = spawnSync('git', args, { cwd: main, env, encoding: 'utf8' });
+    assert.equal(done.status, 0, done.stderr);
+  };
+  git('init', '--quiet');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'core.hooksPath', 'no-hooks');
+  git('commit', '--quiet', '--allow-empty', '-m', 'start');
+  git('worktree', 'add', '--quiet', '--detach', linked);
+
+  const found = () => {
+    const run = spawnSync(process.execPath, [SCRIPT, '--checkout', 'firefox'], {
+      cwd: linked,
+      env: { ...env, PLAYWRIGHT_BROWSERS_PATH: root },
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return realpathSync.native(run.stdout.trim());
+  };
+
+  assert.equal(found(), realpathSync.native(main));
+  install(linked);
+  assert.equal(found(), realpathSync.native(linked));
 });
