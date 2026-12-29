@@ -136,6 +136,26 @@ test('"Reload" right after the app starts loads the new version, with no settle'
   await expect(h1(page)).toBeVisible();
 });
 
+test('"Reload" loads the new version while an API request has no answer', async ({
+  page,
+  site,
+}) => {
+  await openApp(page);
+  site.deploy();
+  await comeBack(page);
+  await waitingWorker(page);
+  await page.reload();
+  await expect(reload(page)).toBeVisible();
+  // A worker cannot activate while it holds a request (bead OtherTongue-vptw).
+  const arrived = site.hold('/api/held');
+  await page.evaluate(() => void fetch('/api/held').catch(() => {}));
+  await arrived;
+
+  await reload(page).click();
+  await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);
+  await expect(h1(page)).toBeVisible();
+});
+
 test('"Later" hides the notice until the next app start, with the keyboard only', async ({
   page,
   site,

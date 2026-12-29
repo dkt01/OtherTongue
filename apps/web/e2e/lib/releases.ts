@@ -69,8 +69,11 @@ const TYPES: Record<string, string> = {
 /** A static server on a free port. A path with no extension gets index.html. */
 export async function serveReleases(second: string) {
   let root = FIRST_RELEASE;
+  const held = new Map<string, () => void>();
   const server = createServer(async (request, response) => {
     const path = new URL(request.url!, 'http://localhost').pathname;
+    const arrived = held.get(path);
+    if (arrived) return arrived();
     // `normalize` of a path that starts at "/" cannot go above it.
     const file = join(root, normalize(extname(path) ? path : '/index.html'));
     try {
@@ -88,6 +91,8 @@ export async function serveReleases(second: string) {
   return {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     deploy: () => void (root = second),
+    /** Never answers a request for this path. The promise resolves when one arrives. */
+    hold: (path: string) => new Promise<void>((resolve) => held.set(path, resolve)),
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();
