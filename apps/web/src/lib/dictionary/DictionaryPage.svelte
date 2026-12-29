@@ -60,7 +60,21 @@
   });
 
   function show(how: Visit['how']) {
-    visit = visitAt(location.pathname, how);
+    const next = visitAt(location.pathname, how);
+    keepPanes(!!next.entryId);
+    visit = next;
+  }
+
+  /**
+   * A new entry can be shorter than the last one. So that the browser does not move the list, the
+   * 2 columns keep the height down to the end of the window (spec section 16.5, rule 7). Each call
+   * also ends the offset of a high entry (`stayInView`).
+   */
+  function keepPanes(entry: boolean) {
+    const panes = root.firstElementChild as HTMLElement;
+    const { top } = panes.getBoundingClientRect();
+    panes.style.minHeight = wide && entry && top < 0 ? `${innerHeight - top}px` : '';
+    panes.querySelector<HTMLElement>('.entry-page')?.style.removeProperty('margin-top');
   }
 
   /**
@@ -90,7 +104,64 @@
     openHelp: () => nav.openHelp(),
   };
 
-  const openEntry = (id: string) => open(entryPath(id), { [FROM_RESULTS]: true });
+  function openEntry(id: string) {
+    open(entryPath(id), { [FROM_RESULTS]: true });
+    // On a phone, the entry is a page of its own. It starts at its top, not where the list was.
+    if (!wide) toTop();
+  }
+
+  /** For a change of the field or of the check box, not of the report form. */
+  function changed({ target }: Event) {
+    if (root.firstElementChild!.contains(target as Node)) keepPanes(false);
+  }
+
+  function toTop() {
+    root.closest('main')!.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+  }
+
+  /**
+   * Beside the list, the entry stays in view while the list scrolls, but only while the window is
+   * high enough for it (spec section 16.5, rule 7). It is not a second box that scrolls. A higher
+   * entry starts at the top of the part in view, and then scrolls with the page.
+   */
+  function stayInView(column: HTMLElement) {
+    // Svelte runs this again at each open of a word, also of the same word again.
+    void visit;
+    const main = column.closest('main')!;
+    /** How far the part of the page in view starts below the top of the 2 columns. */
+    const past = () =>
+      Math.max(
+        0,
+        Math.max(0, main.getBoundingClientRect().top) -
+          column.parentElement!.getBoundingClientRect().top,
+      );
+    let tall: boolean | undefined;
+    const fit = () => {
+      const was = tall;
+      tall = column.offsetHeight > Math.min(main.clientHeight, innerHeight);
+      column.classList.toggle('stays', !tall);
+      // Only at the change: a later scroll down does not move the entry.
+      if (tall !== was) column.style.marginTop = tall && wide ? `${past()}px` : '';
+    };
+    // A scroll up above the start of the entry takes the entry up too: no blank column.
+    const follow = () => {
+      if (parseFloat(column.style.marginTop) > past()) column.style.marginTop = `${past()}px`;
+    };
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(column);
+    sizes.observe(main);
+    // The heading of the entry takes the focus before the observer runs. The entry must be at its
+    // place before the page shell looks for the focused control and scrolls to it.
+    column.addEventListener('focusin', fit);
+    addEventListener('scroll', follow, true);
+    fit();
+    return () => {
+      sizes.disconnect();
+      column.removeEventListener('focusin', fit);
+      removeEventListener('scroll', follow, true);
+    };
+  }
 
   /** The path held the ID of an alias or of a form: the page now shows the lexeme. */
   function redirect(id: string) {
@@ -117,6 +188,10 @@
       const active = document.activeElement as HTMLElement | null;
       const key = active && root.contains(active) ? active.dataset.focus : undefined;
       wide = media.matches;
+      keepPanes(false);
+      // The list gets new heights in the next frames, so no offset would hold. At the top of the
+      // page, the entry needs none, on each layout.
+      if (entryId) toTop();
       if (!key) return;
       await tick();
       // Some controls show on one layout only: then the title takes the focus.
@@ -127,7 +202,7 @@
   });
 </script>
 
-<svelte:window onpopstate={followAddress} />
+<svelte:window onpopstate={followAddress} oninput={changed} />
 
 <PageShell place="dictionary" nav={places}>
   <div class="contents" bind:this={root}>
@@ -165,7 +240,7 @@
           />
         </div>
         {#if entryId}
-          <div class="entry-page">
+          <div class="entry-page" {@attach stayInView}>
             <!-- A new entry is a new page: no state of the last one stays. -->
             {#key entryId}
               <DictionaryEntry
@@ -180,7 +255,7 @@
             {/key}
           </div>
         {:else if wide}
-          <div class="entry-page">
+          <div class="entry-page" {@attach stayInView}>
             <p class="muted">Choose a word to see more about it.</p>
           </div>
         {/if}

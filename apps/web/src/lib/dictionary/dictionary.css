@@ -103,7 +103,7 @@
   line-height: 1.8;
 }
 
-/* "Only learned words" (spec section 8, rule 9) has the check box of path.css. */
+/* The check box "Only learned words" (spec section 8, rule 9) uses the style of path.css. */
 .path .show-all {
   margin: var(--c-space-1) 0;
 }
@@ -161,8 +161,35 @@
   }
 }
 
+/*
+ * Line 1 is the word, then the tags. The markup has the tags after the meaning, so that a screen
+ * reader says them last. CSS moves them up in view only. If the word leaves no room, the tags
+ * wrap to a line below the word and above line 2.
+ */
+.path .result .grow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--c-space-2);
+}
+
 .path .result .grow > span {
   display: block;
+  order: 2;
+  flex-basis: 100%;
+}
+
+.path .result .grow > .mid {
+  order: 0;
+  flex-basis: auto;
+}
+
+.path .result .grow > .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1);
+  order: 1;
+  flex-basis: auto;
 }
 
 .path .result .grow > .line {
@@ -249,6 +276,94 @@
   .path .result[aria-current='true'] {
     border-left: 6px solid Highlight;
   }
+}
+
+/* --- The word list (components/content.md, "Dictionary word list") ------------------------- */
+
+/*
+ * A part out of view has no layout and no paint. Until all rows are in the DOM, it also has the
+ * height that its rows will need. The browser then keeps the real height of a part that was in
+ * view. `content-visibility` cuts what is outside the box, so the part has room at its sides for
+ * the focus ring of a row.
+ */
+.path .letter-part {
+  --_height: calc(var(--c-size-control) + var(--c-space-2) + var(--_words) * 6.25rem);
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--_height);
+  margin-inline: -6px;
+  padding: 0 6px var(--c-space-3);
+}
+
+.path .loading .letter-part {
+  min-height: var(--_height);
+}
+
+/*
+ * "Skip the word list" shows on focus only. It is on top of the start of the list, as a skip link
+ * of a page is, so the list does not move.
+ */
+.path .word-list {
+  position: relative;
+}
+
+.path .word-list > .button.skip:focus {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+
+/* The letter heading. The side padding does not grow with the text. */
+.path .letter-part h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--c-space-2);
+  min-height: var(--c-size-control);
+  margin: 0 0 var(--c-space-2);
+  padding: var(--c-space-1) min(var(--c-space-3), 12px);
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  background: var(--s-color-bg);
+}
+
+.path .letter-part .letter {
+  min-width: 1.5rem;
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-title);
+}
+
+.path .letter-part .count {
+  font-size: var(--c-type-size-meta);
+  font-weight: var(--c-type-weight-strong);
+  color: var(--s-color-text-muted);
+}
+
+.path .letter-part .results {
+  margin: 0;
+}
+
+.path .list-end {
+  margin: var(--c-space-4) 0 var(--c-space-2);
+}
+
+/* The error of the chunk of the word list (components/feedback.md, "Error block", rule 6). */
+.path .list-error {
+  color: var(--c-color-wrong-text);
+}
+
+/*
+ * The 2 columns can have a `min-height` from `keepPanes` (DictionaryPage.svelte). It must not cut
+ * them below their content: the entry stays in view, and "Report a problem" stays below them.
+ */
+.path .contents > .panes {
+  flex: 1 0 auto;
+}
+
+/* The entry column, while the window is high enough for it. */
+.path .panes > .entry-page.stays {
+  position: sticky;
+  top: 0;
 }
 
 /* --- The entry page -------------------------------------------------------------------------- */

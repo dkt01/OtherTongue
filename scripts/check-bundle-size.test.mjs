@@ -16,6 +16,7 @@ const BODY = 'src/lib/dictionary/EntryBody.svelte';
 const CLIP = 'src/lib/dictionary/ClipButton.svelte';
 const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 const SCREEN = 'src/lib/dictionary/screen.ts';
+const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
 const CULTURE = 'src/lib/culture/Culture.svelte';
 const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
@@ -49,6 +50,8 @@ function build({
   sharedJs = 0.5,
   bodyLazy = true,
   reviewJs = 1,
+  wordListJs = 1,
+  wordListLazy = true,
   chipsLazy = true,
   chipsPrecache = true,
   cultureJs = 2,
@@ -77,6 +80,7 @@ function build({
     'assets/keyboard.js': bytes(layoutJs),
     'assets/engine.js': '1',
     'assets/screen.js': '1',
+    'assets/WordList.js': bytes(wordListJs),
     'assets/EntryBody.js': bytes(bodyJs),
     'assets/ClipButton.js': bytes(clipJs),
     'assets/SlowSwitch.js': '1',
@@ -135,6 +139,7 @@ function build({
       css: ['assets/WhatsNew.css'],
     },
     '_decide.js': { file: 'assets/decide.js' },
+    [WORD_LIST]: { file: 'assets/WordList.js', ...(wordListLazy ? { isDynamicEntry: true } : {}) },
     // The chunk of the chips, with its CSS and the practice code that it imports.
     [TOP_CHIPS]: {
       file: 'assets/TopChips.js',
@@ -280,6 +285,20 @@ test('an entry body that is not a lazy chunk of its own fails', () => {
   check({ bodyLazy: false }, ({ status, err }) => {
     assert.equal(status, 1);
     assert.match(err, /EntryBody\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a word list chunk over 3 KiB fails', () => {
+  check({ wordListJs: 3.5 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL dictionary word list chunk/);
+  });
+});
+
+test('a word list that is not a lazy chunk of its own fails', () => {
+  check({ wordListLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /WordList\.svelte is not a lazy chunk of its own/);
   });
 });
 
