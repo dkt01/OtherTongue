@@ -260,13 +260,15 @@ function edges(page: Page) {
 }
 
 /**
- * The largest distance between 2 edges that are at the same place, in px. The document can scroll
- * by 1 px, because the hidden status regions of the app shell are after the page and 1 px high.
- * The page ends at a whole px above the keyboard panel, and the panel can end at a half px.
+ * The largest distance between 2 edges that are at the same place, in px. The page ends at a whole
+ * px above the keyboard panel, and the panel can end at a half px.
  */
-const EDGE_PX = 2;
+const EDGE_PX = 1;
 
-/** With no keyboard panel, the pinned action bar is at the bottom edge of the window. */
+/**
+ * With no keyboard panel, the pinned action bar is at the bottom edge of the window, and the
+ * document does not scroll: the page is as high as the window.
+ */
 async function expectBarAtBottom(page: Page) {
   await expect(panel(page)).toBeHidden();
   await expect(main(page)).toHaveAttribute('data-pinned', 'true');
@@ -276,6 +278,7 @@ async function expectBarAtBottom(page: Page) {
       return Math.abs(barBottom - window);
     })
     .toBeLessThan(EDGE_PX);
+  expect((await edges(page)).range).toBe(0);
 }
 
 /** With the keyboard panel, the pinned action bar is directly above the panel. */
@@ -288,9 +291,8 @@ async function expectBarAboveKeys(page: Page) {
       return Math.abs(barBottom - keysTop!);
     })
     .toBeLessThan(EDGE_PX);
-  // The document does not scroll: only the task does. The hidden status regions of the app shell
-  // are after the page, and they are 1 px high.
-  expect((await edges(page)).range).toBeLessThanOrEqual(1);
+  // The document does not scroll: only the task does.
+  expect((await edges(page)).range).toBe(0);
 }
 
 /**

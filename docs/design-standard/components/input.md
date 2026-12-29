@@ -116,6 +116,7 @@ Rules:
 5. The wrong answer has a dashed edge, and the right answer has a solid edge. Thus the 2 states differ with no color.
 6. Motion: a selected choice gets 3% larger one time. Nothing shakes ([Motion](../motion.md#named-motions)).
 7. With forced colors a selected choice has an outline of `Highlight` inside its edge.
+8. Enter on a choice does the same as "Check". The helper switches and "Report a problem" are between the choices and the action bar ([template "Task"](../layout-navigation.md#page-templates)). Thus a learner with a keyboard does not go through them to send the answer. With no selection, Enter gives the message of rule 3, and the focus stays on the choice. On the play button of an audio choice, Enter plays the sound.
 
 ## On-screen keys
 

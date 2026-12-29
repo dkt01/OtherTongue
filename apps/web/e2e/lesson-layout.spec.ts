@@ -14,7 +14,7 @@ import {
   press,
   radio,
 } from './lib/lesson';
-import { look, measured, quizThenTyping, walk, walkChoices } from './lib/task-layout';
+import { look, measured, quizThenTyping, typingOnly, walk, walkChoices } from './lib/task-layout';
 
 // With motion on, as most learners have it (docs/building.md, "Motion in the tests"): each part is
 // in its place, and the control with the focus is in view, also after a step or a result came in.
@@ -64,12 +64,12 @@ for (const [name, textSize, viewport, reducedMotion] of [
     if (name === 'run 1') {
       // A short phone at 100% text keeps its bars: the action bar is at the bottom edge, and
       // the document does not scroll. The hidden status regions of the app shell are after the
-      // page, and they are 1 px high.
+      // page, and they add no height.
       await expect(main(page)).toHaveAttribute('data-pinned', 'true');
       const edge = await bar(page).evaluate((element) => element.getBoundingClientRect().bottom);
       expect(Math.abs(edge - viewport.height)).toBeLessThan(1);
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(height).toBe(viewport.height);
     }
 
     // A result. The focus is on its heading, and the heading is fully in view.
@@ -285,6 +285,47 @@ for (const way of WAYS) {
     }
   });
 }
+
+// The 2 sizes together are more than WCAG 1.4.4 and 1.4.10 ask for: a 1280 by 1024 px window at
+// 400% zoom, with text of 200%. The keyboard panel then leaves 128 px, and the answer field with
+// its focus ring is 106 px high. So no line of the text fits below the field. The field stays in
+// view (WCAG 2.4.11). A screen reader says the text. The text shows when the panel is closed.
+test('at 200% text and 320 by 256 px, the answer field stays in view, and the text that asks again shows without the keyboard panel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await openLesson(page, { data: typingOnly });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await press(page, 'Start lesson');
+  await expect(heading(page)).toHaveText('Type the word in Telugu');
+  await listen(page);
+
+  await check(page, 'click');
+  await expect(page.locator('.ask')).toContainText(EMPTY);
+  await expect(field(page)).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  // The field is fully in view, at the top edge: the page shows as much below it as it can.
+  const place = () =>
+    page.evaluate(() => {
+      const input = document.querySelector('main.lesson input[type="text"]')!;
+      const { top, bottom } = input.getBoundingClientRect();
+      const keys = document.querySelector('#ot-keyboard-panel')!.getBoundingClientRect();
+      return { top, under: bottom - keys.top };
+    });
+  await expect.poll(async () => (await place()).top).toBeLessThanOrEqual(24);
+  await measured(page);
+  const { top, under } = await place();
+  expect(top).toBeGreaterThanOrEqual(-0.5);
+  expect(top).toBeLessThanOrEqual(24);
+  expect(under).toBeLessThanOrEqual(0.5);
+  expect((await look(page)).problem).toBeNull();
+  expect((await said(page)).filter((line) => line.includes(EMPTY))).toHaveLength(1);
+
+  // Without the panel, the text is in view.
+  await panel(page).getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator('.ask > *')).toBeInViewport({ ratio: 0.5 });
+});
 
 test('a new step starts at the top of the part that scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 553 });

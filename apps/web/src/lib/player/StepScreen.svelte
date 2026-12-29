@@ -428,8 +428,6 @@
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
   let mainElement = $state<HTMLButtonElement>();
-  /** To the heading of the result. Without a result, to the main button. */
-  const focusResult = () => (bar?.querySelector<HTMLElement>('h2') ?? mainElement)?.focus();
 
   function fail() {
     failures += 1;
@@ -592,7 +590,6 @@
             draft={session.drafts[view] ?? []}
             {ondraft}
             onsubmit={() => mainElement?.click()}
-            focusMain={focusResult}
             number={view + 1}
             played={session.played[view] ?? []}
             onplayed={playedChoice}

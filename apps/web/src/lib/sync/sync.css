@@ -35,11 +35,15 @@
   min-width: min(11rem, 100%);
 }
 
-/* The live region of SyncAnnouncer.svelte: for a screen reader only. */
+/*
+ * The live region of SyncAnnouncer.svelte: for a screen reader only. It is after the page. The
+ * margin puts its 1 px inside the page, so that a page of the window height does not scroll.
+ */
 .sync-announcer {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

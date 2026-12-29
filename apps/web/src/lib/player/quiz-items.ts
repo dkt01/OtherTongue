@@ -43,8 +43,6 @@ export interface QuizItemProps {
   ondraft: (draft: AnswerValue[]) => void;
   /** The same as "Check", for example Enter in a text field. */
   onsubmit: () => void;
-  /** Moves the focus to the heading of the result, or to the main button when there is none. */
-  focusMain: () => void;
   /** The number of the step on screen. Play buttons use it in their names. */
   number: number;
   /** The refs of the audio choices or audio tiles that the learner listened to. */

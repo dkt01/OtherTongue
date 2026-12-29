@@ -30,6 +30,20 @@ export function choiceForKey(
   return index < count ? index : -1;
 }
 
+/**
+ * True for a press of Enter that does the same as "Check" (docs/design-standard, chapter 7, "Quiz
+ * choice", rule 8). `onChoice` is true when the key is pressed on the radio button of a choice. On
+ * the play button of an audio choice, Enter plays the sound. A held key does not check, and Enter
+ * with a modifier key belongs to the browser or to a screen reader.
+ */
+export function checksChoice(
+  event: Pick<KeyboardEvent, 'key' | 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>,
+  onChoice: boolean,
+): boolean {
+  if (!onChoice || event.key !== 'Enter' || event.repeat) return false;
+  return !(event.ctrlKey || event.altKey || event.metaKey || event.shiftKey);
+}
+
 /** How a choice shows after the step has a result. */
 export interface ChoiceMark {
   tone: 'ok' | 'bad' | '';

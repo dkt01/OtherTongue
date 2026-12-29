@@ -157,7 +157,6 @@ const base = {
   draft: [],
   ondraft: () => {},
   onsubmit: () => {},
-  focusMain: () => {},
   number: 1,
   played: [],
   onplayed: () => {},

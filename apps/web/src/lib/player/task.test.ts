@@ -193,4 +193,22 @@ describe('revealScroll', () => {
     expect(revealScroll({ top: 100, bottom: 400 }, below)).toBe(40);
     expect(revealScroll({ top: 60, bottom: 300 }, below)).toBe(0);
   });
+
+  // WebKit drops the part of a px from a scroll distance.
+  it('gives a whole number of px that keeps the edge in the free part', () => {
+    // The bottom edge: rounded up, so the box does not end under the keyboard panel.
+    expect(revealScroll({ top: 150, bottom: 350.92 }, free)).toBe(51);
+    expect(revealScroll({ top: 150, bottom: 350.08 }, free)).toBe(51);
+    // The top edge: rounded down, so the box does not start above the free part.
+    expect(revealScroll({ top: -120.4, bottom: 80 }, free)).toBe(-121);
+    expect(revealScroll({ top: 100.6, bottom: 500 }, free)).toBe(100);
+    // A box that is in the free part does not move.
+    expect(revealScroll({ top: 0.5, bottom: 299.5 }, free)).toBe(0);
+  });
+
+  it('keeps the top of a box in view when the box fits by less than 1 px', () => {
+    // 299.6 px high in a free part of 300 px: 1 px down would put the top above the edge.
+    expect(revealScroll({ top: 0.8, bottom: 300.4 }, free)).toBe(0);
+    expect(revealScroll({ top: 1.2, bottom: 300.8 }, free)).toBe(1);
+  });
 });

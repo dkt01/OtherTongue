@@ -52,11 +52,18 @@ export interface Span {
  * with the text that asks again after it. `free` is the part of the window that nothing covers. If
  * the box fits, the smallest scroll shows all of it. If the box is too high, its top goes to the
  * top of the free part: the field stays in view, with as much of the text as fits.
+ *
+ * The result is a whole number of px. WebKit drops the part of a px from a scroll distance, so the
+ * box then ended up to 1 px under the keyboard panel. The distance to the top edge is rounded
+ * down, and the distance to the bottom edge is rounded up. Thus the edge that must show is never
+ * outside the free part.
  */
 export function revealScroll(box: Span, free: Span): number {
+  const toTop = Math.floor(box.top - free.top);
   const tooHigh = box.bottom - box.top > free.bottom - free.top;
-  if (tooHigh || box.top < free.top) return box.top - free.top;
-  return Math.max(0, box.bottom - free.bottom);
+  if (tooHigh || box.top < free.top) return toTop;
+  // Not more than `toTop`: the top of a box that fits by less than 1 px stays in view.
+  return Math.max(0, Math.min(Math.ceil(box.bottom - free.bottom), toTop));
 }
 
 /**
