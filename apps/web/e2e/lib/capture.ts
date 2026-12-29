@@ -1,6 +1,6 @@
 /**
  * Takes one screenshot of the page for a PR. All data is synthetic: the test course of
- * `lib/course.ts`, a pretend voice and the API stub.
+ * `lib/course.ts` with one quiz lesson, a pretend voice and the API stub.
  */
 import { expect, type Browser } from '@playwright/test';
 import { openHome, rows } from './course';
@@ -17,6 +17,29 @@ import {
 import { SIGNED_OUT, signedIn } from './signed-in';
 import { fakeSpeech } from './speech';
 
+/** The lesson of the test course that has a quiz step, for the screenshots only. */
+export const QUIZ_LESSON = 'te-lesson-3';
+
+/**
+ * The test course has only "New words" steps. The screenshots also need a quiz, so one lesson has
+ * a choice step here: `--click` cannot type. The other tests keep the default rows.
+ */
+const shotRows = () =>
+  rows((row) => {
+    if (row.id !== QUIZ_LESSON) return;
+    const quiz = {
+      type: 'recognition',
+      target: 'te-akka',
+      prompt: 'script',
+      answer: 'gloss',
+      choices: ['te-amma'],
+    };
+    row.steps = [{ kind: 'quiz', quiz }];
+  });
+
+/** The time for the screen of the last click to show. */
+const SETTLE_MS = PAUSE_MS;
+
 export async function capture(
   browser: Browser,
   baseURL: string,
@@ -27,9 +50,10 @@ export async function capture(
     device,
   }: { route: string; clicks?: readonly string[]; theme: Theme; device: Device },
   path: string,
-): Promise<{ png: Buffer; background: string }> {
+): Promise<{ png: Buffer; background: string; text: string }> {
   assertLocalUrl(baseURL);
-  assertKnownLesson(route, rows());
+  const course = shotRows();
+  assertKnownLesson(route, course);
   const context = await browser.newContext({
     baseURL,
     viewport: VIEWPORTS[device],
@@ -65,7 +89,7 @@ export async function capture(
       await expect(ready).toBeVisible();
     } else {
       // The home screen first: it installs the test course, which a lesson route needs.
-      await openHome(page);
+      await openHome(page, '/', course);
       // The learner has no progress, so the next-lesson card opens lesson 1. A fast sync can bring
       // the first-run tour, which `openHome` skips. The card says the same after it.
       await expect(page.getByRole('link', { name: 'Open lesson 1' })).toBeVisible();
@@ -106,7 +130,7 @@ export async function capture(
     if (clicks.length > 0) {
       // No hover state in the image, and time for the next screen to show.
       await page.mouse.move(0, 0);
-      await page.waitForTimeout(PAUSE_MS);
+      await page.waitForTimeout(SETTLE_MS);
       await motionEnd(page);
     }
     await page.waitForLoadState('networkidle');
@@ -114,8 +138,10 @@ export async function capture(
     const background = await page.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor,
     );
+    // The words of the page, so that a test can tell which screen this is.
+    const text = await page.locator('body').innerText();
     // The viewport only: no browser frame, no address bar.
-    return { png: await page.screenshot({ path, animations: 'disabled' }), background };
+    return { png: await page.screenshot({ path, animations: 'disabled' }), background, text };
   } finally {
     await context.close();
   }

@@ -23,7 +23,7 @@ export interface Screen {
 
 export const USAGE =
   'Usage: npm run screenshots -w apps/web -- --bead <id> --route <path> [--click <name> ...] ' +
-  '(at most 3 routes; each --click applies to the --route before it)';
+  `(at most ${MAX_SCREENS} screens; each --click applies to the --route before it)`;
 
 /**
  * The addresses of the app (src/App.svelte and src/lib/path/routes.ts). The app shows the lesson
@@ -83,9 +83,9 @@ export function parseShotArgs(args: readonly string[]): { bead: string; screens:
   }
   // The id becomes a folder name.
   if (!/^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/.test(bead) || screens.length === 0) throw new Error(USAGE);
-  if (screens.length > MAX_SCREENS) throw new Error(`At most ${MAX_SCREENS} routes for each PR.`);
+  if (screens.length > MAX_SCREENS) throw new Error(`At most ${MAX_SCREENS} screens for each PR.`);
   if (new Set(screens.map((screen) => JSON.stringify(screen))).size < screens.length) {
-    throw new Error('A route is there twice with the same clicks.');
+    throw new Error('A screen is there twice: the same route with the same clicks.');
   }
   return { bead, screens };
 }
@@ -133,7 +133,9 @@ export function packetMarkdown(bead: string, screens: readonly Screen[]): string
   const names = screenNames(screens);
   const tables = screens.map(({ route, clicks }, index) => {
     const title = clicks.length ? `\`${route}\` after: ${clicks.join(', ')}` : `\`${route}\``;
-    const alt = clicks.length ? `${route} after ${clicks.length} clicks` : route;
+    // A bracket or a bar in a name would break the image link or the table.
+    const pressed = clicks.join(', ').replace(/[[\]()|\r\n]+/g, ' ');
+    const alt = clicks.length ? `${route} after ${pressed}` : route;
     const head = DEVICES.map((device) => `${capitalize(device)} ${size(device)}`);
     const body = THEMES.map((theme) => {
       const cells = DEVICES.map(

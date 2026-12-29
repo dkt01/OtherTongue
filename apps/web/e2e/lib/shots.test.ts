@@ -128,9 +128,16 @@ describe('the markdown', () => {
     const markdown = packetMarkdown('x', screens);
     expect(markdown).toContain('`/` after: Start lesson, Next word\n');
     expect(markdown).toContain(
-      '![/ after 2 clicks, dark theme, phone](scratchpad/x/shots/home-2-dark-phone.png)',
+      '![/ after Start lesson, Next word, dark theme, phone](scratchpad/x/shots/home-2-dark-phone.png)',
     );
     expect(attachOptions('x', screens)).toContain('scratchpad/x/shots/home-2-light-desktop.png');
+  });
+
+  it('keeps brackets and bars of a click name out of the alt text', () => {
+    const markdown = packetMarkdown('x', [{ route: '/', clicks: ['Word [1] | (two)'] }]);
+    const alt = /!\[([^\n]*?), light theme, phone\]\(/.exec(markdown)?.[1];
+    expect(alt).toContain('/ after Word');
+    expect(alt).not.toMatch(/[[\]()|]/);
   });
 
   it('has a 2 by 2 table with alt text, and paths that match the --attach options', () => {
