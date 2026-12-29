@@ -9,6 +9,8 @@
   import { SvelteMap } from 'svelte/reactivity';
   import type { ReviewQueue } from '../api/client';
   import { getAuth } from '../auth/auth.svelte';
+  import AudioQueue from './AudioQueue.svelte';
+  import './card-list.css';
   import CardHead from './CardHead.svelte';
   import {
     cardsOf,
@@ -141,7 +143,7 @@
       return;
     }
     loaded = result;
-    for (const item of result.set.items) {
+    for (const item of [...result.set.items, ...(result.set.audio?.items ?? [])]) {
       const state = outbox.answerState(asked, item.item_id);
       if (state?.state === 'notSent' && !state.retry) refusals.set(item.item_id, state.code);
     }
@@ -392,7 +394,21 @@
         <p class="notice">This question set is closed. You cannot change the answers.</p>
       {/if}
     </div>
-    {#if answers}
+    {#if loaded.set.audio}
+      <!-- A new view starts anew: the queue opens the next clip, and "My answers" none. -->
+      {#key answers}
+        <AudioQueue
+          assignmentId={assignmentId!}
+          set={loaded.set}
+          audio={loaded.set.audio}
+          {answers}
+          {refusals}
+          onread={() => void read()}
+          {onqueue}
+          {onrefused}
+        />
+      {/key}
+    {:else if answers}
       {#if listed.length === 0}
         <p>You have no answers in this set yet.</p>
       {:else if !loaded.set.closed}
@@ -419,6 +435,7 @@
         <p>There are no questions in this set.</p>
       {/if}
     {/if}
+    <!-- An audio set has no text card, so this list and the end below stay empty. -->
     <ul class="cards" bind:this={list}>
       {#each listed as { view, at } (view.card.group)}
         {@const open = openGroup === view.card.group && view.status !== null}
@@ -489,77 +506,5 @@
     background: var(--s-color-accent-soft);
     border-width: var(--c-shape-line-strong);
     border-color: var(--s-color-accent);
-  }
-  /* A pill. With forced colors its fills are `Highlight` and `Canvas`, so it gets an edge. */
-  .progress progress {
-    appearance: none;
-    display: block;
-    width: 100%;
-    height: 0.75rem;
-    border: 0;
-    border-radius: var(--c-shape-radius-chip);
-    background: var(--s-color-track);
-    overflow: hidden;
-  }
-  .progress progress::-webkit-progress-bar {
-    background: var(--s-color-track);
-  }
-  .progress progress::-webkit-progress-value {
-    border-radius: var(--c-shape-radius-chip);
-    background: var(--s-color-accent);
-  }
-  .progress progress::-moz-progress-bar {
-    border-radius: var(--c-shape-radius-chip);
-    background: var(--s-color-accent);
-  }
-  .progress p {
-    margin: var(--c-space-1) 0;
-  }
-  .far-undo {
-    margin: var(--c-space-2) var(--c-space-3);
-  }
-  .cards {
-    display: grid;
-    gap: var(--c-space-2);
-    list-style: none;
-    margin: var(--c-space-2) 0;
-    padding: 0;
-  }
-  /* A card does not clip its content, so the focus ring of its row is fully in view. */
-  li {
-    min-width: 0;
-    border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
-    border-radius: var(--c-shape-radius-card);
-    background: var(--s-color-card);
-  }
-  /* The word of the open card reads the width of the card as 100cqi (Context.svelte). */
-  li.open {
-    container-type: inline-size;
-    border: var(--c-shape-line-strong) solid var(--s-color-accent);
-  }
-  /* The fill follows the round top corners of the card, inside its edge. */
-  li.open > :global(.head) {
-    --_inner: calc(var(--c-shape-radius-card) - var(--c-shape-line-strong));
-    background: var(--s-color-accent-soft);
-    border-radius: var(--_inner) var(--_inner) 0 0;
-  }
-  li.open :global(.kind) {
-    color: var(--s-color-text);
-    font-weight: var(--c-type-weight-strong);
-  }
-  .body {
-    padding: 0 var(--c-space-3) var(--c-space-3);
-  }
-  /* The sticky "Not sure" and "Skip" row must not hide the control that has the focus. */
-  .body :global(:is(button, input, textarea, a):not(.card-actions *)) {
-    scroll-margin-top: calc(var(--actions-height, 6rem) + 0.5rem);
-  }
-  @media (forced-colors: active) {
-    .progress progress {
-      border: 1px solid CanvasText;
-    }
-    li.open {
-      border-color: Highlight;
-    }
   }
 </style>

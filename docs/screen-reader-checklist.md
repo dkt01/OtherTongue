@@ -371,3 +371,18 @@ Copy this table. Add one row for each step that you run. Put the copy in the bea
 | ID | Screen reader, browser, device | Pass, Fail or Not run | What the reader said (failures) | Bug bead |
 |---|---|---|---|---|
 | | | | | |
+
+## 13. Review audio card (TalkBack)
+
+A person runs these steps with TalkBack on an Android phone: the automated TalkBack tests do not cover this card. Use an account that has an audio review set. Use a test set with made-up clips. Do not copy the text of a real set into a result. Record the results in the table of section 12.
+
+| ID | Do | Expected result |
+|---|---|---|
+| K1 | Open `/review`. Move through the list of cards. | Each card says "Listen" and its clip number, for example "Clip 3", and its state. No card says the Telugu text of a clip. |
+| K2 | Open a clip card. Move to the play button. | It says "Play clip N, button". The name has no Telugu text. |
+| K3 | Activate "Play clip N". | The clip plays. TalkBack says nothing over the clip. The name of the button does not change. |
+| K4 | Wait for the end of the clip. | "You can answer now" is read one time. |
+| K5 | Before you play a clip, move to "Approve". | It is read as unavailable or with "Play the clip to the end". A double tap does not select it. |
+| K6 | Play the clip and select "Approve". | "3 questions added" is read. Each scale says its name and the clip number. |
+| K7 | Activate "Save and open next". | The focus is on the line of the next card. |
+| K8 | In a group, select one clip, then another. | The sentence about the other clips and the move of the approval are read one time. "Move back" returns the focus to the chosen clip. |

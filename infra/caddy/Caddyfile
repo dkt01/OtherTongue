@@ -29,7 +29,7 @@
 	# these, and Caddy sets no Cache-Control on /api (docs/specs/auth.md section 5.11).
 	header {
 		Strict-Transport-Security "max-age=86400"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
 		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)"
 		Cross-Origin-Opener-Policy "same-origin"

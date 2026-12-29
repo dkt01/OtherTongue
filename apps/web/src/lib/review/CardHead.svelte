@@ -6,12 +6,14 @@
   import Icon from '../player/Icon.svelte';
   import type { CardStatus } from './cards';
   import RichText from './RichText.svelte';
-  import type { CardView } from './status';
+  import type { HeadView } from './status';
 
   let {
     view,
     at,
     total,
+    heading,
+    tags,
     open,
     answers,
     closed,
@@ -19,9 +21,13 @@
     onundo,
     onretry,
   }: {
-    view: CardView;
+    view: HeadView;
     at: number;
     total: number;
+    /** An audio card: its two lines, in place of "Card N of M" and the word. */
+    heading?: { kind: string; name: string };
+    /** An audio card has other words for some states. */
+    tags?: Partial<Record<CardStatus, string>>;
     open: boolean;
     /** The list is "My answers". */
     answers: boolean;
@@ -55,7 +61,7 @@
         ? { text: 'Sending', icon: null, tone }
         : { text: 'Sent', icon: 'check' as const, tone };
     }
-    const text = view.status ? TAGS[view.status] : '';
+    const text = view.status ? (tags?.[view.status] ?? TAGS[view.status]) : '';
     return text ? { text, icon: done ? ('check' as const) : null, tone } : null;
   });
   const action = $derived.by(() => {
@@ -74,8 +80,14 @@
 
 {#snippet name()}
   <span class="name" class:wide={answers}>
-    <span class="kind">Card {at + 1} of {total} · {view.title.label}</span>
-    {#if view.title.word}<span class="word" lang="te">{view.title.word}</span>{/if}
+    {#if heading}
+      <span class="kind">{heading.kind}</span>
+      <span>{heading.name}</span>
+      {#if answers}<span class="given">Answered</span>{/if}
+    {:else}
+      <span class="kind">Card {at + 1} of {total} · {view.title.label}</span>
+      {#if view.title.word}<span class="word" lang="te">{view.title.word}</span>{/if}
+    {/if}
     {#if answers}
       {#each view.answers as each (each.id)}
         <span class="answer">

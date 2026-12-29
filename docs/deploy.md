@@ -903,7 +903,7 @@ To check that the API sees the real client address, do these steps within one mi
 2. The first 10 answers are `400`. The 11th answer is `429`.
 3. Run the command once on a computer in another network. The answer must be `400`. The answer `429` means that the API sees one address for both computers.
 
-The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
+The CSP is the ADR minimum plus `default-src 'self'` and `media-src 'self' blob:`. The audio card of the review portal plays each clip from a blob URL ([ADR-0019](adr/0019-blind-audio-review-in-the-portal.md) section 3, rule 5). Check the browser console on the first real build.
 
 ### Caddy image
 

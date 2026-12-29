@@ -10,10 +10,11 @@
  * `store.svelte.ts` makes the one outbox of the app. The tests make their own, with a stub API.
  */
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import type { AnswerBody, AnswerKind, CommentBody } from '../api/client';
+import type { AnswerBody, CommentBody } from '../api/client';
 import { errorCode, TIMEOUT_MS, type Answer } from '../auth/api';
 import { unsentCount, type HeldReview, type Unsent } from '../auth/review-unsent';
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
+import type { AudioFields } from './audio';
 import { checkText, type TextProblem } from './text-rules';
 
 /** Why an entry that stays in the store was not sent. */
@@ -34,7 +35,13 @@ export type CommentState = SendState & { key: string; body: CommentBody };
 export interface AnswerDraft {
   assignmentId: string;
   itemId: string;
-  kind: AnswerKind;
+  kind: AnswerBody['kind'];
+  /** The verdict and the scores of the kind `audio`. */
+  audio?: AudioFields;
+  /** Undo can take a "Not sure" or a "Skip" back before it goes. False: it goes at once. */
+  hold?: boolean;
+  /** The keys of answers that the server must have before this one goes (ADR-0019 section 5). */
+  after?: readonly string[];
   /** One of the choices of the item, for the kind `choice`. */
   choice?: string;
   /** As typed. */
@@ -86,6 +93,8 @@ type Entry = {
   /** A request with this key left the app. */
   attempted: boolean;
   reason?: FailReason;
+  /** It waits while the store holds one of these keys. */
+  after?: readonly string[];
 } & ({ type: 'answer'; body: AnswerBody } | { type: 'comment'; body: CommentBody });
 
 /** An entry that left the store: confirmed by the server, or refused. */
@@ -192,6 +201,8 @@ export function createOutbox(deps: OutboxDeps) {
     lost = unsentCount(sum) ? sum : null;
   }
 
+  const blocked = (entry: Entry) => entry.after?.some((key) => find(key) !== undefined) ?? false;
+
   function dispatch(entry: Entry) {
     if (stopped) return fail(entry, 'update');
     // An entry goes only while the session user is its user.
@@ -222,7 +233,7 @@ export function createOutbox(deps: OutboxDeps) {
   /** Sends the first entry of each chain that waits for nothing. */
   function pump() {
     if (stopped || terms || rateTimer !== undefined) return;
-    for (const head of heads()) if (head.status === 'queued') dispatch(head);
+    for (const head of heads()) if (head.status === 'queued' && !blocked(head)) dispatch(head);
   }
 
   /** Puts the entries that failed for one reason back in line. */
@@ -267,6 +278,8 @@ export function createOutbox(deps: OutboxDeps) {
       next.body.replaces = entry.body.replaces;
     record(entry, { state: 'notSent', retry: false, code });
     remove(entry.key);
+    // An answer that waited for this one must not go without it.
+    for (const next of entries.filter((each) => each.after?.includes(entry.key))) drop(next, code);
     // The code only, never a text.
     if (CLIENT_FAULTS.has(code)) console.warn('review: the server refused a request', code);
     if (code === 'not_found') emit({ type: 'queue' });
@@ -404,10 +417,12 @@ export function createOutbox(deps: OutboxDeps) {
     const name = chainOf('answer', assignmentId, itemId);
     release(name, ...card.map((id) => chainOf('answer', assignmentId, id)));
     const replaces = nextReplaces(name, shown);
-    const entry = newEntry(name, userId, kind === 'not_sure' || kind === 'skipped');
+    const held = draft.hold ?? (kind === 'not_sure' || kind === 'skipped');
+    const entry = newEntry(name, userId, held);
     const choice = kind === 'choice' ? (draft.choice ?? null) : null;
     const body = { assignment_id: assignmentId, item_id: itemId, kind, choice, text, replaces };
-    add({ ...entry, type: 'answer', body });
+    const audio = kind === 'audio' ? draft.audio : undefined;
+    add({ ...entry, type: 'answer', body: { ...body, ...audio }, after: draft.after });
     return { ok: true, key: entry.key };
   }
 
@@ -437,7 +452,7 @@ export function createOutbox(deps: OutboxDeps) {
     release(chainOf('answer', assignmentId, itemId));
     for (const type of ['answer', 'comment'] as const) {
       const head = chain(chainOf(type, assignmentId, itemId))[0];
-      if (head?.status !== 'failed' || stopped) continue;
+      if (head?.status !== 'failed' || stopped || blocked(head)) continue;
       dispatch(head);
     }
   }
@@ -485,7 +500,7 @@ export function createOutbox(deps: OutboxDeps) {
     release();
     const tried = new SvelteSet<string>();
     for (;;) {
-      const next = heads().filter((head) => !tried.has(head.key));
+      const next = heads().filter((head) => !tried.has(head.key) && !blocked(head));
       if (next.length === 0) return unsent();
       await Promise.all(
         next.map((head) => {
