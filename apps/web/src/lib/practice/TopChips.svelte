@@ -15,7 +15,8 @@
   import { onDestroy, untrack } from 'svelte';
   import { syncStore } from '../sync/store.svelte';
   import { createBar, noteView } from './bar.svelte';
-  import { daysText, goalText, RING_RADIUS, ringDash } from './bar-text';
+  import { daysText, goalText } from './bar-text';
+  import GoalRing from './GoalRing.svelte';
   import SmallFlower from './SmallFlower.svelte';
   import { getPractice } from './store.svelte';
 
@@ -72,6 +73,15 @@
   function motionEnd(event: AnimationEvent) {
     if ((event.target as Element).classList.contains('small-flower')) bar.rest();
   }
+
+  /**
+   * A motion that the browser cancels is at its end too. The device can start to ask for reduced
+   * motion while the number moves: without this, the old number stays on top of the new one.
+   */
+  function onCancel(chip: HTMLElement) {
+    chip.addEventListener('animationcancel', motionEnd);
+    return () => chip.removeEventListener('animationcancel', motionEnd);
+  }
 </script>
 
 <svelte:document onvisibilitychange={back} />
@@ -89,6 +99,7 @@
         class:rise={change.kind === 'rise'}
         class:enter={change.kind === 'start' || change.kind === 'other'}
         onanimationend={motionEnd}
+        {@attach onCancel}
       >
         <SmallFlower />
         <!-- The comma has no space before it. A space or a line break between 2 parts is a space
@@ -117,18 +128,7 @@
     {#if view.goal}
       {@const { answers, of } = view.goal}
       <p class="stat goal">
-        <svg class="ring" viewBox="0 0 40 40" aria-hidden="true">
-          <circle class="track" cx="20" cy="20" r={RING_RADIUS} />
-          <!-- The fill starts at the top and goes clockwise. -->
-          <circle
-            class="fill"
-            cx="20"
-            cy="20"
-            r={RING_RADIUS}
-            stroke-dasharray={ringDash(answers, of)}
-            transform="rotate(-90 20 20)"
-          />
-        </svg>
+        <GoalRing {answers} {of} />
         <span class="sl">
           <strong>{goalText(answers, of)}</strong>
           <span class="k">answers today</span>
@@ -230,23 +230,6 @@
     justify-self: end;
   }
 
-  .ring {
-    flex: none;
-    width: var(--c-icon-size-large);
-    height: var(--c-icon-size-large);
-    fill: none;
-    stroke-width: 4;
-  }
-
-  .track {
-    stroke: var(--s-color-track);
-  }
-
-  .fill {
-    stroke: var(--s-color-accent);
-    stroke-linecap: round;
-  }
-
   /* Desktop: one line in the body size. */
   :global(.path.wide) .stat {
     padding-inline: var(--c-space-3);
@@ -319,14 +302,6 @@
   @media (forced-colors: active) {
     .stat {
       border-color: CanvasText;
-    }
-
-    .track {
-      stroke: GrayText;
-    }
-
-    .fill {
-      stroke: Highlight;
     }
   }
 </style>

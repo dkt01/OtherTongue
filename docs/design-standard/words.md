@@ -119,6 +119,17 @@ These are the fixed texts of ["What's new"](components/feedback.md#whats-new) an
 3. The text of a change is not a fixed text. The data file gives it, and the spec has its rules and its check. It is a text of the app, so the [Voice](#voice) and the [Form](#form) apply: digits for each number, no exclamation mark and no jargon.
 4. No text of the popup says how many releases the learner did not see, or how long the learner was away.
 
+## Texts of the Festival dates row
+
+These are the fixed texts of the row "Festival dates" of Settings ([Settings group](components/content.md#settings-group)).
+
+| Where | Text |
+| --- | --- |
+| Row in Settings: the name | "Festival dates" |
+| Row in Settings: the hint | "The 2027 dates of moving festivals come from Telangana G.O.Rt.No.1743 (28 November 2026), Andhra Pradesh G.O.Rt.No.2231 (30 November 2026) and Government of India F.No.12/2/2023-JCA (16 July 2026)." |
+
+1. The hint names the orders that the date rows of the app cite. A new year of rows changes the hint. A PR that changes it changes this table.
+
 ## Texts of the day counts and the daily goal
 
 These are the fixed texts of the stage 2 parts ([Day count and daily goal](components/learning.md#day-count-and-daily-goal)). The numbers are examples. The last column gives the text for a count of 1, where it differs.
@@ -187,7 +198,7 @@ These are the fixed texts of the [dictionary word list](components/content.md#di
 5. The texts in view of a letter heading are in its name, in the same order. The name starts with the word "Letter" ([Letter heading](components/content.md#letter-heading), rule 1).
 6. The error text is a text of the designer ([R24](changing-the-standard.md#open-decisions)). It says what is true and what the learner can do (rule 1 of [Voice](#voice)). The spec asks for an error with "Try again", and it does not give the words.
 7. No text says that the list leaves out a word. The list does not have the 9 Telugu digits, and the counts do not count them (dictionary spec, section 16.1).
-8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec names this message "Loading" in the table of its section 16.4, and it does not give the words.
+8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec gives the same words in the table of its section 16.4.
 
 ## Text budgets
 

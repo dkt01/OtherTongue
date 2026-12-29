@@ -10,9 +10,10 @@ import {
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
-import { noteView } from '../practice/bar.svelte';
+import { noteView, pageView } from '../practice/bar.svelte';
 import DayNote from '../practice/DayNote.svelte';
 import { getPractice } from '../practice/store.svelte';
+import TodayCard from '../practice/TodayCard.svelte';
 import type { VoiceCheck } from '../settings/definitions';
 import { getSettings } from '../settings/settings.svelte';
 import { dueCount } from '../srs/due';
@@ -29,6 +30,14 @@ export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/
  * page view starts, because the note needs the day chip. The note stays until that page view ends.
  */
 export const dayNoteNow = () => (noteView.due ? DayNote : null);
+
+/**
+ * The component of the "Today" card if 1 or more of its rows shows now, or null
+ * (docs/design-standard/components/learning.md, '"Today" card', rules 2 and 3). Reactive. A row
+ * shows when its chip shows. So the card is only in a page view that shows the chips, and it reads
+ * the store of the chips. Learn on desktop shows the card.
+ */
+export const todayCardNow = () => (pageView.live && getPractice().view.card ? TodayCard : null);
 
 export interface HomeData {
   course: Course;

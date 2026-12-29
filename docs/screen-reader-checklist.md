@@ -4,7 +4,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar") and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar"), the "Today" card (section 5, the steps J1 to J6) and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -109,6 +109,21 @@ The top bar shows the day counts only when the data of the account is on the dev
 | K6 | Use an account with a daily goal, and finish a lesson with a quiz today. Read the banner. If the account has no daily goal, mark this step "Not run". | After the day count, the reader reads the answers of today and the goal, for example "14 of 20 answers today". It does not read the ring. |
 | K7 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the day count at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
 | K8 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the banner after that, it has the counts with the lesson of the second device. If the account had no practice today before this step, the number of days is 1 more. |
+
+### The "Today" card on desktop
+
+Run steps J1 to J6 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. With TalkBack on Android, run only step J6. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
+
+The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Do steps K1 and K2 first. Use an account with practice.
+
+| ID | Do | Expected result |
+|---|---|---|
+| J1 | Open "Learn". List the headings and the landmarks of the main region. | After the path, the main region has a region "Today" with a heading "Today" of level 2. A new account with no practice has no such region and no such heading: it has the heading "Good to know". |
+| J2 | Read the card from its heading. | With a daily goal and answers today, the reader first reads the answers of today and the goal, for example "14 of 20 answers today". Then it reads the day count: the days practiced, then the days in a row, for example "12 days practiced, 5 in a row". Then it reads the last line, for example "44 items in review, 21 of 127 lessons done". The reader can say a row in 2 or 3 parts, with a pause between them. That is correct. The numbers are the numbers of the banner (K2 and K6). The reader says no other word for a count: not "dot", not "image", not "link" and not "button". It reads no ring and no flower. |
+| J3 | Move through the page with the Tab key. | The focus does not stop in the card. |
+| J4 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the card at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
+| J5 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the card after that, it has the counts of the banner, with the lesson of the second device. |
+| J6 | Open "Script", then "Dictionary", then "Learn". Then make the window narrow, or open "Learn" on a phone. Read the main region each time. | "Script" and "Dictionary" have no region "Today" and no heading "Today". "Learn" has the card in the wide window (J1). In the narrow window and on a phone, "Learn" has no region "Today" and no heading "Today". The banner has the day count on each page. |
 
 ### What's new popup
 

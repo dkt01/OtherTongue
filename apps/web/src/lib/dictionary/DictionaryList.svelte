@@ -11,11 +11,13 @@
   import {
     hasFestival,
     hasLearnedWord,
+    inMemory,
     loadDictionary,
     type Dictionary,
     type Searcher,
   } from './data';
   import './dictionary.css';
+  import ListBlocks from './ListBlocks.svelte';
   import { readLearnedIds, readOnlyLearned, writeOnlyLearned } from './learned';
   import ResultRow from './ResultRow.svelte';
   import type { SearchResult } from './search';
@@ -80,6 +82,8 @@
   /** The learner used the toggle on this page. The saved state, when it arrives, is older. */
   let chosen = false;
   let learnedIds = $state.raw<ReadonlySet<string>>(new Set());
+  /** The first read of the learned words failed (spec section 16.4, rule 8). */
+  let unread = false;
 
   const result = $derived<SearchResult | null>(
     searcher ? searcher.search(query, { onlyLearned, learnedIds }) : null,
@@ -100,7 +104,7 @@
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
-    if (listed) return listModule?.listStatus(listed.count, onlyLearned) ?? '';
+    if (listed) return listModule?.listStatus(listed, onlyLearned, unread) ?? '';
     return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
@@ -168,6 +172,7 @@
 
   async function load(again = false) {
     phase = 'loading';
+    unread = false;
     announce();
     try {
       const found = await loadDictionary(again);
@@ -176,6 +181,7 @@
           found.searcher(),
           readLearnedIds().catch((error: unknown) => {
             console.warn('dictionary: cannot read the learned words', error);
+            unread = true;
             return new Set<string>();
           }),
           readOnlyLearned(),
@@ -246,8 +252,10 @@
     if (phase !== 'ready') return;
     try {
       const learned = await readLearnedIds();
-      if (learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id)))
-        return;
+      const same =
+        learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id));
+      if (same && !unread) return;
+      unread = false;
       // An empty list has no row that a message can move.
       const empty = listed?.count === 0;
       learnedIds = learned;
@@ -391,11 +399,10 @@
 
 <div bind:this={below}>
   {#if phase === 'loading'}
-    <div aria-hidden="true">
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </div>
+    <!-- With the words in memory, the list comes at once: no block flashes. -->
+    {#if !inMemory()}
+      <ListBlocks />
+    {/if}
   {:else if phase === 'no-pack'}
     <p>
       {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,

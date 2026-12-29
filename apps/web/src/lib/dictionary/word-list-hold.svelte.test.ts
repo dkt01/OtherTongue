@@ -78,3 +78,25 @@ describe('the hold of the word list', () => {
     expect(document.documentElement.scrollTop).toBe(scrolled);
   });
 });
+
+describe('the empty list', () => {
+  it('gives the focus to the check box when a word takes the place of the button', async () => {
+    document.body.innerHTML = '<main><input type="checkbox" data-focus="only-learned"></main>';
+    const props = $state({
+      groups: groups([]),
+      onlyLearned: true,
+      current: null,
+      onopen: () => {},
+      onshowall: () => {},
+    });
+    app = mount(WordList, { target: document.querySelector('main')!, props });
+    flushSync();
+    document.querySelector<HTMLElement>('button')!.focus();
+    props.groups = groups(['a']);
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(document.querySelector('[data-focus="only-learned"]'));
+    // The first word of a visit does not come with the entrance.
+    expect(document.querySelectorAll('.enter')).toHaveLength(0);
+  });
+});

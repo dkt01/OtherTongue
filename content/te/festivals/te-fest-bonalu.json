@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-bonalu",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Bonalu",
   "name": "te-bonalu",
   "kind": "note-only",
@@ -11,7 +11,19 @@
   "when_en": "July or August",
   "culture_note": "te-note-fest-bonalu",
   "greetings": ["te-ex-greet-bonalu"],
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-08-02",
+      "end": "2027-08-02",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Bonalu"
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-bonalu",

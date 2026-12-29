@@ -14,8 +14,10 @@
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
   import PageShell from './lib/path/PageShell.svelte';
-  import { placeAt, placePath, type Place, type ShellNav } from './lib/path/places';
+  import ListWaiting from './lib/dictionary/ListWaiting.svelte';
+  import { PANES_MEDIA, placeAt, placePath, type Place, type ShellNav } from './lib/path/places';
   import {
+    CULTURE_PATH,
     DICTIONARY_PATH,
     EMAIL_PATH,
     FROM_SIGN_UP,
@@ -104,9 +106,16 @@
   let dictionaryFailed = $state(false);
   const loadDictionaryScreen = () =>
     void import('./lib/dictionary/screen').then(
-      (module) => (dictionary = module),
+      (module) => {
+        // The loading page is in view: the screens take its place with no second motion.
+        if (!dictionary && isDictionaryPath(path)) document.documentElement.dataset.waited = '';
+        dictionary = module;
+      },
       () => (dictionaryFailed = true),
     );
+  $effect(() => {
+    if (!isDictionaryPath(path)) delete document.documentElement.dataset.waited;
+  });
   $effect(() => {
     // The words and the index go away at sign-out.
     if (auth.status === 'signedOut') untrack(() => dictionary?.clear());
@@ -531,19 +540,33 @@
     <dictionary.Page arrived={returned} nav={shellNav} onnavigate={go} />
   {:else}
     <PageShell place="dictionary" nav={shellNav} content={dictionaryFailed}>
-      <div class="page">
-        <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
-        {#if dictionaryFailed}
-          <p role="alert">Search did not start. Connect to the internet, then try again.</p>
-          <div class="actions">
-            <button type="button" class="button primary" onclick={() => location.reload()}>
-              Try again
-            </button>
+      <!-- The same columns as the screens, so no part moves when they come. -->
+      {@const culture = path.startsWith(CULTURE_PATH)}
+      {@const wide = !dictionaryFailed && !culture && matchMedia(PANES_MEDIA).matches}
+      <div class="contents">
+        <div class={wide ? 'panes' : 'page'}>
+          <div>
+            <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
+            {#if dictionaryFailed}
+              <p role="alert">Search did not start. Connect to the internet, then try again.</p>
+              <div class="actions">
+                <button type="button" class="button primary" onclick={() => location.reload()}>
+                  Try again
+                </button>
+              </div>
+            {:else}
+              <ListWaiting search={!culture} />
+            {/if}
           </div>
-        {:else}
-          <p>Loading the dictionary…</p>
-          {@render blocks()}
-        {/if}
+          {#if wide}
+            <div class="entry-page">
+              <!-- A path with a word opens that word, so no word is to choose. -->
+              {#if path === DICTIONARY_PATH}
+                <p class="muted">Choose a word to see more about it.</p>
+              {/if}
+            </div>
+          {/if}
+        </div>
       </div>
     </PageShell>
   {/if}
