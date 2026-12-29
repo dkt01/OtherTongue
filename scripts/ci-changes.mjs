@@ -31,6 +31,8 @@ export const JOBS = [
 ];
 
 const RUST = ['rust-test', 'rust-check'];
+// For a document that only a Rust test reads. Such a file cannot change a result of `rust-check`.
+const RUST_TEST = ['rust-test'];
 // The jobs that use the web app or its content packs.
 const WEB = ['web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api', 'caddy-image'];
 // The jobs that use the Rust code of the API. `web-test` checks its settings (test:config).
@@ -45,9 +47,9 @@ const RULES = [
   // content validator reads romanization.md, kinship.md and keyboard.md, also in the web build.
   [/^docs\/specs\/(romanization|kinship|keyboard)\.md$/, WEB],
   [/^docs\/specs\/lessons\.md$/, ['web-test']],
-  [/^docs\/specs\/progress\.md$/, RUST],
+  [/^docs\/specs\/progress\.md$/, RUST_TEST],
   [/^docs\/legal\/alpha-1-privacy-note\.md$/, WEB],
-  [/^docs\/legal\/reviewer-notice\.md$/, [...RUST, 'web-test']],
+  [/^docs\/legal\/reviewer-notice\.md$/, [...RUST_TEST, 'web-test']],
   [/^docs\/(factory|review-rules)\.md$/, ['web-test']],
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
