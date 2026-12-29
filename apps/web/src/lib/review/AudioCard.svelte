@@ -37,6 +37,7 @@
     closed,
     queue,
     onsave,
+    onedit,
     onhold,
     notes,
     say,
@@ -50,6 +51,8 @@
     /** The card is in the queue: it has "Not sure" and "Skip", and a save opens the next. */
     queue: boolean;
     onsave: (answers: ClipAnswer[]) => void;
+    /** A button changed the card. The radios and fields send their own change event. */
+    onedit: () => void;
     onhold: (kind: 'not_sure' | 'skipped') => void;
     /** Goes below "Not sure" and "Skip". */
     notes?: Snippet;
@@ -108,9 +111,8 @@
     }
     // An "Undo skip" of a clip that did not play takes this back.
     if (choice === null || (choice !== 'none' && !heard)) {
-      return heard
-        ? 'Choose a clip to approve, or Approve none.'
-        : 'Play each clip to the end, or skip it. Then choose.';
+      if (heard) return 'Choose a clip to approve, or Approve none.';
+      return `Play each clip to the end, or skip it.${choice === null ? ' Then choose.' : ''}`;
     }
     if (choice === 'none') {
       const unplayed = card.clips.filter((c) => !isPlayed(c.item_id)).map((c) => c.position);
@@ -132,9 +134,9 @@
       return `All ${card.clips.length} clips will be saved as Not approve.`;
     }
     const rest = card.clips.filter((c) => c.item_id !== approved).map((c) => c.position);
-    const list = clipList(rest);
+    const words = clipList(rest);
     const many = rest.length > 1;
-    return `${list[0]!.toUpperCase()}${list.slice(1)} ${many ? 'are' : 'is'} not rejected. No verdict will be saved for ${many ? 'them' : 'it'}.`;
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)} ${many ? 'are' : 'is'} not rejected. No verdict will be saved for ${many ? 'them' : 'it'}.`;
   });
 
   const rejects = $derived(
@@ -164,9 +166,9 @@
     if (kinds.includes('loading')) return;
     const lost = card.clips.filter((_, at) => kinds[at] === 'offline').map((c) => c.position);
     if (lost.length) {
-      const list = clipList(lost);
+      const words = clipList(lost);
       const are = lost.length > 1 ? 'are' : 'is';
-      say(`${list[0]!.toUpperCase()}${list.slice(1)} ${are} not loaded. You are offline.`);
+      say(`${words.charAt(0).toUpperCase()}${words.slice(1)} ${are} not loaded. You are offline.`);
     } else if (kinds.every((kind) => kind === 'ready')) {
       say(`${clipName(card)} ${card.group ? 'are' : 'is'} ready.`);
     }
@@ -194,6 +196,7 @@
   }
 
   function toggleSkip(itemId: string) {
+    onedit();
     if (skipped.has(itemId)) {
       skipped.delete(itemId);
       return;
@@ -229,8 +232,9 @@
   function pickChoice(value: string) {
     const next: GroupChoice = value === 'none' ? 'none' : { approve: value };
     if (value === (choice === 'none' ? 'none' : approved)) return;
-    if (arrows) burst ??= { from: approved };
-    else burst = null;
+    // With no approved clip, there is no clip to go back to yet.
+    if (!arrows) burst = null;
+    else if (approved) burst ??= { from: approved };
     clearTimeout(announce);
     const from = burst ? burst.from : approved;
     moved = from && next !== 'none' && from !== value ? { from, to: value } : null;
@@ -249,6 +253,7 @@
   async function moveBack() {
     const { from, to } = moved!;
     settle();
+    onedit();
     asked = false;
     choice = { approve: from };
     moved = null;
@@ -269,6 +274,8 @@
         : [verdictAnswer(first.item_id, verdict!, scoresOf(first.item_id))],
     );
     // "My answers" keeps the card open.
+    settle();
+    moved = null;
     asked = false;
   }
 
@@ -380,7 +387,9 @@
         onkeydown={(event) => (arrows = event.key.startsWith('Arrow'))}
         onpointerdown={() => (arrows = false)}
         onfocusout={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) burst = null;
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          burst = null;
+          arrows = false;
         }}
       >
         <AudioChoices

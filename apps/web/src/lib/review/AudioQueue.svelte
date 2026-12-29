@@ -212,6 +212,14 @@
     else onrefused(kind);
   }
 
+  /**
+   * A change of the open card ends its "saved" text in "My answers". The queue keeps "Undo": its
+   * box names the last save, which a change that is not saved does not take back.
+   */
+  function edited() {
+    if (answers && last?.key === openKey) last = null;
+  }
+
   function resend(card: ClipCard) {
     for (const itemId of ids(card)) outbox.retry(assignmentId, itemId);
   }
@@ -269,14 +277,7 @@
         onretry={() => resend(view.card)}
       />
       {#if isOpen}
-        <!-- A change of an answer ends the "saved" text of this card. -->
-        <div
-          class="body"
-          id="card-{at}"
-          onchange={() => {
-            if (last?.key === view.card.key) last = null;
-          }}
-        >
+        <div class="body" id="card-{at}" onchange={edited}>
           {#if view.head.note?.tone === 'bad'}
             <SendNote
               note={view.head.note}
@@ -291,6 +292,7 @@
             closed={set.closed}
             queue={!answers}
             onsave={(list) => save(at, list)}
+            onedit={edited}
             onhold={(kind) => hold(at, kind)}
             notes={last && last.key !== view.card.key ? undoBox : undefined}
             {say}

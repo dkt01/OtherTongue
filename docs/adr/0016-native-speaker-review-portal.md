@@ -316,7 +316,7 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 
 The chunk was 24.2 KiB of its 25 KiB budget. The blind audio review card (bead OtherTongue-fx8t.33) and the content warning for vulgar items (bead OtherTongue-fx8t.36) add UI to it.
 
-**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. To get to 30 KiB, the audio card would have had to lose some of its behavior: the removal of duplicate code did not make the gzip size smaller. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come. The human decided at 32.8 KiB. The fixes from the review of the audio card then made the chunk 33.5 KiB.
+**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. To get to 30 KiB, the audio card would have had to lose some of its behavior: the removal of duplicate code did not make the gzip size smaller. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come. The human decided at 32.8 KiB. The fixes from the review of the audio card then made the chunk 33.6 KiB.
 
 ### Decision
 
@@ -324,5 +324,5 @@ The JS and CSS of `/review` together are at most 36 KiB gzip. This value replace
 
 ### Consequences
 
-- **Good:** The audio card fits, and 2.5 KiB stays free for the content warning.
-- **Bad:** A reviewer can download up to 11 KiB more when `/review` opens. A learner does not download the chunk.
+- **Good:** The audio card fits, and 2.4 KiB stays free for the content warning.
+- **Bad:** The budget lets the chunk be 11 KiB larger than the old budget of 25 KiB. A reviewer downloads that size when `/review` opens. A learner does not download the chunk.

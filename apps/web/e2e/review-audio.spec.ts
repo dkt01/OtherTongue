@@ -237,6 +237,18 @@ test('"Move back" goes to the approved clip, not to one that the arrow keys pass
   await expect(radio(page, 'Approve clip 2')).toBeChecked();
 });
 
+test('a first approval by an arrow key can be moved back', async ({ page }) => {
+  await open(page);
+  await head(page, 'Clips 2 to 4').click();
+  for (const clip of [2, 3, 4]) await play(page, clip);
+  await radio(page, 'Approve clip 2').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(radio(page, 'Approve clip 3')).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await button(page, 'Move back').click();
+  await expect(radio(page, 'Approve clip 3')).toBeChecked();
+});
+
 test('"Skip" and "Not sure" have one Undo, and the keyboard can do a whole clip', async ({
   page,
 }) => {
@@ -310,6 +322,42 @@ test('"My answers" shows the number and "Answered" only', async ({ page }) => {
   await expect(page.locator('li.open .notice')).toHaveCount(0);
 });
 
+test('"saved" ends when "Move back" or a skip changes the choice', async ({ page }) => {
+  const items = audioItems().map((item, at) =>
+    item.group_id
+      ? {
+          ...item,
+          state: 'sent' as const,
+          client_answer_id: `20000000-0000-4000-8000-00000000000${at}`,
+        }
+      : item,
+  );
+  await open(page, { set: audioSet(items) });
+  await button(page, 'My answers').click();
+  await head(page, 'Clips 2 to 4').click();
+  for (const clip of [2, 3, 4]) await play(page, clip);
+  const saved = page.locator('li.open').getByText('Clips 2 to 4 saved.');
+  const save = button(page, 'Save all 3');
+
+  await radio(page, 'Approve clip 2').check();
+  await radio(page, 'Approve clip 3').check();
+  await score(page, 3, 5, 5);
+  await save.click();
+  await expect(saved).toBeVisible();
+  // The save ends the offer to move the approval back.
+  await expect(button(page, 'Move back')).toHaveCount(0);
+
+  await radio(page, 'Approve clip 4').check();
+  await score(page, 4, 5, 5);
+  await save.click();
+  await radio(page, 'Approve clip 2').check();
+  await score(page, 2, 5, 5);
+  await save.click();
+  await expect(saved).toBeVisible();
+  await button(page, 'Skip clip 3').click();
+  await expect(saved).toHaveCount(0);
+});
+
 test('a clip that does not load has "Retry", and a 429 waits', async ({ page }) => {
   const stub = await audioApi(page);
   stub.clipRefusals.push({ status: 429, error: 'rate_limited', retryAfter: 1 });
@@ -363,6 +411,8 @@ test('offline, a clip is not loaded, and it loads when the connection returns', 
     page.getByRole('status').filter({ hasText: 'Clips 2, 3 and 4 are not loaded.' }),
   ).toHaveCount(1);
   await head(page, 'Clip 5').click();
+  // The load must fail while offline. A load that fails after that offers "Retry".
+  await expect(page.locator('li.open').getByText('Not loaded. You are offline')).toBeVisible();
 
   await page.unroute(clips, lost);
   await context.setOffline(false);
