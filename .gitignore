@@ -54,3 +54,6 @@ scratchpad/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Playwright MCP writes page snapshots, console logs and screenshots here (Prettier reads this file too)
+.playwright-mcp/
