@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-deepavali",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Deepavali",
   "name": "te-deepavali",
   "kind": "decorate",
@@ -15,7 +15,23 @@
   "greetings": ["te-ex-greet-deepavali"],
   "notice_en": "Many families light lamps around their homes. It is Deepavali, so the app looks different today.",
   "look_en": "The app shows Deepavali drawings and colors on these days.",
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-10-29",
+      "end": "2027-10-29",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Deepavali"
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Deepavali"
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-deepavali",

@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-bathukamma",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Bathukamma",
   "name": "te-bathukamma",
   "kind": "decorate",
@@ -15,7 +15,19 @@
   "greetings": ["te-ex-greet-bathukamma"],
   "notice_en": "In many families, women stack flowers and sing around them. It is Bathukamma, so the app looks different today.",
   "look_en": "The app shows Bathukamma drawings and colors on these days.",
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-10-07",
+      "end": "2027-10-07",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Saddula Bathukamma"
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-bathukamma",

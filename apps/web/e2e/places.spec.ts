@@ -2,6 +2,7 @@
 // place bar of a phone and the rail of desktop, the pinned parts, "Skip to places", small windows
 // and large text. Bead OtherTongue-cdta.12.
 import { expect, test, type Page } from '@playwright/test';
+import { DATE_ORDERS_SENTENCE } from '../src/lib/settings/about';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse, settleHome } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -120,6 +121,7 @@ for (const [layout, viewport] of [
       await expect(page).toHaveURL('/settings');
       await expect(h1(page)).toBeFocused();
       await expect(place(page, 'You')).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('region', { name: 'About' })).toContainText(DATE_ORDERS_SENTENCE);
       // The way back is the first item of the page.
       const back = link(page, 'Back to You');
       expect(await back.evaluate((a) => a === document.querySelector('main a, main button'))).toBe(

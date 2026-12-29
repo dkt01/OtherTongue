@@ -119,6 +119,17 @@ These are the fixed texts of ["What's new"](components/feedback.md#whats-new) an
 3. The text of a change is not a fixed text. The data file gives it, and the spec has its rules and its check. It is a text of the app, so the [Voice](#voice) and the [Form](#form) apply: digits for each number, no exclamation mark and no jargon.
 4. No text of the popup says how many releases the learner did not see, or how long the learner was away.
 
+## Texts of the Festival dates row
+
+These are the fixed texts of the row "Festival dates" of Settings ([Settings group](components/content.md#settings-group)).
+
+| Where | Text |
+| --- | --- |
+| Row in Settings: the name | "Festival dates" |
+| Row in Settings: the hint | "The 2027 dates of moving festivals come from Telangana G.O.Rt.No.1743 (28 November 2026), Andhra Pradesh G.O.Rt.No.2231 (30 November 2026) and Government of India F.No.12/2/2023-JCA (16 July 2026)." |
+
+1. The hint names the orders that the date rows of the app cite. A new year of rows changes the hint. A PR that changes it changes this table.
+
 ## Texts of the day counts and the daily goal
 
 These are the fixed texts of the stage 2 parts ([Day count and daily goal](components/learning.md#day-count-and-daily-goal)). The numbers are examples. The last column gives the text for a count of 1, where it differs.
