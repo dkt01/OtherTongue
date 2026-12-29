@@ -569,6 +569,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await openHome(page);
     await addEvents(page, completed('te-lesson-1'));
     await row(page, 'Mother').click();
+    // The title has the focus also while the file of the lesson page loads, so wait for the card.
+    await expect(link(page, 'Practice again')).toBeVisible();
     const title = page.getByRole('heading', { level: 1, name: 'Mother', exact: true });
     await expect(title).toBeFocused();
     await expect(page).toHaveTitle('Mother - Other Tongue');
@@ -648,6 +650,8 @@ test('on desktop, a done lesson shows in a card beside the path, and its tile is
   const tile = row(page, 'Mother');
   await tile.click();
   await page.mouse.move(0, 0);
+  // The title has the focus also while the file of the lesson page loads, so wait for the card.
+  await expect(link(page, 'Practice again')).toBeVisible();
   await expect(paneHeading(page, 'Mother')).toBeFocused();
   await expect(h1(page)).toHaveText('Learn');
   const card = page.locator('.plain-card').filter({ has: paneHeading(page, 'Mother') });
@@ -877,6 +881,9 @@ for (const [name, viewport] of [
     });
     expect(await fits(page)).toBe(true);
     await row(page, 'Mother').click();
+    // On a narrow screen this opens the page of the lesson: measure it with its card. On desktop
+    // the next lesson already has its card.
+    if (viewport !== DESKTOP) await expect(lessonCard(page)).toBeVisible();
     expect(await fits(page)).toBe(true);
     await place(page, 'Script').click();
     await expect(h1(page)).toHaveText('Script');
