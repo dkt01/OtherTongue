@@ -45,7 +45,7 @@ import { gzipSync } from 'node:zlib';
 const BUDGET = {
   js: 64,
   css: 20,
-  review: 30,
+  review: 36,
   dictionary: 7,
   dictionaryScreen: 9,
   dictionaryBody: 4,

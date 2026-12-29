@@ -40,7 +40,10 @@ export type SendTerms = (options: {
  * Why the server refused the request, for the refusals that have their own screen or notice.
  * `null` for every other answer.
  */
-function refused({ response, error }: Answer): 'signIn' | 'notReviewer' | 'updateNeeded' | null {
+export function refused({
+  response,
+  error,
+}: Answer): 'signIn' | 'notReviewer' | 'updateNeeded' | null {
   // The first refusal of an old build is a response. After it, no request leaves the app.
   if (error instanceof UpdateNeededError || errorCode(error) === 'update_required') {
     return 'updateNeeded';

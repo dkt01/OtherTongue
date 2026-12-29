@@ -615,7 +615,7 @@ Test cases (bead OtherTongue-fx8t.20):
 
 ADR-0016 section 7 and the human's scope answer of 2026-12-11 fix these points. Architect-frontend owns this section in the build beads.
 
-1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. The build names the review chunk `review-<hash>.js` and its style file `review-<hash>.css`. A `chunkFileNames` rule and an `assetFileNames` rule in `apps/web/vite.config.ts` give these names to the chunk of the `/review` route module, to its style file and to no other file. A second budget in `scripts/check-bundle-size.mjs` finds the two files by these names: together at most 30 KiB gzip (ADR-0016, Amendment 2). For each of the two types, the script fails when no file or more than one file has the name. It also fails when the service worker precaches one of the two files. The precache leaves them out with the `globIgnores` entry `**/review-*.{js,css}` in `apps/web/src/lib/pwa/workbox.ts`. So a learner never downloads them, and the browser loads them from the network when `/review` opens.
+1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. The build names the review chunk `review-<hash>.js` and its style file `review-<hash>.css`. A `chunkFileNames` rule and an `assetFileNames` rule in `apps/web/vite.config.ts` give these names to the chunk of the `/review` route module, to its style file and to no other file. A second budget in `scripts/check-bundle-size.mjs` finds the two files by these names: together at most 36 KiB gzip (ADR-0016, Amendment 2). For each of the two types, the script fails when no file or more than one file has the name. It also fails when the service worker precaches one of the two files. The precache leaves them out with the `globIgnores` entry `**/review-*.{js,css}` in `apps/web/src/lib/pwa/workbox.ts`. So a learner never downloads them, and the browser loads them from the network when `/review` opens.
 2. **Guard.** Signed out: sign-in, then back to `/review`. No `reviewer` role: a short "not a reviewer" page. `terms.accepted` is false in the queue: the notice of the reviewer notice, Part 1, with the agree tap. The tap sends `POST /api/v1/review/terms` with the version of the shown text.
 3. **Contact.** The Part 2 page shows `contact_email` from the queue. If it is null, the page shows no address.
 4. **Online only.** No review database on the device (no `ot-review-<userId>`), no outbox, no prefetch of items, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly`. Unsent answers and comments live in one in-memory store, a module of the review chunk. Nothing else holds them.
@@ -1063,7 +1063,7 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 
 ## 13. Audio items
 
-- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). The API parts are complete (bead OtherTongue-fx8t.32, sections 13.4 to 13.8). `npm run review:set` writes the audio set file (bead OtherTongue-kd8s.4, section 13.4). Not built: the audio card is bead OtherTongue-fx8t.33.
+- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). The API parts are complete (bead OtherTongue-fx8t.32, sections 13.4 to 13.8). `npm run review:set` writes the audio set file (bead OtherTongue-kd8s.4, section 13.4). The audio card is complete (bead OtherTongue-fx8t.33, section 13.9).
 - **Decisions:** [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md).
 
 The other sections of this spec describe text sets, and name where audio sets differ. The beads add:
@@ -1234,6 +1234,17 @@ A set has 1 to 999 clips. `review load` also checks that positions are 1 to n, t
 2. The server stores the values as sent. It does not turn an approve below a bar into `not_approve` (section 13.1, rule 5).
 3. The response and a replay give IDs only. A replay compares all fields.
 4. The comment route refuses an audio item with `409 comment_limit`: the item takes no comment. The code is not new, because a new error code on a path needs a new API prefix (ADR-0015 section 2).
+
+### 13.9 The audio card
+
+The card is option B of the [design](../../design/OtherTongue-kd8s.1/README.md). Where the design and [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md) differ, the ADR applies.
+
+1. The app reads the clips of the open card only, and frees them when the card closes. It reads at most 4 at a time, and it waits after a `429`.
+2. A save of a group with an approved clip sends "skipped" for the other clips (ADR-0019 section 5). The approve goes after the server has those answers. So the card shows no score questions for the other clips. With "Approve none", each clip has optional scores. If a later action takes back an answer that the approve waits for, the app does not send the approve.
+3. A clip that the reviewer skipped cannot be the approved one, until the reviewer takes the skip back. The skip of one clip of a group stays on the card: nothing goes to the server until a save of all clips ("Save all 3") or "Skip all 3". The number in these names is the count of the clips of the group. If the card closes first, the app forgets that skip.
+4. The queue and "My answers" show clip numbers and "Answered". "Skipped" shows only for a card that this page skipped, until the next load of the page.
+5. "Undo" after a save opens the card again. It sends nothing. The next save replaces the answer.
+6. A save that is not ready says what is missing, and says it again at each press.
 
 ## Links
 

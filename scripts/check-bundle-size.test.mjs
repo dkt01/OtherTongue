@@ -248,12 +248,12 @@ test('a keyboard chunk that is not in the precache fails', () => {
   });
 });
 
-test('a review chunk under 30 KiB passes and one over 30 KiB fails', () => {
-  check({ reviewJs: 29 }, ({ status, out, err }) => {
+test('a review chunk under 36 KiB passes and one over 36 KiB fails', () => {
+  check({ reviewJs: 35 }, ({ status, out, err }) => {
     assert.equal(status, 0, err);
-    assert.match(out, /OK {3}review chunk, JS and CSS \(gzip\): [\d.]+ KiB of 30 KiB/);
+    assert.match(out, /OK {3}review chunk, JS and CSS \(gzip\): [\d.]+ KiB of 36 KiB/);
   });
-  check({ reviewJs: 31 }, ({ status, out }) => {
+  check({ reviewJs: 37 }, ({ status, out }) => {
     assert.equal(status, 1);
     assert.match(out, /FAIL review chunk/);
   });

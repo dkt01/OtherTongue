@@ -151,6 +151,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     ...QUIZ,
     ...DICTIONARY,
     'audio-player.spec.ts',
+    // The play button of the audio card of /review.
+    'review-audio.spec.ts',
     'device-voice.spec.ts',
     'draft-banner.spec.ts',
     'due-reviews.spec.ts',
@@ -195,7 +197,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'path.spec.ts',
     'problem-report.spec.ts',
   ),
-  'apps/web/src/lib/review/': ['review.spec.ts', 'review-links.spec.ts'],
+  'apps/web/src/lib/review/': ['review.spec.ts', 'review-audio.spec.ts', 'review-links.spec.ts'],
   'apps/web/src/lib/settings/': union(
     ...ACCOUNT,
     ...DICTIONARY,
@@ -241,6 +243,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   // The popup shows on home.
   'apps/web/src/lib/whats-new/': ['path.spec.ts', 'whats-new.spec.ts'],
   'apps/web/voice-check/': ['voice-check.spec.ts'],
+  'apps/web/e2e/lib/audio-set.ts': ['review-audio.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/task-layout.ts': ['lesson-layout.spec.ts', 'typed-step-layout.spec.ts'],

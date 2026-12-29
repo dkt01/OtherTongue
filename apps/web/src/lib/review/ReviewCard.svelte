@@ -133,18 +133,6 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--c-space-2);
-    justify-content: flex-end;
-    margin-inline: calc(-1 * var(--c-space-3));
-    padding: var(--c-space-2) var(--c-space-3);
-    background: var(--s-color-accent-soft);
-    border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
-  }
-  .card-actions .button {
-    min-height: var(--c-size-target-portal);
-    min-width: 6rem;
   }
   /* On a short screen, the row must not take most of the view. */
   @media (max-height: 30rem) {
