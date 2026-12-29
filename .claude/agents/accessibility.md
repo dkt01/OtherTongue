@@ -90,6 +90,8 @@ Use the Playwright library from a Node script, with Bash. You do not need a brow
 
 **Find the library.** Run `node scripts/playwright-browsers.mjs --checkout` (for Firefox, add `firefox`). It prints a checkout of this repository whose packages can start a browser that is on the computer. Your own checkout comes first. Use that path as `<checkout>`. Use only the path that the command prints. Do not choose a checkout yourself: the Playwright version of another checkout can need a browser that is not on the computer. The command needs no `node_modules` in your worktree and downloads nothing. Do not run `npm ci` or `npm install` in a checkout that you did not make.
 
+**Read a mockup.** Some mockups have very long lines. See [Design mockups](../../docs/building.md#design-mockups).
+
 **Get the files.** To review a branch that is not checked out, copy its files. Run `mkdir -p scratchpad/<bead-id>` first. When your brief gives the head SHA, do not fetch. For mockups: `git archive <sha> design | tar -x -C scratchpad/<bead-id>/`. With no SHA in the brief, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Use its output as `<sha>`.
 
 **Write `scratchpad/<bead-id>/render.mjs`** and run `node scratchpad/<bead-id>/render.mjs <checkout> <html file> <name> [selector]`. Change the settings for each check, and give each screenshot its own `<name>`.

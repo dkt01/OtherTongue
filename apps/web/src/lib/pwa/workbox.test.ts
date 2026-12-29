@@ -2,39 +2,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { workboxOptions } from './workbox';
 
-const [apiRule, audioRule] = workboxOptions.runtimeCaching;
-
-type Match = (options: { sameOrigin: boolean; url: URL }) => boolean;
-// The same step as the build: Workbox writes the function into sw.js as text.
-const copied = new Function(`return (${String(apiRule!.urlPattern)})`)() as Match;
-const matches = (path: string, sameOrigin = true) =>
-  copied({ sameOrigin, url: new URL(path, 'https://app.example') });
+const [audioRule] = workboxOptions.runtimeCaching;
 
 const denied = (pathAndQuery: string) =>
   workboxOptions.navigateFallbackDenylist.some((pattern) => pattern.test(pathAndQuery));
 
+// The same step as the build: Workbox writes each function into sw.js as text.
+const copy = <F>(source: unknown) => new Function(`return (${String(source)})`)() as F;
+
 describe('API requests', () => {
-  it('use the network only', () => {
-    expect(workboxOptions.runtimeCaching).toHaveLength(2);
-    expect(apiRule!.handler).toBe('NetworkOnly');
+  const PATHS = ['/api', '/api/', '/api/v1/health', '/api/v1/sync/events?after=3', '/api?x=1'];
+
+  it.each(PATHS)('has no rule for %s, and a navigation there gets no app shell', (path) => {
+    const url = new URL(path, 'https://app.example');
+    // A plain fetch ('') and an audio element, the kind of request that the audio rule takes.
+    for (const destination of ['', 'audio']) {
+      const request = { destination } as Request;
+      for (const rule of workboxOptions.runtimeCaching) {
+        const match = copy<(args: object) => boolean>(rule.urlPattern);
+        expect(match({ request, sameOrigin: true, url })).toBe(false);
+      }
+    }
+    expect(denied(path)).toBe(true);
   });
 
-  it.each(['/api', '/api/', '/api/v1/health', '/api/v1/sync/events?after=3', '/api?x=1'])(
-    'matches %s, and a navigation there gets no app shell',
-    (path) => {
-      expect(matches(path)).toBe(true);
-      expect(denied(path)).toBe(true);
-    },
+  it.each(['/', '/apiary', '/lessons/api', '/assets/api.js'])('gives the app shell to %s', (path) =>
+    expect(denied(path)).toBe(false),
   );
-
-  it.each(['/', '/apiary', '/lessons/api', '/assets/api.js'])('does not match %s', (path) => {
-    expect(matches(path)).toBe(false);
-    expect(denied(path)).toBe(false);
-  });
-
-  it('does not match another origin', () => {
-    expect(matches('/api/v1/health', false)).toBe(false);
-  });
 });
 
 describe('a new version', () => {
@@ -64,8 +58,6 @@ describe('caches', () => {
 
 describe('pack audio', () => {
   type Args = { request: Request; url: URL };
-  // The same step as the build: Workbox writes each function into sw.js as text.
-  const copy = <F>(source: unknown) => new Function(`return (${String(source)})`)() as F;
   const match = copy<(args: Args & { sameOrigin: boolean }) => boolean>(audioRule!.urlPattern);
   const answer = copy<(args: Args) => Promise<Response>>(audioRule!.handler);
   const PATH = '/packs/te-core/7/audio/abc.webm';

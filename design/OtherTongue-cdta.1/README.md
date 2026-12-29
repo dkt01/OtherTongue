@@ -47,7 +47,7 @@ The human decides these points. Each point is in [Open questions for the human](
 
 ## How to open
 
-Open a file in a browser. Each file is one page with no outside requests. Each screen has 4 frames: phone light, phone dark, desktop light and desktop dark. Screen 17 has 2 frames. A small script in the file makes the frames from one copy of each screen. With JavaScript off, each screen shows only its phone frame with the light colors. The check boxes at the top hide a frame type. A desktop frame scrolls sideways inside its box on a narrow window. Screen 6a is a small demo: choose an answer and press "Check". The other controls of the static screens do nothing.
+Open a file in a browser. Each file is one page. It takes the Telugu font from [telugu-font.css](../shared/telugu-font.css) and makes no network request. Each screen has 4 frames: phone light, phone dark, desktop light and desktop dark. Screen 17 has 2 frames. A small script in the file makes the frames from one copy of each screen. With JavaScript off, each screen shows only its phone frame with the light colors. The check boxes at the top hide a frame type. A desktop frame scrolls sideways inside its box on a narrow window. Screen 6a is a small demo: choose an answer and press "Check". The other controls of the static screens do nothing.
 
 **Screen 17, "Try it",** is a demo that you can use with a mouse or a keyboard. It has one phone frame and one desktop frame. It is the path of a new learner: home, the start of lesson 1, the new words, one quiz question, the end of the lesson, and home again with the new progress. You can give a right answer or a wrong answer. Above the frames are 3 buttons: "Start again", "Dark colors" and "Reduce motion". The helper switches, "Report a problem" and the first 2 places of the navigation also work. A control that is not a part of the demo says so in a line of text.
 
@@ -622,7 +622,7 @@ Not tested:
 
 ## Font and license
 
-Each file holds the Telugu font of the app as data: Noto Sans Telugu, the subset `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, SIL Open Font License 1.1 (ADR-0003). The drawings and icons are new inline SVG, made for this bead. No file loads an outside asset.
+Each file takes the Telugu font of the app from [telugu-font.css](../shared/telugu-font.css): Noto Sans Telugu, the subset `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, SIL Open Font License 1.1 (ADR-0003). The drawings and icons are new inline SVG, made for this bead. No file loads an asset from the network.
 
 ## Recommendation
 

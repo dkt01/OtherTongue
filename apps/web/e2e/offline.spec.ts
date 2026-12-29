@@ -69,8 +69,8 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   await context.setOffline(true);
   // Keep the fixture route until offline mode is active, so no online install can fetch the real pack.
   await page.unroute('**/packs/te-core/**');
-  // The service worker fetches /api itself (NetworkOnly). If the offline mode did not reach it,
-  // this request would succeed and the test would prove nothing.
+  // The service worker has no rule for these paths, so the requests go to the network. If the
+  // offline mode were not active, they would succeed and the test would prove nothing.
   expect(await answers(page, '/api/v1/health')).toBe(false);
   expect(await answers(page, '/packs/te-core/manifest.json')).toBe(false);
 
