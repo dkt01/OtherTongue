@@ -173,9 +173,10 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
         if (worker.state === 'activated' || worker.state === 'redundant') loadPage();
       });
       worker.postMessage({ type: 'SKIP_WAITING' });
-      // Chromium sometimes does not activate the worker at once (cause not proven, bead
-      // OtherTongue-uei.49). The request stays with the worker: it activates after the page loads
-      // or at the next start. If it still waits then, the notice shows again.
+      // Chromium sometimes does not activate the worker at once (bead OtherTongue-uei.49). One
+      // known cause is a request that the old worker still holds (bead OtherTongue-vptw). The
+      // SKIP_WAITING message stays with the worker: it activates after the page loads or at the
+      // next start. If it still waits then, the notice shows again.
       fallback = setTimeout(loadPage, RELOAD_FALLBACK_MS);
     },
 

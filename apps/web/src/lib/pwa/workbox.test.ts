@@ -15,11 +15,13 @@ describe('API requests', () => {
 
   it.each(PATHS)('has no rule for %s, and a navigation there gets no app shell', (path) => {
     const url = new URL(path, 'https://app.example');
-    // An audio element is the only kind of request that a rule takes.
-    const request = { destination: 'audio' } as Request;
-    for (const rule of workboxOptions.runtimeCaching) {
-      const match = copy<(args: object) => boolean>(rule.urlPattern);
-      expect(match({ request, sameOrigin: true, url })).toBe(false);
+    // A plain fetch ('') and an audio element, the kind of request that the audio rule takes.
+    for (const destination of ['', 'audio']) {
+      const request = { destination } as Request;
+      for (const rule of workboxOptions.runtimeCaching) {
+        const match = copy<(args: object) => boolean>(rule.urlPattern);
+        expect(match({ request, sameOrigin: true, url })).toBe(false);
+      }
     }
     expect(denied(path)).toBe(true);
   });

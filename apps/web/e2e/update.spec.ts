@@ -47,9 +47,10 @@ const startLesson = (page: Page) => page.getByRole('button', { name: 'Start less
 /**
  * Work-around: waits until the page is quiet after a load. Without it, a "Reload" tap right after
  * a load did not activate the waiting worker in about 3 of 300 runs under load (0 of 300 with it).
- * The cause in Chromium is unproven (bead OtherTongue-uei.49). The app has a fallback for this
- * (RELOAD_FALLBACK_MS), and one test below taps with no settle. The other tests settle, so they
- * test one thing each.
+ * One measured cause is a request that the old worker still holds (bead OtherTongue-vptw). Other
+ * causes are possible. The app has a fallback for this (RELOAD_FALLBACK_MS), and one test below
+ * taps right after a load with no settle. The other tests that tap right after a load settle
+ * first, so they test one thing each.
  */
 const settle = (page: Page) => page.waitForLoadState('networkidle');
 
@@ -146,7 +147,10 @@ test('"Reload" loads the new version while an API request has no answer', async 
   await waitingWorker(page);
   await page.reload();
   await expect(reload(page)).toBeVisible();
-  // A worker cannot activate while it holds a request (bead OtherTongue-vptw).
+  // Only the held request below can delay the new version.
+  await settle(page);
+  // A worker that answers this request cannot activate until the answer comes (bead
+  // OtherTongue-vptw).
   const arrived = site.hold('/api/held');
   await page.evaluate(() => void fetch('/api/held').catch(() => {}));
   await arrived;

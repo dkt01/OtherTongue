@@ -66,7 +66,10 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-/** A static server on a free port. A path with no extension gets index.html. */
+/**
+ * A static server on a free port. A path with no extension gets index.html. `hold` leaves the
+ * requests for a path with no answer.
+ */
 export async function serveReleases(second: string) {
   let root = FIRST_RELEASE;
   const held = new Map<string, () => void>();
