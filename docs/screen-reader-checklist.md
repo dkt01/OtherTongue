@@ -112,7 +112,7 @@ The top bar shows the day counts only when the data of the account is on the dev
 
 ### The "Today" card on desktop
 
-Run steps J1 to J5 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. Run step J6 with NVDA on Windows and with TalkBack on Android. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
+Run steps J1 to J6 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. With TalkBack on Android, run only step J6. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
 
 The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Do steps K1 and K2 first. Use an account with practice.
 
