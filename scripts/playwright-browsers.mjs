@@ -1,7 +1,7 @@
 // Find and repair a half-finished Playwright browser install.
 // Run: node scripts/playwright-browsers.mjs [--repair]
 // Find a checkout whose packages can start an installed browser, for a render script:
-//      node scripts/playwright-browsers.mjs --checkout [firefox]
+//      node scripts/playwright-browsers.mjs --checkout [chromium|firefox|webkit]
 //
 // A WebKit process can stay alive after its test run is killed. It holds files open in the
 // shared browser folder. A later `playwright install` then removes only some of the files and
@@ -152,7 +152,8 @@ export function canRender(checkout, engine = 'chromium', env = process.env) {
     return false;
   }
   const root = registryDir(env) ?? join(modules, 'playwright-core', '.local-browsers');
-  // A headless launch of Chromium uses the headless shell.
+  // A headless launch of Chromium uses the headless shell. A normal install gives both builds,
+  // and the render scripts and the end-to-end setup expect both. So one build alone is refused.
   const names = engine === 'chromium' ? ['chromium', 'chromium-headless-shell'] : [engine];
   const needed = folders(
     root,
@@ -165,7 +166,7 @@ export function canRender(checkout, engine = 'chromium', env = process.env) {
 }
 
 /** The checkouts of this repository, with the one that holds the current folder first. */
-export function checkouts(cwd = process.cwd()) {
+function checkouts(cwd = process.cwd()) {
   const git = (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout ?? '';
   const own = git('rev-parse', '--show-toplevel').trim();
   const all = git('worktree', 'list', '--porcelain')
@@ -176,14 +177,21 @@ export function checkouts(cwd = process.cwd()) {
 }
 
 function findCheckout(engine) {
+  if (!['chromium', 'firefox', 'webkit'].includes(engine)) {
+    console.error(
+      'Usage: node scripts/playwright-browsers.mjs --checkout [chromium|firefox|webkit]',
+    );
+    return 1;
+  }
   const found = checkouts().find((checkout) => canRender(checkout, engine));
   if (found) {
     console.log(found);
     return 0;
   }
   console.error(
-    `No checkout has the packages for an installed ${engine}. In a checkout that you made, ` +
-      `run npm ci. Then set PLAYWRIGHT_SKIP_BROWSER_GC=1 and run: npx playwright install ${engine}`,
+    `No checkout has both the packages and an installed ${engine} browser. ` +
+      'In a checkout that you made, run npm ci. Then set PLAYWRIGHT_SKIP_BROWSER_GC=1. ' +
+      `Run: npx playwright install ${engine}`,
   );
   return 1;
 }

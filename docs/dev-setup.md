@@ -94,17 +94,26 @@ The script moves the files of the half-finished folder into a `.broken-` folder.
 
 `npm run doctor` also reports a half-finished install.
 
+A plain `npx playwright install` removes browsers that no linked checkout uses. While a process holds files, this removal can leave a folder half-finished. When other checkouts share the folder, set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command.
+
+`npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
+
+### Design checks
+
 A design check renders a page from a script, and a new worktree has no `node_modules`. A checkout with old packages can also need a browser that is not on the computer. To find a checkout that can render, run:
 
 ```sh
 node scripts/playwright-browsers.mjs --checkout
 ```
 
-It prints a checkout of this repository that has `@playwright/test`, `@axe-core/playwright` and the Chromium build that these packages need. Your own checkout comes first. Add `firefox` to check for Firefox. The command downloads nothing.
+It prints a checkout of this repository that has these packages and browsers:
 
-A plain `npx playwright install` removes browsers that no linked checkout uses. While a process holds files, this removal can leave a folder half-finished. When other checkouts share the folder, set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command.
+- `@playwright/test`, `@axe-core/playwright` and `playwright-core`.
+- The Chromium build and the Chromium headless shell build that these packages need.
 
-`npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
+Your own checkout comes first. Add `firefox` or `webkit` to check for that browser instead of Chromium. The command downloads nothing.
+
+If it finds no checkout, use a checkout that you made. Run `npm ci` in it. Then set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, and run `npx playwright install chromium` (or `firefox`, or `webkit`).
 
 ## 5. Optional: Playwright browser for research agents
 
