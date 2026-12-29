@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-ramzan",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Ramzan",
   "name": "te-ramzan",
   "kind": "decorate",
@@ -15,7 +15,25 @@
   "greetings": ["te-ex-greet-eid-mubarak", "te-ex-greet-ramzan"],
   "notice_en": "Many families end the month of fasting with prayer, new clothes and sweet food. It is Ramzan Eid about now, so the app looks different.",
   "look_en": "The app shows Ramzan drawings and colors on these days.",
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-03-09",
+      "end": "2027-03-11",
+      "certainty": "expected",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Ramzan",
+          "note": "The order gives 10 March 2027 as the expected day. The row adds 1 day on each side."
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Ramzan",
+          "note": "The order gives 10 March 2027 as the expected day. The row adds 1 day on each side."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-ramzan",

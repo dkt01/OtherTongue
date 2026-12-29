@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-muharram",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Muharram",
   "name": "te-muharram",
   "kind": "note-only",
@@ -11,7 +11,25 @@
   "when_en": "The date follows the moon",
   "culture_note": "te-note-fest-muharram",
   "greetings": [],
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-06-15",
+      "end": "2027-06-17",
+      "certainty": "expected",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Muharram",
+          "note": "This order gives 15 June 2027. The row is 15 to 17 June: the human chose it because the 2 state orders differ."
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Muharram",
+          "note": "This order gives 16 June 2027. The row is 15 to 17 June: the human chose it because the 2 state orders differ."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-muharram",

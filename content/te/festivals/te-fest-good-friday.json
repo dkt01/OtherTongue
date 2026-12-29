@@ -3,7 +3,7 @@
   "type": "festival",
   "id": "te-fest-good-friday",
   "language": "te",
-  "revision": 1,
+  "revision": 2,
   "name_en": "Good Friday and Easter",
   "name": "te-good-friday",
   "kind": "note-only",
@@ -11,7 +11,34 @@
   "when_en": "March or April",
   "culture_note": "te-note-fest-good-friday",
   "greetings": ["te-ex-greet-easter"],
-  "dates": [],
+  "dates": [
+    {
+      "start": "2027-03-26",
+      "end": "2027-03-26",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Good Friday"
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Good Friday"
+        }
+      ]
+    },
+    {
+      "start": "2027-03-28",
+      "end": "2027-03-28",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-goi-dopt-holidays-2027",
+          "locator": "Entry for Easter Sunday"
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "source": "te-src-tewiki-good-friday",

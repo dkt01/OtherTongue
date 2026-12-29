@@ -21,6 +21,7 @@
   import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import ColorsChoice from './ColorsChoice.svelte';
+  import AboutGroup from './AboutGroup.svelte';
   import FestivalsGroup from './FestivalsGroup.svelte';
   import KeyboardChoice from './KeyboardChoice.svelte';
   import { getSettings } from './settings.svelte';
@@ -203,6 +204,7 @@
         </span>
       </div>
     </section>
+    <AboutGroup />
   </div>
   <ReportEntry place={{ screen: 'settings' }} />
   {#if question}

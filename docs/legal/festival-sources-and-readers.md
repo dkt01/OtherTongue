@@ -1,6 +1,6 @@
 # Legal and privacy check: festival date sources and questions for the readers
 
-- **Date:** 2026-12-24. Changed on 2026-12-26 with the answers of the human (beads OtherTongue-cdta.77 and OtherTongue-3vg9)
+- **Date:** 2026-12-24. Changed on 2026-12-26 with the answers of the human (beads OtherTongue-cdta.77 and OtherTongue-3vg9). C2, C8 and the use of row P9 changed on 2026-12-28 (bead OtherTongue-cdta.33)
 - **Bead:** OtherTongue-cdta.30 (bead F2 of the festival spec)
 - **Status:** The human answered H1 to H9 ([section 7](#7-open-points), bead OtherTongue-cdta.70). A lawyer checks the lawyer items of section 7 before gate G6.
 - **Author:** legal-privacy review (an agent, not a lawyer)
@@ -82,14 +82,21 @@ This was the verdict of 2026-12-24. It was about the questions for the readers, 
 | # | Condition | Why |
 |---|---|---|
 | C1 | The row holds the date and a citation. The repository holds no text, no table and no file of an order (the spec, section 4, rule 4). | ADR-0007 section 2. The policy of the central department forbids reproduction. |
-| C2 | The `title` of the source record names the body, the number and the date of the order. The `url` is the address on the official site where the person read the order. It is not the address of a news site or of a site that compiles lists. The `licence` is `all-rights-reserved`. | A reference must let a person find the order. The credits list then shows the order under "Works consulted as evidence" (ADR-0007 section 3). |
+| C2 | The `title` of the source record names the body, the number and the date of the order. The `url` is the address where the person read the order: the official site, or a mirror copy that the human accepts. It is not the address of a news site or of a site that compiles lists. The `licence` is `all-rights-reserved`. | A reference must let a person find the order. The credits list then shows the order under "Works consulted as evidence" (ADR-0007 section 3). |
 | C3 | A person reads the order (the spec, section 4, rule 10). On the same day, that person does the steps of C3 below this table. | This review read the state pages only as archive copies (section 2). The Gazette fact is for the lawyer (L-F2). |
 | C4 | A release that ships a date row of an order also shows the name of the order to the learner. The credits list of ADR-0007 section 3 is the place. It counts a citation in a date row of a shipped festival. | The policy of the central department asks for the name of the source. The copyright pages of the Andhra Pradesh order site and of the Telangana portal ask for it where material is published. |
 | C5 | If a row holds a day that the order does not give, the `note` of the citation says which day the order gives. Examples: an `expected` row with 1 day on each side, and a row of 3 days for an order with 1 day. | The copyright pages of the central department, of the Telangana portal and of the Andhra Pradesh order site forbid a misleading context. The last 2 also ask for accurate use. |
 | C6 | Take only the dates of the festivals of the list. Do not copy the other rows of a holiday list, also not into a plan or a bead. | Analysis, items 2 and 5. |
 | C7 | No text of the app, the site or a doc says that a government approves the app or its dates. The project uses no emblem of a government. If a page shows the `url` of an order, it is a plain link. It is not a frame, and it does not show the page of the government inside the app. | Each link policy that was read forbids frames. The 3 copyright pages of C5 forbid a misleading context. |
-| C8 | A news report, a compilation site and a mirror copy are never the source of a row (the spec, section 4, rule 10). | The date in the row must be the date of the order. The terms of those sites were not read. |
+| C8 | A news report and a compilation site are never the source of a row. A mirror copy of the order is a source only if the human accepts that copy (the spec, section 4, rule 10). | The date in the row must be the date of the order. The terms of those sites were not read. |
 | C9 | An agent does not fetch an order from a host in the table "Hosts that an agent does not fetch" (section 8). A person reads the order in a browser. | ADR-0007 section 4, item 5. |
+
+**Mirror copies of the 2027 orders.** On 2026-12-28 the human accepted copies of the Telangana and Andhra Pradesh orders on 2 hosts that are not official (`talenttraverse.com` and `simpliance.in`). Exact words: "These are mirrors of the official documents". For the rows of 2027:
+
+- The copies were not compared with the official sites.
+- The terms of the 2 mirror hosts were not read.
+- An agent read the copies, on 2026-12-28.
+- Step 1 of C3 was not done: nobody read the copyright page of a site of an order on that day. The note of each source record says so.
 
 **The steps of C3:**
 
