@@ -271,11 +271,13 @@ Amended 2026-12-21 (bead OtherTongue-uei.18). This closes the open minor finding
 | App shell (HTML, JS, CSS, icons) | Workbox precache (vite-plugin-pwa) | Precache with revision hashes. The new service worker waits. The app shows "Update ready". It reloads when the user taps it. |
 | Primary font | Workbox precache, with the app shell | See [ADR-0003](0003-telugu-fonts.md). |
 | Real-world lesson fonts | Cache Storage, filled during pack install with the hash check above | See [ADR-0003](0003-telugu-fonts.md), Q3. The service worker answers with `CacheFirst`. |
-| All `/api/` routes | No cache | `NetworkOnly`. Exclude `/api/` from the `navigateFallback`. The server sends `Cache-Control: no-store`. User data goes only through the outbox. |
+| All `/api/` routes | No cache | No service worker route: network only, never cached. Exclude `/api/` from the `navigateFallback` with `navigateFallbackDenylist`. The server sends `Cache-Control: no-store`. User data goes only through the outbox. |
 | Pack manifests | No service worker cache | App code fetches with `cache: 'no-store'`. |
 | Pack files (JSON) | IndexedDB, written by app code | See "Content packs". Do not keep a second copy in Cache Storage. |
 | Audio | Cache Storage, one cache for each pack version (for example `ot-pack-audio-te-core-v2`) | App code fills it during pack install, with the hash check above. If the old version or a kept `staging` version has a file with the same SHA-256, copy it from that cache. Do not download it again. The service worker answers with `CacheFirst` and the Workbox `RangeRequestsPlugin`. Delete the cache when its version is deleted (rules 11 and 12). **Do not use** the Workbox `ExpirationPlugin` here, because it deletes audio that the learner needs offline. |
 | Landing site (Astro) | None | Normal HTTP cache. It is not in the PWA scope. |
+
+Amended 2026-12-29 (bead OtherTongue-vptw). The human approves this text at the merge of PR 610. The amendment changes the "All `/api/` routes" row: it replaces `NetworkOnly` with no service worker route. The decision does not change: `/api/` is network only and never cached. No worker route may match `/api/`, also not with `NetworkOnly`, because a worker that holds a request cannot activate a new version.
 
 ### Sync state in the UI
 

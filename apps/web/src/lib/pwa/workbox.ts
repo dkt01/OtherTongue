@@ -25,16 +25,11 @@ export const workboxOptions = {
   // A navigation to any app path gets the app shell, also with no network.
   navigateFallback: 'index.html',
   // The API is not the app: a navigation there must reach the server. Matched against path + query.
-  // This pattern and the `urlPattern` below must match the same paths: workbox.test.ts checks it.
   navigateFallbackDenylist: [/^\/api([/?]|$)/],
+  // No rule may match `/api`, also not with `NetworkOnly`. A worker that answers a request cannot
+  // activate a new version until the answer comes, so a slow request would block "Reload". With no
+  // rule, the browser gets the API from the network, and nothing is cached.
   runtimeCaching: [
-    {
-      // Must match the same paths as `navigateFallbackDenylist` above.
-      // User data never goes into a cache. Workbox copies this function into sw.js as text,
-      // so it must not use anything from outside its body.
-      urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/api(\/|$)/.test(url.pathname),
-      handler: 'NetworkOnly',
-    },
     {
       // Pack audio: cache first, from the cache of the version in the URL. Only the requests of an
       // audio element: the pack installer must get its files from the network. A clip that the

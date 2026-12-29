@@ -1,6 +1,6 @@
 // The guard and the first-visit notice of /review (docs/specs/review-portal.md section 8, rules 1
-// to 3), with a pretend API. The service worker answers no API request, but `page.route` sees none
-// of its requests, so most tests block it.
+// to 3), with a pretend API. The service worker has no route for /api, so it does not hide API
+// requests from `page.route`. Most tests still block it: they test the page without its precache.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';
