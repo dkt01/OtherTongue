@@ -385,4 +385,4 @@ A person runs these steps with TalkBack on an Android phone: the automated TalkB
 | K5 | Before you play a clip, move to "Approve". | It is read as unavailable, and "Play the clip to the end" is read with it. A double tap does not select it. |
 | K6 | Play the clip and select "Approve". | "3 questions added" is read. Each scale says its name and the clip number. |
 | K7 | Activate "Save and open next". | The focus is on the line of the next card. |
-| K8 | In a group, select one clip, then another. | After the second choice, TalkBack reads one time that the approval moved, then which clips are not rejected. "Move back" selects the first clip again and moves the focus to it. |
+| K8 | In a group, select one clip, then another. | After the second choice, TalkBack reads one time that the approval moved, then which clips are not rejected. "Move back" selects the clip that was approved before and moves the focus to it. |

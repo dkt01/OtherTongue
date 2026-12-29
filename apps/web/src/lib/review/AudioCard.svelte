@@ -106,7 +106,8 @@
       const names = missing(scoresOf(first.item_id));
       return names.length ? `To approve, answer: ${names.join(', ')}.` : '';
     }
-    if (choice === null) {
+    // An "Undo skip" of a clip that did not play takes this back.
+    if (choice === null || (choice !== 'none' && !heard)) {
       return heard
         ? 'Choose a clip to approve, or Approve none.'
         : 'Play each clip to the end, or skip it. Then choose.';
@@ -148,17 +149,26 @@
     if (abort.signal.aborted) return;
     if (result.kind === 'ready') {
       clips.set(itemId, { kind: 'ready', url: URL.createObjectURL(result.blob) });
-      if (card.clips.every((c) => clips.get(c.item_id)?.kind === 'ready')) {
-        say(`${clipName(card)} ${card.group ? 'are' : 'is'} ready.`);
-      }
     } else if (result.kind === 'offline' || result.kind === 'failed') {
       clips.set(itemId, { kind: result.kind });
-      if (result.kind === 'offline') {
-        say(`${clipName(card)} ${card.group ? 'are' : 'is'} not loaded. You are offline.`);
-      }
     } else {
       clips.set(itemId, { kind: 'failed' });
       onproblem(result.kind);
+    }
+    sayLoaded();
+  }
+
+  /** Says one time, when no clip of the card still loads, which ones are not there. */
+  function sayLoaded() {
+    const kinds = card.clips.map((c) => clips.get(c.item_id)?.kind);
+    if (kinds.includes('loading')) return;
+    const lost = card.clips.filter((_, at) => kinds[at] === 'offline').map((c) => c.position);
+    if (lost.length) {
+      const list = clipList(lost);
+      const are = lost.length > 1 ? 'are' : 'is';
+      say(`${list[0]!.toUpperCase()}${list.slice(1)} ${are} not loaded. You are offline.`);
+    } else if (kinds.every((kind) => kind === 'ready')) {
+      say(`${clipName(card)} ${card.group ? 'are' : 'is'} ready.`);
     }
   }
 
@@ -174,9 +184,9 @@
   }
 
   function ended(itemId: string) {
-    const before = played.has(itemId);
+    const wasPlayed = played.has(itemId);
     played.add(itemId);
-    if (!before && (card.group ? heard : true)) say('You can answer now.');
+    if (!wasPlayed && (card.group ? heard : true)) say('You can answer now.');
   }
 
   function reconnect() {
@@ -206,10 +216,12 @@
     asked = false;
   }
 
-  // Said one time, after the arrow keys stop. Until then, a move starts at the clip that was
-  // approved before the first key: the clips that the keys pass are not choices.
+  // Said one time, after the choices stop. A move with the arrow keys starts at the clip that was
+  // approved before the first key, until the focus leaves the group: the clips that the keys pass
+  // are not choices.
   let announce: ReturnType<typeof setTimeout> | undefined;
   let burst: { from: string | null } | null = null;
+  let arrows = false;
   function settle() {
     clearTimeout(announce);
     burst = null;
@@ -217,14 +229,14 @@
   function pickChoice(value: string) {
     const next: GroupChoice = value === 'none' ? 'none' : { approve: value };
     if (value === (choice === 'none' ? 'none' : approved)) return;
-    burst ??= { from: approved };
+    if (arrows) burst ??= { from: approved };
+    else burst = null;
     clearTimeout(announce);
-    const { from } = burst;
+    const from = burst ? burst.from : approved;
     moved = from && next !== 'none' && from !== value ? { from, to: value } : null;
     choice = next;
     asked = false;
     announce = setTimeout(() => {
-      burst = null;
       const move = moved
         ? `The approval moved from clip ${positionOf(moved.from)} to clip ${positionOf(moved.to)}. `
         : '';
@@ -363,23 +375,32 @@
     </p>
 
     {#if card.group}
-      <AudioChoices
-        legend="2. Which clip do you approve?"
-        name="choice-{id}"
-        options={[
-          ...card.clips.map((clip) => ({
-            value: clip.item_id,
-            label: `Approve clip ${clip.position}`,
-            more: skipped.has(clip.item_id) ? ' (skipped)' : '',
-            off: skipped.has(clip.item_id),
-          })),
-          { value: 'none', label: 'Approve none' },
-        ]}
-        value={choice === 'none' ? 'none' : approved}
-        ready={heard}
-        describedBy="{id}-rule {id}-others {id}-first"
-        onpick={pickChoice}
-      />
+      <div
+        role="presentation"
+        onkeydown={(event) => (arrows = event.key.startsWith('Arrow'))}
+        onpointerdown={() => (arrows = false)}
+        onfocusout={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) burst = null;
+        }}
+      >
+        <AudioChoices
+          legend="2. Which clip do you approve?"
+          name="choice-{id}"
+          options={[
+            ...card.clips.map((clip) => ({
+              value: clip.item_id,
+              label: `Approve clip ${clip.position}`,
+              more: skipped.has(clip.item_id) ? ' (skipped)' : '',
+              off: skipped.has(clip.item_id),
+            })),
+            { value: 'none', label: 'Approve none' },
+          ]}
+          value={choice === 'none' ? 'none' : approved}
+          ready={heard}
+          describedBy="{id}-rule {id}-others {id}-first"
+          onpick={pickChoice}
+        />
+      </div>
       <p class="others" id="{id}-others">{others}</p>
       {#if moved}
         <div class="notice">

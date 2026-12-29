@@ -119,7 +119,7 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 
 ### 7. Client (architect-frontend)
 
-1. **Route.** `/review` is a lazy route in `apps/web`. It shares the session cookie, the sign-in screens, the Telugu font, the generated API client and the release of the app. Its chunk has a budget of 25 KiB gzip (a second budget in `scripts/check-bundle-size.mjs`). The initial budget does not change.
+1. **Route.** `/review` is a lazy route in `apps/web`. It shares the session cookie, the sign-in screens, the Telugu font, the generated API client and the release of the app. Its chunk has a budget of 25 KiB gzip (a second budget in `scripts/check-bundle-size.mjs`; Amendment 2 raises it to 36 KiB). The initial budget does not change.
 2. **Guard.** A signed-out user goes to sign-in and comes back to `/review`. A signed-in user with no `reviewer` role sees a short "not a reviewer" page. A reviewer with no current terms acceptance sees the notice of the reviewer notice, Part 1, first.
 3. **Online only.** The portal keeps no review data on the device: no IndexedDB store, no outbox, no prefetch, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly` (ADR-0002, "Service worker caching"). An unsent answer stays in memory only, with its key, until it is sent or the page closes.
    - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3, rule 5: the client loads the clips of the open item into memory only.
@@ -316,7 +316,7 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 
 The chunk was 24.2 KiB of its 25 KiB budget. The blind audio review card (bead OtherTongue-fx8t.33) and the content warning for vulgar items (bead OtherTongue-fx8t.36) add UI to it.
 
-**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. To get to 30 KiB, the audio card had to lose some of its behavior: the removal of duplicate code did not make the gzip size smaller. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come.
+**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. To get to 30 KiB, the audio card would have had to lose some of its behavior: the removal of duplicate code did not make the gzip size smaller. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come. The human decided at 32.8 KiB. The fixes from the review of the audio card then made the chunk 33.5 KiB.
 
 ### Decision
 
@@ -324,5 +324,5 @@ The JS and CSS of `/review` together are at most 36 KiB gzip. This value replace
 
 ### Consequences
 
-- **Good:** The audio card fits, and 3.2 KiB stays free for the content warning.
+- **Good:** The audio card fits, and 2.5 KiB stays free for the content warning.
 - **Bad:** A reviewer can download up to 11 KiB more when `/review` opens. A learner does not download the chunk.

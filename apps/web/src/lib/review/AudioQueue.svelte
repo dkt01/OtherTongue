@@ -76,7 +76,7 @@
         held: false,
         answers: [],
       };
-      return { card, states, head };
+      return { card, head };
     }),
   );
   const listed = $derived(
@@ -269,7 +269,14 @@
         onretry={() => resend(view.card)}
       />
       {#if isOpen}
-        <div class="body" id="card-{at}">
+        <!-- A change of an answer ends the "saved" text of this card. -->
+        <div
+          class="body"
+          id="card-{at}"
+          onchange={() => {
+            if (last?.key === view.card.key) last = null;
+          }}
+        >
           {#if view.head.note?.tone === 'bad'}
             <SendNote
               note={view.head.note}
@@ -289,7 +296,7 @@
             {say}
             onproblem={problem}
           />
-          {#if answers && last?.key === view.card.key}
+          {#if answers && last?.key === view.card.key && view.head.note?.tone !== 'bad'}
             <p class="notice">{last.text}</p>
           {/if}
         </div>

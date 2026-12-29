@@ -10,7 +10,10 @@ describe('card-list.css', () => {
       '',
     );
     const selectors = [...css.matchAll(/([^{}@]+)\{/g)].map((found) => found[1]!.trim());
-    const rules = selectors.filter((selector) => !selector.startsWith('media '));
+    // Each selector of a list. A comma inside `:is()` does not split.
+    const rules = selectors
+      .filter((selector) => !selector.startsWith('media '))
+      .flatMap((list) => list.split(/,(?![^()]*\))/).map((selector) => selector.trim()));
     expect(rules.length).toBeGreaterThan(10);
     for (const selector of rules) expect(selector).toMatch(/^\.path:where\(\.review\) /);
   });

@@ -178,6 +178,10 @@ test('the skip of one clip of a group sends nothing before the save', async ({ p
   await button(page, 'Skip clip 4').click();
   await expect(page.getByRole('status').filter({ hasText: 'You can answer now.' })).toHaveCount(1);
   await radio(page, 'Approve clip 3').check();
+  // A clip that did not play, and is not skipped, takes the save back.
+  await button(page, 'Undo skip of clip 4').click();
+  await expect(button(page, 'Save all 3 and open next')).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Skip clip 4').click();
   await button(page, 'Skip clip 3').click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clip 3 skipped. Your choice is removed.' }),
@@ -223,7 +227,12 @@ test('"Move back" goes to the approved clip, not to one that the arrow keys pass
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(radio(page, 'Approve clip 4')).toBeChecked();
-  await expect(page.getByText('The approval moved from clip 2 to clip 4.').first()).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'The approval moved from clip 2 to clip 4.' }),
+  ).toHaveCount(1);
+  // Also after a pause, the clips that the keys passed are not choices.
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('The approval moved from clip 2 to clip 3.').first()).toBeVisible();
   await button(page, 'Move back').click();
   await expect(radio(page, 'Approve clip 2')).toBeChecked();
 });
@@ -296,6 +305,9 @@ test('"My answers" shows the number and "Answered" only', async ({ page }) => {
   await expect(page.locator('li.open .notice')).toHaveText('Clip 1 saved.');
   await expect.poll(() => stub.sent.length).toBe(1);
   expect(stub.sent[0]!.replaces).toBe('20000000-0000-4000-8000-000000000001');
+  // A later change is not saved yet.
+  await verdictGroup(page, 1).getByRole('radio', { name: 'Approve', exact: true }).check();
+  await expect(page.locator('li.open .notice')).toHaveCount(0);
 });
 
 test('a clip that does not load has "Retry", and a 429 waits', async ({ page }) => {
@@ -345,6 +357,12 @@ test('offline, a clip is not loaded, and it loads when the connection returns', 
   ).toHaveCount(1);
   await expect(button(page, 'Play clip 5')).toHaveAttribute('aria-disabled', 'true');
   await expectNoViolations(page);
+  // A group says which clips, one time.
+  await head(page, 'Clips 2 to 4').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Clips 2, 3 and 4 are not loaded.' }),
+  ).toHaveCount(1);
+  await head(page, 'Clip 5').click();
 
   await page.unroute(clips, lost);
   await context.setOffline(false);
@@ -437,6 +455,8 @@ test('the sticky row covers no focused control', async ({ page }) => {
   const row = page.locator('.card-actions.sticky');
   await expect(row).toHaveCount(1);
 
+  // Room below, so that the last control can also go under the row.
+  await page.addStyleTag({ content: 'body { padding-bottom: 100vh; }' });
   const targets = page.locator('li.open .body input, li.open .body button:not(.card-actions *)');
   for (const target of [targets.nth(1), targets.nth(8), targets.last()]) {
     // The control is in view but under the row, as after Shift+Tab.
@@ -444,7 +464,10 @@ test('the sticky row covers no focused control', async ({ page }) => {
       (document.activeElement as HTMLElement | null)?.blur();
       window.scrollBy(0, node.getBoundingClientRect().top - 8);
     });
-    expect((await row.boundingBox())!.y).toBeLessThanOrEqual(1);
+    const before = (await row.boundingBox())!;
+    expect(before.y).toBeLessThanOrEqual(1);
+    const top = await target.evaluate((node) => node.getBoundingClientRect().top);
+    expect(top).toBeLessThan(before.y + before.height);
     await target.focus();
     const under = (await row.boundingBox())!;
     const box = await target.evaluate((node) => node.getBoundingClientRect().top);
