@@ -40,6 +40,8 @@ export interface Motion {
 
 interface MotionWindow {
   otMotions?: Motion[];
+  /** Records, and with `hold` stops, each motion that the watcher did not see yet. */
+  otNoteMotions?: () => void;
 }
 
 /**
@@ -100,6 +102,7 @@ export async function watchMotion(page: Page, { hold = false } = {}): Promise<vo
         animation.currentTime = 0;
       }
     };
+    (window as MotionWindow).otNoteMotions = note;
     // A style change makes its motions before the next frame shows.
     const frame = () => {
       note();
@@ -116,9 +119,14 @@ export async function watchMotion(page: Page, { hold = false } = {}): Promise<vo
 export const takeMotions = (page: Page): Promise<Motion[]> =>
   page.evaluate(() => (window as MotionWindow).otMotions?.splice(0) ?? []);
 
-/** Lets each motion that `hold` stopped run to its end. */
+/**
+ * Lets each motion that `hold` stopped run to its end, also one that started after the last frame.
+ * The watcher sees each motion first. It would otherwise find an ended motion that is new to it in
+ * the next frame, stop it at its start, and leave the part there.
+ */
 export const release = (page: Page): Promise<void> =>
   page.evaluate(() => {
+    (window as MotionWindow).otNoteMotions?.();
     for (const animation of document.getAnimations()) animation.finish();
   });
 
