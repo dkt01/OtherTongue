@@ -10,7 +10,7 @@ Run all commands from the repository root. On Windows Git Bash, if `cargo` is no
 |---|---|
 | `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site` and `packages/*`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
 | `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
-| `npm run doctor` | Checks that the required tools and versions are installed. It also checks the optional tools that [local gates](#local-gates-for-the-changed-files) need. It also warns when your Claude Code default model or effort differs from the [dispatch pin](factory.md#6-model-tiers). `node scripts/doctor.mjs --dispatch` prints only that line. |
+| `npm run doctor` | Checks that the required tools and versions are installed. It also checks the optional tools that [local gates](#local-gates-for-the-changed-files) need. It warns about a Playwright test browser that is half-finished or not installed. It also warns when your Claude Code default model or effort differs from the [dispatch pin](factory.md#6-model-tiers). `node scripts/doctor.mjs --dispatch` prints only that line. |
 | `gh extension install github/gh-stack` | Optional. Needed only for stacked PRs. Then run `git config rerere.enabled true` and `git config remote.pushDefault origin`. See [dev-setup.md](dev-setup.md). |
 
 Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` selects the Rust version.
@@ -563,6 +563,8 @@ The command compares the work tree with the point where the branch left the base
 - a timing test only for a timing change. A change of `tti.spec.ts` or `fold-time.spec.ts` selects that test. A change of `e2e/lib/tti.ts` selects both.
 
 The map is `apps/web/e2e/select/map.ts`. A file of the app with no entry selects all Chromium specs. A new spec or a new folder in `src/lib` needs an entry. If it has none, `npm test` fails. The command does not run `e2e/api/` or `e2e/stack/`. Other options go to Playwright. `OT_E2E_PORT` moves the ports, as for the full run. The base ref must exist in your local repository (`git fetch origin`). Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
+
+Before the tests, the command warns about each Playwright browser with a half-finished install or no install, and gives the command that fixes it. It shows the warnings again if the run fails. A warning does not stop the run, because the selection may not need that browser ([dev-setup.md](dev-setup.md#end-to-end-tests)).
 
 #### Run in two worktrees at the same time
 

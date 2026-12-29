@@ -92,7 +92,11 @@ The script moves the files of the half-finished folder into a `.broken-` folder.
 - The script does not check browsers inside `node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`).
 - The script does not apply `revisionOverrides` of Playwright, for example for WebKit on macOS 14.
 
-`npm run doctor` also reports a half-finished install.
+`npm run doctor` also reports a half-finished install and a test browser that is not installed. `npm run test:e2e:select` shows the same warnings before its tests, and again if the run fails. Neither one repairs or installs. To show only these warnings, run:
+
+```sh
+node scripts/playwright-browsers.mjs --check
+```
 
 A plain `npx playwright install` removes browsers that no linked checkout uses. While a process holds files, this removal can leave a folder half-finished. When other checkouts share the folder, set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command.
 

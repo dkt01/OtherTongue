@@ -50,6 +50,13 @@ console.log(`Chromium: ${list(selection.chromium)}`);
 console.log(`Timing: ${list(selection.timing)}`);
 
 if (!print) {
+  // A half-finished or missing browser fails each of its tests at once, so name it. This is a
+  // warning only: the selection or `--project` may not need that browser.
+  const checkBrowsers = () =>
+    spawnSync(process.execPath, [`${root}scripts/playwright-browsers.mjs`, '--check'], {
+      stdio: 'inherit',
+    });
+  checkBrowsers();
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
   const run = spawnSync(
     process.execPath,
@@ -61,4 +68,6 @@ if (!print) {
     },
   );
   process.exitCode = run.status ?? 1;
+  // Again, because the test output can be long.
+  if (process.exitCode) checkBrowsers();
 }

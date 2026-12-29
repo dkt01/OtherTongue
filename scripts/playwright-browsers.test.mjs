@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   brokenBrowsers,
+  browserProblems,
   canRender,
   installRunning,
   missingBrowsers,
@@ -221,6 +222,67 @@ test('says that browsers inside node_modules are not checked', () => {
   assert.equal(run.status, 1);
   assert.match(run.stderr, /does not check browsers inside node_modules/);
   assert.equal(run.stdout, '');
+});
+
+test('says nothing when each test browser is complete', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10', { complete: true });
+  folder(root, 'chromium_headless_shell-20', { complete: true });
+  folder(root, 'firefox-30', { complete: true });
+  assert.deepEqual(browserProblems(root, BROWSERS), []);
+});
+
+test('names each half-finished and missing test browser with its fix', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10');
+  folder(root, 'chromium_headless_shell-20', { complete: true });
+
+  const problems = browserProblems(root, BROWSERS);
+
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /^Half-finished install of webkit: .* --repair$/);
+  assert.match(
+    problems[1],
+    /^Not installed: firefox\. Set PLAYWRIGHT_SKIP_BROWSER_GC=1, then run: npx playwright install firefox$/,
+  );
+  mkdirSync(join(root, '__dirlock'));
+  assert.match(browserProblems(root, BROWSERS).at(-1), /^An install runs now/);
+});
+
+test('--check prints nothing when all is well, and else exits 1', (t) => {
+  const root = registry(t);
+  const none = script(root, '--check');
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /WARN Playwright browsers: Not installed: chromium/);
+
+  for (const { name, revision } of NEEDED) {
+    folder(root, `${name.replaceAll('-', '_')}-${revision}`, { complete: true });
+  }
+  const all = script(root, '--check');
+  assert.equal(all.status, 0, all.stderr);
+  assert.equal(all.stdout + all.stderr, '');
+});
+
+// An unknown project makes Playwright fail before it starts a server or a browser.
+test('the end-to-end gate names the browser problem before the tests and after a failure', (t) => {
+  const run = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('../apps/web/e2e/select/run.ts', import.meta.url)),
+      '--base',
+      'HEAD',
+      '--project=no-such-project',
+    ],
+    {
+      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: registry(t) },
+      encoding: 'utf8',
+      timeout: 60_000,
+    },
+  );
+
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stderr, /no-such-project/);
+  assert.equal(run.stderr.match(/WARN Playwright browsers: Not installed/g)?.length, 2);
 });
 
 /** A checkout with the render packages. Its Playwright needs the revisions of BROWSERS. */
