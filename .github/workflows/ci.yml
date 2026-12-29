@@ -273,7 +273,7 @@ jobs:
           trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
           port=$(docker port "$id" 8081/tcp | sed 's/.*://')
           docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
-          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
             "http://127.0.0.1:$port/" -o /tmp/caddy-index.html
           cmp apps/web/dist/index.html /tmp/caddy-index.html
           curl --fail --silent --show-error "http://127.0.0.1:$port/packs/te-core/manifest.json" \
@@ -559,7 +559,7 @@ jobs:
           OT_DATABASE_URL_FILE="$RUNNER_TEMP/database-url" OT_PUBLIC_ORIGIN=https://app.example.test ./target/debug/othertongue-api &
           api=$!
           trap 'kill "$api"' EXIT
-          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
             http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
           # The revert deleted every row, so the API recorded all of these at start.
           expected=$(find apps/api/migrations -name '*.up.sql' | wc -l)
