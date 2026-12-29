@@ -352,6 +352,14 @@
   color: var(--c-color-wrong-text);
 }
 
+/*
+ * The 2 columns can have a `min-height` from `keepPanes` (DictionaryPage.svelte). It must not cut
+ * them below their content: the entry stays in view, and "Report a problem" stays below them.
+ */
+.path .contents > .panes {
+  flex: 1 0 auto;
+}
+
 /* The entry column, while the window is high enough for it. */
 .path .panes > .entry-page.stays {
   position: sticky;

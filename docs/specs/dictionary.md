@@ -527,7 +527,7 @@ A count of 1 has the singular: "1 learned word, A to Z." and "1 word, A to Z."
 5. **No scroll during a change.** The app does not scroll the page while the search field or the check box has the focus and is in view. After each change, that control is at the same place in the window. A control with the focus that is out of view does not stop rule 6. New content can be shorter than the old content, and the browser then moves the page. To prevent this, the part below the status line keeps the height that it needs. That height is not more than the height of the window. It ends at the next change or the next page.
 6. **New learned words during a visit** (section 8, rule 7).
    1. With the check box on, the new word goes to its place in the order. With the check box off, its row gets the tag. The message changes after about 1 second. The empty state changes to the list.
-   2. The first row in view and the focus stay at the same place in the window, also if the word comes in above them. The app moves the scroll position itself, because not each browser does it.
+   2. The first row in view and the focus stay at the same place in the window, also if the word comes in above them. The app moves the scroll position itself, because some browsers do not do it.
    3. If the control that has the focus goes away, the focus goes to a control near it. From "Show all words" in the empty state, it goes to the check box. From a row, it goes to the next row, or else to the row before it. It goes to the `h1` only if there is no such control.
    4. This rule is for a change of the learned words. After "Try again" of the word list chunk, the focus goes to the `h1` (the table above).
 7. **Cleared field.** When the outcome becomes `empty`, the list shows from its first letter. The app does not go back to an earlier place in the list, because the field is above the list and the app does not scroll the page (rule 5). The focus stays in the field.
@@ -543,14 +543,14 @@ A count of 1 has the singular: "1 learned word, A to Z." and "1 word, A to Z."
 5. **One mechanism.** Bead OtherTongue-cdta.64 restores the scroll position of each page. The word list uses it and gives it the place. A number of pixels alone is not sufficient, because the parts out of view have an estimated height (section 16.3, rule 3). Only one part of the code writes the scroll position.
 6. **Phone.** The list stays in the page, hidden, while an entry is open. "Back" shows it again and applies rule 3.
 7. **2 columns.** The list stays in view beside the entry. Opening a word does not move the list.
-   1. The start of the entry is in view when the entry opens, by a tap or by the keyboard, also after the learner scrolled the list far down.
+   1. The start of the entry is in view when the entry opens, by a tap or by the keyboard. This is also true after the learner scrolled the list far down.
    2. While the window is high enough for the whole entry column, the column stays in view while the list scrolls.
    3. A taller column scrolls with the page. It is not a second box that scrolls, and the page reaches its end.
    4. A taller column starts at the top of the visible part. The app sets this place when the column becomes too tall: when the entry opens, when its parts load, or when the window gets lower.
    5. If the learner then scrolls up above that place, the column comes up with the page. So there is no blank space above it.
    6. A change of the field or of the check box puts the column back at the top of the 2 columns.
-   7. So that the list does not move when a shorter entry comes, the 2 columns keep the height down to the end of the window. That height ends at the next change of the field or the check box, or at the next page.
-   8. A change between 1 and 2 columns with an entry open puts the page at its top, so the start of the entry is in view. A control of the list that has the focus then shows again.
+   7. So that the list does not move when a shorter entry comes, the 2 columns keep the height down to the end of the window. They are never lower than their content. That height ends at the next change of the field or the check box, or at the next page.
+   8. A change between 1 and 2 columns with an entry open puts the page at its top. So the start of the entry is in view. From 2 columns to 1, the list is hidden. A control of the list that had the focus does not get it again: the focus goes to the body of the page.
    9. The row has `aria-current`, and the focus goes to the `h1` of the entry (section 11.3, rule 7).
    10. A scroll of the list beside an entry writes the place to the history entry of that entry page. So a reload of the entry page shows the same part of the list. An entry page from a direct link shows the list from its first letter.
 

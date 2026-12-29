@@ -1127,6 +1127,42 @@ test.describe('word list', () => {
     expect(await offset(page)).toBeLessThanOrEqual(none);
   });
 
+  test('beside the list, a scroll down keeps the entry in view and the report button free', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    // The high word is in the middle of the list.
+    await openList(page, [...long(), word('te-high', 'పదం', 'f99', meanings)]);
+    const high = wordList(page).locator('a[href="/dictionary/te-high"]');
+    const last = wordList(page).locator('a[href="/dictionary/te-long-59"]');
+    await expect(last).toBeAttached();
+    const report = page.getByRole('button', { name: 'Report a problem' });
+    const scrollToEnd = async () => {
+      await report.scrollIntoViewIfNeeded();
+      await restingTop(report);
+    };
+
+    // A short entry stays in view while the list scrolls to its end.
+    const middle = listRows(page).filter({ hasText: 'f26' });
+    await middle.click();
+    await expect(column(page)).toHaveClass(/stays/);
+    await last.scrollIntoViewIfNeeded();
+    await restingTop(last);
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
+
+    // A high entry does not go below the 2 columns: the button is below the list and the entry.
+    await high.click();
+    await expect(column(page)).not.toHaveClass(/stays/);
+    await scrollToEnd();
+    const bottom = (locator: Locator) =>
+      locator.evaluate((element) => element.getBoundingClientRect().bottom);
+    const free = await top(report);
+    expect(free).toBeGreaterThanOrEqual(await bottom(column(page)));
+    expect(free).toBeGreaterThanOrEqual(await bottom(wordList(page)));
+    await report.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
   test('"Skip the word list" goes to the first control after the last word', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await addEvents(page, [answered('te-amma')]);
