@@ -229,16 +229,16 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - Pre-commit: read `.pre-commit-config.yaml` and run `node scripts/gate.mjs pre-commit run <hook-id> --all-files` in a separate call for each configured hook ID, except the hooks in the `SKIP=` prefix of `npm run gates`. Run `hook-tests` in its own call only if the `SKIP=` prefix does not list it. Do not skip another hook or replace it with a different command. The split run passes only if every hook passes. If a hook moves to the background, obey rule 4. Check the configuration on each run so that new hooks are included.
    - End-to-end: first count the tests. Run this command. It runs no test, but it can wait for a heavy gate slot.
      ```sh
-     npm run test:e2e:select -- --base <merge base> --list | grep -E '^(Timing|Total|Error):|\[webkit-only\]'
+     npm run test:e2e:select -- --base <merge base> --list | grep -E '^(Timing|Total|[A-Za-z]*Error):|\[webkit-only\]|^gate: .*FAILED'
      ```
-     The shard count `<n>` is the number on the `Total:` line, divided by 50 and rounded up. If there is no `Total:` line, the list failed. Each run below has the `OT_E2E_PORT` prefix of section 4.
+     The shard count `<n>` is the number on the `Total:` line, divided by 50 and rounded up. If there is no `Total:` line, or the total is 0, the list failed. Then run it again without `grep` and read the error. Each run below has the `OT_E2E_PORT` prefix of section 4.
      - If `<n>` is 1, run `npm run test:e2e:select -- --base <merge base>` in one call.
      - Else, for each `<i>` from 1 to `<n>`, run one call with `--fully-parallel --shard=<i>/<n>`. Run them one at a time, because all shards in a worktree build into the same `apps/web/dist-e2e`.
      - The timing projects (`fold-time`, `tti`) depend on all the other projects, so a shard must not hold them. Do this if the `Timing:` line is not `none` and `<n>` is more than 1:
        - Add `--project='smoke-*' --project=chromium --project=webkit-only` to the list command and to each shard. Leave out `--project=webkit-only` if the first list has no `[webkit-only]` line.
-       - Count `<n>` again from the new total. If it is 1, make one call with the same `--project` options and no shard options.
+       - Run the list command again with these options. Count `<n>` from its `Total:` line. If `<n>` is 1, make one call with the same `--project` options and no shard options.
        - Then, for each file on the `Timing:` line, run one more call with `--project=<file name without .spec.ts> --no-deps`.
-     - A call that moves to the background is not a failure (rule 4). If a call is stopped while its tests run, by a timeout or for low memory, run that call again one time. If a shard is stopped again, run all the shards again with twice the `<n>`. If a call of that run is stopped, or another call is stopped two times, stop and report.
+     - A call that moves to the background is not a failure (rule 4). If a call is stopped while its tests run, by a timeout or for low memory, run that call again one time. If the same call is stopped a second time and it is a shard, run all the shards again with twice the `<n>`. If it is not a shard, or a call is stopped after you doubled `<n>`, stop and report.
      - All calls must pass.
    - Rust: run `node scripts/gate.mjs cargo test --locked --no-run` first. If it moves to the background, obey rule 4. If a timeout stops it, run it again. Cargo keeps the compiled parts.
    - Then run these parts, each with `node scripts/gate.mjs` before it. They cover each target that `cargo test` builds: `cargo test --locked --lib --bins`, `cargo test --locked --examples`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`. One call can have more than one `--test <name>`. Put these tests in groups that end in less than 180 s. Each file must be in one group.
