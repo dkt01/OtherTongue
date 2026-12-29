@@ -5,7 +5,7 @@ description: Read the real text of a web source when the normal fetch is blocked
 
 # /fetch-source <url> [<url> ...]
 
-The human approved this strategy on 2026-12-05 and the Playwright step on 2026-12-05. Read the real page before you cite it. Try the steps in order. Stop at the first step that gives the real text. Use only the steps your tools allow, and list the URLs that failed.
+The human approved this strategy on 2026-12-05 and the Playwright step on 2026-12-05. Read the real page before you cite it. For Wiktionary and Wikipedia, read [Wikimedia sites](#wikimedia-sites-wiktionary-wikipedia) first. Try the steps in order. Stop at the first step that gives the real text. Use only the steps your tools allow, and list the URLs that failed.
 
 ## Step 0: robots.txt (before step 1 and any other fetch of the live site)
 
@@ -31,7 +31,7 @@ Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (W
 2. **Official or public APIs.** They are made for programs.
    - PubMed abstract: `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=<PMID>&retmode=text&rettype=abstract`
    - DOI metadata: `https://api.crossref.org/works/<DOI>`
-   - Wikipedia text: `https://en.wikipedia.org/w/index.php?title=<Title>&action=raw`. In `<Title>`, use underscores for spaces and URL-encode other characters.
+   - Wiktionary and Wikipedia have no API step. See [Wikimedia sites](#wikimedia-sites-wiktionary-wikipedia).
    - Archived copy: `https://archive.org/wayback/available?url=<url>`. URL-encode the `url` value. If `archived_snapshots` is empty, there is no copy, and this step has failed. Otherwise fetch `archived_snapshots.closest.url`.
    - Do not use a service that needs the user's email address.
 3. **curl with an honest, generic identity.** Use exactly this user-agent. Never use a browser one. Never add the project name, a repository URL or a person's name.
@@ -52,6 +52,37 @@ Read `https://<host>/robots.txt` once per host. Do this before step 1. Step 1 (W
    - **Playwright MCP** (`mcp__playwright__browser_navigate`, `browser_snapshot`, `browser_wait_for`, `browser_close`). It runs a separate browser, not the human's Chrome. Set it up as in `docs/dev-setup.md` (pinned version, in-memory profile, local addresses blocked). Tested 2026-12-05: these pages blocked curl and loaded in it: Leipzig Corpora, state.gov, MSU Basic Telugu, Britannica, the Peace Corps site, BYU ScholarsArchive. Read the page with `browser_snapshot`. Wait at most 20 seconds with `browser_wait_for` on a word from the page. If a check page is still showing, this step has failed. Do not click, solve or work around a check page. Close the browser when you finish.
    - **Claude in Chrome** (`tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `get_page_text`). It runs in the human's own browser, with the human's cookies and sign-ins. Only the main session may use it. Ask the human first. Open public pages only. Never open a page that needs a sign-in or a paywall. Close the tabs you open. A dispatched bead session does not have Claude in Chrome.
 5. **Skip.** If nothing works, keep the label "search summary only" on that source. Do not guess what the page says.
+
+## Wikimedia sites (Wiktionary, Wikipedia)
+
+The `robots.txt` of these sites disallows `/w/`, `/api/` and most `/wiki/Special:` pages. So do not fetch `api.php`, `index.php` (also with `action=raw`) or the REST API, with any tool. Step 0 counts these paths as blocked. Read the `/wiki/` page with curl.
+
+- **Current page:** `https://en.wiktionary.org/wiki/<Title>`. In `<Title>`, use underscores for spaces and URL-encode other characters.
+- **Pinned revision:** `https://en.wiktionary.org/wiki/<Title>?oldid=<id>`. A source record can give the `/w/index.php?title=<Title>&oldid=<id>` form. Do not fetch that form. Fetch the `/wiki/` form with the same title and `oldid`, and leave the record as it is.
+- **Find the revision ID:** read the current page and take the number after `"wgRevisionId":`.
+- **Check each page.** A wrong `oldid` also gives HTTP 200. The page is correct only if `"wgRevisionId":` is the `oldid` that you asked for (`0` means that there is no such revision) and `"wgTitle":` is the title of the page.
+- A pinned page shows the old page text, but it expands templates as they are today.
+
+**Request rate.** Send at most 8 requests a minute to all Wikimedia sites together. The [rate limit](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) for an unidentified client is 10 a minute, and the skill user-agent gives no contact address. Put all the pages in one curl command, so that `--rate` spaces them. `--rate` does not space separate commands, so run one command at a time. Use at most 15 pages in one command, which takes about 2 minutes.
+
+```bash
+curl_bin=curl
+if [[ "$OSTYPE" == msys ]] &&
+   system_curl="$(cygpath -u "$SYSTEMROOT")/System32/curl.exe" &&
+   [[ -x "$system_curl" ]]; then
+  curl_bin="$system_curl"
+fi
+dir="$(mktemp -d)"; echo "$dir"
+"$curl_bin" -fsS --fail-early --rate 8/m -m 30 --max-filesize 20000000 \
+  -A 'research-fetch/1.0 (automated reader, low volume)' \
+  -w '%{http_code} retry-after=%header{retry-after} %{url_effective}\n' \
+  -o "$dir/1.html" 'https://en.wiktionary.org/wiki/<Title>?oldid=<id>' \
+  -o "$dir/2.html" 'https://te.wiktionary.org/wiki/<Title>?oldid=<id>'
+```
+
+`--fail-early` stops the command at the first failed page. On HTTP 429 or 503, send no more requests to any Wikimedia site in this run. Do not change to a browser to get past the limit. Report the `retry-after` value and the pages that you did not read. After an HTTP 404, you can run a new command for the pages that are left. For other failures, obey the steps and the hard limits.
+
+The [Wikimedia robot policy](https://wikitech.wikimedia.org/wiki/Robot_policy) asks robots not to crawl with `oldid`. Use `oldid` only to check a cited revision. Do not follow links from it and do not read revisions in bulk. If the current page is enough, read the current page.
 
 A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error page or no text. A real HTTP 404 means the page does not exist. For a 404, stop. Try the next step only if the URL may be wrong.
 
