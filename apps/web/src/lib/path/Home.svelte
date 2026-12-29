@@ -2,8 +2,9 @@
   The places Learn and Script (docs/design-standard/layout-navigation.md, "Home on a phone" and
   "Home on desktop"): the title, the helper switches, the next-lesson card, the due card and the
   path of word tiles. Script also has the letters. A press on a tile shows the lesson: on a phone
-  as its own page, on a wide screen beside the path. The rules are in next.ts, course.ts, view.ts
-  and ../srs/due.ts. The frame of the page is PageShell.svelte.
+  as its own page, on a wide screen beside the path. On desktop, Learn also has the "Today" card
+  in the side column. The rules are in next.ts, course.ts, view.ts and ../srs/due.ts. The frame of
+  the page is PageShell.svelte.
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
@@ -169,6 +170,15 @@
    * phase is `ready`.
    */
   const DayNote = $derived(phase === 'ready' ? lazy?.dayNoteNow() : null);
+
+  /**
+   * The "Today" card, if this page view shows it (../practice/TodayCard.svelte): on Learn, in the
+   * side column of desktop, when 1 or more of its rows shows. The top bar decides the page view,
+   * so the card and the chips show the same counts.
+   */
+  const TodayCard = $derived(phase === 'ready' && wide && !script ? lazy?.todayCardNow() : null);
+  /** The lessons of the pack that are done now, for the last line of the card. */
+  const doneCount = $derived(lessons.filter(isDone).length);
 
   /** A visit to home with no load step (docs/specs/whats-new.md section 4, rule 2). */
   function visitWithNoLoad() {
@@ -681,7 +691,10 @@
             </div>
           {/if}
           {@render dueCard()}
-          {#if newLearner && !script}
+          <!-- The "Today" card, or the card of a new learner in its place. -->
+          {#if TodayCard}
+            <TodayCard inReview={data!.inReview.size} done={doneCount} total={lessons.length} />
+          {:else if newLearner && !script}
             <div class="plain-card">
               <h2>Good to know</h2>
               <ul class="facts">

@@ -24,6 +24,7 @@ vi.mock('./load', () => ({
   startVisit: () => undefined,
   askOtherPlace: () => Promise.resolve(),
   dayNoteNow: () => null,
+  todayCardNow: () => null,
 }));
 vi.mock('./after-paint', () => ({ afterPaint: () => Promise.resolve() }));
 vi.mock('../packs/startup', () => ({ updatePack: () => Promise.resolve(false) }));

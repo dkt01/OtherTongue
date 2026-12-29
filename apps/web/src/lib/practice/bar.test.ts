@@ -1,8 +1,8 @@
 // The page views of the top bar (docs/specs/practice-days.md, sections 3, 5 and 8): when a page
 // view shows the chips, which motion it plays, and when the store reads. The store is a pretend
 // one. TopChips.svelte.test.ts has the real store.
-import { describe, expect, it } from 'vitest';
-import { createBar, noteView } from './bar.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createBar, noteView, pageView, viewStartsNow } from './bar.svelte';
 import type { Streak } from './counts';
 import type { PracticeStore } from './store.svelte';
 import type { StreakChange } from './streak';
@@ -409,5 +409,99 @@ describe('the note "New: days practiced"', () => {
     expect(noteView.due).toBe(true);
     newer.bar.leave();
     expect(noteView.due).toBe(false);
+  });
+});
+
+describe('the page view, for the "Today" card', () => {
+  /** The tasks that wait run. */
+  const nextTask = () => Promise.resolve();
+
+  // A test above can leave its page view live. A bar that goes away ends its page view.
+  beforeEach(() => {
+    const before = createBar({ store: pretendStore().store, reducedMotion: motion });
+    before.view('help');
+    before.leave();
+  });
+
+  it('is live when the top bar shows the chips, until the page view ends', () => {
+    const { store } = pretendStore();
+    const bar = createBar({ store, loads: true, reducedMotion: motion });
+    expect(pageView.live).toBe(false);
+    bar.view('learn');
+    expect(pageView.live).toBe(true);
+    // A change in view does not end the page view.
+    bar.inView({ count: 6, start: 100 });
+    bar.sync(0, false);
+    bar.back();
+    expect(pageView.live).toBe(true);
+    bar.view(null);
+    expect(pageView.live).toBe(false);
+    bar.view('learn');
+    expect(pageView.live).toBe(true);
+    bar.leave();
+    expect(pageView.live).toBe(false);
+  });
+
+  it('is not live if the counts are not ready, also after the read ends (row 98)', async () => {
+    const { store, settle } = pretendStore({ ready: false });
+    const bar = createBar({ store, loads: true, reducedMotion: motion });
+    bar.view('learn');
+    expect(pageView.live).toBe(false);
+    bar.back();
+    await settle();
+    expect(pageView.live).toBe(false);
+    // The next page view has the chips, so it has the card.
+    bar.view('script');
+    expect(pageView.live).toBe(true);
+    bar.leave();
+  });
+
+  it('is not live if the chips code arrived after the content', () => {
+    const { store } = pretendStore();
+    const bar = createBar({ store, loads: true, late: true, reducedMotion: motion });
+    bar.view('learn');
+    expect(pageView.live).toBe(false);
+    expect(viewStartsNow()).toBe(false);
+    bar.leave();
+  });
+
+  it('starts in the task of its first paint, and not in a later task', async () => {
+    const { store } = pretendStore();
+    const bar = createBar({ store, loads: true, reducedMotion: motion });
+    expect(viewStartsNow()).toBe(false);
+    bar.view('learn');
+    expect(viewStartsNow()).toBe(true);
+    await nextTask();
+    expect(viewStartsNow()).toBe(false);
+    expect(pageView.live).toBe(true);
+
+    // The next page view starts again.
+    bar.view('script');
+    expect(viewStartsNow()).toBe(true);
+    await nextTask();
+    expect(viewStartsNow()).toBe(false);
+    bar.leave();
+  });
+
+  it('does not start while the page loads, and a page view that ends is no start', async () => {
+    const { store } = pretendStore();
+    const bar = createBar({ store, loads: true, reducedMotion: motion });
+    bar.view(null);
+    expect(viewStartsNow()).toBe(false);
+    bar.view('learn');
+    bar.leave();
+    expect(viewStartsNow()).toBe(false);
+    await nextTask();
+  });
+
+  it('stays live for a newer bar when an older bar goes away', () => {
+    const older = createBar({ store: pretendStore().store, reducedMotion: motion });
+    older.view('dictionary');
+    const newer = createBar({ store: pretendStore().store, loads: true, reducedMotion: motion });
+    newer.view('learn');
+    older.leave();
+    expect(pageView.live).toBe(true);
+    newer.leave();
+    expect(pageView.live).toBe(false);
   });
 });
