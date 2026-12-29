@@ -1450,7 +1450,8 @@
    * bar: Learn and Script from the left, Dictionary, You and Help from the right. Each main page
    * has a new page shell, so the motion starts when the page comes. Not the notice of an update
    * (the first part of `main`), and not a page that shows only the loading blocks: the page that
-   * follows it has the motion.
+   * follows it has the motion. The Dictionary is different: its loading page has the motion, and
+   * the screens that take its place do not (../dictionary/loading.css).
    */
   .path.shell
     :is(main > .page, main > .contents > :first-child):where(

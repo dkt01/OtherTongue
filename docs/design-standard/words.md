@@ -198,7 +198,7 @@ These are the fixed texts of the [dictionary word list](components/content.md#di
 5. The texts in view of a letter heading are in its name, in the same order. The name starts with the word "Letter" ([Letter heading](components/content.md#letter-heading), rule 1).
 6. The error text is a text of the designer ([R24](changing-the-standard.md#open-decisions)). It says what is true and what the learner can do (rule 1 of [Voice](#voice)). The spec asks for an error with "Try again", and it does not give the words.
 7. No text says that the list leaves out a word. The list does not have the 9 Telugu digits, and the counts do not count them (dictionary spec, section 16.1).
-8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec names this message "Loading" in the table of its section 16.4, and it does not give the words.
+8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec gives the same words in the table of its section 16.4.
 
 ## Text budgets
 

@@ -56,6 +56,8 @@ export interface Dictionary {
   rows: readonly object[];
   /** Builds the index on the first call. */
   searcher(): Promise<Searcher>;
+  /** The index is built. */
+  readonly indexed: boolean;
 }
 
 export type Verdict =
@@ -111,6 +113,7 @@ export function dictionary(
   more: { examples?: Example[]; aliases?: [string, string][]; rows?: readonly object[] } = {},
 ): Dictionary {
   let built: Promise<Searcher> | undefined;
+  let indexed = false;
   return {
     words: new Map(words.map((word) => [word.id, word])),
     examples: new Map((more.examples ?? []).map((example) => [example.id, example])),
@@ -119,9 +122,13 @@ export function dictionary(
       words.flatMap((word) => (word.forms ?? []).map((form) => [form.id, word.id] as const)),
     ),
     rows: more.rows ?? words,
+    get indexed() {
+      return indexed;
+    },
     searcher() {
       built ??= import('./engine').then(async ({ buildIndexInSlices, search, lang, wordList }) => {
         const index = await buildIndexInSlices(words, lang);
+        indexed = true;
         return {
           search: (query: string, options?: SearchOptions) => search(index, query, lang, options),
           normalize: (text: string) => lang.normalizeTelugu(text),
@@ -147,6 +154,8 @@ const readPackRevision = async () => (await packsReady()).readActiveRevision(PAC
  * section 3).
  */
 let kept: { revision: string; value: Dictionary } | undefined;
+/** True if the words and the index are in memory: a load then shows no loading block. */
+export const inMemory = () => !!kept?.value.indexed;
 /** Counts the calls of `clear`. A read that started before a call does not keep its result. */
 let generation = 0;
 export function clear() {
