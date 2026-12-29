@@ -60,7 +60,9 @@ const checkBrowsers = () =>
 
 function runTests() {
   if (!checkBrowsers() && !rest.length) {
-    console.error('The tests did not start. Fix or wait for each problem above. Then run this command again.');
+    console.error(
+      'The tests did not start. Fix or wait for each problem above. Then run this command again.',
+    );
     return 1;
   }
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
