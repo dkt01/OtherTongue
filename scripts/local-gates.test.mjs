@@ -90,6 +90,17 @@ describe('plan', () => {
     assert.ok(list[build].includes(` CADDY_TEST_IMAGE=${image} sh infra/compose-test.sh`));
   });
 
+  // Git Bash changes an argument that is, or mounts, a container path. A quoted argument that
+  // starts with other text stays as it is.
+  test('no Caddy gate gives Git Bash a container path to change', () => {
+    const list = commands(plan(['infra/caddy/Caddyfile']).run).filter((c) => c.includes(' caddy:'));
+    assert.equal(list.length, 2);
+    for (const command of list) {
+      assert.match(command, / --mount "type=bind,[^"]*,target=\/etc\/caddy,readonly" /);
+      assert.doesNotMatch(command.replaceAll(/"[^"]*"/g, ''), / -v |\/etc\//);
+    }
+  });
+
   test('each worktree folder name has its own image tag, in the characters of a Docker tag', () => {
     assert.equal(imageOf('/a/OtherTongue-wt/3hxo'), 'ot-compose-caddy-test:3hxo');
     assert.equal(imageOf('/a/stack-cdta.55'), 'ot-compose-caddy-test:stack-cdta.55');
