@@ -26,7 +26,7 @@ describe('the sentence that names the holiday orders', () => {
     );
     expect(cited.size).toBeGreaterThan(0);
     for (const id of cited) {
-      const title = sources[`../../../../../content/te/sources/${id}.json`].title;
+      const title = sources[`../../../../../content/te/sources/${id}.json`]?.title ?? '';
       const number = NUMBER.exec(title)?.[0];
       expect(number, title).toBeDefined();
       expect(DATE_ORDERS_SENTENCE).toContain(number);
