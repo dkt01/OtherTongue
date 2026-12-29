@@ -584,6 +584,15 @@ Remove-Item Env:OT_E2E_PORT
 
 Use one run for each worktree. Two runs in one worktree write the same build folders, `apps/web/dist-e2e/` and `apps/web/voice-check/dist/`. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`.
 
+A build takes a Vite lock, so a second build in the worktree stops with `Found another Vite build process`. To check the app during another run (for example in a review), make and serve your own build. Run these commands in `apps/web`, with your own folder and port:
+
+```sh
+npx vite build --mode e2e --outDir ../../scratchpad/review-dist --emptyOutDir --bypass-lock
+npx vite preview --outDir ../../scratchpad/review-dist --port 5300 --strictPort --bypass-lock
+```
+
+The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal, and set `OT_API_URL=http://127.0.0.1:5301` for the preview.
+
 The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
 
 ```sh
@@ -860,7 +869,7 @@ The home screen shows the notice "Update needed" in place of "Update ready" (`Up
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
-The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. This build installs no content pack, because it refuses the unsigned packs of a local build ([The check in the app](#the-check-in-the-app)). To try content, use the dev server. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview --bypass-lock` in `apps/web`. This build installs no content pack, because it refuses the unsigned packs of a local build ([The check in the app](#the-check-in-the-app)). To try content, use the dev server. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
 
 ### TTI budget
 

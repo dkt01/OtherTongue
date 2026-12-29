@@ -89,7 +89,7 @@ Run these commands from the repository root:
 
 ```sh
 npm run build:voice-check -w apps/web                                # writes apps/web/voice-check/dist/
-npm exec -w apps/web -- vite preview --config voice-check/vite.config.ts   # serves the build on this computer
+npm exec -w apps/web -- vite preview --config voice-check/vite.config.ts --bypass-lock   # serves the build on this computer
 npm run test:e2e -w apps/web -- voice-check --project=chromium      # Playwright, with a pretend speechSynthesis
 npm test -w apps/web -- voice-check                                 # Vitest
 ```
