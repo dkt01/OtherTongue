@@ -52,7 +52,9 @@ A temporary file for rules 2 and 4 is not a change to the project.
 
 ### Diff lines that exceed the read limit
 
-Run these commands from your bead's scratch folder in the repository.
+Create a subfolder in the bead's scratch folder in the repository.
+Use a name unique to you and the current panel run.
+Run these commands from that subfolder.
 Use Bash, or Git Bash on Windows.
 
 For `packages/api-client/openapi.json`, compare the JSON structure. Find
