@@ -36,6 +36,8 @@ describe('filter', () => {
       'docs/specs/whats-new.md',
       'docs/legal/media-captions.md',
       'design/OtherTongue-uei.42/README.md',
+      'design/OtherTongue-uei.42/option-a.html',
+      'design/standard/index.html',
       'README.md',
     ];
     assert.deepEqual(skipped(files), JOBS);
@@ -65,6 +67,10 @@ describe('filter', () => {
       'apps/api/Dockerfile',
       'apps/api/data/breached-passwords.txt',
       'docs/diagram.svg',
+      // packages/lang-te reads the keyboard design, and the scripts under design/ are code.
+      'design/keyboard/index.html',
+      'design/keyboard/compose.mjs',
+      'design/standard/check-tokens.mjs',
       '.claude/hooks/guard-git.mjs',
       'a/new/folder/file.txt',
     ]) {
@@ -183,7 +189,7 @@ describe('filter', () => {
       ['scripts/toolchain-check.mjs', 'docs/dependencies.md'],
     ].map((pair) => pair.join(' '));
     const known = new Set(tracked);
-    const literal = /(['"`])((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\.(?:md|json|toml|txt))\1/g;
+    const literal = /(['"`])((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\.(?:md|json|toml|txt|html))\1/g;
     const problems = [];
     let found = 0;
     for (const source of tracked.filter((f) => /\.(mjs|js|ts|svelte|astro|rs)$/.test(f))) {
