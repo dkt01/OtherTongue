@@ -17,17 +17,19 @@
   "look_en": "The app shows Sankranti drawings and colors on these days.",
   "dates": [
     {
-      "start": "2027-01-15",
-      "end": "2027-01-15",
+      "start": "2027-01-14",
+      "end": "2027-01-16",
       "certainty": "official",
       "sources": [
         {
           "source": "te-src-go-tg-holidays-2027",
-          "locator": "Entry for Sankranti"
+          "locator": "Entries for Bhogi, Sankranti and Kanuma",
+          "note": "This order gives 14 and 15 January 2027 as general holidays and 16 January as an optional holiday."
         },
         {
           "source": "te-src-go-ap-holidays-2027",
-          "locator": "Entry for Sankranti"
+          "locator": "Entries for Bhogi, Sankranti and Kanuma",
+          "note": "This order gives 14, 15 and 16 January 2027 as general holidays."
         }
       ]
     }

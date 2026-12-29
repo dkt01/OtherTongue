@@ -91,11 +91,11 @@ This was the verdict of 2026-12-24. It was about the questions for the readers, 
 | C8 | A news report and a compilation site are never the source of a row. A mirror copy of the order is a source only if the human accepts that copy (the spec, section 4, rule 10). | The date in the row must be the date of the order. The terms of those sites were not read. |
 | C9 | An agent does not fetch an order from a host in the table "Hosts that an agent does not fetch" (section 8). A person reads the order in a browser. | ADR-0007 section 4, item 5. |
 
-**Copies of the 2027 orders.** On 2026-12-28 the human accepted copies of 2 state orders on hosts that are not official: the Telangana order on `talenttraverse.com` and the Andhra Pradesh order on `simpliance.in`. Exact words: "These are mirrors of the official documents". The rows of 2027 also cite a copy of the central memorandum (DoPT) on `cdnbbsr.s3waas.gov.in`. That is a government host, and which office the site belongs to was not checked. The human gave the address. No record shows that the human accepted this copy. For the rows of 2027:
+**Copies of the 2027 orders.** On 2026-12-28 the human accepted 3 copies for the rows of 2027. The Telangana order is a mirror copy on `talenttraverse.com`, and the Andhra Pradesh order is a mirror copy on `simpliance.in`. Neither host is official. Exact words: "These are mirrors of the official documents". The central memorandum is a copy on the government host `cdnbbsr.s3waas.gov.in`, and the office of that host was not checked. For that copy the human chose "Accept the copy". For these rows:
 
 - No copy was compared with the official site.
-- The terms of the 2 mirror hosts were not read.
-- An agent read the 3 copies, on 2026-12-28. C3 and the spec, section 4, rule 10, say that a person reads the order. These rows depart from them. No record shows that the human accepted this.
+- The terms of the 3 hosts were not read.
+- An agent read the 3 copies, on 2026-12-28. C3 and the spec, section 4, rule 10, say that a person reads the order. On the same day the human accepted the reading of the agent for the rows of 2027 only ("Accept agent reading").
 - Step 1 of C3 was not done: nobody read the copyright page of a site of an order on that day. The note of each source record says so.
 
 **The steps of C3:**
