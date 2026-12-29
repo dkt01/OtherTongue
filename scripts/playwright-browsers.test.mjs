@@ -15,11 +15,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   brokenBrowsers,
+  browserProblems,
   canRender,
   installRunning,
   missingBrowsers,
@@ -113,7 +114,11 @@ test('moves a folder away while a program in it runs', async (t) => {
 
 test('uses the folder that Playwright uses on each system', () => {
   assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: '0' }), null);
-  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: 'x' }), 'x');
+  const from = tmpdir();
+  const relative = { PLAYWRIGHT_BROWSERS_PATH: 'x', INIT_CWD: from };
+  assert.equal(registryDir(relative), join(from, 'x'));
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: 'x' }), resolve('x'));
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: from, INIT_CWD: 'y' }), from);
   assert.equal(registryDir({ LOCALAPPDATA: 'l' }, 'win32', 'h'), join('l', 'ms-playwright'));
   assert.equal(registryDir({}, 'darwin', 'h'), join('h', 'Library', 'Caches', 'ms-playwright'));
   assert.equal(registryDir({}, 'linux', 'h'), join('h', '.cache', 'ms-playwright'));
@@ -165,6 +170,8 @@ function script(browsersPath, ...args) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     env: {
       ...process.env,
+      // A host with no revision override, so that the folder names do not depend on the computer.
+      PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: 'win64',
       PLAYWRIGHT_BROWSERS_PATH: browsersPath,
       PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:1',
     },
@@ -221,6 +228,129 @@ test('says that browsers inside node_modules are not checked', () => {
   assert.equal(run.status, 1);
   assert.match(run.stderr, /does not check browsers inside node_modules/);
   assert.equal(run.stdout, '');
+});
+
+test('says nothing when each test browser is complete', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10', { complete: true });
+  folder(root, 'chromium_headless_shell-20', { complete: true });
+  folder(root, 'firefox-30', { complete: true });
+  assert.deepEqual(browserProblems(root, BROWSERS), []);
+});
+
+test('names each half-finished and missing test browser with its fix', (t) => {
+  const root = registry(t);
+  folder(root, 'webkit-10');
+  folder(root, 'chromium_headless_shell-20', { complete: true });
+
+  const problems = browserProblems(root, BROWSERS);
+
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /^Half-finished install of webkit: .* --repair$/);
+  assert.match(problems[1], /^Not installed: firefox\. .* run npm ci first\. /);
+  assert.match(problems[1], /Run: npx playwright install firefox$/);
+});
+
+test('adds a line when an install runs', (t) => {
+  const root = registry(t);
+  mkdirSync(join(root, '__dirlock'));
+  assert.match(browserProblems(root, BROWSERS).at(-1), /^An install runs now/);
+});
+
+test('checks the folder of the revision override of the host', (t) => {
+  const root = registry(t);
+  const overrides = { mac14: '9', 'mac14-arm64': '9' };
+  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: overrides }];
+  const old = folder(root, 'webkit_mac14_arm64_special-9');
+
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac14'), ['webkit']);
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac14-arm64'), []);
+  assert.deepEqual(
+    brokenBrowsers(root, browsers, 'mac14-arm64').map(({ dir }) => dir),
+    [old],
+  );
+  // macOS 15 has no override.
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac15-arm64'), ['webkit']);
+  assert.deepEqual(brokenBrowsers(root, browsers, 'mac15-arm64'), []);
+});
+
+// The real browsers.json and the real host name of playwright-core. An update of Playwright that
+// moves the host name makes this test fail.
+for (const [host, webkit] of [
+  ['mac14', 'webkit_mac14_special'],
+  ['mac14-arm64', 'webkit_mac14_arm64_special'],
+  ['mac15', 'webkit'],
+  ['mac15-arm64', 'webkit'],
+]) {
+  test(`--check on ${host} wants the folder ${webkit}`, (t) => {
+    const root = registry(t);
+    for (const { name, revision } of NEEDED.filter((b) => b.name !== 'webkit')) {
+      folder(root, `${name.replaceAll('-', '_')}-${revision}`, { complete: true });
+    }
+    const run = () =>
+      spawnSync(process.execPath, [SCRIPT, '--check'], {
+        env: {
+          ...process.env,
+          PLAYWRIGHT_BROWSERS_PATH: root,
+          PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: host,
+        },
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+    assert.match(run().stderr, /Not installed: webkit\./);
+
+    const { revision, revisionOverrides } = NEEDED.find((b) => b.name === 'webkit');
+    folder(root, `${webkit}-${revisionOverrides?.[host] ?? revision}`, { complete: true });
+    const done = run();
+    assert.equal(done.status, 0, done.stderr);
+  });
+}
+
+test('--check prints nothing when all is well, and else exits 1', (t) => {
+  const root = registry(t);
+  const none = script(root, '--check');
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /WARN Playwright browsers: Not installed: chromium/);
+
+  for (const { name, revision } of NEEDED) {
+    folder(root, `${name.replaceAll('-', '_')}-${revision}`, { complete: true });
+  }
+  const all = script(root, '--check');
+  assert.equal(all.status, 0, all.stderr);
+  assert.equal(all.stdout + all.stderr, '');
+});
+
+/** Run the end-to-end gate with no installed browser. */
+function selectedRun(t, ...options) {
+  const file = fileURLToPath(new URL('../apps/web/e2e/select/run.ts', import.meta.url));
+  return spawnSync(process.execPath, [file, '--base', 'HEAD', ...options], {
+    env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: registry(t) },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+}
+
+const WARNING = /WARN Playwright browsers: Not installed/g;
+
+// An unknown project makes Playwright fail before it starts a server or a browser.
+test('with Playwright options, the end-to-end gate warns before the tests and after', (t) => {
+  const run = selectedRun(t, '--project=no-such-project');
+
+  assert.equal(run.status, 1, run.stderr);
+  assert.equal(run.stderr.match(WARNING)?.length, 2);
+  const playwrightAt = run.stderr.indexOf('no-such-project');
+  assert.ok(playwrightAt > -1, run.stderr);
+  assert.ok(run.stderr.search(WARNING) < playwrightAt, run.stderr);
+  assert.ok(run.stderr.lastIndexOf('WARN Playwright') > playwrightAt, run.stderr);
+});
+
+test('without Playwright options, the end-to-end gate stops before Playwright', (t) => {
+  const run = selectedRun(t);
+
+  assert.equal(run.status, 1, run.stderr);
+  assert.equal(run.stderr.match(WARNING)?.length, 1);
+  assert.match(run.stderr, /The tests did not start/);
+  assert.doesNotMatch(run.stdout, /Running \d+ tests?/);
 });
 
 /** A checkout with the render packages. Its Playwright needs the revisions of BROWSERS. */
@@ -328,4 +458,20 @@ test('--checkout uses its own checkout first, then another checkout', (t) => {
   assert.equal(found(), realpathSync.native(main));
   install(linked);
   assert.equal(found(), realpathSync.native(linked));
+});
+
+test('a checkout needs the override revision that its own playwright-core names', (t) => {
+  const root = registry(t);
+  const env = { PLAYWRIGHT_BROWSERS_PATH: root };
+  const dir = checkout(t);
+  const core = join(dir, 'node_modules', 'playwright-core');
+  mkdirSync(join(core, 'lib'));
+  writeFileSync(join(core, 'lib', 'coreBundle.js'), "exports.utils = { hostPlatform: 'mac14' };");
+  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: { mac14: '9' } }];
+  writeFileSync(join(core, 'browsers.json'), JSON.stringify({ browsers }));
+
+  folder(root, 'webkit-10', { complete: true });
+  assert.equal(canRender(dir, 'webkit', env), false);
+  folder(root, 'webkit_mac14_special-9', { complete: true });
+  assert.equal(canRender(dir, 'webkit', env), true);
 });
