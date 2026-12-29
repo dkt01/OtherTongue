@@ -17,6 +17,9 @@
  * - **No timer.** A page that stays in view over midnight keeps its counts (section 3).
  * - **The note "New: days practiced"** needs the day chip (section 6, rule 1). So this module
  *   decides it, when a page view starts: only a live page view of Learn or Script can have it.
+ * - **The "Today" card** of Learn shows what the chips show. So it reads `pageView` of this
+ *   module: a page view that is not live has no card (section 8, rule 7). card.svelte.ts decides
+ *   the motion of the card.
  */
 import { getPractice, type PracticeStore } from './store.svelte';
 import type { Streak } from './counts';
@@ -48,6 +51,30 @@ export const noteView = $state({
 /** The bar of the page view that has the note. */
 let noteBar: object | undefined;
 
+/**
+ * The page view of the top bar, for the "Today" card of Learn (TodayCard.svelte). A row of the
+ * card shows when its chip shows (docs/design-standard/components/learning.md, '"Today" card',
+ * rule 2). So the card is in a page view that shows the chips, and in no other.
+ */
+export const pageView = $state({
+  /** This page view shows the chips. It stays true until the page view ends. */
+  live: false,
+});
+
+/** The bar of the page view that `pageView` describes. */
+let liveBar: object | undefined;
+
+/** A live page view started in the task that runs now. */
+let starting = false;
+
+/**
+ * True if a live page view started in this task. A part that comes into the page with the page
+ * view can play the motion of the streak (section 5, rule 2). A part that comes later shows its
+ * count with no motion: after a sync that brings the first practice day, and after the window got
+ * wide (section 5, rule 4). Not reactive: read it when the part comes into the page.
+ */
+export const viewStartsNow = () => starting;
+
 /** The reads that this module started and that run now. */
 let running = 0;
 
@@ -68,9 +95,11 @@ function readIfNeeded(store: PracticeStore) {
   if (running === 0 && store.needsRead()) read(store);
 }
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The device asks for reduced motion now. */
+export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const same = (one: Streak | null, other: Streak | null) =>
+/** The 2 streaks are the same: the count and the start. */
+export const same = (one: Streak | null, other: Streak | null) =>
   one?.count === other?.count && one?.start === other?.start;
 
 export interface BarOptions {
@@ -106,6 +135,16 @@ export function createBar(options: BarOptions = {}) {
     noteBar = due ? bar : undefined;
   }
 
+  /** The page view that starts or ends now shows the chips, or not. The card of Learn reads it. */
+  function setLive(now: boolean) {
+    live = now;
+    pageView.live = now;
+    liveBar = now ? bar : undefined;
+    starting = now;
+    // The parts of the page view come into the page in this task. A later task is not its start.
+    if (now) queueMicrotask(() => (starting = false));
+  }
+
   /** `direct`: the place changed with no load step between. */
   function start(place: string, direct: boolean) {
     const tooLate = late;
@@ -113,11 +152,11 @@ export function createBar(options: BarOptions = {}) {
     change = NONE;
     setNote(false);
     if (tooLate || store.needsRead()) {
-      live = false;
+      setLive(false);
       if (!loads || direct) readIfNeeded(store);
       return;
     }
-    live = true;
+    setLive(true);
     // `view.note` is true only with a day count, so this page view has the day chip.
     setNote(NOTE_PLACES.includes(place) && store.view.note);
     // It saves the streak as seen at once, also with reduced motion (section 5, rules 3 and 5).
@@ -144,14 +183,18 @@ export function createBar(options: BarOptions = {}) {
       const before = at;
       at = place;
       if (place === null) {
-        live = false;
+        setLive(false);
         change = NONE;
         setNote(false);
       } else start(place, typeof before === 'string');
     },
-    /** The top bar goes away, so its page view ends. A newer bar can have the note then. */
+    /**
+     * The top bar goes away, so its page view ends. A newer bar can have the note then, and the
+     * page view of a newer bar stays as it is.
+     */
     leave() {
       if (noteBar === bar) setNote(false);
+      if (liveBar === bar) setLive(false);
     },
     /** The motion ended: the old number goes out of the markup. */
     rest() {

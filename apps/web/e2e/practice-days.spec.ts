@@ -1,7 +1,7 @@
-// The chips of the top bar and the note "New: days practiced" (docs/specs/practice-days.md,
-// section 10; docs/design-standard/components/learning.md, "Day count and daily goal"). Each test
-// has a fixed clock. A row number is the number of the case table of the spec. The store and the
-// counts have unit tests in src/lib/practice/.
+// The chips of the top bar, the note "New: days practiced" and the "Today" card of Learn on desktop
+// (docs/specs/practice-days.md, section 10; docs/design-standard/components/learning.md, "Day
+// count and daily goal"). Each test has a fixed clock. A row number is the number of the case
+// table of the spec. The store and the counts have unit tests in src/lib/practice/.
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { DESKTOP, finishCourseLesson, h1, link, openHome, PHONE, place, row } from './lib/course';
@@ -63,15 +63,15 @@ interface Seen {
 /**
  * Puts events into the log. `synced`: a sync of the account ran to its end on this device before
  * this page load, so the data of the account is ready. `seen`: the streak that the top bar showed
- * last.
+ * last. `seenCard`: the streak that the "Today" card showed last.
  */
 async function seed(
   page: Page,
   events: Seed[],
-  { synced = true, seen = null as Seen | null } = {},
+  { synced = true, seen = null as Seen | null, seenCard = null as Seen | null } = {},
 ) {
   await page.evaluate(
-    async ({ events, synced, seen }) => {
+    async ({ events, synced, seen, seenCard }) => {
       const log = window.otEventLog!;
       for (const { type, payload, at } of events) {
         await log.appendEvent({ type, payload, occurredAt: new Date(at) } as never);
@@ -79,8 +79,9 @@ async function seed(
       const db = await log.database();
       if (synced) await db.kv.put({ key: 'lastSuccessAt', value: '2026-12-01T00:00:00.000Z' });
       if (seen) await db.kv.put({ key: 'streakSeen:bar', value: seen });
+      if (seenCard) await db.kv.put({ key: 'streakSeen:card', value: seenCard });
     },
-    { events, synced, seen },
+    { events, synced, seen, seenCard },
   );
 }
 
@@ -109,6 +110,11 @@ const dayChip = (page: Page) => bar(page).locator('.day');
 const goalChip = (page: Page) => bar(page).locator('.goal');
 const note = (page: Page) => page.locator('main .day-note');
 const help = (page: Page) => bar(page).getByRole('link', { name: 'Help' });
+/** The "Today" card of Learn on desktop, and its parts. */
+const card = (page: Page) => page.locator('main section.today');
+const goalRow = (page: Page) => card(page).locator('.row.goal');
+const dayRow = (page: Page) => card(page).locator('.row.day');
+const lastLine = (page: Page) => card(page).locator('.last');
 
 /** What a screen reader reads: the text with no hidden part. */
 const words = (part: Locator) =>
@@ -129,6 +135,8 @@ const seenRows = (page: Page) =>
   });
 /** The streak that the top bar showed last. */
 const seenInBar = async (page: Page) => (await seenRows(page))['streakSeen:bar'];
+/** The streak that the "Today" card showed last. */
+const seenOnCard = async (page: Page) => (await seenRows(page))['streakSeen:card'];
 
 /** The payloads of the `setting.changed` events of the log. */
 const settings = (page: Page) =>
@@ -868,13 +876,13 @@ const ofChips = (motions: Motion[]) =>
     /^(span\.(new|old|words|sep)|svg\.small-flower|p\.(stat|day-note))/.test(on),
   );
 
-/** Records each old number that is in the markup of the top bar, at any time. */
+/** Records each old number that is in the markup of the top bar or of the card, at any time. */
 const watchOldNumbers = (page: Page) =>
   page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { otOld: string[] }).otOld = seen;
     new MutationObserver(() => {
-      for (const old of document.querySelectorAll('header.topbar .old'))
+      for (const old of document.querySelectorAll('header.topbar .old, main .today .out'))
         seen.push(old.textContent!);
     }).observe(document, { subtree: true, childList: true });
   });
@@ -1356,7 +1364,7 @@ test.describe('the chips on desktop', () => {
 // --- Accessibility checks ----------------------------------------------------------------------
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`axe finds no violations with the chips and the note, in the ${colorScheme} theme`, async ({
+  test(`axe finds no violations with the chips, the note and the "Today" card, in the ${colorScheme} theme`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -1364,8 +1372,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(chips(page)).toHaveCount(2);
     await expect(note(page)).toBeVisible();
     await expectNoViolations(page);
+    // Desktop has the card, with its 2 rows and its last line.
     await page.setViewportSize(DESKTOP);
     await expect(dayChip(page).locator('.sep')).toBeVisible();
+    await expect(goalRow(page)).toBeVisible();
+    await expect(dayRow(page)).toBeVisible();
+    await expect(lastLine(page)).toBeVisible();
     await expectNoViolations(page);
   });
 }
@@ -1391,5 +1403,590 @@ test.describe('with forced colors', () => {
     await expectWords(dayChip(page), '12 days practiced, 5 in a row');
     await expectWords(goalChip(page), '14 of 20 answers today');
     await expectEachWordInView(page, BOTH_WORDS);
+  });
+});
+
+// --- The "Today" card --------------------------------------------------------------------------
+
+const goodToKnow = (page: Page) => page.getByRole('heading', { name: 'Good to know' });
+
+/** The motions of the card: the numbers, the words and the flower. */
+const ofCard = (motions: Motion[]) =>
+  motions.filter(({ on }) => /^(span\.(in|out|tail)|svg\.day-flower)/.test(on));
+/** The tag and the first class of each part that moved, in the order of the alphabet. */
+const parts = (motions: Motion[]) =>
+  motions.map(({ on }) => on.split('.').slice(0, 2).join('.')).sort();
+
+/** `inner` is in `outer`. The boxes of a text can differ by a part of a px. */
+const isIn = (inner: Box, outer: Box) =>
+  inner.x >= outer.x - 0.5 &&
+  inner.x + inner.width <= outer.x + outer.width + 0.5 &&
+  inner.y >= outer.y - 0.5 &&
+  inner.y + inner.height <= outer.y + outer.height + 0.5;
+
+/**
+ * The size of the card, and the place of `part` in it. The page comes in from the side while a
+ * motion is held, so the place in the window is not the same before and after.
+ */
+async function cardLayout(page: Page, part: Locator) {
+  const [outer, inner] = [await box(card(page)), await box(part)];
+  const values = [outer.width, outer.height, inner.x - outer.x, inner.y - outer.y, inner.width];
+  return values.map((value) => Math.round(value * 10) / 10);
+}
+
+/** The test course has 4 lessons, and these events have 1 of them done and 1 item in review. */
+const CARD_LAST = '1 item in review, 1 of 4 lessons done';
+const HIDE_DAYS: Seed = {
+  type: 'setting.changed',
+  payload: { showDayCount: false },
+  at: jan(-30),
+};
+
+test.describe('the "Today" card on desktop', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('has the title, the goal row, the day row and the last line, with the numbers of the chips', async ({
+    page,
+  }) => {
+    await start(page, BOTH);
+    // The card is a section, and its name is its title.
+    const region = page.getByRole('region', { name: 'Today' });
+    await expect(region).toBeVisible();
+    await expect(region).toHaveCount(1);
+    const title = region.getByRole('heading', { level: 2, name: 'Today' });
+    await expect(title).toBeVisible();
+    await expectWords(goalRow(page), '14 of 20 answers today');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await expectWords(lastLine(page), CARD_LAST);
+    // The middle dot is in view, and a screen reader does not read it.
+    await expect(lastLine(page)).toContainText('1 item in review, · 1 of 4 lessons done');
+    await expect(lastLine(page).locator('[aria-hidden="true"]')).toHaveText('·');
+
+    // The card and the chips show the same numbers.
+    expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
+    expect(await words(goalRow(page))).toBe(await words(goalChip(page)));
+
+    // The order: the title, the goal row, the day row, the last line.
+    const tops = [];
+    for (const part of [title, goalRow(page), dayRow(page), lastLine(page)]) {
+      tops.push((await box(part)).y);
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    // The card is in the side column, at the right of the next-lesson card.
+    const [side, main] = [await box(card(page)), await box(page.locator('.home-main'))];
+    expect(side.x).toBeGreaterThanOrEqual(main.x + main.width);
+    await expect(page.locator('.home-side section.today')).toHaveCount(1);
+
+    // Each drawing is 3.25 rem, and it is centered on the height of its row.
+    for (const row of [goalRow(page), dayRow(page)]) {
+      const [drawing, text] = [await box(row.locator('svg')), await box(row.locator('.text'))];
+      expect([drawing.width, drawing.height]).toEqual([52, 52]);
+      expect(text.x).toBeGreaterThanOrEqual(drawing.x + drawing.width);
+      expect(
+        Math.abs(drawing.y + drawing.height / 2 - (text.y + text.height / 2)),
+      ).toBeLessThanOrEqual(1);
+      await expect(row.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+    // The day row has 3 lines: the days, "practiced" and the streak.
+    const lines = [];
+    for (const line of ['strong', '.quiet', '.k'])
+      lines.push(await box(dayRow(page).locator(line)));
+    expect(lineBelow(lines[1]!, lines[0]!)).toBe(true);
+    expect(lineBelow(lines[2]!, lines[1]!)).toBe(true);
+    await expect(dayRow(page).locator('strong')).toHaveCSS('font-size', '28px');
+    await expect(goalRow(page).locator('strong')).toHaveCSS('font-size', '28px');
+
+    await expectNoLiveCount(page);
+    await expect(card(page).locator('[aria-live], [role], [aria-label], [title]')).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test('the Tab key does not stop in the card: no part is a control', async ({ page }) => {
+    await start(page, BOTH);
+    await expect(card(page)).toBeVisible();
+    await expect(
+      card(page).locator('a, button, input, select, textarea, summary, [tabindex]'),
+    ).toHaveCount(0);
+    // One round through the page. The focus is never in the card.
+    const stops = new Set<string>();
+    for (let press = 0; press < 60; press += 1) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(() => {
+        const active = document.activeElement;
+        return {
+          inCard: !!active?.closest('.today'),
+          name: `${active?.localName}: ${active?.textContent?.trim().slice(0, 30)}`,
+        };
+      });
+      expect(stop.inCard, stop.name).toBe(false);
+      stops.add(stop.name);
+    }
+    // The round went through the page: it has the places and the helper switches.
+    expect(stops.size).toBeGreaterThan(6);
+  });
+
+  test('is on Learn only, and only with the side column: not on a phone and not at 320 px', async ({
+    page,
+  }) => {
+    await start(page, BOTH);
+    await expect(card(page)).toBeVisible();
+
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expect(content(page)).toBeVisible();
+    await expect(chips(page)).toHaveCount(2);
+    await expect(card(page)).toHaveCount(0);
+    await place(page, 'Dictionary').click();
+    await expect(h1(page)).toHaveText('Dictionary');
+    await expect(chips(page)).toHaveCount(2);
+    await expect(card(page)).toHaveCount(0);
+    await place(page, 'Learn').click();
+    await expect(h1(page)).toHaveText('Learn');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+
+    // The rail is there from 48 rem, and the side column from 60 rem.
+    for (const width of [800, 360, 320]) {
+      await page.setViewportSize({ width, height: 740 });
+      await expect(card(page)).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Today' })).toHaveCount(0);
+      await expect(chips(page)).toHaveCount(2);
+      await expectNoSidewaysScroll(page);
+    }
+    await page.setViewportSize(DESKTOP);
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await expectWords(goalRow(page), '14 of 20 answers today');
+  });
+
+  test('a new learner sees "Good to know" and no card. After the first lesson, the card is in its place (rows 1 and 44)', async ({
+    page,
+  }) => {
+    await start(page, []);
+    await expect(goodToKnow(page)).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+    await expect(page.locator('.home-side')).not.toContainText(/\d/);
+    expect(await seenRows(page)).toEqual({});
+
+    await link(page, 'Open lesson 1').click();
+    await finishCourseLesson(page);
+    await expect(content(page)).toBeVisible();
+    await expectWords(dayRow(page), '1 day practiced, 1 in a row');
+    // The goal is Off: the card has no goal row and no ring.
+    await expect(goalRow(page)).toHaveCount(0);
+    await expect(card(page).locator('.ring')).toHaveCount(0);
+    // The lesson has no answer, so no item is in review: that fact is not in the line.
+    await expectWords(lastLine(page), '1 of 4 lessons done');
+    await expect(lastLine(page).locator('[aria-hidden="true"]')).toHaveCount(0);
+    await expect(card(page)).not.toContainText('0');
+    await expect(goodToKnow(page)).toHaveCount(0);
+    expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 1, start: janDay(10) });
+  });
+
+  const STATES: { name: string; events: Seed[]; goal: string | null; day: string | null }[] = [
+    {
+      name: 'with the goal Off, the card has only the day row',
+      events: [NOTE_SEEN, ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))],
+      goal: null,
+      day: '12 days practiced, 5 in a row',
+    },
+    {
+      name: 'with 0 answers today, the card has no goal row and no empty ring (row 79)',
+      events: [NOTE_SEEN, goalOf(20), ...practiceOn(9)],
+      goal: null,
+      day: '1 day practiced, 1 in a row',
+    },
+    {
+      name: 'before the next practice, the day row has 2 lines and no zero (row 5)',
+      events: [NOTE_SEEN, ...practiceOn(7, 8)],
+      goal: null,
+      day: '2 days practiced',
+    },
+    {
+      name: 'with "Show the day count" off, the card has only the goal row (row 76)',
+      events: [NOTE_SEEN, HIDE_DAYS, goalOf(20), ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))],
+      goal: '14 of 20 answers today',
+      day: null,
+    },
+  ];
+  for (const { name, events, goal, day } of STATES) {
+    test(name, async ({ page }) => {
+      await start(page, events);
+      await expect(card(page)).toBeVisible();
+      if (goal) await expectWords(goalRow(page), goal);
+      else await expect(card(page).locator('.row.goal, .ring')).toHaveCount(0);
+      if (day) await expectWords(dayRow(page), day);
+      else await expect(card(page).locator('.row.day, .day-flower')).toHaveCount(0);
+      // A row shows when its chip shows.
+      await expect(dayChip(page)).toHaveCount(day ? 1 : 0);
+      await expect(goalChip(page)).toHaveCount(goal ? 1 : 0);
+      if (day) expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
+      // The streak leaves no empty place when it does not show.
+      if (day && !day.includes('row')) {
+        await expect(dayRow(page).locator('.k, .comma')).toHaveCount(0);
+        await expect(card(page)).not.toContainText(/in a row|\b0\b/);
+        expect(await seenOnCard(page)).toBeUndefined();
+      }
+      await expect(card(page).locator('.row')).toHaveCount(goal && day ? 2 : 1);
+    });
+  }
+
+  test('with each part off, there is no card and no empty box', async ({ page }) => {
+    await start(page, [NOTE_SEEN, HIDE_DAYS, ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))]);
+    await expect(chips(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Today' })).toHaveCount(0);
+    // The learner is not new, so "Good to know" is not there either.
+    await expect(goodToKnow(page)).toHaveCount(0);
+    await expect(page.locator('.home-side .plain-card')).toHaveCount(0);
+    expect(await seenRows(page)).toEqual({});
+  });
+
+  test('with no network, the card shows its counts and saves the seen streak (row 83)', async ({
+    page,
+    context,
+  }) => {
+    await page.clock.setFixedTime(NOW);
+    await openHome(page);
+    await waitForServiceWorker(page);
+    await seed(page, [DONE, ...BOTH]);
+    await context.setOffline(true);
+    await reload(page);
+    await expectWords(goalRow(page), '14 of 20 answers today');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await expectWords(lastLine(page), CARD_LAST);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 5, start: janDay(6) });
+  });
+
+  test('at 200% text, each word is in the card and nothing scrolls sideways', async ({ page }) => {
+    // 128 days in a row up to today, and 15 days before them: 143 days practiced.
+    const row128 = Array.from({ length: 128 }, (_, i) => 10 - i);
+    const before = Array.from({ length: 15 }, (_, i) => -150 + 2 * i);
+    await start(page, [
+      NOTE_SEEN,
+      goalOf(20),
+      ...practiceOn(...before, ...row128),
+      ...answersAt(14, jan(10, 9)),
+    ]);
+    await textSize(page, 200);
+    await expectWords(dayRow(page), '143 days practiced, 128 in a row');
+    await expectWords(goalRow(page), '14 of 20 answers today');
+    await expectNoSidewaysScroll(page);
+    const outer = await box(card(page));
+    expect(isIn(outer, await box(page.locator('.home-side')))).toBe(true);
+    for (const part of await card(page).locator('h2, svg, strong, .quiet, .k, .fact').all()) {
+      await expect(part).toBeVisible();
+      expect(isIn(await box(part), outer), (await part.textContent()) ?? '').toBe(true);
+    }
+    // No text is on top of a drawing.
+    for (const row of [goalRow(page), dayRow(page)]) {
+      const [drawing, text] = [await box(row.locator('svg')), await box(row.locator('.text'))];
+      const beside = text.x >= drawing.x + drawing.width;
+      const below = text.y >= drawing.y + drawing.height;
+      expect(beside || below).toBe(true);
+    }
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`axe finds no violations with the card at rest, in the ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await start(page, BOTH);
+      await expect(card(page)).toBeVisible();
+      await expectNoViolations(page);
+    });
+  }
+
+  test('with forced colors, the card has an edge, the flower is an outline and the words carry each count', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await start(page, BOTH);
+    const system = await systemColors(page);
+    await expect(card(page)).toHaveCSS('border-top-color', system.CanvasText);
+    await expect(card(page)).toHaveCSS('border-top-style', 'solid');
+    await expect(card(page)).not.toHaveCSS('border-top-width', '0px');
+    for (const text of ['h2', '.row.goal strong', '.row.day strong', '.quiet', '.k', '.last']) {
+      await expect(card(page).locator(text).first(), text).toHaveCSS('color', system.CanvasText);
+    }
+    // The flower: no fill shows, and each petal and the center have a line.
+    for (const shape of ['.outer ellipse', '.second ellipse', '.inner ellipse', '.center']) {
+      const part = card(page).locator(`.day-flower ${shape}`).first();
+      await expect(part, shape).toHaveCSS('fill', system.Canvas);
+      await expect(part, shape).toHaveCSS('stroke', system.CanvasText);
+    }
+    // The ring is as in the goal chip.
+    await expect(goalRow(page).locator('.track')).toHaveCSS('stroke', system.GrayText);
+    await expect(goalRow(page).locator('.fill')).toHaveCSS('stroke', system.Highlight);
+    await expectWords(goalRow(page), '14 of 20 answers today');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await expectWords(lastLine(page), CARD_LAST);
+  });
+});
+
+test.describe('the "Today" card and the motion of the streak', () => {
+  test.use({ viewport: DESKTOP, reducedMotion: 'no-preference' });
+
+  /** The card and the top bar showed 5 in a row from 5 January. */
+  const BOTH_SAW_FIVE = { ...SAW_FIVE, seenCard: SAW_FIVE.seen };
+
+  test('at a rise, only the number moves: the old number goes out, and the flower does not turn (row 87)', async ({
+    page,
+  }) => {
+    await watchMotion(page, { hold: true });
+    await start(page, SIX_IN_A_ROW, BOTH_SAW_FIVE);
+
+    // The first paint: the 5 is in the box, and the 6 is not in view. The words are in view.
+    const old = dayRow(page).locator('.out');
+    await expect(old).toHaveText('5');
+    await expect(old).toHaveAttribute('aria-hidden', 'true');
+    await expect(dayRow(page).locator('.in')).toHaveText('6');
+    await expect(dayRow(page).locator('.in')).toHaveCSS('opacity', '0');
+    await expect(dayRow(page).locator('.tail')).toHaveCSS('opacity', '1');
+    // The text for a screen reader has only the new count, from the first paint.
+    await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+    await expectNoLiveCount(page);
+    // The box cuts the number.
+    await expect(dayRow(page).locator('.box')).toHaveCSS('overflow-y', 'clip');
+    const held = await cardLayout(page, dayRow(page).locator('.tail'));
+
+    const motions = ofCard(await takeMotions(page));
+    const by = (start: string) => motions.find(({ on }) => on.startsWith(start))!;
+    expect(parts(motions)).toEqual(['span.in', 'span.out']);
+    expect(by('span.out')).toMatchObject({ name: 'to', props: 'opacity transform', duration: 160 });
+    expect(by('span.in')).toMatchObject({
+      name: 'from',
+      props: 'opacity transform',
+      duration: 280,
+    });
+    // The motion starts 5 units after the start of the page view. The new number starts 2 units
+    // after the old one, and all ends 0.65 s or less after the start.
+    expect(by('span.out').end).toBe(225 + 160);
+    expect(by('span.in').end).toBe(315 + 280);
+    for (const motion of motions) {
+      expect(motion.end, motion.on).toBeLessThanOrEqual(650);
+      expect(motion.iterations, motion.on).toBe(1);
+    }
+
+    await release(page);
+    await expect(old).toHaveCount(0);
+    await expect(dayRow(page).locator('.box, .in')).toHaveCount(0);
+    await expect(dayRow(page)).not.toContainText('5');
+    await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+    // The box has the size of the number, so no part of the card moves when the box goes away.
+    expect(await cardLayout(page, dayRow(page).locator('.tail'))).toEqual(held);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
+  });
+
+  test('the motion plays one time: at the return to Learn, and not at a reload (rows 59 and 60)', async ({
+    page,
+  }) => {
+    await watchMotion(page);
+    const sawOne = { count: 1, start: janDay(9) };
+    await start(page, [NOTE_SEEN, ...practiceOn(9)], { seen: sawOne, seenCard: sawOne });
+    await expectWords(dayRow(page), '1 day practiced, 1 in a row');
+    await motionEnd(page);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+
+    // The first lesson end of the day, then the return to Learn.
+    await link(page, 'Open next lesson').click();
+    await finishCourseLesson(page, async () => {
+      await motionEnd(page);
+      await takeMotions(page);
+    });
+    await expect(content(page)).toBeVisible();
+    await expectWords(dayRow(page), '2 days practiced, 2 in a row');
+    await expect(dayRow(page).locator('.out, .box')).toHaveCount(0);
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.out']);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 2, start: janDay(9) });
+
+    await reload(page);
+    await expectWords(dayRow(page), '2 days practiced, 2 in a row');
+    await page.waitForTimeout(700);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+  });
+
+  test('after a break only the 1 comes in, and no element has the old count (row 52)', async ({
+    page,
+  }) => {
+    await watchOldNumbers(page);
+    await watchMotion(page, { hold: true });
+    // 5 in a row from 3 January, then no practice on 8 and 9 January.
+    const sawFive = { count: 5, start: janDay(3) };
+    await start(page, [NOTE_SEEN, ...practiceOn(3, 4, 5, 6, 7, 10)], {
+      seen: sawFive,
+      seenCard: sawFive,
+    });
+    await expectWords(dayRow(page), '6 days practiced, 1 in a row');
+    // The first paint keeps the place of the streak, and nothing of it is in view.
+    await expect(dayRow(page).locator('.in')).toHaveCSS('opacity', '0');
+    await expect(dayRow(page).locator('.tail')).toHaveCSS('opacity', '0');
+    // Not in view, not in the markup and not in a name.
+    await expect(card(page)).not.toContainText('5');
+    await expect(card(page).locator('.out')).toHaveCount(0);
+    await expect(card(page).locator('[aria-label], [title]')).toHaveCount(0);
+    const held = await cardLayout(page, dayRow(page).locator('.tail'));
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.tail']);
+
+    await release(page);
+    await expect(dayRow(page).locator('.box')).toHaveCount(0);
+    await expect(dayRow(page).locator('.tail')).toHaveCSS('opacity', '1');
+    await expect(card(page)).not.toContainText('5');
+    // The place was kept, so no part moved when the streak came in.
+    expect(await cardLayout(page, dayRow(page).locator('.tail'))).toEqual(held);
+    await expectNoLiveCount(page);
+    expect(await oldNumbers(page)).toEqual([]);
+  });
+
+  test('a card that comes later in its page view shows the count with no motion, and saves it', async ({
+    page,
+  }) => {
+    // The page view starts in a window with no side column.
+    await page.setViewportSize(PHONE);
+    await watchMotion(page);
+    await start(page, SIX_IN_A_ROW, BOTH_SAW_FIVE);
+    await expectWords(dayChip(page), '6 days practiced, 6 in a row');
+    await expect.poll(() => seenInBar(page)).toEqual({ count: 6, start: janDay(5) });
+    // A place that does not show saves nothing.
+    expect(await seenOnCard(page)).toEqual({ count: 5, start: janDay(5) });
+    await motionEnd(page);
+    await takeMotions(page);
+
+    await page.setViewportSize(DESKTOP);
+    await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+    await expect(dayRow(page).locator('.out, .in, .box')).toHaveCount(0);
+    await page.waitForTimeout(700);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
+  });
+});
+
+test('on desktop with reduced motion, the card shows the new count at once and the motion does not play later (rows 62 and 88)', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await watchOldNumbers(page);
+  await watchMotion(page);
+  await start(page, SIX_IN_A_ROW, { ...SAW_FIVE, seenCard: SAW_FIVE.seen });
+  await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+  await expect(dayRow(page).locator('.box, .in, .out')).toHaveCount(0);
+  await expect(dayRow(page)).not.toContainText('5');
+  await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
+  expect(ofCard(await takeMotions(page))).toEqual([]);
+
+  // The device stops asking for reduced motion: the count that showed has no motion.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await reload(page);
+  await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+  await page.waitForTimeout(700);
+  expect(ofCard(await takeMotions(page))).toEqual([]);
+  expect(await oldNumbers(page)).toEqual([]);
+});
+
+test.describe('the "Today" card with the sync API', () => {
+  // So that `page.route` sees the requests to the API and for the chunks.
+  test.use({ viewport: DESKTOP, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+
+  test('before the first sync ends, there is no card and nothing is saved. Then the next page view has it (rows 96 and 98)', async ({
+    page,
+  }) => {
+    await answer(page, 'session', 200, SESSION);
+    await page.clock.setFixedTime(NOW);
+    const server = await serveHeldSync(page);
+    server.hold();
+    await openHome(page);
+    await link(page, 'Open lesson 1').click();
+    await finishCourseLesson(page);
+    await expect(content(page)).toBeVisible();
+    await expect(chips(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+    expect(await seenRows(page)).toEqual({});
+
+    // The first sync ends while Learn is in view, and it brings no event: Learn does not change.
+    server.release();
+    await synced(page);
+    await expect(chips(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+    expect(await seenRows(page)).toEqual({});
+
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expectWords(dayChip(page), '1 day practiced, 1 in a row');
+    await place(page, 'Learn').click();
+    await expect(h1(page)).toHaveText('Learn');
+    await expectWords(dayRow(page), '1 day practiced, 1 in a row');
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 1, start: janDay(10) });
+  });
+
+  test('a count that a sync changes in view shows with no motion and with no live region, also at the next page view (rows 61 and 89)', async ({
+    page,
+    context,
+  }) => {
+    await answer(page, 'session', 200, SESSION);
+    await page.clock.setFixedTime(NOW);
+    await watchOldNumbers(page);
+    await watchMotion(page);
+    const server = await serveHeldSync(page);
+    await openHome(page);
+    await synced(page);
+    const sawOne = { count: 1, start: janDay(9) };
+    await seed(page, [DONE, NOTE_SEEN, ...practiceOn(9)], {
+      synced: false,
+      seen: sawOne,
+      seenCard: sawOne,
+    });
+    await reload(page);
+    await expectWords(dayRow(page), '1 day practiced, 1 in a row');
+    await motionEnd(page);
+    await takeMotions(page);
+
+    // The learner practiced today on another device: the same streak, 1 more day.
+    server.fromOtherDevice(lessonAt(jan(10, 9)));
+    await syncNow(context);
+    await expectWords(dayRow(page), '2 days practiced, 2 in a row');
+    expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
+    await page.waitForTimeout(700);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+    await expectNoLiveCount(page);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 2, start: janDay(9) });
+
+    // The next page view of Learn.
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await place(page, 'Learn').click();
+    await expect(h1(page)).toHaveText('Learn');
+    await expectWords(dayRow(page), '2 days practiced, 2 in a row');
+    await page.waitForTimeout(700);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+    expect(await oldNumbers(page)).toEqual([]);
+  });
+
+  test('a page view with no chips has no card: the code of the chips arrived after the content', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(NOW);
+    await openHome(page);
+    await seed(page, [DONE, NOTE_SEEN, ...practiceOn(9, 10)]);
+    const letGo = await holdRequests(page, CHIPS_CODE);
+    await reload(page);
+    await expect(h1(page)).toHaveText('Learn');
+    await expect(chips(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+
+    // The code arrives while Learn is in view. Learn does not change, and nothing is saved.
+    const arrived = chipsCodeResponse(page);
+    letGo();
+    await chipsCodeRan(page, arrived);
+    await expect(chips(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+    expect(await seenRows(page)).toEqual({});
+
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expectWords(dayChip(page), '2 days practiced, 2 in a row');
+    await place(page, 'Learn').click();
+    await expect(h1(page)).toHaveText('Learn');
+    await expectWords(dayRow(page), '2 days practiced, 2 in a row');
+    expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
   });
 });
