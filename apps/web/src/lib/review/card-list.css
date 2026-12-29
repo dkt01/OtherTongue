@@ -28,6 +28,21 @@
 .path .progress p {
   margin: var(--c-space-1) 0;
 }
+/* "Not sure" and "Skip". ReviewCard.svelte and AudioCard.svelte say when the row sticks. */
+.path .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+  justify-content: flex-end;
+  margin-inline: calc(-1 * var(--c-space-3));
+  padding: var(--c-space-2) var(--c-space-3);
+  background: var(--s-color-accent-soft);
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+}
+.path .card-actions .button {
+  min-height: var(--c-size-target-portal);
+  min-width: 6rem;
+}
 .path .far-undo {
   margin: var(--c-space-2) var(--c-space-3);
 }

@@ -130,9 +130,6 @@ export function clipStatus(card: ClipCard, states: readonly (AnswerState | null)
   return states.every(isSkipped) ? 'skipped' : 'done';
 }
 
-/** The `replaces` that the server knows for each clip. */
-export const shownAnswer = (clip: AudioItem): string | null => clip.client_answer_id;
-
 /** The order of two answers on screen, new for each show of a card (section 8, rule 12). */
 export function sides(random: () => number) {
   return {

@@ -5,7 +5,7 @@
   the same list (section 8, rule 14): the cards with an answer.
 -->
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import type { ReviewQueue } from '../api/client';
   import { getAuth } from '../auth/auth.svelte';
@@ -23,6 +23,7 @@
     type Card,
   } from './cards';
   import { loadItems, type ItemsState } from './load';
+  import { createLive } from './live.svelte';
   import type { AnswerDraft } from './outbox.svelte';
   import ReviewCard from './ReviewCard.svelte';
   import SetText from './SetText.svelte';
@@ -50,8 +51,6 @@
   let loaded = $state.raw<ItemsState | null>(null);
   let openGroup = $state<string | null>(null);
   let intro = $state(true);
-  /** For the live region. Each text names its card, so the next one differs. */
-  let said = $state('');
   let list = $state<HTMLElement>();
   let end = $state<HTMLElement>();
   let title = $state<HTMLElement>();
@@ -61,9 +60,9 @@
   let reads = 0;
   /** The refusals that the outbox forgot after a new read of the items, by item. */
   const refusals = new SvelteMap<string, string>();
-  /** For the alert region: the answers and comments that were not sent now. */
-  let failed = $state('');
-  let failing: string[] = [];
+
+  const live = createLive(() => failuresOf(views));
+  const say = live.say;
 
   const set = $derived(loaded?.kind === 'ready' ? loaded.set : null);
   const cards = $derived(set ? cardsOf(set.items) : []);
@@ -117,11 +116,6 @@
     const top = gap >= 0 && gap < window.innerHeight / 2 ? kept : target;
     top?.scrollIntoView({ block: 'start' });
     target?.focus({ preventScroll: true });
-  }
-
-  /** A text that repeats gets a space at its end, so that a screen reader says it again. */
-  function say(text: string) {
-    said = said === text ? `${text}\u00a0` : text;
   }
 
   async function read() {
@@ -178,7 +172,7 @@
     // The Undo goes with the view.
     if (assignmentId !== null) outbox.actedOn(assignmentId);
     answers = mine;
-    said = '';
+    live.clear();
     if (mine) openGroup = null;
     else openNext();
   }
@@ -189,7 +183,7 @@
     openGroup = null;
     intro = true;
     retrying = false;
-    said = '';
+    live.clear();
     refusals.clear();
     if (id) void read();
   }
@@ -299,17 +293,6 @@
     }
   });
 
-  // A new failure is said one time. A retry that fails again is new again.
-  $effect(() => {
-    const now = failuresOf(views);
-    untrack(() => {
-      const fresh = now.filter((each) => !failing.includes(each.id));
-      failing = now.map((each) => each.id);
-      if (fresh.length > 0) failed = fresh.map((each) => each.text).join(' ');
-      else if (now.length === 0) failed = '';
-    });
-  });
-
   onMount(() => {
     show(pickAssignment(queue.assignments));
     return outbox.subscribe((event) => {
@@ -324,8 +307,8 @@
 <svelte:window ononline={() => loaded?.kind === 'offline' && void retry()} />
 
 <!-- Always in the page, so that a screen reader says the text when it comes. -->
-<p class="visually-hidden" role="status">{said}</p>
-<p class="visually-hidden" role="alert">{failed}</p>
+<p class="visually-hidden" role="status">{live.said}</p>
+<p class="visually-hidden" role="alert">{live.failed}</p>
 
 {#if queue.assignments.length === 0}
   <p>There are no questions for you yet.</p>

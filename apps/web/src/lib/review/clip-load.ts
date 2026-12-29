@@ -5,7 +5,7 @@
  */
 import { client, type ReviewClipData, type ReviewClipErrors } from '../api/client';
 import { errorCode, type Answer } from '../auth/api';
-import { UpdateNeededError } from '../pwa/update-needed.svelte';
+import { refused } from './load';
 
 export type ClipResult =
   | { kind: 'ready'; blob: Blob }
@@ -92,12 +92,11 @@ export async function loadClip(
 ): Promise<ClipResult> {
   const path = { assignment_id: assignmentId, item_id: itemId };
   for (let waits = 0; ; waits += 1) {
-    const { response, data, error } = await read(path, signal, send);
+    const answer = await read(path, signal, send);
     if (signal.aborted) return { kind: 'failed' };
-    const code = errorCode(error);
-    if (error instanceof UpdateNeededError || code === 'update_required') {
-      return { kind: 'updateNeeded' };
-    }
+    const kind = refused(answer);
+    if (kind) return { kind };
+    const { response, data, error } = answer;
     if (!response) return { kind: online() ? 'failed' : 'offline' };
     if (response.status === 429 && waits < MAX_WAITS) {
       const asked = Number(response.headers.get('Retry-After')) || 1;
@@ -105,8 +104,7 @@ export async function loadClip(
       if (signal.aborted) return { kind: 'failed' };
       continue;
     }
-    if (response.status === 401) return { kind: 'signIn' };
-    if (response.status === 403 && code === 'forbidden') return { kind: 'notReviewer' };
+    const code = errorCode(error);
     if (response.status === 404) return { kind: code === 'not_found' ? 'gone' : 'failed' };
     if (code === 'set_closed') return { kind: 'closed' };
     // A proxy or a captive portal can answer 200 with a page.

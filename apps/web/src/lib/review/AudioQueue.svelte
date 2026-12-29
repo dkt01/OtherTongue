@@ -4,7 +4,7 @@
   Undo opens the clips again, and the next save replaces the answer.
 -->
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { SvelteMap } from 'svelte/reactivity';
   import type { AudioItems, ReviewItems } from '../api/client';
   import { getAuth } from '../auth/auth.svelte';
@@ -14,6 +14,7 @@
   import CardHead from './CardHead.svelte';
   import { endText, nextCard } from './cards';
   import type { ClipResult } from './clip-load';
+  import { createLive } from './live.svelte';
   import SendNote from './SendNote.svelte';
   import { noteOf, progressOf, worst, type HeadView, type Note } from './status';
   import { getOutbox } from './store.svelte';
@@ -45,11 +46,6 @@
   const outbox = getOutbox();
 
   let openKey = $state<string | null>(null);
-  /** For the live region. */
-  let said = $state('');
-  /** For the alert region: the answers that were not sent now. */
-  let failed = $state('');
-  let failing: string[] = [];
   /** The last save, "Not sure" or "Skip", for "Undo". */
   let last = $state.raw<{ key: string; text: string; name: string } | null>(null);
   let list = $state<HTMLElement>();
@@ -101,11 +97,15 @@
     ),
   );
 
-  const TAGS = { done: 'Answered', notSure: 'Answered' };
+  const live = createLive(() =>
+    views.flatMap(({ card, head }) => {
+      const text = head.note?.tone === 'bad' ? `${clipName(card)}: ${head.note.text}` : null;
+      return text ? [{ id: text, text }] : [];
+    }),
+  );
+  const say = live.say;
 
-  function say(text: string) {
-    said = said === text ? `${text}\u00a0` : text;
-  }
+  const TAGS = { done: 'Answered', notSure: 'Answered' };
 
   const headingOf = (key: string | null) =>
     list?.querySelector<HTMLButtonElement>(`button[data-group="${CSS.escape(key ?? '')}"]`);
@@ -215,19 +215,6 @@
     for (const itemId of ids(card)) outbox.retry(assignmentId, itemId);
   }
 
-  // A new failure is said one time.
-  $effect(() => {
-    const now = views.flatMap(({ card, head }) =>
-      head.note?.tone === 'bad' ? [`${clipName(card)}: ${head.note.text}`] : [],
-    );
-    untrack(() => {
-      const fresh = now.filter((each) => !failing.includes(each));
-      failing = now;
-      if (fresh.length > 0) failed = fresh.join(' ');
-      else if (now.length === 0) failed = '';
-    });
-  });
-
   onMount(() => {
     if (answers) return;
     const at = nextCard(
@@ -242,8 +229,8 @@
 </script>
 
 <!-- Always in the page, so that a screen reader says the text when it comes. -->
-<p class="visually-hidden" role="status">{said}</p>
-<p class="visually-hidden" role="alert">{failed}</p>
+<p class="visually-hidden" role="status">{live.said}</p>
+<p class="visually-hidden" role="alert">{live.failed}</p>
 
 {#if answers}
   {#if listed.length === 0}
