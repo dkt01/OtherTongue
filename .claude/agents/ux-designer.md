@@ -17,7 +17,7 @@ Start each design from the design standard (`docs/design-standard/README.md`) an
 Make options only for a design question that the standard does not answer. Each option obeys the standard.
 
 1. Make **exactly 3 options** that differ in a meaningful way (layout, navigation model, visual density, or interaction), not only in color.
-2. Make each option a static, self-contained HTML file with inline CSS and SVG in `design/<bead-id>/option-a.html` (b, c). No external assets. Vector graphics only. The one exception is the Telugu font: put `<link rel="stylesheet" href="../shared/telugu-font.css" />` in the head, and use the family `OT Telugu`. Do not embed a font in a mockup. A pre-commit hook refuses it.
+2. Make each option a static, self-contained HTML file with inline CSS and SVG in `design/<bead-id>/option-a.html` (b, c). No external assets, except the Telugu font (next sentences). Vector graphics only. For the Telugu font, put `<link rel="stylesheet" href="../shared/telugu-font.css" />` in the head, and use the family `OT Telugu`. Do not embed a font in a mockup. A pre-commit hook refuses it.
 3. Show each option in light and dark mode, and at phone width and desktop width.
 4. Use real Telugu text from `content/` (or the seed list) so the human sees real script shaping. Use `lang="te"`. To render an option, follow "Render a page" in `.claude/agents/accessibility.md`.
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.

@@ -12,10 +12,10 @@ function cut(line) {
   const parts = [];
   let rest = line;
   while (rest.length > WIDTH) {
-    const head = rest.slice(0, WIDTH + 1);
     // Between two tags or after a CSS rule, else at a space, else in the middle of a word.
-    let at = Math.max(head.lastIndexOf('><') + 1, head.lastIndexOf('}') + 1);
-    if (at <= 0 || at > WIDTH) at = head.lastIndexOf(' ');
+    // Each search starts where the part can still end at WIDTH characters.
+    let at = Math.max(rest.lastIndexOf('><', WIDTH - 1) + 1, rest.lastIndexOf('}', WIDTH - 1) + 1);
+    if (at <= 0) at = rest.lastIndexOf(' ', WIDTH);
     if (at <= 0) at = WIDTH;
     // Do not split a surrogate pair.
     const code = rest.charCodeAt(at - 1);

@@ -209,7 +209,7 @@ These are automated checks of the static files in Chromium. They are not an acce
 - At 100%, no Telugu word breaks. At 200%, Telugu at the body size stays whole. Some large words break, between aksharas only (for example the headwords మామయ్య and నమస్కారం).
 - At 320 px with 200% text, "Dictionary", "Reference" and "namaskaaram" are longer than their lines, so they break. The other Latin words stay whole.
 - Every link, button, search field and checkbox label in the frames is 44 by 44 CSS px or more.
-- The embedded Telugu font loads, and the files request nothing from the network.
+- The Telugu font from `../shared/telugu-font.css` loads, and the files request nothing from the network.
 - The designer looked at screenshots of a sample of the phone and desktop frames, light and dark.
 
 ## Not tested

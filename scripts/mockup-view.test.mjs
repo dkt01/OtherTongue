@@ -21,6 +21,24 @@ test('a line breaks between two tags', () => {
   ]);
 });
 
+test('a line breaks after a CSS rule', () => {
+  const rule = `.a{${'x'.repeat(150)}}`;
+  assert.deepEqual(view(rule + rule).split('\n'), [rule, rule]);
+});
+
+test('a brace just past the width does not hide an earlier tag break', () => {
+  const first = `<p>${'a'.repeat(100)}</p>`;
+  const second = `<p>${'b'.repeat(WIDTH - first.length - 3)}}</p>`;
+  assert.equal((first + second).indexOf('}'), WIDTH);
+  assert.equal(view(first + second).split('\n')[0], first);
+});
+
+test('a line with no tag or rule breaks at a space', () => {
+  const first = 'a'.repeat(150);
+  const second = 'b'.repeat(150);
+  assert.deepEqual(view(`${first} ${second}`).split('\n'), [first, ` ${second}`]);
+});
+
 test('base64 data becomes its length', () => {
   const html = `src: url(data:font/woff2;base64,${'A'.repeat(5000)})`;
   assert.equal(view(html), 'src: url(data:font/woff2;base64,[5000 characters])');

@@ -42,8 +42,10 @@ repos:
       # A font inside each mockup puts the file near the 500 KB limit, and nobody can read it.
       - id: design-mockup-font
         name: design mockups link the shared font
-        entry: 'data:(application/(x-)?)?font'
+        # A font MIME type anywhere, or any data URI but an image inside @font-face.
+        entry: 'data:(font/|application/(x-)?font|application/vnd\.ms-(fontobject|opentype))|@font-face\s*\{[^}]*?data:(?!image/)'
         language: pygrep
+        args: [--multiline, --ignore-case]
         files: ^design/.*\.html$
       - id: cargo-fmt
         name: cargo fmt

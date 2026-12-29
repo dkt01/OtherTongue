@@ -307,7 +307,7 @@ If A is chosen, take two ideas from C. The first is the progress text "3 done th
 ### Not tested (needs Playwright, a device or a human)
 
 - Rendering of: reflow at 320 px, 200 % text, 400 % zoom, text spacing (1.4.12), landscape, `forced-colors` and `prefers-contrast`. The Playwright check covered only overflow at 360 px, target size and the sticky rows.
-- Glyph rendering. Whether the 44 px Telugu word, conjuncts and vowel signs show with no dotted circles in the embedded font. A native reader must check it.
+- Glyph rendering. Whether the 44 px Telugu word, conjuncts and vowel signs show with no dotted circles in the app font. A native reader must check it.
 - TalkBack on Android 13 and NVDA on Windows 11. Check the real speech of the live regions and the order of the choices. Check whether `te-Latn` is read with a Telugu voice. Check how NVDA reads `lang="te"` when Windows has no Telugu voice.
 - Ask `qa` for an automated TalkBack (ADB) and NVDA test. It should open an item, answer, Undo, Skip, go offline and try again. Label it `accessibility`.
 - Keyboard-only flow in Chrome and Firefox. Ask `qa` for a Playwright test with axe-core on each screen.

@@ -2,7 +2,10 @@
  * The Telugu font of the design mockups. Link this file; do not embed a font in a mockup.
  * Noto Sans Telugu subset, SIL Open Font License 1.1, not BSD-3-Clause. It has the bytes of
  * apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2.
+ * Copyright 2022 The Noto Project Authors (https://github.com/notofonts/telugu)
  * License: apps/web/public/fonts/noto-sans-telugu/OFL.txt (ADR-0003).
+ * The font is base64 here because every browser loads a stylesheet from file://, but a browser
+ * can refuse a font file from another folder.
  * Older mockups use the second family name.
  */
 @font-face {
