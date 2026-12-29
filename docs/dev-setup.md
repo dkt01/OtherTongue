@@ -90,7 +90,7 @@ The script moves the files of the half-finished folder into a `.broken-` folder.
 - If an install runs, or stopped less than a minute ago, the script does not repair. Wait, then run it again.
 - If no install is half-finished but a browser has no folder, the script shows the `npx playwright install` command to run.
 - The script does not check browsers inside `node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`).
-- The script does not apply `revisionOverrides` of Playwright, for example for WebKit on macOS 14. So on macOS, it does not report such a browser as not installed.
+- The script applies `revisionOverrides` of Playwright as Playwright does. For example, on macOS 14 it checks the older WebKit revision.
 
 Only `npm run doctor` and `npm run test:e2e:select` also check for a half-finished install and a test browser that is not installed. The other test commands do not. `npm run doctor` warns. `npm run test:e2e:select` stops before its tests, or only warns if you give Playwright options ([building.md](building.md#selected-end-to-end-tests)). Neither one repairs or installs. To show only these warnings, run:
 

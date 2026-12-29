@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -114,7 +114,11 @@ test('moves a folder away while a program in it runs', async (t) => {
 
 test('uses the folder that Playwright uses on each system', () => {
   assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: '0' }), null);
-  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: 'x' }), 'x');
+  const from = tmpdir();
+  const relative = { PLAYWRIGHT_BROWSERS_PATH: 'x', INIT_CWD: from };
+  assert.equal(registryDir(relative), join(from, 'x'));
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: 'x' }), resolve('x'));
+  assert.equal(registryDir({ PLAYWRIGHT_BROWSERS_PATH: from, INIT_CWD: 'y' }), from);
   assert.equal(registryDir({ LOCALAPPDATA: 'l' }, 'win32', 'h'), join('l', 'ms-playwright'));
   assert.equal(registryDir({}, 'darwin', 'h'), join('h', 'Library', 'Caches', 'ms-playwright'));
   assert.equal(registryDir({}, 'linux', 'h'), join('h', '.cache', 'ms-playwright'));
@@ -166,6 +170,8 @@ function script(browsersPath, ...args) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     env: {
       ...process.env,
+      // A host with no revision override, so that the folder names do not depend on the computer.
+      PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: 'win64',
       PLAYWRIGHT_BROWSERS_PATH: browsersPath,
       PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:1',
     },
@@ -251,12 +257,54 @@ test('adds a line when an install runs', (t) => {
   assert.match(browserProblems(root, BROWSERS).at(-1), /^An install runs now/);
 });
 
-test('on macOS, does not call a browser with a revision override missing', (t) => {
+test('checks the folder of the revision override of the host', (t) => {
   const root = registry(t);
-  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: { mac14: '9' } }];
-  assert.deepEqual(missingBrowsers(root, browsers, 'darwin'), []);
-  assert.deepEqual(missingBrowsers(root, browsers, 'win32'), ['webkit']);
+  const overrides = { mac14: '9', 'mac14-arm64': '9' };
+  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: overrides }];
+  const old = folder(root, 'webkit_mac14_arm64_special-9');
+
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac14'), ['webkit']);
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac14-arm64'), []);
+  assert.deepEqual(
+    brokenBrowsers(root, browsers, 'mac14-arm64').map(({ dir }) => dir),
+    [old],
+  );
+  // macOS 15 has no override.
+  assert.deepEqual(missingBrowsers(root, browsers, 'mac15-arm64'), ['webkit']);
+  assert.deepEqual(brokenBrowsers(root, browsers, 'mac15-arm64'), []);
 });
+
+// The real browsers.json and the real host name of playwright-core. An update of Playwright that
+// moves the host name makes this test fail.
+for (const [host, webkit] of [
+  ['mac14', 'webkit_mac14_special'],
+  ['mac14-arm64', 'webkit_mac14_arm64_special'],
+  ['mac15', 'webkit'],
+  ['mac15-arm64', 'webkit'],
+]) {
+  test(`--check on ${host} wants the folder ${webkit}`, (t) => {
+    const root = registry(t);
+    for (const { name, revision } of NEEDED.filter((b) => b.name !== 'webkit')) {
+      folder(root, `${name.replaceAll('-', '_')}-${revision}`, { complete: true });
+    }
+    const run = () =>
+      spawnSync(process.execPath, [SCRIPT, '--check'], {
+        env: {
+          ...process.env,
+          PLAYWRIGHT_BROWSERS_PATH: root,
+          PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: host,
+        },
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+    assert.match(run().stderr, /Not installed: webkit\./);
+
+    const { revision, revisionOverrides } = NEEDED.find((b) => b.name === 'webkit');
+    folder(root, `${webkit}-${revisionOverrides?.[host] ?? revision}`, { complete: true });
+    const done = run();
+    assert.equal(done.status, 0, done.stderr);
+  });
+}
 
 test('--check prints nothing when all is well, and else exits 1', (t) => {
   const root = registry(t);
@@ -410,4 +458,20 @@ test('--checkout uses its own checkout first, then another checkout', (t) => {
   assert.equal(found(), realpathSync.native(main));
   install(linked);
   assert.equal(found(), realpathSync.native(linked));
+});
+
+test('a checkout needs the override revision that its own playwright-core names', (t) => {
+  const root = registry(t);
+  const env = { PLAYWRIGHT_BROWSERS_PATH: root };
+  const dir = checkout(t);
+  const core = join(dir, 'node_modules', 'playwright-core');
+  mkdirSync(join(core, 'lib'));
+  writeFileSync(join(core, 'lib', 'coreBundle.js'), "exports.utils = { hostPlatform: 'mac14' };");
+  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: { mac14: '9' } }];
+  writeFileSync(join(core, 'browsers.json'), JSON.stringify({ browsers }));
+
+  folder(root, 'webkit-10', { complete: true });
+  assert.equal(canRender(dir, 'webkit', env), false);
+  folder(root, 'webkit_mac14_special-9', { complete: true });
+  assert.equal(canRender(dir, 'webkit', env), true);
 });

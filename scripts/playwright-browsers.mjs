@@ -23,7 +23,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const NAMES = ['chromium', 'chromium-headless-shell', 'firefox', 'webkit', 'ffmpeg', 'winldd'];
@@ -39,7 +39,8 @@ const LOCK_FRESH_MS = 60_000;
 export function registryDir(env = process.env, platform = process.platform, home = homedir()) {
   const set = env.PLAYWRIGHT_BROWSERS_PATH;
   if (set === '0') return null;
-  if (set) return set;
+  // Playwright resolves a relative path against the folder where npm started.
+  if (set) return isAbsolute(set) ? set : resolve(env.INIT_CWD || process.cwd(), set);
   if (platform === 'win32') {
     return join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'ms-playwright');
   }
@@ -47,32 +48,51 @@ export function registryDir(env = process.env, platform = process.platform, home
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'ms-playwright');
 }
 
-// Not covered: `revisionOverrides` in browsers.json (WebKit on macOS 14 has another revision).
-// So `missingBrowsers` skips such a browser on macOS.
-function folders(root, browsers) {
+/**
+ * The host name that the playwright-core in `dir` uses in `revisionOverrides`, such as
+ * `mac14-arm64`, or null if the package cannot load.
+ */
+function hostPlatform(dir) {
+  try {
+    const require = createRequire(import.meta.url);
+    return require(join(dir, 'lib', 'coreBundle.js')).utils.hostPlatform;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The folder of each browser, as Playwright names it. A host in `revisionOverrides` of
+ * browsers.json (WebKit on macOS 14) has another revision and another folder name.
+ * Without `host`, the playwright-core in `core` names the host of this computer.
+ */
+function folders(root, browsers, host, core = playwright()?.dir) {
   return browsers
     .filter(({ name }) => NAMES.includes(name))
-    .map(({ name, revision }) => ({
-      name,
-      dir: join(root, `${name.replaceAll('-', '_')}-${revision}`),
-    }));
+    .map(({ name, revision, revisionOverrides }) => {
+      const key = revisionOverrides && (host ?? hostPlatform(core));
+      const override = revisionOverrides?.[key];
+      const prefix = override ? `${name}_${key}_special` : name;
+      return {
+        name,
+        dir: join(root, `${prefix.replaceAll('-', '_')}-${override ?? revision}`),
+      };
+    });
 }
 
 /**
  * The browsers of this Playwright version that have a folder without the marker file.
  * Playwright writes the marker last. A browser with no folder is not in the list.
  */
-export function brokenBrowsers(root, browsers) {
-  return folders(root, browsers).filter(
+export function brokenBrowsers(root, browsers, host) {
+  return folders(root, browsers, host).filter(
     ({ dir }) => existsSync(dir) && !existsSync(join(dir, 'INSTALLATION_COMPLETE')),
   );
 }
 
 /** The names to give to `playwright install` for the test browsers that have no folder. */
-export function missingBrowsers(root, browsers, platform = process.platform) {
-  // A complete browser of an override revision must not stop a test run.
-  const known = browsers.filter((b) => platform !== 'darwin' || !b.revisionOverrides);
-  const names = folders(root, known)
+export function missingBrowsers(root, browsers, host) {
+  const names = folders(root, browsers, host)
     .filter(({ dir }) => !existsSync(dir))
     .map(({ name }) => name.replace('-headless-shell', ''));
   return [...new Set(names)].filter((name) => E2E.includes(name));
@@ -87,7 +107,7 @@ export function installRunning(root, now = Date.now()) {
 }
 
 const BUSY =
-  'An install runs now, or one stopped less than a minute ago. Wait for it to end. Then run this again.';
+  'An install runs now, or one stopped less than a minute ago. Wait. Then run this again.';
 const REPAIR = 'To repair: node scripts/playwright-browsers.mjs --repair';
 const halfFinished = ({ name, dir }) => `Half-finished install of ${name}: ${dir}`;
 
@@ -102,11 +122,11 @@ function notInstalled(missing) {
 }
 
 /** One line for each problem that stops a test browser, with the command that fixes it. */
-export function browserProblems(root, browsers, now = Date.now()) {
-  const problems = brokenBrowsers(root, browsers).map(
+export function browserProblems(root, browsers, now = Date.now(), host) {
+  const problems = brokenBrowsers(root, browsers, host).map(
     (broken) => `${halfFinished(broken)}. ${REPAIR}`,
   );
-  const missing = missingBrowsers(root, browsers);
+  const missing = missingBrowsers(root, browsers, host);
   if (missing.length) problems.push(notInstalled(missing));
   if (problems.length && installRunning(root, now)) problems.push(BUSY);
   return problems;
@@ -196,6 +216,8 @@ export function canRender(checkout, engine = 'chromium', env = process.env) {
   const needed = folders(
     root,
     browsers.filter(({ name }) => names.includes(name)),
+    undefined,
+    join(modules, 'playwright-core'),
   );
   return (
     needed.length === names.length &&
