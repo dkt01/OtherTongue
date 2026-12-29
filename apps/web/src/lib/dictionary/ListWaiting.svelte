@@ -9,7 +9,7 @@
 </script>
 
 <div class="view-switch"></div>
-<div class="unready" aria-hidden="true">
+<div class="list-head" aria-hidden="true">
   <div class="search-field">
     <!-- A copy of the field of DictionaryList.svelte, for its size. -->
     <span class="name">Search words</span>

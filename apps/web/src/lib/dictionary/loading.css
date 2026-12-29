@@ -80,7 +80,7 @@
 }
 
 /* A part above the list that is not there yet keeps its place. */
-.path .unready {
+.path .list-head {
   visibility: hidden;
 }
 
