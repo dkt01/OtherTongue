@@ -18,6 +18,7 @@ This guide works on Windows, macOS and Linux.
 | `cargo-deny` | optional; needed to run the Rust dependency check on your machine | `cargo install cargo-deny --locked` ([building.md](building.md)) |
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
+| `asd-ste100` skill | optional. The `docs-proofreader` agent loads it at startup. Without it, the agent uses [writing-guide.md](writing-guide.md). | `git clone https://github.com/danyuchn/asd-ste100-skill ~/.claude/skills/asd-ste100` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 
 The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
