@@ -4,6 +4,6 @@
  * it: about.test.ts fails if a date row cites an order that it does not name.
  */
 export const DATE_ORDERS_SENTENCE =
-  'Festival dates for 2027 that change from year to year come from Telangana G.O.Rt.No.1743 of ' +
-  '28 November 2026, Andhra Pradesh G.O.Rt.No.2231 of 30 November 2026, and Government of India ' +
-  'memorandum F.No.12/2/2023-JCA of 16 July 2026.';
+  'The 2027 dates of moving festivals come from Telangana G.O.Rt.No.1743 (28 November 2026), ' +
+  'Andhra Pradesh G.O.Rt.No.2231 (30 November 2026) and Government of India ' +
+  'F.No.12/2/2023-JCA (16 July 2026).';

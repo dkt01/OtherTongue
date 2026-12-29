@@ -34,7 +34,8 @@
       "sources": [
         {
           "source": "te-src-goi-dopt-holidays-2027",
-          "locator": "Entry for Easter Sunday"
+          "locator": "Entry for Easter Sunday",
+          "note": "Neither state order gives this day. The memorandum lists it as a restricted holiday."
         }
       ]
     }

@@ -24,12 +24,12 @@
         {
           "source": "te-src-go-tg-holidays-2027",
           "locator": "Entry for Ramzan",
-          "note": "The order gives 10 March 2027 as the expected day. The row adds 1 day on each side."
+          "note": "The order gives 10 March 2027. The row adds 1 day on each side."
         },
         {
           "source": "te-src-go-ap-holidays-2027",
           "locator": "Entry for Ramzan",
-          "note": "The order gives 10 March 2027 as the expected day. The row adds 1 day on each side."
+          "note": "The order gives 10 March 2027. The row adds 1 day on each side."
         }
       ]
     }
