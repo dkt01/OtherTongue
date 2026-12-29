@@ -1,7 +1,7 @@
 # Spec: dictionary search, word list, entry page and the learned-words filter
 
 - **Status:** Proposed (bead OtherTongue-6l7.27). Bead OtherTongue-6l7.71 builds the index and the matching. Beads OtherTongue-6l7.72 (search screen), OtherTongue-6l7.73 (entry page), OtherTongue-6l7.74 (categories) and OtherTongue-6l7.75 (learned-words filter) build the screens. Bead OtherTongue-6l7.34 designs the screens from this spec.
-- **Word list:** Bead OtherTongue-cdta.73.3 adds the word list of the landing page (section 16). Beads OtherTongue-cdta.73.6 to OtherTongue-cdta.73.10 and OtherTongue-cdta.73.12 build it. Beads OtherTongue-cdta.73.6 and OtherTongue-cdta.73.7 built the order, the list, and 2 states of section 16.4: "List" and "The word list chunk does not load". The other parts of section 16 are not built yet. Bead OtherTongue-cdta.73.11 checks it.
+- **Word list:** Bead OtherTongue-cdta.73.3 adds the word list of the landing page (section 16). Beads OtherTongue-cdta.73.6 to OtherTongue-cdta.73.10 and OtherTongue-cdta.73.12 build it. Beads OtherTongue-cdta.73.6 and OtherTongue-cdta.73.7 built the order, the list, and 2 states of section 16.4: "List" and "The word list chunk does not load". Bead OtherTongue-cdta.73.8 built the other states of the list in section 16.4 and the entrance. The other parts of section 16 are not built yet. Bead OtherTongue-cdta.73.11 checks it.
 - **Decisions:** [ADR-0008](../adr/0008-content-schema.md) (fields, D3 spelling lists), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 4, rule 13 (no akshara), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (packs, local databases), [ADR-0006](../adr/0006-tts-model-credits-and-clip-replacement.md) D10, D12 and Q2, [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 2, rule 6, and [ADR-0017](../adr/0017-render-audio-on-a-local-machine.md) section 5. If this spec and an ADR disagree, the ADR wins.
 - **Inputs:** [romanization.md](romanization.md) section 4.6 (romanized matching and the search key), [keyboard.md](keyboard.md) section 6 (normalization and the akshara segmenter), [progress.md](progress.md) section 6 (learned words).
 
@@ -426,7 +426,7 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | "Show all words" in the empty state and at the end of a learned list | The check box is off and saved. The list has all words. The focus is on the first row. | cdta.73.7, cdta.73.8 |
 | Word list: a learner with no learned words | The text of H23 and "Show all words". No zero and no letter heading. The check box is on. | cdta.73.8 |
 | Word list, check box on, a card only for `te-digit-1` | "No learned words to show here yet. Words that you learn in a lesson come here.", and "Show all words" | cdta.73.8 |
-| Word list, check box on, the event log cannot be read | "Your learned words could not be read.", and "Show all words". The text of H23 does not show. | 2pjs |
+| Word list, check box on, the event log cannot be read | "Your learned words could not be read.", and "Show all words". The text of H23 does not show. | cdta.73.8 |
 | Word list: load the page, with reduced motion and without | One loading look, then the list. No flash of the empty state or of words that are not learned. | cdta.73.8 |
 | Word list: open a word far down, then "Back", also with no network. Also "Forward" and "Back" of the browser. | The row is at the same place, plus or minus one row, and has the focus | cdta.73.9 |
 | Word list: scroll, then reload. Scroll, open the place You, then "Back". | The same part shows. After the reload no focus moves. After "Back" the focus is on a row in view. | cdta.73.9 |
@@ -509,7 +509,7 @@ Key 5 of section 7 uses the normalized Latin string, so search results can have 
 
 | State | What shows | Message of the status line |
 |---|---|---|
-| Loading | The title, the field, the check box and one loading look. The field and the check box work. | Loading |
+| Loading | The title, the field, the check box and one loading look. The field and the check box work. | "Loading the dictionary…" |
 | List, check box on | The learned words. After the last word: a text that says where learned words come from, and "Show all words". | "54 learned words, A to Z." |
 | List, check box off | All words of section 16.1. Learned words have the tag "Learned". | "278 words, A to Z." |
 | Check box on, no word in the list (H23) | "Show all words". No letter heading, no zero and no empty box. | "You have no learned words yet. Words that you learn in a lesson come here." If a digit entry (section 16.1, rule 2) is learned: "No learned words to show here yet. Words that you learn in a lesson come here." |
@@ -531,8 +531,8 @@ A count of 1 has the singular: "1 learned word, A to Z." and "1 word, A to Z."
    3. If the control that has the focus goes away, the focus goes to a control near it. From "Show all words" in the empty state, it goes to the check box. From a row, it goes to the next row, or else to the row before it. It goes to the `h1` only if there is no such control.
    4. This rule is for a change of the learned words. After "Try again" of the word list chunk, the focus goes to the `h1` (the table above).
 7. **Cleared field.** When the outcome becomes `empty`, the list shows from its first letter. The app does not go back to an earlier place in the list, because the field is above the list and the app does not scroll the page (rule 5). The focus stays in the field.
-8. **Learned words that the app cannot read.** The screen does not say that the learner has no learned words. It says that it could not read them, and it offers "Show all words". With the check box off, the list has all words and no tag "Learned". If only a later read fails, the screen keeps the learned words that it has. Bead OtherTongue-2pjs owns this case for search and for the list.
-9. **Entrance.** The motion of the design plays one time, after the first load of a visit. It does not play after "Back", a change of the check box, a search or a cleared field. A row takes a tap and the focus while it moves.
+8. **Learned words that the app cannot read.** The screen does not say that the learner has no learned words. It says that it could not read them, and it offers "Show all words". With the check box off, the list has all words and no tag "Learned". If only a later read fails, the screen keeps the learned words that it has. Bead OtherTongue-cdta.73.8 built this case for the list. Bead OtherTongue-2pjs owns it for search.
+9. **Entrance.** The motion of the design plays one time, after the first load of a visit. It does not play after "Back", a change of the check box, a search or a cleared field. A row takes a tap and the focus while it moves. It also does not play when the first learned word comes to an empty list during a visit. When the list first shows, the app sets `otListShown` in `history.state`, and it keeps the other fields. A history entry with this mark has no entrance, also after a reload. The write of the query and the other fields of section 11.3, rule 2 keeps the mark.
 
 ### 16.5 Return to the same place
 
@@ -572,7 +572,8 @@ A count of 1 has the singular: "1 learned word, A to Z." and "1 word, A to Z."
 | The order and the letter groups, a pure function with no clock, no database and no settings | The dictionary module chunk (4.3 of 7 KiB on 2026-12-25), in a file of its own. It shares the normalization of section 4, rule 3 with `search.ts`. | cdta.73.6 |
 | The list, its letter headings and the sheet. The empty state, the end of a learned list, the entrance, the texts of the messages of section 16.4, and the code that finds and restores the place | The word list chunk (section 9, definition 10), a new lazy chunk. The prototype of the list and the sheet was 2.1 of 3 KiB. | cdta.73.7 to cdta.73.9, cdta.73.12 |
 | The row | One component for the results and the list. It stays in the screen chunk. | cdta.73.7 |
-| The choice between the results and the list, the `import()` of the word list chunk, the loading look, the error of that chunk, the status region and the new field of `history.state`. The loading look is also the look while the screen chunk loads, so its component is in the initial JS | The screen chunk (8.9 of 9 KiB with bead OtherTongue-cdta.73.7, so about 0.1 KiB is left) | cdta.73.7 to cdta.73.9 |
+| The choice between the results and the list, the `import()` of the word list chunk, the error of that chunk, the status region and the new field of `history.state` | The screen chunk (8.9 of 9 KiB with bead OtherTongue-cdta.73.7, so about 0.1 KiB is left) | cdta.73.7 to cdta.73.9 |
+| The loading look. It is also the look while the screen chunk loads | The initial JS | cdta.73.8 |
 | The focus on arrival | The initial JS and the screen chunk | cdta.73.10 |
 
 If the screen chunk is too large, first move code that only the word list uses to the word list chunk. If one of the two chunks is still too large after this move, obey section 9, definition 6: stop and report, and do not raise the budget. The initial load has no code of the list.

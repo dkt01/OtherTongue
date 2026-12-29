@@ -99,10 +99,37 @@
 
 /*
  * The screens take the place of the loading page of the app. The motion of a change of place played
- * on that page, so it does not play a second time (App.svelte sets `data-waited`). The motion
- * then shows nothing: its start state is the state of the part (path.css, "Motion").
+ * on that page, so it does not play a second time (App.svelte sets `data-waited`). The motion of
+ * the page and of the mark of the place then shows nothing: its start state is the state of the
+ * part (path.css, "Motion").
  */
-:root[data-waited] .path.shell :is(main > .contents > :first-child) {
+:root[data-waited] .path.shell :is(main > .contents > :first-child),
+:root[data-waited] .path .place[data-focus='place-dictionary'][aria-current='page'] {
   --_motion-from: none;
   --_motion-o: 1;
+}
+
+/*
+ * The fade of reduced motion does not read these properties. It takes no time here. Not
+ * `animation: none`: when such a rule goes away, the browser starts the fade again.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-waited] .path.shell :is(main > .contents > :first-child) {
+    animation-duration: 0s;
+  }
+}
+
+/* Motion 13 goes on when the screens take the place of the loading page (ListBlocks.svelte). */
+@media (prefers-reduced-motion: no-preference) {
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(n) {
+    animation-delay: var(--_ran, 0ms);
+  }
+
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(2) {
+    animation-delay: calc(var(--_ran, 0ms) + var(--c-motion-stagger));
+  }
+
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(3) {
+    animation-delay: calc(var(--_ran, 0ms) + 2 * var(--c-motion-stagger));
+  }
 }

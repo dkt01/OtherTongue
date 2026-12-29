@@ -158,7 +158,7 @@ The rise of 12 px is the rise of the lines of the list of gains in motion 10. Th
 
 Rules:
 
-1. **A part is a letter heading or a row.** The parts that rise are the first 8 parts of the list, in the order of the page. Part 1 starts at once. Each next part starts one unit of `--c-motion-stagger` after the part before it. Thus the last part starts after 7 units, and the motion ends after 595 ms. A list with fewer than 8 parts moves each of its parts.
+1. **A part is a letter heading or a row.** The parts that rise are the first 8 parts of the list, in the order of the page. Part 1 starts at once. Each next part starts one unit of `--c-motion-stagger` after the part before it. Thus the last part starts after 7 units, and the motion ends after 595 ms. A list with fewer than 8 parts moves each of its parts. A part that is below the window does not move, because nobody sees it.
 2. The mockups show a list whose first letter has 7 rows or more. There the 8 parts are the heading of the first letter and its first 7 rows. In a list whose first letter has fewer rows, the heading of the next letter is one of the 8 parts ([R23](changing-the-standard.md#open-decisions)).
 3. Each other part of the list is there at once. It does not wait for the 8 parts.
 4. **The motion plays one time,** after the first load of a visit. It does not play after "Back" from a word, after a change of the check box, after a search or after an emptied field. The [dictionary spec](../specs/dictionary.md) owns this rule (its section 16.4, rule 9).

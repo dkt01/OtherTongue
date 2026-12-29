@@ -103,15 +103,20 @@ const answered = (itemRef: string, grade = 'correct') => ({
 const onlyLearned = (page: Page) => page.getByRole('checkbox', { name: 'Only learned words' });
 const showAll = (page: Page) => page.getByRole('button', { name: 'Show all words' });
 
+/** The address path of a lazy chunk of this build. */
+function chunkPath(source: string): string {
+  const manifest = JSON.parse(
+    readFileSync(join(FIRST_RELEASE, '.vite', 'manifest.json'), 'utf8'),
+  ) as Record<string, { file: string }>;
+  return `/${manifest[source]!.file}`;
+}
+
 /**
  * The address path of the index code of this build. The sync code also has a chunk with the name
  * `engine-*.js`, which the app loads at start, so the name does not identify the index code.
  */
 function indexCodePath(): string {
-  const manifest = JSON.parse(
-    readFileSync(join(FIRST_RELEASE, '.vite', 'manifest.json'), 'utf8'),
-  ) as Record<string, { file: string }>;
-  return `/${manifest['src/lib/dictionary/engine.ts']!.file}`;
+  return chunkPath('src/lib/dictionary/engine.ts');
 }
 
 /**
@@ -1312,14 +1317,6 @@ test.describe('word list', () => {
   }
 });
 
-/** The address path of a lazy chunk of this build. */
-function chunkPath(source: string): string {
-  const manifest = JSON.parse(
-    readFileSync(join(FIRST_RELEASE, '.vite', 'manifest.json'), 'utf8'),
-  ) as Record<string, { file: string }>;
-  return `/${manifest[source]!.file}`;
-}
-
 /** Holds back a file until the returned function runs. */
 async function hold(page: Page, path: string): Promise<() => void> {
   let release = () => {};
@@ -1366,13 +1363,16 @@ test.describe('word list: loading, entrance and empty state', () => {
     // With a service worker, the routes below do not get the requests.
     test.use({ serviceWorkers: 'block' });
 
-    for (const [layout, viewport] of [
-      ['phone', PHONE],
-      ['desktop', DESKTOP],
+    for (const [layout, viewport, reducedMotion] of [
+      ['phone', PHONE, 'no-preference'],
+      ['desktop', DESKTOP, 'no-preference'],
+      ['phone', PHONE, 'reduce'],
+      ['desktop', DESKTOP, 'reduce'],
     ] as const) {
-      test(`on a ${layout}, has one loading look, and no part moves`, async ({ page }) => {
+      const name = `on a ${layout} with motion "${reducedMotion}", has one loading look`;
+      test(name, async ({ page }) => {
         await page.setViewportSize(viewport);
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.emulateMedia({ reducedMotion });
         await openFestivalCourse(page);
         const screens = await hold(page, chunkPath('src/lib/dictionary/screen.ts'));
         const index = await hold(page, indexCodePath());
@@ -1403,6 +1403,28 @@ test.describe('word list: loading, entrance and empty state', () => {
         await expect(field(page)).toHaveCount(0);
         await atRest(page);
         const before = [await box(title), await box(text), await box(blocks(page).first())];
+        // From here, the page and the mark of the place stay at rest: no second page motion.
+        await page.evaluate(() => {
+          const moved: string[] = [];
+          Object.assign(window, { otMoved: moved });
+          const look = () => {
+            for (const part of document.querySelectorAll(
+              'main > .contents > :first-child, .place[aria-current="page"]',
+            )) {
+              const { opacity, transform } = getComputedStyle(part);
+              const still = transform === 'none' || transform === 'matrix(1, 0, 0, 1, 0, 0)';
+              if (opacity !== '1' || !still) moved.push(`${opacity} ${transform}`);
+            }
+          };
+          const frame = () => {
+            look();
+            if (!document.querySelector('.word-list')) requestAnimationFrame(frame);
+          };
+          addEventListener('animationstart', look, true);
+          frame();
+        });
+        const moved = () =>
+          page.evaluate(() => (window as unknown as { otMoved: string[] }).otMoved);
 
         screens();
         await expect(field(page)).toBeVisible();
@@ -1411,6 +1433,18 @@ test.describe('word list: loading, entrance and empty state', () => {
         expect([await box(title), await box(text), await box(blocks(page).first())]).toEqual(
           before,
         );
+        expect(await moved()).toEqual([]);
+        // The fade of the blocks goes on from the loading page. It does not start again.
+        if (reducedMotion === 'no-preference') {
+          const delay = await blocks(page)
+            .first()
+            .evaluate((block) => parseFloat(getComputedStyle(block).animationDelay));
+          expect(delay).toBeLessThan(0);
+        } else {
+          // With no mark, the fade of the screens does not start again.
+          await page.evaluate(() => delete document.documentElement.dataset.waited);
+          await expect(page.locator('main > .contents > :first-child')).toHaveCSS('opacity', '1');
+        }
         const controls = [await box(field(page)), await box(onlyLearned(page))];
         const first = await box(blocks(page).first());
 
@@ -1429,6 +1463,21 @@ test.describe('word list: loading, entrance and empty state', () => {
         expect(seen.blank).toBe(false);
         expect(seen.early).toBe(false);
         expect(seen.shift).toBeLessThanOrEqual(0.05);
+      });
+    }
+
+    for (const path of ['/dictionary/culture', '/dictionary/te-akka']) {
+      test(`the loading page of ${path} does not ask for a word`, async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await openFestivalCourse(page);
+        const screens = await hold(page, chunkPath('src/lib/dictionary/screen.ts'));
+        await page.goto(path, { waitUntil: 'commit' });
+        await expect(status(page)).toHaveText('Loading the dictionary…');
+        await expect(page.getByText('Choose a word')).toHaveCount(0);
+        const culture = path.endsWith('culture');
+        await expect(page.locator('.list-head')).toHaveCount(culture ? 0 : 1);
+        await expect(page.locator('main .panes')).toHaveCount(culture ? 0 : 1);
+        screens();
       });
     }
   });
@@ -1454,7 +1503,15 @@ test.describe('word list: loading, entrance and empty state', () => {
       }).observe(document.body, { childList: true, subtree: true, attributes: true });
     });
     await dictionaryPlace(page).press('Enter');
-    await expect.poll(() => starts(page)).toBe(8);
+    // The first 8 parts, without those below the window: nobody sees them.
+    const entering = page.locator('.word-list .enter');
+    await expect(entering.first()).toBeVisible();
+    const tops = await entering.evaluateAll((parts) =>
+      parts.map((part) => part.getBoundingClientRect().top),
+    );
+    expect(tops.length).toBeGreaterThan(3);
+    expect(tops.length).toBeLessThanOrEqual(8);
+    expect(Math.max(...tops)).toBeLessThan(PHONE.height);
     const moving = await page
       .locator('.word-list .enter')
       .evaluateAll((parts) =>
@@ -1478,6 +1535,9 @@ test.describe('word list: loading, entrance and empty state', () => {
     await expect(h1(page)).toBeFocused();
     await page.getByRole('button', { name: 'Back to results' }).click();
     await expect(row).toBeFocused();
+    // The parts that started before the press. The press ended the motion.
+    const played = await starts(page);
+    expect(played).toBeGreaterThan(0);
     await onlyLearned(page).check();
     await onlyLearned(page).uncheck();
     await field(page).fill('a');
@@ -1491,11 +1551,11 @@ test.describe('word list: loading, entrance and empty state', () => {
     await page.goBack();
     await expect(row).toBeVisible();
     await expect(page.locator('.word-list .enter')).toHaveCount(0);
-    expect(await starts(page)).toBe(8);
+    expect(await starts(page)).toBe(played);
     await places.getByRole('link', { name: 'You' }).click();
     await expect(h1(page)).toHaveText('You');
     await dictionaryPlace(page).click();
-    await expect.poll(() => starts(page)).toBe(16);
+    await expect.poll(() => starts(page)).toBe(played + tops.length);
   });
 
   test('shows no loading block when the words are in memory', async ({ page }) => {

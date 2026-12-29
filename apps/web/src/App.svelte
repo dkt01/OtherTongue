@@ -17,6 +17,7 @@
   import ListWaiting from './lib/dictionary/ListWaiting.svelte';
   import { PANES_MEDIA, placeAt, placePath, type Place, type ShellNav } from './lib/path/places';
   import {
+    CULTURE_PATH,
     DICTIONARY_PATH,
     EMAIL_PATH,
     FROM_SIGN_UP,
@@ -540,7 +541,8 @@
   {:else}
     <PageShell place="dictionary" nav={shellNav} content={dictionaryFailed}>
       <!-- The same columns as the screens, so no part moves when they come. -->
-      {@const wide = !dictionaryFailed && matchMedia(PANES_MEDIA).matches}
+      {@const culture = path.startsWith(CULTURE_PATH)}
+      {@const wide = !dictionaryFailed && !culture && matchMedia(PANES_MEDIA).matches}
       <div class="contents">
         <div class={wide ? 'panes' : 'page'}>
           <div>
@@ -553,11 +555,16 @@
                 </button>
               </div>
             {:else}
-              <ListWaiting />
+              <ListWaiting search={!culture} />
             {/if}
           </div>
           {#if wide}
-            <div class="entry-page"><p class="muted">Choose a word to see more about it.</p></div>
+            <div class="entry-page">
+              <!-- A path with a word opens that word, so no word is to choose. -->
+              {#if path === DICTIONARY_PATH}
+                <p class="muted">Choose a word to see more about it.</p>
+              {/if}
+            </div>
           {/if}
         </div>
       </div>

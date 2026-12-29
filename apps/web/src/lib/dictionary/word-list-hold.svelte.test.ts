@@ -96,5 +96,7 @@ describe('the empty list', () => {
     await tick();
     await tick();
     expect(document.activeElement).toBe(document.querySelector('[data-focus="only-learned"]'));
+    // The first word of a visit does not come with the entrance.
+    expect(document.querySelectorAll('.enter')).toHaveLength(0);
   });
 });

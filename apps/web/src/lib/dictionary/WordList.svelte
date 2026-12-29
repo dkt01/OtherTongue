@@ -9,9 +9,11 @@
   export function listStatus(
     { count, learnedDigit }: { count: number; learnedDigit: boolean },
     onlyLearned: boolean,
+    unread = false,
   ): string {
     if (count) return `${words(count, onlyLearned ? 'learned ' : '')}, A to Z.`;
     if (!onlyLearned) return '';
+    if (unread) return 'Your learned words could not be read.';
     const none = learnedDigit
       ? 'No learned words to show here yet.'
       : 'You have no learned words yet.';
@@ -50,9 +52,10 @@
   /**
    * The entrance plays at the first show of a visit (spec section 16.4, rule 9): not after "Back",
    * a change of the check box, a search or a cleared field. Each of these has a mark or a saved
-   * state in the history entry.
+   * state in the history entry. Not when the first word comes to an empty list during the visit.
    */
-  const arrival = !history.state?.[SHOWN] && !history.state?.[HISTORY_KEY];
+  const arrival =
+    untrack(() => groups.length > 0) && !history.state?.[SHOWN] && !history.state?.[HISTORY_KEY];
   if (!history.state?.[SHOWN]) history.replaceState({ ...history.state, [SHOWN]: true }, '');
 
   /**
@@ -63,7 +66,10 @@
     // A list beside no screen (the entry page of a phone) is not in view.
     if (!arrival || list.closest('[hidden]')) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const first = [...list.querySelectorAll<HTMLElement>('h2, li')].slice(0, 8);
+    // Not a part below the window. Firefox does not run its motion there, so it would have no end.
+    const first = [...list.querySelectorAll<HTMLElement>('h2, li')]
+      .slice(0, 8)
+      .filter((part) => part.getBoundingClientRect().top < innerHeight);
     const end = () => first.forEach((part) => part.classList.remove('enter'));
     first.forEach((part, index) => {
       part.style.setProperty('--_i', `${index}`);

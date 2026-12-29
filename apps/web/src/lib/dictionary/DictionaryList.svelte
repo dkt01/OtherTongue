@@ -82,6 +82,8 @@
   /** The learner used the toggle on this page. The saved state, when it arrives, is older. */
   let chosen = false;
   let learnedIds = $state.raw<ReadonlySet<string>>(new Set());
+  /** The first read of the learned words failed (spec section 16.4, rule 8). */
+  let unread = false;
 
   const result = $derived<SearchResult | null>(
     searcher ? searcher.search(query, { onlyLearned, learnedIds }) : null,
@@ -102,7 +104,7 @@
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
-    if (listed) return listModule?.listStatus(listed, onlyLearned) ?? '';
+    if (listed) return listModule?.listStatus(listed, onlyLearned, unread) ?? '';
     return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
@@ -178,6 +180,7 @@
           found.searcher(),
           readLearnedIds().catch((error: unknown) => {
             console.warn('dictionary: cannot read the learned words', error);
+            unread = true;
             return new Set<string>();
           }),
           readOnlyLearned(),
@@ -248,8 +251,10 @@
     if (phase !== 'ready') return;
     try {
       const learned = await readLearnedIds();
-      if (learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id)))
-        return;
+      const same =
+        learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id));
+      if (same && !unread) return;
+      unread = false;
       // An empty list has no row that a message can move.
       const empty = listed?.count === 0;
       learnedIds = learned;

@@ -85,6 +85,12 @@ describe('the word list', () => {
     expect(entering()).toEqual([]);
   });
 
+  it('says that it could not read the learned words, and not that there are none', () => {
+    const empty = { count: 0, learnedDigit: false };
+    expect(listStatus(empty, true, true)).toBe('Your learned words could not be read.');
+    expect(listStatus(empty, false, true)).toBe('');
+  });
+
   it('plays no entrance after a change that the history entry saved', () => {
     history.replaceState({ otDictionary: { query: '', shown: 50 } }, '');
     show(20, false);
