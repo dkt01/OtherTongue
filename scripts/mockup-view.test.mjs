@@ -28,7 +28,11 @@ test('base64 data becomes its length', () => {
 
 test('a part does not end in the middle of a surrogate pair', () => {
   const line = 'x'.repeat(WIDTH - 1) + '\u{1F600}'.repeat(10);
-  assert.ok(view(line).split('\n').every((part) => part.isWellFormed()));
+  assert.ok(
+    view(line)
+      .split('\n')
+      .every((part) => part.isWellFormed()),
+  );
 });
 
 test('the shared mockup font has the bytes of the app font', () => {
