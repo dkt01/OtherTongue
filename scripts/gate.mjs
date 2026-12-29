@@ -127,8 +127,6 @@ async function run(argv) {
     // After the wait: the other gates change the free room while this one waits.
     low = room(fileURLToPath(new URL('..', import.meta.url)));
     for (const warning of low.warnings) console.log(warning);
-    // Incremental files are some GB of a Rust target folder. A first build does not need them.
-    if (low.disk) process.env.CARGO_INCREMENTAL ??= '0';
   }
   const [program, args] = launch(argv);
   // CI keeps the full output. A person at a terminal keeps the live output. A gate inside

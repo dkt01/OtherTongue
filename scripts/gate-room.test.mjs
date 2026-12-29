@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { MIN_DISK_GB, MIN_MEMORY_GB, room } from './gate-room.mjs';
+import { freeDisk, MIN_DISK_GB, MIN_MEMORY_GB, room } from './gate-room.mjs';
 
 const GB = 1024 ** 3;
-const has = (disk, memory, setting) =>
-  room('.', { setting, disk: () => disk * GB, memory: () => memory * GB });
+const has = (disk, memory, setting, platform = 'linux') =>
+  room('.', { setting, platform, disk: () => disk * GB, memory: () => memory * GB });
 
 test('enough room gives no warning', () => {
   assert.deepEqual(has(MIN_DISK_GB, MIN_MEMORY_GB), { disk: false, memory: false, warnings: [] });
@@ -23,6 +23,13 @@ test('low disk and low memory each give one warning with the free amount', () =>
   assert.equal(has(1, 1).warnings.length, 2);
 });
 
+test('macOS has no memory check, and keeps the disk check', () => {
+  const found = has(1, 0, '', 'darwin');
+  assert.equal(found.memory, false);
+  assert.equal(found.disk, true);
+  assert.equal(found.warnings.length, 1);
+});
+
 test('OT_GATE_ROOM=off turns the check off', () => {
   assert.deepEqual(has(0, 0, 'off').warnings, []);
 });
@@ -35,5 +42,7 @@ test('a value that cannot be read gives no warning', () => {
 });
 
 test('the real readers work on this machine', () => {
+  const free = freeDisk(process.cwd());
+  assert.ok(Number.isFinite(free) && free > 0, String(free));
   assert.ok(Array.isArray(room(process.cwd(), { setting: '' }).warnings));
 });

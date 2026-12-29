@@ -446,16 +446,14 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 
 ### Room for the gates
 
-Parallel sessions share one disk and one memory. Before a heavy gate runs, after it gets its slot, `scripts/gate.mjs` prints a warning if the drive of the worktree has less than 10 GB free, or if the machine has less than 4 GB of memory free. It prints the warning again if the gate fails. `npm run gates` prints the same warning at the end of its list. CI has no warning. The warning stops no gate. [`OT_GATE_ROOM=off`](configuration.md#development-and-tests) turns it off.
-
-With low disk, the gate also sets `CARGO_INCREMENTAL=0` for its command, unless the variable has a value already. Rust then writes no incremental files.
+Parallel sessions share one disk and one memory. Before a heavy gate runs, `scripts/gate.mjs` checks the room, after the gate gets its slot. It prints a warning if the drive of the worktree has less than 10 GB free. It also prints a warning if the machine has less than 4 GB of memory free. It prints each warning again if the gate fails. `npm run gates` prints the same warnings at the end of its list. macOS has no memory check, because Node.js counts only the free pages there. CI has no warning. The warning stops no gate. [`OT_GATE_ROOM=off`](configuration.md#development-and-tests) turns it off.
 
 After a disk warning, make room before you run the gates:
 
-- Run `cargo clean` in your own worktree only. A Rust build takes some GB.
+- Run `cargo clean` in your own worktree only. A Rust build takes about 5 GB per worktree.
 - After merged PRs, run `/cleanup`. It removes finished worktrees, test containers and test images.
 - `docker system df` shows the space that Docker uses. Images and the build cache are shared by all sessions, so ask the human before you prune them.
-- If there is still no room, do not run the gate. A gate that a CI job runs goes in the Review Packet under "Ran only in CI".
+- If there is still no room, do not run the gate. If a CI job runs the gate, list it in the Review Packet under "Ran only in CI". If no CI job runs it (`pre-commit`), stop and report.
 
 After a memory warning, wait until the other heavy gates end, or lower [`OT_GATE_SLOTS`](configuration.md#development-and-tests) in all sessions.
 
