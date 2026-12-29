@@ -444,6 +444,19 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 - The operating system frees the slot when the gate process ends, also when it is killed. A killed gate can leave its command running, so more than 3 can run for that time.
 - [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. A wrong value gives 3 and a message. Use the same value in all sessions.
 
+### Room for the gates
+
+Parallel sessions share one disk and one memory. Before a heavy gate runs, `scripts/gate.mjs` checks the room, after the gate gets its slot. It prints a warning if the drive of the worktree has less than 10 GB free. It also prints a warning if the machine has less than 4 GB of memory free. It prints each warning again if the gate fails. `npm run gates` prints the same warnings at the end of its list. macOS has no memory check, because Node.js counts only the free pages there. CI has no warning. The warning stops no gate. [`OT_GATE_ROOM=off`](configuration.md#development-and-tests) turns it off.
+
+After a disk warning, make room before you run the gates:
+
+- Run `cargo clean` in your own worktree only. A Rust build takes about 5 GB per worktree.
+- After merged PRs, run `/cleanup`. It removes finished worktrees, test containers and test images.
+- `docker system df` shows the space that Docker uses. Images and the build cache are shared by all sessions, so ask the human before you prune them.
+- If there is still no room, do not run the gate. If a CI job runs the gate, list it in the Review Packet under "Ran only in CI". If no CI job runs it (`pre-commit`), stop and report.
+
+After a memory warning, wait until the other heavy gates end, or lower [`OT_GATE_SLOTS`](configuration.md#development-and-tests) in all sessions.
+
 ### Test time and shorter runs
 
 On a Windows computer with 8 logical processors, `npm test` takes about 5 minutes. It takes longer when other work runs on the computer. That is more than the 2-minute default timeout of the Claude Code Bash tool. Give the command a timeout of 10 minutes (`600000` ms), or run it in the background.

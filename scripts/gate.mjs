@@ -7,7 +7,8 @@
 // tool (MAX_WHOLE), the log without the PASSING lines. The exit code is the one of the command.
 //
 // A heavy command (tests, clippy, pre-commit) first waits for one of the machine-wide slots of
-// gate-slots.mjs. CI does not.
+// gate-slots.mjs. Then it warns if the machine has little free disk or memory (gate-room.mjs).
+// CI does neither.
 import { spawn } from 'node:child_process';
 import {
   closeSync,
@@ -22,6 +23,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 
+import { room } from './gate-room.mjs';
 import { isHeavy, takeSlot } from './gate-slots.mjs';
 
 // An agent tool cuts off a longer output, and the failure can be in the part that it cuts.
@@ -116,11 +118,15 @@ async function run(argv) {
   // A command that a heavy gate starts is a part of that gate, so it takes no second slot.
   // The lifecycle name is the npm script that started this gate, which tells more than argv.
   const script = process.env.npm_lifecycle_event;
+  let low = { warnings: [] };
   if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv, script)) {
     // Under npm exec the name is "npx", which is not a script.
     const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
     await takeSlot(command);
     process.env.OT_GATE_SLOT_HELD = '1';
+    // After the wait: the other gates change the free room while this one waits.
+    low = room(fileURLToPath(new URL('..', import.meta.url)));
+    for (const warning of low.warnings) console.log(warning);
   }
   const [program, args] = launch(argv);
   // CI keeps the full output. A person at a terminal keeps the live output. A gate inside
@@ -161,6 +167,7 @@ async function run(argv) {
       process.stdout.write(withoutPassing(text));
     }
     const reason = signal ? `signal ${signal}` : `exit code ${code}`;
+    for (const warning of low.warnings) process.stdout.write(`\n${warning}`);
     process.stdout.write(`\ngate: ${name} FAILED (${reason}). Full log: ${path}\n`);
   });
 }

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { affects, changedFiles, skipped } from './ci-changes.mjs';
+import { room } from './gate-room.mjs';
 
 const CADDY_IMAGE =
   'caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
@@ -266,6 +267,9 @@ function main() {
   if (values.base.startsWith('-')) throw new Error(`not a git ref: ${values.base}`);
   const { root, mergeBase, files } = localChanges(process.cwd(), values.base);
   console.log(report(files, mergeBase, imageOf(root)));
+  // Last, so that a reader of the end of the list sees it. Some gates do not run through gate.mjs.
+  const { warnings } = room(root);
+  if (warnings.length > 0) console.log(['', ...warnings].join('\n'));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

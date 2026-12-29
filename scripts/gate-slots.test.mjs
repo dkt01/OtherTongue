@@ -16,7 +16,7 @@ const newSpace = () => (next += 4); // no test uses more than 3 slots
 
 /** The environment of an agent shell: no CI and no outer gate. */
 function env(space, extra) {
-  const clean = { ...process.env, OT_GATE_SLOT_SPACE: String(space) };
+  const clean = { ...process.env, OT_GATE_SLOT_SPACE: String(space), OT_GATE_ROOM: 'off' };
   for (const name of ['CI', 'OT_GATE', 'OT_GATE_SLOTS', 'OT_GATE_SLOT_HELD']) delete clean[name];
   delete clean.npm_lifecycle_event;
   return { ...clean, ...extra };

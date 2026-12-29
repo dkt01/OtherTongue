@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -340,6 +348,24 @@ describe('local changes', () => {
       result.stdout,
       /\nSkip \(0\):\n {2}none\n\nCI only, not covered or only partly covered by a local gate \(5\):\n/,
     );
+  });
+
+  test('the command prints the room warning after the lists', (t) => {
+    // A copy with a room check that always warns. The real one depends on the machine.
+    // realpath: Node.js runs a script as main only by its real path.
+    const copy = realpathSync(mkdtempSync(join(tmpdir(), 'local-gates-copy-')));
+    t.after(() => rmSync(copy, { recursive: true, force: true }));
+    for (const file of ['local-gates.mjs', 'ci-changes.mjs']) {
+      copyFileSync(new URL(file, import.meta.url), join(copy, file));
+    }
+    writeFileSync(
+      join(copy, 'gate-room.mjs'),
+      "export const room = () => ({ warnings: ['gate: WARNING: stub'] });\n",
+    );
+    const args = [join(copy, 'local-gates.mjs'), '--base', 'main'];
+    const result = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.endsWith('\n\ngate: WARNING: stub\n'), result.stdout);
   });
 
   test('a ref that does not exist, or an option as a ref, fails', () => {
