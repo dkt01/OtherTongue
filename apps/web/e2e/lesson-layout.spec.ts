@@ -327,6 +327,158 @@ test('at 200% text and 320 by 256 px, the answer field stays in view, and the te
   await expect(page.locator('.ask > *')).toBeInViewport({ ratio: 0.5 });
 });
 
+// --- Enter on a choice, when "Check" gives the text that asks again -------------------------
+
+// docs/design-standard, chapter 7, "Quiz choice", rule 8. The text is in the action bar.
+const NO_CHOICE = 'Choose an answer.';
+const NOT_PLAYED = 'Play the answer you chose before you check it.';
+const askText = (page: Page) => page.locator('.abar .ask > *');
+
+/** A lesson of one quiz step. The choices are meanings, or sounds with a play button each. */
+function choiceStep(answer: 'gloss' | 'audio') {
+  const quiz = {
+    type: 'recognition' as const,
+    target: 'te-amma',
+    prompt: 'script' as const,
+    answer,
+    choices: ['te-akka', 'te-anna'],
+  };
+  const lesson = { ...fixture.lesson, new_items: [], steps: [{ kind: 'quiz' as const, quiz }] };
+  return { ...fixture, lesson };
+}
+
+/**
+ * Opens the step at a text size, and moves the focus to a choice with the keyboard. With `answer`
+ * "gloss", no choice is selected. With "audio", the third choice is selected, and its sound did
+ * not play. It gives the choice that has the focus.
+ */
+async function toChoice(page: Page, answer: 'gloss' | 'audio', textSize: string) {
+  await openLesson(page, { data: choiceStep(answer) });
+  await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+  await press(page, 'Start lesson');
+  await expect(heading(page)).toBeFocused();
+  const first = page.getByRole('radio').first();
+  for (let stop = 0; stop < 10; stop++) {
+    await page.keyboard.press('Tab');
+    if (await first.evaluate((node) => node === document.activeElement)) break;
+  }
+  await expect(first).toBeFocused();
+  if (answer === 'gloss') return first;
+  await page.keyboard.press('3');
+  const third = page.getByRole('radio').nth(2);
+  await expect(third).toBeFocused();
+  await expect(third).toBeChecked();
+  return third;
+}
+
+/**
+ * Records each text that comes into the status region of the action bar, with the control that
+ * has the focus at that time: "choice", or the text of a button. A screen reader says the text
+ * after that control.
+ */
+function listenAsk(page: Page) {
+  return page.evaluate(() => {
+    const came: string[] = [];
+    Object.assign(window, { otAsked: came });
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          const text = node.textContent?.trim();
+          const control = document.activeElement;
+          const name = control instanceof HTMLInputElement ? 'choice' : control?.textContent;
+          if (text) came.push(`${text} | ${name?.trim()}`);
+        }
+      }
+    }).observe(document.querySelector('.abar .ask')!, { subtree: true, childList: true });
+  });
+}
+
+const asked = (page: Page) =>
+  page.evaluate(() => (window as unknown as { otAsked: string[] }).otAsked.splice(0));
+
+// No bar is pinned at these sizes, so the action bar is after the content, below the window.
+const UNPINNED_RUNS = [
+  // A phone on its side.
+  ['100%', { width: 640, height: 360 }],
+  // The size of a 1280 by 1024 px window at 400% zoom.
+  ['100%', { width: 320, height: 256 }],
+  ['200%', { width: 320, height: 640 }],
+] as const;
+
+for (const [answer, text, state] of [
+  ['gloss', NO_CHOICE, 'no selection'],
+  ['audio', NOT_PLAYED, 'a sound that did not play'],
+] as const) {
+  for (const [textSize, viewport] of UNPINNED_RUNS) {
+    test(`at ${textSize} text and ${viewport.width} by ${viewport.height} px, Enter on a choice with ${state} moves the focus to "Check", and the text that asks again is in view`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const choice = await toChoice(page, answer, textSize);
+      await measured(page);
+      await expect(main(page)).toHaveAttribute('data-pinned', 'false');
+      // The place of the text is below the window.
+      await expect(page.locator('.abar .ask')).not.toBeInViewport();
+      await listenAsk(page);
+
+      await page.waitForTimeout(PAUSE_MS);
+      await page.keyboard.press('Enter');
+      await expect(askText(page)).toHaveText(text);
+      await expect(button(page, 'Check')).toBeFocused();
+      // `toBeVisible` is also true for a text that is below the window.
+      await expect(askText(page)).toBeInViewport({ ratio: 1 });
+      // The page stays so, after it measured again.
+      await measured(page);
+      await expect(askText(page)).toBeInViewport({ ratio: 1 });
+      expect((await look(page)).problem).toBeNull();
+      // The focus moved before the text came: a screen reader says the button, then the text.
+      expect(await asked(page)).toEqual([`${text} | Check`]);
+      // No result, and the selection did not change.
+      await expect(page.getByRole('radio')).toHaveCount(3);
+      await expect(page.locator('input:checked')).toHaveCount(answer === 'gloss' ? 0 : 1);
+      if (answer === 'audio') await expect(choice).toBeChecked();
+    });
+  }
+}
+
+test('with pinned bars, Enter on a choice keeps the focus on the choice, and the higher action bar does not cover the choice', async ({
+  page,
+}) => {
+  // Run 2 of the pinned parts. The text has 2 lines or more, so it makes the action bar higher.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const choice = await toChoice(page, 'audio', '130%');
+  await measured(page);
+  await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+  // The card of the choice ends at the bottom edge of the part that scrolls, directly above the
+  // action bar. `toEdge` scrolls the card there, and gives the distance that is left. A poll: the
+  // card of a new selection is larger for a moment (docs/design-standard/motion.md).
+  const toEdge = () =>
+    page.evaluate(() => {
+      const panes = document.querySelector('main > .panes')!;
+      const card = document.activeElement!.closest('label')!;
+      const left = () => card.getBoundingClientRect().bottom - panes.getBoundingClientRect().bottom;
+      panes.scrollBy({ top: Math.ceil(left()) });
+      return left();
+    });
+  await expect.poll(async () => Math.abs(await toEdge())).toBeLessThanOrEqual(1);
+  expect((await look(page)).problem).toBeNull();
+  const barTop = () => bar(page).evaluate((element) => element.getBoundingClientRect().top);
+  const before = await barTop();
+  await listenAsk(page);
+
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Enter');
+  await expect(askText(page)).toHaveText(NOT_PLAYED);
+  await expect(choice).toBeFocused();
+  await measured(page);
+  await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+  expect(await barTop()).toBeLessThan(before);
+  await expect.poll(async () => (await look(page)).problem).toBeNull();
+  await expect(askText(page)).toBeInViewport({ ratio: 1 });
+  await expect(choice).toBeFocused();
+  expect(await asked(page)).toEqual([`${NOT_PLAYED} | choice`]);
+});
+
 test('a new step starts at the top of the part that scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 553 });
   // With the draft banner above the heading: the focus on the heading does not show the banner.

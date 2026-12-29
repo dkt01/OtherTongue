@@ -33,7 +33,15 @@
     type Session,
     type Sound,
   } from './session';
-  import { RING_PX, scrollFromBar, showInTask, watchCovered } from './reveal';
+  import {
+    eachFrame,
+    inFree,
+    keepChoiceAsk,
+    RING_PX,
+    scrollFromBar,
+    showInTask,
+    watchCovered,
+  } from './reveal';
   import { leaveStep, moveFrom, replayStage, type Move } from './step-motion';
   import { hasKeyboard, revealScroll, showsResult } from './task';
   import WordCard from './WordCard.svelte';
@@ -209,6 +217,39 @@
     if (feedbackKey === before || !keys || !open) return;
     askRegion?.parentElement?.querySelector('input')?.focus({ preventScroll: true });
     void tick().then(showAsk);
+  }
+
+  /**
+   * "Check" from a quiz item: Enter in an answer field, or Enter on a choice (docs/design-standard,
+   * chapter 7, "Quiz choice", rule 8). On a choice, the press can give the text that asks again
+   * and no result. That text is in the action bar. While the bars are not pinned, the action bar
+   * is after the content, so the text can be out of view. The focus then goes to the main button,
+   * and the page shows the button with the text directly above it.
+   *
+   * If the place of the text is out of view before the press, the focus moves before the text
+   * comes. Thus a screen reader says the button first and then the text, one time. The text can
+   * also go out of view after it comes: it has more lines than its place, or it makes the bars too
+   * high for the pinned layout. layout/pinned.ts ends that layout some frames later, as after a
+   * word move (`UNPIN_WATCH_FRAMES`). In these 2 cases the focus moves after the text came.
+   * `keepChoiceAsk` has each case.
+   */
+  function submit() {
+    const button = mainElement;
+    if (step.kind !== 'choice' || !button) {
+      button?.click();
+      return;
+    }
+    const before = feedbackKey;
+    const hidden = !!askRegion && !inFree(askRegion);
+    button.click();
+    // The same key: the press guard did not take the press. A step that is not open has a result.
+    if (feedbackKey === before || !open) return;
+    if (hidden) button.focus();
+    void tick().then(() => {
+      const text = askRegion?.firstElementChild;
+      const panes = scroller;
+      if (text && panes) eachFrame(() => keepChoiceAsk(text, panes, button), UNPIN_WATCH_FRAMES);
+    });
   }
 
   // A press on "Check" with a mouse or a finger takes the focus from the field, so the keyboard
@@ -589,7 +630,7 @@
             {earlier}
             draft={session.drafts[view] ?? []}
             {ondraft}
-            onsubmit={() => mainElement?.click()}
+            onsubmit={submit}
             number={view + 1}
             played={session.played[view] ?? []}
             onplayed={playedChoice}

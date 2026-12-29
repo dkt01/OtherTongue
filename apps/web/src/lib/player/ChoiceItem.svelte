@@ -26,8 +26,11 @@
   let group = $state<HTMLElement>();
 
   /**
-   * Keys 1 to 9 pick a choice. Enter on a choice does the same as "Check": the action bar is some
-   * Tab presses away. The listener is on the answer group, so only keys there count.
+   * Keys 1 to 9 pick a choice. Enter on a choice does the same as "Check" (docs/design-standard,
+   * chapter 7, "Quiz choice", rule 8). In the Tab order, the links of the step, the helper switches
+   * and "Report a problem" are between the choices and the action bar. The step screen keeps the
+   * text that asks again in view (`submit` in StepScreen.svelte). The listener is on the answer
+   * group, so only keys there count.
    */
   function pickByKey(event: KeyboardEvent) {
     if (step.kind !== 'choice') return;

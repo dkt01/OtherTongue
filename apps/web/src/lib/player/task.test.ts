@@ -13,7 +13,7 @@ import {
   type Session,
   type Sound,
 } from './session';
-import { hasKeyboard, revealScroll, scrollKeyDelta, showsResult } from './task';
+import { hasKeyboard, revealScroll, scrollKeyDelta, showsIn, showsResult } from './task';
 
 const engine = createLessonEngine(stubCompare);
 const on: Sound = { on: true, voice: true };
@@ -210,5 +210,33 @@ describe('revealScroll', () => {
     // 299.6 px high in a free part of 300 px: 1 px down would put the top above the edge.
     expect(revealScroll({ top: 0.8, bottom: 300.4 }, free)).toBe(0);
     expect(revealScroll({ top: 1.2, bottom: 300.8 }, free)).toBe(1);
+  });
+});
+
+describe('showsIn', () => {
+  const free = { top: 0, bottom: 360 };
+
+  it('is true for a box that is fully in the free part', () => {
+    expect(showsIn({ top: 256, bottom: 280 }, free)).toBe(true);
+    expect(showsIn({ top: 0, bottom: 360 }, free)).toBe(true);
+  });
+
+  it('is false for a box that is below, above or partly outside the free part', () => {
+    expect(showsIn({ top: 722, bottom: 746 }, free)).toBe(false);
+    expect(showsIn({ top: -60, bottom: -36 }, free)).toBe(false);
+    expect(showsIn({ top: 340, bottom: 388 }, free)).toBe(false);
+    expect(showsIn({ top: -8, bottom: 40 }, free)).toBe(false);
+  });
+
+  it('does not count less than 1 px outside an edge', () => {
+    expect(showsIn({ top: -0.6, bottom: 360.4 }, free)).toBe(true);
+    expect(showsIn({ top: 300, bottom: 361 }, free)).toBe(false);
+    expect(showsIn({ top: -1, bottom: 40 }, free)).toBe(false);
+  });
+
+  it('counts from the edges of the free part, not of the window', () => {
+    expect(showsIn({ top: 200, bottom: 240 }, { top: 60, bottom: 220 })).toBe(false);
+    expect(showsIn({ top: 40, bottom: 100 }, { top: 60, bottom: 220 })).toBe(false);
+    expect(showsIn({ top: 60, bottom: 220 }, { top: 60, bottom: 220 })).toBe(true);
   });
 });

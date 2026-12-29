@@ -67,6 +67,14 @@ export function revealScroll(box: Span, free: Span): number {
 }
 
 /**
+ * True if all of `box` shows in `free`. Less than 1 px outside an edge does not count: a browser
+ * scrolls by whole px, and the layout has parts of a px.
+ */
+export function showsIn(box: Span, free: Span): boolean {
+  return box.top > free.top - 1 && box.bottom < free.bottom + 1;
+}
+
+/**
  * True when the action bar shows a result: the quiz step on the screen took its answer, or the
  * learner skipped it. An open step has no result, also when it asks again. A reading version and a
  * tracing step have none.

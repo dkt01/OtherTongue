@@ -116,7 +116,10 @@ Rules:
 5. The wrong answer has a dashed edge, and the right answer has a solid edge. Thus the 2 states differ with no color.
 6. Motion: a selected choice gets 3% larger one time. Nothing shakes ([Motion](../motion.md#named-motions)).
 7. With forced colors a selected choice has an outline of `Highlight` inside its edge.
-8. Enter on a choice does the same as "Check". The helper switches and "Report a problem" are between the choices and the action bar ([template "Task"](../layout-navigation.md#page-templates)). Thus a learner with a keyboard does not go through them to send the answer. With no selection, Enter gives the message of rule 3, and the focus stays on the choice. On the play button of an audio choice, Enter plays the sound.
+8. Enter on a choice does the same as "Check". The helper switches and "Report a problem" are between the choices and the action bar ([template "Task"](../layout-navigation.md#page-templates)). Thus a learner with a keyboard does not go through them to send the answer. On the play button of an audio choice, Enter plays the sound. Enter on a choice can give a message and no result: the message of rule 3 with no selection, or the message that asks the learner to play the sound of the selected audio choice first. The message is in the action bar. The place of the focus then follows the layout ([Pinned parts](../layout-navigation.md#pinned-parts)):
+   - **The bars are pinned.** The message is in view, and the focus stays on the choice. A message of 2 lines or more makes the action bar higher. The choice then stays fully in view ([Focus](../accessibility.md#focus), rule 3).
+   - **The bars are not pinned.** The action bar is after the content, so the message can be out of view. If a part of the message is out of view, the focus moves to the main button, "Check". The page then shows the button, with the message directly above it. If the place of the message is out of view before the press, the focus moves before the message comes. Thus a screen reader says the button first, and then the message. If all of the message is in view, the focus stays on the choice.
+   - A Playwright test does the 2 cases in Chromium and in Firefox. The bars are not pinned at 640 by 360 px, at 320 by 256 px, and at 320 by 640 px with 200% text. The bars are pinned at 360 by 740 px with 130% text.
 
 ## On-screen keys
 

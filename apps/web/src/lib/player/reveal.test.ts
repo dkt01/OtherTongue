@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { freeSpan, showInFree, showInTask, watchCovered } from './reveal';
+import { PINNED_ATTRIBUTE } from '../layout/pinned';
+import {
+  eachFrame,
+  freeSpan,
+  inFree,
+  keepChoiceAsk,
+  showInFree,
+  showInTask,
+  watchCovered,
+} from './reveal';
 
 /** An 800 px window. The keyboard of the device makes only the visual viewport smaller. */
 function device() {
@@ -167,5 +176,128 @@ describe('showInTask', () => {
     view.height = 300;
     showInTask({ top: 250, bottom: 320 }, panes, true);
     expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 20 });
+  });
+});
+
+describe('after Enter on a choice gave the text that asks again', () => {
+  const NEAREST = { block: 'nearest', inline: 'nearest' };
+
+  /**
+   * A step page in an 800 px window: a choice in the part that scrolls, then the text and the main
+   * button in the action bar. The text is at `top`, and it is 24 px high.
+   */
+  function page(pinned: boolean, top: number) {
+    device();
+    const root = document.createElement('main');
+    root.setAttribute(PINNED_ATTRIBUTE, String(pinned));
+    root.innerHTML =
+      '<div class="panes"><label><input type="radio" /> mother</label></div>' +
+      '<div class="abar"><div role="status"><p>Choose an answer.</p></div><button>Check</button></div>';
+    document.body.append(root);
+    const panes = root.querySelector('.panes')!;
+    const card = root.querySelector('label')!;
+    const choice = root.querySelector('input')!;
+    const text = root.querySelector('p')!;
+    const main = root.querySelector('button')!;
+    vi.spyOn(text, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 360, 24));
+    const shown = { card: vi.fn(), main: vi.fn() };
+    card.scrollIntoView = shown.card;
+    main.scrollIntoView = shown.main;
+    choice.focus();
+    return { root, panes, choice, text, main, shown, look: () => keepChoiceAsk(text, panes, main) };
+  }
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('knows if all of an element shows in the free part of the window', () => {
+    const { text } = page(false, 700);
+    expect(inFree(text)).toBe(true);
+    vi.mocked(text.getBoundingClientRect).mockReturnValue(new DOMRect(0, 790, 360, 24));
+    expect(inFree(text)).toBe(false);
+  });
+
+  it('with pinned bars, keeps the focus on the choice and shows all of its card', () => {
+    const { choice, shown, look } = page(true, 700);
+    expect(look()).toBe(true);
+    expect(document.activeElement).toBe(choice);
+    expect(shown.card).toHaveBeenCalledWith(NEAREST);
+    expect(shown.main).not.toHaveBeenCalled();
+  });
+
+  it('with no pinned bar and the text out of view, moves the focus to the main button', () => {
+    const { main, shown, look } = page(false, 1200);
+    expect(look()).toBe(false);
+    expect(document.activeElement).toBe(main);
+    expect(shown.card).not.toHaveBeenCalled();
+  });
+
+  it('with no pinned bar and the text partly out of view, moves the focus to the main button', () => {
+    const { main, look } = page(false, 790);
+    expect(look()).toBe(false);
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('with no pinned bar and the text in view, changes nothing', () => {
+    const { choice, shown, look } = page(false, 700);
+    expect(look()).toBe(true);
+    expect(document.activeElement).toBe(choice);
+    expect(shown.card).not.toHaveBeenCalled();
+    expect(shown.main).not.toHaveBeenCalled();
+  });
+
+  it('with the focus on the main button, shows all of the button again', () => {
+    const { main, shown, look } = page(false, 700);
+    main.focus();
+    expect(look()).toBe(false);
+    expect(shown.main).toHaveBeenCalledWith(NEAREST);
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('does nothing when the focus is on another control, or when the text is gone', () => {
+    const { root, choice, text, main, shown, look } = page(false, 1200);
+    const other = document.createElement('button');
+    root.append(other);
+    other.focus();
+    expect(look()).toBe(false);
+    expect(document.activeElement).toBe(other);
+
+    choice.focus();
+    text.remove();
+    expect(look()).toBe(false);
+    expect(document.activeElement).toBe(choice);
+    expect(shown.card).not.toHaveBeenCalled();
+    expect(main.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('moves the focus when the pinned layout ends some frames after the text came', () => {
+    const { root, choice, text, main, look } = page(true, 700);
+    eachFrame(look, 4);
+    vi.advanceTimersToNextFrame();
+    expect(document.activeElement).toBe(choice);
+    // layout/pinned.ts measured the higher bar: nothing is pinned, and the bar is after the content.
+    root.setAttribute(PINNED_ATTRIBUTE, 'false');
+    vi.mocked(text.getBoundingClientRect).mockReturnValue(new DOMRect(0, 1200, 360, 24));
+    vi.advanceTimersToNextFrame();
+    expect(document.activeElement).toBe(main);
+  });
+});
+
+describe('eachFrame', () => {
+  it('looks now and in each of the next frames, and then stops', () => {
+    const look = vi.fn(() => true);
+    eachFrame(look, 2);
+    expect(look).toHaveBeenCalledTimes(1);
+    vi.advanceTimersToNextFrame();
+    expect(look).toHaveBeenCalledTimes(2);
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+    expect(look).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops when the look gives false', () => {
+    const look = vi.fn(() => false);
+    eachFrame(look, 4);
+    vi.advanceTimersToNextFrame();
+    expect(look).toHaveBeenCalledTimes(1);
   });
 });
