@@ -21,7 +21,7 @@ after(() => rmSync(temp, { recursive: true, force: true }));
 
 /** Copies the gate and the module that it imports. */
 function copyGate(folder) {
-  for (const file of ['gate.mjs', 'gate-slots.mjs']) {
+  for (const file of ['gate.mjs', 'gate-slots.mjs', 'gate-room.mjs']) {
     copyFileSync(new URL(file, import.meta.url), join(folder, file));
   }
 }
@@ -37,7 +37,8 @@ function install() {
 
 /** The environment of an agent shell: no CI, no outer gate, not started by npm. */
 function env(extra) {
-  const clean = { ...process.env, ...extra };
+  // No room warning: it depends on the machine that runs the test.
+  const clean = { ...process.env, OT_GATE_ROOM: 'off', ...extra };
   for (const name of ['CI', 'OT_GATE', 'npm_execpath', 'npm_lifecycle_event']) {
     if (!(name in (extra ?? {}))) delete clean[name];
   }

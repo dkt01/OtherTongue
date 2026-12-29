@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { MIN_DISK_GB, MIN_MEMORY_GB, room } from './gate-room.mjs';
+
+const GB = 1024 ** 3;
+const has = (disk, memory, setting) =>
+  room('.', { setting, disk: () => disk * GB, memory: () => memory * GB });
+
+test('enough room gives no warning', () => {
+  assert.deepEqual(has(MIN_DISK_GB, MIN_MEMORY_GB), { disk: false, memory: false, warnings: [] });
+});
+
+test('low disk and low memory each give one warning with the free amount', () => {
+  const disk = has(1.4, 100);
+  assert.equal(disk.disk, true);
+  assert.equal(disk.memory, false);
+  assert.equal(disk.warnings.length, 1);
+  assert.match(disk.warnings[0], /1\.4 GB of disk is free/);
+  const memory = has(100, 0.5);
+  assert.equal(memory.memory, true);
+  assert.match(memory.warnings[0], /0\.5 GB of memory is free/);
+  assert.equal(has(1, 1).warnings.length, 2);
+});
+
+test('OT_GATE_ROOM=off turns the check off', () => {
+  assert.deepEqual(has(0, 0, 'off').warnings, []);
+});
+
+test('a value that cannot be read gives no warning', () => {
+  const fail = () => {
+    throw new Error('no statfs');
+  };
+  assert.deepEqual(room('.', { setting: '', disk: fail, memory: fail }).warnings, []);
+});
+
+test('the real readers work on this machine', () => {
+  assert.ok(Array.isArray(room(process.cwd(), { setting: '' }).warnings));
+});

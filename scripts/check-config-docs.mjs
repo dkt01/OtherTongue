@@ -28,6 +28,7 @@ const NOT_SETTINGS = new Set([
   'SystemRoot', // set by Windows: its folder (apps/web/screenreader/nvda/install.mjs)
   'CARGO_MANIFEST_DIR', // set by Cargo at compile time
   'CARGO_PKG_VERSION',
+  'CARGO_INCREMENTAL', // a Cargo variable: scripts/gate.mjs sets it when the disk is low
   'VITEST', // set by Vitest
   'MODE', // set by Vite (--mode)
   'DEV',
