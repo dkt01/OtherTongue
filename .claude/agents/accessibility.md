@@ -88,7 +88,7 @@ Your goal: as many people as possible can learn Telugu with this app, whatever t
 
 Use the Playwright library from a Node script, with Bash. You do not need a browser tool or an MCP server.
 
-**Find the library.** Use a checkout that has `node_modules/@playwright/test` and `node_modules/@axe-core/playwright`: your own, or one that `git worktree list` shows. Do not run `npm ci` or `npm install` in a checkout that you did not make.
+**Find the library.** Run `node scripts/playwright-browsers.mjs --checkout` (for Firefox, add `firefox`). It prints a checkout of this repository whose packages can start a browser that is on the computer. Your own checkout comes first. Use that path as `<checkout>`. Do not use a different checkout: its Playwright version can need a browser that is not on the computer. The command needs no `node_modules` in your worktree and downloads nothing. Do not run `npm ci` or `npm install` in a checkout that you did not make.
 
 **Get the files.** To review a branch that is not checked out, copy its files. Run `mkdir -p scratchpad/<bead-id>` first. When your brief gives the head SHA, do not fetch. For mockups: `git archive <sha> design | tar -x -C scratchpad/<bead-id>/`. With no SHA in the brief, run `git fetch origin`. Then run `git rev-parse origin/<branch>`. Use its output as `<sha>`.
 
@@ -128,7 +128,7 @@ Open each screenshot with Read. Keep each image under about 2000 px tall, becaus
 
 **The running app.** The end-to-end tests and the screenshots command use fixed ports, and write `apps/web/dist-e2e/` in the checkout. Run them only in a checkout at the head of the PR that is your own, or that no other agent uses. Run only one at a time. For the tests, `OT_E2E_PORT` changes the ports (`docs/building.md`, "Check and test"). For screenshots, follow [PR screenshots](../../docs/building.md#pr-screenshots). The tests give only pass or fail, so they do not show a state. To see a state, drive it from a scratch script. If you cannot, list the check under "Not tested".
 
-A render shows desktop Chromium or Firefox on this computer. It is not a test on NVDA, TalkBack or a real phone. If a browser is missing, run `npx playwright install chromium firefox` (`docs/dev-setup.md`). If it still does not start, put the error under "Not tested".
+A render shows desktop Chromium or Firefox on this computer. It is not a test on NVDA, TalkBack or a real phone. If `--checkout` finds no checkout, do what its message says (`docs/dev-setup.md`). If the browser still does not start, put the error under "Not tested".
 
 ## Rules
 - Do not change repo files during a review.

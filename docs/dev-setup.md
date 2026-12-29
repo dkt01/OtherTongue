@@ -94,6 +94,14 @@ The script moves the files of the half-finished folder into a `.broken-` folder.
 
 `npm run doctor` also reports a half-finished install.
 
+A design check renders a page from a script, and a new worktree has no `node_modules`. A checkout with old packages can also need a browser that is not on the computer. To find a checkout that can render, run:
+
+```sh
+node scripts/playwright-browsers.mjs --checkout
+```
+
+It prints a checkout of this repository that has `@playwright/test`, `@axe-core/playwright` and the Chromium build that these packages need. Your own checkout comes first. Add `firefox` to check for Firefox. The command downloads nothing.
+
 A plain `npx playwright install` removes browsers that no linked checkout uses. While a process holds files, this removal can leave a folder half-finished. When other checkouts share the folder, set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command.
 
 `npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
