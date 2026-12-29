@@ -55,7 +55,7 @@ The build must also do these things, which a static mockup cannot show:
 
 ## How to open
 
-Open a file in a browser. Each file is static, self-contained and works with no network. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Phone frames are 360 by 780 px. Desktop frames are 960 by 680 px. A frame scrolls. Where a frame says "Scrolled down", it shows the lower part of the card. The radio buttons can be tapped. No other control does anything, and there is no sound. The 3 files have the same screen numbers.
+Open a file in a browser. Each file is static and works with no network. It takes the Telugu font from [telugu-font.css](../shared/telugu-font.css). Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Phone frames are 360 by 780 px. Desktop frames are 960 by 680 px. A frame scrolls. Where a frame says "Scrolled down", it shows the lower part of the card. The radio buttons can be tapped. No other control does anything, and there is no sound. The 3 files have the same screen numbers.
 
 | File | Option |
 |---|---|
