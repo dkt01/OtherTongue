@@ -584,14 +584,14 @@ Remove-Item Env:OT_E2E_PORT
 
 Use one run for each worktree. Two runs in one worktree write the same build folders, `apps/web/dist-e2e/` and `apps/web/voice-check/dist/`. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`.
 
-A build takes a Vite lock, so a second build in the worktree stops with `Found another Vite build process`. To check the app during another run (for example in a review), make and serve your own build. Run these commands in `apps/web`, with your own folder and port:
+A build takes a Vite lock. While it runs, a second build of the same mode and config in the worktree stops with `Found another Vite build process`. The lock does not protect a run that already serves `dist-e2e`: a second full run on another port can replace those files. Do not start a second full run in the worktree. To check the app during another run (for example in a review), make your own build. Then serve it. The review build uses its own folder, because it takes no lock. Run these commands in `apps/web`, with your own folder and port:
 
 ```sh
 npx vite build --mode e2e --outDir ../../scratchpad/review-dist --emptyOutDir --bypass-lock
 npx vite preview --outDir ../../scratchpad/review-dist --port 5300 --strictPort --bypass-lock
 ```
 
-The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal, and set `OT_API_URL=http://127.0.0.1:5301` for the preview.
+The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal. Then set `OT_API_URL=http://127.0.0.1:5301` for the preview. In PowerShell, use `$env:OT_API_URL = 'http://127.0.0.1:5301'`.
 
 The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
 
