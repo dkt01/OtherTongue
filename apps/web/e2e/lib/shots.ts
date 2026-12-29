@@ -13,10 +13,17 @@ export type Device = keyof typeof VIEWPORTS;
 export const DEVICES = Object.keys(VIEWPORTS) as Device[];
 
 /** 3 screens make 12 images, the limit for one pull request. */
-export const MAX_ROUTES = 3;
+export const MAX_SCREENS = 3;
+
+/** A route, and the controls to press there, in order, before the image. */
+export interface Screen {
+  route: string;
+  clicks: string[];
+}
 
 export const USAGE =
-  'Usage: npm run screenshots -w apps/web -- --bead <id> --route <path> [--route <path>] [--route <path>]';
+  'Usage: npm run screenshots -w apps/web -- --bead <id> --route <path> [--click <name> ...] ' +
+  '(at most 3 routes; each --click applies to the --route before it)';
 
 /**
  * The addresses of the app (src/App.svelte and src/lib/path/routes.ts). The app shows the lesson
@@ -63,21 +70,24 @@ export function assertKnownLesson(
   }
 }
 
-export function parseShotArgs(args: readonly string[]): { bead: string; routes: string[] } {
+export function parseShotArgs(args: readonly string[]): { bead: string; screens: Screen[] } {
   let bead = '';
-  const routes: string[] = [];
+  const screens: Screen[] = [];
   for (let i = 0; i < args.length; i += 2) {
     const [flag, value] = [args[i], args[i + 1]];
     if (value === undefined) throw new Error(USAGE);
     if (flag === '--bead') bead = value.replace(/^OtherTongue-/, '');
-    else if (flag === '--route') routes.push(normalizeRoute(value));
+    else if (flag === '--route') screens.push({ route: normalizeRoute(value), clicks: [] });
+    else if (flag === '--click' && value && screens.length > 0) screens.at(-1)!.clicks.push(value);
     else throw new Error(USAGE);
   }
   // The id becomes a folder name.
-  if (!/^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/.test(bead) || routes.length === 0) throw new Error(USAGE);
-  if (routes.length > MAX_ROUTES) throw new Error(`At most ${MAX_ROUTES} routes for each PR.`);
-  if (new Set(routes.map(slug)).size < routes.length) throw new Error('A route is there twice.');
-  return { bead, routes };
+  if (!/^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/.test(bead) || screens.length === 0) throw new Error(USAGE);
+  if (screens.length > MAX_SCREENS) throw new Error(`At most ${MAX_SCREENS} routes for each PR.`);
+  if (new Set(screens.map((screen) => JSON.stringify(screen))).size < screens.length) {
+    throw new Error('A route is there twice with the same clicks.');
+  }
+  return { bead, screens };
 }
 
 /** Screenshots can become public, so they come only from a server on this machine. */
@@ -92,8 +102,22 @@ export function slug(route: string): string {
   return route.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'home';
 }
 
-export const shotName = (route: string, theme: Theme, device: Device) =>
-  `${slug(route)}-${theme}-${device}.png`;
+/**
+ * The first part of the file names of each screen. A route can be there more than once, with other
+ * clicks: its second screen gets `-2`.
+ */
+export function screenNames(screens: readonly Screen[]): string[] {
+  const names: string[] = [];
+  for (const { route } of screens) {
+    let name = slug(route);
+    for (let n = 2; names.includes(name); n += 1) name = `${slug(route)}-${n}`;
+    names.push(name);
+  }
+  return names;
+}
+
+export const shotName = (name: string, theme: Theme, device: Device) =>
+  `${name}-${theme}-${device}.png`;
 
 /** From the repository root. */
 export const shotsDir = (bead: string) => `scratchpad/${bead}/shots`;
@@ -101,33 +125,34 @@ export const shotsDir = (bead: string) => `scratchpad/${bead}/shots`;
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
- * One Light and Dark by Phone and Desktop table for each route. `gh --attach` replaces only
+ * One Light and Dark by Phone and Desktop table for each screen. `gh --attach` replaces only
  * markdown image links (not `<img>`), and it reads each path from the folder where it runs.
  */
-export function packetMarkdown(bead: string, routes: readonly string[]): string {
+export function packetMarkdown(bead: string, screens: readonly Screen[]): string {
   const size = (device: Device) => `${VIEWPORTS[device].width}x${VIEWPORTS[device].height}`;
-  const tables = routes.map((route) => {
+  const names = screenNames(screens);
+  const tables = screens.map(({ route, clicks }, index) => {
+    const title = clicks.length ? `\`${route}\` after: ${clicks.join(', ')}` : `\`${route}\``;
+    const alt = clicks.length ? `${route} after ${clicks.length} clicks` : route;
     const head = DEVICES.map((device) => `${capitalize(device)} ${size(device)}`);
     const body = THEMES.map((theme) => {
       const cells = DEVICES.map(
         (device) =>
-          `![${route}, ${theme} theme, ${device}](${shotsDir(bead)}/${shotName(route, theme, device)})`,
+          `![${alt}, ${theme} theme, ${device}](${shotsDir(bead)}/${shotName(names[index]!, theme, device)})`,
       );
       return `| ${capitalize(theme)} | ${cells.join(' | ')} |`;
     });
-    return [`\`${route}\``, '', `| | ${head.join(' | ')} |`, '| --- | --- | --- |', ...body].join(
-      '\n',
-    );
+    return [title, '', `| | ${head.join(' | ')} |`, '| --- | --- | --- |', ...body].join('\n');
   });
   return `${tables.join('\n\n')}\n`;
 }
 
 /** The `--attach` options for `gh pr create`, `gh pr edit` or `gh pr comment`. */
-export function attachOptions(bead: string, routes: readonly string[]): string {
-  return routes
-    .flatMap((route) =>
+export function attachOptions(bead: string, screens: readonly Screen[]): string {
+  return screenNames(screens)
+    .flatMap((name) =>
       THEMES.flatMap((theme) =>
-        DEVICES.map((device) => `--attach ${shotsDir(bead)}/${shotName(route, theme, device)}`),
+        DEVICES.map((device) => `--attach ${shotsDir(bead)}/${shotName(name, theme, device)}`),
       ),
     )
     .join(' ');

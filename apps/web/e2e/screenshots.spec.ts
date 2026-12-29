@@ -3,6 +3,18 @@ import { expect, test } from '@playwright/test';
 import { capture } from './lib/capture';
 import { THEMES, VIEWPORTS } from './lib/shots';
 
+test('clicks lead to a lesson step that has no address', async ({ browser, baseURL }, testInfo) => {
+  const screen = { route: '/lesson/te-lesson-1', theme: 'light', device: 'phone' } as const;
+  const start = await capture(browser, baseURL!, screen, testInfo.outputPath('start.png'));
+  const step = await capture(
+    browser,
+    baseURL!,
+    { ...screen, clicks: ['Start lesson', 'Keep letters'] },
+    testInfo.outputPath('step.png'),
+  );
+  expect(step.png.equals(start.png)).toBe(false);
+});
+
 test('the home screenshot is the page only, and differs between light and dark', async ({
   browser,
   baseURL,

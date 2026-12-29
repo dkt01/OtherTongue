@@ -7,6 +7,7 @@ import {
   normalizeRoute,
   packetMarkdown,
   parseShotArgs,
+  screenNames,
 } from './shots';
 
 describe('assertLocalUrl', () => {
@@ -27,8 +28,18 @@ describe('parseShotArgs', () => {
     const args = ['--bead', 'OtherTongue-6l7.1', '--route', 'home', '--route', 'script'];
     expect(parseShotArgs([...args, '--route', '/lesson/te-lesson-1'])).toEqual({
       bead: '6l7.1',
-      routes: ['/', '/script', '/lesson/te-lesson-1'],
+      screens: ['/', '/script', '/lesson/te-lesson-1'].map((route) => ({ route, clicks: [] })),
     });
+  });
+
+  it('gives each --click to the route before it, in order', () => {
+    const lesson = ['--route', 'lesson/te-lesson-1', '--click', 'Start lesson'];
+    const args = ['--bead', 'x', ...lesson, ...lesson, '--click', 'Next word', '--route', 'home'];
+    expect(parseShotArgs(args).screens).toEqual([
+      { route: '/lesson/te-lesson-1', clicks: ['Start lesson'] },
+      { route: '/lesson/te-lesson-1', clicks: ['Start lesson', 'Next word'] },
+      { route: '/', clicks: [] },
+    ]);
   });
 
   it.each([
@@ -38,12 +49,28 @@ describe('parseShotArgs', () => {
     ['another server', ['--bead', 'x', '--route', '//example.com']],
     ['a path that Git Bash changed', ['--bead', 'x', '--route', 'C:/Program Files/Git/script']],
     ['the same route twice', ['--bead', 'x', '--route', 'home', '--route', '/']],
+    ['a click before a route', ['--bead', 'x', '--click', 'Start lesson', '--route', 'home']],
+    ['a click with no name', ['--bead', 'x', '--route', 'home', '--click', '']],
+    [
+      'the same clicks twice',
+      ['--bead', 'x', ...Array(2).fill(['--route', 'home', '--click', 'a']).flat()],
+    ],
     [
       '4 routes',
       ['--bead', 'x', ...['home', 'lessons', 'script', 'lesson/a'].flatMap((r) => ['--route', r])],
     ],
   ])('refuses %s', (_name, args) => {
     expect(() => parseShotArgs(args)).toThrow();
+  });
+});
+
+describe('screenNames', () => {
+  it('numbers the screens of one route', () => {
+    const screens = ['/', '/lesson/a', '/lesson/a', '/lesson/a'].map((route) => ({
+      route,
+      clicks: [],
+    }));
+    expect(screenNames(screens)).toEqual(['home', 'lesson-a', 'lesson-a-2', 'lesson-a-3']);
   });
 });
 
@@ -94,8 +121,20 @@ describe('assertKnownLesson', () => {
 });
 
 describe('the markdown', () => {
+  const home = [{ route: '/', clicks: [] }];
+
+  it('says which clicks made a screen, and links its own files', () => {
+    const screens = [...home, { route: '/', clicks: ['Start lesson', 'Next word'] }];
+    const markdown = packetMarkdown('x', screens);
+    expect(markdown).toContain('`/` after: Start lesson, Next word\n');
+    expect(markdown).toContain(
+      '![/ after 2 clicks, dark theme, phone](scratchpad/x/shots/home-2-dark-phone.png)',
+    );
+    expect(attachOptions('x', screens)).toContain('scratchpad/x/shots/home-2-light-desktop.png');
+  });
+
   it('has a 2 by 2 table with alt text, and paths that match the --attach options', () => {
-    const markdown = packetMarkdown('x', ['/']);
+    const markdown = packetMarkdown('x', home);
     expect(markdown).toBe(
       [
         '`/`',
@@ -108,6 +147,6 @@ describe('the markdown', () => {
       ].join('\n'),
     );
     const linked = [...markdown.matchAll(/\]\(([^)]+)\)/g)].map((match) => `--attach ${match[1]}`);
-    expect(attachOptions('x', ['/'])).toBe(linked.join(' '));
+    expect(attachOptions('x', home)).toBe(linked.join(' '));
   });
 });

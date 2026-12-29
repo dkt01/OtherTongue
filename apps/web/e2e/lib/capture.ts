@@ -4,6 +4,8 @@
  */
 import { expect, type Browser } from '@playwright/test';
 import { openHome, rows } from './course';
+import { PAUSE_MS } from './lesson';
+import { motionEnd } from './motion';
 import {
   assertKnownLesson,
   assertLocalUrl,
@@ -18,7 +20,12 @@ import { fakeSpeech } from './speech';
 export async function capture(
   browser: Browser,
   baseURL: string,
-  { route, theme, device }: { route: string; theme: Theme; device: Device },
+  {
+    route,
+    clicks = [],
+    theme,
+    device,
+  }: { route: string; clicks?: readonly string[]; theme: Theme; device: Device },
   path: string,
 ): Promise<{ png: Buffer; background: string }> {
   assertLocalUrl(baseURL);
@@ -84,6 +91,23 @@ export async function capture(
       await expect(ready.or(skip)).toBeVisible();
       if (await skip.isVisible()) await skip.click();
       await expect(ready).toBeVisible();
+    }
+    for (const name of clicks) {
+      const exact = { name, exact: true };
+      // The player ignores a second press that comes too soon.
+      await page.waitForTimeout(PAUSE_MS);
+      await page
+        .getByRole('button', exact)
+        .or(page.getByRole('radio', exact))
+        .or(page.getByRole('link', exact))
+        // Shorter than the test timeout, so that the error names the control that is not there.
+        .click({ timeout: 15_000 });
+    }
+    if (clicks.length > 0) {
+      // No hover state in the image, and time for the next screen to show.
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(PAUSE_MS);
+      await motionEnd(page);
     }
     await page.waitForLoadState('networkidle');
     await page.evaluate(async () => void (await document.fonts.ready));
