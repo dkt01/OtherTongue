@@ -52,6 +52,15 @@
   function motionEnd(event: AnimationEvent) {
     if ((event.target as Element).classList.contains('in')) card.rest();
   }
+
+  /**
+   * A motion that the browser cancels is at its end too. The device can start to ask for reduced
+   * motion while the number moves: without this, the old number stays on top of the new one.
+   */
+  function onCancel(row: HTMLElement) {
+    row.addEventListener('animationcancel', motionEnd);
+    return () => row.removeEventListener('animationcancel', motionEnd);
+  }
 </script>
 
 {#if view.card}
@@ -74,6 +83,7 @@
         class:rise={change.kind === 'rise'}
         class:enter={change.kind === 'start' || change.kind === 'other'}
         onanimationend={motionEnd}
+        {@attach onCancel}
       >
         <DayFlower />
         <!-- The comma has no space before it. A line break between 2 parts is a space of the

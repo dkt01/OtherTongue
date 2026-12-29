@@ -73,6 +73,15 @@
   function motionEnd(event: AnimationEvent) {
     if ((event.target as Element).classList.contains('small-flower')) bar.rest();
   }
+
+  /**
+   * A motion that the browser cancels is at its end too. The device can start to ask for reduced
+   * motion while the number moves: without this, the old number stays on top of the new one.
+   */
+  function onCancel(chip: HTMLElement) {
+    chip.addEventListener('animationcancel', motionEnd);
+    return () => chip.removeEventListener('animationcancel', motionEnd);
+  }
 </script>
 
 <svelte:document onvisibilitychange={back} />
@@ -90,6 +99,7 @@
         class:rise={change.kind === 'rise'}
         class:enter={change.kind === 'start' || change.kind === 'other'}
         onanimationend={motionEnd}
+        {@attach onCancel}
       >
         <SmallFlower />
         <!-- The comma has no space before it. A space or a line break between 2 parts is a space

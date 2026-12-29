@@ -18,7 +18,8 @@
  * - **The note "New: days practiced"** needs the day chip (section 6, rule 1). So this module
  *   decides it, when a page view starts: only a live page view of Learn or Script can have it.
  * - **The "Today" card** of Learn shows what the chips show. So it reads `pageView` of this
- *   module: a page view that is not live has no card (section 8, rule 7). card.svelte.ts decides
+ *   module: a page view that is not live has no card
+ *   (docs/design-standard/components/learning.md, '"Today" card', rule 2). card.svelte.ts decides
  *   the motion of the card.
  */
 import { getPractice, type PracticeStore } from './store.svelte';
@@ -64,14 +65,15 @@ export const pageView = $state({
 /** The bar of the page view that `pageView` describes. */
 let liveBar: object | undefined;
 
-/** A live page view started in the task that runs now. */
+/** A live page view started, and the microtask that `setLive` queued at that start did not run. */
 let starting = false;
 
 /**
- * True if a live page view started in this task. A part that comes into the page with the page
- * view can play the motion of the streak (section 5, rule 2). A part that comes later shows its
- * count with no motion: after a sync that brings the first practice day, and after the window got
- * wide (section 5, rule 4). Not reactive: read it when the part comes into the page.
+ * True from the start of a live page view until the microtask that `setLive` queues at that start.
+ * A part that comes into the page with the page view can play the motion of the streak (section 5,
+ * rule 2). A part that comes later shows its count with no motion: after a sync that brings the
+ * first practice day, and after the window got wide (section 5, rule 4). Not reactive: read it
+ * when the part comes into the page.
  */
 export const viewStartsNow = () => starting;
 
@@ -141,7 +143,8 @@ export function createBar(options: BarOptions = {}) {
     pageView.live = now;
     liveBar = now ? bar : undefined;
     starting = now;
-    // The parts of the page view come into the page in this task. A later task is not its start.
+    // The parts of the page view come into the page before this microtask runs. A part that comes
+    // after it is not at the start of the page view.
     if (now) queueMicrotask(() => (starting = false));
   }
 

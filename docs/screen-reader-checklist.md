@@ -112,9 +112,9 @@ The top bar shows the day counts only when the data of the account is on the dev
 
 ### The "Today" card on desktop
 
-Run these steps with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
+Run steps J1 to J5 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. Run step J6 with NVDA on Windows and with TalkBack on Android. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
 
-The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Thus do steps K1 and K2 first. Use an account with practice.
+The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Do steps K1 and K2 first. Use an account with practice.
 
 | ID | Do | Expected result |
 |---|---|---|
@@ -123,7 +123,7 @@ The card is only on "Learn", and only in the wide layout: the window is 960 px w
 | J3 | Move through the page with the Tab key. | The focus does not stop in the card. |
 | J4 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the card at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
 | J5 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the card after that, it has the counts of the banner, with the lesson of the second device. |
-| J6 | Open "Script", and then "Dictionary". Then make the window of "Learn" narrow, or open "Learn" on a phone. Read the main region each time. | No page has a region "Today" or a heading "Today". The banner has the day count on each page. |
+| J6 | Open "Script", then "Dictionary", then "Learn". Then make the window narrow, or open "Learn" on a phone. Read the main region each time. | "Script" and "Dictionary" have no region "Today" and no heading "Today". "Learn" has the card in the wide window (J1). In the narrow window and on a phone, "Learn" has no region "Today" and no heading "Today". The banner has the day count on each page. |
 
 ### What's new popup
 

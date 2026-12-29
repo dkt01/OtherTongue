@@ -76,7 +76,7 @@ function attach(remove: () => void, target: Element) {
   });
 }
 
-/** The top bar of Learn: its page view starts in this task. */
+/** The top bar of Learn: its page view starts now, and it is at its start until a microtask runs. */
 function renderBar() {
   const target = document.body.appendChild(document.createElement('header'));
   const state = $state({ place: 'learn', content: true, loads: false, waited: false });
@@ -95,7 +95,10 @@ function renderCard(props = { inReview: 44, done: 21, total: 127 }) {
   return target;
 }
 
-/** The top bar and the card come into the page in one task, as a page view of Learn starts. */
+/**
+ * The top bar and the card come into the page with no microtask between them, as a page view of
+ * Learn starts.
+ */
 function renderLearn(props?: Parameters<typeof renderCard>[0]) {
   const bar = renderBar();
   return { bar: bar.target, state: bar.state, card: renderCard(props) };
@@ -334,6 +337,31 @@ describe('the motion of the streak on the card', () => {
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
   });
 
+  it('takes the old number away when the browser cancels the motion, on the card and in the top bar', async () => {
+    await pulled(sixInARow());
+    await sawFive();
+    await (
+      await log.database()
+    ).kv.put({ key: 'streakSeen:bar', value: { count: 5, start: janDay(5) } });
+    await store.read();
+    const { bar, card } = renderLearn();
+    expect(card.querySelector('.out')!.textContent).toBe('5');
+    expect(bar.querySelector('.old')!.textContent).toBe('5');
+
+    // The device starts to ask for reduced motion while the numbers move. The browser then
+    // cancels each motion, and no motion gets its end.
+    for (const part of [card.querySelector('.in')!, bar.querySelector('.small-flower')!]) {
+      part.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    }
+    flushSync();
+    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(bar.querySelector('.old, .new, .box')).toBeNull();
+    expect(card.textContent).not.toContain('5');
+    expect(bar.textContent).not.toContain('5');
+    expect(words(day(card))).toBe('6 days practiced, 6 in a row');
+    expect(words(bar.querySelector('.day'))).toBe('6 days practiced, 6 in a row');
+  });
+
   it('plays in its own place: the top bar showed this count before, and the card did not', async () => {
     await pulled(sixInARow());
     await sawFive();
@@ -400,7 +428,7 @@ describe('the motion of the streak on the card', () => {
     await sawFive();
     await store.read();
     renderBar();
-    // A later task: the window got wide, so the side column is new in this page view.
+    // A later microtask: the window got wide, so the side column is new in this page view.
     await Promise.resolve();
     const card = renderCard();
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');

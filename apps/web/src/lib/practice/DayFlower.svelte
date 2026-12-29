@@ -69,7 +69,10 @@
       fill: Canvas;
     }
 
-    /* About 1 px at 3.25 rem: the line of the fills is too thin for an outline. */
+    /*
+     * A stroke of 2.5 units is about 1 px at 3.25 rem. The 0.8 units of the normal look are about
+     * 0.3 px there.
+     */
     ellipse,
     .center {
       stroke: CanvasText;

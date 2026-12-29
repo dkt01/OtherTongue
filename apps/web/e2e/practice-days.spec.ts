@@ -1582,33 +1582,44 @@ test.describe('the "Today" card on desktop', () => {
     await expect.poll(() => seenOnCard(page)).toEqual({ count: 1, start: janDay(10) });
   });
 
-  const STATES: { name: string; events: Seed[]; goal: string | null; day: string | null }[] = [
+  const STATES: {
+    name: string;
+    events: Seed[];
+    goal: string | null;
+    day: string | null;
+    /** The day row has the streak. */
+    streak: boolean;
+  }[] = [
     {
       name: 'with the goal Off, the card has only the day row',
       events: [NOTE_SEEN, ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))],
       goal: null,
       day: '12 days practiced, 5 in a row',
+      streak: true,
     },
     {
       name: 'with 0 answers today, the card has no goal row and no empty ring (row 79)',
       events: [NOTE_SEEN, goalOf(20), ...practiceOn(9)],
       goal: null,
       day: '1 day practiced, 1 in a row',
+      streak: true,
     },
     {
       name: 'before the next practice, the day row has 2 lines and no zero (row 5)',
       events: [NOTE_SEEN, ...practiceOn(7, 8)],
       goal: null,
       day: '2 days practiced',
+      streak: false,
     },
     {
       name: 'with "Show the day count" off, the card has only the goal row (row 76)',
       events: [NOTE_SEEN, HIDE_DAYS, goalOf(20), ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))],
       goal: '14 of 20 answers today',
       day: null,
+      streak: false,
     },
   ];
-  for (const { name, events, goal, day } of STATES) {
+  for (const { name, events, goal, day, streak } of STATES) {
     test(name, async ({ page }) => {
       await start(page, events);
       await expect(card(page)).toBeVisible();
@@ -1621,7 +1632,7 @@ test.describe('the "Today" card on desktop', () => {
       await expect(goalChip(page)).toHaveCount(goal ? 1 : 0);
       if (day) expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
       // The streak leaves no empty place when it does not show.
-      if (day && !day.includes('row')) {
+      if (day && !streak) {
         await expect(dayRow(page).locator('.k, .comma')).toHaveCount(0);
         await expect(card(page)).not.toContainText(/in a row|\b0\b/);
         expect(await seenOnCard(page)).toBeUndefined();
@@ -1804,6 +1815,33 @@ test.describe('the "Today" card and the motion of the streak', () => {
     await expectWords(dayRow(page), '2 days practiced, 2 in a row');
     await page.waitForTimeout(700);
     expect(ofCard(await takeMotions(page))).toEqual([]);
+  });
+
+  test('after a page load of Script, the motion plays one time at the first page view of Learn', async ({
+    page,
+  }) => {
+    await watchMotion(page);
+    await page.clock.setFixedTime(NOW);
+    await openHome(page);
+    await seed(page, [DONE, ...SIX_IN_A_ROW], BOTH_SAW_FIVE);
+    await page.goto('/script');
+    await expect(h1(page)).toHaveText('Script');
+    await expect(content(page)).toBeVisible({ timeout: 30_000 });
+    // Script has the chips and no card. The top bar saves its count, and the card keeps its own.
+    await expectWords(dayChip(page), '6 days practiced, 6 in a row');
+    await expect(card(page)).toHaveCount(0);
+    await expect.poll(() => seenInBar(page)).toEqual({ count: 6, start: janDay(5) });
+    expect(await seenOnCard(page)).toEqual({ count: 5, start: janDay(5) });
+    await motionEnd(page);
+    expect(ofCard(await takeMotions(page))).toEqual([]);
+
+    // Learn and Script are one page: the place changes with no load, and a page view starts.
+    await place(page, 'Learn').click();
+    await expect(h1(page)).toHaveText('Learn');
+    await expectWords(dayRow(page), '6 days practiced, 6 in a row');
+    await expect(dayRow(page).locator('.out, .box')).toHaveCount(0);
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.out']);
+    await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
   });
 
   test('after a break only the 1 comes in, and no element has the old count (row 52)', async ({
