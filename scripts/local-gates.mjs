@@ -11,8 +11,17 @@ import { parseArgs } from 'node:util';
 
 import { affects, changedFiles, skipped } from './ci-changes.mjs';
 
-const CADDY =
-  'docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
+const CADDY_IMAGE =
+  'caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
+
+// Git Bash rewrites a container path that is an argument of its own, also in `-v`. With a wrong
+// `-v`, the check reads the Caddyfile of the image and passes. So the local gate uses `--mount`
+// and `sh -c`, which Git Bash and PowerShell leave as they are. CI keeps the shorter form.
+const caddy = (run) => [
+  ['caddy'],
+  `docker run --rm --mount "type=bind,source=$PWD/infra/caddy,target=/etc/caddy,readonly" ${CADDY_IMAGE} sh -c "${run}"`,
+  `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" ${CADDY_IMAGE} ${run}`,
+];
 
 const E2E_SHARD_CI =
   'npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}';
@@ -98,8 +107,8 @@ export const GATES = [
   [['infra-tests'], 'sh infra/acme/test.sh'],
   [['infra-tests'], 'sh infra/backup/test.sh'],
   [['infra-tests'], 'sh infra/audio-mirror/test.sh'],
-  [['caddy'], `${CADDY} caddy validate --config /etc/caddy/Caddyfile`],
-  [['caddy'], `${CADDY} caddy fmt --diff /etc/caddy/Caddyfile`],
+  caddy('caddy validate --config /etc/caddy/Caddyfile'),
+  caddy('caddy fmt --diff /etc/caddy/Caddyfile'),
   // Through pre-commit, which installs gitleaks. The CI step is a script that downloads it.
   [[], 'pre-commit run gitleaks-history --hook-stage manual --all-files', 'Run gitleaks #90a95d4b'],
   [[], 'npm run content:validate -- --base <base>'],
