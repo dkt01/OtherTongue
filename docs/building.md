@@ -2205,7 +2205,7 @@ The filter fails closed. A file that no rule names runs every job. Some examples
 
 | Changed files | Jobs that run |
 |---|---|
-| Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
+| Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, the HTML mockups in `design/` but not in `design/keyboard/`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
 | Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
@@ -2225,7 +2225,7 @@ The web jobs are `Web tests`, `Web checks`, all `End-to-end shard` jobs, `End-to
 
 A test or a build can start to read a new document. Then add a rule to `scripts/ci-changes.mjs`. A change to that script needs the same review as a change to `ci.yml`, because it decides which jobs run.
 
-A reference test in `npm run test:scripts` finds quoted names of `.md`, `.json`, `.toml` and `.txt` files in these files:
+A reference test in `npm run test:scripts` finds quoted names of `.md`, `.json`, `.toml`, `.txt` and `.html` files in these files:
 
 - `.rs` files in `apps/api/`.
 - `.mjs`, `.js`, `.ts`, `.svelte`, `.astro` and `.rs` files in `apps/web/`, `apps/site/`, `packages/`, `scripts/` and `.claude/hooks/`, but not the test of the filter.

@@ -57,6 +57,8 @@ const RULES = [
   // token data (ADR-0021, section 6).
   [/^docs\/design-standard\/.*\.md$/, ['web-test']],
   [/^(docs|design|spikes)\/.*\.md$/, []],
+  // Design mockups. packages/lang-te reads the keyboard design, so no rule names it.
+  [/^design\/(?!keyboard\/).*\.html$/, []],
   [/^(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$/, []],
   [/^content\/(review|te)\//, WEB],
   [/^apps\/api\/Cargo\.toml$/, [...API, 'rust-deps']],
