@@ -23,7 +23,7 @@ The human's first goal is that the portal is easy for the reviewer. These rules 
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. The Telugu font is inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Phone frames are 360 by 780 px. The bead says 360 by 800, and 780 leaves room for browser chrome. Desktop frames are 960 px wide. The controls do nothing. The screens have the same numbers in all 3 files. Screens 1 and 10 to 16 have the same content in all 3 options. They differ only in navigation (tabs, header, menu).
+Open a file in a browser. Each file is static. It takes the Telugu font from [telugu-font.css](../shared/telugu-font.css). Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Phone frames are 360 by 780 px. The bead says 360 by 800, and 780 leaves room for browser chrome. Desktop frames are 960 px wide. The controls do nothing. The screens have the same numbers in all 3 files. Screens 1 and 10 to 16 have the same content in all 3 options. They differ only in navigation (tabs, header, menu).
 
 | File | Option |
 |---|---|
@@ -33,7 +33,7 @@ Open a file in a browser. Each file is static and self-contained. The Telugu fon
 
 **Checks run.** Playwright found no horizontal overflow in the 64 frames of each file (16 screens, 4 frames), and all targets at 48 px or more. It also found Not sure and Skip in view at every scroll position on the phone frames of screens 3, 4 and 8 in B and C. It did not check how the Telugu glyphs render. The `accessibility` agent computed the contrast numbers. No screen reader (TalkBack, NVDA) was run.
 
-**Font.** Noto Sans Telugu, subset, OFL 1.1. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, embedded as base64. See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
+**Font.** Noto Sans Telugu, subset, OFL 1.1. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, as base64 in [telugu-font.css](../shared/telugu-font.css). See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
 
 ## Screen list
 

@@ -2094,6 +2094,20 @@ Use the same virtual environment. Download the TTF and OFL files from the commit
 
 Copy the downloaded license as `OFL.txt` next to the subset. Keep the bytes of the original license. If a lesson already uses the font, [update the pack version](#pack-version).
 
+## Design mockups
+
+The mockups are the HTML files in `design/`.
+
+- **Font.** A mockup links [`design/shared/telugu-font.css`](../design/shared/telugu-font.css). It does not embed a font. The `pre-commit` hook `design-mockup-font` fails on a font data URI in an HTML file in `design/`.
+- **Open.** Open the HTML file in a browser. Keep `design/shared/` next to the folder of the mockup: a copy of one mockup alone shows the Telugu text in a font of the system.
+- **Font update.** The CSS file has a base64 copy of the font of the app. The test `scripts/mockup-view.test.mjs` fails when the two differ.
+- **License.** The font has the SIL Open Font License 1.1, not BSD-3-Clause ([ADR-0003](adr/0003-telugu-fonts.md)).
+- **Read.** Some mockups have lines of more than 100,000 characters. Print a copy with short lines, then read the copy by line range:
+
+  ```sh
+  node scripts/mockup-view.mjs design/<bead-id>/option-a.html > <scratch folder>/option-a.txt
+  ```
+
 ## What runs where
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.

@@ -43,7 +43,7 @@ The focus ring and the current page still differ by shape. Focus is a full outli
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. It has the Telugu font of the app inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing, but you can select a color choice in `option-c.html`. The screens have the same numbers in all 3 files.
+Open a file in a browser. Each file is static. It takes the Telugu font of the app from [telugu-font.css](../shared/telugu-font.css). Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing, but you can select a color choice in `option-c.html`. The screens have the same numbers in all 3 files.
 
 | # | Screen |
 |---|---|

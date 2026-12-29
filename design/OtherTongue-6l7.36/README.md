@@ -16,7 +16,7 @@ The human chose option C on 2026-12-12. These are the exact words, in answer to 
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained, with the Telugu font of the app inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Some screens show more than one state, with one more row of 4 frames for each extra state. These are screens 9 and 11, and screen 2 of option A. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing. The screens have the same numbers in all 3 files.
+Open a file in a browser. Each file is static. It takes the Telugu font of the app from [telugu-font.css](../shared/telugu-font.css). Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Some screens show more than one state, with one more row of 4 frames for each extra state. These are screens 9 and 11, and screen 2 of option A. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing. The screens have the same numbers in all 3 files.
 
 | # | Screen |
 |---|---|
@@ -32,7 +32,7 @@ Open a file in a browser. Each file is static and self-contained, with the Telug
 
 The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and [option-c.html](option-c.html).
 
-**Font.** Noto Sans Telugu, subset, SIL Open Font License 1.1. The font is not covered by the BSD-3-Clause license of this repository. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, embedded as base64. The license is in `apps/web/public/fonts/noto-sans-telugu/OFL.txt`. See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
+**Font.** Noto Sans Telugu, subset, SIL Open Font License 1.1. The font is not covered by the BSD-3-Clause license of this repository. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, as base64 in [telugu-font.css](../shared/telugu-font.css). The license is in `apps/web/public/fonts/noto-sans-telugu/OFL.txt`. See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
 
 ## Short comparison
 
