@@ -42,7 +42,7 @@ export const GATES = [
   [
     ['rust-check'],
     'curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json # start the API first',
-    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',
+    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #edafa227',
   ],
   [['rust-check'], 'npm run test:api-contract'],
   [
@@ -119,7 +119,7 @@ export const CI_ONLY = [
   ['e2e-timing', E2E_TIMING_CI, 'the gate runs a timing test only for a timing change'],
   [
     'rust-check',
-    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #0e58c09d',
+    'Start the API on a reverted schema, check the migrations and fetch the OpenAPI document #edafa227',
     'it counts the migrations that the API applied at start; the gates have no script for that',
   ],
   [
@@ -129,7 +129,7 @@ export const CI_ONLY = [
   ],
   [
     'caddy-image',
-    'Build and test the image #ab9128e8',
+    'Build and test the image #d34a7e7d',
     'the checks of the hardened container are an inline script; the gates only build the image',
   ],
 ];
