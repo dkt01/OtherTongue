@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Answer } from '../auth/api';
 import { loadClip, type SendClip } from './clip-load';
@@ -29,7 +30,7 @@ describe('loadClip', () => {
     [reply(500, 'internal'), 'failed'],
     // A captive portal answers 200 with a page.
     [{ response: new Response(null), data: new Blob(['<p>'], { type: 'text/html' }) }, 'failed'],
-  ])('reads a refusal', async (answer, kind) => {
+  ])('reads refusal %#', async (answer, kind) => {
     expect((await load(async () => answer)).kind).toBe(kind);
   });
 
@@ -74,4 +75,10 @@ describe('loadClip', () => {
     expect((await load(send, true, closed.signal)).kind).toBe('failed');
     expect(send).not.toHaveBeenCalled();
   });
+});
+
+it('the app CSP lets a clip play from a blob URL (ADR-0019 section 3, rule 5)', () => {
+  // The path is from apps/web, where Vitest runs.
+  const caddyfile = readFileSync('../../infra/caddy/Caddyfile', 'utf8');
+  expect(caddyfile).toContain("media-src 'self' blob:;");
 });

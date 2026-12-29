@@ -132,6 +132,8 @@ test('approves one clip of a group and rejects no other clip', async ({ page }) 
   await expect(save).toHaveAccessibleDescription(/Add the scores for clip 2/);
 
   // The approval moves, and moves back.
+  // The text is said after the keys stop: then the next pick is a new move.
+  await expect(page.getByRole('status').filter({ hasText: 'Clips 3 and 4' })).toHaveCount(1);
   await choice.getByRole('radio', { name: 'Approve clip 3' }).check();
   await button(page, 'Move back').click();
   await expect(choice.getByRole('radio', { name: 'Approve clip 2' })).toBeFocused();
@@ -159,13 +161,71 @@ test('"Approve none" needs each clip played, and rejects each one', async ({ pag
   await radio(page, 'Approve none').check();
   const save = button(page, 'Save all 3 and open next');
   await expect(save).toHaveAccessibleDescription(/Play clip 4 to the end/);
-  await expect(page.getByText('All 3 clips are saved as Not approve.')).toBeVisible();
+  await expect(page.getByText('All 3 clips will be saved as Not approve.')).toBeVisible();
 
   await play(page, 4);
   await save.click();
   await expect
     .poll(() => stub.sent.filter((body) => body.verdict === 'not_approve').length)
     .toBe(3);
+});
+
+test('the skip of one clip of a group sends nothing before the save', async ({ page }) => {
+  const stub = await open(page);
+  await head(page, 'Clips 2 to 4').click();
+  await play(page, 2);
+  await play(page, 3);
+  await button(page, 'Skip clip 4').click();
+  await expect(page.getByRole('status').filter({ hasText: 'You can answer now.' })).toHaveCount(1);
+  await radio(page, 'Approve clip 3').check();
+  await button(page, 'Skip clip 3').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Clip 3 skipped. Your choice is removed.' }),
+  ).toHaveCount(1);
+  // Another card sends each held answer. There is none.
+  await head(page, 'Clip 5').click();
+  await head(page, 'Clips 2 to 4').click();
+  await expect(button(page, 'Skip clip 4')).toBeVisible();
+  expect(stub.sent).toEqual([]);
+});
+
+test('"Save" with no choice says why, at each press', async ({ page }) => {
+  const stub = await open(page);
+  const need = page.locator('li.open .need');
+  const save = button(page, 'Save and open next');
+  await save.click({ force: true });
+  await expect(need).toHaveText(
+    'Not saved. Play the clip to the end, then choose Approve or Not approve.',
+  );
+  const first = await need.textContent();
+  await save.click({ force: true });
+  expect(await need.textContent()).not.toBe(first);
+  await play(page, 1);
+  await radio(page, 'Approve').check();
+  // A new choice starts again: no "Not saved", and no errors at the new questions.
+  await expect(need).toHaveCount(0);
+  await expect(page.getByText('Choose a number.')).toHaveCount(0);
+
+  await head(page, 'Clips 2 to 4').click();
+  await button(page, 'Save all 3 and open next').click({ force: true });
+  await expect(need).toContainText('Not saved. Play each clip to the end, or skip it.');
+  expect(stub.sent).toEqual([]);
+});
+
+test('"Move back" goes to the approved clip, not to one that the arrow keys passed', async ({
+  page,
+}) => {
+  await open(page);
+  await head(page, 'Clips 2 to 4').click();
+  for (const clip of [2, 3, 4]) await play(page, clip);
+  await radio(page, 'Approve clip 2').check();
+  await expect(page.getByRole('status').filter({ hasText: 'Clips 3 and 4' })).toHaveCount(1);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(radio(page, 'Approve clip 4')).toBeChecked();
+  await expect(page.getByText('The approval moved from clip 2 to clip 4.').first()).toBeVisible();
+  await button(page, 'Move back').click();
+  await expect(radio(page, 'Approve clip 2')).toBeChecked();
 });
 
 test('"Skip" and "Not sure" have one Undo, and the keyboard can do a whole clip', async ({
@@ -233,6 +293,7 @@ test('"My answers" shows the number and "Answered" only', async ({ page }) => {
   await play(page, 1);
   await verdictGroup(page, 1).getByRole('radio', { name: 'Not approve' }).check();
   await button(page, 'Save').click();
+  await expect(page.locator('li.open .notice')).toHaveText('Clip 1 saved.');
   await expect.poll(() => stub.sent.length).toBe(1);
   expect(stub.sent[0]!.replaces).toBe('20000000-0000-4000-8000-000000000001');
 });
@@ -266,10 +327,22 @@ test('offline, a clip is not loaded, and it loads when the connection returns', 
   const clips = '**/api/v1/review/assignments/*/items/*/audio';
   const lost = (route: Route) => route.abort('internetdisconnected');
   await page.route(clips, lost);
-  // A loaded clip still plays.
+  // A loaded clip still plays, from its blob URL.
+  await page.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      return play.call(this).then(() => {
+        document.body.dataset.played = this.src.split(':')[0];
+      });
+    };
+  });
   await button(page, 'Play clip 1').click();
+  await expect(page.locator('body')).toHaveAttribute('data-played', 'blob');
   await head(page, 'Clip 5').click();
-  await expect(page.getByText('Not loaded. You are offline')).toBeVisible();
+  await expect(page.locator('li.open').getByText('Not loaded. You are offline')).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Clip 5 is not loaded. You are offline.' }),
+  ).toHaveCount(1);
   await expect(button(page, 'Play clip 5')).toHaveAttribute('aria-disabled', 'true');
   await expectNoViolations(page);
 
@@ -278,14 +351,41 @@ test('offline, a clip is not loaded, and it loads when the connection returns', 
   await play(page, 5);
 });
 
-test('keeps no clip and no answer on the device', async ({ page }) => {
+test('keeps no clip and no answer on the device, and frees a closed card', async ({ page }) => {
+  await page.addInitScript(() => {
+    const urls = new Set<string>();
+    Object.assign(window, { urls });
+    const make = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      const url = make(blob);
+      urls.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      urls.delete(url);
+      revoke(url);
+    };
+  });
   await open(page);
   await play(page, 1);
-  const kept = await page.evaluate(async () => ({
-    caches: (await caches.keys()).filter((name) => /review|audio/i.test(name)),
-    storage: Object.keys(localStorage).filter((name) => /review/i.test(name)),
-  }));
+  const live = () => page.evaluate(() => (window as unknown as { urls: Set<string> }).urls.size);
+  expect(await live()).toBe(1);
+  const kept = await page.evaluate(async () => {
+    const requests: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const request of await (await caches.open(name)).keys()) requests.push(request.url);
+    }
+    return {
+      caches: requests.filter((url) => url.includes('/api/v1/review/')),
+      storage: Object.entries({ ...localStorage, ...sessionStorage }).filter(([key, value]) =>
+        /review|audio|verdict/i.test(`${key} ${value}`),
+      ),
+    };
+  });
   expect(kept).toEqual({ caches: [], storage: [] });
+  await head(page, 'Clip 1').click();
+  await expect.poll(live).toBe(0);
 });
 
 test('a closed set plays nothing', async ({ page }) => {
@@ -309,9 +409,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('reflows at 320 px with 200% text, and the sticky row covers no focused control', async ({
-  page,
-}) => {
+test('reflows at 320 px with 200% text, where the row does not stick', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page);
   await page.addStyleTag({ content: ':root { font-size: 200% !important; }' });
@@ -327,17 +425,29 @@ test('reflows at 320 px with 200% text, and the sticky row covers no focused con
       Math.round(word.clientHeight / parseFloat(getComputedStyle(word).lineHeight)),
     );
   expect(lines).toBe(1);
+  await expect(page.locator('.card-actions')).toBeVisible();
+  await expect(page.locator('.card-actions.sticky')).toHaveCount(0);
+});
 
-  const targets = page.locator('li.open input, li.open .body button:not(.card-actions button)');
-  for (const target of [targets.first(), targets.nth(8), targets.last()]) {
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await target.focus();
-    const covered = await target.evaluate((node) => {
-      const row = document.querySelector('.card-actions.sticky');
-      if (!row) return false;
-      const box = node.getBoundingClientRect();
-      return box.top < row.getBoundingClientRect().bottom;
+test('the sticky row covers no focused control', async ({ page }) => {
+  await open(page);
+  await head(page, 'Clips 2 to 4').click();
+  for (const clip of [2, 3, 4]) await play(page, clip);
+  await radio(page, 'Approve clip 2').check();
+  const row = page.locator('.card-actions.sticky');
+  await expect(row).toHaveCount(1);
+
+  const targets = page.locator('li.open .body input, li.open .body button:not(.card-actions *)');
+  for (const target of [targets.nth(1), targets.nth(8), targets.last()]) {
+    // The control is in view but under the row, as after Shift+Tab.
+    await target.evaluate((node) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.scrollBy(0, node.getBoundingClientRect().top - 8);
     });
-    expect(covered).toBe(false);
+    expect((await row.boundingBox())!.y).toBeLessThanOrEqual(1);
+    await target.focus();
+    const under = (await row.boundingBox())!;
+    const box = await target.evaluate((node) => node.getBoundingClientRect().top);
+    expect(box).toBeGreaterThanOrEqual(under.y + under.height);
   }
 });

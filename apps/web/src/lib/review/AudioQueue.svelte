@@ -47,7 +47,7 @@
 
   let openKey = $state<string | null>(null);
   /** The last save, "Not sure" or "Skip", for "Undo". */
-  let last = $state.raw<{ key: string; text: string; name: string } | null>(null);
+  let last = $state.raw<{ key: string; text: string; name: string; saved: boolean } | null>(null);
   let list = $state<HTMLElement>();
   let end = $state<HTMLElement>();
 
@@ -105,7 +105,7 @@
   );
   const say = live.say;
 
-  const TAGS = { done: 'Answered', notSure: 'Answered' };
+  const TAGS = { done: 'Answered' };
 
   const headingOf = (key: string | null) =>
     list?.querySelector<HTMLButtonElement>(`button[data-group="${CSS.escape(key ?? '')}"]`);
@@ -153,17 +153,17 @@
     shown: card.clips.find((clip) => clip.item_id === itemId)!.client_answer_id,
   });
 
-  function save(at: number, list: ClipAnswer[]) {
+  function save(at: number, toSend: ClipAnswer[]) {
     const { card } = views[at]!;
     const keys: string[] = [];
-    for (const answer of list) {
+    for (const answer of toSend) {
       const approve = answer.kind === 'audio' && answer.verdict === 'approve';
-      const { itemId, kind, ...audio } = answer;
+      const { itemId, kind, ...fields } = answer;
       const made = outbox.answer(
         {
           ...draft(card, itemId),
           kind,
-          audio: kind === 'audio' ? audio : undefined,
+          audio: kind === 'audio' ? fields : undefined,
           hold: false,
           // A new approve goes after the answers that remove one (ADR-0019 section 5, rule 3).
           after: approve ? [...keys] : undefined,
@@ -174,7 +174,7 @@
       refusals.delete(itemId);
     }
     const name = clipName(card);
-    last = { key: card.key, text: `${name} saved.`, name };
+    last = { key: card.key, text: `${name} saved.`, name, saved: true };
     if (answers) say(`${name} saved.`);
     else move(at, 'saved');
   }
@@ -191,16 +191,17 @@
     }
     const name = clipName(card);
     const what = kind === 'skipped' ? 'skipped' : 'marked not sure';
-    last = { key: card.key, text: `${name} ${what}.`, name };
+    last = { key: card.key, text: `${name} ${what}.`, name, saved: false };
     move(at, `${what}. Undo is available`);
   }
 
   function undo() {
     const view = views.find((each) => each.card.key === last!.key)!;
     for (const itemId of ids(view.card)) outbox.undo(assignmentId, itemId);
-    const { name } = last!;
+    const { name, saved } = last!;
     last = null;
-    say(`${name} open again.`);
+    // A saved answer stays on the server: "Undo" only opens the card.
+    say(`${name} open again.${saved ? ' Your answer stays until you save a new one.' : ''}`);
     open(view.card.key);
   }
 
@@ -244,7 +245,7 @@
     <p>{progress.done} of {progress.total} cards answered.</p>
   </div>
 {:else}
-  <p>There are no questions in this set.</p>
+  <p>There are no clips in this set.</p>
 {/if}
 
 <ul class="cards" bind:this={list}>
@@ -269,9 +270,6 @@
       />
       {#if isOpen}
         <div class="body" id="card-{at}">
-          {#if last && last.key !== view.card.key}
-            {@render undoBox()}
-          {/if}
           {#if view.head.note?.tone === 'bad'}
             <SendNote
               note={view.head.note}
@@ -282,18 +280,18 @@
           <AudioCard
             card={view.card}
             {assignmentId}
-            states={view.states}
             bars={audio.bars}
             closed={set.closed}
             queue={!answers}
             onsave={(list) => save(at, list)}
             onhold={(kind) => hold(at, kind)}
-            onskip={(itemId) =>
-              outbox.answer({ ...draft(view.card, itemId), kind: 'skipped' }, ids(view.card))}
-            onunskip={(itemId) => outbox.undo(assignmentId, itemId)}
+            notes={last && last.key !== view.card.key ? undoBox : undefined}
             {say}
             onproblem={problem}
           />
+          {#if answers && last?.key === view.card.key}
+            <p class="notice">{last.text}</p>
+          {/if}
         </div>
       {/if}
     </li>

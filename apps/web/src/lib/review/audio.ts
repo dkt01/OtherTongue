@@ -114,7 +114,7 @@ export function groupAnswers(
 const standing = (local: AnswerState | null) =>
   local && !(local.state === 'notSent' && !local.retry) ? local.body : null;
 
-export const isSkipped = (local: AnswerState | null) => standing(local)?.kind === 'skipped';
+const isSkipped = (local: AnswerState | null) => standing(local)?.kind === 'skipped';
 
 /**
  * The state of a card. It never says a verdict: the queue shows "Answered" only (ADR-0019 section

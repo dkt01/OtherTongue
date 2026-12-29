@@ -316,7 +316,7 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 
 The chunk was 24.2 KiB of its 25 KiB budget. The blind audio review card (bead OtherTongue-fx8t.33) and the content warning for vulgar items (bead OtherTongue-fx8t.36) add UI to it.
 
-**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. A cut to 30 KiB needed the removal of behavior. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come.
+**Change of 2026-12-29.** The build of the audio card (bead OtherTongue-fx8t.33) made the chunk 32.8 KiB, which is over the 30 KiB budget. The audio card adds about 7 KiB of gzip JavaScript. To get to 30 KiB, the audio card had to lose some of its behavior: the removal of duplicate code did not make the gzip size smaller. The other choices were a separate lazy chunk for the audio card or for the reviewer notice. The content warning for vulgar items (bead OtherTongue-fx8t.36) is still to come.
 
 ### Decision
 

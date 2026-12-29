@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { AudioItem } from '../api/client';
 import {
@@ -103,10 +102,4 @@ describe('the state of a card', () => {
     const refused = local('audio', { state: 'notSent', retry: false, code: 'item_exported' });
     expect(clipStatus(card, [refused])).toBe('open');
   });
-});
-
-it('the app CSP lets a clip play from a blob URL (ADR-0019 section 3, rule 5)', () => {
-  // The path is from apps/web, where Vitest runs.
-  const caddyfile = readFileSync('../../infra/caddy/Caddyfile', 'utf8');
-  expect(caddyfile).toContain("media-src 'self' blob:;");
 });

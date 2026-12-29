@@ -40,7 +40,11 @@ export interface AnswerDraft {
   audio?: AudioFields;
   /** Undo can take a "Not sure" or a "Skip" back before it goes. False: it goes at once. */
   hold?: boolean;
-  /** The keys of answers that the server must have before this one goes (ADR-0019 section 5). */
+  /**
+   * The keys of answers that the server must have before this one goes (ADR-0019 section 5). A
+   * newer answer of the same pair takes the place of a key that was never sent. After an Undo of
+   * one of them, this answer is not sent.
+   */
   after?: readonly string[];
   /** One of the choices of the item, for the kind `choice`. */
   choice?: string;
@@ -416,9 +420,16 @@ export function createOutbox(deps: OutboxDeps) {
     const userId = user();
     const name = chainOf('answer', assignmentId, itemId);
     release(name, ...card.map((id) => chainOf('answer', assignmentId, id)));
+    const last = chain(name).at(-1);
+    /** The answer that the new one takes out of the store: see `nextReplaces`. */
+    const swapped = last && !last.attempted ? last.key : null;
     const replaces = nextReplaces(name, shown);
     const held = draft.hold ?? (kind === 'not_sure' || kind === 'skipped');
     const entry = newEntry(name, userId, held);
+    // What waited for the old answer waits for the new one.
+    for (const each of entries) {
+      if (swapped) each.after = each.after?.map((key) => (key === swapped ? entry.key : key));
+    }
     const choice = kind === 'choice' ? (draft.choice ?? null) : null;
     const body = { assignment_id: assignmentId, item_id: itemId, kind, choice, text, replaces };
     const audio = kind === 'audio' ? draft.audio : undefined;
@@ -443,6 +454,10 @@ export function createOutbox(deps: OutboxDeps) {
     const held = chain(chainOf('answer', assignmentId, itemId)).find((e) => e.status === 'held');
     if (!held) return false;
     remove(held.key);
+    // An approve that waited for this removal must not go: the old approve can still stand.
+    for (const each of entries.filter((entry) => entry.after?.includes(held.key))) {
+      drop(each, 'removal_undone');
+    }
     pump();
     return true;
   }

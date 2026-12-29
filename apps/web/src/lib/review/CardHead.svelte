@@ -138,7 +138,12 @@
       Undo
     </button>
   {:else if view.retry && !open}
-    <button type="button" class="button side" aria-label="Try again: card {at + 1}" onclick={retry}>
+    <button
+      type="button"
+      class="button side"
+      aria-label="Try again: {heading ? heading.name : `card ${at + 1}`}"
+      onclick={retry}
+    >
       Try again
     </button>
   {/if}

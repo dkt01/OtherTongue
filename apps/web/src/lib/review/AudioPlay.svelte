@@ -21,6 +21,7 @@
     clip,
     played,
     describedBy,
+    skipName,
     onplayed,
     onfail,
     onretry,
@@ -31,11 +32,14 @@
     /** The clip played to its end. */
     played: boolean;
     describedBy: string;
+    /** The "Skip" button that the reviewer can use when the clip does not load. */
+    skipName: string | null;
     onplayed: () => void;
     onfail: () => void;
     onretry: () => void;
   } = $props();
 
+  const stateId = $props.id();
   let row: HTMLElement;
 
   // PlayControl reads only the script and the clip of its item.
@@ -59,19 +63,29 @@
 
 <div class="play-row" bind:this={row}>
   {#if item}
-    <PlayControl {describedBy} named={{ item, names: `clip ${number}` }} {onplayed} {onfail} />
+    <PlayControl
+      describedBy="{describedBy} {stateId}"
+      named={{ item, names: `clip ${number}` }}
+      {onplayed}
+      {onfail}
+    />
     <span class="state playing">Playing</span>
-    <span class="state idle">
+    <span class="state idle" id={stateId}>
       {#if played}<Icon name="check" /> Played{:else}Not played yet{/if}
     </span>
   {:else if clip.kind === 'failed'}
     <button type="button" class="button primary" onclick={onretry}>Retry clip {number}</button>
     <span class="state"><Icon name="alert" /> The clip did not load</span>
   {:else}
-    <button type="button" class="button wait" aria-disabled="true" aria-describedby={describedBy}>
+    <button
+      type="button"
+      class="button wait"
+      aria-disabled="true"
+      aria-describedby="{describedBy} {stateId}"
+    >
       Play clip {number}
     </button>
-    <span class="state">
+    <span class="state" id={stateId}>
       {#if clip.kind === 'offline'}
         <Icon name="offline" /> Not loaded. You are offline
       {:else}
@@ -82,7 +96,8 @@
 </div>
 {#if clip.kind === 'failed'}
   <p class="problem" role="alert">
-    We could not get clip {number}. Tap Retry. If it fails again, tap Skip.
+    We could not get clip {number}. Tap Retry.
+    {#if skipName}If it fails again, tap {skipName}.{/if}
   </p>
 {/if}
 

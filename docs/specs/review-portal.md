@@ -1240,10 +1240,11 @@ A set has 1 to 999 clips. `review load` also checks that positions are 1 to n, t
 The card is option B of the [design](../../design/OtherTongue-kd8s.1/README.md). Where the design and [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md) differ, the ADR applies.
 
 1. The app reads the clips of the open card only, and frees them when the card closes. It reads at most 4 at a time, and it waits after a `429`.
-2. A save of a group with an approved clip sends "skipped" for the other clips (ADR-0019 section 5). The approve goes after the server has those answers. So the card shows no score questions for the other clips. With "Approve none", each clip has optional scores.
-3. A clip that the reviewer skipped cannot be the approved one, until the reviewer takes the skip back.
+2. A save of a group with an approved clip sends "skipped" for the other clips (ADR-0019 section 5). The approve goes after the server has those answers. So the card shows no score questions for the other clips. With "Approve none", each clip has optional scores. If a later action takes back an answer that the approve waits for, the app does not send the approve.
+3. A clip that the reviewer skipped cannot be the approved one, until the reviewer takes the skip back. The skip of one clip of a group stays on the card: nothing goes to the server until "Save all" or "Skip all". If the card closes first, the app forgets that skip.
 4. The queue and "My answers" show clip numbers and "Answered". "Skipped" shows only for a card that this page skipped, until the next load of the page.
 5. "Undo" after a save opens the card again. It sends nothing. The next save replaces the answer.
+6. A save that is not ready says what is missing, and says it again at each press.
 
 ## Links
 

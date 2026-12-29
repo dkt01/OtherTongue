@@ -4,7 +4,7 @@
   possible until a clip played to its end. Nothing shows a duration or a time.
 -->
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, type Snippet } from 'svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import type { AudioBars } from '../api/client';
   import { setDeviceVoice, type DeviceVoice } from '../player/device-voice.svelte';
@@ -29,26 +29,21 @@
     type Verdict,
   } from './audio';
   import { loadClip, type ClipResult } from './clip-load';
-  import type { AnswerState } from './outbox.svelte';
 
   let {
     card,
     assignmentId,
-    states,
     bars,
     closed,
     queue,
     onsave,
     onhold,
-    onskip,
-    onunskip,
+    notes,
     say,
     onproblem,
   }: {
     card: ClipCard;
     assignmentId: string;
-    /** What this page sent for each clip. */
-    states: (AnswerState | null)[];
     bars: AudioBars;
     /** The set takes no more answers. */
     closed: boolean;
@@ -56,9 +51,8 @@
     queue: boolean;
     onsave: (answers: ClipAnswer[]) => void;
     onhold: (kind: 'not_sure' | 'skipped') => void;
-    /** One clip of a group. */
-    onskip: (itemId: string) => void;
-    onunskip: (itemId: string) => void;
+    /** Goes below "Not sure" and "Skip". */
+    notes?: Snippet;
     /** A text for the live region. */
     say: (text: string) => void;
     onproblem: (kind: Exclude<ClipResult['kind'], 'ready' | 'offline' | 'failed'>) => void;
@@ -83,33 +77,39 @@
   let choice = $state<GroupChoice>(null);
   const given = new SvelteMap<string, Scores>();
   const scoresOf = (itemId: string) => given.get(itemId) ?? NO_SCORES;
-  /** The reviewer pressed a save that was not ready. */
+  /** The reviewer pressed a save that was not ready, and did not change the choice since. */
   let asked = $state(false);
+  /** Counts the presses, so that a screen reader says the same text again. */
+  let presses = $state(0);
   /** The approval went from one clip of the group to another. */
   let moved = $state.raw<{ from: string; to: string } | null>(null);
-  /** Clips of the group that the reviewer skipped on this card. A held one can still be undone. */
-  const skipped = new SvelteSet(
-    untrack(() =>
-      card.clips
-        .filter((_, at) => states[at]?.state === 'held' && states[at]!.body.kind === 'skipped')
-        .map((clip) => clip.item_id),
-    ),
-  );
+  /** Clips of the group that the reviewer skipped. Nothing goes to the server before a save. */
+  const skipped = new SvelteSet<string>();
 
   const positionOf = (itemId: string) =>
     card.clips.find((clip) => clip.item_id === itemId)!.position;
   const isPlayed = (itemId: string) => played.has(itemId);
   /** A group choice is possible when each clip is played or skipped. */
   const heard = $derived(card.clips.every((c) => isPlayed(c.item_id) || skipped.has(c.item_id)));
-  const single = $derived(card.clips[0]!);
+  const first = $derived(card.clips[0]!);
   const approved = $derived(choice && choice !== 'none' ? choice.approve : null);
 
   /** The answer that the verdict or the choice would save, or why it cannot yet. */
   const need = $derived.by(() => {
     if (!card.group) {
+      if (verdict === null) {
+        return isPlayed(first.item_id)
+          ? 'Choose Approve or Not approve.'
+          : 'Play the clip to the end, then choose Approve or Not approve.';
+      }
       if (verdict !== 'approve') return '';
-      const names = missing(scoresOf(single.item_id));
+      const names = missing(scoresOf(first.item_id));
       return names.length ? `To approve, answer: ${names.join(', ')}.` : '';
+    }
+    if (choice === null) {
+      return heard
+        ? 'Choose a clip to approve, or Approve none.'
+        : 'Play each clip to the end, or skip it. Then choose.';
     }
     if (choice === 'none') {
       const unplayed = card.clips.filter((c) => !isPlayed(c.item_id)).map((c) => c.position);
@@ -120,23 +120,26 @@
       ? `Add the scores for clip ${positionOf(approved)}.`
       : '';
   });
-  const chosen = $derived(card.group ? choice !== null : verdict !== null);
-  const ready = $derived(chosen && need === '' && !off);
+  const ready = $derived(need === '' && !off);
+  /** A group says what is missing as soon as it has a choice. */
+  const showNeed = $derived(need !== '' && (asked || (card.group && choice !== null)));
 
   /** What "Save" does to the other clips of a group. */
   const others = $derived.by(() => {
     if (!card.group || choice === null) return '';
     if (choice === 'none') {
-      return `All ${card.clips.length} clips are saved as Not approve.`;
+      return `All ${card.clips.length} clips will be saved as Not approve.`;
     }
     const rest = card.clips.filter((c) => c.item_id !== approved).map((c) => c.position);
-    return `${clipList(rest).replace('c', 'C')} ${rest.length > 1 ? 'are' : 'is'} not rejected. No verdict is saved for ${rest.length > 1 ? 'them' : 'it'}.`;
+    const list = clipList(rest);
+    const many = rest.length > 1;
+    return `${list[0]!.toUpperCase()}${list.slice(1)} ${many ? 'are' : 'is'} not rejected. No verdict will be saved for ${many ? 'them' : 'it'}.`;
   });
 
   const rejects = $derived(
     card.group
       ? approved !== null && countsAsReject(scoresOf(approved), bars)
-      : verdict === 'approve' && countsAsReject(scoresOf(single.item_id), bars),
+      : verdict === 'approve' && countsAsReject(scoresOf(first.item_id), bars),
   );
 
   async function load(itemId: string) {
@@ -150,6 +153,9 @@
       }
     } else if (result.kind === 'offline' || result.kind === 'failed') {
       clips.set(itemId, { kind: result.kind });
+      if (result.kind === 'offline') {
+        say(`${clipName(card)} ${card.group ? 'are' : 'is'} not loaded. You are offline.`);
+      }
     } else {
       clips.set(itemId, { kind: 'failed' });
       onproblem(result.kind);
@@ -168,9 +174,9 @@
   }
 
   function ended(itemId: string) {
-    const first = !played.has(itemId);
+    const before = played.has(itemId);
     played.add(itemId);
-    if (first && (card.group ? heard : true)) say('You can answer now.');
+    if (!before && (card.group ? heard : true)) say('You can answer now.');
   }
 
   function reconnect() {
@@ -180,29 +186,45 @@
   function toggleSkip(itemId: string) {
     if (skipped.has(itemId)) {
       skipped.delete(itemId);
-      onunskip(itemId);
       return;
     }
+    const before = heard;
     skipped.add(itemId);
-    if (approved === itemId) choice = null;
+    settle();
     moved = null;
-    onskip(itemId);
+    if (approved === itemId) {
+      choice = null;
+      asked = false;
+      say(`Clip ${positionOf(itemId)} skipped. Your choice is removed.`);
+    } else if (!before && heard) say('You can answer now.');
   }
 
   function pickVerdict(value: Verdict) {
-    if (value === 'approve' && verdict !== 'approve') say('3 questions added.');
+    if (value === verdict) return;
+    if (value === 'approve') say('3 questions added.');
     verdict = value;
+    asked = false;
   }
 
-  // Said one time, after the arrow keys stop.
+  // Said one time, after the arrow keys stop. Until then, a move starts at the clip that was
+  // approved before the first key: the clips that the keys pass are not choices.
   let announce: ReturnType<typeof setTimeout> | undefined;
+  let burst: { from: string | null } | null = null;
+  function settle() {
+    clearTimeout(announce);
+    burst = null;
+  }
   function pickChoice(value: string) {
     const next: GroupChoice = value === 'none' ? 'none' : { approve: value };
-    if (approved && next !== 'none' && approved !== value) moved = { from: approved, to: value };
-    else if (next === 'none') moved = null;
-    choice = next;
+    if (value === (choice === 'none' ? 'none' : approved)) return;
+    burst ??= { from: approved };
     clearTimeout(announce);
+    const { from } = burst;
+    moved = from && next !== 'none' && from !== value ? { from, to: value } : null;
+    choice = next;
+    asked = false;
     announce = setTimeout(() => {
+      burst = null;
       const move = moved
         ? `The approval moved from clip ${positionOf(moved.from)} to clip ${positionOf(moved.to)}. `
         : '';
@@ -214,6 +236,8 @@
 
   async function moveBack() {
     const { from, to } = moved!;
+    settle();
+    asked = false;
     choice = { approve: from };
     moved = null;
     say(`The approval is back on clip ${positionOf(from)}, not on clip ${positionOf(to)}.`);
@@ -223,13 +247,14 @@
 
   function save() {
     if (!ready) {
+      presses += 1;
       asked = true;
       return;
     }
     onsave(
       card.group
         ? groupAnswers(card, choice!, scoresOf)
-        : [verdictAnswer(single.item_id, verdict!, scoresOf(single.item_id))],
+        : [verdictAnswer(first.item_id, verdict!, scoresOf(first.item_id))],
     );
     // "My answers" keeps the card open.
     asked = false;
@@ -255,22 +280,23 @@
 {#snippet play(number: number, itemId: string)}
   <AudioPlay
     {number}
-    text={single.text}
+    text={first.text}
     clip={clips.get(itemId) ?? { kind: 'loading' }}
     played={isPlayed(itemId)}
     describedBy="{id}-first"
+    skipName={card.group ? `Skip clip ${number}` : queue ? 'Skip' : null}
     onplayed={() => ended(itemId)}
     onfail={() => failed(itemId)}
     onretry={() => load(itemId)}
   />
 {/snippet}
 
-{#snippet scores(itemId: string)}
+{#snippet scores(itemId: string, required: boolean)}
   <AudioScores
     number={positionOf(itemId)}
     scores={scoresOf(itemId)}
     wrongSound={order.wrongSound}
-    {asked}
+    asked={asked && required}
     onchange={(next) => given.set(itemId, next)}
   />
 {/snippet}
@@ -288,18 +314,22 @@
     </div>
   {/if}
 
+  {@render notes?.()}
+
   {#if exported}
     <p class="notice">This answer is final. You cannot change it.</p>
   {/if}
   <div class="word-box">
-    {#key single.text}
-      <p class="word" lang="te" use:fitWord>{single.text}</p>
+    {#key first.text}
+      <p class="word" lang="te" use:fitWord>{first.text}</p>
     {/key}
   </div>
   <p class="muted small">The voice must say this text.</p>
 
   {#if off}
-    <p class="muted">The clips of a closed question set do not play.</p>
+    <p class="muted">
+      The clips of a {closed ? 'closed question set' : 'final answer'} do not play.
+    </p>
   {:else}
     {#if card.group}
       <p class="rule" id="{id}-rule">
@@ -320,7 +350,7 @@
         {/each}
       </ul>
     {:else}
-      {@render play(single.position, single.item_id)}
+      {@render play(first.position, first.item_id)}
     {/if}
     <p class="muted small" id="{id}-first">
       {card.group
@@ -328,8 +358,8 @@
         : 'Play the clip to the end. Then you can answer.'}
     </p>
     <p class="muted small">
-      No sound, or the start is cut off? Check the volume and play again. If you are not sure, tap
-      Not sure.
+      No sound, or the start is cut off? Check the volume and play again.
+      {#if queue}If you are not sure, tap Not sure.{/if}
     </p>
 
     {#if card.group}
@@ -361,36 +391,36 @@
       {/if}
       {#if approved}
         <h3>3. Scores for clip {positionOf(approved)}</h3>
-        {@render scores(approved)}
+        {@render scores(approved, true)}
       {:else if choice === 'none'}
         {#each card.clips as clip (clip.item_id)}
           <details>
             <summary>Scores for clip {clip.position} (you can leave this out)</summary>
-            {@render scores(clip.item_id)}
+            {@render scores(clip.item_id, false)}
           </details>
         {/each}
       {/if}
     {:else}
       <AudioChoices
         legend="Your verdict"
-        legendMore=", clip {single.position}"
+        legendMore=", clip {first.position}"
         name="verdict-{id}"
         options={order.verdicts.map((value) => ({
           value,
           label: value === 'approve' ? 'Approve' : 'Not approve',
         }))}
         value={verdict}
-        ready={isPlayed(single.item_id)}
+        ready={isPlayed(first.item_id)}
         describedBy="{id}-first {id}-next"
         onpick={pickVerdict}
       />
       <p class="muted small" id="{id}-next">If you approve, three short questions come next.</p>
       {#if verdict === 'approve'}
-        {@render scores(single.item_id)}
+        {@render scores(first.item_id, true)}
       {:else if verdict === 'not_approve'}
         <details>
           <summary>Add scores (you can leave this out)</summary>
-          {@render scores(single.item_id)}
+          {@render scores(first.item_id, false)}
         </details>
       {/if}
     {/if}
@@ -405,8 +435,10 @@
       {/if}
     </div>
     <div role="status">
-      {#if need && (asked || card.group)}
-        <p class="need" id="{id}-need">{asked ? 'Not saved. ' : ''}{need}</p>
+      {#if showNeed}
+        <p class="need" id="{id}-need">
+          {asked ? 'Not saved. ' : ''}{need}{presses % 2 ? '\u00a0' : ''}
+        </p>
       {/if}
     </div>
     <button
@@ -414,9 +446,7 @@
       class="button primary"
       class:unready={!ready}
       aria-disabled={ready ? undefined : 'true'}
-      aria-describedby="{card.group ? `${id}-others ` : ''}{need && (asked || card.group)
-        ? `${id}-need`
-        : ''}"
+      aria-describedby="{card.group ? `${id}-others ` : ''}{showNeed ? `${id}-need` : ''}"
       onclick={save}
     >
       {#if card.group}

@@ -4,7 +4,7 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar"), the "Today" card (section 5, the steps J1 to J6) and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar"), the review audio card (section 13), the "Today" card (section 5, the steps J1 to J6) and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -378,11 +378,11 @@ A person runs these steps with TalkBack on an Android phone: the automated TalkB
 
 | ID | Do | Expected result |
 |---|---|---|
-| K1 | Open `/review`. Move through the list of cards. | Each card says "Listen" and its clip number, for example "Clip 3", and its state. No card says the Telugu text of a clip. |
+| K1 | Open `/review`. Move through the list of cards. | Each card says "Listen" and its clip number, for example "Clip 3". A card with a state also says "Answered", "Skipped" or "Final". No card says the Telugu text of a clip. |
 | K2 | Open a clip card. Move to the play button. | It says "Play clip N, button". The name has no Telugu text. |
 | K3 | Activate "Play clip N". | The clip plays. TalkBack says nothing over the clip. The name of the button does not change. |
 | K4 | Wait for the end of the clip. | "You can answer now" is read one time. |
-| K5 | Before you play a clip, move to "Approve". | It is read as unavailable or with "Play the clip to the end". A double tap does not select it. |
+| K5 | Before you play a clip, move to "Approve". | It is read as unavailable, and "Play the clip to the end" is read with it. A double tap does not select it. |
 | K6 | Play the clip and select "Approve". | "3 questions added" is read. Each scale says its name and the clip number. |
 | K7 | Activate "Save and open next". | The focus is on the line of the next card. |
-| K8 | In a group, select one clip, then another. | The sentence about the other clips and the move of the approval are read one time. "Move back" returns the focus to the chosen clip. |
+| K8 | In a group, select one clip, then another. | After the second choice, TalkBack reads one time that the approval moved, then which clips are not rejected. "Move back" selects the first clip again and moves the focus to it. |
