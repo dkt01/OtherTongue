@@ -241,12 +241,21 @@ test('names each half-finished and missing test browser with its fix', (t) => {
 
   assert.equal(problems.length, 2);
   assert.match(problems[0], /^Half-finished install of webkit: .* --repair$/);
-  assert.match(
-    problems[1],
-    /^Not installed: firefox\. Set PLAYWRIGHT_SKIP_BROWSER_GC=1, then run: npx playwright install firefox$/,
-  );
+  assert.match(problems[1], /^Not installed: firefox\. .* run npm ci first\. /);
+  assert.match(problems[1], /Run: npx playwright install firefox$/);
+});
+
+test('adds a line when an install runs', (t) => {
+  const root = registry(t);
   mkdirSync(join(root, '__dirlock'));
   assert.match(browserProblems(root, BROWSERS).at(-1), /^An install runs now/);
+});
+
+test('on macOS, does not call a browser with a revision override missing', (t) => {
+  const root = registry(t);
+  const browsers = [{ name: 'webkit', revision: '10', revisionOverrides: { mac14: '9' } }];
+  assert.deepEqual(missingBrowsers(root, browsers, 'darwin'), []);
+  assert.deepEqual(missingBrowsers(root, browsers, 'win32'), ['webkit']);
 });
 
 test('--check prints nothing when all is well, and else exits 1', (t) => {
@@ -263,26 +272,37 @@ test('--check prints nothing when all is well, and else exits 1', (t) => {
   assert.equal(all.stdout + all.stderr, '');
 });
 
+/** Run the end-to-end gate with no installed browser. */
+function selectedRun(t, ...options) {
+  const file = fileURLToPath(new URL('../apps/web/e2e/select/run.ts', import.meta.url));
+  return spawnSync(process.execPath, [file, '--base', 'HEAD', ...options], {
+    env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: registry(t) },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+}
+
+const WARNING = /WARN Playwright browsers: Not installed/g;
+
 // An unknown project makes Playwright fail before it starts a server or a browser.
-test('the end-to-end gate names the browser problem before the tests and after a failure', (t) => {
-  const run = spawnSync(
-    process.execPath,
-    [
-      fileURLToPath(new URL('../apps/web/e2e/select/run.ts', import.meta.url)),
-      '--base',
-      'HEAD',
-      '--project=no-such-project',
-    ],
-    {
-      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: registry(t) },
-      encoding: 'utf8',
-      timeout: 60_000,
-    },
-  );
+test('with Playwright options, the end-to-end gate warns before the tests and after', (t) => {
+  const run = selectedRun(t, '--project=no-such-project');
 
   assert.equal(run.status, 1, run.stderr);
-  assert.match(run.stderr, /no-such-project/);
-  assert.equal(run.stderr.match(/WARN Playwright browsers: Not installed/g)?.length, 2);
+  assert.equal(run.stderr.match(WARNING)?.length, 2);
+  const playwrightAt = run.stderr.indexOf('no-such-project');
+  assert.ok(playwrightAt > -1, run.stderr);
+  assert.ok(run.stderr.search(WARNING) < playwrightAt, run.stderr);
+  assert.ok(run.stderr.lastIndexOf('WARN Playwright') > playwrightAt, run.stderr);
+});
+
+test('without Playwright options, the end-to-end gate stops before Playwright', (t) => {
+  const run = selectedRun(t);
+
+  assert.equal(run.status, 1, run.stderr);
+  assert.equal(run.stderr.match(WARNING)?.length, 1);
+  assert.match(run.stderr, /The tests did not start/);
+  assert.doesNotMatch(run.stdout, /Running \d+ tests?/);
 });
 
 /** A checkout with the render packages. Its Playwright needs the revisions of BROWSERS. */

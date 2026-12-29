@@ -48,6 +48,7 @@ export function registryDir(env = process.env, platform = process.platform, home
 }
 
 // Not covered: `revisionOverrides` in browsers.json (WebKit on macOS 14 has another revision).
+// So `missingBrowsers` skips such a browser on macOS.
 function folders(root, browsers) {
   return browsers
     .filter(({ name }) => NAMES.includes(name))
@@ -68,8 +69,10 @@ export function brokenBrowsers(root, browsers) {
 }
 
 /** The names to give to `playwright install` for the test browsers that have no folder. */
-export function missingBrowsers(root, browsers) {
-  const names = folders(root, browsers)
+export function missingBrowsers(root, browsers, platform = process.platform) {
+  // A complete browser of an override revision must not stop a test run.
+  const known = browsers.filter((b) => platform !== 'darwin' || !b.revisionOverrides);
+  const names = folders(root, known)
     .filter(({ dir }) => !existsSync(dir))
     .map(({ name }) => name.replace('-headless-shell', ''));
   return [...new Set(names)].filter((name) => E2E.includes(name));
@@ -84,19 +87,24 @@ export function installRunning(root, now = Date.now()) {
 }
 
 const BUSY =
-  'An install runs now, or one stopped less than a minute ago. Wait, then run this again.';
+  'An install runs now, or one stopped less than a minute ago. Wait for it to end. Then run this again.';
+const REPAIR = 'To repair: node scripts/playwright-browsers.mjs --repair';
+const halfFinished = ({ name, dir }) => `Half-finished install of ${name}: ${dir}`;
 
 /** `missing` is the list of names that `missingBrowsers` gives. */
 function notInstalled(missing) {
   const names = missing.join(' ');
-  return `Not installed: ${names}. Set PLAYWRIGHT_SKIP_BROWSER_GC=1, then run: npx playwright install ${names}`;
+  return (
+    `Not installed: ${names}. If you updated this checkout, run npm ci first. ` +
+    'Then set the environment variable PLAYWRIGHT_SKIP_BROWSER_GC to 1. ' +
+    `Run: npx playwright install ${names}`
+  );
 }
 
 /** One line for each problem that stops a test browser, with the command that fixes it. */
 export function browserProblems(root, browsers, now = Date.now()) {
   const problems = brokenBrowsers(root, browsers).map(
-    ({ name, dir }) =>
-      `Half-finished install of ${name}: ${dir}. To repair: node scripts/playwright-browsers.mjs --repair`,
+    (broken) => `${halfFinished(broken)}. ${REPAIR}`,
   );
   const missing = missingBrowsers(root, browsers);
   if (missing.length) problems.push(notInstalled(missing));
@@ -255,13 +263,13 @@ function main(repair) {
     if (missing.length) console.log(notInstalled(missing));
     return 0;
   }
-  for (const { name, dir } of broken) console.log(`Half-finished install of ${name}: ${dir}`);
+  for (const entry of broken) console.log(halfFinished(entry));
   if (busy) {
     console.error(BUSY);
     return 1;
   }
   if (!repair) {
-    console.log('To repair: node scripts/playwright-browsers.mjs --repair');
+    console.log(REPAIR);
     return 1;
   }
   try {

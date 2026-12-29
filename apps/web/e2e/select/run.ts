@@ -49,14 +49,20 @@ console.log(`Smoke (Chromium, Firefox, WebKit): ${list(selection.smoke)}`);
 console.log(`Chromium: ${list(selection.chromium)}`);
 console.log(`Timing: ${list(selection.timing)}`);
 
-if (!print) {
-  // A half-finished or missing browser fails each of its tests at once, so name it. This is a
-  // warning only: the selection or `--project` may not need that browser.
-  const checkBrowsers = () =>
-    spawnSync(process.execPath, [`${root}scripts/playwright-browsers.mjs`, '--check'], {
-      stdio: 'inherit',
-    });
-  checkBrowsers();
+// A half-finished or missing browser fails each of its tests at once. scripts/gate.mjs can hold
+// the output until the command ends, so a warning alone shows only after the tests. Without
+// Playwright options, the run needs all browsers, so it stops. With options, such as `--project`,
+// it may not need the broken one, so it only warns.
+const checkBrowsers = () =>
+  spawnSync(process.execPath, [`${root}scripts/playwright-browsers.mjs`, '--check'], {
+    stdio: 'inherit',
+  }).status === 0;
+
+function runTests() {
+  if (!checkBrowsers() && !rest.length) {
+    console.error('The tests did not start. Fix each problem above. Then run this command again.');
+    return 1;
+  }
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
   const run = spawnSync(
     process.execPath,
@@ -67,7 +73,10 @@ if (!print) {
       env: { ...process.env, OT_E2E_SELECT: JSON.stringify(selection) },
     },
   );
-  process.exitCode = run.status ?? 1;
+  const status = run.status ?? 1;
   // Again, because the test output can be long.
-  if (process.exitCode) checkBrowsers();
+  if (status) checkBrowsers();
+  return status;
 }
+
+if (!print) process.exitCode = runTests();
