@@ -45,10 +45,46 @@ A large file or output is one with more than 20 000 characters. Examples are `do
 1. Read a large file by section. If you do not know the size, check it first (`wc -c <file>`). Use Grep with line numbers to find the headings or names (`^##` for a doc). Then use Read with `offset` and `limit` for the sections that you need. If you need all of the file, read it one time, in parts.
 2. Do not print a whole large file in the shell, for example with `cat` or `git show <ref>:<path>`. For a file on a branch, run `git show <ref>:<path> > <file in your folder>`. Then use rule 1. In Claude Code, read a range with Read, not with `sed -n`, `head` or `tail`. Codex has no Read tool, so `sed -n '<first>,<last>p'` is its range read ([codex.md](codex.md#run-the-factory)).
 3. When a tool result says `Output too large` and names a file, do not read the whole file. Search it with Grep, then Read the ranges that you need. Read every test failure and error that applies to your work.
-4. For a diff, write it to a file in your folder one time (`gh pr diff <n> > <file>`), or use the file that your brief names. Find the start of each changed file with Grep (`^diff --git`). Read the diff one changed file at a time, with `offset` and `limit`. A reviewer reads every changed line.
+4. For a diff, write it to a file in your folder one time (`gh pr diff <n> > <file>`), or use the file that your brief names. Find the start of each changed file with Grep (`^diff --git`). Read the diff one changed file at a time, with `offset` and `limit`. A reviewer reads every changed line. If a line exceeds the read limit, follow [Diff lines that exceed the read limit](#diff-lines-that-exceed-the-read-limit).
 5. Do not read again a range that is still in your context.
 
 A temporary file for rules 2 and 4 is not a change to the project.
+
+### Diff lines that exceed the read limit
+
+Create a subfolder in the bead's scratch folder in the repository.
+Use a name unique to you and the current panel run.
+Run these commands from that subfolder.
+Use Bash, or Git Bash on Windows.
+
+For `packages/api-client/openapi.json`, compare the JSON structure. Find
+the file's `index` line in the review diff. Set `old` to the blob ID
+before `..`. Set `new` to the ID after `..`. Format both blobs with the
+same command.
+
+```sh
+git show "$old" > old.json
+git show "$new" > new.json
+node -p 'JSON.stringify(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")), null, 2)' old.json > old.pretty.json
+node -p 'JSON.stringify(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")), null, 2)' new.json > new.pretty.json
+git diff --no-index --no-ext-diff --no-color -- old.pretty.json new.pretty.json > openapi.diff
+```
+
+Check each command before you run the next one. For `git diff --no-index`,
+exit code 1 means the files differ. Read the changes in `openapi.diff`
+by range. Use the next method if you cannot prepare the JSON diff or if
+a line in it still exceeds the read limit.
+
+For a long line, such as an embedded font in HTML, wrap the affected
+part of the diff in a temporary copy. Set `diff_file` to the absolute
+path of the diff. To wrap lines 42 to 48, run:
+
+```sh
+sed -n '42,48p' "$diff_file" | fold -w 200 > wrapped.diff
+```
+
+Read `wrapped.diff` by range. Use the original diff for hunk headers and
+source line numbers.
 
 ## Project rules
 
