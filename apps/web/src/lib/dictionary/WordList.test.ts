@@ -22,6 +22,7 @@ afterEach(() => {
   if (app) void unmount(app);
   app = undefined;
   document.body.innerHTML = '';
+  history.replaceState(null, '');
   vi.useRealTimers();
 });
 
@@ -38,12 +39,56 @@ const rows = () => document.querySelectorAll('li').length;
 const elements = (element: Element) => 1 + element.querySelectorAll('*').length;
 
 describe('the word list', () => {
-  it('says the count and the order, and nothing for no word', () => {
-    expect(listStatus(54, true)).toBe('54 learned words, A to Z.');
-    expect(listStatus(1, true)).toBe('1 learned word, A to Z.');
-    expect(listStatus(278, false)).toBe('278 words, A to Z.');
-    expect(listStatus(1, false)).toBe('1 word, A to Z.');
-    expect(listStatus(0, true)).toBe('');
+  it('says the count and the order', () => {
+    const of = (count: number, onlyLearned: boolean) =>
+      listStatus({ count, learnedDigit: false }, onlyLearned);
+    expect(of(54, true)).toBe('54 learned words, A to Z.');
+    expect(of(1, true)).toBe('1 learned word, A to Z.');
+    expect(of(278, false)).toBe('278 words, A to Z.');
+    expect(of(1, false)).toBe('1 word, A to Z.');
+    // A pack with no word has no message and no list.
+    expect(of(0, false)).toBe('');
+  });
+
+  it('says why a learned list has no word, with no zero', () => {
+    expect(listStatus({ count: 0, learnedDigit: false }, true)).toBe(
+      'You have no learned words yet. Words that you learn in a lesson come here.',
+    );
+    expect(listStatus({ count: 0, learnedDigit: true }, true)).toBe(
+      'No learned words to show here yet. Words that you learn in a lesson come here.',
+    );
+  });
+
+  it('has only "Show all words" for a learned list with no word', () => {
+    show(0, true);
+    expect(document.body.textContent!.trim()).toBe('Show all words');
+    expect(document.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it('plays the entrance on the first 8 parts, one time for each history entry', () => {
+    const entering = () =>
+      [...document.querySelectorAll<HTMLElement>('.enter')].map(
+        (part) => `${part.localName} ${part.style.getPropertyValue('--_i')}`,
+      );
+    show(20, false);
+    expect(entering()).toEqual(['h2 0', 'li 1', 'h2 2', 'li 3', 'h2 4', 'li 5', 'h2 6', 'li 7']);
+    // A press ends it, so a list that comes back into view does not move.
+    document
+      .querySelector('a.result')!
+      .addEventListener('click', (event) => event.preventDefault());
+    document.querySelector<HTMLElement>('a.result')!.click();
+    expect(entering()).toEqual([]);
+
+    void unmount(app!);
+    document.body.innerHTML = '';
+    show(20, false);
+    expect(entering()).toEqual([]);
+  });
+
+  it('plays no entrance after a change that the history entry saved', () => {
+    history.replaceState({ otDictionary: { query: '', shown: 50 } }, '');
+    show(20, false);
+    expect(document.querySelectorAll('.enter')).toHaveLength(0);
   });
 
   it('renders 5,000 words in steps of 20, with all headings from the first step', () => {

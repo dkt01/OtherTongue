@@ -3,13 +3,23 @@
   the screens load it with `import()`.
 -->
 <script module lang="ts">
-  import { wordRow, words } from './view';
+  import { HISTORY_KEY, wordRow, words } from './view';
 
-  /** The message of the status line. A list with no word has none here (spec section 16.4). */
-  export function listStatus(count: number, onlyLearned: boolean): string {
-    if (!count) return '';
-    return `${words(count, onlyLearned ? 'learned ' : '')}, A to Z.`;
+  /** The message of the status line (spec section 16.4). */
+  export function listStatus(
+    { count, learnedDigit }: { count: number; learnedDigit: boolean },
+    onlyLearned: boolean,
+  ): string {
+    if (count) return `${words(count, onlyLearned ? 'learned ' : '')}, A to Z.`;
+    if (!onlyLearned) return '';
+    const none = learnedDigit
+      ? 'No learned words to show here yet.'
+      : 'You have no learned words yet.';
+    return `${none} Words that you learn in a lesson come here.`;
   }
+
+  /** Marks a history entry whose list was on screen: its entrance does not play again. */
+  const SHOWN = 'otListShown';
 
   /** The rows of one step (spec section 16.3, rule 2). */
   const STEP = 20;
@@ -36,6 +46,32 @@
     onopen: (lexemeId: string) => void;
     onshowall: () => void;
   } = $props();
+
+  /**
+   * The entrance plays at the first show of a visit (spec section 16.4, rule 9): not after "Back",
+   * a change of the check box, a search or a cleared field. Each of these has a mark or a saved
+   * state in the history entry.
+   */
+  const arrival = !history.state?.[SHOWN] && !history.state?.[HISTORY_KEY];
+  if (!history.state?.[SHOWN]) history.replaceState({ ...history.state, [SHOWN]: true }, '');
+
+  /**
+   * Motion 16: the first 8 parts of the list rise, one after the other. The class goes away with
+   * the end of the motion or with a press, so that a list that comes back into view does not move.
+   */
+  function entrance(list: HTMLElement) {
+    // A list beside no screen (the entry page of a phone) is not in view.
+    if (!arrival || list.closest('[hidden]')) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const first = [...list.querySelectorAll<HTMLElement>('h2, li')].slice(0, 8);
+    const end = () => first.forEach((part) => part.classList.remove('enter'));
+    first.forEach((part, index) => {
+      part.style.setProperty('--_i', `${index}`);
+      part.classList.add('enter');
+    });
+    first.at(-1)?.addEventListener('animationend', end, { once: true });
+    list.addEventListener('click', end, { once: true });
+  }
 
   let root = $state<HTMLElement>();
   let rendered = $state(STEP);
@@ -77,6 +113,14 @@
    */
   function hold() {
     const active = document.activeElement as HTMLElement | null;
+    // A word arrived in the empty list: its button goes away, and the check box takes the focus.
+    if (active?.dataset.focus === 'show-all-empty') {
+      void tick().then(() => {
+        if (!active.isConnected) {
+          document.querySelector<HTMLElement>('[data-focus="only-learned"]')?.focus();
+        }
+      });
+    }
     if (!root) return;
     const main = root.closest('main')!;
     const edge = Math.max(0, main.getBoundingClientRect().top);
@@ -127,7 +171,7 @@
 </script>
 
 {#if total > 0}
-  <div class="word-list" class:loading={!done} bind:this={root}>
+  <div class="word-list" class:loading={!done} bind:this={root} {@attach entrance}>
     <a class="button skip" href="#content" onclick={plainClick(skip)}>Skip the word list</a>
     {#each parts as { letter, count, shown } (letter)}
       <div class="letter-part" style:--_words={count}>
@@ -159,4 +203,9 @@
       </button>
     {/if}
   </div>
+{:else if onlyLearned}
+  <!-- No heading, no zero and no empty box: the status line says why (spec section 16.4). -->
+  <button type="button" class="button" data-focus="show-all-empty" onclick={onshowall}>
+    Show all words
+  </button>
 {/if}

@@ -11,11 +11,13 @@
   import {
     hasFestival,
     hasLearnedWord,
+    inMemory,
     loadDictionary,
     type Dictionary,
     type Searcher,
   } from './data';
   import './dictionary.css';
+  import ListBlocks from './ListBlocks.svelte';
   import { readLearnedIds, readOnlyLearned, writeOnlyLearned } from './learned';
   import ResultRow from './ResultRow.svelte';
   import type { SearchResult } from './search';
@@ -100,7 +102,7 @@
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
-    if (listed) return listModule?.listStatus(listed.count, onlyLearned) ?? '';
+    if (listed) return listModule?.listStatus(listed, onlyLearned) ?? '';
     return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
@@ -391,11 +393,10 @@
 
 <div bind:this={below}>
   {#if phase === 'loading'}
-    <div aria-hidden="true">
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </div>
+    <!-- With the words in memory, the list comes at once: no block flashes. -->
+    {#if !inMemory()}
+      <ListBlocks />
+    {/if}
   {:else if phase === 'no-pack'}
     <p>
       {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,

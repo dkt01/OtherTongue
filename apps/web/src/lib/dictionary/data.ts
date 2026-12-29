@@ -147,6 +147,8 @@ const readPackRevision = async () => (await packsReady()).readActiveRevision(PAC
  * section 3).
  */
 let kept: { revision: string; value: Dictionary } | undefined;
+/** True if a load has no words to read: they are in memory, so no loading block has to show. */
+export const inMemory = () => !!kept;
 /** Counts the calls of `clear`. A read that started before a call does not keep its result. */
 let generation = 0;
 export function clear() {

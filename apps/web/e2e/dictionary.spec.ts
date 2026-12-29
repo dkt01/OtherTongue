@@ -8,6 +8,7 @@ import { atRest } from './lib/motion';
 import { FIRST_RELEASE } from './lib/releases';
 import { teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
+import { festivalFiles, festivalRows } from './lib/festival-data';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
   id,
@@ -653,13 +654,15 @@ test.describe('only learned words', () => {
     // The words are ready.
     await expect(field(page)).toBeVisible();
     await expect(page.locator('.skeleton')).toHaveCount(0);
-    await expect(status(page)).toHaveText('');
+    // The empty state of the word list. The next message keeps this text until it is due.
+    const none = 'You have no learned words yet. Words that you learn in a lesson come here.';
+    await expect(status(page)).toHaveText(none);
     // The message waits for the test: its timer does not run.
     await page.clock.pauseAt(Date.now() + 60_000);
     await field(page).fill('brother');
     await showAll(page).hover();
     await page.mouse.down();
-    await expect(status(page)).toHaveText('');
+    await expect(status(page)).toHaveText(none);
     await page.clock.runFor(1000);
     await expect(status(page)).toContainText('1 word matches');
     await page.mouse.up();
@@ -951,6 +954,8 @@ test.describe('word list', () => {
 
   test('the status message moves no row', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    // The entrance moves the first rows. This test is about the message.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => {
       const tops = new Set<number>();
       Object.assign(window, { otTops: tops });
@@ -1305,4 +1310,253 @@ test.describe('word list', () => {
       }
     });
   }
+});
+
+/** The address path of a lazy chunk of this build. */
+function chunkPath(source: string): string {
+  const manifest = JSON.parse(
+    readFileSync(join(FIRST_RELEASE, '.vite', 'manifest.json'), 'utf8'),
+  ) as Record<string, { file: string }>;
+  return `/${manifest[source]!.file}`;
+}
+
+/** Holds back a file until the returned function runs. */
+async function hold(page: Page, path: string): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**${path}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test.describe('word list: loading, entrance and empty state', () => {
+  const listRows = (page: Page) => page.locator('.word-list a.result');
+  const blocks = (page: Page) => page.locator('.list-blocks .skeleton');
+  const box = async (locator: Locator) => {
+    const { x, y, width, height } = (await locator.boundingBox())!;
+    return [x, y, width, height].map(Math.round);
+  };
+  /** A pack with a festival, as the real pack has: the 2 views keep their place. */
+  const openFestivalCourse = async (page: Page, learnedOnly = false) => {
+    await openHome(page, '/', festivalRows(), festivalFiles());
+    await page.waitForLoadState('networkidle');
+    await waitForDictionaryPreload(page);
+    await setFilter(page, learnedOnly);
+  };
+  /** Records each start of a motion on a part of the word list. */
+  const watchEntrance = (page: Page) =>
+    page.addInitScript(() => {
+      const starts: string[] = [];
+      Object.assign(window, { otStarts: starts });
+      addEventListener(
+        'animationstart',
+        (event) => {
+          const part = event.target as HTMLElement;
+          if (part.closest('.word-list')) starts.push(part.localName);
+        },
+        true,
+      );
+    });
+  const starts = (page: Page) =>
+    page.evaluate(() => (window as unknown as { otStarts: string[] }).otStarts.length);
+
+  test.describe('while the code and the words load', () => {
+    // With a service worker, the routes below do not get the requests.
+    test.use({ serviceWorkers: 'block' });
+
+    for (const [layout, viewport] of [
+      ['phone', PHONE],
+      ['desktop', DESKTOP],
+    ] as const) {
+      test(`on a ${layout}, has one loading look, and no part moves`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await openFestivalCourse(page);
+        const screens = await hold(page, chunkPath('src/lib/dictionary/screen.ts'));
+        const index = await hold(page, indexCodePath());
+        await page.addInitScript(() => {
+          const seen = { shift: 0, blank: false, early: false };
+          Object.assign(window, { otSeen: seen });
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              seen.shift += (entry as PerformanceEntry & { value: number }).value;
+            }
+          }).observe({ type: 'layout-shift', buffered: true });
+          let loading = false;
+          const look = () => {
+            const blocks = document.querySelector('.list-blocks');
+            const list = document.querySelector('.word-list');
+            loading ||= !!blocks;
+            seen.blank ||= loading && !blocks && !list;
+            seen.early ||= !list && !!document.querySelector('main .results, .list-end');
+            if (!list) requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        });
+        await page.goto('/dictionary', { waitUntil: 'commit' });
+        const title = page.getByRole('heading', { level: 1, name: 'Dictionary' });
+        const text = status(page);
+        await expect(text).toHaveText('Loading the dictionary…');
+        await expect(blocks(page)).toHaveCount(3);
+        await expect(field(page)).toHaveCount(0);
+        await atRest(page);
+        const before = [await box(title), await box(text), await box(blocks(page).first())];
+
+        screens();
+        await expect(field(page)).toBeVisible();
+        await expect(blocks(page)).toHaveCount(3);
+        await expect(text).toHaveText('Loading the dictionary…');
+        expect([await box(title), await box(text), await box(blocks(page).first())]).toEqual(
+          before,
+        );
+        const controls = [await box(field(page)), await box(onlyLearned(page))];
+        const first = await box(blocks(page).first());
+
+        index();
+        await expect(listRows(page).first()).toBeVisible();
+        await atRest(page);
+        expect([await box(field(page)), await box(onlyLearned(page))]).toEqual(controls);
+        expect(await box(title)).toEqual(before[0]);
+        // The first row has the place and the height of the first block.
+        const row = await box(listRows(page).first());
+        expect(Math.abs(row[1]! - first[1]!)).toBeLessThanOrEqual(2);
+        expect(Math.abs(row[3]! - first[3]!)).toBeLessThanOrEqual(2);
+        const seen = await page.evaluate(
+          () => (window as unknown as { otSeen: Record<string, unknown> }).otSeen,
+        );
+        expect(seen.blank).toBe(false);
+        expect(seen.early).toBe(false);
+        expect(seen.shift).toBeLessThanOrEqual(0.05);
+      });
+    }
+  });
+
+  test('plays the entrance one time, and a row takes the focus and a tap while it moves', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await watchEntrance(page);
+    await openFestivalCourse(page);
+    // The list is stopped in the middle of its motion.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('.word-list .enter')) return;
+        observer.disconnect();
+        requestAnimationFrame(() => {
+          for (const motion of document.getAnimations()) {
+            motion.pause();
+            motion.currentTime = 100;
+          }
+        });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+    await dictionaryPlace(page).press('Enter');
+    await expect.poll(() => starts(page)).toBe(8);
+    const moving = await page
+      .locator('.word-list .enter')
+      .evaluateAll((parts) =>
+        parts.flatMap((part) =>
+          part
+            .getAnimations()
+            .flatMap((motion) =>
+              (motion.effect as KeyframeEffect)
+                .getKeyframes()
+                .flatMap((frame) => Object.keys(frame)),
+            ),
+        ),
+      );
+    const notMoved = ['offset', 'computedOffset', 'easing', 'composite', 'opacity', 'transform'];
+    expect(moving.filter((name) => !notMoved.includes(name))).toEqual([]);
+
+    const row = listRows(page).first();
+    await row.focus();
+    await expect(row).toBeFocused();
+    await row.click({ force: true });
+    await expect(h1(page)).toBeFocused();
+    await page.getByRole('button', { name: 'Back to results' }).click();
+    await expect(row).toBeFocused();
+    await onlyLearned(page).check();
+    await onlyLearned(page).uncheck();
+    await field(page).fill('a');
+    await expect(listRows(page)).toHaveCount(0);
+    await field(page).fill('');
+    await expect(row).toBeVisible();
+    // To another place and "Back": the list shows with no motion. A new arrival has it again.
+    const places = page.getByRole('navigation', { name: 'Main' });
+    await places.getByRole('link', { name: 'You' }).click();
+    await expect(h1(page)).toHaveText('You');
+    await page.goBack();
+    await expect(row).toBeVisible();
+    await expect(page.locator('.word-list .enter')).toHaveCount(0);
+    expect(await starts(page)).toBe(8);
+    await places.getByRole('link', { name: 'You' }).click();
+    await expect(h1(page)).toHaveText('You');
+    await dictionaryPlace(page).click();
+    await expect.poll(() => starts(page)).toBe(16);
+  });
+
+  test('shows no loading block when the words are in memory', async ({ page }) => {
+    await openFestivalCourse(page);
+    await dictionaryPlace(page).press('Enter');
+    await expect(listRows(page).first()).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'You' }).click();
+    await expect(h1(page)).toHaveText('You');
+    await page.evaluate(() => {
+      const seen = { blocks: false };
+      Object.assign(window, { otSeen: seen });
+      new MutationObserver(() => {
+        seen.blocks ||= !!document.querySelector('.list-blocks');
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await dictionaryPlace(page).click();
+    await expect(listRows(page).first()).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { otSeen: object }).otSeen)).toEqual({
+      blocks: false,
+    });
+  });
+
+  test('with reduced motion, the list shows at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await watchEntrance(page);
+    await openFestivalCourse(page);
+    await dictionaryPlace(page).press('Enter');
+    await expect(listRows(page).first()).toBeVisible();
+    await expect(listRows(page).first().locator('..')).toHaveCSS('opacity', '1');
+    await expect(listRows(page).first().locator('..')).toHaveCSS('animation-name', 'none');
+    expect(await starts(page)).toBe(0);
+  });
+
+  test('with no network and no learned word, says so and offers all words', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openCourse(page, words(), '/', true);
+    await waitForServiceWorker(page);
+    await page.unroute('**/packs/te-core/**');
+    await context.setOffline(true);
+    await page.reload();
+    await waitForDictionaryPreload(page);
+    await openSearchAfterReload(page);
+
+    const none = 'You have no learned words yet. Words that you learn in a lesson come here.';
+    await expect(status(page)).toHaveText(none);
+    await expect(page.locator('.word-list, .letter-part, .results')).toHaveCount(0);
+    // No zero.
+    expect(await page.locator('main .contents').innerText()).not.toMatch(/\b0\b/);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await axe(page)).toEqual([]);
+    }
+    await onlyLearned(page).focus();
+    await page.keyboard.press('Tab');
+    await expect(showAll(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(onlyLearned(page)).not.toBeChecked();
+    await expect(listRows(page).first()).toBeFocused();
+    await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+  });
 });
