@@ -2,7 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: specified. The command that writes the result record is built. The runner is not built.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
+**Status: specified. The command that writes the result record is built. The queue commands of section 4 are built, except `questions`, `start`, `stop` and `run`. Three items of `list` wait for the runner: the start command, the usage warning and the sessions from outside the queue. The runner is not built.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 

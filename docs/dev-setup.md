@@ -19,7 +19,7 @@ This guide works on Windows, macOS and Linux.
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
 | `asd-ste100` skill | optional. Claude Code preloads it when the `docs-proofreader` agent runs as a subagent. The agent always reads [writing-guide.md](writing-guide.md). | `git clone https://github.com/danyuchn/asd-ste100-skill "$HOME/.claude/skills/asd-ste100"`. Then check out the tested commit: `git -C "$HOME/.claude/skills/asd-ste100" checkout b390edb3521d5bc53f9cba0d4f2abfd7311464c7` |
-| beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
+| beads (`bd`) | optional; needed for the [factory queue commands](building.md#factory-queue-commands) | <https://github.com/gastownhall/beads> |
 
 The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
 
