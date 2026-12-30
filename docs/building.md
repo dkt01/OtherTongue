@@ -2486,6 +2486,58 @@ or blank acceptance criteria, the label `human`, or the type `epic` or
 `bd` fails or prints no JSON, and with code 2 for an argument. The tests use a
 fake `bd` (`npm run test:scripts`).
 
+## Usage limits
+
+`node scripts/usage-limits.mjs` prints JSON with the 5-hour (`five_hour`) and
+weekly (`seven_day`) usage windows of Claude Code (`claude`) and Codex
+(`codex`). It reads local files only. It makes no model call and opens no
+network connection. Its output holds no account id, session id, token or path.
+
+| Key | Content |
+|---|---|
+| `used_percentage` | The percentage used, or `"unknown"`. It is never 0 for a value that the script does not have. |
+| `resets_at` | The reset time (UTC), or `"unknown"`. |
+| `age_seconds` | The age of the reading, or `"unknown"`. |
+| `reason` | Only with an unknown percentage: `missing`, `invalid`, `old`, or `reset` (the reset time passed). |
+
+A reading is `old` after 30 minutes. `--max-age <minutes>` changes this. Treat
+`"unknown"` as "not known", not as "free". Exit code 0 means that the script made
+the report, 1 that it could not, and 2 that the arguments are wrong.
+
+**Codex** readings come from the session files under `$CODEX_HOME/sessions`
+(default `~/.codex/sessions`). There is no setup step.
+
+**Claude Code** readings need one step from the human, because Claude Code gives
+the limits only to the statusline command. In your user settings (not in this
+repository), put the `record` command in front of your statusline command:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "node \"<repo>/scripts/usage-limits.mjs\" record | node \"<home>/.claude/statusline.cjs\""
+}
+```
+
+`<repo>` is the shared checkout, not a worktree that a cleanup removes. Change
+only the `command` value and keep your other `statusLine` settings. If the path
+of the script is wrong, your statusline gets no input. An agent does not make
+this change.
+
+`record` copies its input to your statusline without a change. It saves only the
+percentages, the reset times and a time to
+`othertongue-usage-limits.json` in the Claude Code settings folder
+(`$CLAUDE_CONFIG_DIR`, default `~/.claude`). It prints no error. Until a session
+gets its first API response, the script has no new reading. A reading changes
+only while a session runs, also a `claude --bg` session.
+
+All sessions write to the same file:
+
+- A later window replaces the stored one.
+- In one window, the stored percentage does not go down.
+- The age counts from the last activity of the session that gave the reading
+  (the change time of its transcript). So an idle session cannot make an old
+  reading look new.
+
 ## Factory usage
 
 Run this command to report the transcript usage of a bead. `<id>` is the bead
