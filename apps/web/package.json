@@ -9,7 +9,7 @@
     "build": "node build.mjs",
     "build:voice-check": "vite build --config voice-check/vite.config.ts",
     "packs": "node ../../packages/content-tools/src/pack/cli.ts",
-    "preview": "vite preview",
+    "preview": "vite preview --bypass-lock",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "test:e2e": "node ../../scripts/gate.mjs npm run test:e2e:ungated --",

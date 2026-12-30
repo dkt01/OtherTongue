@@ -123,7 +123,7 @@ export default defineConfig({
     preview,
     // The device voice check page (voice-check/), a separate static site.
     {
-      command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,
+      command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${VOICE_CHECK_PORT}`,
       reuseExistingServer: false,
       timeout: BUILD_TIMEOUT_MS,
