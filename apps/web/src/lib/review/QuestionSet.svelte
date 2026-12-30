@@ -5,10 +5,12 @@
   the same list (section 8, rule 14): the cards with an answer.
 -->
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import type { ReviewQueue } from '../api/client';
   import { getAuth } from '../auth/auth.svelte';
+  import AudioQueue from './AudioQueue.svelte';
+  import './card-list.css';
   import CardHead from './CardHead.svelte';
   import {
     cardsOf,
@@ -21,6 +23,7 @@
     type Card,
   } from './cards';
   import { loadItems, type ItemsState } from './load';
+  import { createLive } from './live.svelte';
   import type { AnswerDraft } from './outbox.svelte';
   import ReviewCard from './ReviewCard.svelte';
   import SetText from './SetText.svelte';
@@ -48,8 +51,6 @@
   let loaded = $state.raw<ItemsState | null>(null);
   let openGroup = $state<string | null>(null);
   let intro = $state(true);
-  /** For the live region. Each text names its card, so the next one differs. */
-  let said = $state('');
   let list = $state<HTMLElement>();
   let end = $state<HTMLElement>();
   let title = $state<HTMLElement>();
@@ -59,9 +60,9 @@
   let reads = 0;
   /** The refusals that the outbox forgot after a new read of the items, by item. */
   const refusals = new SvelteMap<string, string>();
-  /** For the alert region: the answers and comments that were not sent now. */
-  let failed = $state('');
-  let failing: string[] = [];
+
+  const live = createLive(() => failuresOf(views));
+  const say = live.say;
 
   const set = $derived(loaded?.kind === 'ready' ? loaded.set : null);
   const cards = $derived(set ? cardsOf(set.items) : []);
@@ -117,11 +118,6 @@
     target?.focus({ preventScroll: true });
   }
 
-  /** A text that repeats gets a space at its end, so that a screen reader says it again. */
-  function say(text: string) {
-    said = said === text ? `${text}\u00a0` : text;
-  }
-
   async function read() {
     const asked = assignmentId!;
     const mine = ++reads;
@@ -141,7 +137,7 @@
       return;
     }
     loaded = result;
-    for (const item of result.set.items) {
+    for (const item of [...result.set.items, ...(result.set.audio?.items ?? [])]) {
       const state = outbox.answerState(asked, item.item_id);
       if (state?.state === 'notSent' && !state.retry) refusals.set(item.item_id, state.code);
     }
@@ -176,7 +172,7 @@
     // The Undo goes with the view.
     if (assignmentId !== null) outbox.actedOn(assignmentId);
     answers = mine;
-    said = '';
+    live.clear();
     if (mine) openGroup = null;
     else openNext();
   }
@@ -187,7 +183,7 @@
     openGroup = null;
     intro = true;
     retrying = false;
-    said = '';
+    live.clear();
     refusals.clear();
     if (id) void read();
   }
@@ -297,17 +293,6 @@
     }
   });
 
-  // A new failure is said one time. A retry that fails again is new again.
-  $effect(() => {
-    const now = failuresOf(views);
-    untrack(() => {
-      const fresh = now.filter((each) => !failing.includes(each.id));
-      failing = now.map((each) => each.id);
-      if (fresh.length > 0) failed = fresh.map((each) => each.text).join(' ');
-      else if (now.length === 0) failed = '';
-    });
-  });
-
   onMount(() => {
     show(pickAssignment(queue.assignments));
     return outbox.subscribe((event) => {
@@ -322,8 +307,8 @@
 <svelte:window ononline={() => loaded?.kind === 'offline' && void retry()} />
 
 <!-- Always in the page, so that a screen reader says the text when it comes. -->
-<p class="visually-hidden" role="status">{said}</p>
-<p class="visually-hidden" role="alert">{failed}</p>
+<p class="visually-hidden" role="status">{live.said}</p>
+<p class="visually-hidden" role="alert">{live.failed}</p>
 
 {#if queue.assignments.length === 0}
   <p>There are no questions for you yet.</p>
@@ -392,7 +377,21 @@
         <p class="notice">This question set is closed. You cannot change the answers.</p>
       {/if}
     </div>
-    {#if answers}
+    {#if loaded.set.audio}
+      <!-- A new view starts anew: the queue opens the next clip, and "My answers" none. -->
+      {#key answers}
+        <AudioQueue
+          assignmentId={assignmentId!}
+          set={loaded.set}
+          audio={loaded.set.audio}
+          {answers}
+          {refusals}
+          onread={() => void read()}
+          {onqueue}
+          {onrefused}
+        />
+      {/key}
+    {:else if answers}
       {#if listed.length === 0}
         <p>You have no answers in this set yet.</p>
       {:else if !loaded.set.closed}
@@ -419,6 +418,7 @@
         <p>There are no questions in this set.</p>
       {/if}
     {/if}
+    <!-- An audio set has no text card, so this list and the end below stay empty. -->
     <ul class="cards" bind:this={list}>
       {#each listed as { view, at } (view.card.group)}
         {@const open = openGroup === view.card.group && view.status !== null}
@@ -472,65 +472,22 @@
 {/snippet}
 
 <style>
+  /* The look: docs/design-standard/components/content.md, "Review portal card". */
   .sets,
   .views {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
+    gap: var(--c-space-2);
+    margin-bottom: var(--c-space-2);
   }
   .views .button {
     flex: 1 1 8rem;
-    min-height: 48px;
+    min-height: var(--c-size-target-portal);
   }
   .sets [aria-current='true'],
   .views [aria-current='page'] {
-    background: var(--selected);
-    border-width: 3px;
-    border-color: var(--accent);
-    font-weight: 600;
-  }
-  .progress progress {
-    display: block;
-    width: 100%;
-    accent-color: var(--accent);
-  }
-  .progress p {
-    margin: 0.25rem 0;
-  }
-  .far-undo {
-    margin: 0.5rem 0.75rem;
-  }
-  .cards {
-    list-style: none;
-    margin: 0.5rem 0;
-    padding: 0;
-  }
-  li {
-    border-bottom: 1px solid var(--line);
-  }
-  li.open {
-    border: 3px solid var(--accent);
-    border-radius: var(--radius);
-    margin: 0.5rem 0;
-  }
-  li.open > :global(.head) {
-    background: var(--selected);
-  }
-  li.open :global(.kind) {
-    color: var(--fg);
-    font-weight: 600;
-  }
-  .body {
-    padding: 0 0.75rem 0.75rem;
-  }
-  /* The sticky "Not sure" and "Skip" row must not hide the control that has the focus. */
-  .body :global(:is(button, input, textarea, a):not(.card-actions *)) {
-    scroll-margin-top: calc(var(--actions-height, 6rem) + 0.5rem);
-  }
-  @media (forced-colors: active) {
-    li.open {
-      border-color: Highlight;
-    }
+    background: var(--s-color-accent-soft);
+    border-width: var(--c-shape-line-strong);
+    border-color: var(--s-color-accent);
   }
 </style>

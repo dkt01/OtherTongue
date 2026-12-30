@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tv9-ramzan-wishes-2020",
+  "language": "te",
+  "source_type": "news",
+  "title": "ఈద్ గెటప్‌లో రంజాన్ శుభాకాంక్షలు చెప్పిన బాలక‌ృష్ణ",
+  "url": "https://tv9telugu.com/latest-news/balakrishna-wishing-eid-mubarak-wishes-to-all-muslims-248439.html",
+  "accessed": "2026-12-26",
+  "published": "2020-05-25",
+  "author": "TV9 Telugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-26. Facts only."
+}

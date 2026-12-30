@@ -61,6 +61,8 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
   - It can say how you answered a quiz question: right, with a hint, or wrong.
   - It can say that you answered a question with letter names instead of Telugu letters, which can suggest that you use a screen reader.
   - It can say that you are done with the first tour, or that a new feature opened for you.
+  - It can hold settings that follow your account to your other devices. These settings are your daily goal and whether the app shows your day count. They also include that you saw the note about days practiced.
+  - It can hold the version number of a "What's new" note that you closed. The app then does not show that note again. A new account gets such a record without seeing the note. So does an account with no first tour, no lesson and no such record yet.
   - An event can name the lesson or the word, and the type of question.
   - Each event holds the time on your device, a random code for your device and the time our server got it.
   - Events hold no text that you type.
@@ -104,7 +106,7 @@ Progress from before you had an account does not move to your account. Your prog
 
 - Account emails (address confirmation, password reset, security notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data center). The provider sees your email address and the text of the message. It does not see your progress.
 - Problem reports go to GitHub, a website where the project keeps its code and its list of problems. The list is public, so anyone can read your report. Other people can copy it, and we cannot delete their copies. Do not write personal data in a report. For example, do not write your name, your address, a phone number or another person's name.
-- Our encrypted backups are kept at a cloud storage service in the United States.
+- We keep an encrypted copy of our backups at a cloud storage service. This copy may be stored in the United States or in other countries.
 - The data can be stored and processed outside India.
 - Do you also check Telugu content for us in the review portal? Then read the page "How we keep your data" in the portal. It covers your answers there.
 
@@ -149,6 +151,8 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Invite use | `invites.used_at`, `invites.used_by` (same migration) | Yes |
 | Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: yes, checked 2026-12-16 with bead OtherTongue-m2z (see "Not built yet", items 1 and 2) |
 | Progress: an answer with letter names | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2, `srs.reviewed` v2 | Yes (checked 2026-12-16 with bead OtherTongue-6rtk): `apps/web/src/lib/player/record.ts` writes it when "Quiz letters as names" is on, except for a recall step |
+| Synced settings: daily goal, day count switch, note about days practiced | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2.2, `setting.changed` | Server: yes (checked 2026-12-26 with bead OtherTongue-cdta.74.14). App: writer only (checked 2026-12-27 with bead OtherTongue-cdta.74.16): `saveSetting` in `apps/web/src/lib/events/learner-settings.ts` writes it. Nothing in the app calls it yet (beads OtherTongue-cdta.74.7, cdta.74.8 and cdta.74.11) |
+| "What's new" records: version only, one each time the user closes the popup (the newest version), or written unseen for a new or unused account, to show a note once | `apps/api/src/sync/mod.rs` (`EVENT_TYPES`); [progress spec](../specs/progress.md) section 2.1, `release.seen`; `apps/web/src/lib/whats-new/visit.svelte.ts` (`store`); [whats-new spec](../specs/whats-new.md) | Yes (checked 2026-12-27 with bead OtherTongue-6l7.271.15). No record is written until `apps/web/src/lib/whats-new/releases.json` has an entry (bead OtherTongue-6l7.271.9); it is `[]` now |
 | Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
 | Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
 | Email links, 30 minutes, address kept; a used link deleted at once, an unused one by the hourly cleanup | `..._email_tokens.up.sql`; `apps/api/src/auth/email_token.rs` (`take`); `apps/api/src/auth/session.rs` (`cleanup`, `CLEANUP_EVERY`); [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
@@ -157,8 +161,8 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Database log: user name or email in error lines, size limit | `apps/api/src/auth/users.rs` (unique constraints `users_username_canonical_key`, `users_username_skeleton_key`, `users_email_key`; PostgreSQL default error logging writes the key value); `infra/compose.yaml` (postgres, `json-file`, 10 MB x 5). Bead OtherTongue-0jgz | Yes |
 | Problem reports are public | [plan.md](../plan.md), stack table, row "Error reports" (GitHub Issues); the repository is public. The API is not built (see "Not built yet", item 6) | No |
 | Request log (proxy log), 14 days | [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md), row "Access log" | Front proxy; outside this repository |
-| Backups: daily, encrypted, 183 days, newest kept; copies can stay longer if the job fails | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Choose the off-site copy" | Yes (the off-site copy is an operator step) |
-| Off-site backup copy in a cloud storage service in the United States | Human, 2026-12-14, bead OtherTongue-fx8t.41; [deploy.md](../deploy.md), "Choose the off-site copy" | No. See "Not built yet", item 8 |
+| Backups: daily, encrypted, 183 days, newest kept; copies can stay longer if the job fails | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Set up the off-site copy" | Yes (the off-site copy needs an operator setup) |
+| Off-site backup copy at a cloud storage service, in the United States or other countries | Human, 2026-12-22, bead OtherTongue-97b3; [deploy.md](../deploy.md), "Set up the off-site copy" | No. See "Not built yet", item 8 |
 | No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
 | Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |
 | Alpha 0 progress does not move; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The app deletes `ot-user-local` (`apps/web/src/lib/auth/user-data.ts`, `removeAlpha0`) |
@@ -179,14 +183,14 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 5. **Copy of your data.** No export exists (bead OtherTongue-0qc, not in the milestone). The admin makes the file by hand from `users`, `invites`, `user_events` and `security_events`. Include any problem report receipts still in the live database for that account. Bead OtherTongue-0qc records the requirements for security log entries and receipts.
 6. **Problem reports.** The [spec](../specs/problem-report.md) gives the public fields, private receipts, and deletion at triage. The API is bead OtherTongue-6l7.79. The form is bead OtherTongue-6l7.80. The learner text says "if you send" or "if you try to send", so it also applies before the feature exists.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
-8. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
+8. **Off-site backup copy.** `infra/backup/offsite.sh` makes the copy. The operator sets it up with a Dropbox account ([deploy.md](../deploy.md), "Set up the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup copy is true only after that bead is done. So Alpha 1 does not open before it.
 
 ## Open points for the human
 
 1. **H1, contact address for learners.** Answered: one public contact setting for all users (bead OtherTongue-5nhv). Bead OtherTongue-6l7.211 adds the route, and bead OtherTongue-6l7.210 shows the address on the page.
 2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
 3. **H3, problem report retention.** Decided (human, 2026-12-14, bead OtherTongue-5nhv). Alpha 1 has no fixed retention period for public reports. The admin removes personal data at triage and deletes reports on request.
-4. **H4, off-site backup location and region.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. This note and the reviewer notice say "a cloud storage service in the United States".
+4. **H4, off-site backup location and region.** Decided (human, 2026-12-22, bead OtherTongue-97b3): for now, the owner's personal Dropbox account. This note and the reviewer notice say that the copy may be stored in the United States or in other countries. This replaces the US-only choice of 2026-12-14 (bead OtherTongue-fx8t.41). The account has no data processing agreement.
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
 
@@ -201,7 +205,7 @@ The legal-privacy agent is not a lawyer. These points are open. The reviewer not
 | A3 | Problem reports go to GitHub (US) and are public. Is a notice enough for the transfer and for publication? | Free text can hold personal data even with the warning. Other people can keep copies. |
 | A4 | Is "no fixed time" for the program log and the database log acceptable? | GDPR Article 13(2)(a) asks for the period, or the criteria for it. |
 | A5 | Does the progress log (study history) count as profiling? | We use it only to schedule reviews and show progress on the device. No automated decision affects the user. |
-| A6 | Is a new text on the page enough notice of a change? | The app has no way to tell every user. An email address is optional. A change of purpose can need new notice or consent. |
+| A6 | Is a new text on the page enough notice of a change? | The app has no way to tell every user. Once a release has a note, the "What's new" popup reaches many users, but not all. An email address is optional. A change of purpose can need new notice or consent. |
 | A7 | Is a review event that shows a non-visual answer health data under GDPR and UK GDPR Article 9? If so, which Article 9(2) condition applies? | The event can suggest that the person uses a screen reader. One possible condition is explicit consent when the user turns the setting on. |
 
 ## Gate G6

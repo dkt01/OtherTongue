@@ -42,12 +42,25 @@ export const EVENT_VERSIONS = {
   'srs.reviewed': 1,
   'onboarding.done': 1,
   'feature.unlocked': 1,
+  'release.seen': 1,
+  'setting.changed': 1,
 } as const;
 
 export type EventType = keyof typeof EVENT_VERSIONS;
 
 /** The values of `feature.unlocked` v1. A new value needs a new `v` (spec section 2, rule 7). */
 export type FeatureId = 'dictionary';
+
+/** The settings that sync in the account (spec section 2.2). */
+export interface LearnerSettings {
+  dailyGoal: 0 | 10 | 20 | 30;
+  showDayCount: boolean;
+  dayNoteSeen: boolean;
+}
+
+/** A `setting.changed` v1 payload: exactly one setting. No event holds `dayNoteSeen: false`. */
+export type SettingChange =
+  { dailyGoal: LearnerSettings['dailyGoal'] } | { showDayCount: boolean } | { dayNoteSeen: true };
 
 /**
  * What a caller may append. Each payload is exactly a schema of the spec, section 2: no extra
@@ -59,4 +72,8 @@ export type EventInput =
   | { type: 'lesson.reset'; payload: { lessonId: string } }
   | { type: 'srs.reviewed'; payload: SrsReviewedPayload }
   | { type: 'onboarding.done'; payload: Record<string, never> }
-  | { type: 'feature.unlocked'; payload: { feature: FeatureId } };
+  | { type: 'feature.unlocked'; payload: { feature: FeatureId } }
+  /** Write it with `markReleaseSeen` (release-seen.ts), which adds no second event. */
+  | { type: 'release.seen'; payload: { version: string } }
+  /** Write it with `saveSetting` (learner-settings.ts), which sets its time and may write none. */
+  | { type: 'setting.changed'; payload: SettingChange };

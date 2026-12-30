@@ -1,6 +1,6 @@
 <!--
-  The Progress tab (design/OtherTongue-6l7.32, option B, screen 5): counts only. It shows no level,
-  duration, percentage, score or streak. The numbers are in progress-view.ts.
+  The progress on the page "You" (design/OtherTongue-6l7.32, option B, screen 5): counts only. It
+  shows no level, duration, percentage, score or streak. The numbers are in progress-view.ts.
 -->
 <script lang="ts">
   import Icon from '../player/Icon.svelte';
@@ -28,7 +28,7 @@
         </span>
       </p>
     {/if}
-    <h2>Answers by skill</h2>
+    <h3>Answers by skill</h3>
     <ul class="plain" role="list">
       {#each view.skills as skill (skill.name)}
         <li><strong class="skill">{skill.name}</strong><span>{skill.text}</span></li>
@@ -40,7 +40,7 @@
     <p class="muted small">Speaking and tracing are practice. The app does not count them.</p>
   </div>
   <div class="progress-units">
-    <h2>Lessons by unit</h2>
+    <h3>Lessons by unit</h3>
     <ul class="plain" role="list">
       {#each view.units as unit (unit.id)}
         <li>

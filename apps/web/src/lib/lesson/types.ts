@@ -200,6 +200,19 @@ export type Action =
   | { type: 'look-back' }
   | { type: 'done' };
 
+/**
+ * The retype after a miss (docs/specs/lessons.md section 9): the learner types the right answer
+ * of a `recall` or `typing` step that ended with none. It is practice. It changes no outcome.
+ */
+export interface Retype {
+  /** `right` after a right retype, `closed` after `RETYPE_TRIES` checks with no match. */
+  status: 'open' | 'right' | 'closed';
+  /** The number of checks with no match. */
+  misses: number;
+  /** The compare result of the last retype. Null before the first one, and after an empty field. */
+  lastResult: AnswerResult | null;
+}
+
 /** What the player shows for the current step. `outcome` is null while the step is open. */
 export type StepState =
   | {
@@ -231,6 +244,8 @@ export type StepState =
       lastResult: AnswerResult | null;
       outcome: Outcome | null;
       hinted?: true;
+      /** Set when the step ends and asks for a retype. The fields above keep the first answer. */
+      retype?: Retype;
     }
   | {
       kind: 'matching';

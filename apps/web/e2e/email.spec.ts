@@ -2,7 +2,7 @@
 // 5.9), with a pretend API. The flow against the real API is in api/email.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION, summary, tabTo } from './lib/account';
-import { h1, serveCourse } from './lib/course';
+import { h1, row, serveCourse } from './lib/course';
 import { SIGNED_OUT } from './lib/signed-in';
 
 const PASSWORD = 'correct horse battery';
@@ -27,17 +27,20 @@ const verifies = (page: Page) =>
   page.route('**/api/v1/auth/email/verify', (route) => route.fulfill({ status: 204 }));
 
 /**
- * The home page of a signed-in person. Its heading is "Lessons" until the course is installed, then
- * "Welcome". These tests do not use the course, and its install can take longer than an assertion
- * waits on a loaded machine (bead OtherTongue-ev3q).
+ * The home page of a signed-in person. Its heading is "Learn", before and after the course is
+ * installed. This function does not wait for the course, because its install can take longer than
+ * an assertion waits on a loaded machine (bead OtherTongue-ev3q). A test that uses the deletion
+ * notice must wait for the course, because the notice comes with the lessons.
  */
 async function expectHome(page: Page) {
   await expect(page).toHaveURL('/');
-  await expect(h1(page)).toHaveText(/^(Lessons|Welcome)$/);
+  await expect(h1(page)).toHaveText('Learn');
 }
 
-async function signIn(page: Page, deletionNotice: boolean) {
+async function signIn(page: Page, deletionNotice: boolean, packs?: Parameters<Page['route']>[1]) {
   await serveCourse(page);
+  // The last route of an address answers first.
+  if (packs) await page.route('**/packs/**', packs);
   await answer(page, 'login', 200, { ...SESSION, deletion_notice: deletionNotice });
   await answer(page, 'session', 200, { ...SESSION, deletion_notice: deletionNotice });
   await page.goto('/sign-in');
@@ -86,10 +89,39 @@ test.describe('adding an email address', () => {
     await expectHome(page);
   });
 
+  // The page of the lessons draws its own notice. A link that shows before it loses a click or the
+  // focus (bead OtherTongue-kzm2).
+  test('shows the notice link only where it stays', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await signIn(page, true, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    const link = page.getByRole('link', { name: 'Add email address' });
+    await expect(page.getByText('Loading your lessons…')).toBeVisible();
+    await expect(link).toHaveCount(0);
+    release();
+    // Installing the course can take longer on a loaded machine.
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    await link.focus();
+    // The path comes after the first ready frame.
+    await expect(row(page, 'Mother')).toBeVisible();
+    await expect(link).toBeFocused();
+  });
+
+  test('keeps the notice when the lessons cannot load', async ({ page }) => {
+    await signIn(page, true, (route) => route.abort('internetdisconnected'));
+    await expect(page.getByRole('heading', { name: 'The lessons could not load' })).toBeVisible();
+    await page.getByRole('link', { name: 'Add email address' }).click();
+    await expect(h1(page)).toHaveText('Your email address');
+  });
+
   // The server takes only ASCII addresses (docs/specs/auth.md section 3.3).
   test('a Telugu address has lang="te" and is refused', async ({ page }) => {
     await signIn(page, false);
     await answer(page, 'email', 422, { error: 'invalid_email' });
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await fill(page, 'రవి@example.test');
@@ -124,6 +156,7 @@ test.describe('adding an email address', () => {
 
   test('asks for a new sign-in after the session ended, and comes back', async ({ page }) => {
     await signIn(page, false);
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await answer(page, 'email', 401, { error: 'unauthenticated' });
@@ -242,6 +275,34 @@ test.describe('the verification link', () => {
     await expectNoViolations(page);
   });
 
+  // The token is in memory only, so a reload would lose it: the page offers none.
+  test('that cannot load its page asks to open the link again', async ({ page }) => {
+    await page.route('**/assets/VerifyEmail-*.js', (route) => route.abort());
+    await page.goto('/verify-email#token=abc');
+    await expect(h1(page)).toHaveText('We could not load this page.');
+    await expect(h1(page)).toBeFocused();
+    await expect(page).toHaveTitle('We could not load this page - Other Tongue');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Connect to the internet, then open the link in the email again.',
+    );
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expectNoViolations(page);
+    await page.getByRole('button', { name: 'Back to the path' }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+  });
+
+  test('that could not load its page works when it is opened again', async ({ page }) => {
+    await page.route('**/assets/VerifyEmail-*.js', (route) => route.abort());
+    await page.goto('/verify-email#token=abc');
+    await expect(h1(page)).toHaveText('We could not load this page.');
+    await page.unroute('**/assets/VerifyEmail-*.js');
+    await verifies(page);
+    // The link opened again in the same tab changes only the fragment.
+    await page.evaluate(() => (location.hash = 'token=abc'));
+    await expect(verified(page)).toBeVisible();
+    await expect(page).toHaveURL('/verify-email');
+  });
+
   test('that the address does not have asks for the link', async ({ page }) => {
     await page.goto('/verify-email');
     await expect(page.getByText('There is nothing to verify')).toBeVisible();
@@ -312,7 +373,8 @@ test.describe('the verification link', () => {
 
   test('that another tab opens ends the deletion notice', async ({ page, context }) => {
     await signIn(page, true);
-    await expect(page.getByText(NOTICE)).toBeVisible();
+    // The notice comes with the lessons, and their install can take long on a loaded machine.
+    await expect(page.getByText(NOTICE)).toBeVisible({ timeout: 30_000 });
     await page.unroute('**/api/v1/auth/session');
     await answer(page, 'session', 200, SESSION);
     const other = await context.newPage();

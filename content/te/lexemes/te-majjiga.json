@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives buttermilk and lists చల్ల as a synonym. The TV9 page uses the word for a drink and for the base of the soup మజ్జిగ చారు.",
+  "questions": ["B94-16d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

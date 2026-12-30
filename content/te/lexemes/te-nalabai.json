@@ -42,7 +42,7 @@
       "note": "The table lists the number 40."
     }
   ],
-  "questions": ["pending-te-casual-dh-bh"],
+  "questions": ["pending-te-casual-dh-bh", "B93-13b"],
   "note": "The script has భ (bh), and the seed romanization has b (pending-te-casual-dh-bh).",
   "verification": {
     "state": "agent-checked",
@@ -57,5 +57,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

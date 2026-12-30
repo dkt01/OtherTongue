@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-bakrid-wishes",
+  "language": "te",
+  "source_type": "news",
+  "title": "బక్రీద్ శుభాకాంక్షలు తెలిపిన గవర్నర్, సీఎం",
+  "url": "https://www.v6velugu.com/governor-narasimhan-and-cm-kcr-conveyed-bakrid-wishes-to-muslim-people",
+  "accessed": "2026-12-27",
+  "published": "2019-08-12",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

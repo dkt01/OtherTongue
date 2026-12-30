@@ -1,4 +1,4 @@
-/** What the masthead and Settings show now. Read it in `$derived`. */
+/** What the place "You", the page "You" and Settings show now. Read it in `$derived`. */
 import { getAuth } from '../auth/auth.svelte';
 import { updateNeeded } from '../pwa/update-needed.svelte';
 import { syncStore } from './store.svelte';
@@ -20,13 +20,13 @@ export function syncView() {
     pending,
     lastSuccessAt,
   });
-  return {
+  // Not a spread: it would read `line`, which formats a date only when a screen shows it.
+  return Object.assign(syncWords(state, pending, lastSuccessAt), {
     state,
-    ...syncWords(state, pending, lastSuccessAt),
     rejected,
     /** A rejected change that the learner did not close yet. */
     newNotice: rejected > (counts?.rejectedSeen ?? 0),
     /** The states that need the learner. */
     warn: state === 'signIn' || state === 'update',
-  };
+  });
 }

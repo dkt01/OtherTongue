@@ -6,21 +6,29 @@
   import { compareAnswer } from '@othertongue/lang-te/text';
   import { onDestroy, tick } from 'svelte';
   import { getEventLog } from '../events/log';
+  import { PINNED_ATTRIBUTE, pinnedParts } from '../layout/pinned';
   import {
     createLessonEngine,
     hasAudioFacet,
+    isRetyping,
     LessonInputError,
     resolvableDueReviews,
   } from '../lesson/engine';
   import type { LessonInput } from '../lesson/types';
+  import { NO_CHANGE, NO_PRACTICE, showEndStreak, type EndPractice } from '../practice/end';
+  import { getPractice } from '../practice/store.svelte';
+  import type { StreakChange } from '../practice/streak';
   import { decideInstallBox } from '../pwa/decide';
   import type { VoiceCheck } from '../settings/definitions';
   import { getSettings } from '../settings/settings.svelte';
   import { createDeviceVoice, setDeviceVoice } from './device-voice.svelte';
   import EndScreen from './EndScreen.svelte';
+  import { showFocused } from './focus-in-view';
   import type { Helpers } from './HelperSwitches.svelte';
+  import { readEnd } from './gains';
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
+  import { followKeys } from './keys-room';
   import LeaveDialog from './LeaveDialog.svelte';
   import {
     requireNames,
@@ -35,10 +43,12 @@
   import { heading, LETTER_NAMES_FAILED, listenFirst, needAnswer, summary } from './messages';
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
+  import { markReturn } from './return-motion';
   import * as run from './session';
   import { prepareLesson, unanswered } from './start';
   import StartScreen from './StartScreen.svelte';
   import StepScreen from './StepScreen.svelte';
+  import { hasKeyboard } from './task';
   import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
@@ -80,6 +90,13 @@
   let leaveOpen = $state(false);
   /** The end screen has the install box. Decided before the screen renders. */
   let installBox = $state(false);
+  /** The items that this run put into review. Read before the end screen renders. */
+  let newInReview = $state.raw<string[]>([]);
+  /** The store of the day counts. The end reads it one time. */
+  const practiceStore = getPractice();
+  /** The day counts after this run, and the change of the streak. Read before the end renders. */
+  let endPractice = $state.raw<EndPractice>(NO_PRACTICE);
+  let streakChange = $state.raw<StreakChange>(NO_CHANGE);
   let message = $state('');
   let feedbackKey = $state(0);
   let announcement = $state('');
@@ -127,13 +144,91 @@
     ended: () => phase === 'end',
     showStep,
     askToLeave: () => (leaveOpen = true),
-    left: () => onexit(),
+    left: () => {
+      // The path shows the return, and the new progress after the lesson end (return-motion.ts).
+      markReturn(lessonId, phase === 'end');
+      onexit();
+    },
   });
+
+  /** The heading of the result in the action bar (Feedback.svelte). */
+  const RESULT_HEADING = '.abar h2';
+
+  /**
+   * The mark of a new result on the page, for its motion (lesson.css, motions 7 and 8). Each other
+   * move of the focus is a new screen, and removes it. The value `bar` says that the result bar
+   * comes up.
+   */
+  const RESULT_MOTION = 'data-up';
+  /** The number of results that got the focus. A change makes `pin` measure its parts at once. */
+  let resultCount = $state(0);
 
   async function focus(selector = 'h1') {
     await tick();
+    const result = selector === RESULT_HEADING;
+    if (!result) root.removeAttribute(RESULT_MOTION);
     root.querySelector<HTMLElement>(selector)?.focus();
+    if (!result) return;
+    // After the focus: the browser scrolls to the heading at its place, not to the place below
+    // the edge where the bar starts.
+    // A result makes the bar higher, and the bars can then stop to be pinned. The page measures
+    // its parts again in a later frame. That is too late for the mark, so `pin` measures now: it
+    // reads `resultCount`. This wait ends before the browser shows the result.
+    resultCount += 1;
+    await tick();
+    // While the bars are not pinned (large text, or an open Telugu keyboard on a short phone), the
+    // bar is the last part of the page, not a bar at the bottom edge of the window. It does not
+    // come up then. So the heading stays where the layout keeps it, the field of a retype is at
+    // its place when it gets the focus, and reveal.ts scrolls to that place.
+    const pinned = root.getAttribute(PINNED_ATTRIBUTE) !== 'false';
+    root.setAttribute(RESULT_MOTION, pinned ? 'bar' : '');
   }
+
+  /**
+   * The pages with an action bar: the lesson start, each step and the lesson end. Each one has
+   * "Report a problem" in the part that scrolls.
+   */
+  const barPage = $derived(
+    phase === 'start' || phase === 'end' ? phase : phase === 'step' && !notice ? 'step' : null,
+  );
+  const keys = $derived(!!session && hasKeyboard(session));
+  /** The banner of a failed save. It is a pinned part while it shows. */
+  let saveBanner = $state<HTMLElement>();
+  /**
+   * On a step with the Telugu keyboard: the element that counts the open keyboard panel as a
+   * pinned part (keys-room.ts), and the height of the panel.
+   */
+  let keysPart = $state<HTMLElement>();
+  let keysHeight = $state(0);
+  const watchKeys = followKeys((height) => (keysHeight = height));
+  /**
+   * The header and the action bar of such a page stay in view while they fit (layout/pinned.ts).
+   * The lesson end has no header.
+   * The banner of a failed save is above the header, so it counts as a part too. The helper reads
+   * `saveBanner`, so it starts again when the banner comes or goes. A new screen has new parts, so
+   * it gets a new attachment.
+   *
+   * On a step with the Telugu keyboard, the open keyboard panel counts too (`keysPart`): the bars
+   * stay in view only while the content keeps 30% of the viewport height. The helper reads
+   * `keysHeight`, so it starts again, and measures at once, when the panel opens, closes or changes
+   * its height. It reads `resultCount` for the same effect when a result comes (`focus`).
+   */
+  const pin = $derived(
+    barPage
+      ? pinnedParts(
+          () => {
+            void keysHeight;
+            void resultCount;
+            return [
+              saveBanner,
+              keysPart,
+              ...root.querySelectorAll(':scope > header, :scope > .abar'),
+            ];
+          },
+          { scrollBox: () => root.querySelector(':scope > .panes') },
+        )
+      : null,
+  );
 
   /** Builds the lesson for the engine. It throws if the lesson cannot start. */
   function assemble(loaded: LoadedLesson, seed: number) {
@@ -222,6 +317,7 @@
     offeredAt = null;
     offerMade = false;
     namesNote = null;
+    recorder.startRun();
     apply(run.startSession(engine, lesson!.input, sound));
     phase = 'step';
   }
@@ -312,14 +408,24 @@
     } else void finish();
   }
 
-  /** The end screen: decide about the install box first, so that nothing shows later. */
+  /**
+   * The end screen: one read of the events for the new items in review and the day counts, and
+   * then the decision about the install box, so that nothing shows later. The decision saves that
+   * the box was shown, so it is the last wait.
+   */
   async function finish() {
     if (phase === 'finishing') return;
     // The engine has no step now: no step screen can render while the app decides.
     phase = 'finishing';
+    const data = await readEnd(recorder.saved, () => getEventLog().events(), practiceStore);
     const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
     installBox = box;
+    newInReview = data.newInReview;
+    endPractice = data.practice;
+    // The end shows the streak now, so the store saves it as seen. No await from here to the
+    // render: an end that does not show saves nothing.
+    streakChange = showEndStreak(practiceStore, data.practice);
     phase = 'end';
     void focus();
   }
@@ -332,20 +438,45 @@
         history.reached(session.view);
         break;
       case 'check': {
+        if (isRetyping(session.engine.step)) {
+          checkRetype();
+          break;
+        }
         const result = run.check(engine, session, sound);
         const { position, step } = session.engine;
         const ask = run.needsListen(session)
           ? listenFirst(step!)
           : needAnswer(step!, session.played[position]);
         message = result.changed ? '' : ask;
-        // A new key announces the result again, also when the text is the same.
+        // A new key announces the same text again, when the step asks again.
         feedbackKey += 1;
         apply(result);
+        // To the heading of the result, if the answer gave one. It is in no live region.
+        if (result.changed) void focus(RESULT_HEADING);
         break;
       }
       default:
         advance();
     }
+  }
+
+  /**
+   * "Check" of the retype. The focus is in the field after a check with no match, and on
+   * "Continue" after the retype closes (docs/design-standard, chapter 7, "Retype after a miss").
+   * It moves before the field becomes read-only, so that it is never lost.
+   */
+  function checkRetype() {
+    const result = run.check(engine, session!, sound);
+    clearMessages();
+    const open = isRetyping(result.session.engine.step);
+    const target = root.querySelector<HTMLElement>(open ? '.abar input' : '.abar [data-main]');
+    target?.focus({ preventScroll: !open });
+    apply(result);
+  }
+
+  /** "Continue without typing". It shares the press guard of the main button. */
+  function continueWithout(event: MouseEvent) {
+    if (accept('main', event.detail)) advance();
   }
 
   function back(event: MouseEvent) {
@@ -366,7 +497,7 @@
     clearMessages();
     feedbackKey += 1;
     apply(run.reveal(engine, session!, sound));
-    void focus('[data-main]');
+    void focus(RESULT_HEADING);
   }
 
   function setSound(on: boolean) {
@@ -426,9 +557,19 @@
 
 <svelte:window onpopstate={(event) => history.popped(event.state)} />
 
-<main class="lesson" bind:this={root}>
+{#snippet reportEntry()}
+  <ReportEntry
+    bind:this={report}
+    place={lesson
+      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
+      : { screen: 'lesson' }}
+  />
+{/snippet}
+
+<!-- On each screen of the lesson, a control that gets the focus from the keyboard is fully in view. -->
+<main class="lesson" bind:this={root} onfocusin={showFocused} {@attach pin}>
   {#if saveFailed}
-    <div class="save-failed" role="alert">
+    <div class="save-failed" role="alert" bind:this={saveBanner}>
       {#key saveAttempt}
         <p>
           Your progress could not be saved on this device. If you leave the lesson now, it can be
@@ -439,6 +580,10 @@
     </div>
   {/if}
   <p class="visually-hidden" role="status">{savedMessage}</p>
+  <!-- It only measures: the style sheet hides it, and it has no content. -->
+  {#if keys && barPage === 'step'}
+    <div class="keys-part" bind:this={keysPart} {@attach watchKeys}></div>
+  {/if}
 
   {#if phase === 'loading'}
     <p class="plain-page" role="status">Loading lesson…</p>
@@ -470,6 +615,7 @@
       ontipseen={() => void settings.set('lessonTipSeen', true)}
       onstart={start}
       onback={() => history.leave()}
+      children={reportEntry}
     />
   {:else if phase === 'step' && session && lesson && notice}
     <LetterNamesNotice
@@ -494,6 +640,7 @@
       {message}
       {feedbackKey}
       {announcement}
+      {accept}
       ontoggle={toggle}
       onclose={() => (leaveOpen = true)}
       onmain={main}
@@ -521,15 +668,22 @@
         message = '';
         session = run.setDraft(session!, draft);
       }}
+      onretype={(text) => (session = run.setRetype(session!, text))}
+      onwithout={continueWithout}
+      children={reportEntry}
     />
   {:else if phase === 'end' && session && lesson}
     <EndScreen
       draft={lesson.draft}
       summary={summary(session)}
       {words}
+      {newInReview}
+      practice={endPractice}
+      change={streakChange}
       install={installBox}
       onpath={() => history.leave()}
       onagain={() => void again()}
+      children={reportEntry}
     />
   {/if}
 
@@ -549,10 +703,6 @@
       history.leave();
     }}
   />
-  <ReportEntry
-    bind:this={report}
-    place={lesson
-      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
-      : { screen: 'lesson' }}
-  />
+  <!-- A page with an action bar has it as the last item of its part that scrolls. -->
+  {#if !barPage}{@render reportEntry()}{/if}
 </main>

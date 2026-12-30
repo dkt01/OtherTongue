@@ -63,14 +63,21 @@ jobs:
       # Windows hold the front. The runner is deleted after the job.
       - name: Close the first-run windows of Windows
         run: |
+          # On the Windows 11 runner, WSL starts again some minutes after the stop below. Its
+          # terminal takes the front, and the keys of the test go to it. With this value, Windows
+          # starts systray.exe, which ends at once, in place of each wsl.exe.
+          $wsl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe'
+          New-Item -Path $wsl -Force | Out-Null
+          Set-ItemProperty -Path $wsl -Name Debugger -Value "$env:SystemRoot\System32\systray.exe"
           Get-Process WWAHost, UserOOBEBroker, Microsoft.AAD.BrokerPlugin, CloudExperienceHostBroker, SearchHost, PickerHost, OneDriveSetup, wsl -ErrorAction SilentlyContinue |
             ForEach-Object { "Stop $($_.Name)"; Stop-Process -Id $_.Id -Force }
           # Only the terminal window of WSL: on Windows Server, the runner itself is in a terminal.
           Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -Like "*wsl.exe" |
             ForEach-Object { "Stop the WSL terminal"; Stop-Process -Id $_.Id -Force }
       - run: npm run test:sr:nvda
-      - name: Windows that are open after a failure
-        if: failure()
+      # Also after a pass: it shows a window that started during the test.
+      - name: Windows that are open after the test
+        if: always()
         run: |
           Get-Process | Where-Object { $_.SessionId -ne 0 -and $_.StartTime -gt (Get-Date).AddMinutes(-10) } |
             Sort-Object StartTime | Format-Table Name, Id, StartTime, MainWindowTitle -Wrap

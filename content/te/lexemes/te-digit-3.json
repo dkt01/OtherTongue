@@ -35,7 +35,7 @@
       "note": "The chart lists the digit beside the number word."
     }
   ],
-  "questions": [],
+  "questions": ["B93-15c"],
   "note": "Say the digit as its number word. The romanization is the romanization of the number word te-moodu. No tts_text and no clip; the number word carries the sound.",
   "verification": {
     "state": "agent-checked",
@@ -44,5 +44,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

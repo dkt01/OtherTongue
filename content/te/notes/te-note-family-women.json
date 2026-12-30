@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-women",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Stri, mahila and adadi all mean woman. One news report uses mahila. Adadi can sound rude. A native speaker has not checked this.",
+  "items": ["te-stri", "te-mahila", "te-adadi"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-council-2026",
+      "locator": "News text",
+      "supports": ["existence", "meaning"],
+      "note": "A report of 2026-12-08 on a council vote about a women's reservation bill uses mahila."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story text",
+      "supports": ["existence"],
+      "note": "A character uses adadi in a scornful remark about how women dress. The page gives no tone label. The caution about rude use also rests on the warning in the te-adadi record."
+    },
+    {
+      "source": "te-src-wikt-stri",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning. The register is not on the page."
+    },
+    {
+      "source": "te-src-wikt-mahila",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "For the meaning. The register is not on the page."
+    },
+    {
+      "source": "te-src-wikt-adadi",
+      "locator": "Telugu section",
+      "supports": ["meaning"],
+      "note": "Gives woman. It does not give the tone."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["B2-17", "pending-fam-mahila-register", "pending-fam-stri-register"]
+}

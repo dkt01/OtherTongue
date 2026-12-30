@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseRows } from '../../test/course-fixtures';
-import { buildCourse, scriptLetters } from './course';
+import { buildCourse } from './course';
+import { scriptLetters } from './letters';
 
 describe('buildCourse', () => {
   const course = buildCourse(courseRows);

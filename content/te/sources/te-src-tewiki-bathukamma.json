@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewiki-bathukamma",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu Wikipedia: బతుకమ్మ",
+  "url": "https://te.wikipedia.org/w/index.php?title=%E0%B0%AC%E0%B0%A4%E0%B1%81%E0%B0%95%E0%B0%AE%E0%B1%8D%E0%B0%AE&oldid=5046939",
+  "accessed": "2026-12-26",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Fetched with curl from the article page on 2026-12-26. Facts only."
+}

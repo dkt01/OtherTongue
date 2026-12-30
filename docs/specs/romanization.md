@@ -304,6 +304,20 @@ A quiz must never use the search key. Example: `kalu` and `kallu` have the same 
 5. Do not "repair" a living colloquial form into a textbook form. Example: ఒక్కటి and ఒకటి are two forms of the word for "one" (C1: personal preference or pronunciation). Keep both. Each has its own romanization.
 6. Every lexeme that has a Telugu form must have at least one item in `romanization_casual[]`. The first item is the main display form, so an empty list leaves the display form undefined. The validator (bead i3w.14) rejects an empty list. A synthetic row with no casual form (S9) is a test of the rules, not a lexeme. This field depends on ADR-0008 (PR #39) being merged. Until then the model in plan.md section 2 is the reference.
 
+### 5.1 Loan words with an English spelling (proposed)
+
+**Status: proposed** (bead OtherTongue-cdta.32, 2026-12-26). The human has not accepted this rule. No native speaker has confirmed one of its spellings. Examples: `christmas` for క్రిస్మస్ and `ramzan` for రంజాన్.
+
+Here, a loan word is a Telugu word that comes from another language. People often type it with an English spelling. The unit table (4.3) cannot make that spelling from the ISO form.
+
+This rule applies to a new record and to a record that a bead changes. It does not ask for a change to other records. For such a loan word:
+
+1. List the English spelling in `romanization_casual[]`. It is correct in a quiz. Put it first, as the main display form, unless the native speaker says another form is the main one. This is an exception to rule 1 of section 5.
+2. Also list 1 or more forms that the unit table makes from the script, for example `krismas`. These forms follow rule 3 of section 5.
+3. List an English spelling only if the English word and the Telugu word are the same word. Their sounds must also be the same, as far as Telugu letters can show them. A spelling of another word goes into `search_spellings`, not into the accept set. Examples: `diwali` (దీపావళి), `dussehra` (దసరా) and `ramadan` (రంజాన్). A written short form, for example `xmas`, also goes into `search_spellings`.
+4. An English spelling does not follow the unit table. Thus a letter that the table does not have (`z` for జ) and a doubled vowel letter for a short vowel (`good` in `good friday`, for గుడ్) are correct in it. A warning of the tools about such a form is expected (4.3). Rule 2 of section 4.4 applies to the other forms.
+5. If the rule does not decide a spelling, do not list it in `romanization_casual[]`. Put it in `search_spellings` and add an item to `questions`.
+
 ## 6. Test table
 
 The columns are:

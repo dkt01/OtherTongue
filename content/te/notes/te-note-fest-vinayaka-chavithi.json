@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-vinayaka-chavithi",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Vinayaka Chavithi celebrates the birth of Ganesha. Families and neighborhoods set up his image, often made of clay, and worship it with leaves called patri. Each steamed ball of rice flour offered to him is called an undraayi.\nAfter some days the image is carried in a procession and immersed in water. This is called nimajjanam.",
+  "items": [
+    "te-vinayaka-chavithi",
+    "te-matti",
+    "te-patri",
+    "te-undraayi",
+    "te-uuregimpu",
+    "te-nimajjanam"
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-vinayaka-chavithi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-ganesh-chaturthi",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-wikt-undraayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-nimajjanam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

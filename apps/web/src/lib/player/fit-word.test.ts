@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { fittedSize, MIN_PX, WRAP_BELOW_PX } from './fit-word';
+import { describe, expect, it, vi } from 'vitest';
+import { fittedSize, MIN_PX, sizeInside, WRAP_BELOW_PX } from './fit-word';
 
 describe('fittedSize', () => {
   const fits = (size: number) => ({ size, wrap: false, scroll: false });
@@ -71,5 +71,43 @@ describe('fittedSize', () => {
 
   it('does nothing before the page has a layout', () => {
     expect(fittedSize({ size: 64, box: 0, line: 400, longest: 400 })).toEqual(fits(64));
+  });
+});
+
+describe('sizeInside', () => {
+  it('keeps a size at which the text fits, with one measurement', () => {
+    const widthAt = vi.fn(() => 539);
+    expect(sizeInside(62.1, 540, MIN_PX, widthAt)).toEqual({ size: 62.1, scroll: false });
+    expect(widthAt).toHaveBeenCalledTimes(1);
+  });
+
+  // Chromium on Linux, a word of 556 px at 64 px in a box of 540 px: 62.1 px gives 542 px.
+  it('makes the text smaller when it is wider than the estimate', () => {
+    const widths: Record<number, number> = { 62.1: 542, 61.8: 539 };
+    expect(sizeInside(62.1, 540, MIN_PX, (size) => widths[size]!)).toEqual({
+      size: 61.8,
+      scroll: false,
+    });
+  });
+
+  it('goes down again while the text is too wide', () => {
+    // The width does not go down with each smaller size: 62.1, 59.8 and 57.6 px are too wide.
+    const widthAt = vi.fn((size: number) => (size > 57 ? 560 : 530));
+    expect(sizeInside(62.1, 540, MIN_PX, widthAt)).toEqual({ size: 55.5, scroll: false });
+    expect(widthAt).toHaveBeenCalledTimes(4);
+  });
+
+  it('stops at the smallest size, and then the text scrolls', () => {
+    expect(sizeInside(20.3, 100, MIN_PX, () => 200)).toEqual({ size: MIN_PX, scroll: true });
+  });
+
+  it('does not make a size at or below the smallest size smaller', () => {
+    expect(sizeInside(16, 100, 16, () => 101)).toEqual({ size: 16, scroll: true });
+  });
+
+  it('stops after some measurements', () => {
+    const widthAt = vi.fn(() => 101);
+    expect(sizeInside(64, 100, MIN_PX, widthAt).scroll).toBe(true);
+    expect(widthAt.mock.calls.length).toBeLessThanOrEqual(5);
   });
 });

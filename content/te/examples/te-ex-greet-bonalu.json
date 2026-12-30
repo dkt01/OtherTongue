@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-bonalu",
+  "language": "te",
+  "script": "బోనాల పండుగ శుభాకాంక్షలు",
+  "romanization_iso15919": "bōnāla paṁḍuga śubhākāṁkṣalu",
+  "romanization_casual": [
+    "bonala panduga shubhaakaankshalu",
+    "bonala panduga shubhakankshalu",
+    "bonala panduga subhakankshalu",
+    "bonaala panduga shubhaakaankshalu",
+    "bonaala panduga shubhakankshalu",
+    "bonaala panduga subhakankshalu",
+    "bonala panduga shubhaakankshalu",
+    "bonala panduga shubhakaankshalu",
+    "bonaala panduga shubhaakankshalu",
+    "bonaala panduga shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for the Bonalu festival",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-bonalu-2026",
+      "locator": "Text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-greet-bonalu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-bonalu-greeting"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

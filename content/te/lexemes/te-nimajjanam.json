@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nimajjanam",
+  "language": "te",
+  "script": "నిమజ్జనం",
+  "romanization_iso15919": "nimajjanaṁ",
+  "romanization_casual": ["nimajjanam"],
+  "gloss_en": ["immersion of an idol in water"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewikt-nimajjanam",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-nimajjanam",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

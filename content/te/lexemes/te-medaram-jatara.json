@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-medaram-jatara",
+  "language": "te",
+  "script": "మేడారం జాతర",
+  "romanization_iso15919": "mēḍāraṁ jātara",
+  "romanization_casual": ["medaram jatara", "medaram jathara", "medaaram jaatara"],
+  "gloss_en": ["Medaram Jatara, a fair in Mulugu district"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sammakka-jatara",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-asianet-medaram-jatara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-medaram-name"],
+  "note": "One of 2 names of the same festival. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

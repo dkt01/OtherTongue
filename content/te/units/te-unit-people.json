@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-people",
+  "language": "te",
+  "title_en": "People and family",
+  "lessons": [
+    "te-lesson-people-family",
+    "te-lesson-people-children",
+    "te-lesson-people-man-boy",
+    "te-lesson-people-woman",
+    "te-lesson-people-marriage",
+    "te-lesson-people-buddies",
+    "te-lesson-people-grandma-sibling",
+    "te-lesson-people-dialogue-photo"
+  ]
+}

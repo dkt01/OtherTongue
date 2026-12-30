@@ -113,6 +113,11 @@ const COLON_BEFORE_H = ['క', 'గ', 'చ', 'జ', 'ట', 'డ', 'త', 'ద', 
 
 const INVISIBLE = new Set([ZWNJ, ZWJ, ...Object.keys(FORBIDDEN_INVISIBLE)]);
 
+/** `s` in NFC, with U+0C46 U+0C55, which NFC does not join, as the one long e sign. */
+function composed(s: string): string {
+  return s.normalize('NFC').replaceAll('\u0c46\u0c55', '\u0c47');
+}
+
 /**
  * ISO 15919 of Telugu text (romanization spec sections 2.1 to 2.4), in NFC. The input is put in
  * NFC, and joiners and other invisible characters are removed first (rule 2.1.1). U+0C46 U+0C55,
@@ -120,8 +125,7 @@ const INVISIBLE = new Set([ZWNJ, ZWJ, ...Object.keys(FORBIDDEN_INVISIBLE)]);
  * it. A character with no rule stays as it is.
  */
 export function toIso15919(s: string): string {
-  const joined = s.normalize('NFC').replaceAll('\u0c46\u0c55', '\u0c47');
-  const chars = [...joined].filter((ch) => !INVISIBLE.has(ch));
+  const chars = [...composed(s)].filter((ch) => !INVISIBLE.has(ch));
   let out = '';
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i] as string;
@@ -209,6 +213,32 @@ export function aksharaId(language: string, script: string, kind: AksharaKind): 
   const folded = foldIso(iso);
   if (folded === null) return { ok: false, reason: 'mark' };
   return { ok: true, id: `${prefix}${sign ? 'sign-' : ''}${folded}` };
+}
+
+/** Each long vowel letter or sign, and its short partner. Short a has no sign, so ా folds away. */
+const SHORT_VOWELS: Record<string, string> = {
+  ఆ: 'అ',
+  ఈ: 'ఇ',
+  ఊ: 'ఉ',
+  ౠ: 'ఋ',
+  ౡ: 'ఌ',
+  ఏ: 'ఎ',
+  ఓ: 'ఒ',
+  'ా': '',
+  'ీ': 'ి',
+  'ూ': 'ు',
+  'ౄ': 'ృ',
+  'ౣ': 'ౢ',
+  'ే': 'ె',
+  'ో': 'ొ',
+};
+
+/**
+ * `script` with each long vowel replaced by its short partner. Two texts with the same result and
+ * a different `script` differ only in vowel length (lesson spec, section 3).
+ */
+export function foldVowelLength(script: string): string {
+  return [...composed(script)].map((ch) => SHORT_VOWELS[ch] ?? ch).join('');
 }
 
 /** Curriculum A5: recognition only (ADR-0010 section 4, rule 14). */

@@ -32,6 +32,7 @@
     }
   ],
   "note": "Plural noun. The TV9 pappu charu page has the form with a case ending (కూరగాయలతో), and the TV9 chili price page has the plain plural. Wiktionary lists కాయగూరలు as a synonym with the two parts in the other order.",
+  "questions": ["B95-20b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -39,5 +40,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

@@ -40,8 +40,11 @@ export const DESKTOP = { width: 1280, height: 800 };
 export const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 export const row = (page: Page, title: string) =>
   page.getByRole('link', { name: new RegExp(`\\d\\. ${title} `) });
-export const tab = (page: Page, name: 'Lessons' | 'Script' | 'Progress') =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+/** A place of the bar or the rail. The name of "You" also says the sync state. */
+export const place = (page: Page, name: 'Learn' | 'Script' | 'Dictionary' | 'You') =>
+  page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: new RegExp(`^${name}`) });
 export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 
 /**
@@ -86,18 +89,30 @@ export async function addEvents(
 export const completed = (...ids: string[]) =>
   ids.map((lessonId) => ({ type: 'lesson.completed', payload: { lessonId } }));
 
+/** The main button of a "New words" step: "Next word", or "Continue" on its last word. */
+const wordsMain = (page: Page) => page.getByRole('button', { name: /^(Next word|Continue)$/ });
+
 /** Answers the notice of "Quiz letters as names", which shows once on a device. */
 export async function keepLetters(page: Page) {
   const keep = page.getByRole('button', { name: 'Keep letters' });
-  await expect(keep.or(page.getByRole('button', { name: 'Continue' }))).toBeVisible();
+  await expect(keep.or(wordsMain(page))).toBeVisible();
   if (await keep.isVisible()) await press(page, 'Keep letters');
 }
 
-/** One lesson of the test course, from its start screen back to the home screen. */
-export async function finishCourseLesson(page: Page) {
+/**
+ * One lesson of the test course, from its start screen back to the home screen. A lesson is one
+ * "New words" step, with one word on each screen. `atEnd` runs on the lesson end, before "Back to
+ * the path".
+ */
+export async function finishCourseLesson(page: Page, atEnd?: () => Promise<unknown>) {
   await press(page, 'Start lesson');
   await keepLetters(page);
+  await expect(wordsMain(page)).toBeVisible();
+  // One dot for each word. A step with one word has no dots.
+  const words = await page.locator('.wpager .dots i').count();
+  for (let word = 1; word < words; word += 1) await press(page, 'Next word');
   await press(page, 'Continue');
   await expect(h1(page)).toHaveText('Lesson complete');
+  await atEnd?.();
   await press(page, 'Back to the path');
 }

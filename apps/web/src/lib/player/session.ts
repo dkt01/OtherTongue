@@ -3,7 +3,13 @@
  * a playback failure and the answer that the learner has not checked yet. Pure: every function
  * returns a new session and the engine events to save.
  */
-import { canContinue, hasAudioFacet, isOpen, type LessonEngine } from '../lesson/engine';
+import {
+  canContinue,
+  hasAudioFacet,
+  isOpen,
+  isRetyping,
+  type LessonEngine,
+} from '../lesson/engine';
 import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
 import { soundedRefs } from '../srs/due';
 import { allPicked, inSendOrder, usesUnheardTile } from './matching';
@@ -34,6 +40,8 @@ export interface Session {
   readonly failed: Readonly<Record<number, boolean>>;
   /** Answers that the learner has not checked yet, by position. */
   readonly drafts: Readonly<Record<number, AnswerValue[]>>;
+  /** The text of the retype, by position. It is apart from the first answer in `drafts`. */
+  readonly retypes: Readonly<Record<number, string>>;
   /** Audio choices and audio tiles that the learner listened to, by position. */
   readonly played: Readonly<Record<number, readonly string[]>>;
 }
@@ -90,6 +98,7 @@ export function startSession(engine: LessonEngine, input: LessonInput, sound: So
     reading: {},
     failed: {},
     drafts: {},
+    retypes: {},
     played: {},
   };
   return { session: enter(session, sound), events };
@@ -153,6 +162,12 @@ export function check(
   const unchanged = { session, events, changed: false };
   const { position, step } = session.engine;
   let values = session.drafts[position] ?? [];
+  // A retype sends its text, also an empty one: an empty check is one of the tries.
+  if (isRetyping(step)) {
+    const value = session.retypes[position] ?? '';
+    const result = act(engine, session, { type: 'answer', value }, sound);
+    return { ...result, changed: result.session !== session };
+  }
   if (needsListen(session)) return unchanged;
   if (step?.kind === 'matching') {
     if (!allPicked(step, values)) return unchanged;
@@ -251,6 +266,10 @@ export function setDraft(session: Session, draft: AnswerValue[]): Session {
   return { ...session, drafts: { ...session.drafts, [session.engine.position]: draft } };
 }
 
+export function setRetype(session: Session, text: string): Session {
+  return { ...session, retypes: { ...session.retypes, [session.engine.position]: text } };
+}
+
 /**
  * A change of the "Sound" switch. Turning sound off changes an open sound step at once (spec
  * lessons.md, case 14). A reading version and an answered step stay as they are, so the change
@@ -289,6 +308,8 @@ export function mainButton(session: Session): MainButton {
   if (session.view < position) return 'return';
   if (!step) return 'continue';
   if (step.kind === 'tracing') return 'done';
+  // While the retype is open, the main button is "Check", also when the learner can go on.
+  if (isRetyping(step)) return 'check';
   if (session.reading[position] || canContinue(step)) return 'continue';
   return session.failed[position] && needsSound(step) ? 'skip' : 'check';
 }

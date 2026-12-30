@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-wheat-payasam",
+  "language": "te",
+  "source_type": "news",
+  "title": "వంటలు: గోధుమ పాయసాలు",
+  "url": "https://www.andhrajyothy.com/2026/vantalu/wheat-payasam-dalia-sheer-khurma-recipes-1583007.html",
+  "accessed": "2026-12-27",
+  "published": "2026-12-06",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

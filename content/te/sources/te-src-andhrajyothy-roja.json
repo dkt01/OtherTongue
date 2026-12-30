@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-andhrajyothy-roja",
+  "language": "te",
+  "source_type": "news",
+  "title": "Karimnagar: నేటి నుంచి రంజాన్‌ మాసం",
+  "url": "https://www.andhrajyothy.com/2025/telangana/karimnagar/karimnagar-ramzan-month-from-today-1376718.html",
+  "accessed": "2026-12-27",
+  "published": "2025-03-02",
+  "author": "Andhra Jyothy",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

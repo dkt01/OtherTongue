@@ -1,6 +1,7 @@
 <!--
   The per-field toggle "Telugu keys" (keyboard spec sections 5.1 and 7.6). Put it directly after
-  the field, in DOM order. The attachment finds it by `data-keyboard-toggle`.
+  the field, in DOM order. The parent must be a wrapping flex row with a gap. The attachment finds it
+  by `data-keyboard-toggle`.
   A pointer press switches the field between the panel and the system keyboard, for this focus.
   A keyboard or screen-reader activation opens the panel and moves focus into it.
 -->
@@ -85,10 +86,12 @@
 </span>
 
 <style>
+  /*
+   * The button and the hint are items of the field's row. So the button stays beside the field, and
+   * the hint can go to the next line without the button.
+   */
   .group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: contents;
   }
   button {
     display: inline-flex;
@@ -99,22 +102,22 @@
     height: 44px;
     padding: 0;
     color: inherit;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    background: var(--s-color-surface);
+    border: 1px solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-chip);
     touch-action: manipulation;
     cursor: pointer;
   }
   button[aria-expanded='true'] {
-    background: var(--selected);
-    border-color: var(--accent);
+    background: var(--s-color-accent-soft);
+    border-color: var(--s-color-accent);
   }
   button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--s-color-accent);
     outline-offset: 2px;
   }
   .hint {
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
 </style>

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-family-photo",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Eeyana means this man. Veellu means these people. Maa means our. Some lines in this lesson translate it as my.",
+  "items": ["te-ex-fam-who-is-this-man", "te-ex-fam-our-relatives", "te-ex-fam-our-family"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["meaning"],
+      "note": "Gives maa as our. The words eeyana and veellu are agent knowledge: the page does not give them."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-fam-line-eeyana"]
+}

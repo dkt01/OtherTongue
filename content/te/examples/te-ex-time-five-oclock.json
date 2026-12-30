@@ -23,7 +23,7 @@
       "note": "For a number before the word for hours. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-les-time-gantalu-answer"],
+  "questions": ["B97-03"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -31,5 +31,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

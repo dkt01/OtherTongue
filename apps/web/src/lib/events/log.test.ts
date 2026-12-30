@@ -104,6 +104,7 @@ const V1_FIELDS: Record<string, string[]> = {
   'srs.reviewed': ['itemRef', 'quizType', 'promptFacet', 'answerFacet', 'grade', 'lessonId'],
   'onboarding.done': [],
   'feature.unlocked': ['feature'],
+  'release.seen': ['version'],
 };
 
 describe('event types', () => {
@@ -124,6 +125,7 @@ describe('event types', () => {
     },
     { type: 'onboarding.done', payload: {} },
     { type: 'feature.unlocked', payload: { feature: 'dictionary' } },
+    { type: 'release.seen', payload: { version: '0.1.0-alpha.3' } },
   ];
 
   it.each(inputs)('writes $type with schema version 1 and the v1 fields only', async (input) => {
@@ -160,6 +162,7 @@ describe('event types', () => {
     expect(progress.skills.readingScript.correct).toBe(1);
     expect(progress.onboardingDone).toBe(true);
     expect(progress.featureNotices).toEqual(['dictionary']);
+    expect(progress.releaseSeen).toBe('0.1.0-alpha.3');
   });
 });
 

@@ -141,6 +141,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 | Start to speak on day one, with a set of useful sentences | Adopt | Fast reward; matches the goal |
 | Learn words when you need them (role-play first, vocabulary second) | Adopt | Ties words to a use |
 | Daily short study time | Adopt | Fits spaced repetition |
+| Learners fix their own mistakes | Adopt | In the app, the learner types the right answer after a wrong typed answer. The learner also types it when the app shows the answer to a typed question ("Show answer", or a second ambiguous answer). The source is one news report about what an instructor does ([S13]). It is not a test of the method |
 | Religious motive and reliance on faith | Not applicable | Not part of the product |
 | A fixed goal of one job (teaching a message) | Adapt | Other Tongue offers several goals, such as family, travel and media |
 
@@ -201,6 +202,7 @@ Principles 2 to 5 come from the track plan in docs/plan.md, Phase 1. They do not
 13. **Set goals by task.** Let learners choose a goal, such as family talk, travel or films. Offer a path for each.
 14. **Claim only what we measure.** Do not state proficiency levels. Report what the learner has reviewed and recalled.
 15. **Record what we could not verify.** Keep questions for the native speaker in a review batch. Do not mark anything `native-verified` without the speaker's answer.
+16. **Fix the mistake, do not only read the correction.** After a wrong typed answer, or when the app shows the answer to a typed question, ask the learner to type the right answer. The right answer stays in view, so this is practice and not a test. It never changes the result. The learner can go on without it. The idea comes from section 4 ([S13]), a news report that gives no test of the method. The way that the app does it is a design guess. Rules: [lessons.md](specs/lessons.md#retype-after-a-miss).
 
 ## 10. Open questions for the human and the native speaker
 

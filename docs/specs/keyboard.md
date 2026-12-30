@@ -237,6 +237,7 @@ Tests (KB-5a):
      6. A `click` on the flagged key within 1000 ms after the last `pointerup` does nothing. It is the click that follows the pointer press. The flag clears.
      7. A `click` with `event.detail > 0` on a key other than the flagged key, within 300 ms after the last `pointerup`, does nothing. If the press left its key, the flag is clear and the click presses the key (rule 8). A press can move a sticky key under the finger, and the click goes to it. The flag clears.
      8. Any other `click` presses the key. Example: a TalkBack double-tap that sends no `pointerdown`.
+     9. The hide key acts on `click` only, so its `pointerdown` does not set the flag or the "down" state. The panel records the press. The next `click` on the hide key presses it, and rules 6 and 7 do not apply. A `pointerdown` on another key or a `pointercancel` removes the record. Reason: a sign key can leave the DOM before its click. Then the flag stays on that key, and rule 7 would ignore the click of the hide key.
    - Tests: one mouse click inserts exactly one character. One Enter on a focused key inserts exactly one character. Press a key with the mouse, drag off the key, release, then press Enter on the focused key: Enter inserts exactly one character. With touch emulation, one tap on a letter key and one tap on a sign key each insert exactly one character.
 2. If the field `isComposing` flag is true, the controller does not change the field. It shows "Finish the word in your system keyboard first" in the message line (section 7.3). The message line has `role="status"`, so screen readers announce it. Keys never fail silently.
 3. The controller reads `EditState` from the target (`value`, `selectionStart`, `selectionEnd`).
@@ -430,6 +431,7 @@ Rules:
    - If `inTarget` is true, the quiz says that the answer fits more than one word. If `inTarget` is false, the quiz says that the spelling is another word (`siblings`). In both cases the quiz shows the Telugu target word.
    - After two `ambiguous` answers for one presentation of an item, the quiz shows the answer. The item counts as "hint used": it is scheduled again soon, like a wrong answer, and the streak does not change. The human accepted the two-answer limit. The "hint used" effect is an agent detail for the human to check.
    - True collision: if the pool has పదం and పాదం, `padam` typed for పదం matches the sets of both words. The result is `ambiguous` with `inTarget` true. The learner types `paadam` for పాదం, or the Telugu word.
+   - Exception: in a [retype after a miss](lessons.md#retype-after-a-miss), the right answer is in view. Then `ambiguous` with `inTarget` true counts as right.
 
 Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the Core track allow casual romanized answers (curriculum.md A8, H2).
 
@@ -534,7 +536,7 @@ Sign-row layout. One row of 12 keys at 320 px is (320 − 12 − 11 × 5) / 12 =
 
 - If the panel is narrower than 480 px, the sign row has two rows. The panel width is measured in script, not by a container query. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows and one gap.
 - If the panel is 480 px or wider, the sign row has one row of 12 keys.
-- Key glyphs: 1.5 rem, or 55% of the key height if that is smaller. Line height 1.8 (ADR-0003 rule 4).
+- Key glyphs: 24 px, or 55% of the key height if that is smaller. A narrow key caps a glyph at 64% of its width, but not below 22 px (or 55% of the key height). A glyph does not grow with the text size. Line height 1.8 (ADR-0003 rule 4).
 - The key order is the binding order in both layouts. The design allows key-size changes ("Open to polish"), so this change needs no new approval.
 
 Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 640, 568 x 320 and 1280 x 800. The test fails if a key is less than 24 x 24 CSS px. It prints every key that is less than 40 CSS px wide or high.

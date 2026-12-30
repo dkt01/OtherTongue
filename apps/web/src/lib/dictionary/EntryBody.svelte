@@ -16,13 +16,30 @@
     unverified as isUnverified,
     type Playable,
   } from './entry';
-  import { entryPath } from './view';
+  import { entryPath, FROM_ENTRY, NOTE_FROM, notePath, OPENED_NOTE } from './view';
 
   let {
     dictionary,
     word,
     onopen,
-  }: { dictionary: Dictionary; word: Word; onopen: (id: string) => void } = $props();
+  }: {
+    dictionary: Dictionary;
+    word: Word;
+    /** To another dictionary page. `state` marks its history entry with this page. */
+    onopen: (path: string, state: object) => void;
+  } = $props();
+
+  /** A synonym link. "Back" returns to the word that the learner came from. */
+  const openSynonym = (id: string) => onopen(entryPath(id), { [FROM_ENTRY]: true });
+
+  /**
+   * The link to the culture note of the festival that has this word as its name. "Back" returns
+   * to the word and to that link: the history entry of the word keeps a mark for it.
+   */
+  function openNote(festivalId: string) {
+    history.replaceState({ ...history.state, [OPENED_NOTE]: true }, '');
+    onopen(notePath(festivalId), { [NOTE_FROM]: 'word' });
+  }
 
   const view = $derived(entryView(dictionary, word));
   const unverified = $derived(isUnverified(word));
@@ -37,6 +54,11 @@
   let showIso = $state(false);
 
   onMount(() => {
+    // The mark of `openNote` is for one return to this page. DictionaryEntry reads it in this
+    // task, after this mount, to put the focus on the link. Then the mark goes, so that a later
+    // return from another page puts the focus on the heading.
+    if (history.state?.[OPENED_NOTE])
+      setTimeout(() => history.replaceState({ ...history.state, [OPENED_NOTE]: false }, ''));
     if (!view.hasClip) return;
     Promise.all([import('./ClipButton.svelte'), import('./SlowSwitch.svelte')]).then(
       ([clip, slow]) => (audio = { Clip: clip.default, Slow: slow.default }),
@@ -64,7 +86,7 @@
 
 {#if unverified}
   <p><span class="tag"><Icon name="alert" /> Unverified</span></p>
-  <p>A native speaker has not checked this yet.</p>
+  <p class="muted">A native speaker has not checked this yet.</p>
 {/if}
 {#if view.also.length > 0}
   <p class="muted legend">
@@ -101,6 +123,24 @@
     {/each}
   </ol>
 </section>
+
+{#if view.festival}
+  {@const festival = view.festival}
+  <!-- A learner who searches for the name of a festival finds its note (festivals.md 8.8). -->
+  <section>
+    <h2>Culture note</h2>
+    <p>
+      <a
+        class="button"
+        data-focus="culture-note"
+        href={notePath(festival.id)}
+        onclick={plainClick(() => openNote(festival.id))}
+      >
+        Read about {festival.nameEn}
+      </a>
+    </p>
+  </section>
+{/if}
 
 {#if view.forms.length > 0}
   <section>
@@ -151,7 +191,7 @@
           <a
             class="result"
             href={entryPath(synonym.id)}
-            onclick={plainClick(() => onopen(synonym.id))}
+            onclick={plainClick(() => openSynonym(synonym.id))}
           >
             <span class="grow">
               <span lang="te" class="mid">{synonym.script}</span>

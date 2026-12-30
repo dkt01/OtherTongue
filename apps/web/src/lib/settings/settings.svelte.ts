@@ -1,6 +1,7 @@
 import type { Dexie, EntityTable } from 'dexie';
 import { loadDexie } from '../db/dexie';
 import type { KvRow } from '../db/kv';
+import { SETTINGS_DB } from '../db/names';
 import { settingDefs, type SettingKey, type SettingValue } from './definitions';
 
 type SettingsDb = Dexie & { kv: EntityTable<KvRow, 'key'> };
@@ -60,7 +61,7 @@ export async function openSettingsDb(name: string): Promise<SettingsDb> {
  * Personal settings belong in `kv` of `ot-user-<userId>` (ADR-0002); that is a different
  * database with its own schema, not a rename of this one.
  */
-export function createSettingsStore(dbName = 'ot-settings') {
+export function createSettingsStore(dbName = SETTINGS_DB) {
   const stored = $state<Partial<Record<SettingKey, unknown>>>({});
   const status = $state({ loaded: false, persistent: true });
   // Keys written or reset before the load ended. The loader must not overwrite them.

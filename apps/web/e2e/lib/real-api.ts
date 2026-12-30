@@ -130,7 +130,7 @@ export function apiFetch(page: Page, path: string, body?: unknown) {
 
 /**
  * Waits until the server has each change of the signed-in user: the outbox of the device is empty.
- * A sign-out before that asks about unsynced changes. Do not use the sync state of the masthead
+ * A sign-out before that asks about unsynced changes. Do not use the sync state of the place "You"
  * here: it can say "Synced" for a moment after a new event. First wait for a page that shows that
  * the app stored the event, for example the home screen after "Skip to lessons".
  */

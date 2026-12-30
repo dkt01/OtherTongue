@@ -273,7 +273,7 @@ jobs:
           trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
           port=$(docker port "$id" 8081/tcp | sed 's/.*://')
           docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
-          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
             "http://127.0.0.1:$port/" -o /tmp/caddy-index.html
           cmp apps/web/dist/index.html /tmp/caddy-index.html
           curl --fail --silent --show-error "http://127.0.0.1:$port/packs/te-core/manifest.json" \
@@ -300,10 +300,12 @@ jobs:
           # GitHub allows a re-run for 30 days (ADR-0014 section 5, rule 8).
           retention-days: 30
       # Last, so that the browser download cannot change what a release saved above.
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 20
+        run: sh scripts/ci-playwright-install.sh chromium
       - name: The PWA installs a signed pack from the image
         env:
           OT_STACK_IMAGE: caddy-test
@@ -557,7 +559,7 @@ jobs:
           OT_DATABASE_URL_FILE="$RUNNER_TEMP/database-url" OT_PUBLIC_ORIGIN=https://app.example.test ./target/debug/othertongue-api &
           api=$!
           trap 'kill "$api"' EXIT
-          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
             http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
           # The revert deleted every row, so the API recorded all of these at start.
           expected=$(find apps/api/migrations -name '*.up.sql' | wc -l)
@@ -705,6 +707,9 @@ jobs:
       - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run format:check
       - run: npm run lint
+      # Needs no build: it reads the source files of apps/web (docs/building.md).
+      - name: Design token names (owner, defined names, dark values)
+        run: node scripts/check-token-names.mjs
       - run: npm run check
       - run: npm run build
       - name: Bundle size budget (initial JS and CSS, gzip) and font precache
@@ -713,6 +718,9 @@ jobs:
         run: node scripts/check-precache.mjs
       - name: Telugu font subset has the keyboard code points (U+25CC, U+200C, U+200D)
         run: node scripts/check-font-glyphs.mjs
+      # Downloads the pinned source fonts from google/fonts to check their SHA-256.
+      - name: Telugu fonts have the size budget, name records and recorded sources
+        run: node scripts/check-font-files.mjs
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
       - name: Keyboard playground is not in the build
@@ -747,11 +755,13 @@ jobs:
             esac
           done
 
-  # The tests of the stub API, in 4 parts with 3 workers each.
+  # The tests of the stub API: 14 parts with 3 workers each, and one browser for each job, so that
+  # each job installs one browser only and ends in less than 3 minutes.
   # The 2 projects that measure time are in e2e-timing.
-  # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
+  # A new Playwright project must go into a shard job for its browser, or into e2e-timing
+  # (scripts/release.test.mjs checks).
   e2e-shard:
-    name: End-to-end shard ${{ matrix.shard }} of 4
+    name: End-to-end shard ${{ matrix.browser }} ${{ matrix.shard }} of ${{ matrix.total }}
     needs: [release-check, changes]
     if: >-
       ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
@@ -759,7 +769,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - { browser: chromium, shard: 1, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 2, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 3, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 4, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 5, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 6, total: 7, projects: '--project=chromium' }
+          - { browser: chromium, shard: 7, total: 7, projects: '--project=chromium' }
+          - { browser: firefox, shard: 1, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 2, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 3, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 4, total: 5, projects: '--project=firefox' }
+          - { browser: firefox, shard: 5, total: 5, projects: '--project=firefox' }
+          - {
+              browser: webkit,
+              shard: 1,
+              total: 2,
+              projects: '--project=webkit --project=webkit-keyboard',
+            }
+          - {
+              browser: webkit,
+              shard: 2,
+              total: 2,
+              projects: '--project=webkit --project=webkit-keyboard',
+            }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -772,12 +806,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium firefox webkit
-      # --fully-parallel splits the tests of one file, so that the parts have about equal size.
-      - run: npm run test:e2e -- --project=chromium --project=firefox --project=webkit --project=webkit-keyboard --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
+      - name: Install the Playwright browsers
+        timeout-minutes: 20
+        run: sh scripts/ci-playwright-install.sh ${{ matrix.browser }}
+      # Not the --shard of Playwright: its parts took very different times (apps/web/e2e/shard/).
+      - run: npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}
 
   # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
   e2e-timing:
@@ -798,10 +834,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 20
+        run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
 
   e2e-api:
@@ -856,10 +894,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      # Some runners have no Ubuntu apt source, and the browser install needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium
+      - name: Install the Playwright browsers
+        timeout-minutes: 20
+        run: sh scripts/ci-playwright-install.sh chromium
       - run: npm run test:e2e:api
 
   # The required check of the branch ruleset. It fails unless every part passed or the filter

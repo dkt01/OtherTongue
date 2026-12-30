@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bathukamma",
+  "language": "te",
+  "script": "బతుకమ్మ",
+  "romanization_iso15919": "batukamma",
+  "romanization_casual": ["bathukamma", "batukamma", "bathukama", "batukama"],
+  "gloss_en": ["Bathukamma, a flower festival of Telangana"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-bathukamma",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form", "region"]
+    },
+    {
+      "source": "te-src-tewikt-bathukamma",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-bathukamma-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f06"],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

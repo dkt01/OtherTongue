@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives sugar and lists శర్కర and చక్కెర as other words. It labels some of the synonyms as colloquial or dialect words. The TV9 page uses పంచదార for the sugar in tea.",
+  "questions": ["B95-01"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

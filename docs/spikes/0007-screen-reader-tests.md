@@ -46,6 +46,8 @@ The changed configuration starts a remote control server in NVDA, on port 6837 o
 
 Windows 11 needed one more step. The first runs failed there, because a window of Windows held the front: first "Windows Security" (the notification of the firewall), then "Microsoft account". Guidepup moves to the browser by its window title, and could not. The workflow turns off the firewall notifications, and keeps the firewall on. It also stops these processes, whose windows can hold the front: `WWAHost`, `UserOOBEBroker`, `Microsoft.AAD.BrokerPlugin`, `CloudExperienceHostBroker`, `SearchHost`, `PickerHost` (the "Windows Security" window), `OneDriveSetup`, `wsl` and the terminal window of `wsl`. The Windows 11 runner is the one that shows such windows, and it does not show the same ones in each run. A new image of the runner can show another window. Then the test fails with "Unable to focus the application window", and the log shows the titles that NVDA read. Stopping `SearchHost` does not remove the Search window: Windows starts a new process at once. So `openWithNvda` also clicks the browser window if the Search window is in front.
 
+Stopping `wsl` is not enough either. WSL started again some minutes later, and its terminal window took the front in the middle of the test. The keys then went to the terminal. At that key, NVDA said only "e" (the typed character), or nothing. Five failed runs on `windows-11-arm` showed a `wsl.exe` terminal that started during the test (for example run 51692636848). So the workflow also sets an `Image File Execution Options` value for `wsl.exe`, and Windows cannot start it. On a failure, the sample test logs what NVDA said, the window in front and the focused element.
+
 `navigateToWebContent` of Guidepup clicks the middle of the page. On the sign-in screen that click pressed "Sign in" and showed the form errors. On other screens it can follow a link or save data. So [`open.ts`](../../apps/web/screenreader/nvda/open.ts) makes the page ignore the mouse before Guidepup clicks it, and loads the page again after. New tests use `openWithNvda` from that file.
 
 A separate start page for that click did not work: after the next load, NVDA said nothing on the Windows Server runner.
@@ -143,7 +145,7 @@ The harness serves a course and saved progress to the phone (bead OtherTongue-df
 
 `phone.serve` sets the course and the saved progress for one test.
 
-v1 has no review session of its own ([spaced repetition, section 6](../specs/spaced-repetition.md#6-due-reviews-in-a-lesson)). The review test opens a lesson that starts with due reviews.
+This spike does not cover the review session outside lessons ([spaced repetition, section 6](../specs/spaced-repetition.md#review-session)). The review test opens a lesson that starts with due reviews.
 
 In the review test, TalkBack first reads the buttons of the letter-names dialog of the fixture lesson. The test answers it, then finds a choice of a due review.
 

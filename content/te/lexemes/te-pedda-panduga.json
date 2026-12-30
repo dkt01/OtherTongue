@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pedda-panduga",
+  "language": "te",
+  "script": "పెద్ద పండుగ",
+  "romanization_iso15919": "pedda paṁḍuga",
+  "romanization_casual": ["pedda panduga", "pedda pandaga", "peddha panduga"],
+  "gloss_en": ["the main day of Sankranti", "the big festival"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-sankranti",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-andhrajyothy-bhogi-mantalu",
+      "locator": "Article text",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-sankranti",
+      "locator": "Meaning section of సంక్రాంతి",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it. The Andhra Jyothy and Telugu Wiktionary pages use the words as a description, not as a name, so they are not cited for the meaning.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

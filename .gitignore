@@ -45,9 +45,15 @@ review-email-out/
 # KB-0 device check log (throwaway)
 spikes/keyboard-input/results.jsonl
 
+# Release notes and their local deny list (scripts/release-notes.mjs). Keep it private.
+.release-notes/
+
 # Agent temporary files, such as usage CSV files (docs/factory.md rule 10)
 scratchpad/
 
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Playwright MCP writes page snapshots, console logs and screenshots here (Prettier reads this file too)
+.playwright-mcp/

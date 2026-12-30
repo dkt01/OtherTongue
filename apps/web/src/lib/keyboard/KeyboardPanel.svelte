@@ -198,7 +198,10 @@
     if (event.button !== 0) return;
     event.preventDefault();
     // The hide key acts on click only, so that a press that slides off it does nothing.
-    if (key.role === 'hide') return;
+    if (key.role === 'hide') {
+      rules.clickOnlyDown(key.id);
+      return;
+    }
     rules.pointerDown(key.id);
     setDown(event.pointerId, true, event.currentTarget as HTMLElement);
     // A drag that scrolls the key area must not type the key under the finger: a touch or a pen
@@ -514,7 +517,7 @@
     color: var(--key-fg);
     background: var(--key-bg);
     border: var(--key-border) solid var(--key-line);
-    border-radius: var(--radius);
+    border-radius: var(--c-shape-radius-chip);
     touch-action: manipulation;
   }
   .page {
@@ -558,6 +561,8 @@
   }
   .scroll {
     display: grid;
+    /* A wide label must not make the column wider than the panel. */
+    grid-template-columns: minmax(0, 1fr);
     flex: 1 1 auto;
     gap: var(--gap);
     align-content: start;
@@ -629,9 +634,18 @@
       background: ButtonFace;
       border-color: ButtonBorder;
     }
+    /*
+     * The current page shows a fill of `Highlight` (design standard, "Forced colors", rule 4). A
+     * browser paints a plate of `Canvas` behind each text, and the plate hides a label of
+     * `HighlightText`. `forced-color-adjust: none` stops the plate. The browser then changes no
+     * color of the button, so this rule sets each one. The bar under the label is `HighlightText`.
+     */
     .page[aria-pressed='true'] {
+      forced-color-adjust: none;
       color: HighlightText;
       background: Highlight;
+      border-color: ButtonBorder ButtonBorder HighlightText;
+      outline-color: CanvasText;
     }
   }
   .visually-hidden {

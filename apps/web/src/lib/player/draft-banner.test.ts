@@ -59,6 +59,7 @@ const step = (draft: boolean) =>
     message: '',
     feedbackKey: 0,
     announcement: '',
+    accept: () => true,
     ontoggle: nothing,
     onclose: nothing,
     onmain: nothing,
@@ -76,10 +77,19 @@ const step = (draft: boolean) =>
     namesNote: null,
     onletternames: () => {},
     ondraft: nothing,
+    onretype: nothing,
+    onwithout: nothing,
   });
 
 const end = (draft: boolean) =>
-  render(EndScreen, { draft, summary: '', words: [], onpath: nothing, onagain: nothing });
+  render(EndScreen, {
+    draft,
+    summary: '',
+    words: [],
+    newInReview: [],
+    onpath: nothing,
+    onagain: nothing,
+  });
 
 describe.each([
   ['start', start],

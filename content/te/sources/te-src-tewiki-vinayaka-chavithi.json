@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewiki-vinayaka-chavithi",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu Wikipedia: వినాయక చవితి",
+  "url": "https://te.wikipedia.org/w/index.php?title=%E0%B0%B5%E0%B0%BF%E0%B0%A8%E0%B0%BE%E0%B0%AF%E0%B0%95_%E0%B0%9A%E0%B0%B5%E0%B0%BF%E0%B0%A4%E0%B0%BF&oldid=5046964",
+  "accessed": "2026-12-26",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Fetched with curl from the article page on 2026-12-26. Facts only."
+}

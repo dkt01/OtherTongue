@@ -13,7 +13,52 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DISPATCH_PIN, dispatchLine } from './doctor.mjs';
+import { checks, DISPATCH_PIN, dispatchLine } from './doctor.mjs';
+import { GATES } from './local-gates.mjs';
+
+test('doctor checks each tool that a local gate starts', () => {
+  const names = new Set(checks.map((c) => c.name));
+  // Part of Git Bash.
+  const builtIn = new Set(['mkdir']);
+  const checkOf = {
+    cargo: 'cargo',
+    'cargo sqlx': 'sqlx-cli',
+    'cargo deny': 'cargo-deny',
+    sqlx: 'sqlx-cli',
+    node: 'Node.js',
+    npm: 'npm',
+    git: 'Git',
+    curl: 'curl',
+    docker: 'Docker',
+    sh: 'sh',
+    python3: 'python3',
+    'pre-commit': 'pre-commit',
+  };
+  const tools = GATES.flatMap(([, command]) =>
+    command
+      .replace(/ # .*$/, '')
+      .split('&&')
+      .map((part) => part.trim().split(/\s+/)),
+  ).map((words) => {
+    // Leading NAME=value words set the environment. They are not the tool.
+    const [first, second] = words.slice(words.findIndex((word) => !/^[A-Za-z_]\w*=/.test(word)));
+    return first === 'cargo' && ['sqlx', 'deny'].includes(second) ? `cargo ${second}` : first;
+  });
+  for (const tool of tools) {
+    if (builtIn.has(tool)) continue;
+    assert.ok(names.has(checkOf[tool]), `doctor has no check for ${tool}`);
+  }
+  // Scripts that the gates run start these tools. The gate command scan cannot see them.
+  const startedByScripts = [
+    'timeout', // scripts/ci-playwright-install.test.mjs (npm test)
+    'tar', // infra/upgrade/upgrade.test.mjs (npm test)
+    'sha256sum', // infra/audio-mirror/test.sh
+    'oasdiff', // scripts/api-contract.mjs
+  ];
+  for (const tool of startedByScripts) {
+    assert.ok(names.has(tool), `doctor has no check for ${tool}`);
+  }
+});
 
 test('the dispatch launch command passes the pinned model and effort', () => {
   const skill = readFileSync(
@@ -141,7 +186,7 @@ test('--dispatch reads the user and project settings from a path with a space', 
   const root = mkdtempSync(join(tmpdir(), 'ot doctor-'));
   try {
     for (const dir of ['scripts', '.claude', 'user']) mkdirSync(join(root, dir));
-    for (const file of ['package.json', 'scripts/doctor.mjs']) {
+    for (const file of ['package.json', 'scripts/doctor.mjs', 'scripts/playwright-browsers.mjs']) {
       copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
     }
     const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'user') };

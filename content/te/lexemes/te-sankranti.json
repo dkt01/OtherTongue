@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sankranti",
+  "language": "te",
+  "script": "సంక్రాంతి",
+  "romanization_iso15919": "saṁkrāṁti",
+  "romanization_casual": ["sankranti", "sankranthi", "sankraanti", "sankraanthi"],
+  "gloss_en": ["Sankranti, the harvest festival in January"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sankranti",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-sankranti",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-sankranti-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

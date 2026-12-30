@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-eat-drink",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Eating, drinking and hunger",
+  "new_items": ["te-tinu", "te-taagu", "te-aakalestondi"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-tinu", "te-taagu", "te-aakalestondi"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-meal-verbs"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-meal-eat-rice", "te-ex-meal-drink-tea"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-tinu",
+        "answer": "gloss",
+        "choices": ["te-taagu", "te-vandu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-taagu",
+        "answer": "gloss",
+        "choices": ["te-tinu", "te-vandu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aakalestondi",
+        "answer": "gloss",
+        "choices": ["te-naaku-kaavaali", "te-naaku-vaddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-tinu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-taagu", "te-vandu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-taagu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-tinu", "te-vandu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aakalestondi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-naaku-kaavaali", "te-naaku-vaddu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-tinu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-taagu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aakalestondi",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-eat-rice",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-drink-tea", "te-ex-food-want-rice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-meal-drink-tea",
+        "answer": "gloss",
+        "choices": ["te-ex-meal-eat-rice", "te-ex-food-want-rice"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-tinu", "te-taagu", "te-vandu", "te-aakalestondi"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-ex-meal-eat-rice", "te-ex-meal-drink-tea"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

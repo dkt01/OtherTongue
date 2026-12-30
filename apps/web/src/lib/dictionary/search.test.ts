@@ -51,9 +51,30 @@ describe('dictionary search', () => {
     expect(hits('three')[0]?.lexemeId).toBe('number');
     expect(search(index, 'क', lang).kind).toBe('other-script');
     expect(search(index, 'తa', lang).kind).toBe('mixed');
-    expect(search(index, 'a', lang).kind).toBe('short');
     expect(search(index, ' ', lang).kind).toBe('empty');
   });
+  it('searches from the first letter, with no difference of case', () => {
+    expect(hits('t').map((h) => [h.lexemeId, h.rank])).toEqual([
+      ['number', 3],
+      ['brother', 3],
+    ]);
+    expect(search(index, 'T', lang)).toEqual(search(index, 't', lang));
+    expect(hits('త')[0]?.lexemeId).toBe('brother');
+  });
+
+  it('gives the empty state for a query with no letter', () => {
+    for (const q of ['-', "'", '()', '~', '\u0c3e', ''])
+      expect(search(index, q, lang)).toEqual({ kind: 'empty' });
+  });
+
+  it('counts the other matches of one letter with only learned words', () => {
+    const result = search(index, 't', lang, {
+      onlyLearned: true,
+      learnedIds: new Set(['brother']),
+    });
+    expect(result).toMatchObject({ otherCount: 1, hits: [{ lexemeId: 'brother' }] });
+  });
+
   it('matches forms and survives serialization', () => {
     const withForm = buildIndex(
       [

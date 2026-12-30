@@ -20,12 +20,12 @@ Work moves through these stations in this sequence:
 
 1. **Intake** — a bead exists with a description and acceptance criteria.
 2. **Spec** — `pm` and an architect write the spec into the bead (`--design`). For an ADR, the architect first writes the one-page decision record (section 7).
-3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one.
+3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one. Exception: if the [design standard](design-standard/README.md) answers the design question, `ux-designer` applies that answer and makes no options for it. The human gave this goal for the standard on 2026-12-23: "The end goal is to generate a comprehensive design standard future ux designers will draw from and expand upon using a common design language".
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
-6. **Verify** — CI must pass.
+6. **Verify** — CI must pass. CI is the full gate ([Local gates and CI](#local-gates-and-ci)).
 7. **Review panel** — `skeptic` and the related architect or domain reviewers review the PR. `security` reviews the changes that `/review-panel` section 2 lists. `code-quality` reviews a PR with 50 or more changed lines that is not docs-only. On a smaller code PR, `skeptic` does its checks. `accessibility` reviews every PR that changes UI, styles, design files, user-facing text, audio or fonts. A panel run after a fix round checks only the fix, with fewer reviewers (`/review-panel` section 2).
-8. **Review Packet** — the builder writes the packet at the top of the PR.
+8. **Review Packet** — the agent that opens the PR writes the packet at the top of the PR.
 9. **Human merge** — only the human merges.
 
 ## 3. Hard rules
@@ -108,6 +108,16 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
 
+### Local gates and CI
+
+CI is the full gate. An agent runs only the selected gates on its machine (human decisions, 2026-12-23).
+
+1. `npm run gates` selects the gates that the changed files need ([building.md](building.md#local-gates-for-the-changed-files)). Its end-to-end gate is `npm run test:e2e:select`. Do not run the full end-to-end suite as a gate.
+2. A draft PR can open after the selected gates pass. The full end-to-end suite does not have to run first. If a selected gate needs a tool or a service that is missing, first try to install or start it. If the gate still cannot run and a CI job runs it, list it under "Ran only in CI" with the reason. If no CI job runs it, stop and report.
+3. A PR is marked ready only with green CI on its head commit.
+4. A fix round runs only the gates that the fix needs: `npm run gates -- --base <reviewed head>`. For a stacked bead, add `--pr-base <parent-branch>`.
+5. The Review Packet lists what ran only in CI.
+
 **PR states.** Every agent PR has one state label. The human reviews ready PRs and decides what to do about findings on escalated PRs.
 
 | State | GitHub | Label | Packet Status row |
@@ -118,7 +128,7 @@ Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR titl
 
 A PR moves to "Ready for human review" only when all of these are true:
 
-1. All CI checks pass on the latest commit.
+1. All CI checks pass on the head commit.
 2. The latest panel verdict is PASS or the human accepted the remaining findings in a logged override. Log the verdict or override and list any accepted findings in the packet.
 3. The Review Packet is final for the latest commit.
 
@@ -186,6 +196,10 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 <UI changes only: one Light and Dark by Phone and Desktop table for each screen. See "Screenshots in a PR". Otherwise delete this section.>
 
+### Ran only in CI
+
+- <check> — <why it did not run here> — <CI result on the head commit>
+
 ### Not tested
 
 - <what> — <why>
@@ -226,7 +240,7 @@ If an image meets this rule, upload it. You do not need to ask the human. Do not
 
 **For a PR comment,** run `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. The alt text rule of step 4 applies. Check the links with `gh pr view <n> --json comments`.
 
-**A screen that needs a click or a special state** (for example an error screen) has no route. The command of step 1 cannot capture it. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table. Every such script must do these things:
+**A screen that needs clicks** (a quiz step, the lesson end) has no route. Add `--click <name>` options to the command of step 1 ([PR screenshots](building.md#pr-screenshots)). **A special state** needs more than clicks, for example an error screen or typed text. The command cannot capture it. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table. Every such script must do these things:
 
 - Stop if the address is not localhost. Use `assertLocalUrl` in `apps/web/e2e/lib/shots.ts`.
 - Block requests to all other origins, and block service workers. `capture()` in `apps/web/e2e/lib/capture.ts` shows how.
@@ -265,6 +279,16 @@ The tier names are Claude Code models. [codex.md](codex.md#models) maps each tie
 The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--model sonnet --effort medium`. The human decided this on 2026-12-13. A change needs a new decision of the human. The two flags replace the user default in these sessions. The variable `CLAUDE_CODE_EFFORT_LEVEL` is stronger than `--effort`. If it overrides the pinned effort, `/dispatch` launches nothing. `node scripts/doctor.mjs --dispatch` shows the pin and warns when the user default differs.
 
 Each agent in `.claude/agents/` names its model, so the session model does not change it. An agent with no model of its own, for example `general-purpose`, takes the session model. A session that you start by hand takes your user default.
+
+### Model line of a bead
+
+The human can choose the model for the work of one bead. The description or the notes of the bead then have the text `Model: <name>, by human instruction <date>`. Write `<date>` as YYYY-MM-DD. The text can be alone on a line or inside a longer line. An agent adds this text only on an instruction of the human. When `pm` splits a bead that has this text, it copies the text to each new bead. This copy is not a new instruction. If two such texts name different models, use the one with the latest date. If the dates are equal, ask the human.
+
+1. The caller of a subagent that does the work of the bead passes `model: <name>` to the Agent tool. The work is design, ADR, spec, implementation, content, fix rounds and QA of the bead. The value replaces the model in the agent file. Do not use a fork, because a fork ignores the value.
+2. If a skill tells the session to do the work itself (for example a docs-only bead), the session starts a `general-purpose` subagent with that model to do the work.
+3. The model line does not change the bead session. It keeps `--model sonnet --effort medium`.
+4. The model line does not change the model of a reviewer. This includes each agent of the review panel, `skeptic` on a decision record, `accessibility` on design options and `round-extender`.
+5. A session that cannot use the model does not do the work with a different model. It tells the human, adds a bead note with the reason and stops. A Codex session cannot use a Claude model, so [`/dispatch`](../.claude/skills/dispatch/SKILL.md) does not start a Codex session for such a bead.
 
 ## 7. ADR workflow
 
@@ -311,7 +335,7 @@ A large file or output is one with more than 20 000 characters. Examples are `do
 1. Read a large file by section. If you do not know the size, check it first (`wc -c <file>`). Use Grep with line numbers to find the headings or names (`^##` for a doc). Then use Read with `offset` and `limit` for the sections that you need. If you need all of the file, read it one time, in parts.
 2. Do not print a whole large file in the shell, for example with `cat` or `git show <ref>:<path>`. For a file on a branch, run `git show <ref>:<path> > <file in your folder>`. Then use rule 1. In Claude Code, read a range with Read, not with `sed -n`, `head` or `tail`. Codex has no Read tool, so `sed -n '<first>,<last>p'` is its range read ([codex.md](codex.md#run-the-factory)).
 3. When a tool result says `Output too large` and names a file, do not read the whole file. Search it with Grep, then Read the ranges that you need. Read every test failure and error that applies to your work.
-4. For a diff, write it to a file in your folder one time (`gh pr diff <n> > <file>`), or use the file that your brief names. Find the start of each changed file with Grep (`^diff --git`). Read the diff one changed file at a time, with `offset` and `limit`. A reviewer reads every changed line.
+4. For a diff, write it to a file in your folder one time (`gh pr diff <n> > <file>`), or use the file that your brief names. Find the start of each changed file with Grep (`^diff --git`). Read the diff one changed file at a time, with `offset` and `limit`. A reviewer reads every changed line. If a line exceeds the read limit, follow [Diff lines that exceed the read limit](review-rules.md#diff-lines-that-exceed-the-read-limit).
 5. Do not read again a range that is still in your context.
 
 A temporary file for rules 2 and 4 is not a change to the project (hard rules 5 and 10). [review-rules.md](review-rules.md) repeats these rules for reviewers.

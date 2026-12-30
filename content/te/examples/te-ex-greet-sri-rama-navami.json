@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-sri-rama-navami",
+  "language": "te",
+  "script": "శ్రీరామనవమి శుభాకాంక్షలు",
+  "romanization_iso15919": "śrīrāmanavami śubhākāṁkṣalu",
+  "romanization_casual": [
+    "sri rama navami shubhaakaankshalu",
+    "sri rama navami shubhakankshalu",
+    "sri rama navami subhakankshalu",
+    "sree rama navami shubhaakaankshalu",
+    "sree rama navami shubhakankshalu",
+    "sree rama navami subhakankshalu",
+    "sri rama navami shubhaakankshalu",
+    "sri rama navami shubhakaankshalu",
+    "sree rama navami shubhaakankshalu",
+    "sree rama navami shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Sri Rama Navami",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-v6-rama-navami-2024",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-greet-sri-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-rama-navami-greeting"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

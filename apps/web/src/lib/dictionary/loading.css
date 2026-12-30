@@ -1,0 +1,135 @@
+/*
+ * The one loading look of the Dictionary (docs/design-standard/components/content.md, "States of
+ * the word list"), and the rules of the parts that it keeps the places of. The app loads this file
+ * at start, after path.css: the screens are a lazy chunk, and the look shows while they load.
+ */
+
+/* --- The 2 views ----------------------------------------------------------------------------- */
+
+/*
+ * "Words" and "Culture notes" (components/actions.md, "Segmented control"): 2 links of equal
+ * width, the height of a control or more. With large text each one has its own row. The row keeps
+ * the height of one control while the app reads the pack, so the search field does not move when
+ * the links come. The row has no clip: the focus ring is in view.
+ */
+.path .view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+  min-height: var(--c-size-control);
+  margin: var(--c-space-2) 0 var(--c-space-3);
+}
+
+/* --- The search field ------------------------------------------------------------------------ */
+
+.path .search-field :is(label, .name) {
+  display: block;
+  font-weight: var(--c-type-weight-strong);
+}
+
+.path .search-field .hint {
+  display: block;
+  font-size: var(--c-type-size-small);
+  color: var(--s-color-text-muted);
+}
+
+.path .search-field .box {
+  margin-top: var(--c-space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--c-space-2);
+  min-height: var(--c-size-control);
+  padding: 0 var(--c-space-3);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--s-color-card);
+}
+
+.path .search-field .box:focus-within {
+  outline: 3px solid var(--s-color-accent);
+  outline-offset: 2px;
+}
+
+.path .search-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--c-size-target);
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.path .search-field input:lang(te) {
+  font-family: var(--s-script-font);
+  font-size: var(--s-script-size-min);
+  line-height: 1.8;
+}
+
+/*
+ * The status line (components/feedback.md): it keeps its height and its margins when it is
+ * empty, so the results do not move when its text comes. This rule must load after the rule for
+ * an empty status region in path.css, which has the same weight.
+ */
+.path p.status-line,
+.path p.status-line:empty {
+  min-height: 1.5rem;
+  margin: var(--c-space-2) 0;
+  color: var(--s-color-text-muted);
+}
+
+/* A part above the list that is not there yet keeps its place. */
+.path .list-head {
+  visibility: hidden;
+}
+
+/*
+ * The blocks have the places and the height of the first rows of the word list: below the height of
+ * a letter heading and its gap, each block is as high as a row with 2 lines.
+ */
+.path .list-blocks {
+  padding-top: calc(var(--c-size-control) + var(--c-space-2));
+}
+
+.path :where(.shell main) .list-blocks .skeleton {
+  height: 5.5rem;
+  margin: 0 0 var(--c-space-2);
+}
+
+/*
+ * The screens take the place of the loading page of the app. The motion of a change of place played
+ * on that page, so it does not play a second time (App.svelte sets `data-waited`). The motion of
+ * the page and of the mark of the place then shows nothing: its start state is the state of the
+ * part (path.css, "Motion").
+ */
+:root[data-waited] .path.shell :is(main > .contents > :first-child),
+:root[data-waited] .path .place[data-focus='place-dictionary'][aria-current='page'] {
+  --_motion-from: none;
+  --_motion-o: 1;
+}
+
+/*
+ * The fade of reduced motion does not read these properties. It takes no time here. Not
+ * `animation: none`: when such a rule goes away, the browser starts the fade again.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-waited] .path.shell :is(main > .contents > :first-child) {
+    animation-duration: 0s;
+  }
+}
+
+/* Motion 13 goes on when the screens take the place of the loading page (ListBlocks.svelte). */
+@media (prefers-reduced-motion: no-preference) {
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(n) {
+    animation-delay: var(--_ran, 0ms);
+  }
+
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(2) {
+    animation-delay: calc(var(--_ran, 0ms) + var(--c-motion-stagger));
+  }
+
+  .path :where(.shell main) .list-blocks .skeleton:nth-child(3) {
+    animation-delay: calc(var(--_ran, 0ms) + 2 * var(--c-motion-stagger));
+  }
+}

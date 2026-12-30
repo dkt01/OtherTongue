@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-bakrid",
+  "language": "te",
+  "revision": 2,
+  "name_en": "Bakrid",
+  "name": "te-bakrid",
+  "kind": "note-only",
+  "summary_en": "The festival of sacrifice",
+  "when_en": "The date follows the moon",
+  "culture_note": "te-note-fest-bakrid",
+  "greetings": ["te-ex-greet-bakrid"],
+  "dates": [
+    {
+      "start": "2027-05-16",
+      "end": "2027-05-18",
+      "certainty": "expected",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Bakrid",
+          "note": "The order gives 17 May 2027. The row adds 1 day on each side."
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Bakrid",
+          "note": "The order gives 17 May 2027. The row adds 1 day on each side."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bakrid",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-eid-al-adha",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

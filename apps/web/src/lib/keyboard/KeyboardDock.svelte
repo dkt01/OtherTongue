@@ -5,14 +5,19 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { databaseExists } from '../db/exists';
+  import { SETTINGS_DB } from '../db/names';
   import { getSettings } from '../settings/settings.svelte';
   import { dock } from './dock.svelte';
   import { createPlacement, placeDock } from './placement';
 
-  // Start the settings at idle time, so that the first field focus does not wait for them.
+  // Start the settings at idle time, so that the first field focus does not wait for them. A first
+  // visit has no stored settings and no Telugu field, so it does not load Dexie for them.
   // Safari has no `requestIdleCallback`.
   onMount(() => {
-    const start = () => void getSettings();
+    const start = async () => {
+      if (await databaseExists(SETTINGS_DB)) getSettings();
+    };
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
     else setTimeout(start);
   });
@@ -61,12 +66,17 @@
     max-width: 720px;
     margin-inline: auto;
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--surface);
+    background: var(--s-color-surface);
   }
+  /*
+   * The regions are after the page. The margin puts their 1 px inside the page, so that a page of
+   * the window height does not scroll.
+   */
   .announce {
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: -1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

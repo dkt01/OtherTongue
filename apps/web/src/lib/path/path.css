@@ -1,6 +1,11 @@
 /*
- * Home screen styles: the layout of design/OtherTongue-6l7.32 option B, in the style of
- * design/OtherTongue-uei.42 option C. The colors are in app.css.
+ * The styles of the main pages. The colors are tokens (src/tokens/). The page shell (the top bar
+ * and the places) follows docs/design-standard/components/navigation.md. Learn and Script follow
+ * docs/design-standard/layout-navigation.md, "Home on a phone" and "Home on desktop". The section
+ * "The kit" gives the main pages, the account pages, the welcome page, the notice and the review
+ * portal the parts of docs/design-standard/components/. The form of "Report a problem" has its
+ * own file (../report/ReportSheet.svelte). The privacy note and each other dialog keep the style
+ * of design/OtherTongue-uei.42 option C.
  */
 .path {
   display: flex;
@@ -32,16 +37,20 @@
   margin: 0.75rem 0 0.375rem;
 }
 
-/* The title of a lesson in a card or a pane, and of the message in its place. */
-.path h2.lesson-title {
-  font-size: 1.4rem;
-  line-height: 1.3;
-  margin: 0.125rem 0 0.375rem;
+.path h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 0.75rem 0 0.25rem;
 }
 
-/* The next lesson stands out. */
-.path h2.lesson-title.next {
-  font-size: 1.6rem;
+/* The title of a lesson in its card, and of the message in the place of the next lesson. On the
+   lesson page of a phone it is the `h1`, with the same size. */
+.path .lesson-title {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+  letter-spacing: 0;
+  margin: 0.125rem 0 0.375rem;
 }
 
 .path p {
@@ -52,8 +61,9 @@
   margin: 0;
 }
 
+/* A box with a fill sets --_muted, for more contrast (dictionary.css: the current result). */
 .path .muted {
-  color: var(--muted);
+  color: var(--_muted, var(--s-color-text-muted));
 }
 
 .path .legend {
@@ -65,7 +75,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--s-color-accent-text);
 }
 
 .path .icon {
@@ -89,19 +99,17 @@
 /* With large text on a narrow screen, the size follows the screen, so that a word stays whole.
    15vw fits a word that is up to 5.3 times as wide as the font size at 320 px. */
 .path .mid:lang(te) {
-  font-size: min(var(--te-mid), 15vw);
+  font-size: min(var(--c-script-size-list), 15vw);
 }
 
 .path .big:lang(te) {
-  font-size: var(--te-big);
+  font-size: var(--c-script-size-grid);
 }
 
 /* --- Controls: at least 44 by 44 CSS px ----------------------------------------------------- */
 
 .path .button,
-.path .chip,
-.path .tab,
-.path .row {
+.path .chip {
   font: inherit;
   color: inherit;
   display: inline-flex;
@@ -111,9 +119,9 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0.375rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border: 1px solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-control);
+  background: var(--s-color-card);
   cursor: pointer;
   text-decoration: none;
 }
@@ -121,9 +129,9 @@
 .path .button.primary {
   display: flex;
   width: 100%;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--s-color-accent);
+  border-color: var(--s-color-accent);
+  color: var(--s-color-on-accent);
   font-weight: 600;
   margin: 0.5rem 0;
 }
@@ -131,8 +139,18 @@
 .path .button.link {
   border-color: transparent;
   background: transparent;
-  color: var(--accent);
+  color: var(--s-color-accent-text);
   text-decoration: underline;
+}
+
+/* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
+   its line, so it starts at the edge of the text. */
+.path .back {
+  margin: 0;
+}
+
+.path .back > .button.link {
+  padding-inline: 0;
 }
 
 .path .switches {
@@ -150,7 +168,7 @@
 }
 
 .path .chip[aria-pressed='true'] {
-  background: var(--selected);
+  background: var(--s-color-accent-soft);
   border-width: 2px;
 }
 
@@ -159,8 +177,10 @@
 .path main:focus-visible,
 .path h1:focus-visible,
 .path h2:focus-visible,
-.path p.after:focus-visible {
-  outline: 3px solid var(--accent);
+.path h3:focus-visible,
+.path p.after:focus-visible,
+.path .words .mid:focus-visible {
+  outline: 3px solid var(--s-color-accent);
   outline-offset: 2px;
 }
 
@@ -169,22 +189,9 @@
   outline-offset: -3px;
 }
 
-/* The skip links show on focus only. */
-.path .button.skip:not(:focus) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+/* --- Top bar ------------------------------------------------------------------------------- */
 
-/* --- Masthead ------------------------------------------------------------------------------- */
-
-/* Gaps in px, so that large text does not make the masthead much taller. */
+/* A page with no place navigation (Masthead.svelte), and the review portal. */
 .path .masthead {
   display: flex;
   flex-wrap: wrap;
@@ -192,71 +199,115 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 16px;
-  border-bottom: 3px solid var(--fg);
-}
-
-.path.wide .masthead {
-  padding: 10px 24px;
+  border-bottom: 3px solid var(--s-color-text);
 }
 
 .path .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--c-space-2);
   min-height: 44px;
   font-weight: 700;
 }
 
-.path .logo {
-  width: 24px;
-  height: 24px;
+/* The top bar of the review portal (docs/design-standard/layout-navigation.md, "Page templates",
+   Portal). It has no fill and no line: the page title is the next part. */
+.path.review > .masthead {
+  gap: var(--c-space-1) var(--c-space-2);
+  padding: var(--c-space-2) var(--c-space-3);
+  border-bottom: 0;
+}
+
+/* The logo tile. No other part of the app is turned. */
+.path .tile {
+  display: grid;
+  place-items: center;
   flex: none;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
+  width: var(--c-size-logo);
+  height: var(--c-size-logo);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+  transform: rotate(-6deg);
 }
 
-/* The buttons of the masthead are 14 px at the default size; the targets stay 44 px or more
-   (design/OtherTongue-6l7.36, decision 6). */
-.path .masthead .button {
-  font-size: 0.875rem;
+.path .tile span {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-/* The current page has a fill, a bar, bold and underline, as the Settings link has. */
+.path .app-name {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-title);
+}
+
+/* The top bar of a main page (PageShell.svelte). It has no fill and no page title. */
+.path .topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-1);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--c-space-2) var(--c-space-3);
+}
+
+/* On desktop, the logo tile and the app name are in the rail. */
+.path.wide .topbar {
+  justify-content: flex-end;
+  padding: var(--c-space-3) var(--c-space-8);
+}
+
+/* The Help button: the icon above the word. */
+.path .help {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  min-width: var(--c-size-target);
+  min-height: var(--c-size-target);
+  padding: 0.125rem var(--c-space-1);
+  border-radius: var(--c-shape-radius-small);
+  color: inherit;
+  font-size: var(--c-type-size-micro);
+  font-weight: var(--c-type-weight-control);
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.path .help .icon {
+  width: var(--c-icon-size-control);
+  height: var(--c-icon-size-control);
+}
+
 .path .help[aria-current='page'] {
-  background: var(--selected);
-  box-shadow: inset 0 -5px 0 var(--accent);
-  font-weight: 800;
-  text-decoration: underline;
-}
-
-/* The dictionary link looks like a field. On a phone, it has its own line. */
-.path .masthead .search {
-  flex: 1 0 100%;
-  justify-content: flex-start;
-  background: var(--surface);
-}
-
-.path.wide .masthead .search {
-  flex: 0 1 420px;
+  background: var(--s-color-accent-soft);
+  box-shadow: inset 0 0 0 var(--c-shape-line) var(--s-color-accent);
 }
 
 /* --- "Update ready" ------------------------------------------------------------------------- */
 
-/* A strip under the masthead. With no new version, only the empty status region is there. */
+/* The notice (docs/design-standard/components/feedback.md, "Notice"): a row under the top bar, as
+   the first item of `main` (PageShell.svelte). With no new version, only the empty status region
+   is there. */
 .path .update {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--c-space-2) var(--c-space-3);
   align-items: center;
-  padding: 8px 16px;
-  border-bottom: 2px solid var(--accent);
-  background: var(--selected);
+  padding: var(--c-space-2) var(--c-space-3);
+  border-bottom: var(--c-shape-line-strong) solid var(--s-color-accent);
+  background: var(--s-color-accent-soft);
 }
 
+/* The text starts at the edge of the page column. */
 .path.wide .update {
-  padding: 8px 24px;
+  padding-inline: min(var(--c-space-8), 32px);
+}
+
+.path .update > .icon {
+  width: var(--c-icon-size-large);
+  height: var(--c-icon-size-large);
+  color: var(--s-color-accent-text);
 }
 
 /* The sentence takes the free space. On a narrow screen, the buttons go under it. */
@@ -268,7 +319,7 @@
 .path .update-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--c-space-2);
 }
 
 .path .update-actions .button.primary {
@@ -284,8 +335,8 @@
 
 /* A message about the account, under the page title. */
 .path .notice {
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
+  border: 2px solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-small);
   padding: 0.5rem 0.75rem;
   margin: 0.625rem 0;
 }
@@ -305,100 +356,414 @@
   margin-inline: auto;
 }
 
-.path.wide .page {
-  padding-top: 1.25rem;
+/* A page of one column in the page shell (docs/design-standard/layout-navigation.md, "Home on
+   desktop", rule 5). It has the sides of Learn (`.home`), so a title does not move between 2
+   places. The side padding does not grow with the text (type.md, "Large text and 200%"). The
+   review portal has the same column (components/content.md, "Review portal card"). */
+.path.shell .page,
+.path.review .page {
+  max-width: var(--c-layout-width-page);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
 }
 
+.path.shell.wide .page {
+  padding: var(--c-space-2) min(var(--c-space-8), 32px) var(--c-space-8);
+}
+
+/* The list is taller than the screen. Until it is there, the page fills `main`, so that the
+   controls after it ("Report a problem") do not move on the screen (`tall` in Home.svelte). Not
+   pinned, the page is as tall as the screen: then the place bar also follows the page. */
+.path .page.tall,
+.path .home.tall {
+  min-height: 100%;
+}
+
+.path[data-pinned='false'] .page.tall,
+.path[data-pinned='false'] .home.tall {
+  min-height: 100dvh;
+}
+
+/* The 2 columns of the Dictionary on desktop (docs/design-standard/components/content.md,
+   "Dictionary result", rule 2): the results, 24rem wide or less, and the entry. The page has the
+   width and the sides of Learn on desktop (`.home.wide`). The sides and the gap do not grow with
+   the text. */
 .path .panes {
+  --_side-gap: min(var(--c-space-8), 32px);
   flex: 1;
+  width: 100%;
+  max-width: 61rem;
+  margin-inline: auto;
+  padding: var(--c-space-2) var(--_side-gap) var(--c-space-8);
   display: grid;
-  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(24rem, 40%)) minmax(0, 1fr);
+  column-gap: var(--_side-gap);
+  align-items: start;
 }
 
-.path .list-pane {
-  padding: 1rem 1.5rem;
-  border-right: 1px solid var(--fg);
+/* The wrapper of a page that needs its own root element. Its parts are parts of `main`. */
+.path .contents {
+  display: contents;
 }
 
-.path .lesson-pane {
-  padding: 1rem 1.5rem;
+/* --- Learn and Script (Home.svelte) ---------------------------------------------------------- */
+
+/* One column: the layout of a phone, and of a window below 60rem. The side padding does not grow
+   with the text, so a script word has the same room at 200% text (type.md). */
+.path .home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+  width: 100%;
+  max-width: var(--c-layout-width-page);
+  margin-inline: auto;
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-5);
 }
 
-/* The tabs are in the page flow, so they never cover a focused control. */
-.path .tabs {
+/* Desktop: the main column, and a side column for the due card, a lesson and the letters. With
+   the rail of 14rem, the page is 75rem wide at most. The side paddings and the gap do not grow
+   with the text, and the side column takes 38% at most: so the main column keeps its room at
+   200% text. */
+.path .home.wide {
+  --_side-gap: min(var(--c-space-8), 32px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--c-layout-width-side), 38%));
+  column-gap: var(--_side-gap);
+  align-items: start;
+  max-width: 61rem;
+  padding: var(--c-space-2) var(--_side-gap) var(--c-space-8);
+}
+
+.path .home-main,
+.path .home-side,
+.path .home-lead,
+.path .home-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.path .home-lead,
+.path .home-path {
+  gap: var(--c-space-3);
+}
+
+/* The gap of the column is the space between its parts. */
+.path .home > *,
+.path .home-main > *,
+.path .home-side > *,
+.path .home-lead > *,
+.path .home-path > *,
+.path .home-lead .switches {
+  margin-block: 0;
+}
+
+/* The empty status region takes no place in the column, so it adds no gap. */
+.path .home > .reset-note.empty,
+.path .home-side > .reset-note.empty {
+  position: absolute;
+}
+
+/* The line below the title of a page: "Welcome. Your first lesson starts with one word." on
+   Learn, and the line of Script. */
+.path .first-line {
+  font-size: var(--c-type-size-lead);
+}
+
+/* A card of the home page (docs/design-standard/components/content.md, "Card"). The card of a
+   lesson has a large script word, so the side padding does not grow with the text (type.md,
+   "Large text and 200%", rule 2). */
+.path .plain-card,
+.path .due-card {
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+  box-shadow: var(--c-elev-card);
+  padding: var(--c-space-4) min(var(--c-space-4), 16px);
+}
+
+.path .plain-card > :first-child {
+  margin-top: 0;
+}
+
+.path .plain-card > :last-child {
+  margin-bottom: 0;
+}
+
+/* The due card: the count is a fact, and the card has no button. */
+.path .due-card {
+  --_icon-size: var(--c-icon-size-large);
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  border-top: 3px solid var(--fg);
-  padding: 0 8px 8px;
+  gap: var(--c-space-2);
+  align-items: flex-start;
+  border-width: var(--c-shape-line);
+  padding: var(--c-space-3) var(--c-space-4);
+  color: var(--s-color-text-muted);
+  font-size: var(--c-type-size-small);
 }
 
-/* The current tab has a bar, a fill, bold and underline. Only focus has a full outline. */
-.path .tab {
+.path .due-card .picon {
+  color: var(--s-color-accent-text);
+}
+
+.path .due-card strong {
+  display: block;
+  color: var(--s-color-text);
+  font-size: var(--c-type-size-strong);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-heading);
+}
+
+/* "Good to know": 3 facts, each with an icon. */
+.path .facts {
+  display: grid;
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path .facts li {
+  display: flex;
+  gap: var(--c-space-3);
+  align-items: flex-start;
+}
+
+.path .facts .picon {
+  margin-top: 0.125rem;
+  color: var(--s-color-accent-text);
+}
+
+/* A tag (docs/design-standard/components/actions.md, "Tag"): "Draft" in the line that explains
+   it, as a tile has it (WordTile.svelte), and the state of a lesson on its page. */
+.path .draft-tag,
+.path .state-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-space-1);
+  padding: 0 var(--c-space-2);
+  border: var(--c-shape-line-thin) dashed currentColor;
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-strong);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* "Not started" and "Started, not finished" are plain. "Done" has the check mark. A tag that is
+   wider than its line uses 2 lines: "Started, not finished" at 320 px with 200% text. */
+.path .state-tag {
+  max-width: 100%;
+  border-style: solid;
+  white-space: normal;
+  background: var(--s-color-card);
+  color: var(--s-color-text);
+}
+
+.path .state-tag.done {
+  background: var(--c-color-ok-fill);
+  color: var(--c-color-ok);
+}
+
+/* --- Page shell (PageShell.svelte) ---------------------------------------------------------- */
+
+/* Pinned: the page scrolls in `main`, in the space between the bars. A bar is never on top of the
+   page, so it does not cover the control that has the focus. */
+.path.shell {
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+}
+
+.path.shell.wide {
+  flex-direction: row;
+}
+
+.path .col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.path.shell main {
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring of a control that scrolls into view. */
+  scroll-padding-block: var(--c-space-2);
+}
+
+/* The parts of the page keep their height: `main` scrolls. */
+.path.shell main > *,
+.path.shell .contents > * {
+  flex-shrink: 0;
+}
+
+/* Not pinned (../layout/pinned.ts): the document scrolls, and each part scrolls with it in the DOM
+   order. The place bar is then the last part of the page. */
+.path.shell[data-pinned='false'] {
+  height: auto;
+  min-height: 100dvh;
+}
+
+.path.shell[data-pinned='false'] .col {
   flex: 1 0 auto;
-  min-width: max-content;
-  min-height: 48px;
-  padding: 0 4px;
-  border: 0;
-  border-top: 6px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  font-weight: 600;
 }
 
-.path .tab[aria-current='page'] {
-  border-color: var(--accent);
-  background: var(--selected);
-  font-weight: 800;
+.path.shell.wide[data-pinned='false'] .col {
+  flex: 1;
+}
+
+.path.shell[data-pinned='false'] main {
+  overflow-y: visible;
+}
+
+/* A skip link of a main page shows at the upper left, on top of the page, so the page does not move. */
+.path.shell > .button.skip:focus {
+  position: absolute;
+  top: var(--c-space-2);
+  left: var(--c-space-2);
+  z-index: 3;
+}
+
+/* The places: a bar at the bottom of a phone. As many columns of equal width as fit: 4, or 2 rows
+   of 2 with large text. The bar never scrolls sideways. */
+.path .places {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.25rem, 100%), 1fr));
+  /* At 320 px, "Dictionary" needs almost the full width of its column. */
+  gap: 0.125rem;
+  padding: var(--c-space-1) var(--c-space-2);
+  border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+  background: var(--s-color-card);
+}
+
+.path .place {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: var(--c-size-control-large);
+  padding: var(--c-space-1) 0;
+  border-radius: var(--c-shape-radius-medium);
+  color: var(--s-color-text-muted);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-control);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  /* A place label is 1 word. It stays whole. */
+  overflow-wrap: normal;
+}
+
+/* Each icon has the same box, so the labels of the rail start at one line. */
+.path .place-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.path .place .icon {
+  width: var(--c-icon-size-place);
+  height: var(--c-icon-size-place);
+}
+
+/* The icon of the Script place is a letter of the script. */
+.path .place-icon :lang(te) {
+  font-size: var(--c-icon-size-control);
+  font-weight: var(--c-type-weight-strong);
+  line-height: 1;
+}
+
+/* The sync state: the second line of "You". */
+.path .place small {
+  display: block;
+  font-size: var(--c-type-size-micro);
+  font-weight: var(--c-type-weight-strong);
+}
+
+.path .place[aria-current='page'] {
+  background: var(--s-color-accent);
+  color: var(--s-color-on-accent);
+}
+
+/* A sync state that needs the learner: sign in again, or update. */
+.path .place.warn {
+  background: var(--c-color-draft-fill);
+  box-shadow: inset 0 0 0 var(--c-shape-line) var(--c-color-draft);
+  color: var(--c-color-draft);
+}
+
+.path .place.warn[aria-current='page'] {
+  box-shadow: inset 0 0 0 var(--c-shape-line-strong) var(--c-color-draft);
   text-decoration: underline;
 }
 
-.path.wide .tabs {
-  border-top: 0;
-  border-bottom: 1px solid var(--line);
-  padding: 0 24px;
-}
-
-.path.wide .tab {
+/* The rail of desktop: the logo tile and the app name, then the places. */
+.path .rail {
   flex: none;
-  min-width: 88px;
-  padding: 0 14px;
-  border-top: 0;
-  border-bottom: 5px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: var(--c-layout-width-rail);
+  padding: var(--c-space-5) var(--c-space-3);
+  border-right: var(--c-shape-line) solid var(--s-color-line-soft);
+  background: var(--s-color-card);
+  overflow-y: auto;
 }
 
-.path.wide .tab[aria-current='page'] {
-  border-bottom-color: var(--accent);
+.path .rail .brand {
+  padding: 0 var(--c-space-2) var(--c-space-5);
+}
+
+/* The icon is beside the label. */
+.path .rail .place {
+  grid-auto-flow: column;
+  justify-content: start;
+  justify-items: start;
+  align-items: center;
+  gap: var(--c-space-3);
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-4);
+  font-size: var(--c-type-size-lead);
+  text-align: left;
 }
 
 /* --- Content -------------------------------------------------------------------------------- */
 
-.path .banner,
-.path .tag {
-  border: 2px solid var(--warn);
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
+/* The draft banner on the page of a lesson (docs/design-standard/components/feedback.md). */
 .path .banner {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--c-space-2);
   align-items: flex-start;
-  padding: 0.5rem 0.625rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  padding: var(--c-space-2) var(--c-space-3);
+  border: var(--c-shape-line) dashed var(--c-color-draft);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-dense);
 }
 
 .path .tag {
   display: inline-block;
   padding: 0 0.375rem;
+  border: 2px solid var(--c-color-draft);
+  background: var(--c-color-draft-fill);
+  color: var(--c-color-draft);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .path .due {
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
+  border: 2px solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
   padding: 0.5rem 0.75rem;
   margin: 0.625rem 0;
 }
@@ -413,28 +778,108 @@
   margin-top: 0.2rem;
 }
 
-.path .words {
-  list-style: none;
-  padding: 0;
+/* --- The page of a lesson (LessonCard.svelte; design/OtherTongue-cdta.1, option B, screen 4b) - */
+
+/* The parts are below each other. A button has the width of its label. */
+.path .lesson-card,
+.path .redo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-2);
+  justify-items: start;
 }
 
+/* Not the dialog of the reset (RedoOptions.svelte): its margin puts it in the middle. */
+.path .lesson-card > :not(dialog),
+.path .lesson-card .switches,
+.path .redo > * {
+  margin-block: 0;
+}
+
+.path .lesson-card > .banner,
+.path .lesson-card > .words,
+.path .lesson-card > .redo {
+  justify-self: stretch;
+}
+
+.path .lesson-card .kicker {
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-control);
+}
+
+/* The buttons have the look of the section "The kit". The second action of a done lesson has
+   more room above it than its own note below it. */
+.path .redo > .button:not(.primary) {
+  margin-top: var(--c-space-2);
+}
+
+.path .redo .sm {
+  font-size: var(--c-type-size-small);
+}
+
+/* The way back of the lesson beside the path is the last item of its card. */
+.path .plain-card > .button.quiet {
+  margin-top: var(--c-space-2);
+}
+
+/* The word list (docs/design-standard/components/learning.md, "Word list"). A word reads the
+   width of the list as 100cqi. */
+.path .words {
+  --_word-min: 5.5rem;
+  container-type: inline-size;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row wraps: the helpers go below the word when the row has no room. */
 .path .words li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.75rem;
+  gap: 0 var(--c-space-3);
   align-items: baseline;
-  border-bottom: 1px solid var(--line);
-  padding: 0.25rem 0;
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  padding: var(--c-space-1) 0;
 }
 
-/* The Telugu word has its own line, above its romanization and meaning. */
-.path .words li > :lang(te):not(:lang(te-Latn)) {
-  flex-basis: 100%;
+.path .words li:last-child {
+  border-bottom: 0;
 }
 
-/* The name of a letter ("long a"). Its weight sets it apart from the romanization. */
-.path .words .name {
-  font-weight: 600;
+/* Short words have the same width, so their helpers start at one line. With large text in a
+   narrow list, the size follows the list, so that a word stays whole: 16cqi fits a word that is
+   up to 6.25 times as wide as the font size. The size is never below 30px, the size of
+   --c-script-size-list at 100% text: a word is not smaller with large text (type.md, "Large text
+   and 200%"). A line breaks only between words. */
+.path .words .mid:lang(te) {
+  min-width: min(var(--_word-min), 100%);
+  font-size: max(30px, min(var(--c-script-size-list), 16cqi));
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* A word that is wider than the list at that size scrolls in its box (type.md, "The wrap rule",
+   rule 4). card-word.ts sets the mark, and the box then takes the focus. */
+.path .words .mid[data-scrolls] {
+  overflow-x: auto;
+}
+
+.path .word-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--c-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* The romanization is the reading of the word. The name of a letter ("long a") always shows. */
+.path .words .name,
+.path .words .rom {
+  font-weight: var(--c-type-weight-strong);
+}
+
+/* After the name of a letter, the weight sets the romanization apart from the name. */
+.path .words .name + .rom {
+  font-weight: var(--c-type-weight-meta);
 }
 
 .path .visually-hidden {
@@ -444,43 +889,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.path .unit {
-  font-size: 1rem;
-  margin: 0.25rem 0;
-  border-bottom: 2px solid var(--fg);
-}
-
-.path .lessons {
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0;
-}
-
-.path .lessons li {
-  border-bottom: 1px solid var(--line);
-}
-
-.path .row {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 0.375rem 0.25rem;
-  border-radius: 0;
-}
-
-.path .unit .row {
-  font-weight: 700;
-}
-
-/* The chosen row has a left bar, a fill and the word "Showing". */
-.path .row[aria-current='true'] {
-  border-left: 8px solid var(--accent);
-  padding-left: 0.5rem;
-  background: var(--selected);
 }
 
 .path .grow {
@@ -493,61 +901,76 @@
   font-weight: 600;
 }
 
-.path .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.625rem;
-  align-items: center;
-  font-size: 0.85rem;
-  font-weight: 400;
+/* --- The letter grid (docs/design-standard/components/learning.md, "Letter grid") ------------ */
+
+/* The heading "Letters": a section title. */
+.path .home-letters h2 {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+  margin: 0 0 var(--c-space-2);
 }
 
-.path .state {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-}
-
-.path .state.next {
-  font-weight: 700;
-}
-
-/* One grid with shared rules between the cells. */
+/* The width of a column is a measure of this component only. */
 .path .letters {
-  list-style: none;
-  padding: 1px 0 0 1px;
+  --_cell: 6.25rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(5.75rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--_cell), 100%), 1fr));
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+/* A cell: the letter, its name, its romanization and its state line. A letter with no review
+   state has the plain look. */
 .path .letters li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: var(--c-space-1) var(--c-space-1) var(--c-space-2);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+  font-size: var(--c-type-size-meta);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-section);
   text-align: center;
-  border: 2px dashed var(--line);
-  margin: -1px 0 0 -1px;
-  padding: 0.125rem 0.25rem 0.375rem;
 }
 
-/* Above its neighbors, so that the whole border shows. */
+/* A letter that has a review state. The words "In review" and the check mark say the same. */
 .path .letters li.on {
-  z-index: 1;
-  border: 2px solid var(--accent);
-  background: var(--selected);
+  border-color: var(--s-color-accent);
+  background: var(--s-color-accent-soft);
+}
+
+.path .letters strong {
+  font-weight: var(--c-type-weight-control);
+}
+
+/* The state line. */
+.path .letters .small {
+  display: inline-flex;
+  gap: var(--c-space-1);
+  align-items: center;
+  margin-top: var(--c-space-1);
+  color: var(--s-color-text-muted);
+  font-size: inherit;
+}
+
+.path .letters li.on .small {
+  color: var(--s-color-text);
+  font-weight: var(--c-type-weight-control);
 }
 
 .path .small {
   font-size: 0.85rem;
 }
 
+/* The loading block. The section "The kit" gives its size, its edge and its motion. */
 .path .skeleton {
-  height: 56px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  margin: 0.625rem 0;
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-surface);
 }
 
 @media (forced-colors: active) {
@@ -555,40 +978,23 @@
     border-width: 5px;
   }
 
-  /* Forced colors paint a transparent border. Only the current page shows the bar. */
-  .path .tab:not([aria-current='page']) {
-    border-color: Canvas;
+  /* Forced colors paint no fill. A letter that is in review keeps an edge of its own. */
+  .path .letters li.on {
+    border-color: Highlight;
   }
-}
 
-/* The current page has a fill, a bar, bold and underline. Only focus has a full outline. */
-.path .account[aria-current='page'] {
-  background: var(--selected);
-  box-shadow: inset 0 -5px 0 var(--accent);
-  font-weight: 800;
-  text-decoration: underline;
-}
-
-/* The Settings link: the name, and under it the sync state in words. */
-.path .account-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.25;
-}
-
-.path .acc-sync {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 0.85rem;
-}
-
-/* A state that needs the learner: sign in again, or update. */
-.path .account.warn {
-  border: 2px solid var(--warn);
-  background: var(--warn-bg);
-  color: var(--warn);
+  /* Forced colors paint no fill. The current place keeps one, with an underline. So does the
+     current view of the review portal (components/actions.md, "Segmented control", rule 5). The
+     current question set (`aria-current="true"`) is not a view: it keeps only its thick edge. */
+  .path .place[aria-current='page'],
+  .path.review nav .button[aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.25em;
+  }
 }
 
 /* The "!" is from CSS, so it is not part of the text that the link name must have. */
@@ -602,8 +1008,8 @@
   min-width: 1.4em;
   margin-inline-start: 4px;
   border-radius: 50%;
-  background: var(--warn);
-  color: var(--warn-bg);
+  background: var(--c-color-draft);
+  color: var(--c-color-draft-fill);
   text-align: center;
 }
 
@@ -614,51 +1020,14 @@
   }
 }
 
-/* A checkbox of Settings with its label. */
-.path .setting .toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-}
-
-.path .setting .toggle input {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-/* The redo actions of a done lesson (design/OtherTongue-6l7.32, option B, screen 6). */
-.path .redo {
-  display: flex;
-  flex-direction: column;
-  margin-top: 0.5rem;
-}
-
-.path .redo .button {
-  width: 100%;
-  margin-top: 0.5rem;
-}
-
-.path .redo .button.primary {
-  margin: 0.5rem 0 0;
-}
-
-.path .redo .sm {
-  font-size: 0.9rem;
-}
-
-.path .opts {
-  font-weight: 600;
-}
-
 /* The result of a reset (screen 8). */
 .path p.reset-note {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: 2px solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-small);
+  background: var(--s-color-surface);
   padding: 0.5rem 0.75rem;
 }
 
@@ -680,14 +1049,20 @@
   gap: 0.375rem;
   align-items: flex-start;
   font-weight: 600;
-  color: var(--bad-text);
+  color: var(--c-color-wrong-text);
 }
 
 .path .dialog-text p.error .icon {
   margin-top: 0.2em;
 }
 
-/* --- Progress tab --------------------------------------------------------------------------- */
+/* --- The page "You" ------------------------------------------------------------------------- */
+
+.path .ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+}
 
 .path .progress-grid {
   display: grid;
@@ -719,9 +1094,511 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--s-color-line-soft);
 }
 
 .path ul.plain .grow {
   flex: 1 1 12rem;
+}
+
+/* --- The kit: the parts of the design standard --------------------------------------------- */
+
+/*
+ * These rules apply in 5 places: `main` of a main page (PageShell.svelte), an account page
+ * (.auth-body), the welcome page, the notice (.update) and the review portal (each child of
+ * `.review`: its top bar and its `main`). A dialog in these places keeps the style before. The
+ * form of "Report a problem" has its own style (../report/ReportSheet.svelte). `:where()` adds no
+ * weight to a selector, so each rule here has the weight of the rule before that it replaces, and
+ * a rule of one page still wins. When the dialogs have the new style, these rules can replace the
+ * rules before.
+ *
+ * The main button of the review portal does not take the rule of the main button here: it has
+ * the 2 rules after that rule.
+ */
+
+/* The page title (docs/design-standard/type.md, "Type for Latin text"). */
+.path :where(.shell main, .auth-body, .welcome, .review > *) h1 {
+  font-size: var(--c-type-size-title);
+  font-weight: var(--c-type-weight-title);
+  line-height: var(--c-type-leading-title);
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The second button (components/actions.md, "Button"). The side padding does not grow with the
+ * text: a long word of a label then has more room in a narrow box.
+ */
+.path
+  :where(.shell main, .auth-body, .welcome, .update, .review > *)
+  .button:where(:not(dialog *)) {
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+  text-align: center;
+  transition: transform var(--c-motion-press) var(--c-ease-enter);
+}
+
+/* The main button has the width of its label. A wide one is a rule of its page. */
+.path :where(.shell main, .auth-body, .welcome, .update) .button.primary:where(:not(dialog *)) {
+  display: inline-flex;
+  width: auto;
+  margin: 0;
+  border-color: var(--s-color-accent);
+  font-weight: var(--c-type-weight-control);
+  box-shadow: var(--c-elev-action);
+}
+
+/* The rule above is not for the review portal: the main button there keeps the full width of its
+   box and its margin. It gets only the weight of a control. */
+.path.review .button.primary {
+  font-weight: var(--c-type-weight-control);
+}
+
+/* A button that is not yet possible has no accent fill (review/TextField.svelte), so no shadow. */
+.path.review .button.primary:not(.unready) {
+  box-shadow: var(--c-elev-action);
+}
+
+/*
+ * The quiet button: the way back of a lesson, with the back icon (components/navigation.md,
+ * "Way back"), and a link that is alone in its row.
+ */
+.path .button.quiet,
+.path :where(.shell main, .auth-body, .welcome, .review > *) .button.link:where(:not(dialog *)) {
+  justify-self: start;
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) var(--c-space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--s-color-accent-text);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: transform var(--c-motion-press) var(--c-ease-enter);
+}
+
+/*
+ * A browser shows the edge of a quiet button with forced colors. With sides of 4px, the round
+ * ends of that edge go through the first and the last letter. Thus a quiet button has the sides
+ * that the way back has there (app.css).
+ */
+@media (forced-colors: active) {
+  .path .button.quiet,
+  .path :where(.shell main, .auth-body, .welcome, .review > *) .button.link:where(:not(dialog *)) {
+    padding-inline: 0.875rem;
+  }
+}
+
+/*
+ * A large button: the one main action of a page that has only that action. These are the button
+ * of an account form, "Try again" of a page that did not load, and the 2 buttons of the welcome
+ * page.
+ */
+.path .button.big,
+.path .auth-body form > .button.primary,
+.path .page > .actions > .button.primary,
+.path .button.primary[data-focus='retry'] {
+  min-height: var(--c-size-control-large);
+  padding-inline: min(var(--c-space-6), 24px);
+  font-size: var(--c-type-size-lead);
+}
+
+/* Pressed (components/README.md, "States of a control"). A busy button does not move. */
+.path .button.quiet:active,
+.path
+  :where(.shell main, .auth-body, .welcome, .update, .review > *)
+  .button:where(:not(dialog *, [aria-disabled='true'])):active {
+  transform: scale(var(--c-motion-press-scale));
+}
+
+/* Hover: the edge of a button takes the text color. A quiet button has no edge: its underline
+   gets thicker. */
+@media (hover: hover) {
+  .path
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
+    .button:where(:not(.link, .quiet, dialog *)):hover {
+    border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:hover,
+  .path
+    :where(.shell main, .auth-body, .welcome, .review > *)
+    .button.link:where(:not(dialog *)):hover {
+    text-decoration-thickness: var(--c-shape-line);
+  }
+}
+
+/* Nothing changes size. The pressed button has the hover look. */
+@media (prefers-reduced-motion: reduce) {
+  .path .button.quiet,
+  .path
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
+    .button:where(:not(dialog *)) {
+    transition: none;
+  }
+
+  .path .button.quiet:active,
+  .path
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
+    .button:where(:not(dialog *, [aria-disabled='true'])):active {
+    transform: none;
+  }
+
+  .path
+    :where(.shell main, .auth-body, .welcome, .update, .review > *)
+    .button:where(:not(.link, .quiet, dialog *)):active {
+    border-color: var(--s-color-text);
+  }
+
+  .path .button.quiet:active,
+  .path
+    :where(.shell main, .auth-body, .welcome, .review > *)
+    .button.link:where(:not(dialog *)):active {
+    text-decoration-thickness: var(--c-shape-line);
+  }
+}
+
+/* The helper switch (components/actions.md, "Helper switch"). The icon says the state too. */
+.path :where(.shell main, .review > *) .chip {
+  gap: var(--c-space-1);
+  min-height: var(--c-size-target);
+  padding: var(--c-space-1) min(var(--c-space-3), 12px);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-chip);
+  font-size: var(--c-type-size-body);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-align: start;
+}
+
+.path :where(.shell main, .review > *) .chip[aria-pressed='true'] {
+  border-color: var(--s-color-accent);
+}
+
+.path :where(.shell main, .review > *) .chip[aria-pressed='true'] .icon {
+  color: var(--s-color-accent-text);
+}
+
+/*
+ * A tag (components/actions.md, "Tag"). The dashed edge and the alert icon are the signs of
+ * "Unverified" (components/feedback.md, "Draft banner", rule 4).
+ */
+.path :where(.shell main) .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-space-1);
+  padding: 0 var(--c-space-2);
+  border: var(--c-shape-line-thin) dashed currentColor;
+  border-radius: var(--c-shape-radius-chip);
+  font-size: var(--c-type-size-label);
+  font-weight: var(--c-type-weight-strong);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/*
+ * The check box (components/input.md): the row is the target. `:is()` gives these 2 rules more
+ * weight than the rule of the review portal (auth.css, `.path .check`).
+ */
+.path :is(.shell main, .auth-body) :is(.check, .toggle) {
+  display: flex;
+  align-items: center;
+  gap: var(--c-space-2);
+  min-width: var(--c-size-target);
+  min-height: var(--c-size-target);
+  cursor: pointer;
+}
+
+.path :is(.shell main, .auth-body) :is(.check, .toggle) input {
+  flex: none;
+  width: var(--c-size-check);
+  height: var(--c-size-check);
+  margin: 0;
+  accent-color: var(--s-color-accent);
+}
+
+/*
+ * A card for one topic of a page (components/content.md, "Card" and "Settings group"). A page
+ * with the class `cards` has a gap between its parts, and each group of it is a card.
+ */
+.path :where(.shell main) .cards,
+.path :where(.shell main) .cards .group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--c-space-4);
+  align-content: start;
+}
+
+.path :where(.shell main) .cards > *,
+.path :where(.shell main) .cards .group > * {
+  margin-block: 0;
+}
+
+.path :where(.shell main) .cards .group {
+  gap: var(--c-space-3);
+  padding: var(--c-space-4);
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+}
+
+.path :where(.shell main) .cards .group > h2 {
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+}
+
+/* A button has the width of its label, not the width of the column. */
+.path :where(.shell main) .cards > .button,
+.path :where(.shell main) .cards .group > .button {
+  justify-self: start;
+}
+
+/* An empty status region or alert of a group takes no place, so it adds no gap. */
+.path :where(.shell main) .cards .group > p:empty {
+  position: absolute;
+}
+
+/*
+ * The loading block (components/feedback.md, "Loading block"). The text of the page says that it
+ * loads. The blocks are a decoration: their box has `aria-hidden`.
+ */
+.path :where(.shell main, .review > *) .skeleton {
+  height: 3.75rem;
+  margin: var(--c-space-4) 0;
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+}
+
+/* On Learn and Script (Home.svelte), the first block has the place of the next-lesson card. */
+.path .contents > .page > div > .skeleton:first-child {
+  height: 11rem;
+}
+
+/* The blocks fade to 45% and back, 3 times, one after the other. Then they rest
+   (docs/design-standard/motion.md, motion 13). With reduced motion they do not fade. The
+   keyframes are in app.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .path :where(.shell main, .review > *) .skeleton {
+    animation: breathe var(--c-motion-load) var(--c-ease-both) 3;
+  }
+
+  .path :where(.shell main, .review > *) .skeleton:nth-child(2) {
+    animation-delay: var(--c-motion-stagger);
+  }
+
+  .path :where(.shell main, .review > *) .skeleton:nth-child(3) {
+    animation-delay: calc(2 * var(--c-motion-stagger));
+  }
+}
+
+/* The skip links show on focus only. */
+.path .button.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The error block (components/feedback.md): the lessons did not load. The `h1` stays the name of
+ * the place, and this title is below it.
+ */
+.path h2[data-focus='error'] {
+  font-size: var(--c-type-size-heading);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+}
+
+/* --- Motion (docs/design-standard/motion.md, "Named motions") ----------------------------------
+ *
+ * The first chunk of the app has no room for more script (scripts/check-bundle-size.mjs). Thus
+ * the motion of a main page is in this style sheet only. It reads the state that the page has
+ * already: the current place of the bar, and the parts that a change of page makes new.
+ *
+ * A motion is on a part that has a box. The wrapper `.contents` has none, so the motion is on the
+ * page in it: its first part.
+ *
+ * To stop a motion of an earlier rule, a rule here gives the private properties the state of the
+ * part (`--_motion-from: none`, `--_motion-o: 1`). The motion then shows nothing. Such a rule does
+ * not set `animation: none`: when it goes away, the browser would start the earlier motion again.
+ * Only 2 kinds of rule set `animation: none`: the rules for the page of Script, and the rule of
+ * reduced motion for the page that shows the card of one lesson (motion 2, in one column). Each
+ * one says why.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * A page that comes in from the right must not give `main` a scroll bar for that time. Only
+   * with motion: with reduced motion no part moves, so `main` cuts nothing.
+   */
+  .path.shell main {
+    overflow-x: clip;
+  }
+
+  /*
+   * Motion 1, a change of place. The new page comes in 24 px from the side of its place in the
+   * bar: Learn and Script from the left, Dictionary, You and Help from the right. Each main page
+   * has a new page shell, so the motion starts when the page comes. Not the notice of an update
+   * (the first part of `main`), and not a page that shows only the loading blocks: the page that
+   * follows it has the motion. The Dictionary is different: its loading page has the motion, and
+   * the screens that take its place do not (../dictionary/loading.css).
+   */
+  .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ) {
+    --_motion-from: translateX(-24px);
+    --_motion-o: 0;
+    animation: from var(--c-motion-tab) var(--c-ease-enter) both;
+  }
+
+  .path.shell:where(
+      :has(
+        :is([data-focus='place-dictionary'], [data-focus='place-you'], .help)[aria-current='page']
+      )
+    )
+    :is(main > .page, main > .contents > :first-child) {
+    --_motion-from: translateX(24px);
+  }
+
+  /*
+   * Learn and Script are one page (Home.svelte), so a change between them makes no new part. On
+   * Script, `main` has the motion and its page has none. Thus a change between the 2 places
+   * always gives the motion to a part that did not have it, and the browser starts it. The page
+   * has `animation: none` here: its motion must start again on Learn.
+   */
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main:where(:not(:has(> .contents > :first-child > [aria-hidden] > .skeleton))) {
+    --_motion-from: translateX(-24px);
+    --_motion-o: 0;
+    animation: from var(--c-motion-tab) var(--c-ease-enter) both;
+  }
+
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main
+    > .contents
+    > :first-child {
+    animation: none;
+  }
+
+  /* The mark of the current place grows from 88%, with the small spring. */
+  .path .place[aria-current='page'] {
+    --_motion-from: scale(0.88);
+    --_motion-o: 1;
+    animation: from var(--c-motion-tab) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 2, in one column (a phone, or a narrow window): the card of a lesson of the path grows
+   * from 92%. Its page is new too, but it does not come in from the side. The lesson itself has
+   * its motion in lesson.css.
+   */
+  .path.shell main > .contents > .home:first-child:where(:has(> .plain-card)) {
+    --_motion-from: none;
+    --_motion-o: 1;
+  }
+
+  .path .home > .plain-card {
+    --_motion-from: scale(0.92);
+    --_motion-o: 0;
+    transform-origin: 50% 30%;
+    animation: from var(--c-motion-open) var(--c-ease-pop) both;
+  }
+
+  /* Motion 6, a helper switch that gets smaller while it is pressed: see app.css. */
+
+  /* Motion 12: the check mark of a switch that is on grows from 50%. The lines change at once. */
+  .path :where(.shell main) .chip[aria-pressed='true'] .icon {
+    --_motion-from: scale(0.5);
+    --_motion-o: 0;
+    animation: from var(--c-motion-quick) var(--c-ease-pop) both;
+  }
+
+  /*
+   * Motion 14, the return to the path from a lesson. The lesson player sets `data-return` on the
+   * root element when the learner leaves it, and removes it after the next press or key
+   * (../player/return-motion.ts). The path comes in from 104%. The motion of a change of place
+   * shows nothing then: its start state is the state of the part. These rules have more weight
+   * than each rule of motion 1 and motion 2, also than the rules of Script.
+   */
+  :root[data-return] .path.shell main,
+  :root[data-return] .path .place[aria-current='page'],
+  :root[data-return] .path .home > .plain-card {
+    --_motion-from: none;
+    --_motion-o: 1;
+  }
+
+  :root[data-return]
+    .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ) {
+    /* The middle of the view while the page is at its top. The content can be much higher. */
+    transform-origin: 50% 50vh;
+    --_motion-from: scale(1.04);
+    --_motion-o: 0;
+    animation: from var(--c-motion-open) var(--c-ease-enter) both;
+  }
+
+  /*
+   * Then the marks of the new progress, when the learner got to the lesson end: the tile of the
+   * lesson gets its "done" mark, the bar of each open unit grows, and the tile of the next lesson
+   * gets 4% larger one time. The player marks the tile of the lesson with `data-fresh`.
+   */
+  .path .ptile[data-fresh] .ptile-mark {
+    --_motion-from: scale(0);
+    --_motion-o: 0;
+    animation: from var(--c-motion-pop) var(--c-ease-pop) calc(var(--c-motion-stagger) * 7) both;
+  }
+
+  :root[data-return='done'] .path .uhead-fill {
+    --_motion-from: translateX(-100%);
+    --_motion-o: 1;
+    animation: from var(--c-motion-grow) var(--c-ease-enter) calc(var(--c-motion-stagger) * 7) both;
+  }
+
+  :root[data-return='done'] .path .uhead-fill:dir(rtl) {
+    --_motion-from: translateX(100%);
+  }
+
+  :root[data-return='done'] .path .ptile.next {
+    --_motion-mid: scale(1.04);
+    animation: pulse var(--c-motion-pop) var(--c-ease-pop) calc(var(--c-motion-stagger) * 14);
+  }
+}
+
+/*
+ * Reduced motion: a new page gets the one fade, also after a lesson. Nothing moves, no mark grows
+ * and no control changes size. The parts are those of motion 1 and motion 2. The page of a lesson
+ * of the path has no fade of its own, because its card has the fade. That page stays as it is
+ * while it is in the document, so `animation: none` starts no motion again.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .path.shell
+    :is(main > .page, main > .contents > :first-child):where(
+      :not(:has(> [aria-hidden] > .skeleton))
+    ),
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main:where(:not(:has(> .contents > :first-child > [aria-hidden] > .skeleton))),
+  .path .home > .plain-card {
+    animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
+  }
+
+  .path.shell:where(:has([data-focus='place-script'][aria-current='page']))
+    main
+    > .contents
+    > :first-child,
+  .path.shell main > .contents > .home:first-child:where(:has(> .plain-card)) {
+    animation: none;
+  }
 }

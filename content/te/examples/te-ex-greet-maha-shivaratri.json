@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-maha-shivaratri",
+  "language": "te",
+  "script": "మహాశివరాత్రి శుభాకాంక్షలు",
+  "romanization_iso15919": "mahāśivarātri śubhākāṁkṣalu",
+  "romanization_casual": [
+    "maha shivaratri shubhaakaankshalu",
+    "maha shivaratri shubhakankshalu",
+    "maha shivaratri subhakankshalu",
+    "maha sivaratri shubhaakaankshalu",
+    "maha sivaratri shubhakankshalu",
+    "maha sivaratri subhakankshalu",
+    "maha shivaratri shubhaakankshalu",
+    "maha shivaratri shubhakaankshalu",
+    "maha sivaratri shubhaakankshalu",
+    "maha sivaratri shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Maha Shivaratri",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-v6-shivaratri-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-shivaratri-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f21"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

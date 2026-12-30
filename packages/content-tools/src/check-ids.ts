@@ -10,6 +10,7 @@ const TYPE_PREFIX: Record<string, string> = {
   unit: 'unit-',
   lesson: 'lesson-',
   note: 'note-',
+  festival: 'fest-',
 };
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -32,6 +33,7 @@ export function checkIds(corpus: Corpus, r: Report): void {
     ...corpus.units,
     ...corpus.lessons,
     ...corpus.notes,
+    ...corpus.festivals,
   ];
   for (const { file, rec } of all) {
     claim(rec.id, file, 'id');

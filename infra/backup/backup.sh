@@ -46,7 +46,7 @@ dir=${0%/*}
 
 # A file or folder that this user (root) owns and that nobody else can write. No symlink
 # and no ACL: `ls` marks an ACL with a `+` after the mode.
-# infra/acme/renew-cert.sh has a copy of this function: change both.
+# infra/acme/renew-cert.sh and offsite.sh have copies of this function: change all three.
 private() {
   [ ! -L "$1" ] && [ -e "$1" ] || return 1
   set -- "$(ls -ldn "$1")"

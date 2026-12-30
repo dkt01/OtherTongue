@@ -26,6 +26,7 @@
     }
   ],
   "note": "Core entry list PHR-20.",
+  "questions": ["B94-18c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

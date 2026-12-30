@@ -2,6 +2,8 @@
 import { aksharas, hasTelugu, normalizeTelugu, type AksharaDiff } from '@othertongue/lang-te/text';
 import type { AnswerResult } from '../lesson/types';
 
+export const RECALL_HINT = 'English letters, or your phone’s Telugu keyboard.';
+
 /** The typed text of the draft of a recall step. */
 export function typedText(draft: readonly unknown[] | undefined): string {
   return typeof draft?.[0] === 'string' ? draft[0] : '';

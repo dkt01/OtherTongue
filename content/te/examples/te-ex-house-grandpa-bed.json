@@ -21,7 +21,7 @@
       "note": "For the pattern with no verb. The sentence is agent-written."
     }
   ],
-  "questions": ["pending-les-house-amma-gadi"],
+  "questions": ["B96-02"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -29,5 +29,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

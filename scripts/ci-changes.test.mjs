@@ -32,7 +32,12 @@ describe('filter', () => {
       'docs/building.md',
       'docs/adr/0014-publish-only-from-a-github-release.md',
       'docs/gates/g1.md',
+      'docs/specs/dictionary.md',
+      'docs/specs/whats-new.md',
+      'docs/legal/media-captions.md',
       'design/OtherTongue-uei.42/README.md',
+      'design/OtherTongue-uei.42/option-a.html',
+      'design/standard/index.html',
       'README.md',
     ];
     assert.deepEqual(skipped(files), JOBS);
@@ -62,6 +67,10 @@ describe('filter', () => {
       'apps/api/Dockerfile',
       'apps/api/data/breached-passwords.txt',
       'docs/diagram.svg',
+      // packages/lang-te reads the keyboard design, and the scripts under design/ are code.
+      'design/keyboard/index.html',
+      'design/keyboard/compose.mjs',
+      'design/standard/check-tokens.mjs',
       '.claude/hooks/guard-git.mjs',
       'a/new/folder/file.txt',
     ]) {
@@ -79,10 +88,21 @@ describe('filter', () => {
 
   test('a test or a build reads these documents, so its jobs run', () => {
     assertRuns('docs/configuration.md', ['rust-test', 'rust-check', 'web-test']);
-    assertRuns('docs/specs/progress.md', ['rust-test', 'rust-check', 'web-test']);
-    assertRuns('docs/specs/kinship.md', WEB);
+    for (const name of ['romanization', 'kinship', 'keyboard']) {
+      assertRuns(`docs/specs/${name}.md`, WEB);
+    }
     assertRuns('docs/legal/alpha-1-privacy-note.md', WEB);
-    assertRuns('docs/legal/reviewer-notice.md', ['rust-test', 'web-test']);
+    for (const [file, jobs] of [
+      ['docs/specs/lessons.md', ['web-test']],
+      ['docs/specs/progress.md', ['rust-test']],
+      ['docs/legal/reviewer-notice.md', ['rust-test', 'web-test']],
+    ]) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => !jobs.includes(job)),
+        file,
+      );
+    }
     for (const file of [
       'docs/factory.md',
       'docs/review-rules.md',
@@ -95,6 +115,29 @@ describe('filter', () => {
       '.codex/agents/qa.toml',
     ]) {
       assertRuns(file, ['web-test']);
+    }
+  });
+
+  test('a file in docs/specs or docs/legal that is not Markdown runs every job', () => {
+    assert.deepEqual(skipped(['docs/specs/example.json']), []);
+    assert.deepEqual(skipped(['docs/legal/notice.txt']), []);
+  });
+
+  // ADR-0021, section 6: a pull request that changes only a generated table runs the drift check.
+  test('the design standard runs the job that has the drift check of its generated tables', () => {
+    for (const file of [
+      'docs/design-standard/reference/tokens.md',
+      'docs/design-standard/reference/skin-te.md',
+      'docs/design-standard/tokens.md',
+      'docs/design-standard/skins/telugu.md',
+      'docs/design-standard/color/pairs.md',
+    ]) {
+      assertRuns(file, ['web-test']);
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => job !== 'web-test'),
+        file,
+      );
     }
   });
 
@@ -134,17 +177,32 @@ describe('filter', () => {
       if (/^infra\/.*\.test\.mjs$/.test(source)) return ['web-test'];
       return [];
     };
+    // A file that only the test module of a Rust source reads cannot change a result of
+    // `rust-check`. The module ends at its first `}` with no indent (`cargo fmt`). Code after
+    // it keeps the jobs of the source.
+    const partsOf = (source, code) => {
+      const jobs = jobsOf(source);
+      if (!/^apps\/api\/src\/.*\.rs$/.test(source)) return [[code, jobs]];
+      const modules = /^#\[cfg\(test\)\]\s*mod \w+ \{[\s\S]*?^\}/gm;
+      return [
+        [code.replace(modules, ''), jobs],
+        [(code.match(modules) ?? []).join('\n'), ['rust-test']],
+      ];
+    };
     // Code that compares a name, writes it in a temporary folder or puts it in a message, and
     // does not read the file. Add a pair here only when that is true.
     const notRead = [
       ['.claude/hooks/test/codex.test.mjs', 'docs/orchestrator.md'],
       ['.claude/hooks/test/hooks.test.mjs', 'docs/dev-setup.md'],
       ['apps/api/src/routes/mod.rs', 'docs/adr/0015-api-versioning.md'],
+      ['infra/upgrade/upgrade.test.mjs', 'docs/operations.md'],
+      ['scripts/local-gates.test.mjs', 'docs/building.md'],
+      ['scripts/local-gates.test.mjs', 'docs/specs/progress.md'],
       ['scripts/tool-debt.test.mjs', 'docs/codex.md'],
       ['scripts/toolchain-check.mjs', 'docs/dependencies.md'],
     ].map((pair) => pair.join(' '));
     const known = new Set(tracked);
-    const literal = /(['"`])((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\.(?:md|json|toml|txt))\1/g;
+    const literal = /(['"`])((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\.(?:md|json|toml|txt|html))\1/g;
     const problems = [];
     let found = 0;
     for (const source of tracked.filter((f) => /\.(mjs|js|ts|svelte|astro|rs)$/.test(f))) {
@@ -154,7 +212,10 @@ describe('filter', () => {
         .split('\n')
         .filter((line) => !/^\s*(\/\/|\/?\*|<!--)/.test(line))
         .join('\n');
-      for (const [, , name] of code.matchAll(literal)) {
+      const names = partsOf(source, code).flatMap(([text, jobs]) =>
+        [...text.matchAll(literal)].map((match) => [match[2], jobs]),
+      );
+      for (const [name, jobs] of names) {
         // Many temporary test folders have a file with this name.
         if (name === 'README.md') continue;
         const targets = [
@@ -167,7 +228,7 @@ describe('filter', () => {
         for (const target of targets) {
           found += 1;
           if (notRead.includes(`${source} ${target}`)) continue;
-          const missing = jobsOf(source).filter((job) => !affects(target).includes(job));
+          const missing = jobs.filter((job) => !affects(target).includes(job));
           if (missing.length > 0) problems.push(`${source} names ${target}: ${missing}`);
         }
       }

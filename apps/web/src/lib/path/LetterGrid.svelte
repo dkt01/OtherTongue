@@ -24,7 +24,7 @@
           {#if on}
             <Icon name="check" /> In review
           {:else}
-            Not yet<span class="visually-hidden">&#32;in review</span>
+            Not yet in review
           {/if}
         </span>
       </li>

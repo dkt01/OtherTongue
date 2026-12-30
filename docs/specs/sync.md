@@ -38,7 +38,7 @@ No other field is allowed. An event is at most 4 096 bytes as compact JSON.
 
 The server limits the stored `occurredAt` (ADR-0002, question Q1):
 
-- The earliest value is the account creation time minus 1 day.
+- The earliest value is the account creation time minus 1 day. Bead OtherTongue-oacy.14 changes 1 day to 365 days, so that guest progress keeps its times after the move ([guest-mode.md section 7](guest-mode.md#7-api)).
 - The latest value is the time of the push plus 5 minutes.
 
 A time outside this range is moved to the nearer limit. A pull returns the limited value. The duplicate check compares the value that the client sent.
@@ -138,7 +138,11 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 
 ## 7. Add an event type
 
-`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. At v1, it holds `lesson.started`, `lesson.completed`, `lesson.reset`, `srs.reviewed`, `onboarding.done` and `feature.unlocked`. It also holds `srs.reviewed` v2, for an answer that used letter names. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types. Deploy the server that accepts `srs.reviewed` v2 before, or with, the first app that writes it. See [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 4, rule 7.
+`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. At v1, it holds `lesson.started`, `lesson.completed`, `lesson.reset`, `srs.reviewed`, `onboarding.done`, `feature.unlocked`, `release.seen` and `setting.changed`. It also holds `srs.reviewed` v2, for an answer that used letter names. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types. Deploy the server that accepts `srs.reviewed` v2 before, or with, the first app that writes it. See [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 4, rule 7.
+
+`release.seen` v1 holds the version of the last "What's new" text that the user saw. [specs/progress.md](progress.md) section 2.1 gives its rules. Deploy the server that accepts it before, or with, the first app that writes it. An older server answers this event with `unknown_type_or_version`, and the app keeps it (section 3 of this file). A new app release needs no change to the schema or to `EVENT_TYPES`.
+
+`setting.changed` v1 holds one setting of the learner. [specs/progress.md](progress.md) section 2.2 gives its rules. The server accepts it (bead OtherTongue-cdta.74.14), with no database migration. Deploy the server that accepts it before, or with, the first app that writes it (bead OtherTongue-cdta.74.16). An older server answers it as it answers `release.seen`.
 
 To add a type:
 

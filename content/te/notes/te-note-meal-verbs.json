@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-meal-verbs",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Tinu, taagu and vandu are the short dictionary forms. In a sentence, the ending changes to show who does it and when. A native speaker has not checked the example sentences yet.",
+  "items": ["te-tinu", "te-taagu", "te-vandu"],
+  "sources": [
+    {
+      "source": "te-src-wikt-tinu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-traagu",
+      "locator": "Telugu section",
+      "supports": ["meaning"]
+    },
+    {
+      "source": "te-src-wikt-vandu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-meal-eat-verb"]
+}

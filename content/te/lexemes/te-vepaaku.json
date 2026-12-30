@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vepaaku",
+  "language": "te",
+  "script": "వేపాకు",
+  "romanization_iso15919": "vēpāku",
+  "romanization_casual": ["vepaaku", "vepaku"],
+  "gloss_en": ["neem leaves"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-vepaaku",
+      "locator": "Article title and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-fest-vepaku"],
+  "note": "No source that was read gives the meaning of the compound. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

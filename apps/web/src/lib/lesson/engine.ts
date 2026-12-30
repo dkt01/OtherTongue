@@ -11,6 +11,7 @@ import { seededRandom, shuffle } from './random';
 import { indexRecords, missingRefs } from './refs';
 import type {
   Action,
+  AnswerResult,
   CompareAnswer,
   ContentRecord,
   DueReviewStep,
@@ -20,6 +21,7 @@ import type {
   LessonInput,
   Outcome,
   Quiz,
+  Retype,
   ReviewEvent,
   Step,
   StepResult,
@@ -61,8 +63,10 @@ export function canContinue(step: StepState): boolean {
     case 'note':
       return true;
     case 'choice':
-    case 'recall':
       return step.outcome !== null;
+    case 'recall':
+      // With an open retype, the first check with no match gives "Continue without typing".
+      return step.outcome !== null && !(step.retype?.status === 'open' && step.retype.misses === 0);
     case 'matching':
       return step.closed;
     case 'tracing':
@@ -77,12 +81,23 @@ export function isOpen(step: StepState | null): boolean {
   return step.kind === 'matching' && !step.closed;
 }
 
+/** True while the step asks for the right answer (docs/specs/lessons.md, "Retype after a miss"). */
+export function isRetyping(step: StepState | null): boolean {
+  return step?.kind === 'recall' && step.retype?.status === 'open';
+}
+
+/** The checks with no match after which the retype closes. */
+export const RETYPE_TRIES = 3;
+
+const newRetype = (): Retype => ({ status: 'open', misses: 0, lastResult: null });
+
 /** The action types that do something on this step now. */
 export function availableActions(step: StepState | null): Action['type'][] {
   if (!step) return [];
   const actions: Action['type'][] = [];
   if (canContinue(step)) actions.push('continue');
   if (step.kind === 'tracing') actions.push('done');
+  if (isRetyping(step)) actions.push('answer');
   if (isOpen(step)) {
     actions.push('answer', 'reveal');
     if (!('hinted' in step && step.hinted)) actions.push('look-back');
@@ -267,10 +282,16 @@ function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'
     // A step that already counts as a hint keeps that outcome and its one record.
     const final = step.hinted ? 'hint' : outcome;
     // An earlier `ambiguous` or `wrong-script` result no longer describes the step.
+    // "Show answer" asks for a retype. A skip does not, also on a hinted step.
     const ended =
-      step.kind === 'recall'
-        ? { ...step, lastResult: null, outcome: final }
-        : { ...step, outcome: final };
+      step.kind === 'choice'
+        ? { ...step, outcome: final }
+        : {
+            ...step,
+            lastResult: null,
+            outcome: final,
+            ...(outcome === 'hint' && { retype: newRetype() }),
+          };
     return settle(state, ended, step.hinted ? [] : [{ item: step.quiz.target, outcome }]);
   }
   if (step.kind === 'matching') {
@@ -331,17 +352,48 @@ function answerChoice(state: EngineState, step: Of<'choice'>, value: AnswerValue
 /** Nothing but spaces and invisible format characters, for example a zero-width space. */
 const isBlank = (text: string) => text.replace(/[\s\p{Cf}]/gu, '') === '';
 
+/** The compare of the first answer and of each retype. */
+function compare(
+  state: EngineState,
+  step: Of<'recall'>,
+  value: string,
+  compareAnswer: CompareAnswer,
+): AnswerResult {
+  const calls = recallCompareCalls(step.quiz, state.steps, indexRecords(state.records));
+  return compareRecall(compareAnswer, value, calls);
+}
+
+/** One "Check" of the retype. It makes no review record, no result entry and no event. */
+function answerRetype(
+  state: EngineState,
+  step: Of<'recall'>,
+  value: string,
+  compareAnswer: CompareAnswer,
+): EngineResult {
+  const retype = step.retype;
+  if (retype?.status !== 'open') return unchanged(state);
+  const result = isBlank(value) ? null : compare(state, step, value, compareAnswer);
+  // The right answer is in view, so a spelling that also fits the target is right.
+  const right =
+    result?.kind === 'exact' ||
+    result?.kind === 'variant' ||
+    (result?.kind === 'ambiguous' && result.inTarget);
+  const misses = right ? retype.misses : retype.misses + 1;
+  const status = right ? 'right' : misses >= RETYPE_TRIES ? 'closed' : 'open';
+  const next = { ...step, retype: { status, misses, lastResult: result } satisfies Retype };
+  return { state: { ...state, step: next }, events: [] };
+}
+
 function answerRecall(
   state: EngineState,
   step: Of<'recall'>,
   value: AnswerValue,
   compareAnswer: CompareAnswer,
 ): EngineResult {
-  if (step.outcome !== null || typeof value !== 'string' || isBlank(value)) {
-    return unchanged(state);
-  }
-  const calls = recallCompareCalls(step.quiz, state.steps, indexRecords(state.records));
-  const result = compareRecall(compareAnswer, value, calls);
+  if (typeof value !== 'string') return unchanged(state);
+  if (step.outcome !== null) return answerRetype(state, step, value, compareAnswer);
+  if (isBlank(value)) return unchanged(state);
+  const result = compare(state, step, value, compareAnswer);
   const attempts = step.attempts + 1;
   const ambiguousCount = step.ambiguousCount + (result.kind === 'ambiguous' ? 1 : 0);
   let outcome: Outcome | null = null;
@@ -349,10 +401,22 @@ function answerRecall(
   else if (result.kind === 'near' || result.kind === 'wrong') outcome = 'wrong';
   else if (result.kind === 'ambiguous' && ambiguousCount >= 2) outcome = 'hint';
   // `wrong-script`, and the first `ambiguous` answer, ask again with no outcome.
+  // The answer decides, not the outcome: a hinted step also ends with `hint` after a right answer.
+  const missed =
+    result.kind === 'near' ||
+    result.kind === 'wrong' ||
+    (result.kind === 'ambiguous' && outcome !== null);
   if (outcome && step.hinted) outcome = 'hint';
   return settle(
     state,
-    { ...step, attempts, ambiguousCount, lastResult: result, outcome },
+    {
+      ...step,
+      attempts,
+      ambiguousCount,
+      lastResult: result,
+      outcome,
+      ...(missed && { retype: newRetype() }),
+    },
     outcome && !step.hinted ? [{ item: step.quiz.target, outcome }] : [],
   );
 }

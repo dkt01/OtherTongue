@@ -28,6 +28,8 @@ If a check is not blocked, stop: the guard is not active. Do step 5 again after 
 
 ## Reading gate output in Codex
 
+Codex runs the same selected gates as Claude Code, and CI is the full gate ([Local gates and CI](factory.md#local-gates-and-ci)). `npm run gates` prints the gates.
+
 Run `npm ci` in a new worktree before the gates. Some pre-commit hooks need
 the installed workspace packages. A command that returns an exit code has
 finished; a nonzero code is a failure, not evidence of a hang. If a gate shows
@@ -36,14 +38,16 @@ standalone PowerShell command, for example:
 
 ```powershell
 $gateLog = Join-Path $env:TEMP "ot-precommit-$([guid]::NewGuid()).log"
-pre-commit run --all-files *> $gateLog
+node scripts/gate.mjs pre-commit run --all-files *> $gateLog
 $gateExit = $LASTEXITCODE
 Get-Content $gateLog
 exit $gateExit
 ```
 
 Wait for the command to finish before reading its final result. While it is
-running, the file can show partial progress. Do not use an old pre-commit log
+running, the file shows only the lines of `gate.mjs`: the path of the full log
+and any wait for a [heavy gate slot](building.md#heavy-gate-slots). The full
+log can show partial progress. Do not use an old pre-commit log
 as evidence of the current run.
 
 ## Windows sandbox failures
@@ -115,6 +119,8 @@ Two agents do not follow their tier. `builder-rust` and `builder-web` use `gpt-6
 Bead yu77 proposed this exception on 2026-12-18. The human approves it by the merge of the pull request of that bead.
 
 On 2026-12-18, one feature bead was built in throwaway copies of the repository, with no tests run. Each run with `gpt-6.1-terra` stopped after a small part of the work. One of these runs was a main session with no subagent. It had high reasoning effort and a written rule to finish. A builder with the full history of the main session stopped early. A builder with no history of that session also stopped early. Each of three runs with `gpt-6.2-sol` (two builders and one main session) wrote changes for every part of the bead. We did not check the quality of those changes. Test a model on a real bead before you give it this work.
+
+A bead can name a Claude model for its work ([Model line of a bead](factory.md#model-line-of-a-bead)). Codex cannot use that model. A Codex session does not build such a bead with a different model. It tells the human, adds a bead note and stops.
 
 ## Run the factory
 

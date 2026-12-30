@@ -25,8 +25,8 @@
       "note": "Has a page for the word. It gives the English translation chicken and no definition."
     }
   ],
-  "questions": ["pending-food-chicken-word"],
-  "note": "English loan word. The word means chicken as food. The URL of the TV9 page uses the phrase kodi kura (కోడి కూర), and the page text uses చికెన్ in a curry recipe. The question pending-food-chicken-word asks which word people use. Telugu Wiktionary has a page for the word with only an English translation.",
+  "questions": ["B95-10", "B95-11"],
+  "note": "English loan word. The word means chicken as food. The URL of the TV9 page uses the phrase kodi kura (కోడి కూర), and the page text uses చికెన్ in a curry recipe. Batch 95 (B95-10, B95-11) asks which word people use. Telugu Wiktionary has a page for the word with only an English translation.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

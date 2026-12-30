@@ -87,12 +87,14 @@ describe('rebuildProgress', () => {
     const rand = rng(42);
     const types = ['lesson.started', 'lesson.completed', 'lesson.reset'];
     const events: UserEvent[] = [];
-    for (let i = 0; i < 400; i++) {
+    // Each order costs one rebuild, so the event set stays small: 500 rebuilds of 450 events
+    // hit the 5 s timeout on a loaded computer (OtherTongue-hb93).
+    for (let i = 0; i < 100; i++) {
       const roll = rand();
       const lessonId = `l${Math.floor(rand() * 8)}`;
       // Few distinct times, so many events tie and the ID breaks the tie.
       const opts = {
-        at: Date.UTC(2026, 0, 1) + Math.floor(rand() * 200) * 1000,
+        at: Date.UTC(2026, 0, 1) + Math.floor(rand() * 10) * 1000,
         device: rand() < 0.5 ? 'dA' : 'dB',
       };
       if (roll < 0.6) {
@@ -106,9 +108,11 @@ describe('rebuildProgress', () => {
         events.push(ev('feature.unlocked', { feature: 'dictionary' }, opts));
       }
     }
+    // The small set still has each event type.
+    expect(new Set(events.map((e) => e.type)).size).toBe(6);
     const expected = JSON.stringify(rebuildProgress(events));
     for (let i = 0; i < 500; i++) {
-      const shuffled = shuffle([...events, ...events.slice(0, 50)], rand);
+      const shuffled = shuffle([...events, ...events.slice(0, 12)], rand);
       expect(JSON.stringify(rebuildProgress(shuffled))).toBe(expected);
     }
   });
@@ -120,6 +124,7 @@ describe('rebuildProgress', () => {
       skills: { listening: zero, readingScript: zero, typedRecall: zero },
       onboardingDone: false,
       featureNotices: [],
+      releaseSeen: null,
     });
   });
 

@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary explains the word as ఉల్లి (onion) plus పాయ, and gives onion bulb and onion. The recipe page uses the word in the ingredient list.",
+  "questions": ["B95-21a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

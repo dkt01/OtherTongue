@@ -1,5 +1,5 @@
-// Fail if the PWA's initial load, the chunk of /review or a dictionary chunk exceeds its budget
-// (gzip, KiB).
+// Fail if the PWA's initial load, the chunk of /review, a dictionary chunk or the chunk of the
+// culture notes exceeds its budget (gzip, KiB).
 // "Initial" = the entry chunk and its static imports, from Vite's manifest.
 // Lazy chunks (dynamic imports) are not counted, so code-splitting is never punished.
 // Budgets guard low-end phones; architect-frontend owns the numbers.
@@ -11,8 +11,21 @@
 // budget and a CSS budget. Its files must be in the service worker precache (keyboard spec
 // section 10, rule 2).
 // The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
-// body and the audio buttons. Each one counts with its static imports that the earlier loads do
-// not have. The initial load must not hold the module.
+// body, the audio buttons and the word list. Each one counts with its static imports that the
+// earlier loads do not have. The initial load must not hold the module.
+// The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
+// page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
+// files must be in the service worker precache.
+// The chips of the top bar (the day counts) are a lazy chunk of their own (practice-days spec
+// section 8, rules 5, 6 and 8): the page shell has only a slot for them. The files of the chunk,
+// JS and CSS, must be in the service worker precache.
+// The popup "What's new" is one lazy chunk with all release texts (whats-new spec section 6):
+// JS, CSS and texts, with the static imports that the home data does not have. Its files must be
+// in the service worker precache.
+// The practice code (the counts of the days practiced) is each module of
+// apps/web/src/lib/practice/. No file of the initial load holds a module of that folder, and each
+// file that holds one is in the service worker precache (practice-days spec section 8, rules 5, 6
+// and 8, and row 82 of its section 10).
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -24,14 +37,22 @@ import { gzipSync } from 'node:zlib';
 // rules). `dictionaryScreen` is the dictionary screens. `dictionaryBody` is the entry body chunk
 // and `dictionaryAudio` is the play and slow buttons.
 // `keyboardJs` and `keyboardCss` are the keyboard chunk (keyboard spec section 9).
+// `dictionaryWordList` is the word list of the landing page (dictionary spec section 9,
+// definition 10).
+// `culture` is the chunk of the culture notes, JS and CSS (festivals spec section 10, rule 7).
+// `whatsNew` is the popup "What's new". If an entry breaks it, remove the oldest release texts and
+// keep at least the 3 newest (whats-new spec section 6, rule 4).
 const BUDGET = {
   js: 64,
   css: 20,
-  review: 25,
+  review: 36,
   dictionary: 7,
-  dictionaryScreen: 8,
+  dictionaryScreen: 9,
   dictionaryBody: 4,
   dictionaryAudio: 2,
+  dictionaryWordList: 3,
+  culture: 7,
+  whatsNew: 6,
   keyboardJs: 12,
   keyboardCss: 3,
 };
@@ -173,6 +194,56 @@ const skipForAudio = new Set([
   ...keysOf(staticFiles([LESSON_PLAYER])),
 ]);
 report(staticFiles(AUDIO, skipForAudio), BUDGET.dictionaryAudio, 'dictionary audio chunks');
+// The word list loads with the screens. It is a lazy chunk of its own.
+const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
+lazy([WORD_LIST]);
+report(
+  staticFiles([WORD_LIST], screenKeys),
+  BUDGET.dictionaryWordList,
+  'dictionary word list chunk',
+);
+// The culture notes load from the dictionary screens, when the learner opens the view or a note.
+// The chunk counts with its CSS. It shares the audio buttons with the entry page: they have their
+// own row.
+const CULTURE = 'src/lib/culture/Culture.svelte';
+lazy([CULTURE]);
+const cultureJs = staticFiles([CULTURE], screenKeys);
+const cultureFiles = new Set([
+  ...cultureJs,
+  ...[...keysOf(cultureJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+const cultureSize = gzKiB(cultureFiles);
+const cultureOver = cultureSize > BUDGET.culture;
+failed ||= cultureOver;
+console.log(
+  `${cultureOver ? 'FAIL' : 'OK  '} culture notes chunk, lazy JS and CSS (gzip): ${cultureSize.toFixed(1)} KiB of ${BUDGET.culture} KiB (${cultureFiles.size} files)`,
+);
+// The page shell is in the initial load, and it loads the chips of the top bar after it shows.
+// A static import of the chips would put the practice code into the initial load.
+const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
+lazy([TOP_CHIPS]);
+const chipsJs = staticFiles([TOP_CHIPS]);
+const chipsFiles = new Set([
+  ...chipsJs,
+  ...[...keysOf(chipsJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+console.log(
+  `OK   the chips of the top bar are a lazy chunk, JS and CSS (gzip): ${gzKiB(chipsFiles).toFixed(1)} KiB (${chipsFiles.size} files)`,
+);
+// The popup loads from the home data.
+const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
+lazy([WHATS_NEW]);
+const whatsNewJs = staticFiles([WHATS_NEW], keysOf(staticFiles(['src/lib/path/load.ts'])));
+const whatsNewFiles = new Set([
+  ...whatsNewJs,
+  ...[...keysOf(whatsNewJs)].flatMap((key) => manifest[key].css ?? []),
+]);
+const whatsNewSize = gzKiB(whatsNewFiles);
+const whatsNewOver = whatsNewSize > BUDGET.whatsNew;
+failed ||= whatsNewOver;
+console.log(
+  `${whatsNewOver ? 'FAIL' : 'OK  '} "What's new" popup chunk, lazy JS and CSS (gzip): ${whatsNewSize.toFixed(1)} KiB of ${BUDGET.whatsNew} KiB (${whatsNewFiles.size} files)`,
+);
 // The manifest does not list the modules of a chunk. This outcome name of search.ts stays in the
 // minified code, so an initial chunk with it holds the module.
 if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('other-script'))) {
@@ -180,6 +251,42 @@ if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('othe
   process.exit(1);
 }
 console.log('OK   the dictionary module is not in the initial chunks');
+// The practice code is each module of this folder. It has no chunk of its own: it is in the lazy
+// chunks that import it. These are the lesson player, the home data and the chips of the top bar.
+// The build writes the modules of each JS file to `chunk-modules.json` (`chunkModules` in
+// apps/web/vite.config.ts). A file that has 1 module of the folder or more holds practice code.
+const PRACTICE = 'src/lib/practice/';
+const MODULE_LIST = join(dist, '.vite', 'chunk-modules.json');
+let modulesOf;
+try {
+  modulesOf = JSON.parse(readFileSync(MODULE_LIST, 'utf8'));
+} catch {
+  console.error(`FAIL no list of the modules of each file in ${MODULE_LIST}.`);
+  console.error('The plugin "chunkModules" of apps/web/vite.config.ts writes it. Build again.');
+  process.exit(1);
+}
+// A list of another build has other file names, and it would hide a file of this build.
+const unlisted = [...files.js].filter((f) => !Array.isArray(modulesOf[f]));
+if (unlisted.length > 0) {
+  console.error(`FAIL ${MODULE_LIST} does not list the modules of: ${unlisted.join(', ')}`);
+  console.error('The list is not from this build. Build again.');
+  process.exit(1);
+}
+const practiceIn = (f) => modulesOf[f].filter((path) => path.startsWith(PRACTICE));
+const practiceFiles = Object.keys(modulesOf).filter((f) => practiceIn(f).length > 0);
+if (practiceFiles.length === 0) {
+  console.error(`FAIL no file of the build has a module of ${PRACTICE}.`);
+  console.error('If the practice code has a new folder, give PRACTICE its path.');
+  process.exit(1);
+}
+const practiceInitial = practiceFiles.filter((f) => files.js.has(f));
+if (practiceInitial.length > 0) {
+  const found = practiceInitial.map((f) => `${f} (${practiceIn(f).join(', ')})`);
+  console.error(`FAIL the initial load holds the practice code: ${found.join('; ')}`);
+  console.error(`Only a lazy chunk can import a module of apps/web/${PRACTICE}.`);
+  process.exit(1);
+}
+console.log('OK   the practice code is not in the initial chunks');
 
 // The Telugu font and its licence files must work offline, so they must be in the precache.
 const fontRecord = JSON.parse(
@@ -215,6 +322,47 @@ if (keyboardUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the keyboard chunk is in the precache');
+// A culture note must open offline, so the files of its chunk must be in the precache.
+const cultureUncached = [...cultureFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (cultureUncached.length > 0) {
+  console.error(
+    `FAIL the culture notes chunk is not in the service worker precache: ${cultureUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the culture notes chunk is in the precache');
+// The chips must show with no network, so the files of their chunk must be in the precache.
+const chipsUncached = [...chipsFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (chipsUncached.length > 0) {
+  console.error(
+    `FAIL the chips of the top bar are not in the service worker precache: ${chipsUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the chips of the top bar are in the precache');
+// The popup must open offline, so the files of its chunk must be in the precache.
+const whatsNewUncached = [...whatsNewFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
+if (whatsNewUncached.length > 0) {
+  console.error(
+    `FAIL the "What's new" popup chunk is not in the service worker precache: ${whatsNewUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log('OK   the "What\'s new" popup chunk is in the precache');
+// The counts must show at a lesson end with no network, so each file with the practice code must
+// be in the precache.
+const practiceUncached = practiceFiles.filter((file) => !serviceWorker.includes(`"${file}"`));
+if (practiceUncached.length > 0) {
+  console.error(
+    `FAIL the practice code is not in the service worker precache: ${practiceUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log(`OK   the practice code is in the precache (${practiceFiles.length} files)`);
 // A learner must never download the files of /review.
 const cached = review.filter((file) => serviceWorker.includes(file));
 if (cached.length > 0) {

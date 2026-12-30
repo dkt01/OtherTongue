@@ -1,6 +1,7 @@
 import type { Dexie, Table } from 'dexie';
 import { loadDexie } from '../db/dexie';
 import type { KvRow } from '../db/kv';
+import { CONTENT_DB } from '../db/names';
 
 export interface Asset {
   path: string;
@@ -24,6 +25,8 @@ export interface PackRow {
   version: number;
   state: 'staging' | 'ready' | 'retired';
   files: Asset[];
+  /** True if the signature of the manifest passed for this install (ADR-0012 section 8). */
+  signed?: boolean;
 }
 export interface ItemRow {
   packId: string;
@@ -35,6 +38,13 @@ export interface ActiveRow {
   packId: string;
   version: number;
   highestVersion: number;
+  /** The SHA-256 of the last manifest of this version number whose signature passed. */
+  manifestSha256?: string;
+  /**
+   * The reader revision: the pack lists that the installer of this version stored (ADR-0002,
+   * "Content packs", rule 14). Absent on a row from an app before this field.
+   */
+  lists?: string[];
 }
 export type ContentDb = Dexie & {
   packs: Table<PackRow, [string, number]>;
@@ -44,7 +54,7 @@ export type ContentDb = Dexie & {
   device: Table<KvRow, string>;
 };
 
-export async function openContentDb(name = 'ot-content'): Promise<ContentDb> {
+export async function openContentDb(name = CONTENT_DB): Promise<ContentDb> {
   const Dexie = await loadDexie();
   const db = new Dexie(name) as ContentDb;
   db.version(1).stores({

@@ -19,19 +19,29 @@ import { shorten, withoutPassing } from './gate.mjs';
 const temp = mkdtempSync(join(tmpdir(), 'ot-gate-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
 
+/** Copies the gate and the module that it imports. */
+function copyGate(folder) {
+  for (const file of ['gate.mjs', 'gate-slots.mjs', 'gate-room.mjs']) {
+    copyFileSync(new URL(file, import.meta.url), join(folder, file));
+  }
+}
+
 /** A copy of the gate in a folder of its own, so that its logs go there. */
 function install() {
   const root = mkdtempSync(join(temp, 'repo-'));
   mkdirSync(join(root, 'scripts'));
   const path = join(root, 'scripts', 'gate.mjs');
-  copyFileSync(new URL('gate.mjs', import.meta.url), path);
+  copyGate(join(root, 'scripts'));
   return { path, folder: join(root, 'scratchpad', 'gate-logs') };
 }
 
 /** The environment of an agent shell: no CI, no outer gate, not started by npm. */
 function env(extra) {
-  const clean = { ...process.env, ...extra };
-  for (const name of ['CI', 'OT_GATE', 'npm_execpath', 'npm_lifecycle_event']) {
+  // No room warning: it depends on the machine that runs the test.
+  const clean = { ...process.env, OT_GATE_ROOM: 'off', ...extra };
+  // OT_GATE_SLOT_HELD: the gate that runs the tests sets it.
+  const outer = ['CI', 'OT_GATE', 'OT_GATE_SLOT_HELD', 'npm_execpath', 'npm_lifecycle_event'];
+  for (const name of outer) {
     if (!(name in (extra ?? {}))) delete clean[name];
   }
   return clean;
@@ -259,6 +269,35 @@ test('a gate inside a gate adds to the log of the outer gate', () => {
   assert.ok(run.logs[0].includes('from inside'));
 });
 
+const WARNING = 'gate: WARNING: stub';
+
+/** A copy of the gate whose room check always gives one warning. */
+function installLow() {
+  const copy = install();
+  writeFileSync(
+    join(copy.path, '..', 'gate-room.mjs'),
+    `export const room = () => ({ warnings: ['${WARNING}'] });\n`,
+  );
+  return copy;
+}
+
+for (const [name, args, extra, status, count] of [
+  ['a heavy gate that passes prints the room warning once', ['test'], {}, 0, 1],
+  ['a heavy gate that fails prints the room warning twice', ['test'], {}, 7, 2],
+  ['another command prints no room warning', [], {}, 7, 0],
+  ['CI prints no room warning', ['test'], { CI: 'true' }, 7, 0],
+]) {
+  test(name, () => {
+    const run = gate([...script(`process.exitCode = ${status}`), ...args], {
+      // 0: no slot, so the test never waits for the gates of the machine.
+      extra: { OT_GATE_SLOTS: '0', ...extra },
+      copy: installLow(),
+    });
+    assert.equal(run.status, status, run.stderr);
+    assert.equal(run.stdout.split(WARNING).length - 1, count, run.stdout);
+  });
+}
+
 test('a command that cannot start fails and says so', () => {
   const run = gate(['ot-no-such-command']);
   assert.equal(run.status, 1);
@@ -272,7 +311,7 @@ test('a command that cannot start fails and says so', () => {
 function npmRun(tool, args, options) {
   const project = mkdtempSync(join(temp, 'project-'));
   mkdirSync(join(project, 'scripts'));
-  copyFileSync(new URL('gate.mjs', import.meta.url), join(project, 'scripts', 'gate.mjs'));
+  copyGate(join(project, 'scripts'));
   writeFileSync(join(project, 'echo.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
   const scripts = { gated: 'node scripts/gate.mjs npm run tool --', tool };
   writeFileSync(

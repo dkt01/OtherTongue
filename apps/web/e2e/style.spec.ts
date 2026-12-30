@@ -1,8 +1,9 @@
-// The overall style and navigation (design/OtherTongue-uei.42, option C): the masthead, the
-// landmarks and the skip link, forced colors, and the large Telugu word at 320 px and 200% text.
+// The overall style (design/OtherTongue-uei.42, option C): the top bar, the landmarks and the skip
+// link, forced colors, and the large Telugu word at 320 px and 200% text. The places are in
+// places.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import type { LoadedLesson } from '../src/lib/player/types';
-import { DESKTOP, h1, openHome, PHONE, row, rows, tab } from './lib/course';
+import { DESKTOP, h1, openHome, PHONE, rows } from './lib/course';
 import { fixture, goToStep, openLesson, press } from './lib/lesson';
 
 const skip = (page: Page) => page.getByRole('link', { name: 'Skip to content' });
@@ -11,30 +12,25 @@ for (const [name, viewport] of [
   ['phone', PHONE],
   ['desktop', DESKTOP],
 ] as const) {
-  test(`the page has a masthead, and shows no control for a missing feature: ${name}`, async ({
+  test(`the page has a top bar, and shows no control for a missing feature: ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await openHome(page);
-    const masthead = page.getByRole('banner');
-    // The Settings link also says the sync state.
-    await expect(masthead).toHaveText(
-      name === 'phone'
-        ? /^\s*Other Tongue\s*Help\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*Search the dictionary\s*$/
-        : /^\s*Other Tongue\s*Search the dictionary\s*Help\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
+    const topBar = page.getByRole('banner');
+    // The logo tile has the letter of the skin. On desktop, the tile and the app name are in the rail.
+    await expect(topBar).toHaveText(
+      name === 'phone' ? /^\s*అ\s*Other Tongue\s*Help\s*$/ : /^\s*Help\s*$/,
     );
-    // "Progress" comes with its page. The links are in the order on the screen.
-    await expect(masthead.getByRole('link')).toHaveText(
-      name === 'phone'
-        ? [/Help/, /Settings/, /Search the dictionary/]
-        : [/Search the dictionary/, /Help/, /Settings/],
-    );
-    await expect(masthead.getByRole('button')).toHaveCount(0);
+    await expect(topBar.getByRole('link')).toHaveText([/Help/]);
+    await expect(topBar.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('main')).toHaveCount(1);
+    // The second line of "You" says the sync state.
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
-      'Lessons',
-      'Script',
-      'Progress',
+      /^\s*Learn\s*$/,
+      /^\s*అ\s*Script\s*$/,
+      /^\s*Dictionary\s*$/,
+      /^\s*You\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
     ]);
     await expect(h1(page)).toHaveCount(1);
   });
@@ -48,70 +44,24 @@ for (const [name, viewport] of [
     await page.keyboard.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();
     await expect(page).toHaveURL('/');
-    // The next control is in the page, after the masthead and the tabs.
+    // The next control is in the page, after the top bar.
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
   });
-
-  test(`in forced colors, only the current tab shows its bar: ${name}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.emulateMedia({ forcedColors: 'active' });
-    await openHome(page, '/script');
-    const side = viewport === PHONE ? 'top' : 'bottom';
-    const bar = (name: 'Lessons' | 'Script') =>
-      tab(page, name).evaluate((element, side) => {
-        const style = getComputedStyle(element);
-        return {
-          color: style.getPropertyValue(`border-${side}-color`),
-          width: style.getPropertyValue(`border-${side}-width`),
-          // Only focus has a full outline (builder requirement 8).
-          sides: [style.borderLeftWidth, style.borderRightWidth],
-        };
-      }, side);
-    const canvas = await page.evaluate(() => {
-      const probe = document.body.appendChild(document.createElement('div'));
-      probe.style.backgroundColor = 'Canvas';
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    });
-    expect((await bar('Lessons')).color).toBe(canvas);
-    const current = await bar('Script');
-    expect(current.color).not.toBe(canvas);
-    expect(current.width).not.toBe('0px');
-    expect(current.sides).toEqual(['0px', '0px']);
-  });
 }
 
-test('in forced colors, the chosen lesson row has a bar on one side only', async ({ page }) => {
-  await page.setViewportSize(DESKTOP);
-  await page.emulateMedia({ forcedColors: 'active' });
-  await openHome(page);
-  await row(page, 'Older sister').click();
-  await expect(row(page, 'Older sister')).toHaveAttribute('aria-current', 'true');
-  const widths = await row(page, 'Older sister').evaluate((element) => {
-    const style = getComputedStyle(element);
-    return [style.borderTopWidth, style.borderRightWidth, style.borderLeftWidth];
-  });
-  expect(widths).toEqual(['0px', '0px', '8px']);
-});
-
-for (const [name, viewport, side] of [
-  ['phone', PHONE, 'bottom'],
-  ['desktop', DESKTOP, 'right'],
+for (const [name, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
 ] as const) {
-  test(`in forced colors, a line separates the lesson panes and the progress bar shows: ${name}`, async ({
+  test(`in forced colors, a line separates the action bar of a lesson and the progress bar shows: ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ forcedColors: 'active' });
     await openLesson(page);
     await press(page, 'Start lesson');
-    const widths = await page.locator('.stim').evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { right: style.borderRightWidth, bottom: style.borderBottomWidth };
-    });
-    expect(widths).toEqual({ right: '0px', bottom: '0px', [side]: '2px' });
+    await expect(page.locator('.abar')).toHaveCSS('border-top-width', '2px');
     await expect(page.locator('progress')).toHaveCSS('border-top-width', '1px');
   });
 }
@@ -122,9 +72,10 @@ for (const script of ['నమస్కారం', 'ధన్యవాదాల�
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    // The page of a lesson has the list of its words.
     await openHome(
       page,
-      '/',
+      '/lessons/te-lesson-1',
       rows((record) => {
         if (record.id === 'te-amma') record.script = script;
       }),
@@ -224,17 +175,13 @@ for (const [name, script, lines] of [
     await openLesson(page, { voice: false, data: withWord(script) });
     await press(page, 'Start lesson');
     await page.addStyleTag({ content: LARGE_TEXT });
-    // "New words", then the question of a quiz.
-    for (const [screen, next] of [
-      ['new words', ['Continue', 'Continue']],
-      ['quiz', []],
-    ] as const) {
+    // Word 1 of "New words", then the question of a quiz. On each, the large word is the only
+    // Telugu.
+    for (const next of [['Next word', 'Next word', 'Continue', 'Continue'], []]) {
       await expect(page.locator('.huge')).toHaveText(script);
       await expect.poll(async () => (await measure(page)).inside).toBe(true);
       const word = await measure(page);
-      // The word picker of "New words" shows a very long word at the list size, which does not
-      // fit (a separate bead). On the quiz screen, the large word is the only Telugu.
-      if (screen === 'quiz') expect(word.pageFits).toBe(true);
+      expect(word.pageFits).toBe(true);
       // Telugu is never smaller than 20 px, except for a word that is too long for one line.
       if (script === 'అమ్మ') expect(word.size).toBeGreaterThanOrEqual(20);
       if (lines === 1) expect(word.lines).toBe(1);

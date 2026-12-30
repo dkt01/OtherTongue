@@ -10,13 +10,15 @@ This guide works on Windows, macOS and Linux.
 | Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
-| `sh`, `curl` and `openssl` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job, the certificate monitor and the database backup). Git Bash on Windows has all three. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. |
+| `sh`, `curl`, `openssl`, `timeout` and `tar` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job, the certificate monitor, the database backup, the upgrade script and the browser install script). Git Bash on Windows has all of them. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. macOS: `timeout` comes from GNU coreutils. Run `brew install coreutils`, and put its `gnubin` folder on `PATH`. |
 | Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. Also needed by the backup and restore test (`sh infra/backup/test.sh`, [building.md](building.md)) and the [audio render](building.md#audio-render). | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
 | `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
 | GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) and the [audio import](building.md#audio-import) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
+| `cargo-deny` | optional; needed to run the Rust dependency check on your machine | `cargo install cargo-deny --locked` ([building.md](building.md)) |
 | oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
+| `asd-ste100` skill | optional. Claude Code preloads it when the `docs-proofreader` agent runs as a subagent. The agent always reads [writing-guide.md](writing-guide.md). | `git clone https://github.com/danyuchn/asd-ste100-skill "$HOME/.claude/skills/asd-ste100"`. Then check out the tested commit: `git -C "$HOME/.claude/skills/asd-ste100" checkout b390edb3521d5bc53f9cba0d4f2abfd7311464c7` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 
 The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
@@ -42,7 +44,7 @@ A rebuild of the Telugu font subset is rare. It needs Python 3.11 or later and t
 node scripts/doctor.mjs
 ```
 
-Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing).
+Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing). Some optional tools are necessary for a [local gate](building.md#local-gates-for-the-changed-files). The `WARN` line of such a tool names the gate. `gitleaks` is not in the list, because pre-commit installs it.
 
 If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). On this line, `OK` shows that they are the same. `WARN` shows a difference, a variable that overrides the pinned effort, or a settings file that the script cannot read. This line never causes a failure.
 
@@ -63,7 +65,7 @@ Quick start:
 - Set `OT_DATABASE_URL_FILE` and `OT_PUBLIC_ORIGIN=http://localhost:5173` ([building.md, "Database"](building.md#database)). The API does not start without them.
 - `cargo run -p othertongue-api` starts the API on <http://127.0.0.1:8080>.
 - `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API. Open it at that address, not at `127.0.0.1`: the API refuses a change from another origin than `OT_PUBLIC_ORIGIN` (`403 bad_origin`).
-- `pre-commit run --all-files` runs the fast checks. CI runs more checks.
+- `node scripts/gate.mjs pre-commit run --all-files` runs the fast checks. It also takes a [heavy gate slot](building.md#heavy-gate-slots). CI runs more checks.
 
 Never commit real setting values. Git ignores `.env` and `.env.*` files. The example files are `.env.example` and `infra/.env.example`. They hold placeholder values only ([configuration.md](configuration.md#example-files)).
 
@@ -77,7 +79,46 @@ npx playwright install chromium firefox webkit
 
 On Linux, add `--with-deps` to install the system libraries too.
 
+All checkouts share these browsers. An install that stops before its end can leave a half-finished folder. The tests cannot use the browser in that folder. The next `npx playwright install` can then stop with `EEXIST`, because a browser process from an earlier test run holds files in the folder. To repair it, run:
+
+```sh
+node scripts/playwright-browsers.mjs --repair
+```
+
+The script moves the files of the half-finished folder into a `.broken-` folder. Then it installs that browser again. It stops no process. A file that a process holds stays in the `.broken-` folder. A later `--repair` removes it.
+
+- Without `--repair`, the script only reports.
+- If an install runs, or stopped less than a minute ago, the script does not repair. Wait, then run it again.
+- If no install is half-finished but a browser has no folder, the script shows the `npx playwright install` command to run.
+- The script does not check browsers inside `node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`).
+- The script applies `revisionOverrides` of Playwright as Playwright does. For example, on macOS 14 it checks the older WebKit revision.
+
+Only `npm run doctor` and `npm run test:e2e:select` also check for a half-finished install and a test browser that is not installed. The other test commands do not. `npm run doctor` warns. `npm run test:e2e:select` stops before its tests, or only warns if you give Playwright options ([building.md](building.md#selected-end-to-end-tests)). Neither one repairs or installs. To show only these warnings, run:
+
+```sh
+node scripts/playwright-browsers.mjs --check
+```
+
+A plain `npx playwright install` removes browsers that no linked checkout uses. While a process holds files, this removal can leave a folder half-finished. When other checkouts share the folder, set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command.
+
 `npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
+
+### Design checks
+
+A design check renders a page from a script, and a new worktree has no `node_modules`. A checkout with old packages can also need a browser that is not on the computer. To find a checkout that can render, run:
+
+```sh
+node scripts/playwright-browsers.mjs --checkout
+```
+
+It prints a checkout of this repository that has these packages and browsers:
+
+- `@playwright/test`, `@axe-core/playwright` and `playwright-core`.
+- The Chromium build and the Chromium headless shell build that these packages need.
+
+Your own checkout comes first. Add `firefox` or `webkit` to check for that browser instead of Chromium. The command downloads nothing.
+
+If it finds no checkout, use a checkout that you made. Run `npm ci` in it. Then set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, and run `npx playwright install chromium` (or `firefox`, or `webkit`).
 
 ## 5. Optional: Playwright browser for research agents
 
@@ -125,3 +166,11 @@ bd prime | wc -m
 ```
 
 ADR-0002, ADR-0003, ADR-0004, ADR-0006 and ADR-0012 name a project memory, or a `bd memories` search, as a source. If that memory no longer exists, the ADR is the record. The exact old texts are in the notes of bead `OtherTongue-bh9j.16` on the owner's machine. Do not run `bd gc` without `--skip-decay`. Without that flag, it deletes old closed beads, and these notes with them. In a new ADR, give a bead id or a doc as a source, not a memory.
+
+### Beads store size
+
+The local beads database is in `.beads/embeddeddolt` of the primary checkout. It does not collect its garbage automatically. As the store grows, each `bd` command uses more time and memory.
+
+[`/cleanup`](../.claude/skills/cleanup/SKILL.md#7b-collect-the-beads-store) runs `bd gc --skip-decay --force` when the store is larger than 250 MB and no other session works. You can also run that command yourself when no session works. It keeps all beads, and it does not push or export data.
+
+The collection does not remove history, so the store continues to grow. It can stay larger than 250 MB after a collection. Then each cleanup collects it again, which is quick (0.8 s for a 364 MB store on 2026-12-25).

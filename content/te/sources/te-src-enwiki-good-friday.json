@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-enwiki-good-friday",
+  "language": "te",
+  "source_type": "website",
+  "title": "Wikipedia: Good Friday",
+  "url": "https://en.wikipedia.org/w/index.php?title=Good_Friday&oldid=1388228931",
+  "accessed": "2026-12-27",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-27. Facts only."
+}

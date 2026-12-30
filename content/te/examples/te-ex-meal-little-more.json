@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-meal-little-more",
+  "language": "te",
+  "script": "ఇంకొంచెం తింటావా?",
+  "romanization_iso15919": "iṁkoṁceṁ tiṁṭāvā?",
+  "romanization_casual": ["inkonchem tintaavaa", "inkonchem thintava", "inkoncham tintava"],
+  "translation_en": "Will you eat a little more?",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": [],
+      "note": "The page is the reference for meal talk only. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-meal-serve-more"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

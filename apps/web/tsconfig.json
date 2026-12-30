@@ -21,6 +21,7 @@
     "build-number.ts",
     "privacy-note.ts",
     "playwright.config.ts",
+    "playwright.select.config.ts",
     "playwright.api.config.ts",
     "playwright.stack.config.ts",
     "screenshots.config.ts",

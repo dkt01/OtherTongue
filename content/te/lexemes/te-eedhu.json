@@ -30,7 +30,7 @@
       "note": "The numeral 7."
     }
   ],
-  "questions": [],
+  "questions": ["B92-24a"],
   "note": "Batch 1 A10: the speaker wrote \"Edu\", so edu is the casual spelling. The seed spelling eedhu is search only. The script is unchanged.",
   "verification": {
     "state": "agent-checked",
@@ -54,6 +54,6 @@
       }
     ]
   },
-  "revision": 3,
+  "revision": 4,
   "search_spellings": ["eedhu"]
 }

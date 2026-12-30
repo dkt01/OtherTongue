@@ -18,7 +18,7 @@ Send the text from **Sign in** to the end of **Sign out**. Replace `<app address
 3. Open `<app address>/review`. Sign in if the page asks you. Save this address as a bookmark.
 4. The first time, the page shows **Before you start**. Read it. Tick the box, then tap **Agree and start**.
 
-If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. To open **Review** from the app, tap **Settings**, then **Review queue**. **Back to lessons** returns you to your lessons. You can also use the bookmark from step 3. Send your text before you leave the page.
+If you also learn with the app, use the same account. **Review** and your lessons are two pages of the same app. To open **Review** from the app, tap **You**, then **Settings**, then **Review queue**. **Back to lessons** returns you to your lessons. You can also use the bookmark from step 3. Send your text before you leave the page.
 
 ### Answer a question
 
@@ -49,7 +49,7 @@ Tap **My answers**, then **Change** on the card. You can change an answer until 
 ### Sign out
 
 1. Check that no card shows **Not sent**.
-2. Open `<app address>`, then **Settings**, then **Sign out**. This also signs you out of **Review**.
+2. Open `<app address>`. Tap **You**, then **Settings**, then **Sign out**. This also signs you out of **Review**.
 
 ### Audio clips
 

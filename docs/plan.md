@@ -76,7 +76,7 @@ Search and quizzes accept any listed romanization (design A, decided 2026-12-06)
 Each agent file states: purpose, inputs, required output format, tools allowed (e.g. reviewers are read-only), and the "definition of done" for its station.
 
 ### 3.3 Skills (`.claude/skills/`) — repeatable procedures
-`/feature` (spec → design → beads), `/build-bead <id>` (worktree, implement, test, open PR), `/review-panel <pr>` (runs skeptic, the reviewers that match the changed files and, on larger code PRs, code-quality in parallel, merges findings), `/review-packet` (writes the PR summary for the human), `/ui-options` (3 mockups published as private artifacts for you), `/content-batch` (assemble a native-review sheet), `/gate-check <phase>` (collects evidence against the gate checklist), `/adr`.
+`/feature` (spec → design → beads), `/build-bead <id>` (worktree, implement, test, open PR), `/review-panel <pr>` (runs skeptic, the reviewers that match the changed files and, on larger code PRs, code-quality in parallel, merges findings), `/review-packet` (writes the PR summary for the human), `/ui-options` (3 mockups published as private artifacts for you), `/content-batch` (assemble a native-review sheet), `/release-notes` (drafts the "What's new" entry and the release text), `/gate-check <phase>` (collects evidence against the gate checklist), `/adr`.
 
 ### 3.4 Pipeline per feature
 ```
@@ -140,7 +140,7 @@ Each gate is a beads issue flagged with `bd human`, and all beads of the next ph
 2. **Alpha 1:** about 5 users. Accounts, sync, the keyboard, the dictionary, the problem report and Parler audio. Alpha pack, signed. Only `approved` clips ship; the device voice speaks the rest, with "Draft audio".
 3. **Gate G3:** a strict pack and the strict release workflow. Only verified lessons ship.
 
-**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open bug beads with label `accessibility` at P0 or P1 · automated screen-reader tests of the Core track pass on NVDA (Windows 11) and TalkBack (Android 13, driven over ADB) · manual checks (VoiceOver, JAWS, braille) are advisory and do not block · no P0/P1 bugs open · speaker approves all lesson text and audio of Core units 1 to 9 · the G3 build is a strict pack that leaves out no lesson of units 1 to 9 ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 6).
+**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone (the performance target of the dictionary is 83, [targets](building.md#targets)) · no open bug beads with label `accessibility` at P0 or P1 · automated screen-reader tests of the Core track pass on NVDA (Windows 11) and TalkBack (Android 13, driven over ADB) · manual checks (VoiceOver, JAWS, braille) are advisory and do not block · no P0/P1 bugs open · speaker approves all lesson text and audio of Core units 1 to 9 · the G3 build is a strict pack that leaves out no lesson of units 1 to 9 ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 6).
 
 ### Phase 4 — References, feedback, beta channel
 - Interactive family tree diagram for relationship terms (incl. in-laws, speaker-gender switch; 3 design options from ux-designer first); interactive script combiner (consonant + vowel sign + conjunct → glyph + sound); interactive numbers guide.

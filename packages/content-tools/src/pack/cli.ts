@@ -217,6 +217,11 @@ async function main({
     console.log(
       `Pack ${packId} version ${version}: ${itemCount} item(s), ${byteLength} bytes. Left out: ${left}.`,
     );
+    for (const festival of built.festivalsLeftOut) {
+      console.log(
+        `Festival left out of pack ${packId}: ${festival.id} (not shipped: ${festival.because.join(', ')})`,
+      );
+    }
     console.log(formatAudioReport(packId, built.audio));
     if (built.releaseStop !== undefined) {
       console.log(`warning: a release check would stop: ${escapeControl(built.releaseStop)}`);

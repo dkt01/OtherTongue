@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-bathukamma",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Bathukamma is a festival of flowers, celebrated by women in Telangana and in some parts of Andhra Pradesh. It runs for nine days, around September or October. Women stack seasonal flowers such as tangedu and banti in layers. This flower stack is itself called a bathukamma, and it is worshipped as the goddess Gauramma.\nWomen stand in a circle, clap and sing songs around the flowers. At the end they set the flowers in water, for example in a pond. Married daughters often come to their parents' home for the festival.",
+  "items": ["te-bathukamma", "te-paata", "te-tangedu", "te-banti", "te-cheruvu", "te-puttillu"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bathukamma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-bathukamma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "region"]
+    },
+    {
+      "source": "te-src-tv9-bathukamma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

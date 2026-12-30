@@ -11,7 +11,7 @@ vi.mock('../pwa/decide', () => ({
   decideInstallBox: () => new Promise<boolean>((resolve) => (release = resolve)),
 }));
 vi.mock('../events/log', () => ({
-  getEventLog: () => ({ appendEvent: async () => {}, events: async () => [] }),
+  getEventLog: () => ({ appendEvent: async (event: unknown) => event, events: async () => [] }),
 }));
 vi.mock('./start', () => ({
   prepareLesson: async () => () => ({

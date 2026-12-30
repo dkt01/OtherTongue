@@ -41,7 +41,7 @@ describe('lesson examples', () => {
     const example = target.querySelector<HTMLElement>('.example')!;
     expect(example.textContent).toBe('అమ్మ');
     expect(example.lang).toBe('te');
-    expect(example.style.fontFamily).toBe('var(--font-te)');
+    expect(example.style.fontFamily).toBe('var(--s-script-font)');
   });
 
   it('names the list with its heading', () => {

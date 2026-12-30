@@ -8,7 +8,15 @@
   import { DICTIONARY_PATH } from '../path/routes';
   import { loadDictionary, resolve, type Dictionary, type Word } from './data';
   import './dictionary.css';
-  import { entryPath, FROM_ENTRY, FROM_RESULTS, LOADING, NO_PACK, type Visit } from './view';
+  import {
+    entryPath,
+    FROM_ENTRY,
+    FROM_RESULTS,
+    LOADING,
+    NO_PACK,
+    OPENED_NOTE,
+    type Visit,
+  } from './view';
 
   let {
     visit,
@@ -26,8 +34,8 @@
     /** True if the list is beside the entry: then there is no "Back" button. */
     beside: boolean;
     onback: () => void;
-    /** A synonym link. */
-    onopen: (id: string) => void;
+    /** A link of the entry to another dictionary page. `state` marks its history entry. */
+    onopen: (path: string, state: object) => void;
     /** The ID in the path is an alias or a form: the page shows the lexeme with this ID. */
     onredirect: (id: string) => void;
   } = $props();
@@ -77,7 +85,13 @@
     const focused = document.activeElement;
     const lost = !focused || focused === document.body;
     if (again ? lost : visit.how !== 'load' && focused?.id !== 'dictionary-search') {
-      heading?.focus();
+      // "Back" from a culture note puts the focus on the link that opened it (festivals.md 8.10).
+      const link =
+        visit.how === 'history' && history.state?.[OPENED_NOTE]
+          ? document.querySelector<HTMLElement>('[data-focus="culture-note"]')
+          : null;
+      // Beside the list, the focus does not scroll: a high entry would move the list.
+      (link ?? heading)?.focus({ preventScroll: beside && !link });
     }
   }
 
@@ -120,6 +134,11 @@
 {#if phase === 'loading'}
   <h1 tabindex="-1" bind:this={heading}>Dictionary</h1>
   <p>{LOADING}</p>
+  <div class="blocks" aria-hidden="true">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
 {:else if word}
   <h1 class="headword" tabindex="-1" lang="te" bind:this={heading}>{word.script}</h1>
   <p class="roman" lang="te-Latn">{word.romanization_casual[0]}</p>
@@ -141,5 +160,5 @@
   {:else}
     <p role="alert">The word did not load. Try again.</p>
   {/if}
-  <button type="button" class="button" onclick={onretry}>Try again</button>
+  <button type="button" class="button primary" onclick={onretry}>Try again</button>
 {/if}

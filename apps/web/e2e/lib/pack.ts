@@ -6,7 +6,13 @@ import { createHash } from 'node:crypto';
 import { PACK_ID } from '../../src/lib/packs/id';
 
 /** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
-const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
+const LISTS = {
+  track: 'tracks',
+  unit: 'units',
+  lesson: 'lessons',
+  note: 'notes',
+  festival: 'festivals',
+} as const;
 
 /** Clip files by path. A clip is synthetic unless it is given as `{ body, synthetic: false }`. */
 export type Clips = Record<string, Buffer | { body: Buffer; synthetic: false }>;

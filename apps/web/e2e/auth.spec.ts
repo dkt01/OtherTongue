@@ -35,6 +35,24 @@ test.describe('with nobody signed in', () => {
     await expect(h1(page)).not.toHaveText('Sign in');
   });
 
+  test('a first visit makes no database, and requests the pack when the learner starts', async ({
+    page,
+  }) => {
+    const packRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/packs/')) packRequests.push(request.url());
+    });
+    await serveCourse(page);
+    await page.goto('/');
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+    expect(packRequests).toEqual([]);
+
+    await page.getByLabel('Username').fill(E2E_USER.username);
+    await expect.poll(() => packRequests.length).toBeGreaterThan(0);
+  });
+
   test('a password manager can fill the forms', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(h1(page)).toHaveText('Sign in');
@@ -74,9 +92,9 @@ test.describe('with nobody signed in', () => {
     await fillSignIn(page);
     await signInButton(page).click();
     const notice = page.getByText('Your account has no verified email address.');
-    await expect(notice).toBeVisible();
-    // Read both in one evaluate call, so that the home screen cannot draw its new heading (when
-    // the course loads) between the two reads.
+    // The notice comes with the lessons, and their install can take long on a loaded machine.
+    await expect(notice).toBeVisible({ timeout: 30_000 });
+    // One evaluate call reads both elements from the same page state.
     const after = await page.evaluate(
       () =>
         !!(
@@ -103,7 +121,7 @@ test.describe('with nobody signed in', () => {
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
     await tabTo(page, 'Sign in');
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
   });
 
@@ -223,7 +241,7 @@ test.describe('with nobody signed in', () => {
     await page.goto('/sign-up');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByLabel('Invite code')).toHaveCSS('border-top-width', '3px');
-    await expect(page.getByLabel('Email (optional)')).toHaveCSS('border-top-width', '1px');
+    await expect(page.getByLabel('Email (optional)')).toHaveCSS('border-top-width', '2px');
     await expect(summary(page)).toHaveCSS('border-top-width', '2px');
     await expectNoViolations(page);
   });
@@ -316,6 +334,8 @@ test.describe('Settings', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openHome(page);
     await page.goto('/settings');
+    // The frame of the loading state goes away when the page arrives, with a focus in it.
+    await expect(h1(page)).toHaveText('Settings');
     const script = page.getByRole('link', { name: 'Script' });
     await script.focus();
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -331,6 +351,7 @@ test.describe('sign-out', () => {
   const events = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }];
 
   async function openSettings(page: Page) {
+    await page.getByRole('link', { name: /^You/ }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(h1(page)).toHaveText('Settings');
     await expect(h1(page)).toBeFocused();

@@ -21,7 +21,7 @@
       "note": "For the request to open the door and the softening word. The word order is agent-written."
     }
   ],
-  "questions": ["pending-les-house-door-order"],
+  "questions": ["B96-04", "B96-05", "B96-08"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -29,5 +29,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

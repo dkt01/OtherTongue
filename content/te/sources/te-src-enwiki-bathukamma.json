@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-enwiki-bathukamma",
+  "language": "te",
+  "source_type": "website",
+  "title": "Wikipedia: Bathukamma",
+  "url": "https://en.wikipedia.org/w/index.php?title=Bathukamma&oldid=1387668601",
+  "accessed": "2026-12-27",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-27. Facts only."
+}

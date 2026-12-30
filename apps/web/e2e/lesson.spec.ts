@@ -7,16 +7,22 @@ import {
   finishLesson,
   fixture,
   goToStep,
+  passRetype,
   heading,
   LESSON_ID,
   openLesson,
+  passWords,
   PAUSE_MS,
   press,
+  resultHeading,
   reviews,
   storedEvents,
   storedSetting,
+  wordPlace,
+  WORDS,
 } from './lib/lesson';
 import { serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 test('a lesson runs from start to end and saves its events', async ({ page }) => {
@@ -40,7 +46,7 @@ test('a lesson runs from start to end and saves its events', async ({ page }) =>
   ]);
 
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -74,7 +80,7 @@ test('leaving a lesson asks first, and the next run starts at step 1', async ({ 
 
   await press(page, 'Leave lesson');
   await dialog.getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 
   await page.goto(`/lesson/${LESSON_ID}`);
   await press(page, 'Start lesson');
@@ -151,7 +157,7 @@ test('the browser back gesture works like "Back"', async ({ page }) => {
 test('a back or forward gesture focuses a new heading, so it is announced', async ({ page }) => {
   await openLesson(page);
   await press(page, 'Start lesson');
-  await press(page, 'Continue');
+  await passWords(page);
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
 
@@ -187,14 +193,14 @@ test('after leaving, the focus is on the home heading, and forward opens the les
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
 
   await page.goForward();
   await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('Fixture lesson');
   await page.goBack();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -205,7 +211,7 @@ test('a second forward gesture after leaving stays on the lesson start screen', 
   await goToStep(page, 3);
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 
   await page.goForward();
   await expect(heading(page)).toHaveText('Fixture lesson');
@@ -230,7 +236,7 @@ test('after a reload in a lesson, one back gesture on the start screen goes home
 
   // Not `goBack`: the player passes the entries from before the reload by itself.
   await page.evaluate(() => window.history.back());
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -239,16 +245,16 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   // Forward opens the lesson, so the home entry is just before it in the same page.
   await page.goForward();
   await press(page, 'Start lesson');
-  await press(page, 'Continue');
+  await passWords(page);
   await expectStep(page, 2, 'Note');
 
   // As from the history menu of the browser: three entries at once.
   await page.evaluate(() => window.history.go(-3));
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL('/');
 });
@@ -312,7 +318,7 @@ test('when the player cannot load, the error screen has a way home', async ({ br
   await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
   await expect(button(page, 'Try again')).toBeVisible();
   await button(page, 'Back to the path').click();
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(heading(page)).toBeFocused();
   await context.close();
 });
@@ -321,7 +327,7 @@ test('on the end screen, the back gesture goes to the path', async ({ page }) =>
   await openLesson(page);
   await finishLesson(page);
   await page.goBack();
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
   await expect(page).toHaveURL('/');
 });
 
@@ -357,7 +363,8 @@ test('the "Romanization" switch adds nothing to a quiz before the answer', async
   // The meanings are the answer choices. No other text gives one.
   await expect(page.locator('.stim')).not.toContainText('mother');
   await press(page, 'Show answer');
-  await expect(step).toContainText('amma');
+  // The result is in the action bar.
+  await expect(page.locator('.abar')).toContainText('amma');
 });
 
 test('the helper switches hide romanization and English in a word step', async ({ page }) => {
@@ -380,7 +387,7 @@ test('the helper switches hide romanization and English in a word step', async (
   await expect(card).toContainText('amma');
   await expect(card.locator('.rom')).toBeFocused();
 
-  await press(page, 'Continue');
+  await passWords(page);
   await expectStep(page, 2, 'Note');
   const note = page.locator('ul.items');
   await expect(note).toContainText('amma');
@@ -424,7 +431,7 @@ test('with "Sound steps" off, a listening step is a reading version', async ({ p
   await press(page, 'Show answer');
   await press(page, 'Continue');
   await press(page, 'Show answer');
-  await press(page, 'Continue');
+  await passRetype(page);
   await press(page, 'Done');
   await expect(page.getByText('1 step read, not scored (sound off).')).toBeVisible();
   // The last event is stored, so all the events before it are stored too.
@@ -436,7 +443,7 @@ test('with no Telugu voice, a sound step says why it is a reading version', asyn
   await openLesson(page, { voice: false });
   await press(page, 'Start lesson');
   await expect(page.getByText('No audio for this word')).toBeVisible();
-  await press(page, 'Continue');
+  await passWords(page);
   await press(page, 'Continue');
   await press(page, 'Show answer');
   await press(page, 'Continue');
@@ -494,7 +501,8 @@ test('on a tracing step, "Done" is before "Back" for the keyboard and after it o
   await goToStep(page, 7);
   const done = button(page, 'Done');
   const back = button(page, 'Back');
-  await heading(page).focus();
+  // "Done" is the first control of the action bar, after the part that scrolls.
+  await button(page, 'Report a problem').focus();
   await page.keyboard.press('Tab');
   await expect(done).toBeFocused();
   await page.keyboard.press('Tab');
@@ -519,13 +527,18 @@ test('a lesson works with the keyboard only, and the focus follows', async ({ pa
   await openLesson(page);
   await activate(page, 'Start lesson');
   await expect(heading(page)).toBeFocused();
+  // The 3 words of the step. The bars are pinned, so the focus stays on the button.
+  await activate(page, 'Next word');
+  await expect(button(page, 'Next word')).toBeFocused();
+  await activate(page, 'Next word');
+  await expect(button(page, 'Continue')).toBeFocused();
   await activate(page, 'Continue');
   await expect(heading(page)).toHaveText('Note');
   await expect(heading(page)).toBeFocused();
   await activate(page, 'Continue');
   await activate(page, 'Show answer');
-  // After "Show answer" the focus is on the main button.
-  await expect(button(page, 'Continue')).toBeFocused();
+  // After "Show answer" the focus is on the heading of the result.
+  await expect(resultHeading(page)).toBeFocused();
   await activate(page, 'Continue');
   await activate(page, 'Skip this step');
   await activate(page, 'Back');
@@ -540,7 +553,8 @@ test('a lesson works with the keyboard only, and the focus follows', async ({ pa
   await activate(page, 'Show answer');
   await activate(page, 'Continue');
   await activate(page, 'Show answer');
-  await activate(page, 'Continue');
+  await activate(page, 'Check');
+  await activate(page, 'Continue without typing');
   await activate(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
   await expect(heading(page)).toBeFocused();
@@ -554,7 +568,7 @@ test('a lesson that is not on the device shows an error with a way out', async (
   await press(page, 'Try again');
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Lessons');
+  await expect(heading(page)).toHaveText('Learn');
 });
 
 test('a lesson with a missing record shows the content update screen', async ({ page }) => {
@@ -568,7 +582,7 @@ test('a lesson with a missing record shows the content update screen', async ({ 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
   );
@@ -606,13 +620,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(button(page, 'Start lesson')).toBeVisible();
     await check('start');
     await press(page, 'Start lesson');
-    await check('new words');
-    await press(page, 'Continue');
+    await passWords(page, WORDS, () => check('new words'));
     await check('note');
     await press(page, 'Continue');
     await check('recognition');
     await press(page, 'Back');
     await check('earlier step');
+    await press(page, 'Back');
+    await expect(wordPlace(page)).toHaveText(`Word ${WORDS} of ${WORDS}`);
+    await check('earlier new words');
+    await press(page, 'Back');
+    await check('earlier new words, with "Next word"');
     await press(page, 'Return to step 3');
     await press(page, 'Show answer');
     await check('answer shown');
@@ -630,7 +648,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await press(page, 'Check');
     await check('recall');
     await press(page, 'Show answer');
-    await press(page, 'Continue');
+    await check('retype');
+    await passRetype(page);
     await check('tracing');
     await press(page, 'Leave lesson');
     await check('leave dialog');

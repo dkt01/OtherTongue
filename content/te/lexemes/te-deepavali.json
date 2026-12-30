@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-deepavali",
+  "language": "te",
+  "script": "దీపావళి",
+  "romanization_iso15919": "dīpāvaḷi",
+  "romanization_casual": ["deepavali", "dipavali", "deepaavali", "deepawali"],
+  "search_spellings": ["diwali"],
+  "gloss_en": ["Deepavali, the festival of lights"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-deepavali",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-deepavali",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tv9-deepavali-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "diwali is the Hindi and English word, so it is search-only. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

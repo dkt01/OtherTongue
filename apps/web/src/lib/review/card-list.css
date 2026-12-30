@@ -1,0 +1,93 @@
+/*
+ * The list of cards of one set, and its progress bar (docs/design-standard/components/content.md,
+ * "Review portal card"). QuestionSet.svelte and AudioQueue.svelte import it. The file stays
+ * loaded after the reviewer leaves, so each rule names the review page (card-list.test.ts).
+ */
+
+/* A pill. With forced colors its fills are `Highlight` and `Canvas`, so it gets an edge. */
+.path:where(.review) .progress progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  border: 0;
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--s-color-track);
+  overflow: hidden;
+}
+.path:where(.review) .progress progress::-webkit-progress-bar {
+  background: var(--s-color-track);
+}
+.path:where(.review) .progress progress::-webkit-progress-value {
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--s-color-accent);
+}
+.path:where(.review) .progress progress::-moz-progress-bar {
+  border-radius: var(--c-shape-radius-chip);
+  background: var(--s-color-accent);
+}
+.path:where(.review) .progress p {
+  margin: var(--c-space-1) 0;
+}
+/* "Not sure" and "Skip". ReviewCard.svelte and AudioCard.svelte say when the row sticks. */
+.path:where(.review) .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-space-2);
+  justify-content: flex-end;
+  margin-inline: calc(-1 * var(--c-space-3));
+  padding: var(--c-space-2) var(--c-space-3);
+  background: var(--s-color-accent-soft);
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+}
+.path:where(.review) .card-actions .button {
+  min-height: var(--c-size-target-portal);
+  min-width: 6rem;
+}
+.path:where(.review) .far-undo {
+  margin: var(--c-space-2) var(--c-space-3);
+}
+.path:where(.review) .cards {
+  display: grid;
+  gap: var(--c-space-2);
+  list-style: none;
+  margin: var(--c-space-2) 0;
+  padding: 0;
+}
+/* A card does not clip its content, so the focus ring of its row is fully in view. */
+.path:where(.review) .cards > li {
+  min-width: 0;
+  border: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  border-radius: var(--c-shape-radius-card);
+  background: var(--s-color-card);
+}
+/* The word of the open card reads the width of the card as 100cqi (Context.svelte). */
+.path:where(.review) .cards > li.open {
+  container-type: inline-size;
+  border: var(--c-shape-line-strong) solid var(--s-color-accent);
+}
+/* The fill follows the round top corners of the card, inside its edge. */
+.path:where(.review) .cards > li.open > .head {
+  --_inner: calc(var(--c-shape-radius-card) - var(--c-shape-line-strong));
+  background: var(--s-color-accent-soft);
+  border-radius: var(--_inner) var(--_inner) 0 0;
+}
+.path:where(.review) .cards > li.open .kind {
+  color: var(--s-color-text);
+  font-weight: var(--c-type-weight-strong);
+}
+.path:where(.review) .cards .body {
+  padding: 0 var(--c-space-3) var(--c-space-3);
+}
+/* The sticky "Not sure" and "Skip" row must not hide the control that has the focus. */
+.path:where(.review) .cards .body :is(button, input, textarea, summary, a):not(.card-actions *) {
+  scroll-margin-top: calc(var(--actions-height, 6rem) + 0.5rem);
+}
+@media (forced-colors: active) {
+  .path:where(.review) .progress progress {
+    border: 1px solid CanvasText;
+  }
+  .path:where(.review) .cards > li.open {
+    border-color: Highlight;
+  }
+}

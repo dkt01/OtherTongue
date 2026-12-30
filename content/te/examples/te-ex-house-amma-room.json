@@ -17,7 +17,7 @@
       "note": "The source shows that a sentence of this pattern has no verb. The source does not show that a noun before a second noun can name the owner. That point is agent knowledge."
     }
   ],
-  "questions": ["pending-les-house-amma-gadi"],
+  "questions": ["B96-01"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -7,6 +7,7 @@ import { formatLessonStates } from './lesson-states.ts';
 import { validateContent } from './validate.ts';
 import { formatReady } from './ready.ts';
 import { formatReport } from './verification-report.ts';
+import { formatFestivalReport } from './festival-report.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../..');
 
@@ -57,7 +58,7 @@ function main(argv: string[]): number {
   const text = `${formatSummary(summary)}
 ${formatLessonStates(lessons)}
 ${formatReady(result.ready)}
-${result.verification ? `${formatReport(result.verification)}\n` : ''}${line}
+${result.verification ? `${formatReport(result.verification)}\n` : ''}${result.festivalReport ? `${formatFestivalReport(result.festivalReport)}\n` : ''}${line}
 ${notice}`;
   if (errors.length > 0) {
     console.error(text);

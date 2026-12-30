@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
 import { h1, keepLetters, link, openHome, PHONE, serveCourse } from './lib/course';
 import { press } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 import { signedIn } from './lib/signed-in';
@@ -46,9 +47,10 @@ const startLesson = (page: Page) => page.getByRole('button', { name: 'Start less
 /**
  * Work-around: waits until the page is quiet after a load. Without it, a "Reload" tap right after
  * a load did not activate the waiting worker in about 3 of 300 runs under load (0 of 300 with it).
- * The cause in Chromium is unproven (bead OtherTongue-uei.49). The app has a fallback for this
- * (RELOAD_FALLBACK_MS), and one test below taps with no settle. The other tests settle, so they
- * test one thing each.
+ * One measured cause is a request that the old worker still holds (bead OtherTongue-vptw). Other
+ * causes are possible. The app has a fallback for this (RELOAD_FALLBACK_MS), and one test below
+ * taps right after a load with no settle. The other tests that tap right after a load settle
+ * first, so they test one thing each.
  */
 const settle = (page: Page) => page.waitForLoadState('networkidle');
 
@@ -76,7 +78,7 @@ const waitingWorker = (page: Page) =>
     .toBe(true);
 
 async function openFirstLesson(page: Page) {
-  await link(page, 'Start lesson 1').click();
+  await link(page, 'Open lesson 1').click();
   await expect(startLesson(page)).toBeVisible();
 }
 
@@ -135,6 +137,29 @@ test('"Reload" right after the app starts loads the new version, with no settle'
   await expect(h1(page)).toBeVisible();
 });
 
+test('"Reload" loads the new version while an API request has no answer', async ({
+  page,
+  site,
+}) => {
+  await openApp(page);
+  site.deploy();
+  await comeBack(page);
+  await waitingWorker(page);
+  await page.reload();
+  await expect(reload(page)).toBeVisible();
+  // Only the held request below can delay the new version.
+  await settle(page);
+  // A worker that answers this request cannot activate until the answer comes (bead
+  // OtherTongue-vptw).
+  const arrived = site.hold('/api/held');
+  await page.evaluate(() => void fetch('/api/held').catch(() => {}));
+  await arrived;
+
+  await reload(page).click();
+  await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);
+  await expect(h1(page)).toBeVisible();
+});
+
 test('"Later" hides the notice until the next app start, with the keyboard only', async ({
   page,
   site,
@@ -146,9 +171,7 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   await expect(notice(page)).toBeVisible();
   await markDocument(page);
 
-  // The order on a phone: "Skip to content", "Help", "Settings", the dictionary link, then the notice.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  // The order on a phone: "Skip to content", "Help", then the notice. The place bar is after the page.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -173,8 +196,6 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   expect(await isNewVersion(page)).toBe(false);
   await settle(page);
 
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -278,7 +299,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     site.deploy();
     await comeBack(page);
     await expect(notice(page)).toBeVisible();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(

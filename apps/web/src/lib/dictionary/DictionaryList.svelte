@@ -1,17 +1,27 @@
-<!-- The search field, the status region and the results (spec dictionary.md sections 5 to 7). -->
+<!--
+  The search field, the status region, and the results or the word list (spec dictionary.md
+  sections 5 to 7 and 16). The word list is a lazy chunk of its own.
+-->
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { onEventAppended } from '../events/log';
-  import { plainClick } from '../path/plain-click';
   import Icon from '../player/Icon.svelte';
   import { syncStore } from '../sync/store.svelte';
   import { teluguLang } from '../telugu';
-  import { hasLearnedWord, loadDictionary, type Dictionary, type Searcher } from './data';
+  import {
+    hasFestival,
+    hasLearnedWord,
+    inMemory,
+    loadDictionary,
+    type Dictionary,
+    type Searcher,
+  } from './data';
   import './dictionary.css';
+  import ListBlocks from './ListBlocks.svelte';
   import { readLearnedIds, readOnlyLearned, writeOnlyLearned } from './learned';
+  import ResultRow from './ResultRow.svelte';
   import type { SearchResult } from './search';
   import {
-    entryPath,
     LOADING,
     markStart,
     NO_PACK,
@@ -22,18 +32,25 @@
     statusText,
     type Visit,
   } from './view';
+  import Views from './Views.svelte';
 
   let {
     visit,
     retries,
     onretry,
     onopen,
+    onview,
+    onsettled,
   }: {
     visit: Visit;
     /** How often the learner asked to try again, on this page. */
     retries: number;
     onretry: () => void;
     onopen: (lexemeId: string) => void;
+    /** The other view of the Dictionary: its path. */
+    onview: (path: string) => void;
+    /** A load ended, with words or with a message. */
+    onsettled: () => void;
   } = $props();
 
   /** A screen reader gets a message this long after the last key. */
@@ -48,7 +65,12 @@
   let online = $state(navigator.onLine);
   let dictionary = $state.raw<Dictionary | null>(null);
   let searcher = $state.raw<Searcher | null>(null);
-  let list = $state<HTMLElement>();
+  /** The part below the status line. */
+  let below = $state<HTMLElement>();
+  let listModule = $state.raw<typeof import('./WordList.svelte') | null>(null);
+  let listFailed = $state(false);
+  /** The learner typed after the failed load: its error is not a new alert. */
+  let listAlerted = $state(false);
   let field = $state<HTMLInputElement>();
   let loading: Promise<void> | undefined;
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +82,8 @@
   /** The learner used the toggle on this page. The saved state, when it arrives, is older. */
   let chosen = false;
   let learnedIds = $state.raw<ReadonlySet<string>>(new Set());
+  /** The first read of the learned words failed (spec section 16.4, rule 8). */
+  let unread = false;
 
   const result = $derived<SearchResult | null>(
     searcher ? searcher.search(query, { onlyLearned, learnedIds }) : null,
@@ -70,26 +94,72 @@
   const rows = $derived(
     hits.slice(0, shown).map((hit) => row(dictionary!.words.get(hit.lexemeId)!, hit)),
   );
+  /** The words of the list, when the field has no query (spec section 16). */
+  const listed = $derived(
+    result?.kind === 'empty' ? searcher!.list(learnedIds, onlyLearned) : null,
+  );
+  const mark = (text: string) =>
+    searcher && markStart(text, query, searcher.normalize, searcher.aksharas);
 
   function message() {
     if (phase === 'loading') return LOADING;
     if (phase === 'no-pack') return NO_PACK;
+    if (listed) return listModule?.listStatus(listed, onlyLearned, unread) ?? '';
     return result ? statusText(result, shown, { onlyLearned, hasLearned }) : '';
   }
 
   /**
    * One status region. When a message is due, it empties first, so that a screen reader also reads
    * the same text again (spec section 5.1). It keeps the old text until then, so that the results do
-   * not move at each key.
+   * not move at each key. With no delay, the message comes in the same frame as the change, so it
+   * does not move a row of the word list (spec section 16.4, rule 3).
    */
   function announce(delay = 0) {
     clearTimeout(announceTimer);
-    announceTimer = setTimeout(async () => {
+    const say = async () => {
       status = '';
       // The empty region reaches the page before the new text.
       await tick();
       status = message();
-    }, delay);
+    };
+    if (delay) announceTimer = setTimeout(say, delay);
+    else void say();
+  }
+
+  /** The chunk of the word list. Search works without it. */
+  async function loadList() {
+    try {
+      listModule = await import('./WordList.svelte');
+      listFailed = false;
+    } catch (error) {
+      listAlerted = false;
+      console.warn('dictionary: the word list did not load', error);
+      listFailed = true;
+    }
+  }
+
+  // A wide entry page has no `dictionary-title`: its `h1` is the one in the main part.
+  const focusTitle = () => document.querySelector<HTMLElement>('main h1')?.focus();
+
+  /** The button goes away, so the title of the page takes the focus. */
+  async function retryList() {
+    focusTitle();
+    listFailed = false;
+    await loadList();
+    announce();
+  }
+
+  /**
+   * A browser moves the page when the new content is shorter than the old content. The part below
+   * the status line keeps the height that it needs, so the field and the check box stay at their
+   * places (spec section 16.4, rule 5).
+   */
+  function keepHeight() {
+    if (below) {
+      // One window at most: a list that is scrolled far does not leave a long empty page.
+      const rest = innerHeight - Math.max(0, below.getBoundingClientRect().top);
+      below.style.minHeight = `${Math.max(0, rest)}px`;
+    }
   }
 
   /** If the field goes away while it has the focus, the title takes it (spec 11.3, rule 7). */
@@ -97,12 +167,12 @@
     const held = document.activeElement === field;
     phase = next;
     await tick();
-    // A wide entry page has no `dictionary-title`: its `h1` is the one in the main part.
-    if (held) document.querySelector<HTMLElement>('main h1')?.focus();
+    if (held) focusTitle();
   }
 
   async function load(again = false) {
     phase = 'loading';
+    unread = false;
     announce();
     try {
       const found = await loadDictionary(again);
@@ -111,9 +181,11 @@
           found.searcher(),
           readLearnedIds().catch((error: unknown) => {
             console.warn('dictionary: cannot read the learned words', error);
+            unread = true;
             return new Set<string>();
           }),
           readOnlyLearned(),
+          loadList(),
         ]);
         learnedIds = learned;
         if (!chosen) onlyLearned = only;
@@ -127,13 +199,14 @@
       console.warn('dictionary: search did not start', error);
       await leaveField('error');
     }
+    onsettled();
     // A learner who types while the words load hears the result after the last key.
-    announce(Math.max(0, typedAt + SETTLE_MS - Date.now()));
+    announce(listed ? 0 : Math.max(0, typedAt + SETTLE_MS - Date.now()));
   }
 
   /** The button goes away while it loads, so the title of the page takes the focus. */
   function retry() {
-    document.querySelector<HTMLElement>('main h1')?.focus();
+    focusTitle();
     onretry();
   }
 
@@ -152,11 +225,14 @@
   }
 
   function type(value: string) {
+    keepHeight();
+    listAlerted = true;
     query = value;
     shown = PAGE_SIZE;
     opened = undefined;
     typedAt = Date.now();
-    announce(SETTLE_MS);
+    // The message of the word list comes at once.
+    announce(listed ? 0 : SETTLE_MS);
     // Not at each key: WebKit limits the number of history writes.
     clearTimeout(saveTimer);
     saveTimer = setTimeout(store, SAVE_MS);
@@ -168,7 +244,7 @@
     store();
     announce();
     await tick();
-    list?.querySelectorAll<HTMLElement>('a')[first]?.focus();
+    below?.querySelectorAll<HTMLElement>('a.result')[first]?.focus();
   }
 
   /** A lesson or a sync changed the learned words. The screen follows (spec section 8, rule 7). */
@@ -176,10 +252,14 @@
     if (phase !== 'ready') return;
     try {
       const learned = await readLearnedIds();
-      if (learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id)))
-        return;
+      const same =
+        learned.size === learnedIds.size && [...learned].every((id) => learnedIds.has(id));
+      if (same && !unread) return;
+      unread = false;
+      // An empty list has no row that a message can move.
+      const empty = listed?.count === 0;
       learnedIds = learned;
-      announce(SETTLE_MS);
+      announce(empty ? 0 : SETTLE_MS);
     } catch (error) {
       console.warn('dictionary: cannot read the learned words', error);
     }
@@ -198,7 +278,7 @@
   async function showAll() {
     setOnlyLearned(false);
     await tick();
-    list?.querySelector<HTMLElement>('a')?.focus();
+    below?.querySelector<HTMLElement>('a.result')?.focus();
   }
 
   onMount(() => onEventAppended(() => void refreshLearned()));
@@ -225,7 +305,7 @@
     // The learner moved the focus while the words loaded.
     if (document.activeElement !== before && document.activeElement !== document.body) return;
     const link = id
-      ? list?.querySelector<HTMLElement>(`[data-focus="row-${CSS.escape(id)}"]`)
+      ? below?.querySelector<HTMLElement>(`[data-focus="row-${CSS.escape(id)}"]`)
       : null;
     if (link) link.focus();
     else if (document.activeElement !== field) {
@@ -240,6 +320,8 @@
     untrack(() => {
       const first = !loading;
       if (entryId && !first) return;
+      // The next page does not keep the height of the last change.
+      if (how !== 'open' && below) below.style.minHeight = '';
       // A timer that waits would write to the entry of another page.
       clearTimeout(saveTimer);
       saveTimer = undefined;
@@ -261,6 +343,13 @@
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
+<!-- The 2 views, if the pack has a festival (festivals.md section 8, rule 9). While the app reads
+     the pack, the control keeps its place free, so that the field does not move when it comes. -->
+{#if phase === 'loading'}
+  <div class="view-switch"></div>
+{:else if dictionary && hasFestival(dictionary)}
+  <Views culture={false} onopen={onview} />
+{/if}
 {#if phase === 'loading' || phase === 'ready'}
   <div class="search-field">
     <label for="dictionary-search">Search words</label>
@@ -289,7 +378,10 @@
       type="checkbox"
       data-focus="only-learned"
       checked={onlyLearned}
-      onchange={(event) => setOnlyLearned(event.currentTarget.checked)}
+      onchange={(event) => {
+        keepHeight();
+        setOnlyLearned(event.currentTarget.checked);
+      }}
     />
     <span>Only learned words</span>
   </label>
@@ -305,83 +397,61 @@
 {/if}
 <p class="status-line" role="status">{status}</p>
 
-{#snippet telugu(text: string, size: 'mid' | 'small')}
-  {@const parts = searcher && markStart(text, query, searcher.normalize, searcher.aksharas)}
-  <span class={size} lang="te">
-    {#if parts}
-      <!-- The name of the link holds the whole word, not its parts. -->
-      <span aria-hidden="true"><mark>{parts[0]}</mark>{parts[1]}</span>
-      <span class="visually-hidden">{text}</span>
-    {:else}
-      {text}
+<div bind:this={below}>
+  {#if phase === 'loading'}
+    <!-- With the words in memory, the list comes at once: no block flashes. -->
+    {#if !inMemory()}
+      <ListBlocks />
     {/if}
-  </span>
-{/snippet}
-
-{#if phase === 'loading'}
-  <div aria-hidden="true">
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-  </div>
-{:else if phase === 'no-pack'}
-  <p>
-    {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,
-    the dictionary works offline.
-  </p>
-  <button type="button" class="button" onclick={retry}>Try again</button>
-{:else if phase === 'error'}
-  <div class="notice" role="alert">
-    <p><strong>Search did not start.</strong></p>
-    <p>Your progress is not affected. Try again.</p>
-    <button type="button" class="button" onclick={retry}>Try again</button>
-  </div>
-{:else if rows.length > 0}
-  <ul class="results" bind:this={list}>
-    {#each rows as word (word.id)}
-      <li>
-        <a
-          class="result"
-          data-focus="row-{word.id}"
-          href={entryPath(word.id)}
-          aria-current={visit.entryId === word.id ? 'true' : undefined}
-          onclick={plainClick(() => open(word.id))}
-        >
-          <span class="grow">
-            {@render telugu(word.script, 'mid')}
-            <span class="line">
-              <span class="roman" lang="te-Latn">{word.romanization}</span>
-              <span class="muted">{word.gloss}</span>
-            </span>
-            {#if word.meaning}
-              <span class="matched">Matched: {word.meaning}</span>
-            {/if}
-            {#if word.form}
-              <span class="matched">
-                Matched {word.form.label}:
-                {@render telugu(word.form.script, 'small')}
-                <span lang="te-Latn">{word.form.romanization}</span>
-              </span>
-            {/if}
-            {#if word.unverified || (word.learned && !onlyLearned)}
-              <span>
-                {#if word.learned && !onlyLearned}
-                  <span class="tag learned"><Icon name="check" /> Learned</span>
-                {/if}
-                {#if word.unverified}
-                  <span class="tag"><Icon name="alert" /> Unverified</span>
-                {/if}
-              </span>
-            {/if}
-          </span>
-          <Icon name="next" />
-        </a>
-      </li>
-    {/each}
-  </ul>
-  {#if hits.length > shown}
-    <button type="button" class="button more" data-focus="more" onclick={showMore}>
-      Show {PAGE_SIZE} more
-    </button>
+  {:else if phase === 'no-pack'}
+    <p>
+      {online ? '' : 'You are offline. '}Connect to the internet to download the words. After that,
+      the dictionary works offline.
+    </p>
+    <button type="button" class="button primary" onclick={retry}>Try again</button>
+  {:else if phase === 'error'}
+    <div class="notice" role="alert">
+      <p><strong>Search did not start.</strong></p>
+      <p>Your progress is not affected. Try again.</p>
+      <button type="button" class="button primary" onclick={retry}>Try again</button>
+    </div>
+  {:else if listed}
+    {#if listModule}
+      {@const WordList = listModule.default}
+      <!-- A change of the check box starts the list at its first letter. -->
+      {#key onlyLearned}
+        <WordList
+          groups={listed.groups}
+          {onlyLearned}
+          current={visit.entryId}
+          onopen={open}
+          onshowall={showAll}
+        />
+      {/key}
+    {:else if listFailed}
+      <p class="list-error" role={listAlerted ? undefined : 'alert'}>
+        <Icon name="alert" /> The word list did not load. You can still search.
+      </p>
+      <button type="button" class="button primary" onclick={retryList}>Try again</button>
+    {/if}
+  {:else if rows.length > 0}
+    <ul class="results">
+      {#each rows as word (word.id)}
+        <li>
+          <ResultRow
+            {word}
+            current={visit.entryId === word.id}
+            learnedTag={!onlyLearned}
+            {mark}
+            onopen={open}
+          />
+        </li>
+      {/each}
+    </ul>
+    {#if hits.length > shown}
+      <button type="button" class="button more" data-focus="more" onclick={showMore}>
+        Show {PAGE_SIZE} more
+      </button>
+    {/if}
   {/if}
-{/if}
+</div>

@@ -155,7 +155,9 @@ A conjunct has no vowel sign. A syllable item and a vowel-sign item never have t
 
 ### Short and long vowels
 
-No listening step, matching step with `audio`, or recognition step with `audio` holds both a short vowel and its long partner (for example అ and ఆ). A device voice that says one letter alone can make the two sound the same length. The validator does not check this rule.
+No listening step, matching step with `audio`, or recognition step with `audio` holds two akshara that differ only in vowel length (bead OtherTongue-6l7.219). This applies to letters (అ and ఆ), signs and syllables (కి and కీ). A consonant has the short vowel a, so క and కా are such a pair. A device voice that says one akshara alone can make the two sound the same length (bead OtherTongue-6l7.199).
+
+The rule covers each akshara of the step: the target, the choices and the pairs. The exception: both akshara have a clip in state `approved`. The validator checks this rule for akshara items only. It does not check words.
 
 ### Clip text frames
 
@@ -279,6 +281,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` or `typing` target or `accepts` entry that is an akshara.                                                                                                                         |
 | Order           | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons.                                                                |
 | Typing          | A `typing` step is in a lesson whose `strand` is `speech`. A typing target is not met and has a `gloss` prompt (a word that is not met passes only as a decodable word with an `audio` prompt). A typing `accepts` entry is not met; a decodable word does not pass (ADR-0010 section 5, rule 14).                   |
+| Vowel length    | A sound step holds two akshara that differ only in vowel length, and they do not both have an `approved` clip (section 3, "Short and long vowels").                                                                                                                                                                      |
 | Files           | `shipped-ids.json` is not JSON.                                                                                                                                                                                                                                                                                      |
 
 ### Warnings
@@ -370,11 +373,11 @@ Lessons: 4 (a strict pack keeps 1, an alpha pack keeps 3)
 2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
 3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
 4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply. If the learner turns sound on again after the voice-check answer "No" for that voice or "I cannot hear audio", the player removes that answer. The next press of a play button asks again.
-5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9. The header button has the fixed name "Sound". If the learner turns sound off on an open sound step, that step changes to the reading version at once. A step that already shows a reading version, or already has an answer, does not change. The new value applies from the next step. An open step that counts as a hint (`look-back`, section 9) can also change to the reading version. It keeps the outcome `hint` and its review record. "Continue" sends `skip`, which adds no record.
+5. The "Sound steps" setting, the "Sound" switch and the reading version follow ADR-0012 section 6, rules 5 to 9. The "Sound" switch is one of the helper switches. It is in the part that scrolls of the lesson start and of each step ([design standard](../design-standard/layout-navigation.md#page-templates), template "Task"). ADR-0012 names it "the header button", because it was in the lesson header then. It has the fixed name "Sound". If the learner turns sound off on an open sound step, that step changes to the reading version at once. A step that already shows a reading version, or already has an answer, does not change. The new value applies from the next step. An open step that counts as a hint (`look-back`, section 9) can also change to the reading version. It keeps the outcome `hint` and its review record. "Continue" sends `skip`, which adds no record.
 
 | Case                                                                                                                                                                  | What a step with an audio facet shows                                                                                                         |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Sound steps" is off (set by the header button, the voice-check answer "I cannot hear audio", or the Settings screen of bead OtherTongue-zf7, which is not built yet) | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
+| "Sound steps" is off (set by the "Sound" switch, the voice-check answer "I cannot hear audio", or the Settings screen of bead OtherTongue-zf7, which is not built yet) | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
 | On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No"                                                 | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`.                             |
 | On, the voice check passed, playback fails                                                                                                                            | "Audio is not available on this device" in a polite status region, the skip and "Show reading version"                                        |
 | On, a clip or the device voice plays                                                                                                                                  | The normal step, with the skip (ADR-0010 section 5, rule 8)                                                                                   |
@@ -407,7 +410,7 @@ Cases 1 to 8 are validator fixtures in `packages/content-tools/test/lessons.test
 11. A strict pack in which a lesson has `draft: true`: the build fails.
 12. "Sound steps" off: a `listening` step shows the reading version. "Continue" gives the engine `skip`, the outcome `skipped` and no review record. The lesson completes.
 13. "Sound steps" on, an item with no shipped clip, and no Telugu voice on the device: the step shows the reading version with the heading "Reading version: no Telugu voice on this device".
-14. The header button turns sound off on a `listening` step: the current step changes to the reading version. The focus stays on the button. The Settings screen then shows "Sound steps" off. The app has no Settings screen yet, so no test checks this last sentence (bead OtherTongue-zf7).
+14. The "Sound" switch turns sound off on a `listening` step: the current step changes to the reading version. The focus stays on the switch. The Settings screen then shows "Sound steps" off. The app has no Settings screen yet, so no test checks this last sentence (bead OtherTongue-zf7).
 
 ## 8. Refreshers
 
@@ -454,6 +457,8 @@ Outcomes:
 
 A `typing` step has the state of a `recall` step (`kind: 'recall'`, and `quiz.type` is `typing`), so the actions and the step state are the same. It has an outcome in the step state. The engine makes no review record and no `results` entry for it (ADR-0010 section 5, rule 14). So `scoreOf` does not count it. The end summary counts it apart ("typed, not scored", or "read" in a reading version), and a lesson with no scored step has no score line. The `hinted` flag still works, so a later answer keeps the outcome `hint`. A typing step with an `audio` prompt can still end with `skipped`, which also has no `results` entry.
 
+A `recall` or `typing` step can also ask the learner to type the right answer when it ends. [Retype after a miss](#retype-after-a-miss) says when.
+
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
 
 The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
@@ -473,6 +478,80 @@ Rules for the caller:
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.
 2. A missing lesson ref, in a step or in `new_items`: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows the heading "We could not load this lesson." and the text "This lesson needs a content update" with the buttons "Try again" and "Back to the path", and logs the IDs.
 3. A missing due-review ref: drop that step with `resolvableDueReviews` before `startLesson`.
+4. A review session appends only the `review` records. No `lesson.*` event is stored. The `lessonId` of each record is the lesson of the copied step ([spaced repetition, section 6](spaced-repetition.md#review-session)).
+
+### Retype after a miss
+
+Decision: ADR-0010 section 10, rule 5 (amendment of 2026-12-24, bead OtherTongue-cdta.55). Bead OtherTongue-cdta.56 adds it to the engine and the player. The design standard gives the place, the look, the words, the focus and the tab order ([result bar](../design-standard/components/feedback.md#result-bar), [typed answer](../design-standard/components/input.md#typed-answer)).
+
+The step shows the right answer, and the learner types it. This is the **retype**. It is practice.
+
+**When.** Only a `recall` step and a `typing` step can ask for a retype. This applies in a lesson and in a review session. No setting turns it off.
+
+| How the step ends | Retype |
+| --- | --- |
+| `near` or `wrong` | yes |
+| `reveal` ("Show answer") | yes |
+| second `ambiguous` | yes |
+| `exact` or `variant` | no |
+| `skip` ("Skip this step", or "Continue" in a reading version) | no |
+
+The table also applies to a step that already counts as a hint (`hinted`). There, each of these ends gives the outcome `hint`, also a right answer and a skip. So the engine decides from the answer or the action, not from the outcome. The first `ambiguous` answer and `wrong-script` do not end the step. They ask again, as before.
+
+**No effect on the score.** The outcome of the step stays. The retype adds no review record, no `results` entry and no event. So the schedule, `scoreOf`, the end summary, sync and the API do not change.
+
+**What counts as right.** The engine compares the retype as it compares the first answer: the same accepted spellings, the same `accepts`, the same `allowRomanized` and the same pool. There is one difference, in the second row.
+
+| Retype | Result |
+| --- | --- |
+| `exact` or `variant` | right |
+| `ambiguous` with `inTarget` true: the spelling fits the target (or an `accepts` word) and another word | right, because the right answer is in view |
+| `ambiguous` with `inTarget` false: the spelling fits only another word | no match |
+| `near` or `wrong` | no match |
+| `wrong-script`: English letters on a `typing` step | no match |
+| An empty field, or only spaces and invisible characters | no match. The engine does not call `compareAnswer`. |
+
+Each "Check" with no match is one of the 3 tries. There is no exception.
+
+**State.** The step state gets the field `retype`. A step that asks for no retype does not have it. The other fields of the step (`attempts`, `ambiguousCount`, `lastResult`, `outcome`) keep the values of the first answer.
+
+| Field of `retype` | Value |
+| --- | --- |
+| `status` | `open`, `right` (after a right retype) or `closed` (after 3 checks with no match) |
+| `misses` | The number of checks with no match, 0 to 3 |
+| `lastResult` | The compare result of the last retype. `null` before the first one, and after an empty field. |
+
+**Actions.** The retype has no new action. `skip`, `reveal` and `look-back` do nothing after the step has its outcome.
+
+| `status` | `misses` | `answer` | `continue` | Buttons of the player |
+| --- | --- | --- | --- | --- |
+| `open` | 0 | Right: `right`. No match: `misses` is 1. | Does nothing | "Check" |
+| `open` | 1 or 2 | Right: `right`. No match: `misses` adds 1, and at 3 the status is `closed`. | Goes to the next step | "Check" and "Continue without typing" |
+| `right` | 0 to 2 | Does nothing | Goes to the next step | "Continue" |
+| `closed` | 3 | Does nothing | Goes to the next step | "Continue" |
+
+"Back" shows as on each other step. `canContinue` and `availableActions` follow this table. `isOpen` is false, because the step has its outcome.
+
+**Player.**
+
+1. While the status is `open`, the main button is "Check", also when `canContinue` is true. Enter in the field does the same as "Check". "Continue without typing" is a quiet button that sends `continue`. It comes after the first check with no match, and it stays until the status changes.
+2. The field starts empty. After a check with no match, the typed text stays, so that the learner can correct it. After `right` or `closed`, the field takes no more text.
+3. The player keeps the retype text apart from the first answer. The result always quotes the first answer.
+4. "Check" with an empty field also sends `answer`, with an empty text. "Continue without typing" shares one guard against a double press with the main button ("Check" or "Continue"). So a double tap on "Check" does not press "Continue without typing" or "Continue". A press that the player ignores is not a try. The player ignores the second press of a double press and a held Enter key. It also ignores Enter that ends an input method composition.
+5. The right answer stays in view until the learner leaves the step. The heading of the result does not change, for example "Not quite". On a `recall` step, the result also keeps the line "Also accepted: ...". It lists the casual romanizations of the target after the first one. A `typing` step, or a target with one casual romanization, has no line.
+6. After each check with no match, also the third, a text says why:
+   - `near` or `wrong`: what differs, by akshara. If the result has no differences (English letters, or Telugu and English letters together): that the text does not match.
+   - `ambiguous`: that the spelling is another word.
+   - `wrong-script`: that the step takes Telugu letters only.
+   - An empty field: to type an answer. After the third check, the field takes no more text, so an empty field then gets no reason.
+7. No text gives the number of tries, and no text blames the learner.
+8. After a right retype, a short text says "That is right." The step does not go on by itself.
+9. On a `typing` step, the field has the on-screen keyboard again while the status is `open`. On both step types, the keyboard of the device works.
+10. A sound that does not play, or a change of the "Sound" switch, does not change the retype. "Skip this step" does not show.
+11. **"Back"** shows the step before. It does not send `look-back`, because the step has its outcome. When the learner returns, the retype has the same state and the same text.
+12. **As an earlier step**, the step shows the first answer and its result, read only. It shows no field and no retype.
+13. **"Leave lesson"** works at each time. The outcome of the step is already saved (a `typing` step has nothing to save). The retype is lost, and the lesson starts again next time.
+14. The retype needs no network, and nothing stores it.
 
 ## 10. Test cases for the answer-conflict pool
 
@@ -494,7 +573,7 @@ For the tracing step UI bead (ADR-0010 section 5, rule 9):
 1. No drawing library. The canvas code is in the lesson route chunk, or loads when a tracing step appears, within the CI budget.
 2. The guide letter is DOM text in a `lang="te"` element, with a transparent canvas over it.
 3. The canvas is `aria-hidden`, or `role="img"` with an English label.
-4. "Done" is the first control that the keyboard reaches.
+4. "Done" is the first control of the action bar. It comes before "Back". The helper switches and "Report a problem" are the last items of the part that scrolls ([design standard](../design-standard/layout-navigation.md#page-templates), template "Task"). The keyboard reaches them before "Done".
 5. Stroke colors work in light, dark and forced-colors modes.
 6. The task line names the target with the meaning of its record, for example "Trace the letter aa" or "Trace the letter long o". Each target then has a different task line, also where two have one romanization. If the meaning does not have the romanization, the romanization follows it: "Trace the vowel sign aa, kaa". A learner who cannot see the glyph, or has no Telugu voice, then knows which letter it is. The "Romanization" switch does not hide it. A tracing step is not scored, so this gives away no answer.
 7. "Clear" removes the strokes. It comes after "Done" in the keyboard order.

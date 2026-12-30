@@ -32,7 +32,7 @@ export function syncTime(iso: string, now = new Date()): string {
 }
 
 export interface SyncWords {
-  /** The word in the masthead. */
+  /** The word under the place "You". */
   short: string;
   /** The first line in Settings. */
   line: string;
@@ -88,7 +88,11 @@ export function syncWords(
     case 'synced':
       return {
         short: 'Synced',
-        line: `All synced at ${syncTime(lastSuccessAt!, now)}`,
+        // A getter: the first date format of a page costs much CPU time on a slow phone, and the
+        // home screen does not show this line.
+        get line() {
+          return `All synced at ${syncTime(lastSuccessAt!, now)}`;
+        },
         detail: 'Your progress is saved to your account.',
         icon: 'check',
       };

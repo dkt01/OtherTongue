@@ -35,12 +35,13 @@
     display: block;
   }
   .reason {
-    margin-bottom: 0.5rem;
-    font-size: 0.95rem;
+    margin-bottom: var(--c-space-2);
+    font-size: var(--c-type-size-small);
   }
   h3 {
-    font-size: 1.05rem;
-    line-height: 1.5;
-    margin: 0.25rem 0 0.5rem;
+    font-size: var(--c-type-size-lead);
+    font-weight: var(--c-type-weight-strong);
+    line-height: var(--c-type-leading-body);
+    margin: var(--c-space-1) 0 var(--c-space-2);
   }
 </style>

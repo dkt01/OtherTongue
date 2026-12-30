@@ -1,7 +1,8 @@
 // The first-run tour and Help (design/OtherTongue-6l7.36, option C; bead 6l7.76).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { DESKTOP, h1, link, openHome, PHONE, serveCourse, tab } from './lib/course';
+import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -34,17 +35,18 @@ test.describe('the first run', () => {
     await expect(page).toHaveTitle('Welcome - Other Tongue');
     // The first load moves no focus.
     await expect(page.locator('body')).toBeFocused();
-    await expect(page.locator('[lang="te"]').first()).toHaveText('నమస్కారం');
+    // The logo tile of the top bar also has a letter of the script.
+    await expect(page.getByRole('main').locator('[lang="te"]').first()).toHaveText('నమస్కారం');
     await expect(page.locator('[lang="te-Latn"]').first()).toHaveText('namaskaaram');
 
     await button(page, 'Skip to lessons').click();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
-    await expect(page.getByRole('link', { name: 'Open next lesson' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open lesson 1' })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('"Start lesson 1" opens the first lesson and ends the tour', async ({ page }) => {
@@ -54,7 +56,7 @@ test.describe('the first run', () => {
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('the keyboard alone ends the tour', async ({ page }) => {
@@ -66,7 +68,7 @@ test.describe('the first run', () => {
     }
     await expect(button(page, 'Skip to lessons')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(h1(page)).toBeFocused();
   });
 
@@ -90,15 +92,15 @@ test.describe('the first run', () => {
     await page.reload();
     await expect(h1(page)).toHaveText('Before you start');
     await button(page, 'Skip to lessons').click();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
     await page.reload();
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('shows no tour before the data of the account is there', async ({ page }) => {
     await openHome(page);
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
   });
 
@@ -124,21 +126,25 @@ test.describe('the first run', () => {
         return request;
       };
     });
-    await tab(page, 'Lessons').click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await place(page, 'Learn').click();
+    // The loading page also has this heading and no tour button. The helper switches show only
+    // after home read the events and decided about the tour.
+    await expect(button(page, 'Romanization')).toBeVisible();
+    await expect(h1(page)).toHaveText('Learn');
     await expect(button(page, 'Skip to lessons')).toHaveCount(0);
-    // The patch ran: the first sync has ended now.
-    const lastSuccess = await page.evaluate(async () =>
-      (await window.otEventLog!.database()).kv.get('lastSuccessAt'),
-    );
-    expect(lastSuccess).toBeDefined();
+    // The patch ran: the first sync has ended now. Its write can end after the page shows.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => (await window.otEventLog!.database()).kv.get('lastSuccessAt')),
+      )
+      .toBeDefined();
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the welcome page has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await openFirstRun(page);
-      const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
       const violations = results.violations.flatMap((v) =>
         v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
       );
@@ -188,13 +194,13 @@ test.describe('Help', () => {
     await expect(h1(page)).toBeFocused();
   });
 
-  test('goes to the lessons by the tabs', async ({ page }) => {
+  test('goes to the lessons by the places', async ({ page }) => {
     await openHome(page);
     await link(page, 'Help').click();
     await expect(h1(page)).toHaveText('Help');
-    await tab(page, 'Lessons').click();
+    await place(page, 'Learn').click();
     await expect(page).toHaveURL('/');
-    await expect(h1(page)).toHaveText('Welcome');
+    await expect(h1(page)).toHaveText('Learn');
   });
 
   test('has no axe violations in the dark theme, and works with the keyboard', async ({ page }) => {
@@ -203,7 +209,7 @@ test.describe('Help', () => {
     await page.getByRole('link', { name: 'Help', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(h1(page)).toHaveText('Help');
-    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const results = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
@@ -232,19 +238,19 @@ test.describe('on a wide screen', () => {
       await page.emulateMedia({ colorScheme });
       await openFirstRun(page);
       const scan = async () =>
-        (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) =>
-          v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}`),
-        );
+        (
+          await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze()
+        ).violations.flatMap((v) => v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}`));
       expect(await scan()).toEqual([]);
       await button(page, 'Skip to lessons').click();
-      await expect(h1(page)).toHaveText('Lessons');
+      await expect(h1(page)).toHaveText('Learn');
       await link(page, 'Help').click();
       await expect(h1(page)).toHaveText('Help');
-      // The tabs are above the page here.
-      await expect(tab(page, 'Lessons')).toBeVisible();
+      // The places are in the rail here.
+      await expect(place(page, 'Learn')).toBeVisible();
       expect(await scan()).toEqual([]);
-      await tab(page, 'Lessons').click();
-      await expect(h1(page)).toHaveText('Lessons');
+      await place(page, 'Learn').click();
+      await expect(h1(page)).toHaveText('Learn');
     });
   }
 });

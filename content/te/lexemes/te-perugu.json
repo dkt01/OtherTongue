@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives curd and yogurt. The same spelling is also the verb perugu (to grow), which this entry does not cover. The recipe page uses the word for the yogurt of a marinade.",
+  "questions": ["B94-16c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +39,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

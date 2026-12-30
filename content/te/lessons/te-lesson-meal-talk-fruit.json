@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-meal-talk-fruit",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Fruit, banana and mango",
+  "new_items": ["te-pandu", "te-aratipandu", "te-mamidipandu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pandu", "te-aratipandu", "te-mamidipandu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-meal-fruit"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pandu",
+        "answer": "gloss",
+        "choices": ["te-tamata", "te-ullipaya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-aratipandu",
+        "answer": "gloss",
+        "choices": ["te-ullipaya", "te-paalu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-mamidipandu",
+        "answer": "gloss",
+        "choices": ["te-paalu", "te-panchadara"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pandu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-paalu", "te-panchadara"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-aratipandu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-panchadara", "te-tamata"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mamidipandu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-tamata", "te-ullipaya"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pandu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-aratipandu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-mamidipandu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pandu", "te-aratipandu", "te-mamidipandu", "te-tamata"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pandu", "te-aratipandu", "te-paalu", "te-panchadara"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

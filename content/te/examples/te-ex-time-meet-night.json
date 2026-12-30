@@ -17,6 +17,7 @@
       "note": "For the words. The sentence is agent-written."
     }
   ],
+  "questions": ["B97-21"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

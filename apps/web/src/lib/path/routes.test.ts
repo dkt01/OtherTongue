@@ -8,25 +8,20 @@ describe('home addresses', () => {
     ['/script/', 'script', null],
     ['/lessons/te-lesson-1', 'lessons', 'te-lesson-1'],
     ['/script/te-lesson-2', 'script', 'te-lesson-2'],
-    ['/progress', 'progress', null],
-    ['/progress/', 'progress', null],
-    ['/progress/te-lesson-1', 'progress', null],
   ] as const)('reads %s', (path, tab, selected) => {
     expect(parseHomePath(path)).toEqual({ tab, selected });
   });
 
-  it.each(['/nothing', '/lessons/A', '/script/a/b'])('shows the list for %s', (path) => {
-    expect(parseHomePath(path)).toEqual({ tab: 'lessons', selected: null });
-  });
+  // "/progress" was a tab of the home page. Now it opens the page "You" (places.test.ts).
+  it.each(['/nothing', '/lessons/A', '/script/a/b', '/progress', '/you'])(
+    'shows the list for %s',
+    (path) => {
+      expect(parseHomePath(path)).toEqual({ tab: 'lessons', selected: null });
+    },
+  );
 
   it('writes the address that it reads', () => {
-    for (const path of [
-      '/',
-      '/script',
-      '/progress',
-      '/lessons/te-lesson-1',
-      '/script/te-lesson-2',
-    ]) {
+    for (const path of ['/', '/script', '/lessons/te-lesson-1', '/script/te-lesson-2']) {
       expect(homePath(parseHomePath(path))).toBe(path);
     }
   });

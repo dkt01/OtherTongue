@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
+import { SIGNED_OUT } from './lib/signed-in';
 
 // ADR-0002, "Service worker caching" and test 2.
 
@@ -68,13 +69,13 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   await context.setOffline(true);
   // Keep the fixture route until offline mode is active, so no online install can fetch the real pack.
   await page.unroute('**/packs/te-core/**');
-  // The service worker fetches /api itself (NetworkOnly). If the offline mode did not reach it,
-  // this request would succeed and the test would prove nothing.
+  // The service worker has no rule for these paths, so the requests go to the network. If the
+  // offline mode were not active, they would succeed and the test would prove nothing.
   expect(await answers(page, '/api/v1/health')).toBe(false);
   expect(await answers(page, '/packs/te-core/manifest.json')).toBe(false);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   const fonts = await page.evaluate(async (text) => {
     const faces = await document.fonts.load("16px 'Noto Sans Telugu'", text);
     return faces.map((face) => face.status);
@@ -132,7 +133,7 @@ test('with no network, a new tab on any app path gets the app shell', async ({ p
 
   const tab = await context.newPage();
   await tab.goto('/lessons/not-a-file?from=home');
-  await expect(tab.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+  await expect(tab.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
 });
 
 test('the only cache that the service worker makes is the precache', async ({ page }) => {
@@ -208,4 +209,19 @@ test('a second tab reads the installed pack while another tab installs', async (
   expect(
     await tab.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')),
   ).toEqual(rows);
+});
+
+test.describe('with nobody signed in', () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test('with no network, a cached first visit shows sign-in and makes no database', async ({
+    page,
+    context,
+  }) => {
+    await loadOnce(page);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+  });
 });

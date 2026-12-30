@@ -25,7 +25,8 @@ export function packsReady() {
 }
 
 /**
- * Installs the latest pack. True if a new version was installed. A failure leaves the installed
+ * Installs the latest pack. True if the install changed the pack: a new version, or the items of
+ * the installed version again (ADR-0002, "Content packs", rule 14). A failure leaves the installed
  * pack active and gives false. Later calls share the first try; `again` starts a new one.
  */
 export function updatePack({ again = false } = {}): Promise<boolean> {

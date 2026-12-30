@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-greet-bathukamma",
+  "language": "te",
+  "source_type": "news",
+  "title": "ఆడబిడ్డలకు సీఎం రేవంత్ బతుకమ్మ శుభాకాంక్షలు",
+  "url": "https://www.v6velugu.com/cm-revanth-reddy-extends-bathukamma-greetings-celebrating-telangana%E2%80%99s-cultural-pride-and-nature-",
+  "accessed": "2026-12-27",
+  "published": "2026-10-10",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

@@ -684,3 +684,100 @@ describe('the connection that comes back', () => {
     expect(outbox.unsent).toEqual({ answers: 1, comments: 0 });
   });
 });
+
+describe('a clip of an audio set (ADR-0019 sections 4 and 5)', () => {
+  const fields = {
+    verdict: 'approve' as const,
+    correct_sounds: 5,
+    natural: 4,
+    wrong_sound: false,
+  };
+  const approve = (after: string[]) =>
+    draft({ itemId: 'i2', kind: 'audio', audio: fields, hold: false, after });
+  const skip = () => draft({ itemId: 'i1', kind: 'skipped', hold: false });
+
+  it('sends the verdict and the scores', async () => {
+    const { outbox, stub } = setup();
+    outbox.answer(approve([]));
+    await settle();
+    expect(stub.sent[0]!.body).toMatchObject({ kind: 'audio', ...fields });
+  });
+
+  it('sends the approve only after the server has the answers before it', async () => {
+    const { outbox, stub } = setup();
+    const removal = gate();
+    stub.replies.push(removal.held);
+    outbox.answer(skip(), ['i1', 'i2']);
+    outbox.answer(approve(['key-1']), ['i1', 'i2']);
+    await settle();
+    expect(keys(stub.sent)).toEqual(['key-1']);
+    expect(state(outbox, 'i2')).toMatchObject({ state: 'sending' });
+    removal.open(saved());
+    await settle();
+    expect(keys(stub.sent)).toEqual(['key-1', 'key-2']);
+  });
+
+  it('keeps the approve back while the answer before it is not sent', async () => {
+    const { outbox, stub } = setup();
+    stub.replies.push(refusal(500, 'internal'));
+    outbox.answer(skip(), ['i1', 'i2']);
+    outbox.answer(approve(['key-1']), ['i1', 'i2']);
+    await settle();
+    outbox.retry('a1', 'i2');
+    await outbox.sendAll();
+    // Sign-out tries the failed one again, and then the approve.
+    expect(keys(stub.sent)).toEqual(['key-1', 'key-1', 'key-2']);
+  });
+
+  // Offline: approve i2, then approve i1 in its place, then skip i2 and take that back.
+  it('never sends a second approve after the answer before it was undone', async () => {
+    const { outbox, stub } = setup();
+    const card = ['i1', 'i2'];
+    // The server has the first approve, and its response is lost.
+    stub.replies.push(saved(), lostResponse);
+    outbox.answer(skip(), card);
+    outbox.answer(approve(['key-1']), card);
+    await settle();
+    outbox.answer(draft({ itemId: 'i2', kind: 'skipped', hold: false }), card);
+    outbox.answer(
+      draft({ itemId: 'i1', kind: 'audio', audio: fields, hold: false, after: ['key-3'] }),
+      card,
+    );
+    outbox.answer(draft({ itemId: 'i2', kind: 'skipped' }), card);
+    outbox.undo('a1', 'i2');
+    outbox.online();
+    await settle();
+    await outbox.sendAll();
+    const approved = stub.sent.filter((each) => (each.body as AnswerBody).verdict === 'approve');
+    expect(new Set(approved.map((each) => (each.body as AnswerBody).item_id))).toEqual(
+      new Set(['i2']),
+    );
+    expect(outbox.unsent).toEqual({ answers: 0, comments: 0 });
+  });
+
+  it('makes the approve wait for the answer that replaced the one before it', async () => {
+    const { outbox, stub } = setup();
+    const card = ['i1', 'i2'];
+    stub.replies.push(lostResponse);
+    outbox.answer(draft({ itemId: 'i1' }), card);
+    await settle();
+    // Behind the lost answer, so never sent.
+    outbox.answer(skip(), card);
+    outbox.answer(approve(['key-2']), card);
+    outbox.answer(draft({ itemId: 'i1', kind: 'not_sure', hold: false }), card);
+    expect(keys(stub.sent)).toEqual(['key-1']);
+    outbox.online();
+    await settle();
+    expect(keys(stub.sent)).toEqual(['key-1', 'key-1', 'key-4', 'key-3']);
+  });
+
+  it('drops the approve with the answer before it that the server refused', async () => {
+    const { outbox, stub } = setup();
+    stub.replies.push(refusal(409, 'set_closed'));
+    outbox.answer(skip(), ['i1', 'i2']);
+    outbox.answer(approve(['key-1']), ['i1', 'i2']);
+    await settle();
+    expect(stub.sent).toHaveLength(1);
+    expect(state(outbox, 'i2')).toMatchObject({ state: 'notSent', code: 'set_closed' });
+  });
+});

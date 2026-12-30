@@ -908,13 +908,31 @@ describe('workflow', () => {
     const projects = [...config.matchAll(/^ {6}name: '([^']+)',$/gm)].map((m) => m[1]);
     assert.ok(projects.length >= 4);
     const run = job('e2e-shard') + job('e2e-timing');
-    for (const project of projects) assert.ok(run.includes(`--project=${project}`), project);
-    const shards = /shard: \[([\d, ]+)\]/.exec(job('e2e-shard'))[1].split(', ');
-    assert.deepEqual(
-      shards,
-      shards.map((_, i) => String(i + 1)),
-    );
-    assert.ok(job('e2e-shard').includes(`--shard=\${{ matrix.shard }}/${shards.length}`));
+    for (const project of projects) {
+      assert.match(run, new RegExp(`--project=${project}(?![\\w-])`), project);
+    }
+    const entries = [
+      ...job('e2e-shard').matchAll(
+        /- \{\s*browser: (\w+),\s*shard: (\d+),\s*total: (\d+),\s*projects: '([^']+)',?\s*\}/g,
+      ),
+    ];
+    for (const browser of new Set(entries.map((entry) => entry[1]))) {
+      const parts = entries.filter((entry) => entry[1] === browser);
+      // Each part of the browser, one time, with the same projects.
+      assert.deepEqual(
+        parts.map((entry) => `${entry[2]}/${entry[3]} ${entry[4]}`),
+        parts.map((_, i) => `${i + 1}/${parts.length} ${parts[0][4]}`),
+        browser,
+      );
+      // A job installs one browser only, so its projects must use that browser.
+      for (const [, project] of parts[0][4].matchAll(/--project=([\w-]+)/g)) {
+        assert.ok(project === browser || project.startsWith(`${browser}-`), project);
+      }
+    }
+    // No entry of the matrix escapes the checks above.
+    assert.ok(entries.length > 0);
+    assert.equal(entries.length, job('e2e-shard').match(/\bbrowser: /g).length);
+    assert.ok(job('e2e-shard').includes('--shard=${{ matrix.shard }}/${{ matrix.total }}'));
   });
 
   test('no release step overrides the release check (ADR-0014 section 8)', () => {

@@ -1,4 +1,12 @@
-import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
+import {
+  openContentDb,
+  type ActiveRow,
+  type Asset,
+  type ContentDb,
+  type ItemRow,
+  type Manifest,
+  type PackRow,
+} from './db';
 import { version as appVersion } from '../../../package.json';
 import { supportsApp } from './version';
 import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
@@ -29,13 +37,38 @@ const assetSlot = (file: Asset, packCache: string, folder: URL) =>
     ? { cache: FONT_CACHE, key: fontKey(file.sha256) }
     : { cache: packCache, key: new URL(file.path, folder).href };
 const lock = <T>(fn: () => Promise<T>) => navigator.locks.request('packs', fn);
+/**
+ * A build with keys treats a version that no signature check passed as not installed (ADR-0012
+ * section 8, item 6). A build with no keys accepts each version.
+ */
+const trusted = (row: PackRow | undefined, trust: PackTrust) =>
+  trust.keys.length === 0 || row?.signed === true;
 const validId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 const positive = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0;
 const hashPattern = /^[a-f0-9]{64}$/;
-/** The lists of a pack next to `items`. Their records are stored as items, tagged with this type. */
-const COURSE_LISTS = { tracks: 'track', units: 'unit', lessons: 'lesson', notes: 'note' } as const;
-type CourseLists = Partial<Record<keyof typeof COURSE_LISTS, Record<string, unknown>[]>>;
+/**
+ * The lists of a pack next to `items`. Their records are stored as items, tagged with this type.
+ * The names are also the reader revision (ADR-0002, "Content packs", rule 14). So a list that you
+ * add here installs the active version again on each device, with no other change.
+ */
+const PACK_LISTS = {
+  tracks: 'track',
+  units: 'unit',
+  lessons: 'lesson',
+  notes: 'note',
+  festivals: 'festival',
+} as const;
+type PackLists = Partial<Record<keyof typeof PACK_LISTS, Record<string, unknown>[]>>;
+const READER_LISTS = Object.keys(PACK_LISTS);
+/** False if an app that stored fewer lists installed this version. */
+const storesAllLists = (row: ActiveRow) => READER_LISTS.every((list) => row.lists?.includes(list));
+/** The paths and hashes of a file list, in one order. */
+const fileSet = (files: Asset[]) =>
+  files
+    .map((file) => `${file.path} ${file.sha256}`)
+    .sort()
+    .join('\n');
 
 /** A relative path inside the version folder. The file name must not start with a dot. */
 function safePath(path: string): boolean {
@@ -285,6 +318,88 @@ async function downloadFiles(queue: { file: Asset; slot: Slot }[], folder: URL):
   if (failure) throw failure.error;
 }
 
+/** The records of the pack file of a version, after the checks against its manifest. */
+async function fetchRecords(folder: URL, manifest: Manifest): Promise<Record<string, unknown>[]> {
+  const { bytes } = await verified(
+    new URL('pack.json', folder),
+    manifest.byteLength,
+    manifest.sha256,
+  );
+  const pack = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as {
+    packId: string;
+    version: number;
+    schemaVersion: number;
+    items: Record<string, unknown>[];
+  } & PackLists;
+  const lists = Object.entries(PACK_LISTS) as [keyof PackLists, string][];
+  if (
+    pack.packId !== manifest.packId ||
+    pack.version !== manifest.version ||
+    pack.schemaVersion !== manifest.schemaVersion ||
+    !Array.isArray(pack.items) ||
+    pack.items.length !== manifest.itemCount ||
+    !lists.every(([list]) => pack[list] === undefined || Array.isArray(pack[list]))
+  )
+    throw new Error('Pack content disagrees with manifest');
+  const records: Record<string, unknown>[] = [
+    ...pack.items,
+    // A `null` entry stays `null`, so that the ID check below refuses the pack.
+    ...lists.flatMap(([list, type]) => (pack[list] ?? []).map((r) => r && { ...r, type })),
+  ];
+  // One key space for all records, so a repeated ID would overwrite a row.
+  if (
+    !records.every((record) => record && validId(record.id)) ||
+    new Set(records.map((record) => record.id)).size !== records.length
+  )
+    throw new Error('Pack content disagrees with manifest');
+  return records;
+}
+
+/** Write the item rows of a version in chunks of 500. */
+async function putItems(
+  db: ContentDb,
+  [packId, version]: [string, number],
+  records: Record<string, unknown>[],
+  afterChunk?: () => Promise<void>,
+): Promise<void> {
+  for (let i = 0; i < records.length; i += 500) {
+    await db.packItems.bulkPut(
+      records
+        .slice(i, i + 500)
+        .map((data) => ({ packId, version, itemId: data.id as string, data })),
+    );
+    // Only a test gives `afterChunk`. A caller that runs this in a transaction must not pass it,
+    // because the transaction commits early if it waits for work outside the database.
+    if (afterChunk) await afterChunk();
+  }
+}
+
+/**
+ * Store the items of an installed version again, because an older app dropped a list (ADR-0002,
+ * "Content packs", rule 14). The files are all there, so only the items change. A manifest with
+ * other files waits for a new version.
+ */
+async function reinstallItems(
+  db: ContentDb,
+  row: PackRow,
+  folder: URL,
+  manifest: Manifest,
+  signed: boolean,
+): Promise<'installed' | 'already-installed'> {
+  if (fileSet(manifest.files) !== fileSet(row.files)) return 'already-installed';
+  const records = await fetchRecords(folder, manifest);
+  const key: [string, number] = [row.packId, row.version];
+  // One transaction: a failure keeps the old rows, and a reader sees one of the two sets.
+  await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
+    await db.packItems.where('[packId+version]').equals(key).delete();
+    await putItems(db, key, records);
+    // A build with no keys checked no signature for these rows.
+    await db.packs.update(key, { signed });
+    await db.activePacks.update(row.packId, { lists: READER_LISTS });
+  });
+  return 'installed';
+}
+
 /** Install a version under the shared lock. */
 export async function installPack(
   packId: string,
@@ -309,14 +424,23 @@ async function install(
       const active = await db.activePacks.get(packId);
       if (!validId(packId) || (requestedVersion !== undefined && !positive(requestedVersion)))
         throw new Error('Invalid pack identity');
-      if (requestedVersion !== undefined && active?.version === requestedVersion)
+      const activeRow = active && (await db.packs.get([packId, active.version]));
+      // The installed version that this build accepts. Without one, the same version installs again.
+      const current = active && trusted(activeRow, trust) ? active : undefined;
+      const stale = current !== undefined && !storesAllLists(current);
+      if (requestedVersion !== undefined && current?.version === requestedVersion && !stale)
         return 'already-installed';
       if (requestedVersion !== undefined && requestedVersion < (active?.highestVersion ?? 0))
         throw new Error('Pack downgrade refused');
       const root = new URL(`${packId}/`, new URL(base, location.href));
       const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
-      // Verify the raw bytes before the app parses them.
-      if (trust.keys.length > 0) {
+      const signed = trust.keys.length > 0;
+      const manifestSha256 = signed ? await sha256Hex(manifestBytes.bytes) : undefined;
+      // Verify the raw bytes before the app parses them. The signature of the last verified
+      // manifest of the active version passed already, and the check costs much CPU time on a slow
+      // phone, so the same bytes do not get it again. A reinstall writes new rows, so it checks the
+      // signature with the current key list.
+      if (signed && (stale || current?.manifestSha256 !== manifestSha256)) {
         const signature = await readBounded(new URL('manifest.sig', root), SIGNATURE_BYTES);
         if (!signedByListedKey(manifestBytes.bytes, signature.bytes, trust.keys))
           throw new Error('Pack signature refused');
@@ -328,65 +452,32 @@ async function install(
       validateManifest(manifest, packId, version);
       if (version < (trust.minVersions[packId] ?? 0))
         throw new Error('Pack is older than this app accepts');
-      if (active?.version === version) {
+      if (current?.version === version) {
         // The server offers the installed version, so an interrupted newer one was withdrawn.
         await dropStaging(db, packId);
-        return 'already-installed';
+        // An install from before this field, or the same version with a new manifest.
+        if (manifestSha256 !== current.manifestSha256)
+          await db.activePacks.update(packId, { manifestSha256 });
+        if (!stale) return 'already-installed';
+        return await reinstallItems(db, activeRow!, new URL(`${version}/`, root), manifest, signed);
       }
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
       const folder = new URL(`${version}/`, root);
-      const { bytes } = await verified(
-        new URL('pack.json', folder),
-        manifest.byteLength,
-        manifest.sha256,
-      );
-      const pack = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as {
-        packId: string;
-        version: number;
-        schemaVersion: number;
-        items: Record<string, unknown>[];
-      } & CourseLists;
-      const lists = Object.entries(COURSE_LISTS) as [keyof CourseLists, string][];
-      if (
-        pack.packId !== packId ||
-        pack.version !== version ||
-        pack.schemaVersion !== manifest.schemaVersion ||
-        !Array.isArray(pack.items) ||
-        pack.items.length !== manifest.itemCount ||
-        !lists.every(([list]) => pack[list] === undefined || Array.isArray(pack[list]))
-      )
-        throw new Error('Pack content disagrees with manifest');
-      const records: Record<string, unknown>[] = [
-        ...pack.items,
-        // A `null` entry stays `null`, so that the ID check below refuses the pack.
-        ...lists.flatMap(([list, type]) => (pack[list] ?? []).map((r) => r && { ...r, type })),
-      ];
-      // One key space for all records, so a repeated ID would overwrite a row.
-      if (
-        !records.every((record) => record && validId(record.id)) ||
-        new Set(records.map((record) => record.id)).size !== records.length
-      )
-        throw new Error('Pack content disagrees with manifest');
+      const records = await fetchRecords(folder, manifest);
       const key: [string, number] = [packId, version];
-      const oldRow = active && (await db.packs.get([packId, active.version]));
       const others = (await stagingRows(db, packId)).filter((row) => row.version !== version);
-      const sources = [...(oldRow ? [oldRow] : []), ...others].map((row) => ({
+      const sources = [...(activeRow ? [activeRow] : []), ...others].map((row) => ({
         row,
         folder: new URL(`${row.version}/`, root),
       }));
       try {
         await db.transaction('rw', db.packs, db.packItems, async () => {
           await db.packItems.where('[packId+version]').equals(key).delete();
+          // This row can replace the active version when that one has no checked signature.
+          // Readers ignore it until the final transaction sets `signed`.
           await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
         });
-        for (let i = 0; i < records.length; i += 500) {
-          await db.packItems.bulkPut(
-            records
-              .slice(i, i + 500)
-              .map((data) => ({ packId, version, itemId: data.id as string, data })),
-          );
-          await afterChunk?.();
-        }
+        await putItems(db, key, records, afterChunk);
         const packCache = cacheName(packId, version);
         const missing = await copyFiles(manifest.files, packCache, folder, sources);
         // What another interrupted install had is copied now, so only this one stays.
@@ -405,11 +496,13 @@ async function install(
             throw new Error('Staged pack incomplete');
           const previous = await db.activePacks.get(packId);
           if (previous) await db.packs.update([packId, previous.version], { state: 'retired' });
-          await db.packs.update(key, { state: 'ready' });
+          await db.packs.update(key, { state: 'ready', signed });
           await db.activePacks.put({
             packId,
             version,
             highestVersion: Math.max(previous?.highestVersion ?? 0, version),
+            manifestSha256,
+            lists: READER_LISTS,
           });
         });
       } catch (error) {
@@ -495,14 +588,15 @@ async function hasFiles(row: PackRow): Promise<boolean> {
 }
 
 /**
- * Keep an interrupted install only if the next try can use its files: its version is newer than
- * each installed one, and it cached a file. Its items go, because the next try writes them again.
+ * Keep an interrupted install only if the next try can use its files: its version is not older than
+ * each installed one, and it cached a file. An equal version is the signed install of a version
+ * that had no signature check. Its items go, because the next try writes them again.
  * The caller removes the orphan caches after this.
  */
 async function tidyStaging(db: ContentDb, rows: PackRow[]): Promise<void> {
   for (const row of rows) {
     const highest = (await db.activePacks.get(row.packId))?.highestVersion ?? 0;
-    if (row.version > highest && (await hasFiles(row)))
+    if (row.version >= highest && (await hasFiles(row)))
       await db.packItems.where('[packId+version]').equals([row.packId, row.version]).delete();
     else await removeRows(db, [row]);
   }
@@ -556,10 +650,35 @@ export async function initializePacks(): Promise<void> {
 }
 
 /** The version of the installed pack, or undefined if none is installed. */
-export async function readActiveVersion(packId: string): Promise<number | undefined> {
+export async function readActiveVersion(
+  packId: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<number | undefined> {
   const db = await openContentDb();
   try {
-    return (await db.activePacks.get(packId))?.version;
+    const active = await db.activePacks.get(packId);
+    if (!active || !trusted(await db.packs.get([packId, active.version]), trust)) return undefined;
+    return active.version;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * A name for the rows of the installed pack: the version, with the reader revision of its
+ * installer. Undefined if none is installed. The rows of one version can change once, when a newer
+ * app installs it again, and the name then changes too (ADR-0002, "Content packs", rule 14). So a
+ * reader that keeps rows in memory keeps them by this name, not by the version.
+ */
+export async function readActiveRevision(
+  packId: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<string | undefined> {
+  const db = await openContentDb();
+  try {
+    const active = await db.activePacks.get(packId);
+    if (!active || !trusted(await db.packs.get([packId, active.version]), trust)) return undefined;
+    return `${active.version} ${[...(active.lists ?? [])].sort().join()}`;
   } finally {
     db.close();
   }
@@ -570,12 +689,17 @@ export async function readActiveVersion(packId: string): Promise<number | undefi
  * version does not list the font, or if the cache has no copy with the right hash. It needs no
  * network.
  */
-export async function readPackFont(packId: string, id: string): Promise<ArrayBuffer | undefined> {
+export async function readPackFont(
+  packId: string,
+  id: string,
+  trust: PackTrust = APP_TRUST,
+): Promise<ArrayBuffer | undefined> {
   const db = await openContentDb();
   try {
     const active = await db.activePacks.get(packId);
     const row = active && (await db.packs.get([packId, active.version]));
-    const file = row?.files.find(({ path }) => path === `fonts/${id}/${id}.woff2`);
+    if (!row || !trusted(row, trust)) return undefined;
+    const file = row.files.find(({ path }) => path === `fonts/${id}/${id}.woff2`);
     if (!file) return undefined;
     const copy = await cachedCopy({ cache: FONT_CACHE, key: fontKey(file.sha256) }, file);
     return await copy?.arrayBuffer();
@@ -599,12 +723,35 @@ function addClip(record: Record<string, unknown>, folder: string, files: Map<str
     for (const form of record.forms as Record<string, unknown>[]) addClip(form, folder, files);
 }
 
+/** The most item rows that one request of `readActivePack` gives. */
+export const READ_PART = 150;
+
+/**
+ * The item rows of one version, in the order of their IDs. In parts: the browser unpacks the rows
+ * of one request in one task, and a task of the whole pack blocks a slow phone.
+ */
+async function readRows(db: ContentDb, [packId, version]: [string, number]): Promise<ItemRow[]> {
+  const rows: ItemRow[] = [];
+  let part: ItemRow[];
+  do {
+    part = await db.packItems
+      .where('[packId+version+itemId]')
+      // An item ID is ASCII (`validId`), so it sorts before U+FFFF.
+      .between([packId, version, rows.at(-1)?.itemId ?? ''], [packId, version, '\uffff'], false)
+      .limit(READ_PART)
+      .toArray();
+    rows.push(...part);
+  } while (part.length === READ_PART);
+  return rows;
+}
+
 /**
  * A single transaction pins the pointer and all items to one snapshot. An item or a form with a
  * clip in the pack has a `clip` field (`Clip`).
  */
 export async function readActivePack(
   packId: string,
+  trust: PackTrust = APP_TRUST,
 ): Promise<Record<string, unknown>[] | undefined> {
   const db = await openContentDb();
   try {
@@ -612,9 +759,11 @@ export async function readActivePack(
       const active = await db.activePacks.get(packId);
       if (!active) return undefined;
       const key: [string, number] = [packId, active.version];
-      const files = new Map((await db.packs.get(key))?.files.map((file) => [file.path, file]));
+      const row = await db.packs.get(key);
+      if (!trusted(row, trust)) return undefined;
+      const files = new Map(row?.files.map((file) => [file.path, file]));
       const folder = `${PACKS_BASE}${packId}/${active.version}/`;
-      const rows = await db.packItems.where('[packId+version]').equals(key).toArray();
+      const rows = await readRows(db, key);
       return rows.map(({ data }) => {
         addClip(data, folder, files);
         return data;

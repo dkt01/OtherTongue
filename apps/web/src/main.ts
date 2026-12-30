@@ -1,9 +1,13 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
+// The token values first: app.css and each component read them.
+import './tokens/core.css';
+import './tokens/skin-te.css';
 import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
-import { packsReady, updatePack } from './lib/packs/startup';
+import { updatePackAtStart } from './lib/packs/app-start';
+import { packsReady } from './lib/packs/startup';
 import { captureInstallEvent } from './lib/pwa/install-event.svelte';
 import { appUpdate } from './lib/pwa/update.svelte';
 import { getThemeChoice } from './lib/settings/theme.svelte';
@@ -33,8 +37,9 @@ void import('./lib/sync/start.svelte')
 window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
 // public/theme.js showed the colors of its copy. The stored setting wins.
 void getThemeChoice().load();
-// The app shell works offline. A failed update leaves the installed pack active.
-void updatePack();
+// The app shell works offline. A failed update leaves the installed pack active. On a first
+// visit, the install waits until the person uses the page.
+void updatePackAtStart();
 // The service worker. The dev server has none.
 if (import.meta.env.PROD) {
   // After the page load, so that the precache download does not slow the first screen.
@@ -47,6 +52,7 @@ if (import.meta.env.PROD) {
         // The lesson loads the letter names with this.
         import('@othertongue/lang-te/keyboard'),
         import('./lib/path/load'),
+        import('./lib/whats-new/WhatsNewSheet.svelte'),
         import('./lib/privacy/PrivacyPage.svelte'),
         import('./lib/auth/EmailScreen.svelte'),
         import('./lib/auth/NewCodesScreen.svelte'),
@@ -62,6 +68,8 @@ if (import.meta.env.MODE === 'e2e') {
   // Fields with the on-screen keyboard. No screen of the app has one yet.
   window.otKeyboardHarness = () =>
     import('./lib/keyboard/e2e-harness').then((m) => m.mountKeyboardHarness());
+  // The unit headers and the path of word tiles. No screen of the app has them yet.
+  window.otPathHarness = () => import('./lib/path/e2e-harness').then((m) => m.mountPathHarness());
   // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
   Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
@@ -77,6 +85,9 @@ if (import.meta.env.MODE === 'e2e') {
       schedule(events);
     };
   };
+  // The counts of docs/specs/practice-days.md section 8, rule 2, for the same guard. A dynamic
+  // import: the practice code must stay out of the initial load.
+  window.otPracticeCounts = async () => (await import('./lib/practice/counts')).practiceCounts;
 }
 
 // The keyboard playground, for manual use (docs/building.md). VITE_PLAYGROUND is a constant, so a

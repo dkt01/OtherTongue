@@ -1,0 +1,37 @@
+# The old private custom properties of apps/web: names with no `--_` prefix that are not tokens.
+# scripts/check-token-names.mjs reads this list (docs/building.md, "Token name check").
+# The list only gets shorter. Do not add a name: a new private property starts with `--_`.
+# A bead that restyles a component gives its properties `--_` names and removes them here.
+# A name with no use fails the check.
+#
+# KeyboardPanel.svelte and Key.svelte (26 names)
+--cap
+--fn-bg
+--fn-fg
+--focus
+--gap
+--head-fixed
+--head-h
+--head-keys
+--key-bg
+--key-border
+--key-fg
+--key-h
+--key-line
+--key-max
+--key-min
+--off-fg
+--off-fn-fg
+--on-press
+--pad
+--panel
+--press
+--rows
+--sign-cols
+--sign-fg
+--sign-rows
+--slot-h
+# Other components (3 names)
+--actions-height
+--bar
+--keyboard

@@ -3,22 +3,49 @@ import { getEventLog } from '../events/log';
 import {
   completedLessons,
   rebuildProgress,
+  rejectedRelease,
   type LessonProgress,
   type Progress,
 } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
+import { noteView, pageView } from '../practice/bar.svelte';
+import DayNote from '../practice/DayNote.svelte';
+import { getPractice } from '../practice/store.svelte';
+import TodayCard from '../practice/TodayCard.svelte';
 import type { VoiceCheck } from '../settings/definitions';
 import { getSettings } from '../settings/settings.svelte';
 import { dueCount } from '../srs/due';
 import { dueCards, schedule } from '../srs/scheduler';
 import { buildCourse, type Course } from './course';
 
+// The first load of home needs these too. So they are in its chunk, not in the first one.
+export { syncedNow, tourNow } from '../onboarding/tour-now';
+export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
+
+/**
+ * The component of the note "New: days practiced" if the page view of Learn or Script shows it
+ * now, or null (docs/specs/practice-days.md, section 6). Reactive. The top bar decides it when the
+ * page view starts, because the note needs the day chip. The note stays until that page view ends.
+ */
+export const dayNoteNow = () => (noteView.due ? DayNote : null);
+
+/**
+ * The component of the "Today" card if 1 or more of its rows shows now, or null
+ * (docs/design-standard/components/learning.md, '"Today" card', rules 2 and 3). Reactive. A row
+ * shows when its chip shows. So the card is only in a page view that shows the chips, and it reads
+ * the store of the chips. Learn on desktop shows the card.
+ */
+export const todayCardNow = () => (pageView.live && getPractice().view.card ? TodayCard : null);
+
 export interface HomeData {
   course: Course;
   /** The log has `onboarding.done`. */
   onboardingDone: boolean;
+  /** `releaseSeen` and `rejectedRelease` of the log (docs/specs/progress.md section 2.1). */
+  releaseSeen: string | null;
+  rejectedRelease: string | null;
   progress: Record<string, LessonProgress>;
   /** Answers by skill, from `rebuildProgress`. */
   skills: Progress['skills'];
@@ -35,11 +62,13 @@ export interface HomeData {
 
 /** The course and the progress, from the pack rows and the event log. */
 export function summarize(rows: readonly object[], events: readonly UserEvent[]) {
-  const { lessons: progress, onboardingDone, skills } = rebuildProgress(events);
+  const { lessons: progress, onboardingDone, skills, releaseSeen } = rebuildProgress(events);
   const cards = schedule(events);
   return {
     course: buildCourse(rows),
     onboardingDone,
+    releaseSeen,
+    rejectedRelease: rejectedRelease(events),
     progress,
     skills,
     completed: completedLessons(progress),
@@ -67,11 +96,28 @@ async function findVoiceURI(): Promise<string | null> {
   return pickTeluguVoice(synth?.getVoices() ?? [])?.voiceURI ?? null;
 }
 
+/**
+ * The events of the log. The practice store counts the days from the same read, so the page does
+ * not read the log a second time (docs/specs/practice-days.md, section 8, rule 1). The store reads
+ * the sync state before the events (section 7, rule 4).
+ */
+async function readEvents(): Promise<UserEvent[]> {
+  const practice = getPractice();
+  const start = await practice.begin();
+  let events: UserEvent[] | null = null;
+  try {
+    events = await getEventLog().events();
+    return events;
+  } finally {
+    practice.finish(start, events);
+  }
+}
+
 /** Null if no content pack is installed. Rejects if the device storage fails. */
 export async function loadHome(): Promise<HomeData | null> {
   const rows = await readCourseRows();
   if (!rows) return null;
-  const events = await getEventLog().events();
+  const events = await readEvents();
   const { cards, ...home } = summarize(rows, events);
   const now = Date.now();
   const countDue = async () => {

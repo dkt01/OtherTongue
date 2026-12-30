@@ -29,6 +29,7 @@
       "supports": ["existence", "form"]
     }
   ],
+  "questions": ["B96-19a"],
   "note": "Core entry list WRD-17. Seen 5 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
     "state": "agent-checked",
@@ -37,5 +38,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

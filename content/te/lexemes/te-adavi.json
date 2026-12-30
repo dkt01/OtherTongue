@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-adavi",
+  "language": "te",
+  "script": "అడవి",
+  "romanization_iso15919": "aḍavi",
+  "romanization_casual": ["adavi", "adivi"],
+  "gloss_en": ["forest"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-adavi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అడవులు",
+      "romanization_iso15919": "aḍavulu",
+      "romanization_casual": ["adavulu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-adavi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-adavi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewiki-adavi",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

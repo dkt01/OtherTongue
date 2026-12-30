@@ -1,5 +1,5 @@
 <!--
-  The "Update ready" notice (design/OtherTongue-uei.42, option C screen 14), under the masthead.
+  The "Update ready" notice (design/OtherTongue-uei.42, option C screen 14), under the top bar.
   Only the home screen has it, so it never shows during a lesson. It does not close by itself
   and does not take the focus. It hides while a request for new recovery codes runs, because
   "Reload" would lose the codes.

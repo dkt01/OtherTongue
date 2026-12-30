@@ -10,11 +10,14 @@
   import SignUp from './lib/auth/SignUp.svelte';
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
-  import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import { getEventLog } from './lib/events/log';
   import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
+  import PageShell from './lib/path/PageShell.svelte';
+  import ListWaiting from './lib/dictionary/ListWaiting.svelte';
+  import { PANES_MEDIA, placeAt, placePath, type Place, type ShellNav } from './lib/path/places';
   import {
+    CULTURE_PATH,
     DICTIONARY_PATH,
     EMAIL_PATH,
     FROM_SIGN_UP,
@@ -22,6 +25,7 @@
     homePath,
     isPrivacyPath,
     isReviewPath,
+    isYouPath,
     lessonPath,
     NEW_CODES_PATH,
     parseHomePath,
@@ -32,11 +36,9 @@
     VERIFY_EMAIL_PATH,
     WELCOME_PATH,
     type HomeRoute,
-    type Tab,
   } from './lib/path/routes';
   import { setSignInOpener } from './lib/report/sign-in';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
-  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
@@ -98,15 +100,22 @@
     if (path !== HELP_PATH && path !== WELCOME_PATH) helpRefocus = false;
   });
 
-  // The dictionary screens are a lazy chunk. It loads at idle time, so that the masthead search
-  // link can render the field in its tap.
+  // The dictionary screens are a lazy chunk. It loads at idle time, so that the place "Dictionary"
+  // can render the field in its tap.
   let dictionary = $state.raw<typeof import('./lib/dictionary/screen')>();
   let dictionaryFailed = $state(false);
   const loadDictionaryScreen = () =>
     void import('./lib/dictionary/screen').then(
-      (module) => (dictionary = module),
+      (module) => {
+        // The loading page is in view: the screens take its place with no second motion.
+        if (!dictionary && isDictionaryPath(path)) document.documentElement.dataset.waited = '';
+        dictionary = module;
+      },
       () => (dictionaryFailed = true),
     );
+  $effect(() => {
+    if (!isDictionaryPath(path)) delete document.documentElement.dataset.waited;
+  });
   $effect(() => {
     // The words and the index go away at sign-out.
     if (auth.status === 'signedOut') untrack(() => dictionary?.clear());
@@ -126,7 +135,7 @@
     if (auth.status === 'signedIn' || !onDraftPage) clearSignUpDraft();
   });
 
-  /** Marks a history entry that has the list before it. */
+  /** Marks a history entry that has the path of Learn or Script before it. */
   const FROM_LIST = 'otFromList';
   /** Marks the welcome page that Help opened. */
   const FROM_HELP = 'otFromHelp';
@@ -136,7 +145,7 @@
     returned = true;
     prefill = username;
     problem = why;
-    // "Back to the app" goes to the lesson list.
+    // "Back to the app" goes to the place Learn.
     if (to === '/') route = parseHomePath(to);
     const fromSignUp = path === SIGN_UP_PATH && isPrivacyPath(to);
     history.pushState(fromSignUp ? { [FROM_SIGN_UP]: true } : null, '', to);
@@ -153,11 +162,11 @@
   }
 
   /**
-   * The masthead search link. iOS opens the keyboard only for a focus in the handler of the tap,
-   * so the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
+   * The place "Dictionary". iOS opens the keyboard only for a focus in the handler of the tap, so
+   * the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
    */
   function openSearch() {
-    history.pushState(null, '', DICTIONARY_PATH);
+    if (location.pathname !== DICTIONARY_PATH) history.pushState(null, '', DICTIONARY_PATH);
     returned = true;
     path = DICTIONARY_PATH;
     lessonId = null;
@@ -171,8 +180,18 @@
     replace(homePath(route));
   }
 
-  function openTab(tab: Tab) {
-    navigate({ tab, selected: null });
+  const focusTitle = () => document.querySelector<HTMLElement>('main h1')?.focus();
+
+  /**
+   * A place of the bar or the rail. On the first page of the place, only the focus moves, to its
+   * title: also at another address of that page, for example `/progress`.
+   */
+  function openPlace(place: Place) {
+    if (place === 'dictionary') return openSearch();
+    if (placeAt(location.pathname) === place) return focusTitle();
+    if (place === 'you') return go(placePath(place));
+    navigate({ tab: place === 'script' ? 'script' : 'lessons', selected: null });
+    lessonId = null;
     returned = true;
   }
 
@@ -195,7 +214,7 @@
     route = to;
   }
 
-  /** "Back to list" on a phone. It goes back in the history if the list is there. */
+  /** "Back to the path" on a phone. It goes back in the history if the path is there. */
   function backToList() {
     if (history.state?.[FROM_LIST]) {
       history.back();
@@ -234,9 +253,12 @@
   }
 
   function openHelp() {
+    if (path === HELP_PATH) return focusTitle();
     helpRefocus = false;
     go(HELP_PATH);
   }
+
+  const shellNav: ShellNav = { openPlace, openHelp };
 
   /** The welcome page opened from Help: "Close" goes back in the history. */
   function openWelcome() {
@@ -295,6 +317,7 @@
     path = location.pathname;
     if (
       isUserPage(path) ||
+      isYouPath(path) ||
       isAccountPath(path) ||
       isReviewPath(path) ||
       isPrivacyPath(path) ||
@@ -331,15 +354,58 @@
   onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
 />
 
-{#snippet loadError(what: string, onback: () => void)}
+<!-- `link`: a mailed link opened the page. Its token is in memory only, so no reload is offered. -->
+{#snippet loadError(what: string, onback: () => void, link = false)}
   <main class="fallback">
     <h1 tabindex="-1" use:showLoadError>We could not load this {what}.</h1>
-    <p role="alert">Connect to the internet, then try again.</p>
+    <p role="alert">
+      Connect to the internet, then {link ? 'open the link in the email again' : 'try again'}.
+    </p>
     <div class="actions">
-      <button type="button" onclick={() => location.reload()}>Try again</button>
+      {#if !link}
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+      {/if}
       <button type="button" onclick={onback}>Back to the path</button>
     </div>
   </main>
+{/snippet}
+
+<!-- The blocks of a page that loads (docs/design-standard/components/feedback.md). -->
+{#snippet blocks()}
+  <div aria-hidden="true">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+{/snippet}
+
+<!--
+  The file of "You", Settings or Help loads: the place navigation stays. "Loading…" is the `h1`
+  of this state, in a status region. No page has this title, so a test that waits for the title
+  of the page that comes does not find this one.
+-->
+{#snippet loading(place: Place | null)}
+  <PageShell {place} nav={shellNav} help={path === HELP_PATH} content={false}>
+    <div class="page" role="status">
+      <h1>Loading…</h1>
+      {@render blocks()}
+    </div>
+  </PageShell>
+{/snippet}
+
+<!-- The file of a main page did not load: the place navigation stays, and it is the way out. -->
+{#snippet pageLoadError(place: Place | null)}
+  <PageShell {place} nav={shellNav} help={path === HELP_PATH}>
+    <div class="page">
+      <h1 tabindex="-1" use:showLoadError>We could not load this page.</h1>
+      <p role="alert">Connect to the internet, then try again.</p>
+      <div class="actions">
+        <button type="button" class="button primary" onclick={() => location.reload()}>
+          Try again
+        </button>
+      </div>
+    </div>
+  </PageShell>
 {/snippet}
 
 {#if auth.status === 'loading'}
@@ -402,8 +468,16 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if authForm === 'verify'}
+  <!-- Only a mailed link opens this page, and its check needs the server. -->
+  <!-- A second link loads the page again: after a failed load, that is its only retry. -->
   {#key verification}
-    <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {#await import('./lib/auth/VerifyEmail.svelte')}
+      <main class="fallback"><p role="status">Loading…</p></main>
+    {:then { default: VerifyEmail }}
+      <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+    {:catch}
+      {@render loadError('page', goHome, true)}
+    {/await}
   {/key}
 {:else if isPrivacyPath(path)}
   <!-- The note is a lazy chunk. The service worker precaches it, so it opens offline. -->
@@ -424,28 +498,34 @@
     {@render loadError('page', goHome)}
   {/await}
 {:else if path === SETTINGS_PATH}
-  <SettingsScreen
-    focusOnShow={returned}
-    onnavigate={go}
-    ontab={openTab}
-    onsignout={() => (returned = true)}
-    onsearch={openSearch}
-    onhelp={openHelp}
-  />
-{:else if path === HELP_PATH}
-  {#await import('./lib/onboarding/Help.svelte')}
-    <main class="fallback"><p role="status">Loading…</p></main>
-  {:then { default: Help }}
-    <Help
+  <!-- Settings and "You" load on demand, so that the first screen stays small. -->
+  {#await import('./lib/settings/SettingsScreen.svelte')}
+    {@render loading('you')}
+  {:then { default: SettingsScreen }}
+    <SettingsScreen
       focusOnShow={returned}
-      refocus={helpRefocus}
-      onwelcome={openWelcome}
-      onsettings={() => go(SETTINGS_PATH)}
-      onsearch={openSearch}
-      ontab={openTab}
+      onnavigate={go}
+      nav={shellNav}
+      onsignout={() => (returned = true)}
     />
   {:catch}
-    {@render loadError('page', goHome)}
+    {@render pageLoadError('you')}
+  {/await}
+{:else if isYouPath(path)}
+  {#await import('./lib/path/YouPage.svelte')}
+    {@render loading('you')}
+  {:then { default: YouPage }}
+    <YouPage focusOnShow={returned} nav={shellNav} onnavigate={go} />
+  {:catch}
+    {@render pageLoadError('you')}
+  {/await}
+{:else if path === HELP_PATH}
+  {#await import('./lib/onboarding/Help.svelte')}
+    {@render loading(null)}
+  {:then { default: Help }}
+    <Help focusOnShow={returned} refocus={helpRefocus} onwelcome={openWelcome} nav={shellNav} />
+  {:catch}
+    {@render pageLoadError(null)}
   {/await}
 {:else if path === WELCOME_PATH}
   {#await import('./lib/onboarding/Welcome.svelte')}
@@ -457,24 +537,38 @@
   {/await}
 {:else if isDictionaryPath(path)}
   {#if dictionary}
-    <dictionary.Page
-      arrived={returned}
-      onsettings={() => go(SETTINGS_PATH)}
-      onhelp={openHelp}
-      ontab={openTab}
-    />
+    <dictionary.Page arrived={returned} nav={shellNav} onnavigate={go} />
   {:else}
-    <main class="fallback">
-      <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
-      {#if dictionaryFailed}
-        <p role="alert">Search did not start. Connect to the internet, then try again.</p>
-        <div class="actions">
-          <button type="button" onclick={() => location.reload()}>Try again</button>
+    <PageShell place="dictionary" nav={shellNav} content={dictionaryFailed}>
+      <!-- The same columns as the screens, so no part moves when they come. -->
+      {@const culture = path.startsWith(CULTURE_PATH)}
+      {@const wide = !dictionaryFailed && !culture && matchMedia(PANES_MEDIA).matches}
+      <div class="contents">
+        <div class={wide ? 'panes' : 'page'}>
+          <div>
+            <h1 id="dictionary-title" tabindex="-1" use:nameDictionary>Dictionary</h1>
+            {#if dictionaryFailed}
+              <p role="alert">Search did not start. Connect to the internet, then try again.</p>
+              <div class="actions">
+                <button type="button" class="button primary" onclick={() => location.reload()}>
+                  Try again
+                </button>
+              </div>
+            {:else}
+              <ListWaiting search={!culture} />
+            {/if}
+          </div>
+          {#if wide}
+            <div class="entry-page">
+              <!-- A path with a word opens that word, so no word is to choose. -->
+              {#if path === DICTIONARY_PATH}
+                <p class="muted">Choose a word to see more about it.</p>
+              {/if}
+            </div>
+          {/if}
         </div>
-      {:else}
-        <p>Loading the dictionary…</p>
-      {/if}
-    </main>
+      </div>
+    </PageShell>
   {/if}
 {:else if isReviewPath(path)}
   <!-- The review portal is online only. A learner never downloads it. -->
@@ -519,10 +613,8 @@
     onnavigate={navigate}
     onback={backToList}
     onopen={openLesson}
-    onsettings={() => go(SETTINGS_PATH)}
-    onsearch={openSearch}
+    nav={shellNav}
     onemail={() => go(EMAIL_PATH)}
-    onhelp={openHelp}
     ontour={(firstLesson) => (tour = { firstLesson })}
   />
 {/if}
@@ -533,28 +625,46 @@
 <SyncAnnouncer />
 
 <style>
+  /* A page with no page shell: the app starts, or a file did not load. */
   .fallback {
-    max-width: 40rem;
+    max-width: var(--c-layout-width-page);
     margin: 0 auto;
-    padding: 1.5rem;
+    padding: var(--c-space-6) min(var(--c-space-4), 16px);
+  }
+  /* The title of the error block (docs/design-standard/components/feedback.md). */
+  .fallback h1 {
+    font-size: var(--c-type-size-title);
+    font-weight: var(--c-type-weight-title);
+    line-height: var(--c-type-leading-title);
+    letter-spacing: -0.01em;
   }
   p {
-    color: var(--muted);
+    color: var(--s-color-text-muted);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--c-space-2);
   }
-  /* Not the button style of lesson.css: that file loads with the player, which failed here. */
-  button {
+  /*
+   * The second button of docs/design-standard/components/actions.md. Not the button style of
+   * path.css or lesson.css: that file is not on a page with no page shell, or it did not load.
+   */
+  .fallback button {
     font: inherit;
-    color: var(--fg);
-    background: var(--bg);
-    min-height: 44px;
-    padding: 0.375rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    font-weight: var(--c-type-weight-control);
+    color: var(--s-color-text);
+    background: var(--s-color-card);
+    min-height: var(--c-size-control);
+    padding: var(--c-space-2) min(var(--c-space-4), 16px);
+    border: var(--c-shape-line) solid var(--s-color-line);
+    border-radius: var(--c-shape-radius-control);
     cursor: pointer;
+  }
+  /* The first action is the main button. */
+  .fallback button:first-child {
+    color: var(--s-color-on-accent);
+    background: var(--s-color-accent);
+    border-color: var(--s-color-accent);
   }
 </style>

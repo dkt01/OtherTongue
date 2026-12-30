@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-children",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Children and little ones",
+  "new_items": ["te-pillalu", "te-papa", "te-babu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-pillalu", "te-papa", "te-babu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-children"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-pillalu",
+        "answer": "romanization",
+        "choices": ["te-papa", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-papa",
+        "answer": "romanization",
+        "choices": ["te-pillalu", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-babu",
+        "answer": "romanization",
+        "choices": ["te-pillalu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-pillalu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-papa", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-papa",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-pillalu", "te-babu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-babu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-pillalu", "te-papa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-pillalu", "te-papa", "te-babu"],
+        "left": "audio",
+        "right": "romanization"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-pillalu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-papa",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-babu",
+        "prompt": "audio",
+        "accepts": []
+      }
+    }
+  ]
+}

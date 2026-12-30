@@ -17,6 +17,7 @@
       "note": "For the word for our. The sentence is agent-written."
     }
   ],
+  "questions": ["B97-23"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

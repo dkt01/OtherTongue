@@ -33,7 +33,7 @@
       "note": "The source uses this number for an amount of money."
     }
   ],
-  "questions": ["pending-num-hundreds-short"],
+  "questions": ["pending-num-hundreds-short", "B93-05"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -56,6 +56,6 @@
       }
     ]
   },
-  "revision": 3,
+  "revision": 4,
   "accepted_spellings": ["ఏడు వందలు"]
 }

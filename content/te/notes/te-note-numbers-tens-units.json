@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-numbers-tens-units",
+  "language": "te",
+  "revision": 1,
+  "text_en": "To join a ten and a one, say the ten first: iravai okati is twenty-one. The word for 99 starts with thombai, the word for 90. You can also see it with bh, as thombhai. You can type thombai or thombhai.",
+  "items": ["te-iravai-okati", "te-iravai-aidu", "te-tombhai-tommidi"],
+  "sources": [
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Telugu numbers 1 to 100 chart, rows 21, 25, 90 and 99",
+      "supports": ["existence", "meaning"],
+      "note": "The chart shows the ten before the one. It writes 90 and 99 with భ. Source read on 2026-12-29."
+    },
+    {
+      "source": "te-src-indiadict-numbers-91-100",
+      "locator": "Numbers, 99",
+      "supports": ["existence"],
+      "note": "The row writes the first word of 99 with బ."
+    }
+  ],
+  "questions": ["B3-03", "pending-num-90-bha-ba"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

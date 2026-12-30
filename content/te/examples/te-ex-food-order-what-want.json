@@ -17,7 +17,7 @@
       "note": "The sentence is agent-written. The pattern with meeku and kaavaali is in the example te-ex-buy-how-many-want."
     }
   ],
-  "questions": ["pending-food-order-what-want"],
+  "questions": ["B95-14"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

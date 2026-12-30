@@ -15,7 +15,7 @@
     onbrowserdone,
   }: {
     where: 'end' | 'help';
-    /** "Not now": the box goes away, and the page moves the focus to its heading. */
+    /** "Not now": the box goes away, and the page moves the focus to its next button. */
     onnotnow?: () => void;
     /** The browser dialog closed, accepted or not. */
     onbrowserdone?: () => void;

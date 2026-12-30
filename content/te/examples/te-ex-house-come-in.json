@@ -17,6 +17,7 @@
       "note": "The source gives the word. It says that people also use the word to say come in at a door. The source does not show the repeat of the word. The repeat is agent knowledge."
     }
   ],
+  "questions": ["B96-09", "B96-17a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

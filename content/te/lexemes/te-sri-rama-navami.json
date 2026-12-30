@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sri-rama-navami",
+  "language": "te",
+  "script": "శ్రీరామనవమి",
+  "romanization_iso15919": "śrīrāmanavami",
+  "romanization_casual": [
+    "sri rama navami",
+    "sree rama navami",
+    "shri rama navami",
+    "sri raama navami"
+  ],
+  "gloss_en": ["Sri Rama Navami"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-sri-rama-navami",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-rama-navami-2024",
+      "locator": "Headline and text",
+      "supports": ["existence", "form", "meaning"],
+      "note": "The page also writes the name as 2 words."
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

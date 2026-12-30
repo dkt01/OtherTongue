@@ -9,6 +9,7 @@ import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
+import { motionEnd } from './motion';
 import { fakeSpeech, type SpeechMode } from './speech';
 import { E2E_USER_DB } from './signed-in';
 
@@ -234,7 +235,58 @@ export async function press(page: Page, name: string) {
 
 export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
+/** The heading of the result, in the action bar. The player moves the focus to it. */
+export const resultHeading = (page: Page) =>
+  page.locator('.abar').getByRole('heading', { level: 2 });
+
+/**
+ * The box of each line of the words of the result heading, in the viewport. A box has only the
+ * text of the heading: the round mark and the small flower are not in it.
+ */
+export const resultWords = (page: Page) =>
+  resultHeading(page).evaluate((title) => {
+    const lines: { left: number; top: number; right: number; bottom: number }[] = [];
+    const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    // Each text node that has words: the last word can be in its own span.
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      if (!text.textContent?.trim()) continue;
+      range.selectNodeContents(text);
+      for (const part of range.getClientRects()) {
+        if (part.width <= 0) continue;
+        const line = lines.at(-1);
+        const middle = (part.top + part.bottom) / 2;
+        if (line && middle > line.top && middle < line.bottom) {
+          line.left = Math.min(line.left, part.left);
+          line.top = Math.min(line.top, part.top);
+          line.right = Math.max(line.right, part.right);
+          line.bottom = Math.max(line.bottom, part.bottom);
+        } else {
+          lines.push({ left: part.left, top: part.top, right: part.right, bottom: part.bottom });
+        }
+      }
+    }
+    if (lines.length === 0) throw new Error('The result heading has no words.');
+    return lines.map(({ left, top, right, bottom }) => ({
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    }));
+  });
+
 export const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+/**
+ * On the matching step of the fixture lesson (step 5): selects the meaning of each Telugu word.
+ * After "Check", each pair is then right on the first try.
+ */
+export async function matchPairs(page: Page) {
+  const pairs = { అమ్మ: 'mother', అక్క: 'older sister', అన్న: 'older brother' };
+  for (const [word, meaning] of Object.entries(pairs)) {
+    await page.getByRole('combobox', { name: word, exact: true }).selectOption({ label: meaning });
+  }
+}
 
 /** The result list of a pick step, and one line of it. */
 export const choices = (page: Page) => page.getByRole('list', { name: 'Choices' });
@@ -248,6 +300,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * this run does not check: the caller says why.
  */
 export async function scan(page: Page, screen: string, disabled: string[] = []) {
+  // A part that fades in has less contrast than at rest.
+  await motionEnd(page);
   const results = await new AxeBuilder({ page }).withTags(TAGS).disableRules(disabled).analyze();
   const violations = results.violations.flatMap((v) =>
     v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
@@ -260,9 +314,39 @@ export async function expectStep(page: Page, number: number, title: string | Reg
   await expect(heading(page)).toHaveText(title);
 }
 
+/** The "New words" step of the fixture lesson shows this many words, one on each screen. */
+export const WORDS = 3;
+
+/** The line beside the step dots of a "New words" step, for example "Word 2 of 3". */
+export const wordPlace = (page: Page) => page.locator('.wpager');
+
+/**
+ * Goes through a "New words" step from its first word, and leaves the step. The step has `count`
+ * words, one on each screen. `onWord` runs on each word.
+ */
+export async function passWords(
+  page: Page,
+  count = WORDS,
+  onWord: () => Promise<void> = async () => {},
+) {
+  for (let word = 1; word <= count; word += 1) {
+    // A step with one word has no dots.
+    if (count > 1) await expect(wordPlace(page)).toHaveText(`Word ${word} of ${count}`);
+    await onWord();
+    await press(page, word < count ? 'Next word' : 'Continue');
+  }
+}
+
+/** The buttons that leave a typed step with an open retype, with no retype typed. */
+export const PASS_RETYPE = ['Check', 'Continue without typing'];
+
+export async function passRetype(page: Page) {
+  for (const name of PASS_RETYPE) await press(page, name);
+}
+
 /**
  * From the start screen to the end screen, with no answer given.
- * `onScreen` runs on each step and on the end screen.
+ * `onScreen` runs on each step, on each word of the "New words" step, and on the end screen.
  */
 export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
   const step = async (number: number, title: string) => {
@@ -270,8 +354,8 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
     await onScreen();
   };
   await press(page, 'Start lesson');
-  await step(1, 'New words');
-  await press(page, 'Continue');
+  await expectStep(page, 1, 'New words');
+  await passWords(page, WORDS, onScreen);
   await step(2, 'Note');
   await press(page, 'Continue');
   await step(3, 'Choose the meaning');
@@ -284,7 +368,7 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
   await press(page, 'Continue');
   await step(6, 'Type the word');
   await press(page, 'Show answer');
-  await press(page, 'Continue');
+  await passRetype(page);
   await step(7, 'Trace the letter a');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
@@ -295,12 +379,13 @@ export async function finishLesson(page: Page, onScreen: () => Promise<void> = a
 export async function goToStep(page: Page, number: number, total = 7) {
   await press(page, 'Start lesson');
   const ways = [
-    ['Continue'],
+    // The 3 words of the "New words" step.
+    ['Next word', 'Next word', 'Continue'],
     ['Continue'],
     ['Show answer', 'Continue'],
     ['Skip this step'],
     ['Show answer', 'Continue'],
-    ['Show answer', 'Continue'],
+    ['Show answer', ...PASS_RETYPE],
   ];
   for (const names of ways.slice(0, number - 1)) {
     for (const name of names) await press(page, name);

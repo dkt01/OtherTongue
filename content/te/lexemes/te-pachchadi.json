@@ -25,7 +25,7 @@
       "note": "Gives chutney and pickle."
     }
   ],
-  "questions": ["pending-food-pachchadi-pickle"],
+  "questions": ["B95-06", "B95-07"],
   "note": "Wiktionary gives chutney and pickle. The TV9 page uses the word for a stored onion pickle and gives ఊరగాయ as another name for it. The core list says relish.",
   "verification": {
     "state": "agent-checked",
@@ -44,5 +44,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

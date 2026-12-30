@@ -9,11 +9,22 @@ interface Row {
   id: string;
   type?: string;
   serverSeq?: number;
+  payload?: Record<string, unknown>;
 }
 
-/** The events and the outbox of one user, read with plain IndexedDB. */
-function stored(page: Page, userId: string) {
-  return page.evaluate(async (name) => {
+/**
+ * True for the 2 events that the app writes by itself. Skipping the first-run tour writes
+ * `onboarding.done`. The note "New: days practiced" on Learn writes `setting.changed` with
+ * `dayNoteSeen` when it shows, after the first practice day (docs/specs/practice-days.md,
+ * section 6). These tests count the other events, also each other `setting.changed` event.
+ */
+const byApp = (event: Row) =>
+  event.type === 'onboarding.done' ||
+  (event.type === 'setting.changed' && event.payload?.dayNoteSeen === true);
+
+/** The events and the outbox of one user, read with plain IndexedDB, without those of `byApp`. */
+async function stored(page: Page, userId: string) {
+  const found = await page.evaluate(async (name) => {
     if (!(await indexedDB.databases()).some((db) => db.name === name)) return null;
     const wait = <T>(request: IDBRequest<T>) =>
       new Promise<T>((resolve, reject) => {
@@ -26,20 +37,22 @@ function stored(page: Page, userId: string) {
     const events = await all('events');
     const outbox = await all('outbox');
     db.close();
-    // Skipping the first-run tour writes `onboarding.done`. These tests count the other events.
-    const tour = new Set(events.filter((e) => e.type === 'onboarding.done').map((e) => e.id));
-    return {
-      events: events.filter((e) => !tour.has(e.id)),
-      outbox: outbox.filter((r) => !tour.has(r.id)),
-    };
+    return { events, outbox };
   }, `ot-user-${userId}`);
+  if (!found) return null;
+  // An outbox row has the ID of its event.
+  const left = new Set(found.events.filter(byApp).map((event) => event.id));
+  return {
+    events: found.events.filter((event) => !left.has(event.id)),
+    outbox: found.outbox.filter((row) => !left.has(row.id)),
+  };
 }
 
-/** The events that the server has for the user of the session. */
+/** The events that the server has for the user of the session, without those of `byApp`. */
 async function onServer(page: Page) {
   const answer = await apiFetch(page, '/api/v1/sync/events?after=0');
   const events = (answer.body as { events: (Row & { userId: string })[] }).events;
-  return events.filter((e) => e.type !== 'onboarding.done');
+  return events.filter((event) => !byApp(event));
 }
 
 /** The sequence numbers, from 1: the tour event of the account can come before them. */
@@ -48,10 +61,11 @@ const sequence = (events: Row[] | undefined) => {
   return numbers.map((n) => n - numbers[0]! + 1);
 };
 
-const settings = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Settings/ });
+const you = (page: Page) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^You/ });
 const event = (type: string) => ({ type, payload: { lessonId: 'te-lesson-1' } });
 const synced = (page: Page) =>
-  expect(settings(page)).toHaveAccessibleName('Settings, Synced', {
+  expect(you(page)).toHaveAccessibleName('You, Synced', {
     timeout: 20_000,
   });
 
@@ -67,11 +81,11 @@ async function start(
   // A new account that synced gets the first-run tour (bead 6l7.76). These tests are not about it.
   const list = page.getByRole('button', { name: 'Romanization' });
   const skip = page.getByRole('button', { name: 'Skip to lessons' });
-  // The heading is "Welcome" also while the lessons load, so wait for the list or the tour.
+  // The heading is "Learn" also while the lessons load, so wait for the list or the tour.
   await expect(list.or(skip)).toBeVisible({ timeout: 20_000 });
   if (await skip.isVisible()) await skip.click();
   await expect(list).toBeVisible();
-  await expect(h1(page)).toHaveText(/^(Welcome|Lessons)$/);
+  await expect(h1(page)).toHaveText('Learn');
   await synced(page);
 }
 
@@ -87,7 +101,7 @@ test('events made offline reach the server and come back with serverSeq', async 
 
   await context.setOffline(true);
   await addEvents(page, [event('lesson.started'), event('lesson.completed')]);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Offline');
+  await expect(you(page)).toHaveAccessibleName('You, Offline');
   const offline = await stored(page, user.userId);
   expect(offline?.outbox).toHaveLength(2);
   expect(offline?.events.map((e) => e.serverSeq)).toEqual([undefined, undefined]);
@@ -108,8 +122,9 @@ test('events made offline reach the server and come back with serverSeq', async 
   await serveCourse(second);
   await second.goto('/');
   await synced(second);
-  // The home page reads the pulled progress: lesson 1 is done, so it is not the first run.
-  await expect(h1(second)).toHaveText('Lessons');
+  // The home page reads the pulled progress: lesson 1 is done, so the card has lesson 2.
+  await expect(h1(second)).toHaveText('Learn');
+  await expect(second.getByRole('heading', { level: 2, name: 'First letters' })).toBeVisible();
   expect(sequence((await stored(second, user.userId))!.events)).toEqual([1, 2]);
   await device.close();
 });
@@ -135,12 +150,13 @@ test('a second user on the device never sees the events of the first one, whose 
   expect(unsent).toHaveLength(1);
   await context.clearCookies();
   await context.setOffline(false);
-  await expect(settings(page)).toHaveAccessibleName('Settings, Sign in', { timeout: 20_000 });
+  await expect(you(page)).toHaveAccessibleName('You, Sign in', { timeout: 20_000 });
   expect((await stored(page, asha.userId))!.outbox.map((r) => r.id)).toEqual(
     unsent.map((r) => r.id),
   );
 
-  await settings(page).click();
+  await you(page).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('region', { name: 'Sync' }).getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Username').fill(ravi.username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

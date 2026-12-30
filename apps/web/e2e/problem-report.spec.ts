@@ -9,9 +9,11 @@ import {
   heading,
   LESSON_ID,
   openLesson,
+  passWords,
   press,
   storedEvents,
 } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
@@ -39,7 +41,7 @@ async function tabUntil(page: Page, control: Locator) {
 }
 
 async function violations(page: Page) {
-  const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const found = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
 }
 
@@ -98,7 +100,7 @@ test.describe('with the pretend API', () => {
   test('a report from a lesson reaches the API and links to the issue', async ({ page }) => {
     const bodies = await mock(page);
     await openHome(page);
-    await page.getByRole('link', { name: /^(Start lesson 1|Open next lesson)$/ }).click();
+    await page.getByRole('link', { name: 'Open lesson 1' }).click();
     await expect(page).toHaveURL(/\/lesson\//);
     const lessonId = new URL(page.url()).pathname.split('/')[2]!;
     const title = await h1(page).innerText();
@@ -182,9 +184,13 @@ test.describe('with the pretend API', () => {
     await send(page).click();
     await expect(category(page, 'App problem')).toBeFocused();
     await expect(sheet(page)).toContainText('Choose what kind of problem it is.');
+    // Each error text has the alert icon, which is a decoration.
+    const icon = (id: string) => sheet(page).locator(`#${id} svg[aria-hidden="true"]`);
+    await expect(icon('report-category-error')).toHaveCount(1);
     await category(page).check();
     await send(page).click();
     await expect(field(page)).toBeFocused();
+    await expect(icon('report-text-error')).toHaveCount(1);
     await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(field(page)).toHaveAccessibleDescription(/Write a message of 1 to 2,000/);
     expect(await violations(page)).toEqual([]);
@@ -386,7 +392,7 @@ test.describe('with the pretend API', () => {
     await expect(page.getByRole('dialog', { name: 'Leave this lesson?' })).toBeVisible();
     await press(page, 'Keep learning');
 
-    await press(page, 'Continue');
+    await passWords(page);
     await press(page, 'Continue');
     await expectStep(page, 3, 'Choose the meaning');
     const events = (await storedEvents(page)).length;
@@ -400,12 +406,15 @@ test.describe('with the pretend API', () => {
   });
 
   test('on the start screen of a lesson, "Back" leaves and ends the form', async ({ page }) => {
-    await page.goto('/');
     await openLesson(page);
+    // Go to the lesson from home inside the app, so that "Back" is not a load of another page.
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Open lesson 1' }).click();
+    await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
     await entry(page).click();
     await expect(sheet(page)).toBeVisible();
     await page.goBack();
-    await expect(heading(page)).toHaveText('Lessons');
+    await expect(heading(page)).toHaveText('Learn');
     await expect(sheet(page)).toHaveCount(0);
     await page.goForward();
     await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
@@ -458,6 +467,16 @@ test.describe('with the pretend API', () => {
     await openForm(page);
     await sheet(page).evaluate((dialog) => (dialog.scrollTop = dialog.scrollHeight));
     await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+    // A choice that takes the focus comes into view with its whole box below the header. A
+    // browser can bring a control that takes the focus only to the nearest edge. This scroll
+    // does the same.
+    await category(page, 'App problem').evaluate((el) => {
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'nearest' });
+    });
+    const bar = (await sheet(page).locator('.bar').boundingBox())!;
+    const box = (await sheet(page).locator('label.option').first().boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
   });
 
   test('each signed-in screen has the entry, with its screen name', async ({ page }) => {
@@ -465,6 +484,7 @@ test.describe('with the pretend API', () => {
     for (const [path, screen] of [
       ['/', 'Lessons'],
       ['/script', 'Script'],
+      ['/you', 'Other'],
       ['/progress', 'Other'],
       ['/settings', 'Settings'],
       ['/help', 'Other'],
@@ -485,8 +505,101 @@ test.describe('with the pretend API', () => {
     expect(box.x + box.width).toBeCloseTo(DESKTOP.width, 0);
     expect(box.width).toBeLessThanOrEqual(26 * 16 + 2);
     expect(box.height).toBeCloseTo(DESKTOP.height, 0);
+    // A side panel has an edge at its left and no round corner.
+    await expect(sheet(page)).toHaveCSS('border-left-width', '2px');
+    await expect(sheet(page)).toHaveCSS('border-top-width', '0px');
+    await expect(sheet(page)).toHaveCSS('border-top-left-radius', '0px');
     expect(await violations(page)).toEqual([]);
   });
+
+  // docs/design-standard/components/feedback.md, "Sheet and side panel".
+  test('on a phone, the form is a sheet at the bottom edge with round top corners', async ({
+    page,
+  }) => {
+    await openForm(page);
+    const box = (await sheet(page).boundingBox())!;
+    expect(box.x).toBe(0);
+    expect(box.width).toBe(PHONE.width);
+    expect(box.y + box.height).toBeCloseTo(PHONE.height, 0);
+    expect(box.height).toBeLessThanOrEqual(PHONE.height * 0.94 + 1);
+    await expect(sheet(page)).toHaveCSS('border-top-width', '2px');
+    await expect(sheet(page)).toHaveCSS('border-left-width', '0px');
+    await expect(sheet(page)).toHaveCSS('border-top-left-radius', '22px');
+    await expect(sheet(page)).toHaveCSS('border-top-right-radius', '22px');
+    await expect(sheet(page)).toHaveCSS('border-bottom-left-radius', '0px');
+    // A choice is a round box, and the box is the target. Only the chosen box has the edge of the
+    // main color, and bold text.
+    await category(page).check();
+    const chosen = sheet(page).locator('label', { hasText: 'Mistake in lessons or words' });
+    const other = sheet(page).locator('label', { hasText: 'App problem' });
+    for (const choice of [chosen, other]) {
+      await expect(choice).toHaveCSS('border-top-left-radius', '14px');
+      await expect(choice).toHaveCSS('border-top-width', '2px');
+      expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    const edge = (choice: Locator) =>
+      choice.evaluate((label) => getComputedStyle(label).borderTopColor);
+    expect(await edge(chosen)).not.toBe(await edge(other));
+    await expect(chosen).toHaveCSS('font-weight', '700');
+    await expect(other).toHaveCSS('font-weight', '400');
+    // The main button is large, and as wide as the form.
+    const button = (await send(page).boundingBox())!;
+    const text = (await field(page).boundingBox())!;
+    expect(button.height).toBeGreaterThanOrEqual(56);
+    expect(button.width).toBeCloseTo(text.width, 0);
+    await expect(sheet(page).getByRole('button', { name: 'Close' })).toHaveCSS(
+      'border-top-left-radius',
+      '999px',
+    );
+  });
+
+  // A main page (`.path`) and a lesson (`.lesson`) have different rules for a dialog and its parts.
+  test('the form has one look in a main page and in a lesson', async ({ page }) => {
+    const look = () =>
+      sheet(page).evaluate((dialog) => {
+        const read = (element: Element, ...properties: string[]) =>
+          properties.map((property) => getComputedStyle(element).getPropertyValue(property));
+        const part = (selector: string) => dialog.querySelector(selector)!;
+        return {
+          sheet: read(dialog, 'display', 'padding-top', 'border-top-width', 'max-width'),
+          title: read(part('h2'), 'font-size', 'font-weight', 'margin-top', 'line-height'),
+          close: read(part('.bar button'), 'min-height', 'border-top-width', 'font-weight'),
+          text: read(part('form > p'), 'margin-top', 'font-size'),
+          field: read(part('textarea'), 'border-top-width', 'line-height', 'padding-left'),
+          send: read(part('button[type="submit"]'), 'min-height', 'font-size', 'margin-top'),
+          link: read(part('.links a'), 'min-height', 'text-underline-offset'),
+          icon: read(part('.error .icon'), 'width', 'fill', 'stroke-width'),
+        };
+      });
+    await openForm(page);
+    // A send with no category shows an error text, which has an icon.
+    await send(page).click();
+    const inPage = await look();
+    expect(inPage.sheet).toEqual(['block', '0px', '2px', '100%']);
+    expect(inPage.title).toEqual(['18px', '700', '8px', '23.4px']);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Open lesson 1' }).click();
+    await expect(page).toHaveURL(/\/lesson\//);
+    // While the lesson loads, the page has another entry, which the start screen replaces.
+    await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+    await entry(page).click();
+    await expect(sheet(page)).toBeVisible();
+    await send(page).click();
+    expect(await look()).toEqual(inPage);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the form has no axe violations in the ${colorScheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openForm(page);
+      // The error of a field, then a chosen category and a message.
+      await send(page).click();
+      await expect(sheet(page)).toContainText('Choose what kind of problem it is.');
+      expect(await violations(page)).toEqual([]);
+      await fill(page);
+      expect(await violations(page)).toEqual([]);
+    });
+  }
 
   test('with 200% text on a narrow phone, nothing is cut off at the side', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

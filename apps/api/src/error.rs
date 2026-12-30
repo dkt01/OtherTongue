@@ -174,7 +174,7 @@ pub(crate) struct ErrorBody {
 }
 
 impl ApiError {
-    fn status_and_code(&self) -> (StatusCode, &'static str) {
+    pub(crate) fn status_and_code(&self) -> (StatusCode, &'static str) {
         match self {
             // 400, not 410: no client may confuse it with `410 account_deleted`.
             Self::UpdateRequired => (StatusCode::BAD_REQUEST, "update_required"),

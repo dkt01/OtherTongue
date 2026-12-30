@@ -14,6 +14,7 @@ export const TYPE_FOLDERS: Record<string, string> = {
   units: 'unit',
   lessons: 'lesson',
   notes: 'note',
+  festivals: 'festival',
 };
 
 export interface RecordFile {

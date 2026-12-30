@@ -148,6 +148,12 @@ export function viewOf(
 
 export type CardView = ReturnType<typeof viewOf>;
 
+/** What the line of a card shows (CardHead.svelte), for a text card and an audio card. */
+export type HeadView = Pick<
+  CardView,
+  'title' | 'status' | 'refused' | 'note' | 'retry' | 'held' | 'answers'
+> & { card: { group: string } };
+
 /** Each answer or comment that was not sent, with an id that is new for each new failure. */
 export function failuresOf(views: readonly CardView[]) {
   return views.flatMap((view, at) => {

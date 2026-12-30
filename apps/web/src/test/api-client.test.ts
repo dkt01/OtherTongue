@@ -14,6 +14,8 @@ import { buildNumber } from '../../build-number';
 const apiClient = fileURLToPath(new URL('../../../../packages/api-client/', import.meta.url));
 const web = fileURLToPath(new URL('../../', import.meta.url));
 const output = mkdtempSync(join(tmpdir(), 'ot-api-client-'));
+// It runs git, so read it once, and outside the time of the test.
+const build = buildNumber(web);
 
 afterAll(() => rmSync(output, { recursive: true, force: true }));
 
@@ -54,8 +56,8 @@ it('the API client sends the build number as OT-App-Build on a request', async (
   // A call with headers of its own keeps the build number.
   await ping({ headers: { 'X-Test': '1' } });
 
-  expect(requests.map((r) => r.headers.get('OT-App-Build'))).toEqual([
-    buildNumber(web),
-    buildNumber(web),
-  ]);
-});
+  expect(requests.map((r) => r.headers.get('OT-App-Build'))).toEqual([build, build]);
+  // The test generates a client and imports it. That is CPU work and a wait for Vite to
+  // transform the files. On a loaded computer it takes more than the default 5 s
+  // (OtherTongue-hb93).
+}, 30_000);

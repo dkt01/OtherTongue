@@ -5,7 +5,7 @@
   "language": "te",
   "strand": "script",
   "title_en": "Reading people words, part 1",
-  "new_items": ["te-akshara-txtxa", "te-tobuttuvu", "te-bandhuvulu"],
+  "new_items": ["te-akshara-txtxa"],
   "steps": [
     {
       "kind": "present",

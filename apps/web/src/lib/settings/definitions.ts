@@ -70,6 +70,11 @@ export const settingDefs = {
   showEnglish: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** Lesson start screen: the learner closed the first-run tip. */
   lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /**
+   * "Show festival decorations" (docs/specs/festivals.md section 9). A culture note reads it. No
+   * control writes it yet: bead OtherTongue-cdta.36 builds the switch and amends ADR-0002.
+   */
+  festivalDecorations: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
 };
 
 export type SettingKey = keyof typeof settingDefs;

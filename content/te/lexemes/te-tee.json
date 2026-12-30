@@ -26,6 +26,7 @@
     }
   ],
   "note": "English loan word. Wiktionary gives tea, the plural టీలు and the synonym తేనీరు. The TV9 page uses the word టీ.",
+  "questions": ["B95-22a"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -39,5 +40,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

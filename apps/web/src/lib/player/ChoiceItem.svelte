@@ -5,7 +5,7 @@
   With letter names on, a script facet of a choice or of the question has the names.
 -->
 <script lang="ts">
-  import { choiceForKey, choiceMark, facetText, GROUP_NAME } from './choices';
+  import { checksChoice, choiceForKey, choiceMark, facetText, GROUP_NAME } from './choices';
   import Glyph from './Glyph.svelte';
   import Icon from './Icon.svelte';
   import { getLetterNaming, hasResult, namesForQuiz } from './letter-names';
@@ -14,7 +14,8 @@
   import type { QuizItemProps } from './quiz-items';
   import VoiceNote from './VoiceNote.svelte';
 
-  let { step, items, readOnly, draft, ondraft, number, onplayed, onfail }: QuizItemProps = $props();
+  let { step, items, readOnly, draft, ondraft, onsubmit, number, onplayed, onfail }: QuizItemProps =
+    $props();
 
   const name = $props.id();
   const naming = getLetterNaming();
@@ -24,9 +25,20 @@
   const hidden = $derived(!hasResult(step));
   let group = $state<HTMLElement>();
 
-  /** Keys 1 to 9 pick a choice. The listener is on the answer group, so only keys there count. */
+  /**
+   * Keys 1 to 9 pick a choice. Enter on a choice does the same as "Check" (docs/design-standard,
+   * chapter 7, "Quiz choice", rule 8). In the Tab order, the links of the step, the helper switches
+   * and "Report a problem" are between the choices and the action bar. The step screen keeps the
+   * text that asks again in view (`submit` in StepScreen.svelte). The listener is on the answer
+   * group, so only keys there count.
+   */
   function pickByKey(event: KeyboardEvent) {
     if (step.kind !== 'choice') return;
+    if (checksChoice(event, event.target instanceof HTMLInputElement)) {
+      event.preventDefault();
+      onsubmit();
+      return;
+    }
     const index = choiceForKey(event, step.options.length);
     if (index < 0) return;
     event.preventDefault();

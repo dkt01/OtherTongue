@@ -133,19 +133,6 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    justify-content: flex-end;
-    margin-inline: -0.75rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--selected);
-    border-bottom: 1px solid var(--line);
-  }
-  .card-actions .button {
-    min-height: 48px;
-    min-width: 6rem;
-    font-weight: 600;
   }
   /* On a short screen, the row must not take most of the view. */
   @media (max-height: 30rem) {
@@ -154,7 +141,7 @@
     }
   }
   .part + .part {
-    border-top: 2px solid var(--line);
-    margin-top: 1rem;
+    border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+    margin-top: var(--c-space-4);
   }
 </style>

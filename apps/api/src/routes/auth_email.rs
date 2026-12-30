@@ -8,9 +8,11 @@ use axum::{
 };
 use serde::Deserialize;
 use utoipa::ToSchema;
-use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_axum::router::OpenApiRouter;
 
 use super::auth::{Cookies, PasswordReset, RATE_LIMITED_DESCRIPTION, SessionInfo, reset_password};
+use super::input::Input;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::email_token::{self, Purpose};
@@ -68,19 +70,14 @@ pub(crate) struct EmailRequest {
     tag = "auth",
     request_body = EmailRequest,
     security(("session_cookie" = [])),
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = ACCEPTED, description = "The address is pending. The API mails the link."),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `step_up_failed`: the current password is wrong", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_email` or `invalid_body`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_email`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -148,20 +145,18 @@ pub(crate) struct VerifyEmailRequest {
     path = "/api/v1/auth/email/verify",
     tag = "auth",
     request_body = VerifyEmailRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = NO_CONTENT, description = "The address is verified"),
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. \
                 Or `invalid_token`: the token is wrong, used or expired, the pending address changed, \
                 or another account has the address",
             body = ErrorBody
         ),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -231,18 +226,13 @@ pub(crate) struct ResetRequest {
     path = "/api/v1/auth/reset/request",
     tag = "auth",
     request_body = ResetRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (status = ACCEPTED, description = "The request was taken. A mail follows only if a matching account has a verified address."),
-        (
-            status = BAD_REQUEST,
-            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON",
-            body = ErrorBody
-        ),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: also when the body has both fields or neither", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: the JSON has the wrong shape, or it has both fields or neither", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -304,6 +294,7 @@ pub(crate) struct ResetConfirmRequest {
     path = "/api/v1/auth/reset/confirm",
     tag = "auth",
     request_body = ResetConfirmRequest,
+    extensions(("x-input-rejections" = json!([Input::Json]))),
     responses(
         (
             status = OK,
@@ -314,14 +305,12 @@ pub(crate) struct ResetConfirmRequest {
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
-                Or `invalid_json`: the body is not JSON. \
                 Or `invalid_token`: the token is wrong, used or expired, or the address of the account changed",
             body = ErrorBody
         ),
         (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
-        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`weak_password` or `invalid_body`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`weak_password`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,

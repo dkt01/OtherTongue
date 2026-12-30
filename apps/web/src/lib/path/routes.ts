@@ -1,20 +1,18 @@
-/** The addresses of the home screen: three tabs. Lessons and Script have an optional chosen lesson. */
-export type Tab = 'lessons' | 'script' | 'progress';
+/** The addresses of the 2 home pages, Learn and Script. Each can have a chosen lesson. */
+export type Tab = 'lessons' | 'script';
 
 export interface HomeRoute {
   tab: Tab;
   selected: string | null;
 }
 
-const PATH = /^\/(lessons|script|progress)(?:\/([a-z0-9-]{1,64}))?\/?$/;
+const PATH = /^\/(lessons|script)(?:\/([a-z0-9-]{1,64}))?\/?$/;
 
 /** Any other path shows the lesson list. */
 export function parseHomePath(pathname: string): HomeRoute {
   const match = PATH.exec(pathname);
   if (!match) return { tab: 'lessons', selected: null };
-  const tab = match[1] as Tab;
-  // The Progress tab has no chosen lesson.
-  return { tab, selected: tab === 'progress' ? null : (match[2] ?? null) };
+  return { tab: match[1] as Tab, selected: match[2] ?? null };
 }
 
 export const SIGN_IN_PATH = '/sign-in';
@@ -44,17 +42,26 @@ export const FROM_SIGN_UP = 'otFromSignUp';
 
 /** Dictionary search (docs/specs/dictionary.md section 11.3). */
 export const DICTIONARY_PATH = '/dictionary';
+/**
+ * The view "Culture notes" of the Dictionary (docs/specs/festivals.md section 8, rule 1). The
+ * path is fixed. No lexeme ID is `culture`: a lexeme ID starts with the language code and a hyphen.
+ */
+export const CULTURE_PATH = `${DICTIONARY_PATH}/culture`;
 
 /** Help. It has the way to see the welcome page again. */
 export const HELP_PATH = '/help';
 /** The welcome page, opened again from Help. */
 export const WELCOME_PATH = '/welcome';
 
+/** The page "You": progress, the sync state, and the ways to Settings and Help. */
+export const YOU_PATH = '/you';
+/** `/progress` was the Progress tab. It still opens the page "You". */
+export const isYouPath = (path: string) => /^\/(you|progress)(\/|$)/.test(path);
+
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 
 export function homePath({ tab, selected }: HomeRoute): string {
   if (selected) return `/${tab}/${selected}`;
-  if (tab === 'progress') return '/progress';
   return tab === 'script' ? '/script' : '/';
 }

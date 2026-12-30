@@ -71,8 +71,20 @@ export function createEventLog(userId: string) {
       .finally(() => (persisting = undefined));
   }
 
-  /** Writes the event row and the outbox row in one transaction: both or neither. */
-  async function appendEvent(input: NewEvent): Promise<UserEvent> {
+  /**
+   * Writes the event row and the outbox row in one transaction: both or neither. With `timeOf`,
+   * that function gets the stored events of the same type and gives the `occurredAt` of the new
+   * event, or null to write nothing (`append` then gives null). It runs in the same transaction,
+   * so no other tab can write between them. In it, await only reads of `db.events` and `db.kv`.
+   */
+  async function append(
+    input: NewEvent,
+    timeOf?: (
+      stored: UserEvent[],
+      now: string,
+      db: UserDb,
+    ) => string | null | Promise<string | null>,
+  ): Promise<UserEvent | null> {
     // The same checks as the fold, before any write. Types are not enough: callers can cast.
     if (!isValidPayload(input.type, input.payload)) {
       throw new Error(`event log: bad payload for ${String(input.type)}`);
@@ -90,14 +102,25 @@ export function createEventLog(userId: string) {
       occurredAt,
       payload: input.payload,
     };
-    await db.transaction('rw', db.events, db.outbox, async () => {
+    const written = await db.transaction('rw', db.events, db.outbox, db.kv, async () => {
+      if (timeOf) {
+        const stored = await db.events.where('type').equals(input.type).toArray();
+        const time = await timeOf(stored, occurredAt, db);
+        if (time === null) return false;
+        event.occurredAt = time;
+      }
       await db.events.add(event);
       await db.outbox.add({ id, attempts: 0 });
+      return true;
     });
+    if (!written) return null;
     if (input.type === 'lesson.completed') persistInBackground(db);
     appended.forEach((listener) => listener(userId));
     return event;
   }
+
+  /** `append` with no check: it always writes, so it never gives null. */
+  const appendEvent = append as (input: NewEvent) => Promise<UserEvent>;
 
   /** All stored events, in no special order. */
   async function events(): Promise<UserEvent[]> {
@@ -127,7 +150,7 @@ export function createEventLog(userId: string) {
   /** The connection of this log, for the sync. It is closed after `close`. */
   const database = async (): Promise<UserDb> => (await connect()).db;
 
-  return { ready, appendEvent, events, progress, database, close };
+  return { ready, appendEvent, append, events, progress, database, close };
 }
 
 export type EventLog = ReturnType<typeof createEventLog>;

@@ -30,7 +30,7 @@
       "note": "The text gives the form for three people."
     }
   ],
-  "questions": [],
+  "questions": ["B92-27b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -38,5 +38,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

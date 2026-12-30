@@ -17,7 +17,7 @@
       "note": "For \"I am at home\". The past use with \"yesterday\" is agent knowledge."
     }
   ],
-  "questions": ["pending-les-time-unnaru-past"],
+  "questions": ["B97-17"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -25,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

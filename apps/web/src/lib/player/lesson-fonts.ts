@@ -28,8 +28,8 @@ export const LESSON_FONTS: Readonly<Record<string, LessonFont>> = {
 /** A name that no font of the device has. */
 const family = (id: string) => `ot-lesson-${id}`;
 
-/** The primary font stack of app.css. */
-export const PRIMARY_STACK = 'var(--font-te)';
+/** The primary font stack: the script font of the skin (tokens/skin-te.css). */
+export const PRIMARY_STACK = 'var(--s-script-font)';
 
 export const fontStack = (id: string) => `'${family(id)}', ${PRIMARY_STACK}`;
 

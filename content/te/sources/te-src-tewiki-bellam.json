@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewiki-bellam",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu Wikipedia: బెల్లం",
+  "url": "https://te.wikipedia.org/w/index.php?title=%E0%B0%AC%E0%B1%86%E0%B0%B2%E0%B1%8D%E0%B0%B2%E0%B0%82&oldid=4916085",
+  "accessed": "2026-12-27",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-27. Facts only."
+}

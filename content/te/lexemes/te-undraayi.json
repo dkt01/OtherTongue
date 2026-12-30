@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-undraayi",
+  "language": "te",
+  "script": "ఉండ్రాయి",
+  "romanization_iso15919": "uṁḍrāyi",
+  "romanization_casual": ["undraayi", "undrayi"],
+  "search_spellings": ["ఉండ్రాళ్లు"],
+  "gloss_en": ["steamed rice-flour ball offered to Ganesha"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-undraayi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ఉండ్రాళ్ళు",
+      "romanization_iso15919": "uṁḍrāḷḷu",
+      "romanization_casual": ["undraallu", "undrallu"],
+      "register": "neutral"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-undraayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-tewikt-undraayi",
+      "locator": "Meaning section",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-undraayi-2",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

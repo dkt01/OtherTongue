@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-ugadi",
+  "language": "te",
+  "script": "ఉగాది శుభాకాంక్షలు",
+  "romanization_iso15919": "ugādi śubhākāṁkṣalu",
+  "romanization_casual": [
+    "ugadi shubhaakaankshalu",
+    "ugadi shubhakankshalu",
+    "ugadi subhakankshalu",
+    "ugaadi shubhaakaankshalu",
+    "ugaadi shubhakankshalu",
+    "ugaadi subhakankshalu",
+    "ugadi shubhaakankshalu",
+    "ugadi shubhakaankshalu",
+    "ugaadi shubhaakankshalu",
+    "ugaadi shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Ugadi",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-andhrajyothy-ugadi-2025",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-v6-ugadi-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-f19"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

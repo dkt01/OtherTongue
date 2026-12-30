@@ -1,16 +1,15 @@
 <!--
   The answer field of a recall step and of a typing step (design option C, screens 16 and 17). The
   learner types the word. Enter does the same as "Check". An earlier step has no field: its feedback
-  shows the typed answer. A typing step (`keyboard`) also gets the on-screen keyboard (ADR-0010
-  section 5, rule 14); its code is in the lesson route chunk, not in the app shell.
+  shows the typed answer. A step that asks for a retype has no field here: the result has its own
+  (RetypeField.svelte). A typing step (`keyboard`) also gets the on-screen keyboard (ADR-0010
+  section 5, rule 14).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { KEYBOARD_PANEL_ID } from '../keyboard/controller.svelte';
-  import KeyboardToggle from '../keyboard/KeyboardToggle.svelte';
-  import { keyboardTarget } from '../keyboard/keyboardTarget';
+  import AnswerInput from './AnswerInput.svelte';
   import type { QuizItemProps } from './quiz-items';
-  import { blocksSubmit, typedText } from './recall';
+  import { typedText } from './recall';
 
   let {
     step,
@@ -19,7 +18,7 @@
     draft,
     ondraft,
     onsubmit,
-    focusMain,
+    ask,
     label,
     hint,
     langOf,
@@ -50,28 +49,14 @@
   let input = $state<HTMLInputElement>();
   let seen = untrack(() => attempts);
 
-  /**
-   * True when the focus is in the field, in the keyboard panel, on the toggle or on the page. The
-   * result removes the keyboard, so the focus would be lost there.
-   */
-  function focusWillBeLost(): boolean {
-    const active = document.activeElement;
-    return (
-      !active ||
-      active === document.body ||
-      active === input ||
-      !!active.closest(`#${KEYBOARD_PANEL_ID}, [data-keyboard-toggle]`)
-    );
-  }
-
-  // After a checked answer: "ask again" keeps the focus in the field. A result moves it to
-  // "Continue", which also closes the on-screen keyboard of a phone.
+  // After a checked answer: "ask again" keeps the focus in the field. After a result, the player
+  // moves the focus to the heading of the result (LessonPlayer.svelte), which also closes the
+  // on-screen keyboard of a phone. This field does not move it there.
   $effect(() => {
     if (attempts === seen) return;
     seen = attempts;
     untrack(() => {
       if (!outcome) input?.focus();
-      else if (focusWillBeLost()) focusMain();
     });
   });
 
@@ -81,35 +66,24 @@
   }
 </script>
 
-{#if step.kind === 'recall' && !earlier}
+{#if step.kind === 'recall' && !earlier && !step.retype}
   <form onsubmit={submit}>
     <label for={id}>{label}</label>
-    <div class="row">
-      <input
-        bind:this={input}
+    <!-- One box for the field and the text that asks again: the player keeps the 2 in view. -->
+    <div class="box">
+      <AnswerInput
         {id}
-        type="text"
-        class:ok={outcome === 'correct'}
-        class:bad={outcome === 'wrong'}
-        lang={langOf(value)}
         {value}
-        readonly={readOnly}
-        maxlength="200"
-        autocomplete="off"
-        autocapitalize="off"
-        autocorrect="off"
-        spellcheck="false"
-        enterkeyhint="done"
-        aria-describedby={describedBy}
-        oninput={(event) => ondraft([event.currentTarget.value])}
-        onkeydown={(event) => {
-          if (blocksSubmit(event)) event.preventDefault();
-        }}
-        {@attach readOnly || !keyboard
-          ? null
-          : keyboardTarget({ lang: 'te', onsubmit: () => onsubmit() })}
+        lang={langOf(value)}
+        {readOnly}
+        {keyboard}
+        {describedBy}
+        mark={outcome === 'correct' ? 'ok' : outcome === 'wrong' ? 'bad' : undefined}
+        ondraft={(text) => ondraft([text])}
+        onsubmit={() => onsubmit()}
+        bind:input
       />
-      {#if keyboard && !readOnly}<KeyboardToggle />{/if}
+      {@render ask?.()}
     </div>
     <p class="muted" id="{id}-hint">{hint}</p>
   </form>
@@ -122,51 +96,40 @@
     margin-bottom: 0.25rem;
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  input {
-    box-sizing: border-box;
-    flex: 1;
-    min-width: 0;
-    min-height: 52px;
-    padding: 0.375rem 0.875rem;
-    font: inherit;
-    color: inherit;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-
-  /* `:lang(te)` also matches romanized text, so it is stronger than the `te-Latn` rule of lesson.css. */
-  input:lang(te) {
-    font-size: 1.25rem;
-    line-height: 1.5;
-  }
-
-  /* Telugu script. `font: inherit` above also replaces the Telugu font of app.css. */
-  input:lang(te):not(:lang(te-Latn)) {
-    font-family: var(--font-te);
-    line-height: 1.8;
-  }
-
-  input:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  input.ok {
-    border: 3px solid var(--ok);
-  }
-
-  input.bad {
-    border: 3px dashed var(--bad);
-  }
-
   p {
     font-size: 0.875rem;
+  }
+
+  form {
+    container-type: inline-size;
+  }
+
+  /*
+   * In a narrow form, the hint of the key switch goes below the field. There it would push the text
+   * that asks again under the keyboard panel. So while that text shows, it comes first, and then the
+   * hint. In a wider form the hint is beside the switch and nothing moves. The limit is more than the
+   * width that the row needs for the longer hint ("Option+Down", about 24rem).
+   * `display: contents` on `.row` makes the field, the switch, the hint and the text items of one
+   * flex box, so that `order` can put the hint after the text. The DOM order stays.
+   */
+  @container (max-width: 26rem) {
+    .box:has(:global(.ask > *)) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.5rem;
+    }
+
+    .box:has(:global(.ask > *)) > :global(.row) {
+      display: contents;
+    }
+
+    .box:has(:global(.ask > *)) > :global(.ask) {
+      flex-basis: 100%;
+    }
+
+    .box:has(:global(.ask > *)) :global([data-keyboard-hint]) {
+      order: 1;
+    }
   }
 </style>

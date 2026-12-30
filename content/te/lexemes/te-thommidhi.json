@@ -30,7 +30,7 @@
       "note": "The numeral 9."
     }
   ],
-  "questions": ["spec-rom-R17a"],
+  "questions": ["spec-rom-R17a", "B92-24c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -44,6 +44,6 @@
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "note": "The seed spelling writes ద as dh. See the note on te-padhi (spec-rom-R17a)."
 }

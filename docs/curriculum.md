@@ -8,7 +8,7 @@ Part 1 (sections 1 to 9) has the Core track. Part 2 (sections 10 to 17) has the 
 
 | Input | What it gives |
 |---|---|
-| [pedagogy.md](pedagogy.md) sections 8 and 9 | The 15 design principles. This outline cites them as P1 to P15 (the numbered list in section 9). |
+| [pedagogy.md](pedagogy.md) sections 8 and 9 | The 16 design principles. This outline cites them as P1 to P16 (the numbered list in section 9). |
 | Human decision, 2026-12-06 (pedagogy.md section 8, item 2) | Hybrid path. Speech comes first. Script and reading are part of the main path. The script also has its own separate path. This is a rule for this outline, not a question. |
 | Human decision, 2026-12-06 (pedagogy.md section 10, item 2) | Content under CC BY-NC is reference only. Do not copy or adapt it. All lesson text here is original. |
 | [specs/keyboard.md](specs/keyboard.md) sections 6.4 and 13 (Q2) | Q2: "Digital-writing typing quizzes: script only. Early Core recall quizzes: romanized allowed." Section 6.4 says each quiz type sets `allowRomanized`. The spec does not say where "early" ends. |
@@ -460,6 +460,7 @@ Every row of the 255 is placed below, or listed as a gap.
 | P13. Set goals by task | The units follow tasks. Choice of goal is part of the Applied track. |
 | P14. Claim only what we measure | The unit 17 report. No ILR levels and no promise of fluency or duration. |
 | P15. Record what we could not verify | All assumptions and open questions are in this file. |
+| P16. Fix the mistake | Recall quizzes in every unit, and the typing preview. |
 
 ## 9. Open questions
 
@@ -515,7 +516,7 @@ Verb endings table for S9. The speaker fills each blank.
 
 Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker answers three of the questions in the review sheet of OtherTongue-i3w.31 (S12, S13, S14). The other speaker questions go to the content bead of each unit (section 17). Nothing here is `native-verified`.
 
-Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the three other tracks. Part 2 uses the same conventions as Part 1: P1 to P15 (pedagogy.md section 9), A1 to A15 (section 2), Core unit numbers, and core-list codes such as `VRB-08`. Where a unit says "Needs speaker", the Telugu content has no source we trust yet. The speaker must give or check it before the unit is final. Section 14 is the only list of prerequisites. The "Needs first" line of each unit repeats it. Lesson content still needs verification by the speaker before it ships (factory.md hard rule 7).
+Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the three other tracks. Part 2 uses the same conventions as Part 1: P1 to P16 (pedagogy.md section 9), A1 to A15 (section 2), Core unit numbers, and core-list codes such as `VRB-08`. Where a unit says "Needs speaker", the Telugu content has no source we trust yet. The speaker must give or check it before the unit is final. Section 14 is the only list of prerequisites. The "Needs first" line of each unit repeats it. Lesson content still needs verification by the speaker before it ships (factory.md hard rule 7).
 
 ## 10. Inputs and assumptions for the new tracks
 

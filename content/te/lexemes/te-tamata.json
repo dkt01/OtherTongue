@@ -26,7 +26,7 @@
       "note": "Gives tomato, the English source word and the synonym తక్కాళీ."
     }
   ],
-  "questions": ["pending-food-tamata-spelling"],
+  "questions": ["B95-13"],
   "note": "The TV9 recipe page writes టమాటా. English Wiktionary has the page టమోటా, with ో, and lists తక్కాళీ as a synonym. Both spellings are accepted. The word is an English loan from tomato.",
   "verification": {
     "state": "agent-checked",
@@ -45,5 +45,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

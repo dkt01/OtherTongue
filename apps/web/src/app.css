@@ -8,83 +8,23 @@
 }
 
 /*
- * The theme: design/OtherTongue-uei.42, the layout and type of option C with the colors of
- * option A. Screen 1 of option-c.html gives the contrast of each pair. All colors are here, so a
- * theme changes in one place.
+ * The theme. The layout is design/OtherTongue-uei.42, option C, until the beads of the redesign
+ * change each screen. Each color and each size with a name is a token of the design standard
+ * (docs/design-standard/): tokens/core.css and tokens/skin-te.css hold the values, in the light
+ * theme, in the dark theme and with forced colors. The 2 files are generator output
+ * (docs/building.md, "Design token data"), and CI checks the contrast of each color pair.
+ * main.ts loads the 2 files before this file. No other file sets a token.
  */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #111827;
-  --muted: #4b5563;
-  --surface: #f3f4f6;
-  --line: #6b7280;
-  --accent: #1d4ed8;
-  --on-accent: #ffffff;
-  --selected: #dbeafe;
-  --warn-bg: #fef3c7;
-  --warn: #713f12;
-  --ok-bg: #dcfce7;
-  --ok: #14532d;
-  --bad-bg: #fee2e2;
-  --bad: #7f1d1d;
-  /* Red text and borders on the page: errors and the danger button. */
-  --bad-text: #991b1b;
-  --radius: 2px;
-  /* Telugu sizes: running text, a word in a list, a letter in a grid, and the one large word. */
-  --te: 1.375rem;
-  --te-mid: 1.875rem;
-  --te-big: 2.5rem;
-  --te-huge: 4.5rem;
-  --font-ui: system-ui, sans-serif;
-  --font-te: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
-  font-family: var(--font-ui);
-  background: var(--bg);
-  color: var(--fg);
+  font-family: var(--c-type-font);
+  background: var(--s-color-bg);
+  color: var(--s-color-text);
 }
 
-/*
- * The dark colors, twice: for a device that is dark, unless the learner chose "Light" in
- * Settings, and for the choice "Dark" (public/theme.js sets `data-theme`). lib/settings/theme.test.ts
- * checks that both lists are the same.
- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #111827;
-    --fg: #f9fafb;
-    --muted: #b6bdc9;
-    --surface: #1f2937;
-    --line: #8b94a3;
-    --accent: #93c5fd;
-    --on-accent: #111827;
-    --selected: #1e3a5f;
-    --warn-bg: #422f06;
-    --warn: #fde68a;
-    --ok-bg: #14532d;
-    --ok: #dcfce7;
-    --bad-bg: #7f1d1d;
-    --bad: #fee2e2;
-    --bad-text: #fca5a5;
-  }
-}
-
+/* The choice "Dark" or "Light" in Settings (public/theme.js sets `data-theme`). */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111827;
-  --fg: #f9fafb;
-  --muted: #b6bdc9;
-  --surface: #1f2937;
-  --line: #8b94a3;
-  --accent: #93c5fd;
-  --on-accent: #111827;
-  --selected: #1e3a5f;
-  --warn-bg: #422f06;
-  --warn: #fde68a;
-  --ok-bg: #14532d;
-  --ok: #dcfce7;
-  --bad-bg: #7f1d1d;
-  --bad: #fee2e2;
-  --bad-text: #fca5a5;
 }
 
 :root[data-theme='light'] {
@@ -93,6 +33,160 @@
 
 body {
   margin: 0;
+}
+
+/*
+ * Forced colors: a button is a system button (design standard, "Buttons", rule 5). With forced
+ * colors, the token files give the fill and the text of the main button the system colors
+ * `Highlight` and `HighlightText`. A browser keeps a system color that a rule sets, and it also
+ * paints a plate of `Canvas` behind the text. On that plate, the label is not readable.
+ * `html` makes each selector win against the rule of its component, which loads later. The bead
+ * that restyles a component moves its line into the file of the component.
+ */
+@media (forced-colors: active) {
+  html .path .button.primary,
+  html .lesson .primary {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonBorder;
+  }
+
+  /*
+   * The "!" of the place "You" (path.css). The token files give its fill `CanvasText` and its
+   * text `Canvas`, and the plate behind the text hides the "!". Thus the mark is text of
+   * `CanvasText` in the edge that path.css gives it. In the current place, which has a fill of
+   * `Highlight`, the mark is then a disc of `Canvas` with the "!".
+   */
+  html .path .newmark {
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  /*
+   * The logo tile (path.css). The token files give it `Highlight` and `HighlightText`, and the
+   * plate hides its letter. The letter must stay (design standard, "Forced colors", rule 10).
+   * Thus the tile is a box of `Canvas` with an edge, and its letter is `CanvasText` (rule 6).
+   */
+  html .path .tile {
+    color: CanvasText;
+    background: Canvas;
+    border: var(--c-shape-line-thin) solid CanvasText;
+  }
+
+  /*
+   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page, and
+   * the place "You" when the sync state needs the learner. A browser removes each shadow with
+   * forced colors, so an outline draws the edge. The focus ring is an outline also: it stays.
+   */
+  html .path .help[aria-current='page']:not(:focus-visible) {
+    outline: var(--c-shape-line) solid Highlight;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  html .path .place.warn:not(:focus-visible) {
+    outline: var(--c-shape-line) solid CanvasText;
+    outline-offset: calc(-1 * var(--c-shape-line));
+  }
+
+  /*
+   * The way back ("Back to You", path.css) has no space at its sides, and a browser shows the
+   * edge of a quiet button with forced colors. The round ends of that edge then go through the
+   * first and the last letter. Thus the way back has the sides of each other quiet button.
+   */
+  html .path .back > .button.link {
+    padding-inline: 0.875rem;
+  }
+}
+
+/*
+ * The 5 keyframe sets of the motion standard (docs/design-standard/motion.md, "Keyframes"). A
+ * motion gives its start state, its end state or its middle state with a private property. A
+ * duration and an easing are tokens of the rule that starts the motion, never numbers here.
+ */
+
+/* A part does not get the state of the motion of a part around it. */
+@property --_motion-from {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-to {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-mid {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_motion-o {
+  syntax: '*';
+  inherits: false;
+}
+
+/* From a start state to the state of the element. `--_motion-o: 1` keeps the part opaque. */
+@keyframes from {
+  from {
+    opacity: var(--_motion-o, 0);
+    transform: var(--_motion-from, none);
+  }
+}
+
+/* From the state of the element to an end state. */
+@keyframes to {
+  to {
+    opacity: var(--_motion-o, 0);
+    transform: var(--_motion-to, none);
+  }
+}
+
+/* To a middle state, and back. */
+@keyframes pulse {
+  50% {
+    transform: var(--_motion-mid, scale(1.03));
+  }
+}
+
+/* The one fade of reduced motion, and a part that only fades in. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A loading block (motion 13). */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/*
+ * Motion 6: a control gets 6% smaller while it is pressed. These are the buttons and the helper
+ * switches of a lesson, and the helper switches of a main page. A busy control does not change.
+ *
+ * The pressed control is smaller than at rest. Without the `::after` part, a press at its edge
+ * would end outside the control, and the browser would not count it. The part starts at the
+ * inner edge of the line around the control. At each side, it goes out by the width of a line
+ * (`--c-shape-line`) and by 7% more, so it covers the box that the control has at rest. The rules
+ * are here, not in lesson.css and path.css, so that each such control has the same part.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip) {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active {
+    position: relative;
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  :is(.lesson :is(.btn, .chip), .path.shell main .chip):not([aria-disabled='true']):active::after {
+    content: '';
+    position: absolute;
+    inset: calc(-7% - var(--c-shape-line));
+  }
 }
 
 /* The page title, on every screen. Each screen sets its own margin. */
@@ -105,17 +199,17 @@ h1 {
 /* Telugu needs a larger size and more line height than Latin text. */
 :lang(te) {
   /* rem, not em: nested Telugu elements must not grow. */
-  font-size: var(--te);
+  font-size: var(--s-script-size-min);
   line-height: 1.8;
 }
 
 /* Telugu script only. English keeps the system font. */
 :lang(te) {
-  font-family: var(--font-te);
+  font-family: var(--s-script-font);
 }
 
 /* Romanized Telugu keeps the system font, also inside a Telugu element.
    This rule has the same specificity as the rule above, so it must come after it. */
 :lang(te-Latn) {
-  font-family: var(--font-ui);
+  font-family: var(--c-type-font);
 }

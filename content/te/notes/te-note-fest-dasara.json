@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-fest-dasara",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Dasara follows the nine nights of Navaratri. The tenth day is also called Vijayadashami and marks the victory of good over evil. In some homes people set up a bommala koluvu, a display of dolls on steps.\nMany families also honor the jammi tree on Dasara. A story tells that the Pandavas hid their weapons in this tree. In Telangana, many people go out to see a paalapitta, a blue bird, on Dasara, because seeing it is thought to bring good luck.",
+  "items": ["te-dasara", "te-navaraatrulu", "te-bommala-koluvu", "te-jammi", "te-paalapitta"],
+  "sources": [
+    {
+      "source": "te-src-tewiki-dasara",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-vijayadashami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tewiki-bommala-koluvu",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-tv9-navaraatrulu",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-v6-dasara-paalapitta",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "region"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

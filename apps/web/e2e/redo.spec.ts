@@ -12,6 +12,7 @@ import {
   PHONE,
   row,
 } from './lib/course';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 
 const reset = (page: Page) => page.getByRole('button', { name: 'Start again from scratch' });
@@ -20,12 +21,23 @@ const paneHeading = (page: Page, name: string) =>
   page.getByRole('heading', { level: 2, name, exact: true });
 const NOTE =
   '"Mother" now shows as not done. Your review schedule and your next lesson did not change.';
+/** The state line of the page of the lesson after the reset. A tile says only "Not started". */
+const STATE_AFTER = /^Not started · last activity /;
 
-test('done rows say "Redo options", and the other rows do not', async ({ page }) => {
+test('a done tile opens the redo actions, and each other tile opens no such action', async ({
+  page,
+}) => {
   await openHome(page);
   await addEvents(page, completed('te-lesson-1'));
-  await expect(row(page, 'Mother')).toContainText('Redo options');
-  await expect(row(page, 'First letters')).not.toContainText('Redo options');
+  await expect(row(page, 'Mother')).toContainText('Done');
+  await row(page, 'Mother').click();
+  await expect(link(page, 'Practice again')).toBeVisible();
+  await expect(reset(page)).toBeVisible();
+
+  await row(page, 'Older sister').click();
+  await expect(link(page, 'Open lesson')).toBeVisible();
+  await expect(link(page, 'Practice again')).toHaveCount(0);
+  await expect(reset(page)).toHaveCount(0);
 });
 
 test('Cancel and Escape write nothing and return the focus', async ({ page }) => {
@@ -62,7 +74,7 @@ for (const [layout, viewport] of [
     await page.unroute('**/packs/te-core/**');
     await context.setOffline(true);
     await page.reload();
-    await link(page, 'Start lesson 1').click();
+    await link(page, 'Open lesson 1').click();
     await finishCourseLesson(page);
     await row(page, 'Mother').click();
     await expect(page.getByText(/^Done · 1 time/)).toBeVisible();
@@ -70,7 +82,7 @@ for (const [layout, viewport] of [
     await reset(page).focus();
     await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations).toEqual([]);
@@ -86,7 +98,7 @@ for (const [layout, viewport] of [
 
     await expect(dialog(page)).toBeHidden();
     await expect(page.getByRole('status').filter({ hasText: NOTE })).toBeVisible();
-    await expect(page.getByText(/^Not started/)).toBeVisible();
+    await expect(page.getByText(STATE_AFTER)).toBeVisible();
     await expect(link(page, 'Open lesson')).toBeVisible();
     await expect(link(page, 'Practice again')).toHaveCount(0);
     await expect(
@@ -98,7 +110,7 @@ for (const [layout, viewport] of [
     expect(events.filter((e) => e.type === 'lesson.completed')).toHaveLength(1);
     expect(events.filter((e) => e.type === 'lesson.reset')).toHaveLength(1);
     await page.reload();
-    await expect(page.getByText(/^Not started/)).toBeVisible();
+    await expect(page.getByText(STATE_AFTER)).toBeVisible();
     await expect(link(page, 'Practice again')).toHaveCount(0);
     await expect(link(page, 'Open lesson')).toBeVisible();
   });
@@ -113,7 +125,7 @@ test('"Practice again" runs the lesson and keeps it done, with no network', asyn
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await page.reload();
-  await link(page, 'Start lesson 1').click();
+  await link(page, 'Open lesson 1').click();
   await finishCourseLesson(page);
   await row(page, 'Mother').click();
   await link(page, 'Practice again').click();

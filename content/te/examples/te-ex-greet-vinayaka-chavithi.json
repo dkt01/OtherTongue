@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-vinayaka-chavithi",
+  "language": "te",
+  "script": "వినాయక చవితి శుభాకాంక్షలు",
+  "romanization_iso15919": "vināyaka caviti śubhākāṁkṣalu",
+  "romanization_casual": [
+    "vinayaka chavithi shubhaakaankshalu",
+    "vinayaka chavithi shubhakankshalu",
+    "vinayaka chavithi subhakankshalu",
+    "vinayaka chaviti shubhaakaankshalu",
+    "vinayaka chaviti shubhakankshalu",
+    "vinayaka chaviti subhakankshalu",
+    "vinayaka chavithi shubhaakankshalu",
+    "vinayaka chavithi shubhakaankshalu",
+    "vinayaka chaviti shubhaakankshalu",
+    "vinayaka chaviti shubhakaankshalu"
+  ],
+  "translation_en": "Best wishes for Vinayaka Chavithi",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-tv9-vinayaka-2026",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-vinayaka-2025",
+      "locator": "Headline and text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-vinayaka-greeting"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

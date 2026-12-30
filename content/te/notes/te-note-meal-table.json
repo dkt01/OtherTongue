@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-meal-table",
+  "language": "te",
+  "revision": 1,
+  "text_en": "In the lines here, a mother asks and serves, and her child answers and asks what she cooked. At home, people often ask if you have eaten: bhojanam ayindaa? It works as a friendly greeting too. Baagundi means it is good. To stop someone who is serving you, say chaalu.",
+  "items": ["te-bhojanam", "te-ayindaa", "te-baagundi"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the meal question as a greeting, the word cālu and cālā bāguṁdi."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "questions": ["pending-meal-ayindaa"]
+}

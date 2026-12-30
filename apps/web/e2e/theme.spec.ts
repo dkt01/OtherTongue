@@ -3,10 +3,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { h1, openHome } from './lib/course';
 import { storedSetting } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
+import { PAGE_COLOR, rgb } from './lib/tokens';
 
-/** `--bg` of each theme (src/app.css). */
-const PAGE = { light: 'rgb(255, 255, 255)', dark: 'rgb(17, 24, 39)' } as const;
+/** `--s-color-bg` of each theme (src/tokens/skin-te.css), as a computed color. */
+const PAGE = { light: rgb(PAGE_COLOR.light), dark: rgb(PAGE_COLOR.dark) } as const;
 
 const group = (page: Page) => page.getByRole('group', { name: 'Colors' });
 const radio = (page: Page, name: 'System' | 'Light' | 'Dark') =>
@@ -14,6 +16,7 @@ const radio = (page: Page, name: 'System' | 'Light' | 'Dark') =>
 
 async function openSettings(page: Page) {
   await openHome(page);
+  await page.getByRole('link', { name: /^You/ }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(h1(page)).toHaveText('Settings');
   await settleSettings(page);
@@ -27,12 +30,6 @@ async function settleSettings(page: Page) {
   // The sync panel is taller than "Checking the sync state…". Its code loads after the screen.
   await expect(page.getByRole('region', { name: 'Sync' })).toContainText(
     /Not synced yet|Syncing|Offline/,
-  );
-  // The styles of the dictionary load at idle time and also change the headings of Settings
-  // (bead OtherTongue-3bdq). Remove this wait when that bug is fixed.
-  await expect(page.getByRole('heading', { name: 'Sync' })).toHaveCSS(
-    'border-bottom-style',
-    'solid',
   );
 }
 
@@ -62,6 +59,27 @@ test('"System" is the default and follows the device, also while the app is open
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark');
 });
 
+test('the root element has the Telugu skin, and the tokens of core and of the skin have values', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openHome(page);
+  // Fixed text of index.html: without it, no skin token has a value.
+  await expect(page.locator('html')).toHaveAttribute('data-skin', 'te');
+  const read = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        core: style.getPropertyValue('--c-space-4').trim(),
+        skin: style.getPropertyValue('--s-color-bg').trim(),
+        script: style.getPropertyValue('--s-script-size-min').trim(),
+      };
+    });
+  expect(await read()).toEqual({ core: '1rem', skin: PAGE_COLOR.light, script: '1.375rem' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await read()).toEqual({ core: '1rem', skin: PAGE_COLOR.dark, script: '1.375rem' });
+});
+
 for (const [name, choice, device] of [
   ['Light', 'light', 'dark'],
   ['Dark', 'dark', 'light'],
@@ -77,7 +95,7 @@ for (const [name, choice, device] of [
     await expectColors(page, choice);
     await expect(radio(page, name)).toBeFocused();
     await expect(page.locator('html')).toHaveCSS('color-scheme', choice);
-    const color = choice === 'light' ? '#ffffff' : '#111827';
+    const color = PAGE_COLOR[choice];
     expect(await browserColors(page)).toEqual([color, color]);
     await expect.poll(() => storedSetting(page, 'theme')).toBe(choice);
 
@@ -89,7 +107,7 @@ for (const [name, choice, device] of [
     await settleSettings(page);
     await radio(page, 'System').check();
     await expectColors(page, device);
-    expect(await browserColors(page)).toEqual(['#ffffff', '#111827']);
+    expect(await browserColors(page)).toEqual([PAGE_COLOR.light, PAGE_COLOR.dark]);
     await expect.poll(() => storedSetting(page, 'theme')).toBe('system');
     await page.reload();
     await expect(radio(page, 'System')).toBeChecked();
@@ -178,7 +196,7 @@ for (const [name, device] of [
     await page.emulateMedia({ colorScheme: device });
     await openSettings(page);
     await radio(page, name).check();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations).toEqual([]);

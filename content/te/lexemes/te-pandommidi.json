@@ -45,7 +45,7 @@
       "note": "The table writes 19 as పంతొమ్మిది."
     }
   ],
-  "questions": ["pending-num-19-spelling"],
+  "questions": ["B3-10"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -59,7 +59,7 @@
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "accepted_spellings": ["పంతొమ్మిది"],
   "note": "The sources disagree on the more usual spelling of 19. The native speaker decides the display spelling."
 }

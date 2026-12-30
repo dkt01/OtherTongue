@@ -12,6 +12,7 @@ import {
   playbackFailed,
   playbackWorked,
   setDraft,
+  setRetype,
   show,
   showReading,
   showsHint,
@@ -227,5 +228,53 @@ describe('playbackWorked', () => {
   it('changes nothing with no failure', () => {
     const session = start([listening]);
     expect(playbackWorked(session)).toBe(session);
+  });
+});
+
+describe('retype after a miss', () => {
+  const missed = () => check(engine, setDraft(start([recall, tracing]), ['no']), on).session;
+  const retype = (session: Session, text: string) =>
+    check(engine, setRetype(session, text), on).session;
+
+  it('keeps the text apart from the first answer, and sends no event', () => {
+    const session = setRetype(missed(), 'anna');
+    expect(session.drafts[0]).toEqual(['no']);
+    const result = check(engine, session, on);
+    expect(result).toMatchObject({ changed: true, events: [] });
+    expect(result.session.engine.step).toMatchObject({ retype: { status: 'right' } });
+    expect(mainButton(result.session)).toBe('continue');
+  });
+
+  it('has "Check" as the main button while the retype is open, and counts an empty field', () => {
+    const fresh = missed();
+    expect(mainButton(fresh)).toBe('check');
+    const once = retype(fresh, '');
+    expect(once.engine.step).toMatchObject({ retype: { misses: 1 } });
+    expect(mainButton(once)).toBe('check');
+    // "Continue without typing" goes to the next step. The miss stays.
+    const gone = next(once);
+    expect(gone.engine.position).toBe(1);
+    expect(gone.engine.results).toMatchObject([{ outcome: 'wrong' }]);
+  });
+
+  it('keeps the open retype over "Back" and return, and makes no hint', () => {
+    const steps = [recognition, recall];
+    const first = next(reveal(start(steps)));
+    const open = setRetype(retype(check(engine, setDraft(first, ['no']), on).session, 'x'), 'an');
+    expect(backCountsAsHint(open)).toBe(false);
+    const earlier = show(engine, open, 0, on);
+    expect(earlier.events).toEqual([]);
+    expect(mainButton(earlier.session)).toBe('return');
+    const back = show(engine, earlier.session, 1, on).session;
+    expect(back.retypes[1]).toBe('an');
+    expect(back.engine.step).toMatchObject({ retype: { status: 'open', misses: 1 } });
+    expect(mainButton(back)).toBe('check');
+  });
+
+  it('does not change with the "Sound" switch', () => {
+    const heard: Quiz = { ...recall, prompt: 'audio' };
+    const session = check(engine, setDraft(start([heard]), ['no']), on).session;
+    expect(session.engine.step).toMatchObject({ retype: { status: 'open' } });
+    expect(soundChanged(session, off)).toBe(session);
   });
 });

@@ -9,6 +9,7 @@ import {
   openLesson,
   PAUSE_MS,
   press,
+  resultHeading,
   reviews,
   scan,
   storedEvents,
@@ -51,6 +52,18 @@ const NAMES = 'ka, na';
 const feedback = (page: Page) => page.locator('.feedback');
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
+
+const retypeField = (page: Page) =>
+  page.getByRole('textbox', { name: 'Now type the right answer' });
+/** The status region of the retype. */
+const said = (page: Page) => page.locator('.feedback').getByRole('status');
+
+/** As `typeText`, for the field of the retype. */
+async function typeRetype(page: Page, text: string) {
+  await retypeField(page).focus();
+  await expect(panel(page)).toBeVisible();
+  await retypeField(page).fill(text);
+}
 
 /** Checks the answer with Enter, as a keyboard user does. The pointer press has its own tests. */
 async function enter(page: Page) {
@@ -114,7 +127,7 @@ test('the on-screen keyboard types the word, and the step is scored with no revi
   await expect(feedback(page).locator('[lang="te"]')).toHaveText('కన');
   await expect(field(page)).toHaveAttribute('readonly', '');
   await expect(panel(page)).toHaveCount(0);
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
   await press(page, 'Continue');
 
   // English letters ask again, with no outcome.
@@ -132,6 +145,27 @@ test('the on-screen keyboard types the word, and the step is scored with no revi
   await expect(feedback(page).locator('.diff .wrong')).toHaveText('క్క');
   // The romanized spellings of the target are not accepted, so the result lists none.
   await expect(feedback(page)).not.toContainText('Also accepted');
+
+  // The retype has the on-screen keys again. English letters are not a match.
+  await typeRetype(page, 'amma');
+  await enter(page);
+  await expect(said(page)).toHaveText('This step takes Telugu letters only.');
+  await expect(retypeField(page)).toBeFocused();
+  await typeRetype(page, '');
+  await key(page, 'ka').click();
+  // Not inside the double-press guard of the Enter above, which would drop this press.
+  await page.waitForTimeout(PAUSE_MS);
+  await key(page, 'enter').click();
+  await expect(said(page)).toContainText('That does not match.');
+  await expect(retypeField(page)).toBeFocused();
+  await typeRetype(page, 'అమ్మ');
+  // A second press inside the double-press guard of the player is not a try.
+  await page.waitForTimeout(PAUSE_MS);
+  await key(page, 'enter').click();
+  await expect(said(page)).toHaveText('That is right.');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator('[data-keyboard-toggle]')).toHaveCount(0);
+  await expect(button(page, 'Continue')).toBeFocused();
   await press(page, 'Continue');
 
   await expect(heading(page)).toHaveText('Lesson complete');
@@ -159,13 +193,15 @@ test('the keyboard alone types, checks and goes on', async ({ page }) => {
   await page.waitForTimeout(PAUSE_MS);
   await page.keyboard.press('Enter');
   await expect(feedback(page)).toContainText('Right');
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
+  // The next stop is "Continue": step 1 has no "Back".
+  await page.keyboard.press('Tab');
   await page.waitForTimeout(PAUSE_MS * 2);
   await page.keyboard.press('Enter');
   await expect(page.locator('header')).toContainText('Step 2 of 2');
 });
 
-test('Enter on a key of the panel checks the answer and moves the focus to "Continue"', async ({
+test('Enter on a key of the panel checks the answer and moves the focus to the result', async ({
   page,
 }) => {
   await openTyping(page, 'te-kana');
@@ -178,7 +214,7 @@ test('Enter on a key of the panel checks the answer and moves the focus to "Cont
   await page.keyboard.press('Enter');
   await expect(feedback(page)).toContainText('Right');
   await expect(panel(page)).toHaveCount(0);
-  await expect(button(page, 'Continue')).toBeFocused();
+  await expect(resultHeading(page)).toBeFocused();
 });
 
 test('at 320 by 640 the toggle is big enough and the field is not under the panel', async ({
@@ -201,7 +237,7 @@ test('"Show answer" counts as a hint and shows the word', async ({ page }) => {
   await openTyping(page, 'te-kana');
   await press(page, 'Show answer');
   await expect(feedback(page)).toContainText('Counted as a hint');
-  await expect(feedback(page).locator('[lang="te"]')).toHaveText('కన');
+  await expect(feedback(page).locator('ul [lang="te"]')).toHaveText('కన');
   expect(await reviews(page)).toEqual([]);
 });
 
@@ -233,6 +269,12 @@ test('with no network, a Telugu answer is scored', async ({ page, context }) => 
   await typeText(page, 'అమ్మా');
   await enter(page);
   await expect(feedback(page)).toContainText('Not quite');
+  await typeRetype(page, 'అమ్మా');
+  await enter(page);
+  await expect(said(page)).toContainText('That does not match.');
+  await typeRetype(page, 'అమ్మ');
+  await enter(page);
+  await expect(said(page)).toHaveText('That is right.');
   await press(page, 'Continue');
   await expect(heading(page)).toHaveText('Lesson complete');
   expect(await reviews(page)).toEqual([]);
@@ -261,5 +303,67 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await enter(page);
     await expect(feedback(page)).toContainText('Not quite');
     await scan(page, 'wrong answer');
+    await typeRetype(page, 'అక్క');
+    await scan(page, 'retype with the keyboard');
+    await enter(page);
+    await expect(said(page)).toContainText('That does not match.');
+    await scan(page, 'wrong retype');
+    await typeRetype(page, 'అమ్మ');
+    await enter(page);
+    await expect(said(page)).toHaveText('That is right.');
+    await scan(page, 'right retype');
   });
 }
+
+for (const [height, size] of [
+  [553, 100],
+  [740, 130],
+  [740, 200],
+] as const) {
+  test(`at 360 by ${height} and ${size}% text, the retype field stays above the keys`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height });
+    await openTyping(page, 'te-kana');
+    await page.locator('html').evaluate((root, size) => (root.style.fontSize = `${size}%`), size);
+    await typeText(page, 'అక్క');
+    await enter(page);
+    await expect(resultHeading(page)).toBeFocused();
+    await retypeField(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await expect.poll(() => clearance(page)).toBeGreaterThanOrEqual(RING);
+    await retypeField(page).fill('కమ');
+    await enter(page);
+    await expect(said(page)).toContainText('That does not match.');
+    await expect(retypeField(page)).toBeFocused();
+    await expect(retypeField(page)).toBeInViewport({ ratio: 1 });
+    await expect(said(page)).toBeInViewport();
+    await expect.poll(() => clearance(page)).toBeGreaterThanOrEqual(RING);
+  });
+}
+
+/** The focus ring of the field: a 3 px outline, 2 px from the field. */
+const RING = 5;
+
+/** The px between the lower edge of the field with the focus and the keyboard panel. */
+async function clearance(page: Page) {
+  const field = await retypeField(page).boundingBox();
+  const keys = await panel(page).boundingBox();
+  return field && keys ? keys.y - (field.y + field.height) : -1;
+}
+
+test('a click on "Check" with a miss closes the keyboard and shows the result', async ({
+  page,
+}) => {
+  await openTyping(page, 'te-kana');
+  await typeText(page, 'అక్క');
+  await press(page, 'Check');
+  await expect(resultHeading(page)).toBeFocused();
+  await expect(panel(page)).toHaveCount(0);
+
+  // A click on "Check" of the retype moves the focus to its field, with the keys.
+  await press(page, 'Check');
+  await expect(said(page)).toHaveText('Type an answer.');
+  await expect(retypeField(page)).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+});

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-bathukamma",
+  "language": "te",
+  "revision": 2,
+  "name_en": "Bathukamma",
+  "name": "te-bathukamma",
+  "kind": "decorate",
+  "skin": "bathukamma",
+  "list_order": 4,
+  "summary_en": "A festival of flowers and songs",
+  "when_en": "September or October",
+  "culture_note": "te-note-fest-bathukamma",
+  "greetings": ["te-ex-greet-bathukamma"],
+  "notice_en": "In many families, women stack flowers and sing around them. It is Bathukamma, so the app looks different today.",
+  "look_en": "The app shows Bathukamma drawings and colors on these days.",
+  "dates": [
+    {
+      "start": "2027-10-07",
+      "end": "2027-10-07",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Saddula Bathukamma"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-bathukamma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-bathukamma",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "notice_en and look_en name no drawing.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

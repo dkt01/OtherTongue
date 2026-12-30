@@ -4,8 +4,8 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
-- **Source of the expected results:** The app code on 2026-12-22. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar"), the review audio card (section 13), the "Today" card (section 5, the steps J1 to J6) and the day counts at the end of a lesson (section 6.9): a person runs those steps with NVDA and TalkBack. The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
 
@@ -18,8 +18,8 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 | Combination | Browser | Layout |
 |---|---|---|
-| VoiceOver on iOS | Safari | Phone: one column, tabs at the end of the page |
-| VoiceOver on macOS | Safari | Wide: list and lesson side by side, tabs at the top |
+| VoiceOver on iOS | Safari | Phone: one column, the place bar at the end of the page |
+| VoiceOver on macOS | Safari | Wide: the rail of places at the left, then the list and the lesson side by side |
 | JAWS on Windows | Chrome | Wide |
 | Braille display | With one of the three above | Record which one |
 
@@ -70,35 +70,83 @@ These rules apply to each step. A step fails if a rule fails.
 | O6 | Activate "Close". | Help returns. The focus is on "Show the welcome page again". |
 | O7 | Read the section "Install the app", if it shows. | The install steps are a list. "Install", if it shows, is a button. |
 
-## 5. Home, Script and Progress
+## 5. Learn, Script and You
 
 | ID | Do | Expected result |
 |---|---|---|
 | H1 | Open the home screen. List the landmarks. | A banner, a navigation "Main" and a main region. The first link is "Skip to content". |
 | H2 | Activate "Skip to content". | The reader is in the main region. |
-| H3 | Read the navigation "Main". | Links "Lessons", "Script", "Progress". The open one is the current page. |
+| H3 | Read the navigation "Main". | Links "Learn", "Script", "Dictionary" and "You". "You" also gives the sync state, for example "You, Synced". The open one is the current page. |
 | H4 | Read the group "Helpers". | "Romanization" and "English" are toggle buttons with their pressed state. |
-| H5 | Turn "English" off. Read the lesson card. Turn it on. | The state changes to not pressed. The meanings of the words are not read. |
-| H6 | Read the next lesson. | A line with the unit and lesson number, the title as a heading, the draft banner text, the words and the open link. |
-| H7 | Read the unit list. | Each unit is a heading with a button. The button gives "Unit N.", the title, the count of done lessons, and expanded or collapsed. |
-| H8 | Open a closed unit. | The button says expanded. The lessons are a list. Each row is a link with the number, title, strand and state ("Next", "Done", "Started, not finished" or "Not started"). |
-| H9 | Phone: activate a lesson row. | The lesson page opens. The focus is on the lesson title. |
-| H10 | Phone: activate "Back to list". | The focus is on the same lesson row. |
-| H11 | Wide: activate a lesson row. | The focus is on the lesson title in the second pane. The row says "Showing". |
-| H12 | Wide: activate "Back to the list". | The focus is on the same lesson row. |
-| H13 | Open the tab "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name, the romanization and "In review" or "Not yet in review". |
-| H14 | Open the tab "Progress". | The heading "Progress" has the focus. Each count is read with its words, for example "0 lessons done of …". |
+| H5 | Turn "English" off. Read the next-lesson card and a tile of the path. Turn it on. | The state changes to not pressed. The meanings of the words are not read. |
+| H6 | Read the next-lesson card. | A line with the unit and lesson number, for a new account "Start here · Unit 1 · Lesson 1 · Speech". Then the first new word in the Telugu voice, its romanization and meaning, the title as a heading, the draft banner text if the lesson is a draft, and one link: "Open lesson 1" for a new account, "Open next lesson" after that. The large letter behind the text is not read. |
+| H7 | Read the path. | Each unit is a heading with a button. The button gives "Unit N", the title, the count line, and expanded or collapsed. The count line is "n of m done". For an account with no lesson started, it is "m lessons". |
+| H8 | Open a closed unit. | The button says expanded. The lessons are a list. Each tile is a link with the first new word, its romanization and meaning, the number and title, the strand, the state ("Next", "Done", "Started, not finished" or "Not started") and "Draft" for a draft lesson. |
+| H9 | Phone: activate a tile. | The lesson page opens. The focus is on the lesson title. |
+| H10 | Phone: activate "Back to the path". | The focus is on the same tile. |
+| H11 | Wide: activate a tile that is not "Next". | The lesson shows beside the path. The focus is on its title. For the tile "Next", the focus is on the title of the next-lesson card. |
+| H12 | Wide: activate "Back to the path". | The focus is on the same tile. The reader says that this tile is the current item. No other tile is the current item. |
+| H13 | Open the place "Script". | The heading "Script" has the focus. Under "Letters", each item gives the letter, its name and "In review" or "Not yet in review". With the helper "Romanization" on, each item also gives the romanization, after the name. |
+| H14 | Open the place "You". | The heading "You" has the focus. The page gives the name of the account, the links "Settings" and "Help", and the headings "Sync" and "Progress". Each count is read with its words, for example "0 lessons done of …". |
 | H15 | Read "Answers by skill" and "Lessons by unit". | Two lists. Each skill gives the counts of right, hint and wrong. Each unit gives its count of done lessons. |
-| H16 | After you finish a lesson (section 6), open that lesson. | The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
+| H16 | After you finish a lesson (section 6), open that lesson. | The state is read as one line, for example "Done · 1 time · last activity 3 December". The check mark of the tag "Done" is not read. The link "Practice again" and the button "Start again from scratch" are read, each with its explanation. |
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
 | H18 | Activate "Cancel". | The focus is on "Start again from scratch". |
 
+### Day counts in the top bar
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test. Steps K1, K7 and K8 are that test.
+
+The top bar shows the day counts only when the data of the account is on the device. Thus continue only when the place "You" says "Synced". Use the real date of the device. A count shows from the first page that you open after the counts are ready. Thus, if a step finds no count, open another place and come back.
+
+| ID | Do | Expected result |
+|---|---|---|
+| K1 | Use an account that did not see the day count before, for example a new account. Finish a lesson (section 6) and activate "Back to the path". Use no key and no touch after that. | The home screen opens, and the focus is not lost (E4). The reader does not say a count by itself, and it does not say the text "New: days practiced" by itself. |
+| K2 | Read the banner from its start. | Before the link "Help", the reader says the day count: the days practiced, then the days in a row. After step K1 with a new account, the words are "1 day practiced, 1 in a row". An account with more practice has other numbers, for example "12 days practiced, 5 in a row". The reader can say the count in 2 or 3 parts, with a pause between them. That is correct. The reader says no other word for the count: not "dot", not "image", not "link" and not "button". |
+| K3 | Read the main region from the heading "Learn". | After the helpers "Romanization" and "English" comes the text "New: days practiced. The count at the top shows the days on which you practiced, and the days in a row. You can hide it in Settings." It is text in the order of the page, with no control. If the account saw this text before, it is not there: mark this step "Not run". |
+| K4 | Open the place "Script", and then the place "Learn". Read the main region. | The text "New: days practiced" is not there. The banner has the day count on each of the 2 pages. |
+| K5 | Move through the page with the Tab key. On a phone, move from control to control. | The focus does not stop on a count. In the banner, it stops only on "Help". |
+| K6 | Use an account with a daily goal, and finish a lesson with a quiz today. Read the banner. If the account has no daily goal, mark this step "Not run". | After the day count, the reader reads the answers of today and the goal, for example "14 of 20 answers today". It does not read the ring. |
+| K7 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the day count at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
+| K8 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the banner after that, it has the counts with the lesson of the second device. If the account had no practice today before this step, the number of days is 1 more. |
+
+### The "Today" card on desktop
+
+Run steps J1 to J6 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. With TalkBack on Android, run only step J6. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
+
+The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Do steps K1 and K2 first. Use an account with practice.
+
+| ID | Do | Expected result |
+|---|---|---|
+| J1 | Open "Learn". List the headings and the landmarks of the main region. | After the path, the main region has a region "Today" with a heading "Today" of level 2. A new account with no practice has no such region and no such heading: it has the heading "Good to know". |
+| J2 | Read the card from its heading. | With a daily goal and answers today, the reader first reads the answers of today and the goal, for example "14 of 20 answers today". Then it reads the day count: the days practiced, then the days in a row, for example "12 days practiced, 5 in a row". Then it reads the last line, for example "44 items in review, 21 of 127 lessons done". The reader can say a row in 2 or 3 parts, with a pause between them. That is correct. The numbers are the numbers of the banner (K2 and K6). The reader says no other word for a count: not "dot", not "image", not "link" and not "button". It reads no ring and no flower. |
+| J3 | Move through the page with the Tab key. | The focus does not stop in the card. |
+| J4 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day and activate "Back to the path". Read the card at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". It does not say the count by itself. |
+| J5 | Keep "Learn" open. On a second device with the same account, finish a lesson. On the first device, wait until the place "You" says "Synced" again. Use no key and no touch while you wait. If you have no second device, mark this step "Not run". | The reader does not say a count by itself. When you read the card after that, it has the counts of the banner, with the lesson of the second device. |
+| J6 | Open "Script", then "Dictionary", then "Learn". Then make the window narrow, or open "Learn" on a phone. Read the main region each time. | "Script" and "Dictionary" have no region "Today" and no heading "Today". "Learn" has the card in the wide window (J1). In the narrow window and on a phone, "Learn" has no region "Today" and no heading "Today". The banner has the day count on each page. |
+
+### What's new popup
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The popup needs a build with a release text that the account did not see yet. It opens some seconds after "Learn" shows, only if you use no control. Thus start the app and then only listen or read.
+
+To get such a build before a release has a text, add a sample entry to `apps/web/src/lib/whats-new/releases.json` in your own copy of the repository. Do not commit it. Then run the app as in [dev-setup.md](dev-setup.md). On Android, forward the port in `chrome://inspect` on the computer, so that the phone opens the app at `localhost`. Use an account that did the first-run tour or a lesson before. After a run closes the popup, add an entry with a higher version for the next run. Start the app again after each change of the file.
+
+| ID | Do | Expected result |
+|---|---|---|
+| W1 | Open the app on "Learn" and use no control. | A dialog "What's new" opens by itself. The focus is on its heading "What's new". The reader can say "What's new" 2 times, for the dialog and for the heading. This is not a failure. |
+| W2 | Open the app again with a new release text. Start to read the page at once, with the arrow keys (NVDA browse mode) or with swipes (TalkBack). Do not activate an item. | The popup can open while you read, at most 4 seconds after "Learn" shows. Write down if it opens, what the reader says, and if the focus is on its heading. A reader can send a key or a touch to the app: then no popup opens in this start. Write down which happens. |
+| W3 | Read the popup from the top. | After the heading "What's new" come the button "Close", then for each release a heading "Version …" and a list, then the button "Close" again. The reader says the number of items of each list. No item is a link or a control. |
+| W4 | Try to move out of the popup. | The reader cannot reach the page below. |
+| W5 | Close it: with Escape (NVDA), and in another run with the Back gesture (TalkBack), with "Close" at the top and with "Close" at the end. | The focus is on the heading "Learn". After the next start, the popup does not open. |
+| W6 | In the first half second of the popup, activate "Close". | It can do nothing (the popup ignores an early press of a pointer). An activation after that closes it. Write down if the first activation closed the popup. |
+
 ## 6. Lesson player
 
-Open the lessons from the unit list. The step numbers apply to a lesson with no due reviews. A new account has none. If the lesson starts with due reviews, find the quiz type by its heading.
+Open the lessons from the path. The step numbers apply to a lesson with no due reviews. A new account has none. If the lesson starts with due reviews, find the quiz type by its heading.
 
-- To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first.
+- To go to a later step, activate "Continue" or "Done". On an open quiz step, activate "Show answer" first. If the step then asks you to type the right answer, activate "Check" with the field empty, and then "Continue without typing".
 - To do a step again, leave the lesson and open it again. It starts at step 1.
+- After "Check" or "Show answer", the result is in the action bar, below the step. The focus is on the heading of the result. The reader says the heading and then the text of the result, one time.
 
 | Lesson | ID in the address `/lesson/<id>` |
 |---|---|
@@ -121,14 +169,14 @@ Use `te-lesson-hello-name`.
 | L2 | Read the start screen. | The count of words and steps, the switches "Romanization", "English" and "Sound", and the buttons "Back" and "Start lesson". |
 | L3 | Activate "Start lesson". The first time, the page "Learn letters by name?" shows. | Its heading has the focus. "Use letter names" and "Keep letters" are two equal buttons. |
 | L4 | Activate "Keep letters". | Step 1 opens with the focus on the heading "New words". |
-| L5 | Read the header. | "Leave lesson" (button), "Step 1 of N", the three switches, and a progress bar "Lesson progress: step 1 of N reached". |
-| L6 | Read the word list. Activate the second word. | Each word is a toggle button. The second one becomes pressed, and the large word changes. |
+| L5 | Read the header. Then read the group "Helpers", after the content of the step. | The header: "Leave lesson" (button), a progress bar "Lesson progress: step 1 of N reached", and "Step 1 of N". The group "Helpers": the three switches. |
+| L6 | Read the content of the step. Then activate "Next word". | The step shows one word. "Word 1 of 3" is read before the word. After "Next word", the focus stays on the button. "Word 2 of 3" and the new word are read one time, with the romanization and the meaning only if these helpers are on. If large text on a small screen makes the header and the action bar scroll with the page, the focus moves to the new word. |
 | L7 | Activate the play button of the word. With the device voice, the first time opens the dialog "Check the sound". | The focus is on "Did you hear Telugu?". The reader can reach "Play a test word" and the three answers. |
 | L8 | Activate "Play a test word", then "Yes, continue". | The test word plays. The dialog closes. The focus is on the play button that you used. |
 | L9 | Activate the play button again. | The word plays. The label "Draft audio", or the clip label, is read with the button. |
 | L10 | Activate "Slow, 0.75×". | It is a toggle button and becomes pressed. |
-| L11 | Activate "Continue". | The focus is on the heading of the next step. |
-| L12 | On step 2, read "Back". Activate it. | "Back before you answer counts as a hint." is read with "Back". The heading says "Step 1, earlier, read only". "Earlier step. Read only." and "Step 2 now counts as a hint." are read. |
+| L11 | Activate "Next word" again. On the last word, the same button is "Continue". Activate it. | "Word 3 of 3" and the last word are read. Then the focus is on the heading of the next step. |
+| L12 | On step 2, read "Back". Activate it. | "Back before you answer counts as a hint." is read with "Back". The heading says "Step 1, earlier, read only". "Earlier step. Read only." and "Step 2 now counts as a hint." are read. The step shows its last word, and "Back" then goes to the word before. |
 | L13 | Activate "Return to step 2". | Step 2 has the focus. "This step now counts as a hint. You can still answer." is read. |
 | L14 | On step 2, turn "Sound" off. Activate "Show answer", then "Continue". | Step 3 opens with the focus on the heading "Reading version: sound is off". The reader reads the word, "Read it. This step is not scored." and the reason. |
 | L15 | Turn "Sound" on. | "Sound is on. It applies from the next step." is read. |
@@ -142,15 +190,17 @@ Use `te-lesson-hello-name`.
 |---|---|---|
 | R1 | `te-lesson-hello-name`, step 2. | The heading "Choose the meaning". The choices are one radio group "Meaning of …" with their position, for example 1 of 3. |
 | R2 | Activate "Check" with no choice. | "Choose an answer." is read. |
-| R3 | Choose "yes". Activate "Check". | "Not quite", "yes" and the right answer "hello (respectful)" are read. The button is now "Continue". |
+| R3 | Choose "yes". Activate "Check". | The focus is on the heading "Not quite". "Not quite", "yes" and the right answer "hello (respectful)" are read. The main button is now "Continue". |
 | R4 | Read the choices. | A list "Choices". "Your answer" and "Correct answer" are read with the two choices. |
 | R5 | Step 6. Choose "my name is". Activate "Check". | "Right", "You chose the right answer" and the word are read. |
 | R6 | Step 7 (meaning to romanization). | The radio group is "Romanization of What is your name?". The right answer is "mee peru enti". |
+| R6a | Make the text larger or the window smaller, until the button "Check" is out of view while the first choice is in view. An example is a browser zoom of 300% or more. Move the focus to the first choice with Tab. Do not select a choice. Press Enter. A reader with a browse mode must be in its focus mode. After this step, set the text and the window back. | The focus moves to the button "Check". The reader says the button, and then "Choose an answer." If the reader does not say "Choose an answer.", the step fails. |
+| R6b | Choose a choice with the arrow keys. Then press Enter on that choice. A reader with a browse mode must be in its focus mode. | Enter does the same as "Check". The focus is on the heading of the result. The result is read one time. |
 | R7 | `te-lesson-vowel-letters-1`, step 9 (letter to sound). | The group is "Sound of" and the letter. The choices are "Choice 1" and so on, each with a button "Play audio, choice N". |
 | R8 | Choose a sound that you did not play. Activate "Check". | "Play the answer you chose before you check it." is read. |
 | R9 | `te-lesson-digits-1-3`, step 4 (digit to meaning). | The group is "Meaning of" and the digit ౧. The right answer is "the digit 1 (one)". |
 | R10 | `te-lesson-digits-1-3`, step 7 (meaning to digit). | The choices are Telugu digits. The reader says each one. |
-| R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on "Continue". |
+| R11 | `te-lesson-digits-1-3`, step 8. Activate "Show answer". | "Counted as a hint" and the right answer are read. The focus is on the heading "Counted as a hint". |
 | R12 | `te-lesson-family-script-reading-1`, step 8 (sound to word). | The heading "Choose the word". A button "Play audio, item 8". The group "Word for item 8". The reader says each Telugu word. |
 | R13 | Play the sound. Choose అన్న ("anna", "older brother"). If you do not read Telugu, choose the word that the Telugu voice says as "anna". If you cannot read Telugu and cannot match the sounds of the choices, mark this step "Not run". Otherwise, activate "Check". | "Right" and the word are read. |
 
@@ -182,9 +232,14 @@ Use `te-lesson-hello-name`.
 |---|---|---|
 | T1 | `te-lesson-hello-name`, step 10. | The heading "Type the word". A field "Type the Telugu word". The reader also reads the English question and "English letters, or your phone’s Telugu keyboard." |
 | T2 | Press Enter or "Check" with the field empty. | "Type an answer." is read. |
-| T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read. The focus moves to "Continue". |
+| T3 | Type `xxx`. Press Enter. | "Not quite", "You typed xxx" and the word నమస్కారం are read, one time. The focus moves to the heading "Not quite". |
+| T3a | Move to the next control, again and again, until you are on the field. | A field "Now type the right answer" and its hint "English letters, or your phone’s Telugu keyboard." are read. |
+| T3b | Leave the field empty. Press Enter. | The focus stays in the field. "Type an answer." is read one time. A button "Continue without typing" now follows the field. |
+| T3c | Type `xxx`. Press Enter. | "That does not match. Compare it with the answer above." is read. |
+| T3d | Press Enter again. | The focus moves to "Continue". "That does not match. Compare it with the answer above. You can continue." is read. No count of tries is read. |
 | T4 | On step 11, type `naa peru`. Press Enter. | "Right" and the word are read. |
 | T5 | On step 12, type or paste అవుమ (the right word is అవును). Press Enter. | The difference is read as a sentence: "Akshara 3: you typed మ, expected ను". |
+| T5a | Move to the field "Now type the right answer". Type or paste అవును. Press Enter. | The focus moves to "Continue". "That is right." is read one time. |
 
 ### 6.6 Typing quiz (type in Telugu letters)
 
@@ -195,6 +250,11 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 | Y1 | Open a typing step. | The heading "Type the word in Telugu". A field "Your answer in Telugu letters" with its hint, and a button "Telugu keys". |
 | Y2 | Activate "Telugu keys". Type a key. | The focus is in the panel "Telugu keyboard". The reader gives the English name of the key. |
 | Y3 | Type English letters and check. | The reader says that this step takes Telugu letters only. The focus is in the field. |
+| Y3b | Keep the English letters. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field. Then it says one time that this step takes Telugu letters only. A second reading of that text is a failure. It can occur, because the text is also the description of the field. |
+| Y4 | Empty the field. Move the focus to "Check" and press it. | The focus moves to the field. The reader says the field, and then "Type an answer." one time. |
+| Y5 | Type a wrong word in Telugu letters and check. | The focus moves to the heading "Not quite". The reader says the result and the right word one time. The keyboard panel is closed. |
+| Y6 | Move to the field "Now type the right answer". Activate "Telugu keys". Type a wrong word. Then press the Enter key of the panel. | The focus is in the field. The reader says "That does not match." and each difference. |
+| Y7 | Type the right word and check. | The focus moves to "Continue". "That is right." is read. The field is read only, and the button "Telugu keys" is gone. |
 
 ### 6.7 Note, lettering and tracing steps
 
@@ -202,7 +262,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | X1 | `te-lesson-vowel-letters-1`, step 2. | The heading "Note". The note text is read. Then a list of the three letters, each with its romanization and meaning. |
 | X2 | Step 3. | "Practice · not scored" and the heading "Trace …" with the letter's name. "You can press Done with no tracing." is read. |
-| X3 | Move to the next control with Option+Tab, Tab or a swipe. | "Done" is the first button of the step. The reader can read the guide letter. The reader does not read the drawing area. |
+| X3 | Move through the controls with Option+Tab, Tab or a swipe. | The reader can read the guide letter. The reader does not read the drawing area. The group "Helpers" and "Report a problem" come next. Then "Done" is the first button of the action bar. |
 | X4 | Activate "Clear", then "Done". | The next step opens. No result or error is read. |
 | X5 | `te-lesson-fonts-home-family`, step 2. | The heading "The same word in other lettering". A list of 5 items. Each gives the name of the lettering and the word. |
 
@@ -212,16 +272,34 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 |---|---|---|
 | E1 | Finish the lesson. | The focus is on "Lesson complete". The count of right answers and answers to review is read. |
 | E2 | Read the table "Words in this lesson". | The columns "Word", "Romanization" and "Meaning" are read with each cell. |
-| E3 | Read the install box, if it shows. Activate "Not now". | A section "Install Other Tongue". After "Not now", the focus is on the page heading. |
+| E3 | Read the install box, if it shows. Activate "Not now". | A section "Install Other Tongue". After "Not now", the focus is on the button "Back to the path". |
 | E4 | Activate "Back to the path". | The home screen opens. The focus is not lost. |
+| E5 | Finish a lesson that you do for the first time. Read from the heading to the table. Do not read the install box here: it comes after the table, and E3 tests it. | The reader does not read the drawing. The count line is read. Then a list with 1 item is read, for example "3 new words are now in review". After a second run of the same lesson, no list is there. |
+
+### 6.9 Day counts at the end of the lesson
+
+Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 68 of the [practice days spec](specs/practice-days.md#10-case-table) asks for them.
+
+The end of a lesson shows the day counts only when the data of the account is on the device. Thus continue only when the button "You" says "Synced". Use the real date of the device. For C3, use an account that finished a lesson on the day before. For C6, use an account that finished a lesson before, but had no practice on the 7 days before today or longer. If you have no such account, mark the step "Not run".
+
+| ID | Do | Expected result |
+|---|---|---|
+| C1 | Finish the first lesson of the day. After the last step, use no key and no touch. | The focus is on "Lesson complete", and the reader says it. Then the reader says the 2 counts one time, for example "3 days practiced, 3 in a row". It says them by itself: the focus does not move. |
+| C2 | Read from the heading to the table. | After the count line comes a list. Its last item is the day line: "3 days practiced, 3 in a row", read as one item. The reader does not say "dot", and it does not read the flower. Directly after the list, the reader reads the same words one more time. This is not a failure. |
+| C3 | Turn on the animations of the device. On the day after a day with practice, finish the first lesson of the day. Listen, and then read the day line at once. | The reader says the new counts, for example "3 days practiced, 3 in a row". It never says the count of the day before, in this example "2". |
+| C4 | On the same day, activate "Do the lesson again" and finish the lesson. | The reader says "Lesson complete", and it does not say the counts by itself. The day line is in the list when you read the page. |
+| C5 | Use an account with a daily goal. Finish lessons until the answers of today reach the goal. Read the list. If the account has no daily goal, mark this step "Not run". | The list has the item "22 answers today. You reached your goal of 20.", with the numbers of the account. It is read as one item. Before the answers reach the goal, the list has no item about a goal. |
+| C6 | With the account that did not practice for 7 days or more, finish a lesson. Read from the heading. | After "Lesson complete" comes the text "Welcome back.". The reader does not say it by itself. No text says how many days passed, and no text says that a count ended. The day line says "1 in a row". |
+| C7 | After C6, finish a lesson again on the same day. Read from the heading. | The text "Welcome back." is not there. |
+| C8 | With TalkBack, put a finger on the day line and move it along the line. With NVDA, move the mouse pointer along the day line, with the mouse tracking of NVDA on. Then scroll the end and do the step again. | At each point of the line, the reader says the 2 counts, for example "3 days practiced, 3 in a row". It is not silent on the line, and it does not say "dot". The mark of TalkBack is around the day line, also after the scroll. |
 
 ## 7. Dictionary
 
 | ID | Do | Expected result |
 |---|---|---|
-| D1 | On the home screen, activate "Search the dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
+| D1 | On the home screen, activate the place "Dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
 | D2 | Read "Only learned words". | A checkbox, checked. |
-| D3 | Type `a`. Wait. | "Type 2 or more letters." is read once. |
+| D3 | Type `a`. Wait. | One message with the count of words is read once. If you learned no words, it says so. |
 | D4 | Type `30` in place of `a`. Wait. | The message 'Type the number as a word, for example "thirty".' is read. |
 | D5 | Type `water`. Wait. | One message with the count of words. The focus stays in the field. If you learned no words, it says so. |
 | D6 | Activate "Show all words", if it shows. If not, turn "Only learned words" off. | The new count is read. After "Show all words", the focus is on the first result. After the checkbox, it stays there. |
@@ -266,7 +344,7 @@ No lesson of units 1 to 9 has a typing step on 2026-12-22. Mark these "Not run" 
 
 | ID | Do | Expected result |
 |---|---|---|
-| G1 | Activate the link "Settings". | The heading "Settings" has the focus. Headings "Sync", "Account", "This device", "Reading". |
+| G1 | Open the place "You". Activate the link "Settings". | The heading "Settings" has the focus. The first link is "Back to You". Headings "Sync", "Account", "This device", "Reading". |
 | G2 | Read "Colors" and "Telugu keyboard". | Two radio groups with their names and hints. The chosen button is checked. |
 | G3 | Change "Colors". Then select the choice that was checked before. | Each time, the new button is checked. The focus does not move. |
 | G4 | Activate "Sign out". If all changes synced, it signs out at once. | The heading "Sign in" has the focus. |
@@ -281,7 +359,7 @@ Run H1, H7, L5, R1 to R4, T1 to T3, D1, D5, D7 and P2 with the display on. Then 
 | B1 | Read a heading, a button, a checkbox and a radio button. | The display shows the name, the type and the state of each. |
 | B2 | Press the routing key on a button. | The button activates. |
 | B3 | Type a romanized answer in the recall field with the display keys. | The field shows the text. The cursor is at the end. |
-| B4 | With no Telugu braille table, read the word list of `te-lesson-hello-name`, step 1. Keep "Romanization" on. | Write down what the display shows for each Telugu word. The romanization follows the word. |
+| B4 | With no Telugu braille table, read each word of `te-lesson-hello-name`, step 1. Keep "Romanization" on. | Write down what the display shows for each Telugu word. The romanization follows the word. |
 | B5 | Read a Telugu word with a Telugu (Bharati) braille table, if the reader has one. | The display shows the word in Telugu braille. |
 | B6 | Do N1. Then run N2 with the display on. Then do N6. | In N2, before the result, the display shows the letter names. It does not show the letter. |
 | B7 | Check a quiz answer. | The result shows on the display, or the reader can move to it after the question. |
@@ -293,3 +371,18 @@ Copy this table. Add one row for each step that you run. Put the copy in the bea
 | ID | Screen reader, browser, device | Pass, Fail or Not run | What the reader said (failures) | Bug bead |
 |---|---|---|---|---|
 | | | | | |
+
+## 13. Review audio card (TalkBack)
+
+A person runs these steps with TalkBack on an Android phone: the automated TalkBack tests do not cover this card. Use an account that has an audio review set. Use a test set with made-up clips. Do not copy the text of a real set into a result. Record the results in the table of section 12.
+
+| ID | Do | Expected result |
+|---|---|---|
+| K1 | Open `/review`. Move through the list of cards. | Each card says "Listen" and its clip number, for example "Clip 3". A card with a state also says "Answered", "Skipped" or "Final". No card says the Telugu text of a clip. |
+| K2 | Open a clip card. Move to the play button. | It says "Play clip N, button". The name has no Telugu text. |
+| K3 | Activate "Play clip N". | The clip plays. TalkBack says nothing over the clip. The name of the button does not change. |
+| K4 | Wait for the end of the clip. | "You can answer now" is read one time. |
+| K5 | Before you play a clip, move to "Approve". | It is read as unavailable, and "Play the clip to the end" is read with it. A double tap does not select it. |
+| K6 | Play the clip and select "Approve". | "3 questions added" is read. Each scale says its name and the clip number. |
+| K7 | Activate "Save and open next". | The focus is on the line of the next card. |
+| K8 | In a group, select one clip, then another. | After the second choice, TalkBack reads one time that the approval moved, then which clips are not rejected. "Move back" selects the clip that was approved before and moves the focus to it. |

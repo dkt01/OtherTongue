@@ -4,6 +4,7 @@ import type { KinTerm, RelAge, Speaker } from '@othertongue/lang-te/kinship';
 
 export interface Citation {
   source: string;
+  locator?: string;
   supports?: string[];
 }
 export interface Evidence {
@@ -151,6 +152,38 @@ export interface Note extends Base {
   verification: Verification;
   revision: number;
 }
+/** One date row of a festival (festival spec section 4). */
+export interface FestivalDate {
+  /** The first and the last day, `YYYY-MM-DD`. */
+  start: string;
+  end: string;
+  certainty: 'fixed' | 'official' | 'expected';
+  sources?: Citation[];
+}
+/** The record type `festival` (ADR-0008 Amendment 5; festival spec section 3). */
+export interface Festival extends Base {
+  name_en: string;
+  /** A lexeme ID. */
+  name: string;
+  kind: 'decorate' | 'note-only';
+  skin?: string;
+  list_order?: number;
+  summary_en: string;
+  when_en: string;
+  /** A note ID. */
+  culture_note: string;
+  /** Example IDs. */
+  greetings: string[];
+  notice_en?: string;
+  look_en?: string;
+  dates: FestivalDate[];
+  yearly?: boolean;
+  tags?: string[];
+  sources?: Citation[];
+  questions?: string[];
+  verification: Verification;
+  revision: number;
+}
 export interface Role {
   id: string;
   kind: 'native-speaker' | 'agent' | 'maintainer';
@@ -175,6 +208,7 @@ export interface Corpus {
   units: Loaded<Unit>[];
   lessons: Loaded<Lesson>[];
   notes: Loaded<Note>[];
+  festivals: Loaded<Festival>[];
   /** IDs that `shipped-ids.json` lists. An unlisted lesson with one of them is retired. */
   shippedIds: Set<string>;
   roles: Role[];

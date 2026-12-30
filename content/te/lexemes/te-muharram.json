@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-muharram",
+  "language": "te",
+  "script": "మొహర్రం",
+  "romanization_iso15919": "moharraṁ",
+  "romanization_casual": ["moharram"],
+  "search_spellings": ["muharram"],
+  "gloss_en": ["Muharram"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-tewiki-muharram",
+      "locator": "Article title and text",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-muharram",
+      "locator": "Article text",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-fest-muharram-spelling"],
+  "note": "The article is about the first month of the Islamic calendar. muharram is the English spelling of another pronunciation (ముహర్రం), so it is search-only here. The festival plan lists it as a casual form. The casual form mohorram was removed, because no source that was read shows it. Register is a default. No source that was read labels it.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

@@ -33,6 +33,7 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
+  "questions": ["B97-26c"],
   "note": "Core entry list WRD-23. Seen 10 times as a separate word in five Eemaata stories of December 2026. The Wiktionary page has the longer written form సాయంత్రము.",
   "verification": {
     "state": "agent-checked",
@@ -41,5 +42,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

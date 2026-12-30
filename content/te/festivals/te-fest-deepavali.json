@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-deepavali",
+  "language": "te",
+  "revision": 2,
+  "name_en": "Deepavali",
+  "name": "te-deepavali",
+  "kind": "decorate",
+  "skin": "deepavali",
+  "list_order": 6,
+  "summary_en": "The festival of lights",
+  "when_en": "October or November",
+  "culture_note": "te-note-fest-deepavali",
+  "greetings": ["te-ex-greet-deepavali"],
+  "notice_en": "Many families light lamps around their homes. It is Deepavali, so the app looks different today.",
+  "look_en": "The app shows Deepavali drawings and colors on these days.",
+  "dates": [
+    {
+      "start": "2027-10-29",
+      "end": "2027-10-29",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Deepavali"
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Deepavali"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-deepavali",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-diwali",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "note": "notice_en and look_en name no drawing.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

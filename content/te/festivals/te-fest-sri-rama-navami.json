@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "festival",
+  "id": "te-fest-sri-rama-navami",
+  "language": "te",
+  "revision": 2,
+  "name_en": "Sri Rama Navami",
+  "name": "te-sri-rama-navami",
+  "kind": "note-only",
+  "summary_en": "The birth of Rama",
+  "when_en": "March or April",
+  "culture_note": "te-note-fest-sri-rama-navami",
+  "greetings": ["te-ex-greet-sri-rama-navami"],
+  "dates": [
+    {
+      "start": "2027-04-15",
+      "end": "2027-04-15",
+      "certainty": "official",
+      "sources": [
+        {
+          "source": "te-src-go-tg-holidays-2027",
+          "locator": "Entry for Sri Rama Navami"
+        },
+        {
+          "source": "te-src-go-ap-holidays-2027",
+          "locator": "Entry for Sri Rama Navami"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "te-src-tewiki-sri-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    },
+    {
+      "source": "te-src-enwiki-rama-navami",
+      "locator": "Article text",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

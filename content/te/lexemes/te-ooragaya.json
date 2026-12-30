@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary lists the word as an alternative form of ఊఱుగాయ, which uses the old letter ఱ. This course does not use ఱ. The word means a pickle of fruit or vegetables. The core list says ఆవకాయ is the mango pickle. The TV9 page names an onion pickle as ఉల్లిపాయ ఊరగాయ.",
+  "questions": ["B95-06", "B95-20c"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

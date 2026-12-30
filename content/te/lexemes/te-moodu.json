@@ -30,7 +30,7 @@
       "note": "The numeral 3."
     }
   ],
-  "questions": [],
+  "questions": ["B92-23b"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -44,5 +44,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

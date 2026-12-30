@@ -17,6 +17,7 @@
       "note": "For the word for our and the pattern \"this is my house\". The sentence is agent-written."
     }
   ],
+  "questions": ["B96-11"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -24,5 +25,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-enwiki-bonalu",
+  "language": "te",
+  "source_type": "website",
+  "title": "Wikipedia: Bonalu",
+  "url": "https://en.wikipedia.org/w/index.php?title=Bonalu&oldid=1393376522",
+  "accessed": "2026-12-27",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-27. Facts only."
+}

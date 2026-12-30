@@ -283,6 +283,6 @@
 
 <style>
   a[href^='mailto:'] {
-    color: var(--accent);
+    color: var(--s-color-accent-text);
   }
 </style>

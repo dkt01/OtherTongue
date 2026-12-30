@@ -1,32 +1,45 @@
 import { hasOnlyKeys, ID, readSrsPayload, srsVersion } from '../srs/payload';
-import { EVENT_VERSIONS, type EventType, type FeatureId } from './types';
+import { RELEASE_VERSION } from './release';
+import { EVENT_VERSIONS, type EventType, type FeatureId, type SettingChange } from './types';
 
 /**
  * The run-time payload checks of the events (docs/specs/progress.md section 2). The fold and
  * `appendEvent` both use them, so the fold skips exactly what the writer refuses.
  */
 
-/** The `feature` values of `feature.unlocked` v1. */
-const FEATURES: Record<FeatureId, true> = { dictionary: true };
-
 type Payload = Record<string, unknown> | undefined;
 
-/** The `lessonId` of a `lesson.*` payload, or null if the payload is not exactly `{ lessonId }`. */
-export function readLessonId(payload: Payload): string | null {
-  if (!hasOnlyKeys(payload, ['lessonId'])) return null;
-  const id = payload?.['lessonId'];
-  return typeof id === 'string' && ID.test(id) ? id : null;
+/** The one field of a payload that is exactly `{ [key]: string }` with a value that matches. */
+function readText(payload: Payload, key: string, pattern: RegExp): string | null {
+  if (!hasOnlyKeys(payload, [key])) return null;
+  const value = payload?.[key];
+  return typeof value === 'string' && pattern.test(value) ? value : null;
 }
+
+/** The `lessonId` of a `lesson.*` payload, or null if the payload is not exactly `{ lessonId }`. */
+export const readLessonId = (payload: Payload) => readText(payload, 'lessonId', ID);
+
+/** The `version` of a `release.seen` payload, or null if the payload is bad. */
+export const readReleaseVersion = (payload: Payload) =>
+  readText(payload, 'version', RELEASE_VERSION);
 
 export const isOnboardingPayload = (payload: Payload): boolean => hasOnlyKeys(payload, []);
 
 /** The `feature` of a `feature.unlocked` payload, or null if the payload is bad. */
-export function readFeature(payload: Payload): FeatureId | null {
-  if (!hasOnlyKeys(payload, ['feature'])) return null;
-  const feature = payload?.['feature'];
-  return typeof feature === 'string' && Object.hasOwn(FEATURES, feature)
-    ? (feature as FeatureId)
-    : null;
+export const readFeature = (payload: Payload) =>
+  readText(payload, 'feature', /^dictionary$/) as FeatureId | null;
+
+const SETTING_VALUES: Record<string, readonly unknown[]> = {
+  dailyGoal: [0, 10, 20, 30],
+  showDayCount: [true, false],
+  dayNoteSeen: [true],
+};
+
+/** A `setting.changed` payload, or null if it is not exactly one setting with a listed value. */
+export function readSetting(payload: Payload): SettingChange | null {
+  const key = Object.keys(payload ?? {})[0] ?? '';
+  if (!Object.hasOwn(SETTING_VALUES, key) || !hasOnlyKeys(payload, [key])) return null;
+  return SETTING_VALUES[key]!.includes(payload![key]) ? (payload as SettingChange) : null;
 }
 
 /** The `v` that the writer gives to this event. Only `srs.reviewed` has a v2. */
@@ -48,5 +61,9 @@ export function isValidPayload(type: string, payload: Payload): boolean {
       return isOnboardingPayload(payload);
     case 'feature.unlocked':
       return readFeature(payload) !== null;
+    case 'release.seen':
+      return readReleaseVersion(payload) !== null;
+    case 'setting.changed':
+      return readSetting(payload) !== null;
   }
 }

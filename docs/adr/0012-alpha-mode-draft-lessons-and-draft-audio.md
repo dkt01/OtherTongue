@@ -94,7 +94,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 ## 5. Banner and labels in the app
 
 1. **Banner.** The text is exactly "Draft lesson, not yet checked by a native speaker". It is English text in the UI message catalog (ADR-0010 section 3, rule 2), not content.
-2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner.
+2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner. A review session shows it on each step copied from a draft lesson, and on a start screen if the session has such a step ([ADR-0011](0011-spaced-repetition-scheduler.md) section 5, "Review session"; 2026-12-22).
 3. The banner is plain text before the first content of each step. It stays in the reading order on every step. It has no `alert` role and no live region. It does not move the focus.
 4. The banner is visible text. It does not use color alone, and it is not only a tooltip or a `title` attribute ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 rule 6). Its text has a contrast of 4.5:1 or more in both themes. It has an icon and a border, and both stay visible in forced-colors mode.
 5. **Draft audio label.** The text is exactly "Draft audio". It is visible text next to each play control that uses the device voice (section 6, rule 2). It is also in the accessible description of the control. The device voice is never reviewed (ADR-0006 D9 rule 6).
@@ -151,7 +151,7 @@ Question from the bead: can Alpha 0 ship content packs with no Ed25519 signature
 2. **Why this is safe.** The signature protects against a changed mirror, CDN or separate pack store (ADR-0002 "Signature", item 5). It does not protect against a compromised app server, because that server also sends the app shell. Alpha 0 serves the pack from the app shell origin, over HTTPS (section 7, rule 1).
 3. The Alpha 0 app keeps the other checks of ADR-0002 content packs, rule 4. It checks `packId` and `version`. Then it checks the size and the SHA-256 of the pack file. It keeps rules 5 to 14 and the rollback rule ("Signature", item 4).
 4. If a pack comes from another origin, a CDN or a separate store, it needs a signature. This section then does not apply to that pack.
-5. Alpha 1 is the first build that signs packs. From Alpha 1, the app refuses a manifest with no valid signature. No setting turns the check off.
+5. Alpha 1 is the first build that signs packs. From Alpha 1, the app refuses a manifest with no valid signature. The one exception is an unchanged manifest of an installed version that passed the check. The app does not check its signature again ([ADR-0002](0002-offline-storage-and-sync.md) Content packs rule 4). The app checks its signature again when it installs the version again for an old reader revision (rule 14). No setting turns the check off.
 6. **Unsigned packs on a device.** From Alpha 1, the app stores `signed: true` on each pack version that passed the signature check. At start, it treats a pack version with no such value as not installed. It installs the current signed pack before it shows content.
 7. **Alpha packs after G3.** At start, the G3 app treats an installed pack whose manifest `mode` is `alpha` as not installed. It installs the current strict pack.
 8. The ADR-0002 Q2 key custody must exist before Alpha 1.

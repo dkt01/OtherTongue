@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-v6-good-friday",
+  "language": "te",
+  "source_type": "news",
+  "title": "గుడ్​ఫ్రైడే విశిష్టత.. చరిత్ర, ప్రాముఖ్యత తెలుసా...",
+  "url": "https://www.v6velugu.com/significance-of-good-friday",
+  "accessed": "2026-12-27",
+  "published": "2024-03-28",
+  "author": "V6 Velugu",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with curl on 2026-12-27. Facts only."
+}

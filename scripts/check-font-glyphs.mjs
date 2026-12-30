@@ -80,8 +80,8 @@ const KNOWN_TAGS = [
   'Sill',
 ];
 
-// Returns the bytes of the cmap table of a WOFF2 file.
-export function readCmapTable(buffer) {
+// Returns the bytes of one table of a WOFF2 file. Do not use it for glyf or loca.
+export function readWoff2Table(buffer, wanted) {
   if (buffer.length < 48 || buffer.toString('latin1', 0, 4) !== 'wOF2') {
     throw new Error('The file is not a WOFF2 font (no wOF2 signature).');
   }
@@ -117,10 +117,15 @@ export function readCmapTable(buffer) {
   const data = brotliDecompressSync(buffer.subarray(position, position + compressedSize));
   let offset = 0;
   for (const { tag, size } of tables) {
-    if (tag === 'cmap') return data.subarray(offset, offset + size);
+    if (tag === wanted) return data.subarray(offset, offset + size);
     offset += size;
   }
-  throw new Error('The font has no cmap table.');
+  throw new Error(`The font has no ${wanted} table.`);
+}
+
+// Returns the bytes of the cmap table of a WOFF2 file.
+export function readCmapTable(buffer) {
+  return readWoff2Table(buffer, 'cmap');
 }
 
 // Returns the Set of code points that map to a glyph other than .notdef (glyph 0).

@@ -6,19 +6,28 @@
 -->
 <script lang="ts">
   import type { StepState } from '../lesson/types';
+  import Difference from './Difference.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import AlsoAccepted from './AlsoAccepted.svelte';
   import { acceptedNote, diffOf, diffSegments, typedLang } from './recall';
 
   let {
     step,
     items,
     typed,
-  }: { step: Extract<StepState, { kind: 'recall' }>; items: Items; typed: string } = $props();
+    also = true,
+  }: {
+    step: Extract<StepState, { kind: 'recall' }>;
+    items: Items;
+    typed: string;
+    /** False while the retype field shows: the line comes after the field then. */
+    also?: boolean;
+  } = $props();
 
   /**
-   * A typing step takes no romanized answer, so it lists none. With the letter names setting on,
-   * the result also gives the names of the target (ADR-0010 section 5, rules 13 and 14).
+   * On a typing step with the letter names setting on, the result also gives the names of the
+   * target (ADR-0010 section 5, rules 13 and 14).
    */
   const named = $derived(step.quiz.type === 'typing');
   const result = $derived(step.lastResult);
@@ -29,13 +38,7 @@
   const checked = $derived(result ? typed : '');
   const note = $derived(result ? acceptedNote(result, typed) : null);
   const diff = $derived(result ? diffOf(result) : []);
-  /** A space would not be heard or seen, so the text says the word "space". */
-  const isSpace = (text: string) => text.trim() === '';
 </script>
-
-{#snippet part(text: string)}
-  {#if isSpace(text)}space{:else}<span lang="te">{text}</span>{/if}
-{/snippet}
 
 {#snippet quoted(text: string)}
   You typed <strong class="typed" lang={typedLang(text)}>{text}</strong>.
@@ -85,24 +88,12 @@
     </p>
     <ul class="differences">
       {#each diff as d, i (i)}
-        <li>
-          {#if d.op === 'wrong'}
-            Akshara {d.index}: you typed {@render part(d.typed)}, expected {@render part(
-              d.expected,
-            )}.
-          {:else if d.op === 'missing'}
-            Akshara {d.index}: you typed nothing, expected {@render part(d.expected)}.
-          {:else}
-            Akshara {d.index}: you typed {@render part(d.typed)}, expected nothing.
-          {/if}
-        </li>
+        <li><Difference difference={d} /></li>
       {/each}
     </ul>
   {/if}
   <ItemList items={[target]} {named} />
-  {#if !named && target.otherRomanizations.length > 0}
-    <p>Also accepted: <span lang="te-Latn">{target.otherRomanizations.join(', ')}</span></p>
-  {/if}
+  {#if also}<AlsoAccepted {step} {items} />{/if}
 {/if}
 
 <style>

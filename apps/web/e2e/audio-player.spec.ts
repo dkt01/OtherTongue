@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { button, expectStep, fixture, goToStep, openLesson, press } from './lib/lesson';
+import { atRest } from './lib/motion';
 import { waitForServiceWorker } from './lib/service-worker';
 import { spoken } from './lib/speech';
 
@@ -93,8 +94,10 @@ test('with no network, the service worker plays the clips of the pack', async ({
   await playToEnd(page, WORD);
   await expect(failure).toHaveCount(0);
 
-  // The word with no clip has no button, and says so.
-  await press(page, 'అన్న anna');
+  // The word with no clip has no button, and says so. It is word 3 of the step.
+  await press(page, 'Next word');
+  await press(page, 'Next word');
+  await expect(page.locator('.word [data-word]')).toHaveText('అన్న');
   await expect(page.getByText('No audio for this word')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Play/ })).toHaveCount(0);
 
@@ -138,7 +141,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await open(page);
     await press(page, 'Start lesson');
     await expect(button(page, WORD)).toBeVisible();
-    const results = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page: await atRest(page) })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);

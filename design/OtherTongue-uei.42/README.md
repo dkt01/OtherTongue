@@ -43,7 +43,7 @@ The focus ring and the current page still differ by shape. Focus is a full outli
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. It has the Telugu font of the app inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing, but you can select a color choice in `option-c.html`. The screens have the same numbers in all 3 files.
+Open a file in a browser. Each file is static. It takes the Telugu font of the app from [telugu-font.css](../shared/telugu-font.css). Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing, but you can select a color choice in `option-c.html`. The screens have the same numbers in all 3 files.
 
 | # | Screen |
 |---|---|
@@ -333,7 +333,7 @@ These are automated checks of the static files in Chromium. They are not an acce
 - Option C, after the color change: axe-core (rule `color-contrast-enhanced`) finds text below 7:1. All of it is blue and white at 6.70:1, in the light theme. The [table of pairs](#selected-option-c-with-the-colors-of-option-a) lists every pair below 7:1.
 - Option C, after the color change: the layout script found no problem on screens 2 to 18, and every color choice label is 44 by 44 CSS px or more.
 - Option C, color vision simulation (Machado, severity 1.0) of the accent and error text colors: they differ clearly with protanopia, deuteranopia and tritanopia, in both themes. With no color vision, they look much the same.
-- The embedded Telugu font loads, and the files request nothing from the network.
+- The Telugu font from `../shared/telugu-font.css` loads, and the files request nothing from the network.
 
 **Not tested by the designer:** real phones, screen readers, keyboard use, real browser zoom, text spacing and landscape. For `forced-colors`, the designer looked only at B home and C Settings on a phone, before the color change. The color choice was not checked in forced colors.
 

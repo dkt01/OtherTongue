@@ -26,6 +26,7 @@
     }
   ],
   "note": "Wiktionary gives mango fruit, and explains the word as మామిడి (mango tree) plus పండు (fruit). The word మామిడికాయ is the green mango.",
+  "questions": ["B95-21d"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -33,5 +34,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

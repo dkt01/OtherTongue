@@ -71,6 +71,8 @@ test('the PWA installs a signed pack that Caddy serves', async ({ page, request 
       seen.push([pathname, response.status(), response.headers()['cache-control']]);
   });
   await page.goto('/');
+  // A first visit installs no pack before the first action of the learner.
+  await page.getByLabel('Username').fill('learner');
   const last: { state?: Awaited<ReturnType<typeof installed>> } = {};
   await expect
     .poll(async () => (last.state = await installed(page)), { timeout: 60_000 })

@@ -203,7 +203,7 @@ The GitHub repository, the branch (`main`), the size limit of one file (20 MiB) 
 
 ## Database backup
 
-These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
+These are the settings of `infra/backup/backup.sh` and `offsite.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh` or `offsite.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -212,8 +212,23 @@ These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md
 | `OT_BACKUP_CONTAINER` | Name of the PostgreSQL container of the stack. | none (required) | `replace-with-postgres-container-name` | No |
 | `OT_BACKUP_AGE_IMAGE` | Name of the local `age` image that you build from `infra/backup/Dockerfile`. The scripts never pull it. | `othertongue-backup-age:local` | `othertongue-backup-age:local` | No |
 | `OT_BACKUP_DOCKER` | The `docker` program. For `backup.sh`, an absolute path. | `/usr/bin/docker` (`backup.sh`), `docker` (`restore-test.sh`) | `/usr/local/bin/docker` | No |
+| `OT_OFFSITE_REMOTE` | rclone remote and folder of the off-site copy. It needs a folder after the colon. | `otdropbox:dumps` | `otdropbox:dumps` | No |
+| `OT_OFFSITE_RCLONE_DIR` | Absolute path of the folder with `rclone.conf`. Only root may write them. rclone saves the token there. | `rclone` in the job folder | `/replace/with/absolute/path/to/backup-job/rclone` | No (the file in it is secret) |
+| `OT_OFFSITE_RCLONE_IMAGE` | The rclone image. `offsite.sh` never pulls it. | The pinned reference in `offsite.sh` | `rclone/rclone:<version>@sha256:<digest>` | No |
+| `OT_OFFSITE_MAX_DELETE` | The most off-site dumps that one run can delete. If more are due, it deletes none and fails. | `5` | `20` | No |
 
-The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
+The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. The 55-day limit of the off-site copy is fixed in `offsite.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
+
+## Upgrade script
+
+These are the optional settings of `infra/upgrade/upgrade.sh` ([Update to a newer release](deploy.md#update-to-a-newer-release)). Set them in the environment of the command, not in `stack.env`.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_UPGRADE_STACK_ENV` | Path of `stack.env`. Needed only if the stack has no API container. | The label of the API container | `/replace/with/absolute/path/to/stack.env` | No |
+| `OT_UPGRADE_COMPOSE` | Absolute path of the `infra/compose.yaml` of the running release. Needed only if the stack has no API container. | The label of the API container | `/replace/with/absolute/path/to/source/infra/compose.yaml` | No |
+| `OT_UPGRADE_BACKUP` | Absolute path of `backup.sh`. | `backup-job/backup.sh` next to `stack.env` | `/replace/with/absolute/path/to/backup-job/backup.sh` | No |
+| `OT_UPGRADE_TRIES` | The number of checks of the new stack, 5 seconds apart, before the script fails. | `24` | `60` | No |
 
 ## Development and tests
 
@@ -227,12 +242,17 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
 | `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). The tests against the real API use the first 2: the web app, then the API. A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
+| `CADDY_TEST_IMAGE` | The Caddy image that `sh infra/compose-test.sh` runs ([Check and test](building.md#check-and-test)). | `ot-compose-caddy-test:local` | `ot-compose-caddy-test:3hxo` | No |
 | `OT_STACK_IMAGE` | The Caddy image that `npm run test:e2e:stack` runs ([Tests against the Caddy image](building.md#tests-against-the-caddy-image)). | `othertongue-caddy` | `caddy-test` | No |
 | `OT_STACK_URL` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the address of the Caddy container. Do not set it. | none | (set by the script) | No |
 | `OT_STACK_PUBLIC_KEY` | Set by `scripts/stack-e2e.mjs` for its Playwright run: the public key of the throwaway signature. Do not set it. | none | (set by the script) | No |
 | `ADB` | The `adb` program of the [TalkBack tests](building.md#talkback). Set it when `adb` is not on the `PATH`. | `adb` | `C:/platform-tools/adb.exe` | No |
 | `ANDROID_SERIAL` | The phone of the [TalkBack tests](building.md#talkback), when more than one device is connected. `adb` reads it. Do not put the value in a file of the repository, a log or a pull request. | none (the one connected device) | (the serial that `adb devices` shows) | No |
 | `OT_GATE` | `off` makes the [gate commands](building.md#gate-output), such as `npm test`, print the output of the tool as it is, with no log file. Any other value has no effect. The gate sets `off` for the commands that it starts. | none | `off` | No |
+| `OT_GATE_ROOM` | `off` stops the [warning for low disk or memory](building.md#room-for-the-gates) of the heavy gates and of `npm run gates`. Any other value has no effect. | none | `off` | No |
+| `OT_GATE_SLOTS` | Number of [heavy gates](building.md#heavy-gate-slots) that can run at the same time on one machine. A whole number from 0 to 99. `0` turns the limit off. Any other value gives 3 and a message. | `3` | `2` | No |
+| `OT_GATE_SLOT_SPACE` | Tests only. A number that gives the [gate slots](building.md#heavy-gate-slots) other names, so that a test does not take a real slot. A whole number from 1 to 65436; any other value gives the default and a message. | `31300` | `31400` | No |
+| `OT_GATE_SLOT_HELD` | Set by `scripts/gate.mjs` for the commands that it starts, so that they take no second slot. Do not set it. | none | (set by the script) | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
 | `OT_HOOK_PLATFORM` | Tests only. Platform name that the [agent hooks](../.claude/hooks/README.md) use in place of the real one. `win32` turns on the Windows rules. The hooks read it only when `NODE_ENV` is `test`. | none | `win32` | No |
 | `GITHUB_TOKEN` | Token for the [audio release checks](building.md#audio-release-checks) (`release-cli.ts`). It only raises the rate limit of the public reads. CI passes the token of the job. | none | (set by GitHub Actions) | Yes |

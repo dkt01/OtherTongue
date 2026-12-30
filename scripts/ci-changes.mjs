@@ -31,6 +31,8 @@ export const JOBS = [
 ];
 
 const RUST = ['rust-test', 'rust-check'];
+// A document that only a Rust test reads cannot change a result of `rust-check`.
+const RUST_TEST = ['rust-test'];
 // The jobs that use the web app or its content packs.
 const WEB = ['web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api', 'caddy-image'];
 // The jobs that use the Rust code of the API. `web-test` checks its settings (test:config).
@@ -41,12 +43,24 @@ const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
 // scripts/ci-changes.test.mjs fails if code names a file that these rules hide from its job.
 const RULES = [
   [/^docs\/configuration\.md$/, [...RUST, 'web-test']],
-  [/^docs\/(specs|legal)\//, [...RUST, ...WEB]],
+  // The specs and legal texts whose content a test or a build uses have their own rules. The
+  // content validator reads romanization.md, kinship.md and keyboard.md, also in the web build.
+  [/^docs\/specs\/(romanization|kinship|keyboard)\.md$/, WEB],
+  [/^docs\/specs\/lessons\.md$/, ['web-test']],
+  [/^docs\/specs\/progress\.md$/, RUST_TEST],
+  [/^docs\/legal\/alpha-1-privacy-note\.md$/, WEB],
+  [/^docs\/legal\/reviewer-notice\.md$/, [...RUST_TEST, 'web-test']],
   [/^docs\/(factory|review-rules)\.md$/, ['web-test']],
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(md|toml)$/, ['web-test']],
+  // The design standard. The tests of packages/design-tokens compare the generated tables of
+  // `reference/` with a new run of the generator, and the value tables of the chapters with the
+  // token data (ADR-0021, section 6).
+  [/^docs\/design-standard\/.*\.md$/, ['web-test']],
   [/^(docs|design|spikes)\/.*\.md$/, []],
+  // Design mockups. packages/lang-te reads the keyboard design, so no rule names it.
+  [/^design\/(?!keyboard\/).*\.html$/, []],
   [/^(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$/, []],
   [/^content\/(review|te)\//, WEB],
   [/^apps\/api\/Cargo\.toml$/, [...API, 'rust-deps']],
@@ -69,9 +83,10 @@ export function skipped(files) {
 /**
  * The files that the pull request changes. The checkout of a pull request is the test merge
  * commit, so its first parent is the base branch. A rename gives the old and the new path.
+ * scripts/local-gates.mjs gives other revisions.
  */
-export function changedFiles(cwd) {
-  const args = ['diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD'];
+export function changedFiles(cwd, revisions = ['HEAD^1', 'HEAD']) {
+  const args = ['diff', '--no-renames', '--name-only', '-z', ...revisions];
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0')
     .filter(Boolean);

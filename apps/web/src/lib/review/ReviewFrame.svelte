@@ -1,5 +1,6 @@
 <!--
-  The frame of /review (design/OtherTongue-fx8t.9 option B): the masthead with "Review", the
+  The frame of /review (design/OtherTongue-fx8t.9 option B; docs/design-standard/layout-navigation.md,
+  "Page templates", Portal): the top bar with the logo tile, "Review" and "Back to lessons", the
   update notices, the offline strip and the page. The load error screen uses it too, so this
   file is in the initial chunk. Keep it small.
 -->
@@ -7,6 +8,7 @@
   import type { Snippet } from 'svelte';
   import '../auth/auth.css';
   import PageLink from '../auth/PageLink.svelte';
+  import Brand from '../path/Brand.svelte';
   import '../path/path.css';
   import Icon from '../player/Icon.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
@@ -31,13 +33,8 @@
 
 <div class="path review">
   <header class="masthead">
-    <span class="brand">
-      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5h16v11h-8l-5 4v-4H4z" />
-      </svg>
-      Other Tongue
-      <span class="area">Review</span>
-    </span>
+    <Brand />
+    <span class="area">Review</span>
     <!-- An installed app has no address bar: this is the way back. -->
     <PageLink href="/" {onnavigate}>Back to lessons</PageLink>
   </header>
@@ -60,18 +57,20 @@
 </div>
 
 <style>
+  /* The link is at the end of the row. With no room, it goes to the next line. */
   .area {
-    font-weight: 400;
-    color: var(--muted);
+    margin-inline-end: auto;
+    font-size: var(--c-type-size-section);
+    color: var(--s-color-text-muted);
   }
   .strip.shown {
     display: flex;
     gap: 0.5rem;
     align-items: center;
     padding: 0.5rem 1rem;
-    border-bottom: 2px solid var(--bad);
-    background: var(--bad-bg);
-    color: var(--bad);
+    border-bottom: 2px solid var(--c-color-wrong);
+    background: var(--c-color-wrong-fill);
+    color: var(--c-color-wrong);
     font-weight: 600;
   }
 </style>

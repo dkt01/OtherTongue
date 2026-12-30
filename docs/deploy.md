@@ -163,7 +163,38 @@ A release does not publish the [DNS updater](#dns-updater) image yet (bead Other
 
 ### Update to a newer release
 
-In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-the-stack-alpha-0).
+**Use `infra/upgrade/upgrade.sh`.** This applies to a person and to an agent that helps with a deployment. [Update by hand](#update-by-hand) is only for a stack that Portainer manages, or if the script cannot run.
+
+The script is for a stack that you started with the Compose CLI. It does not change the stack definition of Portainer.
+
+1. [Make a release](#make-a-release). From the summary of its release run, copy the Caddy digest and the API digest.
+2. On the NAS, as root, get the script again for each update. Get it from the tag of the release that you update to. That release must contain the script. Put the script outside the source folders. In the command, `vX.Y.Z-alpha.N` is that tag:
+
+   ```sh
+   curl -fsSL -o /path/to/upgrade.sh https://raw.githubusercontent.com/dkt01/OtherTongue/vX.Y.Z-alpha.N/infra/upgrade/upgrade.sh
+   ```
+
+3. Read the [upgrade notes](operations.md#upgrade-notes).
+4. On the NAS, as root:
+
+   ```sh
+   sh /path/to/upgrade.sh vX.Y.Z-alpha.N <Caddy digest> <API digest>
+   ```
+
+   The script finds `stack.env` and `compose.yaml` of the running stack on the labels of the API container. It gets the source folder of the release, checks the new variables and pulls the images. Then it says if the database migrations or the upgrade notes changed, and asks to continue. `-y` skips the question. After a yes, it runs `backup.sh`, changes the four image and digest variables, starts the stack and checks it. The old file stays as `stack.env.before-<new version>`.
+
+   Up to the question, the running stack and `stack.env` do not change. The script does not run without a backup job at `backup-job/backup.sh` next to `stack.env`. For another place, set `OT_UPGRADE_BACKUP` to the absolute path. If the stack has no API container, set `OT_UPGRADE_STACK_ENV` and `OT_UPGRADE_COMPOSE` to the two files.
+
+   If the run fails, it prints an upgrade report and saves it as `upgrade-report.txt` next to `stack.env`. The report has the failed step, the error, the state of the stack, the image lines of `stack.env` and the containers. It also has the output of the failed command and the last log lines. It keeps only some fields of a Caddy request line. It drops the `DETAIL`, `STATEMENT`, `CONTEXT` and `QUERY` lines of PostgreSQL. It replaces IP addresses and email addresses. It can still hold text that a user of the app sent, and host paths. The log part has the mark "Untrusted log data". Read the report, then paste it into an agent session. Do not put it in an issue or the repository.
+
+5. Do each thing that the last lines of the output tell you. The script does not publish an updater image ([Publish the DNS updater image](#publish-the-dns-updater-image)) and does not update a job folder ([certificate job](#update-the-job), [backup job](operations.md#update-the-backup-job), [mirror job](operations.md#update-the-mirror-job)).
+6. Do deploy step 19 on a phone.
+
+To go back, first read [Roll back to an earlier version](#roll-back-to-an-earlier-version). It can be necessary to change settings before you start the older release. Then run the command after `To go back:` in the output. It is the same script with the earlier version and digests.
+
+#### Update by hand
+
+Use this list only if the script cannot do the update. In this list, "deploy step" means a numbered step of [Deploy the stack](#deploy-the-stack-alpha-0).
 
 1. Read the [upgrade notes](operations.md#upgrade-notes). If the database holds user data, run a [backup](#database-backups) first.
 2. Do deploy steps 2 and 4 for the new version. This makes a new source folder.
@@ -188,7 +219,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 
 1. Deploy the newest release.
    - For a new host, do all deploy steps.
-   - For a running stack, [update to the newer release](#update-to-a-newer-release). Its step 1 backs up the user data. Skip that backup only if you have no backup job yet and the database holds no user data.
+   - For a running stack, [update to the newer release](#update-to-a-newer-release). The script backs up the user data. If you have no backup job yet, [update by hand](#update-by-hand). Then skip the backup only if the database holds no user data.
    - A release for users with accounts must be signed. See [Pack signature](building.md#pack-signature) and [Make a release](#make-a-release).
 
    After the stack starts, run `curl -sI https://<app host>/packs/te-core/manifest.sig`. The answer must be `200`. If it is not, stop. The release is not signed. Make sure that the release tag has the public keys in `signing-keys.json`. Make sure that the `release` environment has the secret ([Pack signature](building.md#pack-signature)). Then make a new release and do this step again.
@@ -202,7 +233,7 @@ Do the steps in order. Do not send an invite code to another person before step 
 6. [Make the key pair](#1-make-the-key-pair) on your own computer, not on the host.
 7. [Set up the job on the host](#2-set-up-the-job-on-the-host). The first run must print `backup: wrote` and a file name.
 8. [Schedule the daily backup](#3-schedule-the-daily-backup), with the notice for a failed run turned on.
-9. Set up the [off-site copy](#4-choose-the-off-site-copy). The [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tells users that this copy exists.
+9. Set up the [off-site copy](#4-set-up-the-off-site-copy). It changes the command of the daily task. The [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tells users that this copy exists.
 10. [Run the restore test](operations.md#run-the-restore-test) on your own computer, with the newest dump from the off-site copy. It must print `restore-test: passed`.
 
 ### Accounts
@@ -253,7 +284,7 @@ Give each release a higher version than every other published release, also high
 
 ### Problem report allowlists
 
-A [problem report](specs/problem-report.md) shows the app build only if the API lists it. Each release adds its build number to `PUBLIC_BUILDS` in `apps/api/src/reports/mod.rs` (step 1 of [Steps](#steps)). Without it, a report shows `unknown`. The API takes the lesson IDs from `content/shipped-ids.json` when it is built, so they need no step.
+A [problem report](specs/problem-report.md) shows the app build only if the API lists it. Each release adds its build number to `PUBLIC_BUILDS` in `apps/api/src/reports/mod.rs` (step 2 of [Steps](#steps)). Without it, a report shows `unknown`. The API takes the lesson IDs from `content/shipped-ids.json` when it is built, so they need no step.
 
 ### Alpha and strict releases
 
@@ -280,20 +311,24 @@ npm run content:pack -- --bump --register --advance
 
 ### Steps
 
-1. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
-2. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
-3. On GitHub, open **Releases** and click **Draft a new release**.
-4. Make a new tag with the version, and choose the commit (or `main`) as its target.
-5. Set the pre-release flag as in the table above. Add no files.
-6. Click **Publish release**. A draft starts nothing.
-7. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-8. Each release needs two approvals. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
-9. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
-10. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
-11. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
-12. [Deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
+1. Merge the changes of the release. Then, before the last check of the app, run `/release-notes summary <version>` ([the skill](../.claude/skills/release-notes/SKILL.md)). `<version>` has no `v`, for example `0.1.0-alpha.3` or `0.1.0`. The skill opens a PR with the "What's new" entry of the release. The build ships this entry. Merge the PR. If users can see no change, there is no entry and no PR. With exactly one such change, the skill stops. Then write two true items about that change, or wait for a second change. An entry with one item needs a spec change in its own bead.
+2. Open a PR that adds the [build number](building.md#build-number) of this release to `PUBLIC_BUILDS` ([Problem report allowlists](#problem-report-allowlists)). To get the number, run `git fetch`. Then run `git rev-list --count origin/main`. Add 1 for the commit of this PR. Squash-merge the PR. Merge no other commit before it. If another commit got in first, correct the number. Release the commit of this PR.
+3. Use the commit of step 2. Its CI run must have passed, and it must contain this release workflow.
+4. Run `/release-notes notes <version> <commit>` with the commit of step 3. It builds and checks the release text, and gives you its path. The file is in `.release-notes/`, which git ignores. Read the text. Check each change whose category the skill says is not clear.
+5. On GitHub, open **Releases** and click **Draft a new release**.
+6. Make a new tag with the version, and choose the commit of step 3 as its target.
+7. Set the pre-release flag as in the table above. Paste the text of step 4 into the description. Do not click **Generate release notes**. Add no files.
+8. Click **Publish release**. A draft starts nothing.
+9. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
+10. Each release needs two approvals. The job `Sign content packs` waits first. Read the run summary. Check the pack mode, the pack versions, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
+11. Then the push jobs wait. Read the run summary again. It says whether the packs are signed. An alpha release with unsigned packs shows a warning. If that is not what you expect, do not approve. Otherwise, click **Review deployments** and approve the `release` environment a second time.
+12. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
+13. Compare the `App build: <number>` line of the release notes with the run summary. If they differ, edit the release on GitHub and put the number of the run summary in the line. The number is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). An edit starts no new run.
+14. For a running stack, [update with the script](#update-to-a-newer-release). For a new host, [deploy](#deploy-the-stack-alpha-0) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
+
+Do these steps before you publish a new version number. Merge the pull request of each fix that the list below needs. If the release has a "What's new" entry, change its version in `apps/web/src/lib/whats-new/releases.json` in a pull request. Merge that pull request. Then start again at step 2 of [Steps](#steps), the build number.
 
 - If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
 - If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
@@ -347,6 +382,16 @@ gh attestation verify "oci://ghcr.io/dkt01/othertongue/$IMAGE@$DIGEST" \
 The digest is part of the version only if both are true: the command succeeds, and each line that it prints is `ghcr.io/dkt01/othertongue/` followed by the value of `IMAGE`.
 
 ### Roll back to an earlier version
+
+You can use the [upgrade script](#update-to-a-newer-release) in place of this list if the database migrations did not change between the two releases:
+
+1. If `OT_MIN_APP_BUILD` is set, [lower it](#lower-the-minimum-before-you-roll-back).
+2. Read the [upgrade notes](operations.md#upgrade-notes). Then make the setting changes that the older release needs.
+3. Run the script with the earlier version and its digests. It runs a backup first.
+
+Use the list below if the database migrations changed. Use it also if the script cannot run, for example because the backup fails.
+
+The list:
 
 1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back).
 2. If the database holds user data, run a [backup](#database-backups). Reverting a migration can delete data.
@@ -858,7 +903,7 @@ To check that the API sees the real client address, do these steps within one mi
 2. The first 10 answers are `400`. The 11th answer is `429`.
 3. Run the command once on a computer in another network. The answer must be `400`. The answer `429` means that the API sees one address for both computers.
 
-The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
+The CSP is the ADR minimum plus `default-src 'self'` and `media-src 'self' blob:`. The audio card of the review portal plays each clip from a blob URL ([ADR-0019](adr/0019-blind-audio-review-in-the-portal.md) section 3, rule 5). Check the browser console on the first real build.
 
 ### Caddy image
 
@@ -1194,7 +1239,7 @@ The minimum must never be higher than the build number of the web app that is de
 
 ### Read the build number of a release
 
-Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. A person adds this line ([Make a release](#steps), step 11). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
+Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. The release text holds this line, and a person compares it with the run summary ([Make a release](#steps), step 13). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
 
 ### Raise the minimum
 
@@ -1217,7 +1262,7 @@ A script on the host dumps the database once each day and encrypts the dump with
 
 | Item | Value |
 |---|---|
-| Files in the repository | `infra/backup/backup.sh` (the daily job), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
+| Files in the repository | `infra/backup/backup.sh` (the dump job), `offsite.sh` (the daily job with the [off-site copy](#4-set-up-the-off-site-copy)), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
 | Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
 | File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
 | Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
@@ -1226,10 +1271,10 @@ A script on the host dumps the database once each day and encrypts the dump with
 | Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
 | Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
 | Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
-| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh` and `backup.env`. |
+| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh`, `backup.env` and, for the off-site copy, `offsite.sh` and the folder `rclone`. |
 | Backup folder | Owned by root. Only root can write it. The script checks this. |
 
-The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
+The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sed`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
 
 The backup holds the database only. Do not back up the ACME account key or the certificate key: after a loss, make new ones ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1 and 4). The Caddy data volume holds no key. You can make the [database secret files](#database-secret-files) and the DNS tokens again.
 
@@ -1306,18 +1351,99 @@ Add one task to the host task scheduler:
 
 A task that is deleted or turned off gives no notice. Then no run makes a dump, and no run deletes an old dump. After each system update of the host, check that the task exists and is turned on.
 
-### 4. Choose the off-site copy
+### 4. Set up the off-site copy
 
-A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Use a bucket of a cloud storage service in a region in the United States. The [reviewer notice](legal/reviewer-notice.md) and the [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tell users this. Set up the copy before the first user or reviewer. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
+A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). `infra/backup/offsite.sh` runs `backup.sh` and then copies the dumps to an app folder of a Dropbox account, with [rclone](https://rclone.org/dropbox/) in a pinned image. Set it up before the first user or reviewer.
+
+**Temporary exception (human, 2026-12-22).** The copy goes to the owner's personal Dropbox account, on the Plus plan.
+
+- A provider that processes personal data for you should give you a data processing agreement. A personal Dropbox account has none.
+- Dropbox can store the files in the United States or in other countries. The [reviewer notice](legal/reviewer-notice.md) and the [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tell users this.
+- Only encrypted dumps go there. Dropbox has no key that can read them.
+- Where they apply, the GDPR and UK GDPR (Article 28(3)) and India's Digital Personal Data Protection Act 2023 (section 8(2)) require a contract with such a provider.
+- The exception ends when the copy moves to a provider that gives a data processing agreement. Look at it again before gate G6.
+- After a move, delete the dumps in Dropbox permanently, delete the Dropbox app, and update the two notices.
+
+What `offsite.sh` does:
+
+| Item | Value |
+|---|---|
+| Order | It runs `backup.sh` first. If that fails, it copies nothing and deletes nothing off-site. |
+| What it copies | Only a file that has a dump name, has the `age` header and is at most 55 days old, by the date in its name. |
+| What it deletes off-site | A file with a dump name that is more than 55 days old, or that is not in the backup folder. It does not delete other files. |
+| Delete limit | If more than 5 files are due for deletion, it deletes none of them and fails. It copies the new dump first. |
+| A plain file or a link with a dump name | It does not copy the file, deletes nothing off-site and fails. |
+| Failure | The script prints an `offsite: error:` line and exits with an error. |
+| Private key | Not needed on the host. |
 
 The copy must follow these rules:
 
-- Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
-- The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
-- No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
-- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. If you change the country, also change the reviewer notice and the Alpha 1 privacy note.
+- Only you and this job may write the app folder. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
+- Do not share the app folder.
+- Protect the Dropbox account with a unique password and two-step verification.
+- A copy must not stay longer than 183 days. While the job runs, the longest time is 176 days:
+  - 56 days in the app folder. The daily run deletes a dump after it is 55 days old.
+  - 30 days in which Dropbox Plus can recover a deleted file.
+  - Up to 90 more days until Dropbox removes the file ([Dropbox help: deleted files](https://help.dropbox.com/delete-restore/deleted-files)).
+- Before you change the plan, check the two Dropbox times. The sum of 56 days and these two times must stay below 183 days. Do not use a plan or add-on that keeps deleted files more than 30 days.
+- If the job stops or fails, no run deletes an old dump off-site. Then act on the notice.
+- The Dropbox desktop app can copy the app folder to your computer. In its settings, turn off the sync of the `Apps` folder. Never put the private key in Dropbox.
+- No snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
 
-If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
+**If you lose the backup folder,** act before the scheduled task runs again. A run with a new folder can delete off-site dumps, up to the delete limit.
+
+1. Turn off the scheduled task.
+2. Copy the off-site dumps back into the backup folder.
+3. Then turn on the task again, with `offsite.sh`.
+
+**If you lose the host,** no job deletes the off-site dumps. Do this each week until the job runs again:
+
+1. Delete by hand each dump in the app folder that is more than 55 days old. Keep the newest dump until a restore succeeds.
+2. In Dropbox, open **Deleted files**. Select those dumps, then **Delete permanently**.
+
+#### Off-site copy steps
+
+Steps 1 to 3 are on your own computer. It needs a web browser and [rclone](https://rclone.org/downloads/). On Windows, you can use `winget install Rclone.Rclone`.
+
+1. Make a Dropbox app. It limits the token to one folder.
+   1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps/create).
+   2. Select **Scoped access**, then **App folder**. Give the app a name that no other app has. Select **Create app**.
+   3. On the **Permissions** tab, select `account_info.read`, `files.metadata.read`, `files.metadata.write`, `files.content.read`, `files.content.write` and `sharing.write`. Dropbox then also selects `sharing.read`. rclone always asks for `sharing.write`, although the job does not use it. The app folder still limits the token. Select **Submit**.
+   4. On the **Settings** tab, add the redirect URI `http://localhost:53682/`. Keep the **App key** and the **App secret** for step 2.
+2. Get the token. Run:
+
+   ```sh
+   mkdir -p ~/.othertongue
+   rclone --config ~/.othertongue/rclone.conf config
+   ```
+
+   Select `n` (new remote). Name it `otdropbox`. Select the storage type `dropbox`. Give the App key as `client_id` and the App secret as `client_secret`. Keep the other defaults. The browser opens: sign in and allow the app. Then quit rclone config.
+3. The file `~/.othertongue/rclone.conf` now holds the App secret and the token. Do not put it in the repository or in Dropbox. Copy it to the host in a safe way, for example with `scp`. Keep your copy for restore tests; only you may read it.
+4. On the host, as root, from a copy of the repository at the version that you deploy, install the script and get the rclone image. Use the job folder of [step 2 of the job setup](#2-set-up-the-job-on-the-host). The last command reads the image reference from the script:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/backup-job
+   install -o root -g root -m 0700 infra/backup/offsite.sh "$JOB/offsite.sh"
+   install -d -o root -g root -m 0700 "$JOB/rclone"
+   docker pull "$(sed -n 's/^image=${OT_OFFSITE_RCLONE_IMAGE:-\(.*\)}$/\1/p' infra/backup/offsite.sh)"
+   ```
+
+5. Move the file from step 3 into the job folder. Replace the first path:
+
+   ```sh
+   install -o root -g root -m 0600 /replace/with/path/of/copied/rclone.conf "$JOB/rclone/rclone.conf"
+   rm /replace/with/path/of/copied/rclone.conf
+   ```
+
+6. Run the job once: `"$JOB/offsite.sh"`. It must print `backup: wrote`, then `offsite: the off-site copy has` and the same file name.
+7. In the host task scheduler, change the command of the [daily task](#3-schedule-the-daily-backup) from `backup.sh` to `offsite.sh`, with its absolute path. Keep the notice for a failed run. Run the task once from the scheduler, and check that it succeeds.
+8. Test a restore from the off-site copy. On your own computer, copy the dumps into an empty folder:
+
+   ```sh
+   rclone --config ~/.othertongue/rclone.conf copy otdropbox:dumps /path/to/empty-folder
+   ```
+
+   Then do the [restore test](operations.md#run-the-restore-test) with that folder. After the test, delete the folder with the downloaded dumps, and empty the recycle bin. No job deletes these copies.
 
 ### 5. Run the restore test
 
@@ -1646,7 +1772,7 @@ Do these steps as root, from a copy of the repository at the version that you de
 
 ### Off-host copy of the mirror
 
-A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-choose-the-off-site-copy):
+A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-set-up-the-off-site-copy):
 
 - The copy must only add files with new names. It must never overwrite a file that it has: a damaged file on the host must not replace the good copy.
 - It must never delete a file because the mirror folder does not have it. An empty folder after a disk loss would then empty the copy.

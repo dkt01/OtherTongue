@@ -2,6 +2,8 @@
 import type { LessonProgress } from '../events/progress';
 import type { CourseLesson, Unit } from './course';
 import type { Tab } from './routes';
+import type { Visible } from './visible';
+import { longestWordClusters } from './word-fit';
 
 export type LessonState = 'done' | 'started' | 'not-started';
 
@@ -26,26 +28,10 @@ export function kicker(lesson: CourseLesson, lead?: string, withStrand = true): 
   return parts.filter(Boolean).join(' · ');
 }
 
-/** For example "Done · 1 time · last activity 3 December". The date is the local date. */
-export function statusLine(progress: LessonProgress | undefined, locale = 'en-GB'): string {
-  const state = lessonState(progress);
-  const parts = [STATE_WORDS[state]];
-  if (state === 'done') {
-    parts.push(`${progress!.completions} ${progress!.completions === 1 ? 'time' : 'times'}`);
-  }
-  if (progress) {
-    const when = new Date(progress.lastActivityAt);
-    parts.push(
-      `last activity ${when.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`,
-    );
-  }
-  return parts.join(' · ');
-}
-
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** The Script tab has the script lessons only. */
+/** The place "Script" has the script lessons only. */
 export function lessonsInTab(lessons: readonly CourseLesson[], tab: Tab): CourseLesson[] {
   return lessons.filter((l) => tab !== 'script' || l.strand === 'script');
 }
@@ -57,30 +43,65 @@ export function unitsInTab(units: readonly Unit[], tab: Tab): Unit[] {
     .filter((unit) => unit.lessons.length > 0);
 }
 
-/** The words of a lesson card: the line above the title, the state line and the button. */
+/**
+ * A new learner has no progress on a lesson: nothing is started, done or reset. The home page then
+ * shows no zero and no empty box (docs/design-standard/patterns/README.md, "The first run").
+ */
+export function isNewLearner(
+  lessons: readonly Pick<CourseLesson, 'id'>[],
+  progress: Readonly<Record<string, LessonProgress>>,
+): boolean {
+  return lessons.length > 0 && !lessons.some((lesson) => progress[lesson.id]);
+}
+
+/**
+ * The words of a lesson card: the line above the title and the button
+ * (docs/design-standard/components/learning.md, "Next-lesson card", rule 3). `newLearner` is for
+ * the place Learn only. The state line of a lesson that is not "Next" is in lesson-status.ts.
+ */
 export function cardText(
   lesson: CourseLesson,
-  {
-    tab,
-    isNext,
-    firstRun,
-    progress,
-  }: { tab: Tab; isNext: boolean; firstRun: boolean; progress: LessonProgress | undefined },
-): { lead: string; status: string | undefined; openLabel: string } {
-  if (!isNext) {
-    return { lead: kicker(lesson), status: statusLine(progress), openLabel: 'Open lesson' };
-  }
+  { tab, isNext, newLearner }: { tab: Tab; isNext: boolean; newLearner: boolean },
+): { lead: string; openLabel: string } {
+  if (!isNext) return { lead: kicker(lesson), openLabel: 'Open lesson' };
   if (tab === 'script') {
-    return {
-      lead: kicker(lesson, 'Next script lesson', false),
-      status: undefined,
-      openLabel: 'Open script lesson',
-    };
+    return { lead: kicker(lesson, 'Next script lesson', false), openLabel: 'Open script lesson' };
   }
   return {
-    lead: kicker(lesson, firstRun ? 'First lesson' : 'Next lesson'),
-    status: undefined,
-    openLabel: firstRun ? `Start lesson ${lesson.number}` : 'Open next lesson',
+    lead: kicker(lesson, newLearner ? 'Start here' : 'Next lesson'),
+    openLabel: newLearner ? `Open lesson ${lesson.number}` : 'Open next lesson',
+  };
+}
+
+/** The word of the next-lesson card, with the helper lines that show. */
+export interface CardWord {
+  /** Text in the script of the language. Show it with its `lang`. */
+  script: string;
+  /** The count of clusters of its longest word, for the fit rule. */
+  clusters: number;
+  romanization?: string;
+  meaning?: string;
+}
+
+/**
+ * The first new word of the lesson. In the place Script, the letters of the lesson
+ * (docs/design-standard/skins/telugu.md, "Script page"). The name of a letter is not a meaning: it
+ * shows also with "English" off, because without it a learner cannot tell a long vowel from a
+ * short one. A lesson with no new word has no word on its card.
+ */
+export function cardWord(lesson: CourseLesson, tab: Tab, visible: Visible): CardWord | undefined {
+  const letters = tab === 'script' ? lesson.words.filter((word) => word.akshara) : [];
+  const words = letters.length > 0 ? letters : lesson.words.slice(0, 1);
+  if (words.length === 0) return undefined;
+  const list = (parts: string[]) => parts.filter(Boolean).join(', ') || undefined;
+  const script = words.map((word) => word.script).join(' ');
+  return {
+    script,
+    clusters: longestWordClusters(script),
+    romanization: visible.romanization ? list(words.map((word) => word.romanization)) : undefined,
+    meaning: list(
+      words.filter((word) => word.akshara || visible.english).map((word) => word.meaning),
+    ),
   };
 }
 
@@ -95,8 +116,8 @@ export function noNextText(tab: Tab, total: number, notDone: number) {
     heading: `No next ${kind}`,
     text:
       notDone === 1
-        ? `1 ${kind} is not done. Open it from the list.`
-        : `${notDone} ${kind}s are not done. Open them from the list.`,
+        ? `1 ${kind} is not done. Open it from the path.`
+        : `${notDone} ${kind}s are not done. Open them from the path.`,
   };
 }
 
@@ -110,7 +131,7 @@ export function dueNote(hasNext: boolean, notDone: number): string {
   return `Reviews come inside lessons. ${how}, and it starts with up to 10 of them.`;
 }
 
-/** The due box of the home screen and the Progress tab. With no due item, there is no note. */
+/** The due box of the home screen and of the page "You". With no due item, there is no note. */
 export function dueText(due: number, hasNext: boolean, notDone: number) {
   if (due === 0) return { lead: 'No items are due for review.', note: '' };
   return {
@@ -118,3 +139,16 @@ export function dueText(due: number, hasNext: boolean, notDone: number) {
     note: dueNote(hasNext, notDone),
   };
 }
+
+/**
+ * The banner of a draft lesson on its card of the home page. ADR-0012 section 5 owns the text. A
+ * test compares it with the text of the lesson player, so this file does not load the player.
+ */
+export const DRAFT_LESSON = 'Draft lesson, not yet checked by a native speaker';
+
+/** The card "Good to know" of a new learner on desktop ("The first run", rule 7). */
+export const GOOD_TO_KNOW = [
+  { icon: 'path', text: 'Each lesson is open. Start where you want.' },
+  { icon: 'review', text: 'Words that you answer come back for review. Your reviews show here.' },
+  { icon: 'offline', text: 'The app works offline.' },
+] as const;

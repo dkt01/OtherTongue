@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-people-buddies",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Friends",
+  "new_items": ["te-snehitudu", "te-snehituralu", "te-dostu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-snehitudu", "te-snehituralu", "te-dostu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-family-buddy"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-snehitudu",
+        "answer": "romanization",
+        "choices": ["te-snehituralu", "te-dostu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-snehituralu",
+        "answer": "romanization",
+        "choices": ["te-snehitudu", "te-dostu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-dostu",
+        "answer": "romanization",
+        "choices": ["te-snehitudu", "te-snehituralu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-snehitudu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-snehituralu", "te-bandhuvulu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-snehituralu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-snehitudu", "te-bandhuvulu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-snehitudu", "te-snehituralu", "te-dostu"],
+        "left": "audio",
+        "right": "romanization"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-snehitudu",
+        "prompt": "gloss",
+        "accepts": ["te-dostu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-snehituralu",
+        "prompt": "gloss",
+        "accepts": []
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-dostu",
+        "prompt": "audio",
+        "accepts": []
+      }
+    }
+  ]
+}

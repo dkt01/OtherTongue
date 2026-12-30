@@ -208,6 +208,73 @@ describe('hold to repeat and hide', () => {
   });
 });
 
+describe('hide key after a press on another key (section 4.2, click rules)', () => {
+  const click = (el: Element, detail = 1) =>
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+  /** The events of a touch tap. A key that left the DOM during the press gets no click. */
+  function tap(el: Element): void {
+    down(el);
+    flushSync();
+    up();
+    el.dispatchEvent(new MouseEvent('pointerleave'));
+    if (el.isConnected) click(el);
+    flushSync();
+  }
+
+  it('closes on the first tap after a sign key that left the DOM before its click', async () => {
+    const { field, toggle } = await open();
+    tap(key('ka'));
+    const sign = key('sign-aa');
+    tap(sign);
+    expect(sign.isConnected).toBe(false);
+    tap(key('hide'));
+    expect(controller.open).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+    expect(field.value).toBe('కా');
+  });
+
+  it('closes on the first tap after a letter key, and with no key before it', async () => {
+    for (const letters of [['ka'], []]) {
+      const { toggle } = await open();
+      const hide = vi.spyOn(controller, 'hideKey');
+      letters.forEach((id) => tap(key(id)));
+      tap(key('hide'));
+      expect(hide).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(toggle);
+      hide.mockRestore();
+      cleanups.splice(0).forEach((cleanup) => cleanup());
+      document.body.replaceChildren();
+    }
+  });
+
+  it('ignores a click that a press on another key sends to the hide key', async () => {
+    await open();
+    tap(key('hide'));
+    await controller.focus(document.querySelector('input')!);
+    down(key('ka'));
+    up();
+    click(key('hide'));
+    expect(controller.open).toBe(true);
+  });
+
+  it('does not close on a pointerdown alone, or on a press that slides off', async () => {
+    await open();
+    down(key('hide'));
+    expect(controller.open).toBe(true);
+    key('hide').dispatchEvent(new MouseEvent('pointerleave'));
+    up();
+    expect(controller.open).toBe(true);
+  });
+
+  it('closes on a click with detail 0 after a press on another key', async () => {
+    await open();
+    down(key('ka'));
+    up();
+    click(key('hide'), 0);
+    expect(controller.open).toBe(false);
+  });
+});
+
 describe('touch presses in a scrolling key area', () => {
   /** A pointer event of a finger. jsdom has no PointerEvent: a mouse event gets the fields. */
   function touch(type: string, pointerId: number, clientX = 0) {

@@ -15,6 +15,26 @@ const LAYOUT = '../../packages/lang-te/src/keyboard.ts';
 const BODY = 'src/lib/dictionary/EntryBody.svelte';
 const CLIP = 'src/lib/dictionary/ClipButton.svelte';
 const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
+const SCREEN = 'src/lib/dictionary/screen.ts';
+const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
+const CULTURE = 'src/lib/culture/Culture.svelte';
+const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
+const HOME_DATA = 'src/lib/path/load.ts';
+const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
+// The runtime modules of apps/web/src/lib/practice/.
+const PRACTICE_MODULES = [
+  'bar-text.ts',
+  'bar.svelte.ts',
+  'counts.ts',
+  'DayNote.svelte',
+  'end.ts',
+  'SmallFlower.svelte',
+  'store.svelte.ts',
+  'streak.ts',
+  'texts.ts',
+  'TopChips.svelte',
+  'view.ts',
+];
 
 // Random bytes do not compress, so the gzip size is close to the byte count.
 const bytes = (kib) => randomBytes(Math.round(kib * 1024));
@@ -29,6 +49,22 @@ function build({
   clipJs = 0.5,
   sharedJs = 0.5,
   bodyLazy = true,
+  reviewJs = 1,
+  wordListJs = 1,
+  wordListLazy = true,
+  chipsLazy = true,
+  chipsPrecache = true,
+  cultureJs = 2,
+  cultureCss = 0.5,
+  cultureLazy = true,
+  culturePrecache = true,
+  whatsNewJs = 2,
+  whatsNewPrecache = true,
+  // The modules of the practice code in each file. A file with no key has none.
+  practice = { 'assets/LessonPlayer.js': PRACTICE_MODULES },
+  practicePrecache = true,
+  // False: the build has no list of modules. A function changes the list.
+  moduleList = true,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ot-bundle-'));
   const dist = join(root, 'apps', 'web', 'dist');
@@ -44,12 +80,24 @@ function build({
     'assets/keyboard.js': bytes(layoutJs),
     'assets/engine.js': '1',
     'assets/screen.js': '1',
+    'assets/WordList.js': bytes(wordListJs),
     'assets/EntryBody.js': bytes(bodyJs),
     'assets/ClipButton.js': bytes(clipJs),
     'assets/SlowSwitch.js': '1',
     'assets/shared.js': bytes(sharedJs),
     'assets/LessonPlayer.js': '1',
-    'assets/review-abc.js': '1',
+    'assets/Culture.js': bytes(cultureJs),
+    'assets/Culture.css': bytes(cultureCss),
+    'assets/note.js': bytes(0.5),
+    'assets/TopChips.js': bytes(1),
+    'assets/TopChips.css': bytes(0.5),
+    'assets/counts.js': bytes(1),
+    'assets/load.js': '1',
+    'assets/WhatsNew.js': bytes(whatsNewJs),
+    'assets/WhatsNew.css': bytes(0.5),
+    // The home data has it too, so it does not count for the popup.
+    'assets/decide.js': bytes(8),
+    'assets/review-abc.js': bytes(reviewJs),
     'assets/review-abc.css': '1',
   };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dist, name), text);
@@ -58,7 +106,7 @@ function build({
       file: 'assets/index.js',
       isEntry: true,
       css: ['assets/index.css'],
-      dynamicImports: [PANEL],
+      dynamicImports: [PANEL, HOME_DATA],
     },
     [PANEL]: {
       file: 'assets/KeyboardPanel.js',
@@ -69,7 +117,37 @@ function build({
     },
     [LAYOUT]: { file: 'assets/keyboard.js', isDynamicEntry: true },
     'src/lib/dictionary/engine.ts': { file: 'assets/engine.js', isDynamicEntry: true },
-    'src/lib/dictionary/screen.ts': { file: 'assets/screen.js', isDynamicEntry: true },
+    [SCREEN]: { file: 'assets/screen.js', isDynamicEntry: true, dynamicImports: [CULTURE] },
+    // The chunk counts with its CSS and its own import, and without the screens.
+    [CULTURE]: {
+      file: 'assets/Culture.js',
+      ...(cultureLazy ? { isDynamicEntry: true } : {}),
+      imports: [SCREEN, '_note.js'],
+      css: ['assets/Culture.css'],
+    },
+    '_note.js': { file: 'assets/note.js' },
+    [HOME_DATA]: {
+      file: 'assets/load.js',
+      isDynamicEntry: true,
+      imports: ['_decide.js'],
+      dynamicImports: [WHATS_NEW],
+    },
+    [WHATS_NEW]: {
+      file: 'assets/WhatsNew.js',
+      isDynamicEntry: true,
+      imports: ['_decide.js'],
+      css: ['assets/WhatsNew.css'],
+    },
+    '_decide.js': { file: 'assets/decide.js' },
+    [WORD_LIST]: { file: 'assets/WordList.js', ...(wordListLazy ? { isDynamicEntry: true } : {}) },
+    // The chunk of the chips, with its CSS and the practice code that it imports.
+    [TOP_CHIPS]: {
+      file: 'assets/TopChips.js',
+      ...(chipsLazy ? { isDynamicEntry: true } : {}),
+      imports: ['index.html', '_counts.js'],
+      css: ['assets/TopChips.css'],
+    },
+    '_counts.js': { file: 'assets/counts.js' },
     [BODY]: { file: 'assets/EntryBody.js', ...(bodyLazy ? { isDynamicEntry: true } : {}) },
     [CLIP]: { file: 'assets/ClipButton.js', isDynamicEntry: true, imports: ['_shared.js'] },
     [SLOW]: { file: 'assets/SlowSwitch.js', isDynamicEntry: true },
@@ -80,6 +158,23 @@ function build({
     },
   };
   writeFileSync(join(dist, '.vite', 'manifest.json'), JSON.stringify(manifest));
+  // The list of the plugin `chunkModules` (apps/web/vite.config.ts): each JS file, with its
+  // modules of `src/`.
+  if (moduleList) {
+    const list = Object.fromEntries(
+      Object.keys(files)
+        .filter((name) => name.endsWith('.js'))
+        .map((name) => [
+          name,
+          [
+            `src/lib/${name.slice('assets/'.length, -'.js'.length)}.ts`,
+            ...(practice[name] ?? []).map((module) => `src/lib/practice/${module}`),
+          ],
+        ]),
+    );
+    const changed = typeof moduleList === 'function' ? moduleList(list) : list;
+    writeFileSync(join(dist, '.vite', 'chunk-modules.json'), JSON.stringify(changed));
+  }
   const record = JSON.parse(readFileSync(fontRecord, 'utf8'));
   const fontUrl = record.output.path.replace('apps/web/public/', '');
   const folder = fontUrl.slice(0, fontUrl.lastIndexOf('/'));
@@ -90,6 +185,19 @@ function build({
     for (const f of ['KeyboardPanel.js', 'KeyboardPanel.css', 'keyboard.js'])
       cached.push(`{url:"assets/${f}",revision:null}`);
   }
+  if (chipsPrecache) {
+    for (const f of ['TopChips.js', 'TopChips.css', 'counts.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (culturePrecache) {
+    for (const f of ['Culture.js', 'Culture.css', 'note.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (whatsNewPrecache) {
+    for (const f of ['WhatsNew.js', 'WhatsNew.css'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (practicePrecache) cached.push('{url:"assets/LessonPlayer.js",revision:null}');
   writeFileSync(join(dist, 'sw.js'), `precacheAndRoute([${cached.join(',')}])`);
   return root;
 }
@@ -140,6 +248,17 @@ test('a keyboard chunk that is not in the precache fails', () => {
   });
 });
 
+test('a review chunk under 36 KiB passes and one over 36 KiB fails', () => {
+  check({ reviewJs: 35 }, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}review chunk, JS and CSS \(gzip\): [\d.]+ KiB of 36 KiB/);
+  });
+  check({ reviewJs: 37 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL review chunk/);
+  });
+});
+
 test('the entry body and audio chunks within their budgets pass and print their sizes', () => {
   check({}, ({ status, out, err }) => {
     assert.equal(status, 0, err);
@@ -166,5 +285,190 @@ test('an entry body that is not a lazy chunk of its own fails', () => {
   check({ bodyLazy: false }, ({ status, err }) => {
     assert.equal(status, 1);
     assert.match(err, /EntryBody\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a word list chunk over 3 KiB fails', () => {
+  check({ wordListJs: 3.5 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL dictionary word list chunk/);
+  });
+});
+
+test('a word list that is not a lazy chunk of its own fails', () => {
+  check({ wordListLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /WordList\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a culture notes chunk within its budget passes and prints its size', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    // The chunk, its own import and its CSS. The screens are not in the count.
+    assert.match(
+      out,
+      /OK {3}culture notes chunk, lazy JS and CSS \(gzip\): 3\.\d KiB of 7 KiB \(3 files\)/,
+    );
+    assert.match(out, /the culture notes chunk is in the precache/);
+  });
+});
+
+test('a culture notes chunk over 7 KiB fails, and its CSS counts', () => {
+  check({ cultureJs: 7 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL culture notes chunk/);
+  });
+  check({ cultureJs: 3.5, cultureCss: 3.5 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL culture notes chunk/);
+  });
+});
+
+test('culture notes that are not a lazy chunk of their own fail', () => {
+  check({ cultureLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /Culture\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('a culture notes chunk that is not in the precache fails', () => {
+  check({ culturePrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /culture notes chunk is not in the service worker precache/);
+    assert.match(err, /Culture\.css/);
+  });
+});
+
+// Row 82 of docs/specs/practice-days.md, for the chips of the top bar.
+test('chips of the top bar that are a lazy chunk in the precache pass', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    // The chunk, the practice code that it imports and its CSS. The initial load is not in it.
+    assert.match(
+      out,
+      /OK {3}the chips of the top bar are a lazy chunk, JS and CSS \(gzip\): 2\.\d KiB \(3 files\)/,
+    );
+    assert.match(out, /OK {3}the chips of the top bar are in the precache/);
+  });
+});
+
+test('chips of the top bar that are not a lazy chunk of their own fail', () => {
+  check({ chipsLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /TopChips\.svelte is not a lazy chunk of its own/);
+  });
+});
+
+test('chips of the top bar that are not in the precache fail', () => {
+  check({ chipsPrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /chips of the top bar are not in the service worker precache/);
+    assert.match(err, /TopChips\.css/);
+    assert.match(err, /counts\.js/);
+  });
+});
+
+test('a popup chunk within 6 KiB passes, without what the home data has', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(
+      out,
+      /OK {3}"What's new" popup chunk, lazy JS and CSS \(gzip\): [\d.]+ KiB of 6 KiB/,
+    );
+  });
+});
+
+test('a popup chunk over 6 KiB fails', () => {
+  check({ whatsNewJs: 6 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL "What's new" popup chunk/);
+  });
+});
+
+test('a popup chunk that is not in the precache fails', () => {
+  check({ whatsNewPrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /popup chunk is not in the service worker precache/);
+  });
+});
+
+// Row 82 of docs/specs/practice-days.md.
+test('practice code in a lazy chunk that is in the precache passes', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}the practice code is not in the initial chunks/);
+    assert.match(out, /OK {3}the practice code is in the precache \(1 files\)/);
+  });
+});
+
+// Each module alone: the check does not depend on one module of the folder.
+for (const module of PRACTICE_MODULES) {
+  test(`${module} of the practice code alone in the initial load fails`, () => {
+    const rest = PRACTICE_MODULES.filter((other) => other !== module);
+    // The initial file is in the precache, so only the initial load is wrong.
+    const practice = { 'assets/index.js': [module], 'assets/LessonPlayer.js': rest };
+    check({ practice }, ({ status, out, err }) => {
+      assert.equal(status, 1);
+      assert.ok(
+        err.includes(
+          `the initial load holds the practice code: assets/index.js (src/lib/practice/${module})`,
+        ),
+        err,
+      );
+      assert.doesNotMatch(out, /the practice code is not in the initial chunks/);
+    });
+  });
+}
+
+test('practice code in a file that the entry imports fails', () => {
+  // `decide.js` is not an initial file in the build of the other tests. Here the entry imports it.
+  const root = build({ practice: { 'assets/decide.js': ['counts.ts'] } });
+  try {
+    const manifestFile = join(root, 'apps', 'web', 'dist', '.vite', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+    manifest['index.html'].imports = ['_decide.js'];
+    writeFileSync(manifestFile, JSON.stringify(manifest));
+    const { status, err } = run(root);
+    assert.equal(status, 1);
+    assert.match(err, /the initial load holds the practice code: assets\/decide\.js/);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('practice code in a chunk that is not in the precache fails', () => {
+  check({ practicePrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(
+      err,
+      /the practice code is not in the service worker precache: assets\/LessonPlayer\.js/,
+    );
+  });
+});
+
+test('a build with no practice code fails, because the check has nothing to find', () => {
+  check({ practice: {} }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /no file of the build has a module of src\/lib\/practice\//);
+  });
+});
+
+test('a build with no list of modules fails', () => {
+  check({ moduleList: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /no list of the modules of each file/);
+  });
+});
+
+test('a list of modules from another build fails', () => {
+  // The list has no key for the initial file of this build.
+  const other = ({ 'assets/index.js': index, ...rest }) => ({
+    ...rest,
+    'assets/index-old.js': index,
+  });
+  check({ moduleList: other }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /does not list the modules of: assets\/index\.js/);
   });
 });
