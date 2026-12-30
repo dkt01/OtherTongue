@@ -83,7 +83,7 @@ Amended 2026-12-29 (bead OtherTongue-oacy.2). The human accepted the decision re
 - "Local databases": rules 6 and 7 (new), and the rows `ot-content` and `ot-user-<userId>`.
 - "Storage durability and eviction", rule 1: no install prompt for a guest on iOS (an iPhone or iPad).
 - "Shared devices and sign-out", rule 7 (new).
-- Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. With 1 day, older guest practice falls on one day after the move. The cost: an event from a device with a slow clock can keep a wrong time, up to 365 days before the account creation.
+- Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. With 1 day, the move puts all older guest practice on the day before the account creation. The cost: an event from a device with a slow clock can keep a wrong time, up to 365 days before the account creation.
 
 ### Content packs
 
