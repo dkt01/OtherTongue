@@ -2,7 +2,7 @@
 # a build cache can keep it (docs/building.md, "API image build cache").
 # Slim base: the CI cache and the pull are smaller, and the build needs no package beyond the C
 # compiler that slim has.
-FROM rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS deps
+FROM rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de AS deps
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY apps/api/Cargo.toml ./apps/api/
