@@ -957,13 +957,13 @@ The human set these targets on 2026-12-22.
 
 | Check | Target |
 |---|---|
-| Performance score | 90 or higher. Dictionary: 83 or higher. Lesson: 82 or higher |
+| Performance score | 90 or higher. Dictionary: 83 or higher. Lesson start screen: 82 or higher |
 | Accessibility score | 100 |
 | PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
 
-The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, a lesson and the dictionary. The last three are signed-in repeat visits.
+The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, the start screen of a lesson and the dictionary. The last three are signed-in repeat visits.
 
-On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). On 2026-12-30 the human lowered the performance target of a lesson from 90 to 82 (bead OtherTongue-6l7.256, [results](#results-on-2026-12-30)). The other targets do not change.
+On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). On 2026-12-30 the human lowered the performance target of the lesson start screen from 90 to 82 (bead OtherTongue-6l7.256, [results](#results-on-2026-12-30)). The other targets do not change.
 
 #### Results on 2026-12-22
 
@@ -1037,11 +1037,20 @@ The runs for OtherTongue-6l7.256 (lesson start screen) are from 2026-12-30, with
 | Commit `41c7294e` | 83, 82, 85, 85, 87 | **85** | 100 | 485 ms |
 | Test build from `41c7294e`, not shipped (see below) | 84, 79, 89, 84, 83 | **84** | 100 | 538 ms |
 
-Each median of the app meets the lowered target (see [Targets](#targets)), and none reached the old target of 90. The third set has no margin to the new target.
+Each median of the shipped app builds meets the lowered target (see [Targets](#targets)), and none reached the old target of 90. The third set has no margin to the new target.
 
-No tested change gave a gain that the runs can show. The test build was a limit case for a change to the app start. It did not check the content pack, run the sync or load the dictionary code at start. It used one connection to the content database. Its main JavaScript chunk had no home, sign-in or page frame screens (121 KB, against 180 KB before compression). It cut the main-thread task time by about 12%, but not the Lighthouse score. So this test gives no sign that a smaller main chunk or less database work can reach 90 on this screen.
+These changes to the lesson start were also tried, all from commit `5a55bd64`:
 
-The score of one build differs by up to 10 points between runs. To compare a small change, load the page at least 14 times for each build, alternate the two builds, and compare the median `TaskDuration` of the Chrome DevTools Protocol. In one check, one build gave medians 9% apart with this method.
+- Mount the app in its own task.
+- After the data read, render the start screen in its own task.
+- Do not preload the dictionary code during a lesson.
+- Do not play the open animation on a direct load.
+
+With these changes, the median of 5 runs was 83 alone and 85 in runs that alternated with the unchanged app. Then the pinned-parts layout measurement was also removed from the start screen. That build gave a median of 82, and the unchanged app also gave 82 in the same set. None of these changes showed a gain, and none shipped.
+
+The test build removed other work from the app start. It did not check the content pack, run the sync or load the dictionary code at start. It used one connection to the content database. Its main JavaScript chunk did not have Home, the sign-in and sign-up screens, the recovery codes screen, PageShell, ListWaiting or ReviewLoadError (121 KB, against 180 KB before compression). It cut the main-thread task time by about 12% (1631 ms against 1864 ms). This difference is near the 9% noise of the method (see below). The Lighthouse score did not improve. So this test gives no sign that a smaller main chunk can reach 90 on this screen. It also gives no sign that the removal of the database work above can reach 90. Another storage form for the content pack rows and a pre-rendered start screen were not tested.
+
+The score of one build differs by up to 10 points between runs. To compare a small change, use the `TaskDuration` metric of the Chrome DevTools Protocol. Load the page at least 14 times for each build. Alternate the two builds. Compare the median values. In one check, one build gave medians 9% apart with this method.
 
 #### How to measure
 
