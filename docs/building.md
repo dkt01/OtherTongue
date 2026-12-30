@@ -957,13 +957,13 @@ The human set these targets on 2026-12-22.
 
 | Check | Target |
 |---|---|
-| Performance score | 90 or higher. Dictionary: 83 or higher |
+| Performance score | 90 or higher. Dictionary: 83 or higher. Lesson start screen: 82 or higher |
 | Accessibility score | 100 |
 | PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
 
-The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, a lesson and the dictionary. The last three are signed-in repeat visits.
+The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, the start screen of a lesson and the dictionary. The last three are signed-in repeat visits.
 
-On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). The other targets do not change.
+On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). On 2026-12-30 the human lowered the performance target of the lesson start screen from 90 to 82 (bead OtherTongue-6l7.256, [results](#results-on-2026-12-30)). The other targets do not change.
 
 #### Results on 2026-12-22
 
@@ -993,7 +993,7 @@ The first table gives 83 for the home screen at commit `b5378c48` with pack vers
 
 The margin to the target is small. In the set for `19ecdf21`, 2 of the 5 runs were below 90. Bead OtherTongue-6l7.259 is to split the main JavaScript chunk.
 
-The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
+The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near a target, do a second set.
 
 The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
 
@@ -1024,6 +1024,33 @@ Before the change, the first visit loaded Dexie to read the current user, so the
 Cumulative layout shift was 0 in each run.
 
 The install now runs after the first action, while the learner can be typing. Input delay during the install was not measured. In one check on the phone, the signed pack was active 3.9 s after the first key. These runs do not measure the time from a first sign-in to the first screen of lessons, or the signed-in pages.
+
+#### Results on 2026-12-30
+
+The runs for OtherTongue-6l7.256 (lesson start screen) are from 2026-12-30, with the same phone, method and Lighthouse 13.9.1. They used content pack `te-core` version 46 and the lesson `te-lesson-apology`. The benchmark index of the phone was between 134 and 388.
+
+| Lesson start screen build | Performance (5 runs) | Median | Accessibility | Total blocking time (median) |
+|---|---|---|---|---|
+| Commit `5a55bd64`, first set | 86, 86, 86, 89, 89 | **86** | 100 | 455 ms |
+| Commit `5a55bd64`, second set | 81, 89, 84, 87, 86 | **86** | 100 | 454 ms |
+| Commit `5a55bd64`, third set | 79, 89, 82, 79, 85 | **82** | 100 | 570 ms |
+| Commit `41c7294e` | 83, 82, 85, 85, 87 | **85** | 100 | 485 ms |
+| Test build from `41c7294e`, not shipped (see below) | 84, 79, 89, 84, 83 | **84** | 100 | 538 ms |
+
+Each median of the shipped app builds meets the lowered target (see [Targets](#targets)), and none reached the old target of 90. The third set has no margin to the new target.
+
+These changes to the lesson start were also tried, all from commit `5a55bd64`:
+
+- Mount the app in its own task.
+- After the data read, render the start screen in its own task.
+- Do not preload the dictionary code during a lesson.
+- Do not play the open animation on a direct load.
+
+With these changes, the median of 5 runs was 83 alone and 85 in runs that alternated with the unchanged app. Then the pinned-parts layout measurement was also removed from the start screen. That build gave a median of 82, and the unchanged app also gave 82 in the same set. None of these changes showed a gain, and none shipped.
+
+The test build removed other work from the app start. It did not check the content pack, run the sync or load the dictionary code at start. It used one connection to the content database. Its main JavaScript chunk did not have Home, the sign-in and sign-up screens, the recovery codes screen, PageShell, ListWaiting or ReviewLoadError (121 KB, against 180 KB before compression). It cut the main-thread task time by about 12% (1631 ms against 1864 ms). This difference is near the 9% noise of the method (see below). The Lighthouse score did not improve. So this test gives no sign that a smaller main chunk can reach 90 on this screen. It also gives no sign that the removal of the database work above can reach 90. Another storage form for the content pack rows and a pre-rendered start screen were not tested.
+
+The score of one build differs by up to 10 points between runs. To compare a small change, use the `TaskDuration` metric of the Chrome DevTools Protocol. Load the page at least 14 times for each build. Alternate the two builds. Compare the median values. In one check, one build gave medians 9% apart with this method.
 
 #### How to measure
 
