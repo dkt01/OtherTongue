@@ -2,7 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: specified. The command that writes the result record is built. The queue commands of section 4 are built, except `questions`, `start`, `stop` and `run`. Three items of `list` wait for the runner: the start command, the usage warning and the sessions from outside the queue. The runner is not built.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
+**Status: partly built. Built: the result record, the queue commands except `questions`, and a runner that starts sessions and finds lost ones. Not built: the finished, waiting, stalled, failed and usage limit signals (cce6.7), park (cce6.8) and the steps after a merge (cce6.9). Until then an entry stays `running` and holds its areas, and a `blocked` entry stays `blocked`. Do not use the runner for real work before cce6.7.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 
@@ -40,6 +40,8 @@ The folder is `<factory-root>/_queue/`. The factory root is the folder `OtherTon
 | `queue.json` | The settings and the entries. Array order is queue order. |
 | `queue.lock` | Held for the time of one write |
 | `runner.lock` | Process id and process start time of the runner |
+| `runner.stop` | Written by `stop`. It holds the process id of the runner that must end. |
+| `runner.out.log` | The terminal output of a runner that `start` started |
 | `queue.log` | One JSON line for each action: UTC time, bead, action, full path or session id, the signal or proof, result |
 | `questions/<short-id>.txt` | The end of a session log, only for a question with no record. It can hold private text. Do not copy it to a bead or a PR. |
 
@@ -66,7 +68,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `max` | 6 | Most live bead sessions, as in `/dispatch`. A number in the request of the human wins. |
 | `limit5h` | 80 | Start nothing at or above this percentage of the 5-hour window |
 | `limitWeek` | 90 | The same for the weekly window |
-| `paused` | `false` | `true`: start nothing. All other work of the runner continues. |
+| `paused` | `false` | `true`: start nothing. All other work of the runner continues. When the runner sets it, `pausedReason` says why, and `resume` removes both. |
 
 ### Entry fields
 
@@ -92,7 +94,7 @@ These values are only in the memory of the runner: the 10 minutes, the 180 minut
 | Command | Effect |
 |---|---|
 | `add <ids or filters> --areas <id>=<paths> [--count N] [--dry-run]` | Adds entries |
-| `list` | Bead, state, position, session, PR, reason. Also shows the process id of the runner, or the start command if none works. |
+| `list` | Bead, state, position, session, PR, reason. Also shows the process id of the runner, or the start command if none works, the usage warning and the live bead sessions from outside the queue. |
 | `remove <id>`, `move <id> <position>` | `remove` does not stop a session. After it, the runner has no authority over that session. To end a bead, use `remove` before you stop its session. Else the runner starts a new try. |
 | `pause`, `resume`, `set` | Section 3 |
 | `questions` | Open questions of `waiting`, `parked` and `failed` entries, oldest first: bead, question, options, recommendation, PR, and what the answer unblocks |
@@ -141,7 +143,7 @@ For requested changes, the human starts `/build-bead <id>` with the request, bec
 
 A session is **live** if it has a `pid`. The state does not matter: a `done` session can still work. This is stricter than `/dispatch`, which ignores `done`. A Codex process is live while it runs. Codex `app-server` daemons are not sessions.
 
-A live session belongs to a bead if its name contains the short id as a whole id, its `cwd` is in the worktree of the bead, or its id is in the entry or in the last `dispatched` note of the bead.
+A live session belongs to a bead if its name contains the short id as a whole id, its `cwd` is in the worktree of the bead, or its id is in the entry or in the last `dispatched` note of the bead. A name counts only if the `cwd` of the session is in the primary checkout or the factory root.
 
 ### Start checks
 
@@ -150,16 +152,16 @@ The runner takes the first `queued` entry that passes all checks. An entry that 
 1. Live sessions with a bead, plus `starting` entries, are fewer than `max`. Sessions from outside the queue count.
 2. The usage permits a start (section 6, "Usage").
 3. The bead has **no live session**. This has no exception, also not for `resume`, `retry` or an `answer`.
-4. The bead is not closed, has no open blocker and is not stacked (as for `add`). It is not `in_progress`, and has no open PR and no `dispatched` note. For an entry with `resume`, the claim, the PR and the note do not count, because they are its own.
+4. The bead is not closed or deferred, has no open blocker, is not stacked, is not an epic or a milestone and has acceptance criteria (as for `add`). It is not `in_progress`, and has no open PR and no `dispatched` note. For an entry with `resume`, the claim, the PR and the note do not count, because they are its own.
 5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it and removes the label (`/build-bead` section 1b).
-6. No area is equal to, or inside, an area of another entry that is `starting`, `running` or `waiting` or has a live session, or a file of another open PR. The reverse also fails: such an area or file is inside an area of this entry. An open PR that adds an ADR has the area `new-adr`.
+6. No area is equal to, or inside, an area of another entry that is `starting`, `running` or `waiting` or has a live session, or a file of another open PR. The reverse also fails: such an area or file is inside an area of this entry. An open PR that adds an ADR has the area `new-adr`. `gh pr list` gives at most 100 files, so for a larger PR the runner reads `gh pr diff --name-only`.
 
 The runner cannot see the areas of a session from outside the queue that has no PR. `list` names such sessions.
 
 ### Start of a session
 
 1. Save `starting`, with a session name that no other session has: `<short-id> <words> q<number>`.
-2. Run the launch command of `/dispatch` step 7 from the primary checkout. The runner and `/dispatch` read the flags from one shared source. Start the program directly, not through a shell, with the prompt as one argument.
+2. Run the launch command of `/dispatch` step 7 from the primary checkout. The runner and `/dispatch` read the flags from [`scripts/claude-launch.mjs`](../scripts/claude-launch.mjs). Start the program directly, not through a shell, with the prompt as one argument. So `claude` must be a program file, not a `.cmd` wrapper. After a command that failed, the pass starts nothing more.
 3. The command prints the short id of the session (documented in `claude --help`). Save this id. If the output has no id, or the command fails or times out, continue with the exact name.
 4. Find the id or the exact name in `claude agents --json --all`. Save all fields of `session`, and set `running`. Then add the `dispatched` note to the bead.
 
@@ -169,14 +171,15 @@ The prompt has these parts:
 - the line "The factory queue started this session. Do not open a question dialog."
 - the areas of the running entries
 - the `answer`, if there is one
+- with `resume`, the note that an earlier session worked on the bead
 
 If the runner stops between steps 1 and 4, the next runner continues at step 4. It uses the name if no id is saved.
 
-**Lost session.** A session is lost only if 2 passes do not find its id or its exact name in `claude agents --json --all`. This is also the rule for a launch that failed or timed out, because the session can exist. A lost session is a new try (section 6). So a launch that always fails cannot repeat without a limit.
+**Lost session.** This is for `starting` and `running` entries with no result record of that session. A session is lost only if 2 passes do not find its id or its exact name in `claude agents --json --all`. This is also the rule for a launch that failed or timed out, because the session can exist. A lost session is a new try (section 6). So a launch that always fails cannot repeat without a limit.
 
 ## 6. Signals
 
-A pass runs every 2 minutes. It reads all sources first. If a source fails, times out or is unknown, the pass changes nothing that needs that source. No start is possible without the session list, the PR list and `bd`.
+A pass runs every 2 minutes. It reads all sources first. If a source fails, times out or is unknown, the pass changes nothing, and the next pass tries again. A queue with only `done` entries reads nothing. Each step of a pass is a module (`STEPS` in `scripts/queue-runner.mjs`).
 
 ### Result record
 
@@ -251,13 +254,13 @@ Use the first row that applies. The first row is for an entry in any state (sect
 
 A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 
-**Changed session id.** Claude Code can give a session a new `sessionId` with the same `id` (seen one time). The runner then cannot prove that the session is its own, so the human decides. This is true in each state. Beads OtherTongue-cce6.6 and OtherTongue-cce6.7 must test this case: no stop, no deletion and no second session.
+**Changed session id.** Claude Code can give a session a new `sessionId` with the same `id` (seen one time). The runner then cannot prove that the session is its own, so the human decides. This is true in each state. The entry keeps the new id, so after `claude stop` and `retry` a new session can start. Beads OtherTongue-cce6.6 and OtherTongue-cce6.7 must test this case: no stop, no deletion and no second session.
 
 **Stop.** Each stop is `claude stop <id>` with the proof of section 7. Then the runner reads the list again. If the session still has a `pid`, the entry keeps its state, `reason` says that the session does not end (section 5, rule 3), and the next pass tries again. Until then the runner starts nothing and deletes nothing for that bead. A lost session counts as a session with no `pid`.
 
 **New try.** Stop the old session first, also if it has no `pid`, because Claude Code can start an ended session again. A lost session cannot be stopped. If it works after all, rule 2 of section 5 applies. When the old session has no `pid`, add 1 to `tries`. If `tries` is 1, the entry goes to `queued` at the front with `resume`. If it is 2 or more, the entry goes to `failed`. The worktree stays in both cases. A listed session that has no `pid` in the first pass of a runner (a reboot) uses no try and does not count for "Broken tool".
 
-**Broken tool.** If the sessions of 3 different beads in a row are lost, or end or wait with no record, set `paused` and give the reason. A usage limit does not count. A record from any session, and the command `resume`, set this count to 0.
+**Broken tool.** If the sessions of 3 different beads in a row are lost, or end or wait with no record, set `paused` and give the reason. A usage limit does not count. A record from any session, and the command `resume`, set this count to 0. The built runner counts lost sessions only (cce6.7 adds the other ends).
 
 **Stall limit.** Each of these is a change: a new `state` or `status` of the session, an update of the bead, a new tip of the bead branch, or an update of the PR or its checks. The limit is long because a subagent, a gate or a CI wait can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
 
@@ -325,7 +328,7 @@ Limits and rules:
 | `node` | `scripts/doctor.mjs`, `scripts/factory-status.mjs`, the usage script (OtherTongue-cce6.2) and the cleanup script (OtherTongue-cce6.3) |
 | Process list | The commands in "Systems" (section 9) |
 
-It refuses each other command. Bead OtherTongue-cce6.6 must test that it refuses `bd export`, `bd dolt`, `gh pr merge` and `git push`. Only the cleanup script has deletion commands. The runner has no `docker` command.
+It refuses each other command. [`scripts/queue-exec.mjs`](../scripts/queue-exec.mjs) lists only the commands that the runner uses now, with `gh pr diff --name-only`. A later bead adds its rows with a test. Bead OtherTongue-cce6.6 tests that it refuses `bd export`, `bd dolt`, `gh pr merge` and `git push`. Only the cleanup script has deletion commands. The runner has no `docker` command.
 
 ### After a merge
 
@@ -393,26 +396,28 @@ The entry keeps the answer through a new try, a usage limit and `retry` (section
 **Start.** At the request of the human, `/dispatch` runs `node scripts/queue.mjs start` from the primary checkout. The human can run the same command in a terminal. `start` does these steps:
 
 1. Run `node scripts/doctor.mjs --dispatch`. If the effort pin is overridden, stop.
-2. Start `run` as a detached process with no console window. Remove the environment variables that belong to the session that calls it.
-3. Wait until the new process holds `runner.lock`. Print its process id and the path of the log. If it does not hold the lock in 30 seconds, print an error.
+2. Start `run` as a detached process with no console window. Remove the environment variables that belong to the session that calls it, but keep the settings of the user such as `CLAUDE_CONFIG_DIR`.
+3. Wait until the new process holds `runner.lock`. Print its process id and the paths of the log and the output. If it does not hold the lock in 30 seconds, end that process and print an error.
+
+If a runner works, `start` prints its process id and starts nothing.
 
 **Risk 1: a permission check refuses the start.** `/dispatch` stops and gives the human the command for a terminal. It adds no permission rule and tries no other way. There is only one check, because the runner starts the sessions itself.
 
-**Risk 2: the runner ends with the dispatch session.** The detached start is there to prevent this. No test shows yet that it works. If the runner ends, no work is lost: Claude Code runs the bead sessions in its own service, and the state is in `queue.json`. `list` and `/dispatch status` show that no runner works and print the start command. The human then starts it from a terminal. Bead OtherTongue-cce6.6 must test this on Windows: it ends the dispatch session and looks for the next pass.
+**Risk 2: the runner ends with the dispatch session.** The detached start is there to prevent this. A test (`scripts/queue-runner.test.mjs`) kills the process tree that ran `start`, and the runner stays. On Windows, a detached process also stayed after the Claude Code tool call that started it, and its child command had no window. No test ends a real dispatch session: the trial (cce6.11) must do that. If the runner ends, no work is lost: Claude Code runs the bead sessions in its own service, and the state is in `queue.json`. `list` and `/dispatch status` show that no runner works and print the start command. The human then starts it from a terminal.
 
 **One runner.** A new runner starts only if it gets `runner.lock` (section 3, "Locks"). No time limit takes the lock from a process that lives. Each child command has a time limit, so that a pass ends. If the runner still hangs, the human ends the process that `list` shows.
 
-**Stop.** `stop` asks the runner to end. It ends within one pass. The bead sessions continue.
+**Stop.** `node scripts/queue.mjs stop` asks the runner to end. It ends within one pass and starts nothing more. The bead sessions continue. In a terminal, Ctrl+C also ends `run`.
 
 **After a reboot.** Nothing starts by itself. Run `start` again. Sessions from before the reboot can show as `failed`, `stopped` or `blocked`. Before its first start, the runner compares each entry with the real sessions, branches and PRs, and applies section 6. It starts no second session for a bead that has a live one. A `waiting` entry has no process then, so it goes to `parked` at once.
 
-**Watch.** Use `list`, `questions` and `queue.log`.
+**Watch.** Use `node scripts/queue.mjs list` and `_queue/queue.log`, for example `tail -f <factory-root>/_queue/queue.log` (PowerShell: `Get-Content <factory-root>\_queue\queue.log -Wait`). The command `questions` comes with cce6.8.
 
 ### Systems
 
 | | Windows | Linux and macOS |
 |---|---|---|
 | Child commands | Hide each console window | Nothing special |
-| Process list and start time | PowerShell `Get-CimInstance` (`CreationDate`), also when the caller is Git Bash | `ps` (`lstart`) |
+| Process list and start time | PowerShell `Get-CimInstance` (`CreationDate`), also when the caller is Git Bash | `ps`. The start time on Linux is the boot id and the ticks in `/proc`, because `lstart` can move. |
 | Folder removal (only in the cleanup script) | Links first, then long-path removal | Do not follow symbolic links |
 | Sleep | Sessions and the runner continue after it | The same |

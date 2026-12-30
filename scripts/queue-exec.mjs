@@ -1,0 +1,93 @@
+// The commands that the queue runner can run. The permission checks and hooks of
+// Claude Code do not see them, so this allowlist is the only guard
+// (docs/factory-queue.md section 7). It lists only the commands that the runner
+// uses now. A later bead adds its rows here, with a test.
+
+import { spawnSync } from 'node:child_process';
+import { LAUNCH_FLAGS } from './claude-launch.mjs';
+import { BD_ENV, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
+
+export const OPEN_PR_FIELDS = 'number,title,headRefName,changedFiles,files';
+export const USAGE_MAX_AGE_MINUTES = 100_000;
+
+const BEAD = /^OtherTongue-[a-z0-9]+(\.\d+)*$/;
+const NOTE = /^dispatched \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ claude session [\w-]+$/;
+
+const exactly =
+  (...expected) =>
+  (args) =>
+    args.length === expected.length &&
+    expected.every((part, i) =>
+      part instanceof RegExp ? part.test(args[i]) : part === String(args[i]),
+    );
+
+const launch = (args) =>
+  args.length === LAUNCH_FLAGS.length + 4 &&
+  args[0] === '--bg' &&
+  args[1] === '-n' &&
+  !args[2].startsWith('-') &&
+  LAUNCH_FLAGS.every((flag, i) => args[3 + i] === flag) &&
+  args.at(-1).startsWith('/build-bead OtherTongue-');
+
+const ALLOWED = {
+  claude: [exactly('agents', '--json', '--all'), launch],
+  bd: [
+    exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),
+    exactly('--sandbox', 'update', BEAD, '--append-notes', NOTE),
+  ],
+  gh: [
+    exactly('pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS),
+    exactly('pr', 'diff', /^\d+$/, '--name-only'),
+  ],
+  git: [exactly('worktree', 'list', '--porcelain')],
+  node: [
+    exactly('scripts/doctor.mjs', '--dispatch'),
+    exactly('scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)),
+  ],
+  'powershell.exe': [exactly(...POWERSHELL_PROCESSES)],
+  ps: [exactly(...PS_PROCESSES)],
+};
+
+export class RefusedCommandError extends Error {}
+
+export function assertAllowed(program, args) {
+  if (!Object.hasOwn(ALLOWED, program) || !ALLOWED[program].some((match) => match(args))) {
+    // Only the program and the first words: a later argument can be private text.
+    const words = args.filter((a) => /^[a-z-]+$/.test(a)).slice(0, 3);
+    throw new RefusedCommandError(
+      `the queue does not permit this command: ${[program, ...words].join(' ')}`,
+    );
+  }
+}
+
+/** `run`, but only for a command of the allowlist. */
+export const guarded = (run) => (program, args, options) => {
+  assertAllowed(program, args);
+  return run(program, args, options);
+};
+
+// Variables that Claude Code sets for one session. A new process must not get
+// them. Settings of the user, such as CLAUDE_CONFIG_DIR, stay.
+const SESSION_VARIABLE =
+  /^(CLAUDECODE|AI_AGENT|CLAUDE_(PID|EFFORT|JOB_DIR)|CLAUDE_CODE_(SESSION|CHILD|MESSAGING|ENTRYPOINT|EXECPATH|SSE|HOST|STARTER|ALT_SCREEN)\w*)$/i;
+
+export const withoutSessionEnv = (env) =>
+  Object.fromEntries(Object.entries(env).filter(([name]) => !SESSION_VARIABLE.test(name)));
+
+/** Runs a program with no shell and no console window. */
+export function runProgram(program, args, { cwd, timeout = 55_000 } = {}) {
+  return spawnSync(program === 'node' ? process.execPath : program, args, {
+    cwd,
+    timeout,
+    env: {
+      ...withoutSessionEnv(process.env),
+      ...BD_ENV,
+      GH_PROMPT_DISABLED: '1',
+      GH_NO_UPDATE_NOTIFIER: '1',
+      GIT_OPTIONAL_LOCKS: '0',
+    },
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    windowsHide: true,
+  });
+}

@@ -18,7 +18,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FACTORY_ROOT_NAME, parseWorktreeList } from './factory-status.mjs';
+import { FACTORY_ROOT_NAME, parseNotes, parseWorktreeList } from './factory-status.mjs';
 
 export const STATES = [
   'blocked',
@@ -38,6 +38,21 @@ export const NO_AREAS = 'no areas, so it never starts: remove it and add it agai
 
 /** A failure that the human must read. The message is the whole report. */
 export class QueueError extends Error {}
+
+/** The queue file is not valid. Nothing writes it, and the runner stops. */
+export class DamagedQueueError extends QueueError {}
+
+/** Text from a bead or an argument must not add lines or terminal codes. */
+export const oneLine = (text) =>
+  String(text)
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim();
+
+/** A stack marker that no later note cleared (docs/factory-queue.md section 4). */
+export function isStacked(notes) {
+  const { stackedOn, stackBottom } = parseNotes(notes, { has: () => true });
+  return Boolean(stackedOn) || stackBottom;
+}
 
 export const LOCK_TIMEOUT_MS = 30_000;
 export const RENAME_TIMEOUT_MS = 5_000;
@@ -80,8 +95,17 @@ export const queueDirFor = (primary) => join(dirname(primary), FACTORY_ROOT_NAME
  * The start time of a process as an opaque string. null: no process has this id.
  * undefined: the process list is unknown.
  */
-export function processStartTime(pid, { platform = process.platform, spawn = spawnSync } = {}) {
+export function processStartTime(
+  pid,
+  {
+    platform = process.platform,
+    spawn = spawnSync,
+    // A test with its own `spawn` does not read the real /proc.
+    readProc = spawn === spawnSync ? (path) => readFileSync(path, 'utf8') : null,
+  } = {},
+) {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+  if (platform === 'linux' && readProc) return linuxStartTime(pid, readProc);
   const options = { encoding: 'utf8', timeout: 20_000, windowsHide: true };
   if (platform === 'win32') {
     const script =
@@ -106,6 +130,28 @@ export function processStartTime(pid, { platform = process.platform, spawn = spa
   const text = result.stdout.trim();
   if (result.status === 0 && text) return text;
   return result.status === 1 && !text && !result.stderr.trim() ? null : undefined;
+}
+
+/**
+ * The boot id and the start ticks of the process. `ps lstart` can move by 1 s
+ * when the clock changes, and then a live runner looks gone.
+ */
+function linuxStartTime(pid, readProc) {
+  try {
+    const boot = readProc('/proc/sys/kernel/random/boot_id').trim();
+    let stat;
+    try {
+      stat = readProc(`/proc/${pid}/stat`);
+    } catch (error) {
+      return error.code === 'ENOENT' || error.code === 'ESRCH' ? null : undefined;
+    }
+    // Field 2 is the program name in brackets, and it can hold spaces. Field 22
+    // is the start time in clock ticks.
+    const ticks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+    return /^\d+$/.test(ticks ?? '') ? `${boot}:${ticks}` : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // On Windows the question starts PowerShell, and the start time of this process
@@ -286,7 +332,9 @@ export function readQueue(dir) {
     queue = null;
   }
   if (!isQueue(queue)) {
-    throw new QueueError(`${path} is damaged. It is not changed. Repair it or move it away.`);
+    throw new DamagedQueueError(
+      `${path} is damaged. It is not changed. Repair it or move it away.`,
+    );
   }
   return queue;
 }

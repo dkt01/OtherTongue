@@ -68,6 +68,10 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
     if (command === 'gh pr') return ok(JSON.stringify(prs));
     if (command === 'bd list') return ok(JSON.stringify(beads));
     if (command === 'bd update') return ok();
+    // The reads of list for the sessions from outside the queue.
+    if (command === 'claude agents') return ok('[]');
+    if (program === 'powershell.exe' || program === 'ps') return ok('');
+    if (program === 'node') return ok(JSON.stringify({ claude: {} }));
     if (command === 'bd show') {
       const found = beads.filter((b) => args.includes(b.id));
       if (found.length) return ok(`a line of bd\n${JSON.stringify(found)}`);
@@ -275,7 +279,7 @@ test('add refuses wrong arguments', () => {
     ['add', 'a', '--areas', 'docs'],
     ['add', '--priority', 'high'],
     ['add', 'a', '--nope'],
-    ['start'],
+    ['start', 'a'],
     [],
   ]) {
     assert.equal(q.queue(argv).code, 2, argv.join(' '));
@@ -293,7 +297,7 @@ test('list shows each entry, its position, session, PR and why it waits', () => 
   assert.match(lines[1], /^a +review +1 +abc123 +#12 +-$/);
   assert.match(lines[2], /^b +blocked +2 +- +- +blocked by OtherTongue-a$/);
   assert.match(lines[3], /max 6, limit5h 80, limitWeek 90, paused false/);
-  assert.match(lines[4], /runner: none\. It is not built yet/);
+  assert.match(lines[4], /runner: none\. Start it with: node scripts\/queue\.mjs start/);
 });
 
 test('list shows the process of the runner', () => {
@@ -479,9 +483,9 @@ test('add warns about a bead in progress', () => {
 
 test('an unknown command is named', () => {
   const q = fixture([]);
-  const result = q.queue(['start']);
+  const result = q.queue(['launch']);
   assert.equal(result.code, 2);
-  assert.match(result.err, /unknown command: start/);
+  assert.match(result.err, /unknown command: launch/);
   assert.match(q.queue([]).err, /give a command/);
 });
 

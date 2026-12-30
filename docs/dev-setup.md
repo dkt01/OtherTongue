@@ -146,7 +146,7 @@ The project skills, the `gh-stack` and `asd-ste100` skills, and all project hook
 
 To give bead sessions an item again:
 
-- Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md) and from the flag check in `scripts/doctor.test.mjs`.
+- Claude in Chrome: remove the `--no-chrome` flag from the launch flags in [`scripts/claude-launch.mjs`](../scripts/claude-launch.mjs) and from the flag check in `scripts/doctor.test.mjs`.
 - The bundled skills: remove `disableBundledSkills` from the settings file. They come back only as one group.
 - A different item: remove or change its key in the settings file.
 

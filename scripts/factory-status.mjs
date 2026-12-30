@@ -32,20 +32,21 @@ const BUILD_OUTPUT = new Set([
 // `--no-optional-locks` stops `git status` from writing a refreshed index.
 const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
 const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
-const POWERSHELL_PROCESSES = [
+export const POWERSHELL_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
   '-Command',
   "Get-CimInstance Win32_Process -Filter 'Name LIKE ''codex%''' -ErrorAction Stop | " +
     'Select-Object Name,ProcessId,CommandLine | ConvertTo-Json -Compress',
 ];
-const PS_PROCESSES = ['-eo', 'pid=,args='];
+export const PS_PROCESSES = ['-eo', 'pid=,args='];
 
 // Direct downloads include the target platform in the executable name.
-const WINDOWS_CODEX = /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
-const POSIX_CODEX =
+export const WINDOWS_CODEX =
+  /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
+export const POSIX_CODEX =
   /^(?:\S*\/)?codex(?:-app-server)?(?:-(?:aarch64|x86_64)-(?:apple-darwin|unknown-linux-musl))?(?:\s|$)/;
-const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
+export const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
 
 /** The only commands that the script can run. Each entry is a required start of the arguments. */
 const ALLOWED = {

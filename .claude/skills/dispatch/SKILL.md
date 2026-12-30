@@ -155,7 +155,7 @@ Then do these steps for one bead at a time.
 2. From the primary checkout, in Git Bash, run:
 
    ```sh
-   MSYS_NO_PATHCONV=1 claude --bg -n "<short-id> <short title>" --model sonnet --effort medium --permission-mode auto --no-chrome --settings .claude/bead-session.settings.json "$(cat <<'OT_PROMPT_END'
+   MSYS_NO_PATHCONV=1 claude --bg -n "<short-id> <short title>" $(node scripts/claude-launch.mjs) "$(cat <<'OT_PROMPT_END'
    /build-bead OtherTongue-<short-id>
 
    <facts>
@@ -164,7 +164,7 @@ Then do these steps for one bead at a time.
    )"
    ```
 
-   The human decided `--model sonnet --effort medium` for bead sessions on 2026-12-13 ([factory.md section 6](../../../docs/factory.md#6-model-tiers)). Do not remove or change these flags without a new decision of the human.
+   [`scripts/claude-launch.mjs`](../../../scripts/claude-launch.mjs) holds the launch flags. The queue runner uses the same file. It prints `--model sonnet --effort medium --permission-mode auto --no-chrome --settings .claude/bead-session.settings.json`. The human decided `--model sonnet --effort medium` for bead sessions on 2026-12-13 ([factory.md section 6](../../../docs/factory.md#6-model-tiers)). Do not remove or change these flags without a new decision of the human.
 
    `--no-chrome` and `--settings` keep the start context of a bead session small. The human approved these cuts on 2026-12-13. For the list of what is off, see [dev-setup.md](../../../docs/dev-setup.md#6-bead-session-start-context). Run the command from the primary checkout on an up-to-date `main`, because the settings path is relative.
 
