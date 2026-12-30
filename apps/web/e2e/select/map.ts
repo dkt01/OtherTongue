@@ -76,8 +76,9 @@ const union = (...names: string[]) => [...new Set(names)];
  * Paths from the repository root, with the specs of e2e/ that they select. A path that ends in
  * `/` covers all files in the folder. The first key that covers a file wins, so a key for one file
  * comes before the key of its folder. A folder selects the specs of the code that imports it too.
- * The specs `tti.spec.ts` and `fold-time.spec.ts` are timing tests: only a change of the timing
- * code selects them. A change of the keyboard code selects `keyboard-timing.spec.ts`.
+ * The specs `tti.spec.ts`, `fold-time.spec.ts` and `keyboard-timing.spec.ts` are timing tests. A
+ * change of the code that they import selects them. A change of the keyboard code also selects
+ * `keyboard-timing.spec.ts`.
  */
 export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/src/lib/api/': ACCOUNT,
@@ -249,7 +250,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/task-layout.ts': ['lesson-layout.spec.ts', 'typed-step-layout.spec.ts'],
-  'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'tti.spec.ts'],
+  'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'keyboard-timing.spec.ts', 'tti.spec.ts'],
   'docs/legal/alpha-1-privacy-note.md': ['privacy.spec.ts'],
 };
 

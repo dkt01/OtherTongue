@@ -757,7 +757,7 @@ jobs:
 
   # The tests of the stub API: 14 parts with 3 workers each, and one browser for each job, so that
   # each job installs one browser only and ends in less than 3 minutes.
-  # The 2 projects that measure time are in e2e-timing.
+  # The 3 projects that measure time are in e2e-timing.
   # A new Playwright project must go into a shard job for its browser, or into e2e-timing
   # (scripts/release.test.mjs checks).
   e2e-shard:

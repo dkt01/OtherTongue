@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
 import { heading, openLesson, press, storedSetting } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -18,7 +18,7 @@ const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atom
 /**
  * Adds the fields after the home screen has its lessons or its load error. The load error takes the
  * focus, and that can happen after a field got it. So each test serves the test course before it
- * opens the app. WebKit does not take the test course, and the keyboard does not need it.
+ * opens the app. In WebKit the test course does not load. The keyboard does not need it.
  */
 async function addFields(page: Page) {
   await expect(
@@ -121,7 +121,9 @@ test('5: a click on a second field keeps the panel and moves the target', async 
   await expect(second(page)).toHaveValue('క');
 });
 
-test('12.3 group 8: 6: a press in a gap or on the padding keeps the focus', async ({ page }) => {
+test('12.3 group 8 (4.1.1 test 6): a press in a gap or on the padding keeps the focus', async ({
+  page,
+}) => {
   await focusFirst(page);
   for (const point of await deadPoints(page)) {
     await page.mouse.click(point.x, point.y);
@@ -304,7 +306,7 @@ test.describe('touch', () => {
     await expect.poll(top).toBe(0);
   });
 
-  test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
+  test('12.3 group 8: a touch tap in a gap or on the padding keeps the focus', async ({ page }) => {
     await open(page);
     await tapLetterAndSign(page);
     for (const point of await deadPoints(page)) {
@@ -477,19 +479,24 @@ const SHORT_VIEWPORTS = [
 
 /** The key `ka` shows in full in the scroll area, and nothing (the sign slot) covers its centre. */
 async function expectKaShows(page: Page) {
-  const visible = await panel(page)
-    .locator('.scroll')
-    .evaluate((area) => {
-      const ka = area.querySelector<HTMLElement>('[data-key-id="te-ka"]')!;
-      const a = area.getBoundingClientRect();
-      const k = ka.getBoundingClientRect();
-      const top = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
-      return {
-        inside: k.top >= a.top && k.bottom <= a.bottom,
-        hit: top === ka || ka.contains(top),
-      };
-    });
-  expect(visible).toEqual({ inside: true, hit: true });
+  expect(await keyProblem(key(page, 'ka'), 0)).toBeNull();
+}
+
+/**
+ * The key shows in full and is on top at its centre. A key of the scroll area is also inside that
+ * area, within `tolerance` px.
+ */
+function keyProblem(key: Locator, tolerance: number) {
+  return key.evaluate((key, tolerance) => {
+    if (!key.closest('#ot-keyboard-panel')) return 'the focus is not on a key of the panel';
+    const box = key.getBoundingClientRect();
+    const view = key.closest('.scroll')?.getBoundingClientRect();
+    if (view && (box.top < view.top - tolerance || box.bottom > view.bottom + tolerance)) {
+      return 'the key is cut';
+    }
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return key.contains(hit) ? null : 'the key is covered';
+  }, tolerance);
 }
 
 async function expectKeysUnderCap(page: Page, height: number) {
@@ -624,7 +631,7 @@ test('7.6: the toggle has the name, the panel id and a 44 x 44 px target', async
   await expect(toggle(page)).toHaveAttribute('aria-controls', id!);
 });
 
-test('12.3 group 7: 4.1.1 test 7: Tab to the toggle, Enter, then Enter on the first key', async ({
+test('12.3 group 7 (4.1.1 test 7): Tab to the toggle, Enter, then Enter on the first key', async ({
   page,
 }) => {
   await focusFirst(page);
@@ -804,7 +811,7 @@ function fieldProblem(page: Page, selector: string) {
   }, selector);
 }
 
-/** The line of the caret of the text area is in the view and above the panel. */
+/** The line of the caret of the text area shows: in the area, in the view and above the panel. */
 function caretLineProblem(page: Page) {
   return page.evaluate(() => {
     const area = document.querySelector<HTMLTextAreaElement>('#pg-long')!;
@@ -816,29 +823,16 @@ function caretLineProblem(page: Page) {
       (area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) /
         area.rows;
     const index = area.value.slice(0, area.selectionStart).split('\n').length - 1;
-    const top =
-      area.getBoundingClientRect().top +
-      parseFloat(style.borderTopWidth) +
-      parseFloat(style.paddingTop) +
-      index * line -
-      area.scrollTop;
+    const box = area.getBoundingClientRect();
+    const inner = box.top + area.clientTop;
+    const top = inner + parseFloat(style.paddingTop) + index * line - area.scrollTop;
+    if (top < inner - 0.5 || top + line > inner + area.clientHeight + 0.5) {
+      return 'the caret line is scrolled out of the text area';
+    }
     if (top < -0.5) return 'the caret line is above the view';
-    return top + line > keys.top + 0.5 ? 'the caret line is under the panel' : null;
-  });
-}
-
-/** The key with the focus shows in full: in the key area of the panel, and on top. */
-function focusedKeyProblem(page: Page) {
-  return page.evaluate(() => {
-    const key = document.activeElement as HTMLElement;
-    const area = key.closest('.scroll');
-    if (!area) return null;
-    const box = key.getBoundingClientRect();
-    const view = area.getBoundingClientRect();
-    // Firefox can stop 1.15 px short of the last scroll position (the virama key at 568x320).
-    if (box.top < view.top - 1.5 || box.bottom > view.bottom + 1.5) return 'the key is cut';
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return key.contains(hit) ? null : 'the key is covered';
+    if (top + line > keys.top + 0.5) return 'the caret line is under the panel';
+    const hit = document.elementFromPoint(box.left + box.width / 2, top + line / 2);
+    return hit === area ? null : 'the caret line is covered';
   });
 }
 
@@ -859,16 +853,12 @@ for (const [width, height] of [...SHORT_VIEWPORTS, [320, 568]] as const) {
 
     for (const field of ['#pg-first', '#pg-long', '#pg-last']) {
       test(`12.3 group 17: the panel does not cover ${field}, also while a key has the focus`, async ({
+        browserName,
         page,
       }) => {
         await page.goto('/#/dev/keyboard');
         const input = page.locator(field);
-        if (field === '#pg-long') {
-          await input.fill('క\nక\nక');
-          await input.blur();
-          await expect(panel(page)).toHaveCount(0);
-          await page.evaluate(() => window.scrollTo(0, 0));
-        }
+        if (field === '#pg-long') await fillThreeLines(page);
         await input.focus();
         await expect(panel(page)).toBeVisible();
         const check = async () => {
@@ -880,10 +870,35 @@ for (const [width, height] of [...SHORT_VIEWPORTS, [320, 568]] as const) {
         expect((await panel(page).boundingBox())!.height).toBeLessThanOrEqual(height / 2 + 0.1);
         await page.keyboard.press('Alt+ArrowDown');
         await expect(key(page, 'ka')).toBeFocused();
-        // Down through the key rows to the bottom row, then up again.
-        for (const name of ['', ...Array(5).fill('ArrowDown'), ...Array(5).fill('ArrowUp')]) {
-          if (name) await page.keyboard.press(name);
-          await expect.poll(() => focusedKeyProblem(page), { message: name }).toBeNull();
+        // OtherTongue-1ya4: Firefox leaves the row of the virama key 1.15 px cut at 568x320. Set
+        // the tolerance back to 0.5 px for all keys with the fix.
+        const cutVirama = browserName === 'firefox' && width === 568;
+        const focused = () =>
+          page.evaluate(() => {
+            const active = document.activeElement!;
+            return {
+              id: active.getAttribute('data-key-id') ?? active.textContent,
+              bottom: !!active.closest('.bottom'),
+              header: active.matches('.page'),
+              viramaRow: !!active.closest('.row')?.querySelector('[data-key-id="te-virama"]'),
+            };
+          });
+        // Down to the bottom row, then up to the page buttons. Each press must move the focus.
+        for (const [arrow, end] of [
+          ['ArrowDown', 'bottom'],
+          ['ArrowUp', 'header'],
+        ] as const) {
+          let now = await focused();
+          for (let press = 0; !now[end]; press++) {
+            expect(press, `${arrow} reaches the ${end}`).toBeLessThan(12);
+            const before = now.id;
+            await page.keyboard.press(arrow);
+            await expect.poll(async () => (await focused()).id, arrow).not.toBe(before);
+            now = await focused();
+            const tolerance = cutVirama && now.viramaRow ? 1.5 : 0.5;
+            const active = page.locator(':focus');
+            await expect.poll(() => keyProblem(active, tolerance), `${arrow} ${now.id}`).toBeNull();
+          }
         }
         await check();
       });
@@ -891,32 +906,71 @@ for (const [width, height] of [...SHORT_VIEWPORTS, [320, 568]] as const) {
   });
 }
 
-// The app has no sticky header of its own on a screen with the keyboard: the header of a lesson is
-// a pinned part, which stops to stick while the keyboard leaves too little room (design standard,
-// "Pinned parts", rules 7 and 8). So this test uses the typed step, with its header 80 px high.
-test.describe('group 17 with an 80 px app header', () => {
-  phone(320, 256);
+/** Puts 3 lines in the text area, with the caret on the last one, and closes the panel. */
+async function fillThreeLines(page: Page) {
+  const area = page.locator('#pg-long');
+  await area.fill('క\nక\nక');
+  await area.blur();
+  await expect(panel(page)).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
 
-  test('12.3 group 17: the header does not stick, and neither it nor the panel covers the field', async ({
-    page,
-  }) => {
-    await openLesson(page, { data: typingOnly });
-    await press(page, 'Start lesson');
-    await expect(heading(page)).toHaveText('Type the word in Telugu');
-    await page.addStyleTag({ content: 'main.lesson > header { min-height: 80px; }' });
-    const field = page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
-    await field.focus();
-    await expect(panel(page)).toBeVisible();
-    const header = page.locator('main.lesson > header');
-    expect((await header.boundingBox())!.height).toBeGreaterThanOrEqual(80);
-    await expect(header).not.toHaveCSS('position', /sticky|fixed/);
-    await expect.poll(() => fieldProblem(page, 'main.lesson input[type="text"]')).toBeNull();
-    const headerBox = (await header.boundingBox())!;
-    expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(
-      (await field.boundingBox())!.y + 0.5,
-    );
+// Spec 5.3 rule 3: in a field that is taller than the space, the line of the caret shows. The
+// product does not do this yet (OtherTongue-3vtx). Remove `fixme` with that fix.
+for (const [width, height] of SHORT_VIEWPORTS) {
+  test.describe(`group 17 at ${width}x${height} with 200% text`, () => {
+    phone(width, height);
+
+    test.fixme('12.3 group 17: the caret line of a text area taller than the space shows (OtherTongue-3vtx)', async ({
+      page,
+    }) => {
+      await page.goto('/#/dev/keyboard');
+      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await fillThreeLines(page);
+      const area = page.locator('#pg-long');
+      await area.focus();
+      await expect(panel(page)).toBeVisible();
+      const space = (await panel(page).boundingBox())!.y;
+      expect((await area.boundingBox())!.height).toBeGreaterThan(space);
+      await expect.poll(() => caretLineProblem(page)).toBeNull();
+    });
   });
-});
+}
+
+// A lesson has no sticky header of its own. Its header is a pinned part: it stays in view while
+// `main.lesson` has `data-pinned="true"` (design standard, "Pinned parts", rules 7 and 8). So this
+// test uses the typed step, with its header 80 px high. At 256 px of height, the header and the
+// action bar are too high to be pinned with no keyboard. At 568 px, the open keyboard stops them.
+for (const [height, pinned] of [
+  [256, 'false'],
+  [568, 'true'],
+] as const) {
+  test.describe(`group 17 with an 80 px app header at 320x${height}`, () => {
+    phone(320, height);
+
+    test('12.3 group 17: with the keyboard open the header is not pinned, and nothing covers the field', async ({
+      page,
+    }) => {
+      await openLesson(page, { data: typingOnly });
+      await press(page, 'Start lesson');
+      await expect(heading(page)).toHaveText('Type the word in Telugu');
+      await page.addStyleTag({ content: 'main.lesson > header { min-height: 80px; }' });
+      const lesson = page.locator('main.lesson');
+      const header = page.locator('main.lesson > header');
+      expect((await header.boundingBox())!.height).toBeGreaterThanOrEqual(80);
+      await expect(lesson).toHaveAttribute('data-pinned', pinned);
+      const field = page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
+      await field.focus();
+      await expect(panel(page)).toBeVisible();
+      await expect(lesson).toHaveAttribute('data-pinned', 'false');
+      await expect.poll(() => fieldProblem(page, 'main.lesson input[type="text"]')).toBeNull();
+      const headerBox = (await header.boundingBox())!;
+      expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(
+        (await field.boundingBox())!.y + 0.5,
+      );
+    });
+  });
+}
 
 // Group 19 of 12.3: images of the panel for the Review Packet. They are in the test output folder.
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -924,24 +978,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
     ['phone', 360, 740],
     ['desktop', 1280, 800],
   ] as const) {
-    test(`12.3 group 19: a screenshot of the panel, ${colorScheme}, ${device}`, async ({
-      browserName,
-      page,
-    }, info) => {
-      test.skip(browserName !== 'chromium', 'Chromium only');
-      await page.emulateMedia({ colorScheme });
-      await page.setViewportSize({ width, height });
-      await page.goto('/#/dev/keyboard');
-      await page.locator('#pg-first').focus();
-      await expect(panel(page)).toBeVisible();
-      // With the sign row.
-      await key(page, 'ka').click();
-      await expect(key(page, 'sign-i')).toBeVisible();
-      await page.evaluate(async () => void (await document.fonts.ready));
-      await expect(panel(page)).toBeInViewport({ ratio: 1 });
-      const path = info.outputPath(`keyboard-${device}-${colorScheme}.png`);
-      await page.screenshot({ path });
-      await info.attach(`keyboard-${device}-${colorScheme}`, { path, contentType: 'image/png' });
+    test.describe(`group 19, ${colorScheme}, ${device}`, () => {
+      if (device === 'phone') phone(width, height);
+      else test.use({ viewport: { width, height } });
+
+      test(`12.3 group 19: a screenshot of the panel, ${colorScheme}, ${device}`, async ({
+        browserName,
+        page,
+      }, info) => {
+        test.skip(browserName !== 'chromium', 'Chromium only');
+        await page.emulateMedia({ colorScheme });
+        await page.goto('/#/dev/keyboard');
+        await page.locator('#pg-first').focus();
+        await expect(panel(page)).toBeVisible();
+        // A touch screen has the hide key in the panel.
+        await expect(key(page, 'hide')).toBeVisible({ visible: device === 'phone' });
+        // With the sign row.
+        await key(page, 'ka').click();
+        await expect(key(page, 'sign-i')).toBeVisible();
+        await page.evaluate(async () => void (await document.fonts.ready));
+        await expect(panel(page)).toBeInViewport({ ratio: 1 });
+        const path = info.outputPath(`keyboard-${device}-${colorScheme}.png`);
+        await page.screenshot({ path });
+        await info.attach(`keyboard-${device}-${colorScheme}`, { path, contentType: 'image/png' });
+      });
     });
   }
 }
