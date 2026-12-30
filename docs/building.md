@@ -318,7 +318,7 @@ CI runs the full checks. Before you open a PR, run only the [local gates for the
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [browser install script](#browser-install-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs`, that `scripts/doctor.mjs` has a check for each local gate tool, the [CI change filter](#jobs-that-a-pull-request-skips), the [local gate list](#local-gates-for-the-changed-files), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground), the [repair of a half-finished browser install](dev-setup.md#end-to-end-tests), the `--check` option of that script for half-finished and missing browsers, the warning and the early stop of [`npm run test:e2e:select`](#selected-end-to-end-tests) for such a browser, the job condition of `.github/workflows/claude.yml`, the [design mockup view and font copy](#design-mockups) and the message of the [API contract check](#api-contract-check) without oasdiff (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests, the browser install tests and the CI change filter tests need `sh` (Git Bash on Windows). The browser install tests also need `timeout`, and they use fake `sudo` and `npx` commands. The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. The browser repair tests need `npm ci`, and they download no browser. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [browser install script](#browser-install-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [usage limits script](#usage-limits), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs`, that `scripts/doctor.mjs` has a check for each local gate tool, the [CI change filter](#jobs-that-a-pull-request-skips), the [local gate list](#local-gates-for-the-changed-files), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground), the [repair of a half-finished browser install](dev-setup.md#end-to-end-tests), the `--check` option of that script for half-finished and missing browsers, the warning and the early stop of [`npm run test:e2e:select`](#selected-end-to-end-tests) for such a browser, the job condition of `.github/workflows/claude.yml`, the [design mockup view and font copy](#design-mockups) and the message of the [API contract check](#api-contract-check) without oasdiff (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests, the browser install tests and the CI change filter tests need `sh` (Git Bash on Windows). The browser install tests also need `timeout`, and they use fake `sudo` and `npx` commands. The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. The browser repair tests need `npm ci`, and they download no browser. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The layout tests of the lesson player (`lesson-layout.spec.ts`) and of a typed answer step (`typed-step-layout.spec.ts`) also run in Firefox. The pack signature test and the test of the helper for pinned parts (`pinned-parts.spec.ts`) run in Chromium, Firefox and WebKit. So do the layout groups of the word path (`word-path.spec.ts`). The smoke set (`smoke.spec.ts`) also runs in all three. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:select` | Runs only the end-to-end tests that the changes of a branch select. CI does not use it. See [Selected end-to-end tests](#selected-end-to-end-tests). |
@@ -2491,6 +2491,70 @@ or blank acceptance criteria, the label `human`, or the type `epic` or
 `milestone`. It runs `bd` read-only and changes nothing. It exits with code 1 if
 `bd` fails or prints no JSON, and with code 2 for an argument. The tests use a
 fake `bd` (`npm run test:scripts`).
+
+## Usage limits
+
+`node scripts/usage-limits.mjs` prints JSON with the 5-hour (`five_hour`) and
+weekly (`seven_day`) usage windows of Claude Code (`claude`) and Codex
+(`codex`). It reads local files only. It makes no model call and opens no
+network connection. Its output holds no account id, session id, token or path.
+
+| Key | Content |
+|---|---|
+| `used_percentage` | The percentage used. It is `"unknown"`, not 0, when the script has no value. |
+| `resets_at` | The reset time (UTC), or `"unknown"`. |
+| `age_seconds` | The age of the reading, or `"unknown"`. |
+| `reason` | Only with an unknown percentage: `missing`, `invalid`, `old`, or `reset` (the reset time passed). |
+
+A reading is `old` after 30 minutes. `--max-age <minutes>` changes this. A caller
+that needs the last real reading sets a large `--max-age` and checks
+`age_seconds` itself. Treat `"unknown"` as "not known", not as "free".
+
+Exit code 0 means that the script made the report. Exit code 1 means that it could
+not make the report. Exit code 2 means that the arguments are wrong.
+
+The script reads `CODEX_HOME` and `CLAUDE_CONFIG_DIR`. These are variables of
+Codex and Claude Code ([Development and tests](configuration.md#development-and-tests)).
+
+**Codex** readings come from the session files under `$CODEX_HOME/sessions`
+(default `~/.codex/sessions`). There is no setup step. Codex sessions that run at
+the same time can write slightly lower values. So a Codex percentage can be some
+points low.
+
+**Claude Code** readings need one step from the human, because Claude Code gives
+the limits only to the statusline command. In your user settings (not in this
+repository), put the `record` command in front of your statusline command:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "node \"<repo>/scripts/usage-limits.mjs\" record | node \"<home>/.claude/statusline.cjs\""
+}
+```
+
+`<repo>` is the shared checkout, not a worktree that a cleanup removes. Change
+only the `command` value and keep your other `statusLine` settings. If the path
+of the script is wrong, your statusline gets no input. An agent does not make
+this change.
+
+`record` copies its input to your statusline without a change. It saves only the
+percentages, the reset times and the time of the last activity of the session
+that gave them to `othertongue-usage-limits.json` in the Claude Code settings
+folder (`$CLAUDE_CONFIG_DIR`, default `~/.claude`). It prints no error, even when
+it cannot save. Until a session gets its first API response, the script has no new
+reading. A reading changes only while a session runs. This includes a
+`claude --bg` session.
+
+All sessions write to the same file:
+
+- A later window replaces the stored one.
+- In one window, the stored percentage does not go down. So the script does not
+  see a real drop before the stored reset time, for example after a plan or account
+  change. Then delete `othertongue-usage-limits.json`.
+- The age counts from the last activity of the session that gave the reading
+  (the modification time of its transcript). So an idle session cannot make an
+  old reading look new. If the script cannot read the transcript, it saves
+  nothing.
 
 ## Factory usage
 
