@@ -2296,6 +2296,13 @@
     }
   },
   {
+    "id": "te-ex-num-hundred-one",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
+    }
+  },
+  {
     "id": "te-ex-num-three-came",
     "first_pack": {
       "packId": "te-core",
@@ -3521,6 +3528,13 @@
     }
   },
   {
+    "id": "te-lesson-numbers-101-150",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
+    }
+  },
+  {
     "id": "te-lesson-numbers-13-15",
     "first_pack": {
       "packId": "te-core",
@@ -3546,6 +3560,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 38
+    }
+  },
+  {
+    "id": "te-lesson-numbers-21-25-99",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
     }
   },
   {
@@ -3602,6 +3623,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 27
+    }
+  },
+  {
+    "id": "te-lesson-numbers-half-quarter",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
     }
   },
   {
@@ -4851,10 +4879,24 @@
     }
   },
   {
+    "id": "te-note-numbers-after-hundred",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
+    }
+  },
+  {
     "id": "te-note-numbers-hundred",
     "first_pack": {
       "packId": "te-core",
       "version": 38
+    }
+  },
+  {
+    "id": "te-note-numbers-tens-units",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 46
     }
   },
   {
