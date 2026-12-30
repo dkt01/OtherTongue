@@ -29,6 +29,8 @@ const RUST = 'node scripts/gate.mjs cargo test --locked';
 const WEB = 'npm test';
 const E2E = 'npm run test:e2e:select -- --base <base>';
 const CONTENT = 'npm run content:validate -- --base <base>';
+// The rules of content and API that CI compares with the base of the PR.
+const PR_BASE_GATES = /base-openapi|content:validate|check-base-cli|release-cli/;
 const PRE_COMMIT = 'node scripts/gate.mjs pre-commit run --all-files';
 
 /** The gates that `files` must run and must skip. */
@@ -43,7 +45,9 @@ describe('plan', () => {
     const files = ['docs/building.md', 'README.md'];
     const { run, skip } = plan(files);
     assert.deepEqual(commands(run), [
-      ...GATES.filter(([jobs]) => jobs.length === 0).map(([, command]) => command),
+      ...GATES.filter(([jobs]) => jobs.length === 0).map(([, command]) =>
+        command.replaceAll('<pr-base>', '<base>'),
+      ),
       `SKIP=cargo-fmt,cargo-clippy,hook-tests ${PRE_COMMIT}`,
     ]);
     assert.equal(skip.length, GATES.filter(([jobs]) => jobs.length > 0).length + 3);
@@ -128,6 +132,14 @@ describe('plan', () => {
     assert.ok(commands(plan([], 'abc').run).includes('npm run test:e2e:select -- --base abc'));
   });
 
+  test('only the content and API rules take the PR base', () => {
+    const list = commands(plan([], 'head', imageOf('local'), 'pr').run);
+    const rules = list.filter((command) => PR_BASE_GATES.test(command));
+    assert.equal(rules.length, 4);
+    for (const command of rules) assert.match(command, /(--base|changed|show|-cli\.ts) pr\b/);
+    assert.ok(list.includes('npm run test:e2e:select -- --base head'));
+  });
+
   test('it uses the CI rules: a gate is skipped only when CI skips all its jobs', () => {
     for (const file of ['docs/factory.md', 'docs/specs/kinship.md', 'apps/api/Cargo.toml']) {
       const skip = new Set(skipped([file]));
@@ -135,7 +147,9 @@ describe('plan', () => {
       const got = commands(plan([file]).skip).filter((c) => !c.startsWith('pre-commit hook '));
       assert.deepEqual(
         got,
-        want.map(([, command]) => command.replaceAll('<image>', imageOf('local'))),
+        want.map(([, command]) =>
+          command.replaceAll('<image>', imageOf('local')).replaceAll('<pr-base>', '<base>'),
+        ),
         file,
       );
     }
@@ -170,7 +184,7 @@ function runOf({ text }) {
   if (!run) return undefined;
   if (!/^[|>]/.test(run[1])) {
     return run[1]
-      .replace('"$CONTENT_BASE"', '<base>')
+      .replace('"$CONTENT_BASE"', '<pr-base>')
       .replace(/^DATABASE_URL="\$APP_DATABASE_URL" /, '');
   }
   const script = /^(?:(?: {10}.*)?\n)*/.exec(text.slice(run.index + run[0].length + 1) + '\n')[0];
@@ -317,6 +331,7 @@ describe('local changes', () => {
   git('switch', '-q', 'main');
   write('main-only.txt', 'x\n');
   commit('main moves');
+  git('update-ref', 'refs/remotes/origin/main', 'main');
   git('switch', '-q', 'work');
   write('reverted.txt', '1\n');
   write('staged.txt', 'x\n');
@@ -375,11 +390,39 @@ describe('local changes', () => {
     assert.ok(result.stdout.endsWith('\n\ngate: WARNING: stub\n'), result.stdout);
   });
 
+  test('a commit as the base leaves the content rules on the PR base', () => {
+    // The head of the branch is the reviewed head of a fix round. origin/main is the PR base.
+    const head = git('rev-parse', 'HEAD').trim();
+    const output = (...args) => {
+      const result = cli(...args);
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout;
+    };
+    const content = (...args) => /content:validate -- --base (\S+)/.exec(output(...args))[1];
+    const compares = (sha, ref) =>
+      `\nContent and API rules compare with ${sha} (merge base with ${ref})\n`;
+    assert.ok(output(`--base=${head}`).includes(compares(base, 'origin/main')));
+    assert.equal(content(`--base=${head}`), base);
+    assert.equal(content('--base', 'HEAD'), base);
+    // The checked-out branch and its remote copy are the PR, not its base.
+    assert.equal(content('--base', 'work'), base);
+    git('update-ref', 'refs/remotes/origin/work', head);
+    assert.equal(content('--base', 'origin/work'), base);
+    // A branch is a PR base itself, for example the parent of a stacked branch.
+    git('branch', 'parent', head);
+    assert.equal(content('--base', 'parent'), head);
+    assert.equal(content(`--base=${head}`, '--pr-base', 'parent'), head);
+    const fromParent = output(`--base=${head}`, '--pr-base', 'parent');
+    assert.ok(fromParent.includes(compares(head, 'parent')), fromParent);
+  });
+
   test('a ref that does not exist, or an option as a ref, fails', () => {
     for (const ref of ['no-such-ref', '--output=x']) {
-      const result = cli(`--base=${ref}`);
-      assert.notEqual(result.status, 0, ref);
-      assert.equal(result.stdout, '', ref);
+      for (const option of ['--base', '--pr-base']) {
+        const result = cli(`${option}=${ref}`);
+        assert.notEqual(result.status, 0, ref);
+        assert.equal(result.stdout, '', ref);
+      }
     }
   });
 });
