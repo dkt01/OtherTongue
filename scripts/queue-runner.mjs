@@ -88,6 +88,8 @@ export function takeRunnerLock(dir, { processStart } = {}) {
       if (holder && holder.alive !== false) {
         throw new QueueError(`a runner holds the lock: process ${holder.pid}`);
       }
+      // Before the lock, so that a stop of this runner is never removed.
+      rmSync(stopFile(dir), { force: true });
       release = acquireLock(runnerLock, { processStart, timeoutMs: 5_000 });
     },
     { processStart },
@@ -118,7 +120,6 @@ export async function runRunner(
   const { runnerLock } = queuePaths(ctx.dir);
   ctx.shouldStop = () => interrupted || asksStop(ctx.dir) || lockPid(runnerLock) !== process.pid;
   try {
-    rmSync(stopFile(ctx.dir), { force: true });
     const doctor = doctorReason(ctx);
     if (doctor) {
       ctx.log({ action: 'runner', result: `not started: ${doctor}` });

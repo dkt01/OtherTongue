@@ -772,7 +772,8 @@ test('queue.mjs start, a second start and stop, on a copy with a temporary queue
     assert.match(first.stdout, /log: .*queue\.log/);
     assert.match(first.stderr, /usage step of the statusline is not found/);
     assert.match(queue('start').stdout, new RegExp(`already: process ${pid}`));
-    assert.match(queue('stop').stdout, /ended/);
+    const stopped = queue('stop');
+    assert.match(stopped.stdout, /ended/, `${stopped.status} ${stopped.error} ${stopped.stderr}`);
     assert.match(queue('stop').stdout, /no runner works/);
     assert.equal(existsSync(queuePaths(dir).runnerLock), false);
   } finally {
