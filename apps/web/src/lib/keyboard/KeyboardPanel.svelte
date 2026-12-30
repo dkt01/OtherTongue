@@ -198,7 +198,10 @@
     if (event.button !== 0) return;
     event.preventDefault();
     // The hide key acts on click only, so that a press that slides off it does nothing.
-    if (key.role === 'hide') return;
+    if (key.role === 'hide') {
+      rules.clickOnlyDown(key.id);
+      return;
+    }
     rules.pointerDown(key.id);
     setDown(event.pointerId, true, event.currentTarget as HTMLElement);
     // A drag that scrolls the key area must not type the key under the finger: a touch or a pen

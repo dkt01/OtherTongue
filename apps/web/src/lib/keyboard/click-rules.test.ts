@@ -83,6 +83,32 @@ describe('click rules', () => {
     expect(rules.click('ka', 1)).toBe(true);
   });
 
+  it('presses a click-only key after a press whose click never came', () => {
+    press('sign-aa');
+    rules.clickOnlyDown('hide');
+    rules.pointerUp();
+    expect(rules.click('hide', 1)).toBe(true);
+  });
+
+  it('forgets the click-only press after a press on another key or a cancel', () => {
+    rules.clickOnlyDown('hide');
+    press('ka');
+    expect(rules.click('hide', 1)).toBe(false);
+    rules.clickOnlyDown('hide');
+    press('ka');
+    rules.clickOnlyDown('hide');
+    rules.pointerCancel();
+    press('ka');
+    expect(rules.click('hide', 1)).toBe(false);
+  });
+
+  it('keeps the flag of another key while a click-only key is pressed', () => {
+    rules.pointerDown('ka');
+    rules.clickOnlyDown('hide');
+    rules.pointerUp();
+    expect(rules.click('ka', 1)).toBe(false);
+  });
+
   it('ignores one click only for each press', () => {
     press('ka');
     expect(rules.click('ka', 1)).toBe(false);
