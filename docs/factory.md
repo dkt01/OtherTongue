@@ -240,7 +240,7 @@ If an image meets this rule, upload it. You do not need to ask the human. Do not
 
 **For a PR comment,** run `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. The alt text rule of step 4 applies. Check the links with `gh pr view <n> --json comments`.
 
-**A screen that needs a click or a special state** (for example an error screen) has no route. The command of step 1 cannot capture it. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table. Every such script must do these things:
+**A screen that needs clicks** (a quiz step, the lesson end) has no route. Add `--click <name>` options to the command of step 1 ([PR screenshots](building.md#pr-screenshots)). **A special state** needs more than clicks, for example an error screen or typed text. The command cannot capture it. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table. Every such script must do these things:
 
 - Stop if the address is not localhost. Use `assertLocalUrl` in `apps/web/e2e/lib/shots.ts`.
 - Block requests to all other origins, and block service workers. `capture()` in `apps/web/e2e/lib/capture.ts` shows how.

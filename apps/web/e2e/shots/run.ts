@@ -17,22 +17,22 @@ try {
   console.error((error as Error).message);
   process.exit(2);
 }
-const { bead, routes } = plan;
+const { bead, screens } = plan;
 const dir = join(root, shotsDir(bead));
 
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const run = spawnSync(process.execPath, [cli, 'test', '--config', 'screenshots.config.ts'], {
   cwd: web,
   stdio: 'inherit',
-  env: { ...process.env, OT_SHOTS_DIR: dir, OT_SHOTS_ROUTES: JSON.stringify(routes) },
+  env: { ...process.env, OT_SHOTS_DIR: dir, OT_SHOTS_SCREENS: JSON.stringify(screens) },
 });
 if (run.status !== 0) process.exit(run.status ?? 1);
 
 const snippet = `${shotsDir(bead)}/packet-screenshots.md`;
-writeFileSync(join(root, snippet), packetMarkdown(bead, routes));
+writeFileSync(join(root, snippet), packetMarkdown(bead, screens));
 console.log(`
 Wrote ${snippet}. Open each image and look at it: an upload is public and cannot be undone.
 Put the tables in the Screenshots section of the PR body. Then, from the repository root:
 
-gh pr edit <n> --body-file <body.md> ${attachOptions(bead, routes)}
+gh pr edit <n> --body-file <body.md> ${attachOptions(bead, screens)}
 `);
