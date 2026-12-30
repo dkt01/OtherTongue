@@ -71,11 +71,70 @@ describe('filter', () => {
       'design/keyboard/index.html',
       'design/keyboard/compose.mjs',
       'design/standard/check-tokens.mjs',
-      '.claude/hooks/guard-git.mjs',
+      // CI jobs run these scripts, or they decide which jobs run.
+      'scripts/gate.mjs',
+      'scripts/gate.test.mjs',
+      'scripts/release.mjs',
+      'scripts/ci-changes.test.mjs',
+      'scripts/a-new-script.mjs',
+      'scripts/nested/bead.mjs',
       'a/new/folder/file.txt',
     ]) {
       assert.deepEqual(skipped([file]), [], file);
     }
+  });
+
+  const factory = ['web-test', 'web-build'];
+
+  test('a factory script, hook or setting runs only the jobs that test and lint it', () => {
+    for (const file of [
+      'scripts/local-gates.mjs',
+      'scripts/local-gates.test.mjs',
+      'scripts/queue-store.mjs',
+      'scripts/factory-usage.py',
+      'scripts/test_factory_usage.py',
+      '.claude/hooks/guard-git.mjs',
+      '.claude/hooks/test/hooks.test.mjs',
+      '.claude/settings.json',
+      '.codex/hooks.json',
+      '.agents/skills/beads/agents/openai.yaml',
+    ]) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => !factory.includes(job)),
+        file,
+      );
+    }
+  });
+
+  // A factory file skips most jobs. So code of those jobs must not use it.
+  test('no code outside the factory names a factory script', () => {
+    const isFactory = (file) => affects(file).join() === factory.join();
+    const names = tracked
+      .filter((file) => file.startsWith('scripts/') && isFactory(file))
+      .map((file) => posix.basename(file))
+      .filter((name) => !/(\.test\.mjs|\.py)$/.test(name));
+    assert.ok(names.length > 10, `only ${names.length} factory scripts`);
+    const used = new RegExp(`(scripts/|['"]\\./)(${names.join('|')})(?![\\w.-])`);
+    const problems = tracked
+      .filter((file) =>
+        /\.(mjs|js|ts|svelte|astro|rs|sh|yml|yaml|toml|json)$|Dockerfile$/.test(file),
+      )
+      // package.json has its own check below. This test names scripts to test the filter.
+      .filter((file) => !/^(package\.json|scripts\/ci-changes\.test\.mjs)$/.test(file))
+      .filter((file) => !isFactory(file) && !/^\.(claude|agents|codex)\//.test(file))
+      .flatMap((file) =>
+        read(file)
+          .split('\n')
+          .filter((line) => !/^\s*(\/?\*|#|<!--)/.test(line))
+          // A comment, also after code, runs nothing.
+          .filter((line) => used.test(line.replace(/(^|\s)\/\/.*$/, '')))
+          .map((line) => `${file}: ${line.trim()}`),
+      );
+    assert.deepEqual(problems, []);
+    const { scripts } = JSON.parse(read('package.json'));
+    const runs = Object.keys(scripts).filter((key) => used.test(scripts[key]));
+    assert.deepEqual(runs.sort(), ['doctor', 'gates']);
   });
 
   test('one unknown file runs every job, also beside documents', () => {
