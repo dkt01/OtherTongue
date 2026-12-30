@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-numbers-101-150",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Numbers 101, 110 and 150",
+  "new_items": ["te-nooru-oblique", "te-noota-padi", "te-noota-yaabhai"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-nooru-oblique", "te-noota-padi", "te-noota-yaabhai"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-numbers-after-hundred"
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-num-hundred-one"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-noota-padi",
+        "answer": "gloss",
+        "choices": ["te-ex-num-hundred-one", "te-noota-yaabhai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-num-hundred-one",
+        "answer": "gloss",
+        "choices": ["te-noota-padi", "te-noota-yaabhai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-noota-yaabhai",
+        "answer": "gloss",
+        "choices": ["te-ex-num-hundred-one", "te-noota-padi"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-nooru-oblique",
+        "answer": "gloss",
+        "choices": ["te-noota-padi", "te-noota-yaabhai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-noota-padi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ex-num-hundred-one", "te-noota-yaabhai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-nooru-oblique",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-noota-padi",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-noota-yaabhai",
+        "prompt": "gloss"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-nooru", "te-ex-num-hundred-one", "te-noota-padi", "te-noota-yaabhai"],
+        "left": "audio",
+        "right": "gloss"
+      }
+    }
+  ]
+}

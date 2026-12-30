@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-numbers-after-hundred",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Before another number, one hundred changes to noota. Put noota first, then the rest: noota okati is one hundred and one.",
+  "items": ["te-nooru-oblique", "te-okati"],
+  "sources": [
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Hundreds, thousands, lakhs and crores, 101",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The text says that the word changes to నూట from 101 to 199. Source read on 2026-12-29."
+    }
+  ],
+  "questions": ["B6-32"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

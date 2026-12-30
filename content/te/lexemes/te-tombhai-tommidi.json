@@ -3,12 +3,12 @@
   "type": "lexeme",
   "id": "te-tombhai-tommidi",
   "language": "te",
-  "script": "తొంభై తొమ్మిది",
-  "romanization_iso15919": "toṁbhai tommidi",
+  "script": "తొంబై తొమ్మిది",
+  "romanization_iso15919": "toṁbai tommidi",
   "romanization_casual": [
+    "thombai thommidhi",
     "tombhai tommidi",
     "tombai tommidi",
-    "thombai thommidhi",
     "thombai thommidi",
     "thombai tommidi",
     "thombai tommidhi",
@@ -53,17 +53,17 @@
     {
       "source": "te-src-telugu-calendar-numbers",
       "locator": "Number table, 99",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The row writes the first word with భ. It also gives the joined spelling తొంభైతొమ్మిది."
+      "supports": ["existence", "meaning"],
+      "note": "The row writes the first word with భ. The record accepts this spelling and the joined spelling తొంభైతొమ్మిది."
     },
     {
       "source": "te-src-indiadict-numbers-91-100",
       "locator": "Numbers, 99",
       "supports": ["existence", "meaning", "form"],
-      "note": "The row writes the first word with బ."
+      "note": "The row writes the first word with బ, as the script does."
     }
   ],
-  "questions": ["pending-num-90-bha-ba"],
+  "questions": ["B3-03", "pending-num-90-bha-ba"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -78,9 +78,19 @@
       {
         "aspect": "script",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-tombhai-tommidi"],
+        "revision": 3
+      },
+      {
+        "aspect": "script",
+        "revision": 3
       }
     ]
   },
-  "revision": 2,
-  "accepted_spellings": ["తొంబై తొమ్మిది", "తొంభైతొమ్మిది"]
+  "revision": 3,
+  "accepted_spellings": ["తొంభై తొమ్మిది", "తొంభైతొమ్మిది"],
+  "note": "The script has బ, to match 90 (te-thombai). The spelling with భ is accepted. Question: which spelling do people write (B3-03)?"
 }

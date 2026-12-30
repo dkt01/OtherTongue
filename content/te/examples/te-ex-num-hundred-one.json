@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-num-hundred-one",
+  "language": "te",
+  "script": "నూట ఒకటి",
+  "romanization_iso15919": "nūṭa okaṭi",
+  "romanization_casual": ["noota okati", "noota okathi", "nuta okati", "nuta okathi"],
+  "translation_en": "One hundred and one.",
+  "register": "neutral",
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-telugu-calendar-numbers",
+      "locator": "Hundreds, thousands, lakhs and crores, 101",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The text gives this form for 101. Source read on 2026-12-29."
+    }
+  ],
+  "questions": ["pending-num-101-spoken"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
