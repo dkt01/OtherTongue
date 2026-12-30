@@ -2135,6 +2135,11 @@ Copy the downloaded license as `OFL.txt` next to the subset. Keep the bytes of t
 
 The mockups are the HTML files in `design/`.
 
+- **Generate.** If you use a generator, put its source and its own input files in `design/<bead-id>/generator/`. Commit these files with the generated HTML. Use file paths that work in any checkout.
+
+  In `design/<bead-id>/README.md`, give the command and its working directory. List any steps to install tools and dependencies. Record the tool and dependency versions used to generate the committed HTML. You can give dependency versions by linking to a committed lockfile.
+
+  Before review, follow the setup steps in a clean checkout. Run the command there. Check that its output matches the committed HTML.
 - **Font.** A mockup links [`design/shared/telugu-font.css`](../design/shared/telugu-font.css). It does not embed a font. The `pre-commit` hook `design-mockup-font` fails on a font data URI in an HTML file in `design/`. Inside `@font-face`, it fails on each data URI that is not an image.
 - **Open.** Open the HTML file in a browser. Keep the `design/shared/` folder next to each mockup folder. A mockup copied alone shows Telugu text in a system font.
 - **Font update.** The CSS file has a base64 copy of the app font. The test `scripts/mockup-view.test.mjs` fails when a copy in the CSS file differs from the app font. After a font rebuild, replace both base64 strings and the file name in the CSS file. This command prints the base64 of the new font:
