@@ -48,6 +48,12 @@ const releaseSeen = (page: Page) =>
     (await window.otEventLog!.events()).some((event) => event.type === 'release.seen'),
   );
 
+/** A sync of this device ran to its end. */
+const synced = (page: Page) =>
+  page.evaluate(
+    async () => !!(await (await window.otEventLog!.database()).kv.get('lastSuccessAt')),
+  );
+
 const popup = (page: Page) => page.getByRole('dialog', { name: "What's new" });
 const learn = (page: Page) => page.getByRole('heading', { level: 1, name: 'Learn' });
 
@@ -66,7 +72,13 @@ test('a user closes it on one device, and a second online device does not show i
   const first = await open();
   // An old account: the tour is done before the app has a release text.
   await first.page.goto('/');
-  await first.page.getByRole('button', { name: 'Skip to lessons' }).click();
+  // This device did not make the account, so home shows the tour only if the first sync ended
+  // before home read its data. Wait for that sync, then load home again.
+  const skip = first.page.getByRole('button', { name: 'Skip to lessons' });
+  await expect(learn(first.page).or(skip)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => synced(first.page), { timeout: 20_000 }).toBe(true);
+  await first.page.reload();
+  await skip.click();
   await expect(learn(first.page)).toBeVisible();
   await waitForEmptyOutbox(first.page);
 
