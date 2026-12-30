@@ -627,7 +627,7 @@ npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
 
-Within one run, the timing tests already run alone. Each timing project starts after the other projects end, and Playwright stops their workers and browsers first. So do not split a run to protect a timing test from the other tests of that run. But a run alone does not protect it from other work on the computer. On 2026-12-29, on a Windows computer with 8 logical processors, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed. The CI job gave 3060 to 3174 ms in 6 recent runs on `main`. When you report a local TTI result, give the CPU use too.
+Within one run, the timing tests already run alone. Each timing project starts after the other projects end, and Playwright stops their workers and browsers first. So a split of the run does not protect a timing test from the other tests of that run. A run alone also does not protect it from other work on the computer. On 2026-12-29, on a Windows computer, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed. The CI job gave 3060 to 3174 ms in 6 recent runs on `main`. When you report a local TTI result, give the CPU use too.
 
 #### Run a spec in Linux Chromium from Windows
 
