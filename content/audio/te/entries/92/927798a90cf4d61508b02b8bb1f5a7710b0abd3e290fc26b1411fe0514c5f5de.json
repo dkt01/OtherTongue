@@ -1,0 +1,99 @@
+{
+  "id": "927798a90cf4d61508b02b8bb1f5a7710b0abd3e290fc26b1411fe0514c5f5de",
+  "recipe": {
+    "key_version": 1,
+    "language_id": "te",
+    "kind": "tts",
+    "text": "నాన్న",
+    "tts_text": null,
+    "text_prep": "te-final-stop-v1",
+    "engine": "parler-tts",
+    "model": {
+      "repo": "ai4bharat/indic-parler-tts",
+      "revision": "660bc53c64ae83150613264111708a0465211237",
+      "text_encoder": {
+        "repo": "google/flan-t5-large",
+        "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a"
+      }
+    },
+    "runtime": {
+      "parler-tts": "d108732cd57788ec86bc857d99a6cabd66663d68",
+      "python": "3.11",
+      "torch": "2.5.1",
+      "transformers": "4.46.1"
+    },
+    "voice": {
+      "preset": "te-lalitha-v1",
+      "speaker": "Lalitha",
+      "description": "Lalitha speaks at a moderate pace with a clear, natural voice. The recording is of very high quality, with very clear audio and no background noise."
+    },
+    "seed": 0,
+    "generation": {
+      "bos_token_id": 1025,
+      "decoder_start_token_id": 1025,
+      "do_sample": true,
+      "encoder_no_repeat_ngram_size": 0,
+      "encoder_repetition_penalty": "1.0",
+      "eos_token_id": 1024,
+      "epsilon_cutoff": "0.0",
+      "eta_cutoff": "0.0",
+      "guidance_scale": 1,
+      "max_length": 2610,
+      "min_length": 0,
+      "no_repeat_ngram_size": 0,
+      "num_beam_groups": 1,
+      "num_beams": 1,
+      "num_return_sequences": 1,
+      "pad_token_id": 1024,
+      "remove_invalid_values": false,
+      "renormalize_logits": false,
+      "repetition_penalty": "1.0",
+      "temperature": "1.0",
+      "top_k": 50,
+      "top_p": "1.0",
+      "typical_p": "1.0",
+      "use_cache": true
+    },
+    "post": {
+      "trim": "trim-40db-100ms-v1",
+      "loudness": "lufs16-tp1.5-short3-v1",
+      "master": "flac-16-v1"
+    }
+  },
+  "master": {
+    "sha256": "864c93c75d778289f7d11b94c0b70fbecc9ae04b3459c0f3338cdbe5842c1f3b",
+    "bytes": 28967,
+    "duration_ms": 720,
+    "sample_rate": 44100
+  },
+  "renditions": [
+    {
+      "profile": "webm-opus-32k-v1",
+      "sha256": "51151c860fc9d39214f8b050961f4b501f4ae8441a73f25e6abeabfec3a5677c",
+      "bytes": 3543
+    }
+  ],
+  "rendered": {
+    "date": "2026-12-30",
+    "tool_commit": "8703cd79d6a278f698b7fb796f3578639a839ddabc97540dfc37f6abb7d0b258",
+    "image_digest": "sha256:130613605c30516549eab6484ec6385912c3e12f17b3458a2ac6ce450d624bcd",
+    "toolchain": {
+      "ffmpeg": "n9.0.2-17-g2a571b6068-20260930",
+      "arch": "x86_64"
+    }
+  },
+  "screening": {
+    "profile": "screen-v1",
+    "asr": {
+      "repo": "vasista22/whisper-telugu-medium",
+      "revision": "bc8626d162a43fd3c9febcc34c27e5780815014e"
+    },
+    "transcript": "నాన్న",
+    "cer": "0.00",
+    "flags": [],
+    "verdict": "pass"
+  },
+  "status": "screened",
+  "superseded_by": null,
+  "reviews": []
+}
