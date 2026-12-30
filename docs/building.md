@@ -591,7 +591,7 @@ npx vite build --mode e2e --outDir ../../scratchpad/review-dist --emptyOutDir --
 npx vite preview --outDir ../../scratchpad/review-dist --port 5300 --strictPort --bypass-lock
 ```
 
-The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal. Set `OT_API_URL=http://127.0.0.1:5301` before you start the preview. Vite reads it at start. In PowerShell, use `$env:OT_API_URL = 'http://127.0.0.1:5301'`. After the review, remove it with `Remove-Item Env:OT_API_URL`.
+The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal. Run `export OT_API_URL=http://127.0.0.1:5301` before you start the preview. Vite reads it at start. In PowerShell, use `$env:OT_API_URL = 'http://127.0.0.1:5301'`. After the review, remove it with `unset OT_API_URL`. In PowerShell, remove it with `Remove-Item Env:OT_API_URL`.
 
 The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
 
