@@ -379,7 +379,7 @@ Only the runner can stop a queue session, or remove the build files of a parked 
 
 ### Parallel sessions
 
-Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, use the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill to start background sessions. It holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
+Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, two things start background sessions: the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill, and the runner of the [factory queue](#factory-queue) when it is built. `/dispatch` holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
 
 ```sh
 claude agents   # list the sessions, read their state, answer their questions
