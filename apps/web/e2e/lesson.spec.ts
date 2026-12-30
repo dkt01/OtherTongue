@@ -145,8 +145,12 @@ test('the browser back gesture works like "Back"', async ({ page }) => {
   // On step 1 it asks before it leaves. In the dialog it closes the dialog.
   await page.goBack();
   await expect(dialog).toBeVisible();
+  // The player restores the step entry asynchronously after it opens the dialog.
+  await expect.poll(() => page.evaluate(() => history.state?.otLessonDepth)).toBe(1);
   await page.goBack();
   await expect(dialog).toBeHidden();
+  // Wait for the second restoration before the next lesson action.
+  await expect.poll(() => page.evaluate(() => history.state?.otLessonDepth)).toBe(1);
   await expectStep(page, 1, /New words/);
 
   await press(page, 'Return to step 3');
