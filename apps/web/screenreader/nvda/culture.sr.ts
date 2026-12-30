@@ -25,9 +25,16 @@ test.afterEach(async ({ nvda }, testInfo) => {
 
 /** The part of the `nvda` fixture that `read` needs. */
 interface Reader<Command> {
-  perform(command: Command): Promise<void>;
+  perform(command: Command, options: { captureOptions: { initialTimeout: number } }): Promise<void>;
   lastSpokenPhrase(): Promise<string>;
 }
+
+/**
+ * Guidepup waits 1 s for the speech of a key and then records nothing. On the Windows 11 runner, a
+ * key on the first play button recorded nothing, and NVDA did move to it (CI run 52782971038). So
+ * a key waits longer. Speech that comes sooner adds no time.
+ */
+const SPEECH_WAIT = { captureOptions: { initialTimeout: 5_000 } };
 
 /** Presses a browse mode key `times` times, and gives all that NVDA said for these keys. */
 async function read<Command>(
@@ -37,7 +44,7 @@ async function read<Command>(
 ): Promise<string> {
   const said: string[] = [];
   for (let at = 0; at < times; at++) {
-    await nvda.perform(command);
+    await nvda.perform(command, SPEECH_WAIT);
     said.push(await nvda.lastSpokenPhrase());
   }
   return said.join('\n');

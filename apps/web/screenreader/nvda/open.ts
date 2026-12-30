@@ -44,7 +44,7 @@ export async function openWithNvda(
   // a link, and save data. So the page ignores the mouse until it loads again.
   await page.evaluate(ignoreMouse);
   // Guidepup cannot leave the Search window of Windows (front.ts).
-  leaveWindowsSearch(await page.title());
+  leaveWindowsSearch();
   try {
     await nvda.navigateToWebContent();
   } catch (error) {
