@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { main, merge, report, save, stateFile } from './usage-limits.mjs';
@@ -34,8 +34,20 @@ function sandbox(t) {
 const win = (used, resets) => ({ used_percentage: used, resets_at: resets });
 const stored = (used, resets, seen) => ({ ...win(used, resets), seen_at: seen });
 
+// A transcript that is newer than each `now` of a test, so `now` is the activity time.
+const transcripts = mkdtempSync(join(tmpdir(), 'usage-limits-transcript-'));
+after(() => rmSync(transcripts, { recursive: true, force: true }));
+const TRANSCRIPT = join(transcripts, 'transcript.jsonl');
+writeFileSync(TRANSCRIPT, '');
+utimesSync(TRANSCRIPT, NOW + DAY, NOW + DAY);
+
 const statusline = (rateLimits, extra = {}) =>
-  JSON.stringify({ session_id: 'SECRET-SESSION', ...extra, rate_limits: rateLimits });
+  JSON.stringify({
+    session_id: 'SECRET-SESSION',
+    transcript_path: TRANSCRIPT,
+    ...extra,
+    rate_limits: rateLimits,
+  });
 
 const state = (env) => JSON.parse(readFileSync(stateFile(env), 'utf8'));
 
@@ -132,6 +144,22 @@ test('a higher value, an equal value and a later window update the reading', () 
   assert.deepEqual(after(win(2, resets + HOUR / 2)), stored(2, resets + HOUR / 2, NOW));
 });
 
+test('a higher value from an older session does not make the reading older', () => {
+  const resets = NOW + HOUR;
+  const old = { five_hour: stored(50, resets, NOW - 600) };
+  const next = merge(old, { five_hour: win(60, resets) }, NOW - DAY, NOW);
+  assert.deepEqual(next.five_hour, stored(60, resets, NOW - 600));
+});
+
+test('a session with no readable transcript saves nothing', (t) => {
+  const { root, env } = sandbox(t);
+  const limits = { five_hour: win(5, NOW + HOUR) };
+  for (const path of [undefined, join(root, 'absent.jsonl')]) {
+    save(statusline(limits, { transcript_path: path }), env, NOW);
+  }
+  assert.equal(report(env, NOW).claude.five_hour.reason, 'missing');
+});
+
 test('an idle session gives the time of its last activity', (t) => {
   const { root, env } = sandbox(t);
   const transcript = join(root, 'transcript.jsonl');
@@ -191,7 +219,7 @@ function record(env, input) {
 test('record copies stdin byte for byte and saves the limits', (t) => {
   const { env } = sandbox(t);
   const input = Buffer.from(
-    ` {"model":"తె","rate_limits":{"five_hour":{"used_percentage":7,"resets_at":${NOW + HOUR}}}}\r\n\n`,
+    ` {"model":"తె","transcript_path":${JSON.stringify(TRANSCRIPT)},"rate_limits":{"five_hour":{"used_percentage":7,"resets_at":${NOW + HOUR}}}}\r\n\n`,
   );
   const run = record(env, input);
   assert.equal(run.status, 0);
@@ -206,7 +234,9 @@ test('record passes bad and large input through and stays silent', (t) => {
     const run = record(env, input);
     assert.deepEqual([run.status, run.stdout, run.stderr.length], [0, input, 0]);
   }
-  const large = Buffer.alloc(5 * 1024 * 1024, 'a');
+  // Valid input with limits: only its size stops the save.
+  const pad = 'a'.repeat(5 * 1024 * 1024);
+  const large = Buffer.from(statusline({ five_hour: win(7, NOW + HOUR) }, { pad }));
   const run = spawnSync(process.execPath, [SCRIPT, 'record'], {
     input: large,
     env: { ...process.env, ...env },
@@ -214,6 +244,7 @@ test('record passes bad and large input through and stays silent', (t) => {
   });
   assert.equal(run.status, 0);
   assert.ok(run.stdout.equals(large));
+  assert.throws(() => state(env), { code: 'ENOENT' });
 });
 
 test('record stays silent when it cannot write the state', (t) => {
@@ -229,7 +260,8 @@ test('record stays silent when it cannot write the state', (t) => {
 test('many sessions that write at once leave the highest value and no other file', async (t) => {
   const { env } = sandbox(t);
   await Promise.all(
-    [3, 9, 1, 8, 2, 7, 4, 6].map((used) => {
+    // A process that cannot get the lock in time does not save, so 9 comes often.
+    [3, 9, 1, 9, 2, 9, 4, 9].map((used) => {
       const running = promisify(execFile)(process.execPath, [SCRIPT, 'record'], {
         env: { ...process.env, ...env },
       });

@@ -46,7 +46,7 @@ const SAME_WINDOW_SECONDS = 120;
 const CLOCK_SKEW_SECONDS = 300;
 
 const MAX_INPUT_BYTES = 4 * 1024 * 1024;
-const LOCK_TRIES = 50;
+const LOCK_TRIES = 10;
 const STALE_LOCK_MS = 10_000;
 
 const CHUNK_BYTES = 256 * 1024;
@@ -106,7 +106,8 @@ export function merge(stored, limits, seenAt, now) {
     ) {
       next[name] = old;
     } else if (incoming.used_percentage > old.used_percentage) {
-      next[name] = incoming;
+      // A session with less recent activity does not make the reading older.
+      next[name] = { ...incoming, seen_at: Math.max(old.seen_at, seenAt) };
     } else {
       next[name] = { ...old, seen_at: Math.max(old.seen_at, seenAt) };
     }
@@ -126,7 +127,10 @@ function withLock(lock, action) {
       handle = openSync(lock, 'wx');
     } catch {
       try {
-        // A process that was stopped can leave its lock.
+        // A process that was stopped can leave its lock. Accepted race: two
+        // processes see the same stale lock, and one removes the new lock of the
+        // other. Both then write. The rename keeps the file whole, and a lost
+        // value comes back at the next statusline refresh.
         if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) unlinkSync(lock);
       } catch {
         // Another process removed it.
@@ -182,13 +186,14 @@ function loadState(file) {
 
 /**
  * The time of the last activity of the session. An idle session repeats an old
- * reading, and its transcript file does not change. Falls back to `now`.
+ * reading, and its transcript file does not change. Undefined if the
+ * transcript cannot be read.
  */
 function activityTime(transcript, now) {
   try {
     return Math.min(now, Math.floor(statSync(transcript).mtimeMs / 1000));
   } catch {
-    return now;
+    return undefined;
   }
 }
 
@@ -198,6 +203,8 @@ export function save(text, env, now) {
   const limits = input?.rate_limits;
   if (!isObject(limits)) return;
   const seenAt = activityTime(input.transcript_path, now);
+  // With no activity time, an old reading could look new.
+  if (seenAt === undefined) return;
   const file = stateFile(env);
   mkdirSync(dirname(file), { recursive: true });
   withLock(`${file}.lock`, () => {
@@ -223,7 +230,8 @@ function record(env) {
   });
   process.stdin.on('error', () => process.stdout.end());
   process.stdin.on('end', () => {
-    // Close stdout first, so the next command does not wait for the save.
+    // The next command gets the end of its input only when this process exits.
+    // So it waits for the save, and LOCK_TRIES keeps that wait short.
     process.stdout.end();
     if (size > MAX_INPUT_BYTES) return;
     try {
@@ -352,6 +360,7 @@ function readClaude(env, now) {
   }
   for (const name of NAMES) {
     if (isValid(state?.[name], name, now)) readings[name] = state[name];
+    // loadState gives {} for a file that is not JSON.
     else if (state && (state[name] !== undefined || Object.keys(state).length === 0)) {
       invalid.add(name);
     }
