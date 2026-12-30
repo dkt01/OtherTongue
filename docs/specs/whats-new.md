@@ -14,7 +14,7 @@
 | Home | The app is on home when it shows the place Learn and no lesson is chosen. Script, and Learn with a chosen lesson, are not home |
 | Visit | The time from when home comes on the screen until the user leaves it. A visit starts with an app start on home, with a sign-in, or with a return from another page, from Script or from a chosen lesson |
 | Start | A load of the page. "Reload" on "Update ready" is a start |
-| Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`) |
+| Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`). For a guest, the data is always ready ([guest-mode.md section 6](guest-mode.md#6-tour-install-and-whats-new)) |
 
 ## 2. The data file
 

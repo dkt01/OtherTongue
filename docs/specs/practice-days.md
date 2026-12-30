@@ -44,7 +44,7 @@ The marigold is only a drawing. No rule of this spec depends on it.
    - Its day is not after today.
    - Copies with one ID count one time, by the rule of `rebuildProgress`.
 5. **Practice day.** A practice day is a day with 1 or more counted events. The grade does not matter. No other event type makes a practice day. The counts do not read the content pack, so a retired lesson also counts.
-6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day. The next pull writes the moved time into the local log. The counts then use the moved time. The server does not move a time between these limits. Thus a slow clock leaves the event on its wrong, earlier day, unless its time is before the earliest value.
+6. **Wrong clock.** The app does not correct the device clock. The server limits a time ([sync.md](sync.md), section 2). The latest value is the push plus 5 minutes. The earliest value is the account creation minus 1 day (365 days after bead OtherTongue-oacy.14, [guest-mode.md section 7](guest-mode.md#7-api)). The next pull writes the moved time into the local log. The counts then use the moved time. The server does not move a time between these limits. Thus a slow clock leaves the event on its wrong, earlier day, unless its time is before the earliest value.
 7. **Time zone.** Each read converts all times again, with the zone that the browser gives at that moment. The app stores no zone and no count as a source.
 
 ## 3. The counts

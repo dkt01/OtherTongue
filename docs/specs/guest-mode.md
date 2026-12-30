@@ -1,0 +1,152 @@
+# Spec: guest mode, and how guest progress moves into an account
+
+- **Status:** Proposed (bead OtherTongue-oacy.2). Nothing of this spec is built yet. This spec writes each bead ID `oacy.N` without its prefix `OtherTongue-`. Beads oacy.7 (state and database), oacy.8 (move), oacy.9 (pages), oacy.10 (question) and oacy.14 (API) build it.
+- **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md), amended 2026-12-29. The human answered on 2026-12-25 (bead oacy.1): "Anyone, state 18+", "Ask first", "Ask: add or discard", "Accounts only" and "Yes" (after a sign-out, the next person can start as a new guest). On 2026-12-29 the human kept the full scope: "Keep all (Recommended)".
+- **Not in this spec:** the look, the texts and the focus (beads oacy.4 to oacy.6), and the privacy note (bead oacy.3).
+
+## 1. The state "guest"
+
+| State | When | What shows |
+|---|---|---|
+| Signed out | No current user and no guest | The first page, in place of each page but the privacy note and the account forms. It has the choices "use without an account", sign in and create an account. It says that the app is for adults (18 or older) |
+| Guest | No current user, and `currentGuestId` is set | The app. Section 5 gives the limits |
+| Signed in | `currentUserId` is set | The app. If a guest waits for an answer, the question of section 3 shows first |
+| Session ended | `currentUserId` is set, and the server has no session | As today. The person is still the user of the device. The app asks for a sign-in and never offers guest mode |
+
+1. **A choice.** Only a press on "use without an account" makes a guest. The quoted words name the choice. The design gives the final text. After the press, the address that the person opened stays.
+2. **No time limit.** A guest has no session, so the 30-day offline limit of ADR-0002, "Local databases", rule 2 does not apply.
+3. **Shared device.** To start as a guest after another user, first sign out in Settings. This is also true if the session of that user ended.
+
+## 2. The data on the device
+
+| Where | Key | Value |
+|---|---|---|
+| `ot-content`, table `device` | `currentGuestId` | The guest of this device, until an answer or a delete |
+| `ot-content`, table `device` | `guestMove:<guestId>` | `{ accountId, since }`: the answer was "add", and the copy is not complete |
+| `ot-user-<guestId>` | The tables of a user database | The events and the `kv` values of the guest |
+
+1. **ID.** The guest ID is a new random UUID for each guest. It is the `userId` of the guest events. It is not the `deviceId`. The app never sends it.
+2. **One log.** The writer and the folds are those of a user. The writer also makes outbox rows, but no sync runs for a guest. The sync panel does not show.
+3. **Safe changes.** The app makes each change of the `device` table in one transaction. It first checks that the user and the guest are still those that the tab knows. If not, it changes nothing and loads the state again. The app tells the other tabs, as for a sign-in.
+4. **Alpha 0.** A guest is not a current user. So `ot-user-local` keeps the rules of [progress.md section 10](progress.md#10-alpha-0-progress-and-alpha-1-accounts): it never moves, and the app deletes it when the device has a current user.
+
+## 3. The move
+
+The question shows after each way to get a session: sign-up, sign-in, recovery code and mailed reset link. After a sign-up, the recovery codes show first. The question takes the place of each page but the privacy note and the pages of the mailed links. It has 2 answers: "add" and "discard". It is the same for a new account and for an account with progress.
+
+**No question.** The guest has lesson progress if `lessons` of the [progress fold](progress.md#3-the-progress-fold) has an entry. If it has none, the app discards the guest data with no question. This includes the settings of the guest.
+
+**Add.** The app does these steps in this order:
+
+1. In one write, remove `currentGuestId` and store `guestMove:<guestId>` with the account ID.
+2. Mark the guest database as ended, in a transaction on its `events`, `outbox` and `kv` tables. The event writer checks the mark in its own transaction and then refuses the event. So another tab cannot store an event that the copy misses.
+3. Read all guest events. In one transaction of the account database, add each event whose `id` is not there, with its outbox row. Only `userId` changes. `id`, `deviceId`, `type`, `v`, `occurredAt` and `payload` stay. An event that is there stays as it is and gets no outbox row.
+4. In one write, remove `guestMove:<guestId>` and put the guest database on the clean-up list (`cleanUp:<guestId>`). Then delete it.
+5. Start a sync. Then show the app.
+
+At each start and each sign-in, the app first completes steps 2 to 4 for each `guestMove` row of the current user. The steps do not need the network or the first pull.
+
+**Discard.** In one write, remove `currentGuestId` (or `guestMove:<guestId>`, after a failed copy) and put the guest database on the clean-up list. Then delete it.
+
+**Result.** The account has the same events as after the same lessons on a second device. So counts add up, and for a setting the latest choice wins. The app does not copy `kv` values, for example the filter of the dictionary and the mark of the install box.
+
+## 4. Deletion and risks
+
+1. **"Delete my progress"** is in Settings, for a guest only. After a confirm step, the app discards the guest data as in section 3. Then the first page shows. Colors, keyboard choices and content packs stay.
+2. **Failed delete.** The clean-up list keeps the entry. The app tries again at each start. No page can open that database.
+3. **Waiting copy.** A `guestMove` row waits for its account for 18 months at most, as a database that waits for its user (ADR-0002, "Shared devices and sign-out", rule 2). Then the app deletes both. If the server deleted that account, the app deletes both at once.
+4. **Shared device.** Until a guest deletes the progress or moves it, each person who opens the app on this device continues as that guest. A person who signs in can add that progress to their own account.
+5. **No copy.** The browser can delete the progress of a guest. Safari can do it after 7 days of Safari use without a visit. The app cannot know that it occurred. It asks the browser to keep the data at the same moments as for a user (ADR-0002, Q3).
+
+## 5. Pages and requests
+
+| Part | For a guest |
+|---|---|
+| Learn, Script, lessons, reviews, Dictionary, Help, the privacy note | As for an account |
+| "You" and Settings | No username, sync state, email address, recovery codes or sign-out. They have sign in and create an account. Settings also has "Delete my progress" |
+| Sign-in, sign-up, recovery, forgotten password, mailed links | The form shows. "Back" goes to the app of the guest |
+| Email address page, new recovery codes page, `/review` | The page says that it needs an account, with a way to sign in. It loads no form |
+| "Report a problem" | In place of the button, a text says that a report needs an account |
+
+**Requests.** A guest gets the app files, the content packs and audio, and the contact address of the privacy note. The app adds no event, setting, guest ID or `deviceId` to these requests. It calls no route that needs a session. A sign-out of an earlier user that the server did not get still goes to the server. The browser can also send the cookies of that user ([auth.md section 7.1](auth.md#71-cookies)). Only a form that the person sends has user data. After "add", the server gets the events, with the `deviceId` of the guest database.
+
+## 6. Tour, install and "What's new"
+
+1. **Data ready.** For a guest, the data is always ready ([whats-new.md section 1](whats-new.md#1-terms)). So the tour, the day counts and the settings do not wait for a sync. Code that uses the user ID as a key in memory uses the guest ID.
+2. **Tour.** It shows one time for a new guest, as for a new account. The event `onboarding.done` moves with "add".
+3. **"What's new".** A new guest is as a new account: no popup, and the app writes `release.seen`. After an app update, the popup shows with no wait for a pull.
+4. **Install box at the lesson end.** On an iPhone or iPad, it does not show to a guest, and the app does not store the mark "shown". On other devices, it shows as for an account.
+5. **Install text in Help and Settings.** On an iPhone or iPad, the text says before the steps that the app on the home screen starts empty, and that guest progress in the browser does not go with it. It does not tell a guest to sign in first. No install text for a guest speaks of synced progress or "your account".
+
+## 7. API
+
+There is one change. **It is not built yet.** Bead oacy.14 builds it.
+
+- **Now:** the server moves an `occurredAt` that is before the account creation minus 1 day up to that limit ([sync.md section 2](sync.md#2-the-form-of-an-event)). The next pull brings the moved time to the device. So older guest practice falls on one day.
+- **Change:** the limit becomes 365 days before the account creation. An older event moves to the new limit. There is no migration, no new route and no new error code.
+- **Order:** deploy it before, or with, the first app that moves progress. The server does not repair stored times.
+
+The other limits stay: 100 events in a push and 10 000 new events in 24 hours. At the quota, the server answers `429`, and the rest of a larger log waits in the outbox.
+
+## 8. Cases
+
+"Test": U is a unit test, E is an end-to-end test, and R is a test with the real API. "Bead" is the `oacy.` number of the bead that adds the test.
+
+### State and database
+
+| # | Case | Result | Test | Bead |
+|---|---|---|---|---|
+| 1 | No user and no guest: the app opens, also at the address of a lesson | The first page. No guest database, no event | U, E | 7, 9 |
+| 2 | Press on "use without an account" | A guest with a new ID. The address stays | U, E | 7, 9 |
+| 3 | The storage fails at the press | No guest. The first page stays, with a message | U, E | 7, 9 |
+| 4 | 2 tabs press | One guest. The second tab uses it | U | 7 |
+| 5 | A press, after another tab signed in | No guest. The tab shows the signed-in user | U | 7 |
+| 6 | A guest finishes a lesson. The app starts again offline, also after 31 days | The same guest, with the progress | U, E | 7, 9 |
+| 7 | The session of a user ends, online or offline | The same user, with a request to sign in. No guest and no offer of guest mode | U, E | 7, 9 |
+| 8 | A user signs out. The next person starts as a guest | No progress. Nothing of the account shows | U, E | 7, 9 |
+| 9 | A guest practices online for some minutes | No push, no pull and no session request | U, E | 7, 9 |
+| 10 | A new guest, after a failed delete of an earlier guest | Another ID and no progress | U | 7 |
+| 11 | `ot-user-local` exists, and a guest starts | It stays. The guest has no progress of it | U | 7 |
+| 12 | `ot-user-local` exists, and a guest signs in | The app deletes it and copies nothing of it. The guest database stays until the answer | U | 7 |
+
+### Move
+
+| # | Case | Result | Test | Bead |
+|---|---|---|---|---|
+| 13 | Sign-up or sign-in fails, or there is no network | Still the same guest. Nothing changes | U, E | 8, 10 |
+| 14 | Sign-up of a guest with lesson progress | The codes, then the question, then the app | U, E | 8, 10 |
+| 15 | Sign-in, recovery or reset link, to an account with progress | The same question | U, E | 8, 10 |
+| 16 | A guest with no lesson progress gets a session | No question. The guest data goes away | U, E | 8, 10 |
+| 17 | "Add" to a new account | All events are in the account one time. A second device shows the lesson as done | U, R | 8 |
+| 18 | "Add" to an account with the same lesson and another daily goal | The completions add up. The latest goal wins | U | 8 |
+| 19 | "Add" with no network | It completes. The events wait in the outbox and go later | U, E | 8, 10 |
+| 20 | The first pull ends before or after "add" | The same events | U | 8 |
+| 21 | The app closes before the answer | The question shows at the next start | U, E | 8, 10 |
+| 22 | The app closes after step 1, 2 or 3 of "add" | The next start completes the move with no question. No event is lost or there 2 times | U | 8 |
+| 23 | The move runs again after the server stored the events | No new outbox row. The stored events stay as they are | U | 8 |
+| 24 | 2 tabs show the question and give different answers | The first answer counts. The other tab loads the state again | U | 8 |
+| 25 | Another tab writes a guest event during "add" | An event before the mark of step 2 moves. After it, the write fails and the lesson shows the error | U | 8 |
+| 26 | The copy fails, for example with no space | The account does not change, and the guest data stays. The question shows with an error, and both answers work | U, E | 8, 10 |
+| 27 | "Add" for account A is not complete, and user B signs in | B gets no question and sees nothing of it. It goes to A at the next sign-in of A | U | 8 |
+| 28 | As row 27, and A does not sign in for 18 months | The app deletes the guest data | U | 8 |
+| 29 | The server deleted the account (`410`) before the answer | The guest again, with the progress | U | 8 |
+| 30 | The server deleted the account (`410`) after "add" | The progress goes away with the data of the account | U | 8 |
+| 31 | An event 364 days before the account creation, and one 366 days before it | The first keeps its time. The second moves to the limit | R | 14 |
+| 32 | A log with more than 10 000 events | The rest stays in the outbox after `429` and goes after `Retry-After` | U | 8 |
+| 33 | "Add", then a sign-out before the events are sent | The question of today: "Sign out and lose" the number of changes. If the person confirms, they are lost | E | 10 |
+
+### Deletion
+
+| # | Case | Result | Test | Bead |
+|---|---|---|---|---|
+| 34 | "Discard" | The guest data goes away. The account does not change | U, E | 8, 10 |
+| 35 | "Delete my progress", then confirm, with a second tab open | The data goes away. Both tabs show the first page | U, E | 7, 9 |
+| 36 | "Delete my progress", then cancel | Nothing changes | E | 9 |
+| 37 | The delete of a guest database fails | The person continues. The next start tries again | U | 7 |
+| 38 | The browser deletes all data | The first page, as on a new device, with no message | E | 9 |
+| 39 | A guest leaves. The next person opens the app and starts nothing new | The progress of that guest shows (section 4, rule 4) | E | 9 |
+
+## Links
+
+- [ADR-0002](../adr/0002-offline-storage-and-sync.md): databases, sync, shared devices, question Q1
+- [progress.md](progress.md): events and the fold. [sync.md](sync.md): the API. [whats-new.md](whats-new.md): the popup. [practice-days.md](practice-days.md): day counts and settings
