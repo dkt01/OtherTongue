@@ -2,7 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: specified, not built.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
+**Status: specified. The command that writes the result record is built. The runner is not built.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 
@@ -180,7 +180,13 @@ A pass runs every 2 minutes. It reads all sources first. If a source fails, time
 
 ### Result record
 
-`build-bead` writes the record at each end (bead OtherTongue-cce6.4). It is bead metadata:
+`build-bead` writes the record at each end, with this command ([Result record](../.claude/skills/build-bead/SKILL.md#result-record) of the skill):
+
+```sh
+node scripts/bead-result.mjs <bead-id> <record.json> [--session <id>]
+```
+
+`--help` lists the fields of the JSON file. The command refuses an invalid record and then writes nothing. The record is bead metadata:
 
 | Key | Value |
 |---|---|
@@ -190,7 +196,22 @@ A pass runs every 2 minutes. It reads all sources first. If a source fails, time
 | `result_at` | UTC time |
 | `result_after_merge` | `none`, or `steps` |
 
-Long text is in a bead note that starts with `result <result_at>`: the question with 2 to 4 options and the recommendation, the reason of a stop, or the steps after the merge. An escalated PR is a `question`. A new record replaces all keys.
+Long text is in a bead note. The command adds it in the same `bd update` call as the keys. A record with no long text has no note. The first line of the note is `result <result_at>`. Each next line is one field, with one of these prefixes, in this order:
+
+```text
+result 2026-12-30T12:00:00.000Z
+Question: <question>
+Option 1: <answer>
+Option 2: <answer>
+Recommendation: <text>
+Reason: <why the session stopped>
+Not saved: <what is not committed or pushed>
+After merge: <step>
+```
+
+A `question` has `Question:`, 2 to 4 `Option <n>:` lines and `Recommendation:`. A `stopped` record has `Reason:`. Both can have `Not saved:` lines. Each result can have `After merge:` lines. There are no blank lines, and each line break inside a text becomes a space. The note ends at the end of the notes, or before the first line with no such prefix. To read a record, use the note whose first line has the `result_at` of the metadata.
+
+An escalated PR is a `question`. A new record replaces all keys. Old notes stay.
 
 The runner uses a record only if all of these are true:
 
