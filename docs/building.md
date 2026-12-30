@@ -368,6 +368,8 @@ The dictionary CI timing guard measures thread CPU time. The reference-phone che
 
 The changed files are the ones that differ from the merge base with `origin/main`: committed, staged, not staged and untracked files. Ignored files do not count. For a stacked branch, give the parent branch: `npm run gates -- --base <branch>`. Run `git fetch origin` first. The command fails if it finds no merge base.
 
+`--base` selects the changed files and the end-to-end specs. The content rules and the API contract rule compare with the base of the PR, as CI does. That base is `--pr-base <git ref>` if you give it. Else it is `--base` if that names a branch other than the checked-out one. Else, for example for a commit, it is `origin/main`. So a fix round can use `npm run gates -- --base <reviewed head>`. A fix round of a stacked branch also needs `--pr-base <parent branch>`. The output names the commit that these rules compare with.
+
 The commands are Git Bash syntax. Run them from the repository root, in the listed order. Some need tools, a database or the network, as the table above and the sections of this file say.
 
 - The migration gate reverts all migrations, so it deletes the data of the `DATABASE_URL` database. Use a database that you can lose.

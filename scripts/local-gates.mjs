@@ -3,7 +3,11 @@
 // that decide are the CI rules of scripts/ci-changes.mjs. It runs no gate. Only Node.js built-in
 // modules, so it needs no `npm ci`.
 //
-//   node scripts/local-gates.mjs [--base <git ref>]
+//   node scripts/local-gates.mjs [--base <git ref>] [--pr-base <git ref>]
+//
+// `--base` selects the changed files. The content and API rules compare with the base of the PR,
+// as CI does: `--pr-base`, or else `--base` if it is another branch, or else origin/main. So a fix
+// round with `--base <reviewed head>` does not treat the new records of the PR as published.
 import { execFileSync } from 'node:child_process';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +34,7 @@ const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --n
 
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
 // can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
-// merge base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that
+// merge base of `--base`. `<pr-base>` is the merge base of the PR base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that
 // the gate stands for and that differs from the command. A one-line step is its text. A longer
 // script is `<step name> #<digest of the script>`: a change of the script changes the digest, so
 // check the gate again. The test prints the new one.
@@ -57,7 +61,7 @@ export const GATES = [
   [['rust-check'], 'npm run test:api-contract'],
   [
     ['rust-check'],
-    'mkdir -p scratchpad && git show <base>:packages/api-client/openapi.json > scratchpad/base-openapi.json && node scripts/api-contract.mjs scratchpad/base-openapi.json packages/api-client/openapi.json',
+    'mkdir -p scratchpad && git show <pr-base>:packages/api-client/openapi.json > scratchpad/base-openapi.json && node scripts/api-contract.mjs scratchpad/base-openapi.json packages/api-client/openapi.json',
     'No breaking API change inside a path prefix #75af2aa8',
   ],
   [
@@ -112,9 +116,9 @@ export const GATES = [
   caddy('caddy fmt --diff /etc/caddy/Caddyfile'),
   // Through pre-commit, which installs gitleaks. The CI step is a script that downloads it.
   [[], 'pre-commit run gitleaks-history --hook-stage manual --all-files', 'Run gitleaks #90a95d4b'],
-  [[], 'npm run content:validate -- --base <base>'],
-  [[], 'node packages/content-tools/src/pack/check-base-cli.ts <base>'],
-  [[], 'node packages/content-tools/src/audio/release-cli.ts changed <base>'],
+  [[], 'npm run content:validate -- --base <pr-base>'],
+  [[], 'node packages/content-tools/src/pack/check-base-cli.ts <pr-base>'],
+  [[], 'node packages/content-tools/src/audio/release-cli.ts changed <pr-base>'],
   [[], 'python3 -m unittest discover -s tools/tts'],
 ];
 
@@ -180,7 +184,7 @@ export function imageOf(root) {
  * Splits the gates into `run` and `skip` for a list of changed files. Each entry has the command
  * and its reason, and lists in `ciOnly` the checks of CI that no gate does. An empty list of files skips nothing, as in CI.
  */
-export function plan(files, base = '<base>', image = imageOf('local')) {
+export function plan(files, base = '<base>', image = imageOf('local'), prBase = base) {
   const cause = new Map();
   for (const file of files) {
     for (const job of affects(file)) cause.set(job, [...(cause.get(job) ?? []), file]);
@@ -198,7 +202,10 @@ export function plan(files, base = '<base>', image = imageOf('local')) {
   const skip = [];
   const unaffected = (jobs) => `no changed file can affect CI job ${jobs.join(', ')}`;
   for (const [jobs, text] of GATES) {
-    const command = text.replaceAll('<base>', base).replaceAll('<image>', image);
+    const command = text
+      .replaceAll('<base>', base)
+      .replaceAll('<pr-base>', prBase)
+      .replaceAll('<image>', image);
     if (jobs.length === 0 || jobs.some(needed)) run.push({ command, reason: because(jobs) });
     else skip.push({ command, reason: unaffected(jobs) });
   }
@@ -226,6 +233,19 @@ function git(cwd, ...args) {
 }
 
 /**
+ * The ref of the PR base: `prBase` if given, else `base` if it names a branch, else origin/main.
+ * A commit, for example the reviewed head of a fix round, is not the base of a PR.
+ */
+export function prBaseRef(cwd, base, prBase) {
+  if (prBase !== undefined) return prBase;
+  const name = git(cwd, 'rev-parse', '--symbolic-full-name', base).trim();
+  const branch = /^refs\/(?:heads|remotes\/[^/]+)\/(.+)$/.exec(name)?.[1];
+  // The checked-out branch, also as HEAD or as its remote copy, is the PR, not the base of it.
+  const own = git(cwd, 'branch', '--show-current').trim();
+  return branch !== undefined && branch !== own ? base : 'origin/main';
+}
+
+/**
  * The files that differ from the merge base of `base` and HEAD: committed, staged, not staged
  * and untracked (not ignored). A rename gives the old and the new path.
  */
@@ -242,13 +262,16 @@ export function localChanges(cwd, base) {
   return { root, mergeBase, files: [...new Set(all)].sort() };
 }
 
-export function report(files, mergeBase, image) {
-  const { run, skip, ciOnly } = plan(files, mergeBase, image);
+export function report(files, mergeBase, image, prBase = mergeBase, prRef = undefined) {
+  const { run, skip, ciOnly } = plan(files, mergeBase, image, prBase);
   const list = (items) =>
     items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
   return [
     `Changed files against merge base ${mergeBase}: ${files.length}`,
     ...files.map((file) => `  ${file}`),
+    ...(prRef === undefined
+      ? []
+      : ['', `Content and API rules compare with ${prBase} (merge base with ${prRef})`]),
     '',
     `Run (${run.length}):`,
     ...list(run),
@@ -262,11 +285,17 @@ export function report(files, mergeBase, image) {
 }
 
 function main() {
-  const { values } = parseArgs({ options: { base: { type: 'string', default: 'origin/main' } } });
+  const { values } = parseArgs({
+    options: { base: { type: 'string', default: 'origin/main' }, 'pr-base': { type: 'string' } },
+  });
   // A value that starts with "-" would be a git option.
-  if (values.base.startsWith('-')) throw new Error(`not a git ref: ${values.base}`);
+  for (const ref of Object.values(values)) {
+    if (ref.startsWith('-')) throw new Error(`not a git ref: ${ref}`);
+  }
   const { root, mergeBase, files } = localChanges(process.cwd(), values.base);
-  console.log(report(files, mergeBase, imageOf(root)));
+  const prRef = prBaseRef(root, values.base, values['pr-base']);
+  const prBase = git(root, 'merge-base', prRef, 'HEAD').trim();
+  console.log(report(files, mergeBase, imageOf(root), prBase, prRef));
   // Last, so that a reader of the end of the list sees it. Some gates do not run through gate.mjs.
   const { warnings } = room(root);
   if (warnings.length > 0) console.log(['', ...warnings].join('\n'));
