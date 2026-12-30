@@ -474,12 +474,22 @@ While you work, run only the part that your change touches. Before you open a PR
 | `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
 | `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
-| `infra/` | `npm run test:infra` | 2 to 3 minutes |
+| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [4 parts](#infra-tests-in-parts) | 2 to 4 minutes |
 | `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | `test:scripts`, `test:config` and `test:release`: 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
 
 Each part of `npm test` writes its output to `scratchpad/gate-logs/part-<part>.log` in the worktree while it runs, for example `part-test-hooks.log`. The command prints the path when the part starts. If a run hangs or you stop it, read the file. The next run writes over it, so do not run `npm test` two times at once in one worktree.
+
+#### Infra tests in parts
+
+The full `npm run test:infra` can take more than 180 s when other work runs on the computer. To keep each call short, do not run `npm run test:infra`. Run the command below 4 times from the repository root, one call for each value of `<i>` from 1 to 4. A glob that matches no file passes with 0 tests.
+
+```sh
+node --test --test-shard=<i>/4 'infra/**/*.test.mjs'
+```
+
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 90 s on the Windows computer with 8 logical processors (measured on 2026-12-29). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
 
 ### End-to-end tests
 
