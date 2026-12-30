@@ -11,7 +11,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BEAD_PREFIX = 'OtherTongue-';
-const FACTORY_ROOT_NAME = 'OtherTongue-wt';
+export const FACTORY_ROOT_NAME = 'OtherTongue-wt';
 const DEFAULT_SINCE_DAYS = 7;
 const PR_LIMIT = 1000;
 
