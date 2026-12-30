@@ -16,7 +16,8 @@
       "script": "పర్లేదు",
       "romanization_iso15919": "parlēdu",
       "romanization_casual": ["parledu"],
-      "register": "colloquial"
+      "register": "colloquial",
+      "audio": ["f8970d7c265d1daff2b7bdea0393408345e2dc9bbdefaf6e0ed34488d9e99636"]
     }
   ],
   "register": "colloquial",
@@ -68,5 +69,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 2,
+  "audio": ["3072f200ce194d3c8f3b10b7c13e1aedc0f720959200dadba87930247ae8ba7a"]
 }

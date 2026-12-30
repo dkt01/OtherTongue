@@ -16,7 +16,8 @@
       "romanization_iso15919": "bānē unnānu",
       "romanization_casual": ["baane unnaanu", "bane unnanu", "baane unnanu", "bane unnaanu"],
       "gloss_en": ["I am fine"],
-      "register": "colloquial"
+      "register": "colloquial",
+      "audio": ["953bfcd9e5a0a675b1a8dfebe2251dd4b20cb710fe771454de89e2e9084bdbb7"]
     }
   ],
   "register": "neutral",
@@ -58,5 +59,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 2,
+  "audio": ["d145a7cb6e20d5efffbeef6741e85881bbc02084ca547a29977e1292be2e0347"]
 }

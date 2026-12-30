@@ -1,0 +1,10 @@
+{
+  "language_id": "te",
+  "overrides": [
+    {
+      "text": "బానే ఉన్నాను",
+      "seed": 1,
+      "preset": "te-lalitha-v1"
+    }
+  ]
+}
