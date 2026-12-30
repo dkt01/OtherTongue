@@ -627,6 +627,8 @@ npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
 
+Within one run, the timing tests already run alone. Each timing project starts after the other projects end, and Playwright stops their workers and browsers first. So do not split a run to protect a timing test from the other tests of that run. But a run alone does not protect it from other work on the computer. On 2026-12-29, on a Windows computer with 8 logical processors, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed. The CI job gave 3060 to 3174 ms in 6 recent runs on `main`. When you report a local TTI result, give the CPU use too.
+
 #### Run a spec in Linux Chromium from Windows
 
 A spec can fail in CI and pass on Windows, because text has a different layout on Linux. To find the cause, run the browser in the Playwright container. Playwright, the build and the test servers stay on Windows. You need Docker Desktop, `npm ci` and Git Bash.
