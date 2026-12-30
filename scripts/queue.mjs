@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { removalReason } from './dispatch-candidates.mjs';
 import { BD_ENV, BEAD_PREFIX, beadIdForPr, parseNotes } from './factory-status.mjs';
+import { localDate } from './tool-debt.mjs';
 import {
   DEFAULT_SETTINGS,
   NO_AREAS,
@@ -32,7 +33,7 @@ import {
 
 export const HELP = `Usage: node scripts/queue.mjs <command>
 
-  add <id>... [--areas <id>=<path>,<path>]... [--count N] [--dry-run]
+  add <id>... [--areas <id>=<paths>]... [--count N] [--dry-run]
   add [--priority P] [--label L]... [--parent <epic>] [--type T] [--count N]
       [--areas <id>=<paths>]... [--dry-run]
   list
@@ -73,6 +74,8 @@ const OPTIONS = {
 const ARGUMENTS = { list: 0, remove: 1, move: 2, pause: 0, resume: 0, set: 2, retry: 1, answer: 1 };
 
 const BLOCKING = new Set(['blocks', 'conditional-blocks', 'waits-for']);
+// bd show takes about 0.2 s for each bead, so one call must not name many.
+const SHOW_BATCH = 20;
 // A longer text does not fit in one command line on Windows.
 const MAX_ANSWER = 20_000;
 
@@ -107,6 +110,8 @@ function areaPath(text) {
   const path = text.trim().replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, '');
   if (
     !path ||
+    path === '.' ||
+    /[*?[]/.test(path) ||
     /^([A-Za-z]:|\/)/.test(path) ||
     path.split('/').includes('..') ||
     /\p{Cc}/u.test(path)
@@ -164,7 +169,7 @@ function readJson(ctx, program, args) {
 
 const READ = ['--readonly', '--sandbox'];
 
-/** The ids of the beads that the filters select, by priority and then by age. */
+/** The beads that the filters select, by priority and then by age. */
 function selectByFilters(ctx, filters) {
   // A bead in progress is taken work, so a filter does not select it.
   const beads = readJson(ctx, 'bd', [
@@ -177,11 +182,9 @@ function selectByFilters(ctx, filters) {
     ...filters,
     '--json',
   ]);
-  return beads
-    .sort(
-      (a, b) => a.priority - b.priority || String(a.created_at).localeCompare(String(b.created_at)),
-    )
-    .map((bead) => bead.id);
+  return beads.sort(
+    (a, b) => a.priority - b.priority || String(a.created_at).localeCompare(String(b.created_at)),
+  );
 }
 
 /** Why `add` refuses the bead, or null. */
@@ -193,6 +196,33 @@ function refusal(bead, queued) {
   if (queued.has(bead.id)) return 'already in the queue';
   if (isStacked(bead.notes)) return 'stacked bead';
   return null;
+}
+
+/**
+ * Runs bd show only for the beads that `count` can need, in small batches. A bead
+ * that the data of bd list already refuses is not requested. Returns the ids that
+ * were considered, and the beads of bd show.
+ */
+function showBeads(ctx, ids, { listed, queued, count }) {
+  const beads = new Map();
+  const considered = [];
+  let addable = 0;
+  let next = 0;
+  while (addable < count && next < ids.length) {
+    const batch = [];
+    while (next < ids.length && batch.length < Math.min(SHOW_BATCH, count - addable)) {
+      const id = ids[next++];
+      considered.push(id);
+      if (!listed || !refusal(listed.get(id), queued)) batch.push(id);
+    }
+    if (!batch.length) continue;
+    const found = readJson(ctx, 'bd', [...READ, 'show', ...batch, '--json', '--brief-deps']);
+    for (const bead of found) {
+      beads.set(bead.id, bead);
+      if (!refusal(bead, queued)) addable++;
+    }
+  }
+  return { considered, beads };
 }
 
 const openBlockers = (bead) =>
@@ -237,35 +267,39 @@ function add(ctx, values, positionals) {
   const count = values.count === undefined ? Infinity : positiveInteger(values.count, '--count');
   const filters = filterArgs(values);
   if (positionals.length && filters.length) {
-    throw new UsageError('give ids or filters, not the two');
+    throw new UsageError('give either ids or filters, not both');
   }
   if (!positionals.length && !filters.length && count === Infinity) {
     throw new UsageError('give ids, filters or --count');
   }
   const areas = parseAreas(values.areas ?? []);
   const named = [...new Set(positionals.map(fullId))];
-  const ids = named.length ? named : selectByFilters(ctx, filters);
+  const listed = named.length
+    ? null
+    : new Map(selectByFilters(ctx, filters).map((bead) => [bead.id, bead]));
+  const ids = listed ? [...listed.keys()] : named;
   const unused = [...areas.keys()].filter((id) => !ids.includes(id));
   if (unused.length) {
     throw new UsageError(`--areas names a bead that is not selected: ${unused.join(', ')}`);
   }
 
-  const found = ids.length
-    ? readJson(ctx, 'bd', [...READ, 'show', ...ids, '--json', '--brief-deps'])
-    : [];
-  const beads = new Map(found.map((bead) => [bead.id, bead]));
+  // A done entry is no longer in the queue, and the next add removes it.
+  const liveEntries = (queue) => queue.entries.filter((e) => e.state !== 'done');
+  const queuedBefore = new Set(liveEntries(readQueue(ctx.dir)).map((e) => e.bead));
+  const { considered, beads } = showBeads(ctx, ids, { listed, queued: queuedBefore, count });
   const added = ctx.now().toISOString();
 
-  // A done entry is no longer in the queue, and the next add removes it.
   const pick = (queue) => {
-    const live = queue.entries.filter((e) => e.state !== 'done');
+    const live = liveEntries(queue);
     const queued = new Set(live.map((e) => e.bead));
     const picks = [];
     const refused = [];
-    for (const id of ids) {
+    for (const id of considered) {
       if (picks.length >= count) break;
       const bead = beads.get(id);
-      const reason = refusal(bead, queued);
+      let reason = refusal(bead ?? listed?.get(id), queued);
+      // Another command removed the entry after the first read, so bd show did not run.
+      if (!reason && !bead) reason = 'the queue changed during this command. Run add again';
       if (reason) {
         refused.push(`${id}: ${reason}`);
         continue;
@@ -290,10 +324,10 @@ function add(ctx, values, positionals) {
   };
 
   const dryRun = values['dry-run'];
-  let done;
-  if (dryRun) done = pick(readQueue(ctx.dir));
+  let selection;
+  if (dryRun) selection = pick(readQueue(ctx.dir));
   else {
-    done = ctx.update((queue) => {
+    selection = ctx.update((queue) => {
       const result = pick(queue);
       if (result.picks.length) {
         queue.entries = [...result.live, ...result.picks.map(entryFor)];
@@ -301,8 +335,11 @@ function add(ctx, values, positionals) {
       return result;
     });
   }
-  const { picks, refused, live, queued } = done;
+  return report(ctx, selection, { entryFor, dryRun });
+}
 
+/** Logs and prints the result of `add`, with its warnings. Returns the exit code. */
+function report(ctx, { picks, refused, live, queued }, { entryFor, dryRun }) {
   picks.forEach((p, i) => {
     const entry = entryFor(p);
     if (!dryRun) ctx.log({ bead: p.bead, action: 'add', result: entry.state });
@@ -365,7 +402,7 @@ function list(ctx) {
   if (runner?.alive) ctx.out(`runner: process ${runner.pid}`);
   else if (runner && runner.alive === undefined) {
     ctx.out(`runner: unknown. The lock names process ${runner.pid}.`);
-  } else ctx.out('runner: none works. It is not built yet (OtherTongue-cce6.6).');
+  } else ctx.out('runner: none. It is not built yet (OtherTongue-cce6.6).');
   return 0;
 }
 
@@ -373,7 +410,8 @@ function list(ctx) {
 function answer(ctx, bead, file) {
   if (file === undefined) throw new UsageError('answer needs --file <path>');
   const caller = ctx.env.CLAUDE_CODE_SESSION_ID || 'unknown';
-  const log = (result) => ctx.log({ bead, action: 'answer', session: caller, result });
+  const log = (result, saved) =>
+    ctx.log({ bead, action: 'answer', session: caller, result }, saved);
   const refuseQueueSession = (queue) => {
     if (queue.entries.some((e) => e.session?.sessionId === caller)) {
       throw new QueueError(
@@ -381,15 +419,18 @@ function answer(ctx, bead, file) {
       );
     }
   };
-  let text;
+  let bytes;
   try {
-    // Windows PowerShell writes a byte order mark.
-    text = ctx
-      .read(file)
-      .replace(/^\uFEFF/, '')
-      .trim();
+    bytes = ctx.read(file);
   } catch (error) {
     throw new UsageError(`cannot read ${oneLine(file)} (${error.code})`);
+  }
+  let text;
+  try {
+    // The decoder also removes the byte order mark that Windows PowerShell writes.
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
+  } catch {
+    throw new UsageError(`${oneLine(file)} is not UTF-8. Save the file as UTF-8.`);
   }
   if (!text || text.length > MAX_ANSWER || text.includes('\0')) {
     throw new UsageError(`the answer file must hold 1 to ${MAX_ANSWER} characters of text`);
@@ -420,7 +461,7 @@ function answer(ctx, bead, file) {
     });
   } catch (error) {
     if (!(error instanceof QueueError)) throw error;
-    log(`refused or failed: ${error.message}`);
+    log(`refused or failed: ${error.message}`, onBead);
     if (!onBead) throw error;
     throw new QueueError(
       `${error.message}\nThe answer is on the bead, but the queue did not take it. Run answer again.`,
@@ -429,11 +470,6 @@ function answer(ctx, bead, file) {
   log('saved');
   ctx.out(`${bead}: the answer is on the bead. The entry is queued at position 1.`);
   return 0;
-}
-
-export function localDate(date) {
-  const two = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
 /** Changes the queue, logs the action and prints one line. */
@@ -484,7 +520,9 @@ const COMMANDS = {
     return change(
       ctx,
       { action: 'pause' },
-      (queue) => void (queue.settings.paused = true),
+      (queue) => {
+        queue.settings.paused = true;
+      },
       () => 'paused: nothing starts',
     );
   },
@@ -492,7 +530,9 @@ const COMMANDS = {
     return change(
       ctx,
       { action: 'resume' },
-      (queue) => void (queue.settings.paused = false),
+      (queue) => {
+        queue.settings.paused = false;
+      },
       () => 'resumed',
     );
   },
@@ -501,7 +541,9 @@ const COMMANDS = {
     return change(
       ctx,
       { action: 'set', signal: `${name} ${value}` },
-      (queue) => void (queue.settings[name] = value),
+      (queue) => {
+        queue.settings[name] = value;
+      },
       () => `${name} is ${value}`,
     );
   },
@@ -553,7 +595,7 @@ export function main(
     err = console.error,
     env = process.env,
     now = () => new Date(),
-    read = (file) => readFileSync(file, 'utf8'),
+    read = (file) => readFileSync(file),
     processStart = processStartTime,
   } = {},
 ) {
@@ -563,7 +605,10 @@ export function main(
   }
   const [command, ...args] = argv;
   try {
-    if (!Object.hasOwn(COMMANDS, command ?? '')) throw new UsageError('give a command');
+    if (command === undefined) throw new UsageError('give a command');
+    if (!Object.hasOwn(COMMANDS, command)) {
+      throw new UsageError(`unknown command: ${oneLine(command)}`);
+    }
     const { values, positionals } = parse(command, args);
     const primary = findPrimary(run);
     const dir = queueDirFor(primary);
@@ -578,7 +623,15 @@ export function main(
       primary,
       dir,
       update: (apply) => updateQueue(dir, apply, { processStart }),
-      log: (record) => appendLog(dir, record, now),
+      // The log comes after the change, so a failed line must not end the command.
+      log: (record, saved = true) => {
+        try {
+          appendLog(dir, record, now);
+        } catch (error) {
+          const what = saved ? 'The change is saved, but it is not logged.' : 'It is not logged.';
+          err(`warning: cannot write queue.log (${error.code}). ${what}`);
+        }
+      },
     };
     return COMMANDS[command](ctx, values, positionals);
   } catch (error) {

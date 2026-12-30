@@ -108,6 +108,8 @@ export function processStartTime(pid, { platform = process.platform, spawn = spa
   return result.status === 1 && !text && !result.stderr.trim() ? null : undefined;
 }
 
+// On Windows the question starts PowerShell, and the start time of this process
+// cannot change. So ask one time, not for each lock.
 let ownStart;
 function ownStartTime(processStart) {
   if (processStart !== processStartTime) return processStart(process.pid);
@@ -229,7 +231,11 @@ export function acquireLock(
   }
 }
 
-/** The process that holds a lock: {pid, alive}, where alive can be undefined, or null. */
+/**
+ * The process that a lock file names, as {pid, alive}. `alive` is true if that
+ * process still runs, false if it is gone, and undefined if the process list is
+ * unknown. Returns null if there is no lock file, or it holds no process.
+ */
 export function lockHolder(path, { processStart = processStartTime } = {}) {
   const holder = parseLock(readLock(path));
   if (!holder) return null;
@@ -383,7 +389,7 @@ export function retryEntry(queue, bead) {
     throw new QueueError(`${bead} is ${entry.state}. retry accepts a failed or queued entry.`);
   }
   // Its own claim, pull request and dispatched note must not block the start.
-  entry.resume = true;
+  if (entry.state === 'queued') entry.resume = true;
   requeue(queue, entry);
 }
 

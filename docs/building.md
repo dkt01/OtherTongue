@@ -2502,7 +2502,7 @@ document has the rules for [the files](factory-queue.md#3-files), the settings,
 
 | Command | Effect |
 |---|---|
-| `add <id>... [--areas <id>=<path>,<path>]...` | Adds beads in the order of the ids. `--areas` names what a bead changes. An entry with no areas never starts. |
+| `add <id>... [--areas <id>=<paths>]... [--count N]` | Adds beads in the order of the ids, at most `N`. `--areas` names what a bead changes, as paths with a comma between them. An entry with no areas never starts. |
 | `add --priority P --label L --parent <epic> --type T --count N` | Adds the open and blocked beads that match, by priority and then by age. Use one filter or more. |
 | `add ... --dry-run` | Shows the picks and the refusals. It changes nothing. |
 | `list` | The entries with state, position, session, PR and reason, then the settings and the runner |
@@ -2518,7 +2518,8 @@ changes nothing.
 
 The state is in `OtherTongue-wt/_queue/` next to the primary checkout, also when
 the command runs in a worktree. If a command says that a lock file blocked it for
-30 seconds, delete the named file only if no `queue.mjs` process runs. If
+30 seconds, delete the named file (`.lock` or `.takeover`) only if no
+`queue.mjs` process runs. If
 `queue.json` is damaged, no command writes it: repair it or move it away.
 
 The commands need `git`, `bd` and, for the warning about a blocker, `gh`. They

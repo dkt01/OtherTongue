@@ -68,7 +68,7 @@
 | Orchestrator rules (main session) | [orchestrator.md](orchestrator.md) |
 | Short rules for reviewer and specialist agents | [review-rules.md](review-rules.md) |
 | Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |
-| Factory queue: one request for many beads, the runner script, its limits, and how to answer parked questions (specified; the runner is not built, the record command is) | [factory-queue.md](factory-queue.md) |
+| Factory queue: one request for many beads, the runner script, its limits, and how to answer parked questions (specified; the record command and the queue commands are built, the runner is not) | [factory-queue.md](factory-queue.md) |
 | Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |
 | Use Codex with the project and the factory | [codex.md](codex.md) |
 | Retrospective: why PRs #36 to #44 needed so many review rounds (with proposed changes) | [retro/2026-12-adr-review-cycles.md](retro/2026-12-adr-review-cycles.md) |

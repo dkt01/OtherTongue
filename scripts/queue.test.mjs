@@ -95,11 +95,12 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
   const set = (short, fields) =>
     updateQueue(
       dir,
-      (q) =>
-        void Object.assign(
+      (q) => {
+        Object.assign(
           q.entries.find((e) => e.bead === ID(short)),
           fields,
-        ),
+        );
+      },
       { processStart: alive },
     );
   const log = () => readFileSync(join(dir, 'queue.log'), 'utf8').trim().split('\n').map(JSON.parse);
@@ -267,6 +268,10 @@ test('add refuses wrong arguments', () => {
     ['add', 'a', '--areas', 'b=docs'],
     ['add', 'a', '--areas', 'a=../x'],
     ['add', 'a', '--areas', 'a=C:/x'],
+    ['add', 'a', '--areas', 'a=.'],
+    ['add', 'a', '--areas', 'a=scripts/*.mjs'],
+    ['add', 'a', '--areas', 'a=docs/?'],
+    ['add', 'a', '--areas', 'a=docs/[x]'],
     ['add', 'a', '--areas', 'docs'],
     ['add', '--priority', 'high'],
     ['add', 'a', '--nope'],
@@ -288,7 +293,7 @@ test('list shows each entry, its position, session, PR and why it waits', () => 
   assert.match(lines[1], /^a +review +1 +abc123 +#12 +-$/);
   assert.match(lines[2], /^b +blocked +2 +- +- +blocked by OtherTongue-a$/);
   assert.match(lines[3], /max 6, limit5h 80, limitWeek 90, paused false/);
-  assert.match(lines[4], /runner: none works/);
+  assert.match(lines[4], /runner: none\. It is not built yet/);
 });
 
 test('list shows the process of the runner', () => {
@@ -327,14 +332,14 @@ test('remove, move, pause, resume and set', () => {
   assert.match(q.queue(['remove', 'a']).err, /not in the queue/);
 });
 
-test('retry moves a failed or queued entry to the front and sets resume', () => {
+test('retry moves a failed or queued entry to the front, and sets resume if queued', () => {
   const q = fixture([bead('a'), bead('b'), bead('c')]);
   ok(q.queue(['add', 'a', 'b', 'c', '--areas', 'b=docs']));
   q.set('b', { state: 'failed', tries: 2, reason: 'no record' });
   ok(q.queue(['retry', 'b']));
   assert.equal(q.ids()[0], ID('b'));
   const { state, tries, resume, reason } = q.entry('b');
-  assert.deepEqual([state, tries, resume, reason], ['queued', 0, true, null]);
+  assert.deepEqual([state, tries, resume, reason], ['queued', 0, false, null]);
 
   assert.equal(q.entry('c').resume, false);
   ok(q.queue(['retry', 'c']));
@@ -345,7 +350,7 @@ test('retry moves a failed or queued entry to the front and sets resume', () => 
   assert.match(q.queue(['retry', 'a']).err, /is running/);
 });
 
-const answerFile = (text) => ({ read: () => text });
+const answerFile = (text) => ({ read: () => Buffer.from(text) });
 const answer = ['answer', 'a', '--file', 'answer.txt'];
 
 test('answer writes the exact words to the bead and the entry', () => {
@@ -419,6 +424,67 @@ test('answer changes no entry if bd cannot write the bead', () => {
   assert.equal(q.entry('a').answer, null);
 });
 
+test('answer refuses a file that is not UTF-8', () => {
+  const q = fixture([bead('a')]);
+  ok(q.queue(['add', 'a']));
+  for (const bytes of [
+    Buffer.from('\uFEFFYes.', 'utf16le'),
+    Buffer.from([0x63, 0x61, 0x66, 0xe9]),
+  ]) {
+    const result = q.queue(answer, { read: () => bytes });
+    assert.equal(result.code, 2);
+    assert.match(result.err, /[Ss]ave the file as UTF-8/);
+  }
+  assert.ok(!q.calls.some((c) => c.includes('update')));
+  assert.equal(q.entry('a').answer, null);
+});
+
+test('a log that cannot be written does not undo or hide a saved change', () => {
+  const q = fixture([bead('a')]);
+  mkdirSync(join(q.dir, 'queue.log'), { recursive: true });
+  for (const argv of [['add', 'a'], ['pause']]) {
+    assert.match(ok(q.queue(argv)).err, /queue\.log.*change is saved, but it is not logged/);
+  }
+  assert.match(ok(q.queue(answer, answerFile('Yes.'))).err, /saved, but it is not logged/);
+  assert.equal(q.state().settings.paused, true);
+  assert.equal(q.entry('a').answer.text, 'Yes.');
+});
+
+test('a filtered add with a count does not request every bead', () => {
+  const many = Array.from({ length: 200 }, (_, i) =>
+    bead(`n${i}`, {
+      created_at: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(),
+      ...(i < 50 ? { labels: ['human'] } : {}),
+    }),
+  );
+  const q = fixture(many);
+  const shows = () => q.calls.filter((c) => c[0] === 'bd' && c.includes('show'));
+  const shown = () => shows().flatMap((c) => c.filter((a) => a.startsWith('OtherTongue-')));
+
+  const result = ok(q.queue(['add', '--count', '2']));
+  assert.deepEqual(q.ids(), [ID('n50'), ID('n51')]);
+  assert.deepEqual(shown(), [ID('n50'), ID('n51')]);
+  assert.match(result.err, /refused OtherTongue-n0: label human/);
+
+  q.calls.length = 0;
+  ok(q.queue(['add', '--count', '45', '--dry-run']));
+  assert.equal(shown().length, 45);
+  assert.equal(shows().length, 3);
+});
+
+test('add warns about a bead in progress', () => {
+  const q = fixture([bead('a', { status: 'in_progress' })]);
+  assert.match(ok(q.queue(['add', 'a'])).err, /warning: OtherTongue-a is in progress/);
+});
+
+test('an unknown command is named', () => {
+  const q = fixture([]);
+  const result = q.queue(['start']);
+  assert.equal(result.code, 2);
+  assert.match(result.err, /unknown command: start/);
+  assert.match(q.queue([]).err, /give a command/);
+});
+
 test('a damaged file gives an error and is not overwritten', () => {
   for (const damaged of ['{"settings":', '{}', '{"settings":{},"entries":[]}', '']) {
     const q = fixture([bead('a')]);
@@ -435,7 +501,13 @@ test('a damaged file gives an error and is not overwritten', () => {
   }
 });
 
-const pause = (queue) => void (queue.settings.paused = true);
+const pause = (queue) => {
+  queue.settings.paused = true;
+};
+
+const maxOne = (queue) => {
+  queue.settings.max = 1;
+};
 
 test('a failed write keeps the old file and leaves no lock', () => {
   const dir = temporary();
@@ -445,7 +517,7 @@ test('a failed write keeps the old file and leaves no lock', () => {
     throw Object.assign(new Error('disk'), { code: 'ENOSPC' });
   };
   assert.throws(
-    () => updateQueue(dir, (q) => void (q.settings.max = 1), { processStart: alive, rename }),
+    () => updateQueue(dir, maxOne, { processStart: alive, rename }),
     /The old file is kept/,
   );
   assert.equal(readFileSync(join(dir, 'queue.json'), 'utf8'), before);
@@ -553,7 +625,11 @@ test('the queue folder comes from the primary checkout, also in a worktree', () 
   };
   mkdirSync(primary);
   git('init', '--quiet');
-  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '-m', 'x');
+  const config = ['user.name=t', 'user.email=t@t', 'commit.gpgsign=false'].flatMap((c) => [
+    '-c',
+    c,
+  ]);
+  git(...config, 'commit', '--quiet', '--allow-empty', '-m', 'x');
   git('worktree', 'add', '--quiet', '-b', 'x', worktree);
   const run = (program, args, options) =>
     spawnSync(program, args, { ...options, encoding: 'utf8' });
@@ -653,7 +729,7 @@ test(
     const before = readFileSync(join(dir, 'queue.json'), 'utf8');
     const stopped = child(
       dir,
-      `store.updateQueue(dir, (q) => void (q.settings.max = 1), { rename: () => process.exit(7) });`,
+      `store.updateQueue(dir, (q) => { q.settings.max = 1; }, { rename: () => process.exit(7) });`,
     );
     await startTogether([stopped]);
     assert.equal(await stopped.exit, 7);
@@ -661,7 +737,9 @@ test(
     assert.ok(existsSync(join(dir, 'queue.lock')));
 
     // The next command replaces the lock of the stopped process.
-    updateQueue(dir, (q) => void (q.settings.max = 2));
+    updateQueue(dir, (q) => {
+      q.settings.max = 2;
+    });
     assert.equal(readQueue(dir).settings.max, 2);
     assert.ok(!existsSync(join(dir, 'queue.lock')));
   },
