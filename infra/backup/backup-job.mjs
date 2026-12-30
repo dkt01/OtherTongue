@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const HERE = dirname(fileURLToPath(import.meta.url));
+const HERE = dirname(fileURLToPath(import.meta.url));
 // Windows has no real file modes in this shell.
 export const posixOnly = { skip: process.platform === 'win32' && 'needs POSIX file modes' };
 

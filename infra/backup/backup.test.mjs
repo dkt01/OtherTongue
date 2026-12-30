@@ -1,4 +1,4 @@
-// Tests for infra/backup/backup.sh and restore-test.sh with a fake docker command and fake dates.
+// Tests for infra/backup/backup.sh and restore-test.sh with a fake docker command.
 // The retention rule is in retention.test.mjs. Run: npm run test:infra
 // Needs sh on the PATH (Git Bash on Windows). infra/backup/test.sh tests the scripts with the
 // real PostgreSQL and age in Docker.
