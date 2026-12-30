@@ -17,8 +17,9 @@ import { dock } from './dock.svelte';
 import { typesCharacter } from './physical-keys';
 
 /**
- * Loads the engine, the layout and the panel before the panel first opens (keyboard spec section 9,
- * rule 2). A failed load says nothing here: the open loads again, and it shows the error.
+ * Loads the engine (which holds the layout) and the panel before the panel first opens (keyboard
+ * spec section 9, rule 2). If the load fails, this function does not report the error. Opening the
+ * panel loads again and shows the error.
  */
 export async function preloadKeyboard(): Promise<void> {
   await Promise.allSettled([
@@ -27,7 +28,10 @@ export async function preloadKeyboard(): Promise<void> {
   ]);
 }
 
-/** Safari has no `requestIdleCallback`. */
+/**
+ * Some browsers, such as Safari, have no `requestIdleCallback`. The load then starts after the
+ * current task.
+ */
 function whenIdle(task: () => void): void {
   if ('requestIdleCallback' in window) requestIdleCallback(task, { timeout: 2000 });
   else setTimeout(task);
@@ -44,7 +48,7 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     whenIdle(() => void preloadKeyboard());
 
     on(field, 'focusin', () => {
-      // A focus can come before the idle time. The panel file then loads beside the engine.
+      // A focus can come before the idle time. The engine and the panel then load at the same time.
       void preloadKeyboard();
       controller.describeHint(field);
       void controller.focus(field);
@@ -91,7 +95,11 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     untrack(() => {
       controller.attach(field, attached);
       dock.controller = controller;
-      if (document.activeElement === field) void controller.focus(field);
+      if (document.activeElement === field) {
+        // No `focusin` comes for a field that already has the focus.
+        void preloadKeyboard();
+        void controller.focus(field);
+      }
     });
 
     return () => {

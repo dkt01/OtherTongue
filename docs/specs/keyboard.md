@@ -59,7 +59,7 @@ The sign row keeps the approved auto-hide (human decision on Q17, 2026-12-05). W
 | Keyboard controller | `apps/web/src/lib/keyboard/controller.svelte.ts` | Yes | Current target field, panel visibility, current page, context |
 | Field attachment | `apps/web/src/lib/keyboard/keyboardTarget.ts` | Yes | Connects one native `<input>` or `<textarea>` to the controller. Registers the field and its toggle as one field group. |
 | Per-field toggle | `apps/web/src/lib/keyboard/KeyboardToggle.svelte` | Yes | The toggle button after each field and, on fine-pointer devices, the visible Alt+Down hint (section 7.6) |
-| Keyboard dock | `apps/web/src/lib/keyboard/KeyboardDock.svelte` | Yes | Mount point in the app shell. Loads the panel on first need. Owns the two announcement live regions. They are in the DOM from app start (section 7.3). |
+| Keyboard dock | `apps/web/src/lib/keyboard/KeyboardDock.svelte` | Yes | Mount point in the app shell. Loads the panel on first need. The dock and `keyboardTarget` load the panel with a dynamic `import()`. Owns the two announcement live regions. They are in the DOM from app start (section 7.3). |
 | Keyboard panel | `apps/web/src/lib/keyboard/KeyboardPanel.svelte`, `Key.svelte` | Yes | Rendering, pointer and key events, hold-to-repeat, the visible message line |
 | UI message catalog | `apps/web/src/lib/i18n/` (made in KB-5a if it does not exist) | No | UI text (section 8.1) |
 | Keyboard mode setting | App settings store (prerequisite P-1) | n/a | `auto` or `system`, and the desktop hidden state. The keyboard reads the mode. The "Telugu keyboard" choice in Settings writes the mode. The desktop hide button writes the hidden state. The Alt+Down hint flag is written once, on the first Alt+Down. The per-field toggle writes nothing persistent. |
@@ -598,8 +598,8 @@ Note: CPU throttling works only in Chromium (DevTools protocol). WebKit runs the
 
 Rules:
 
-1. The dock loads the panel with a dynamic `import()`. Nothing in the initial shell imports the panel, the engine or the layout.
-2. A route that has a keyboard field calls `preloadKeyboard()` when the browser is idle. `keyboardTarget` does this for each field that it attaches. A focus before the idle time starts the load of the engine and of the panel together.
+1. The dock and `keyboardTarget` load the panel with a dynamic `import()`. Nothing in the initial shell imports the panel, the engine or the layout.
+2. `keyboardTarget` calls `preloadKeyboard()` when the browser is idle, for each field that it attaches. The idle timeout is 2000 ms. In a browser without `requestIdleCallback`, the load starts after the current task. A focus before the idle time starts the load of the engine and of the panel together.
 3. Render the layout once for each page. Use keyed `{#each}` blocks. Change classes and attributes on context change. Do not rebuild the key tree on each key.
 4. Add no runtime dependency for the keyboard. A new dependency needs an architect review.
 5. `node scripts/check-bundle-size.mjs` fails if the panel (`KeyboardPanel.svelte`) is not a separate lazy chunk, or if an initial chunk imports it.

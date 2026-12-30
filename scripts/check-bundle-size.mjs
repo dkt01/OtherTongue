@@ -114,7 +114,9 @@ console.log(
 const PANEL = 'src/lib/keyboard/KeyboardPanel.svelte';
 if (!manifest[PANEL]?.isDynamicEntry || seen.has(PANEL)) {
   console.error(`FAIL ${PANEL} is not a lazy chunk of its own in the Vite manifest.`);
-  console.error('Only KeyboardDock.svelte can import it, with a dynamic import().');
+  console.error(
+    'Only KeyboardDock.svelte or keyboardTarget.ts can import it, with a dynamic import().',
+  );
   process.exit(1);
 }
 console.log('OK   the keyboard panel is not in the initial chunk');

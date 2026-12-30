@@ -22,6 +22,7 @@ describe('keyboardTarget preload', () => {
     const field = document.body.appendChild(document.createElement('input'));
     const cleanup = keyboardTarget({ lang: 'te' }, controller)(field);
 
+    expect(idle).toHaveLength(1);
     expect(loaded.panel).toBe(false);
     idle.forEach((task) => task());
     await vi.waitFor(() => expect(loaded.panel).toBe(true));
