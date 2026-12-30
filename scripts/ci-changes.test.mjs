@@ -94,8 +94,8 @@ describe('filter', () => {
     assertRuns('docs/legal/alpha-1-privacy-note.md', WEB);
     for (const [file, jobs] of [
       ['docs/specs/lessons.md', ['web-test']],
-      ['docs/specs/progress.md', ['rust-test', 'rust-check']],
-      ['docs/legal/reviewer-notice.md', ['rust-test', 'rust-check', 'web-test']],
+      ['docs/specs/progress.md', ['rust-test']],
+      ['docs/legal/reviewer-notice.md', ['rust-test', 'web-test']],
     ]) {
       assert.deepEqual(
         skipped([file]),
@@ -177,6 +177,18 @@ describe('filter', () => {
       if (/^infra\/.*\.test\.mjs$/.test(source)) return ['web-test'];
       return [];
     };
+    // A file that only the test module of a Rust source reads cannot change a result of
+    // `rust-check`. The module ends at its first `}` with no indent (`cargo fmt`). Code after
+    // it keeps the jobs of the source.
+    const partsOf = (source, code) => {
+      const jobs = jobsOf(source);
+      if (!/^apps\/api\/src\/.*\.rs$/.test(source)) return [[code, jobs]];
+      const modules = /^#\[cfg\(test\)\]\s*mod \w+ \{[\s\S]*?^\}/gm;
+      return [
+        [code.replace(modules, ''), jobs],
+        [(code.match(modules) ?? []).join('\n'), ['rust-test']],
+      ];
+    };
     // Code that compares a name, writes it in a temporary folder or puts it in a message, and
     // does not read the file. Add a pair here only when that is true.
     const notRead = [
@@ -185,6 +197,7 @@ describe('filter', () => {
       ['apps/api/src/routes/mod.rs', 'docs/adr/0015-api-versioning.md'],
       ['infra/upgrade/upgrade.test.mjs', 'docs/operations.md'],
       ['scripts/local-gates.test.mjs', 'docs/building.md'],
+      ['scripts/local-gates.test.mjs', 'docs/specs/progress.md'],
       ['scripts/tool-debt.test.mjs', 'docs/codex.md'],
       ['scripts/toolchain-check.mjs', 'docs/dependencies.md'],
     ].map((pair) => pair.join(' '));
@@ -199,7 +212,10 @@ describe('filter', () => {
         .split('\n')
         .filter((line) => !/^\s*(\/\/|\/?\*|<!--)/.test(line))
         .join('\n');
-      for (const [, , name] of code.matchAll(literal)) {
+      const names = partsOf(source, code).flatMap(([text, jobs]) =>
+        [...text.matchAll(literal)].map((match) => [match[2], jobs]),
+      );
+      for (const [name, jobs] of names) {
         // Many temporary test folders have a file with this name.
         if (name === 'README.md') continue;
         const targets = [
@@ -212,7 +228,7 @@ describe('filter', () => {
         for (const target of targets) {
           found += 1;
           if (notRead.includes(`${source} ${target}`)) continue;
-          const missing = jobsOf(source).filter((job) => !affects(target).includes(job));
+          const missing = jobs.filter((job) => !affects(target).includes(job));
           if (missing.length > 0) problems.push(`${source} names ${target}: ${missing}`);
         }
       }

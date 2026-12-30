@@ -71,6 +71,13 @@ describe('plan', () => {
     });
   });
 
+  test('a change of a spec that only a Rust test reads runs cargo test and no check gate', () => {
+    assertPlan(['docs/specs/progress.md'], {
+      runs: [RUST, `SKIP=cargo-fmt,cargo-clippy,hook-tests ${PRE_COMMIT}`],
+      skips: [WEB, E2E, 'cargo fmt --all -- --check', 'npm run test:api-contract'],
+    });
+  });
+
   test('a mixed change runs the gates of each part, with the files as the reason', () => {
     const { run } = plan(['apps/api/src/main.rs', 'apps/web/src/a.ts', 'docs/building.md']);
     const of = (name) => run.find((item) => item.command === name)?.reason;
