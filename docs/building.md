@@ -627,7 +627,11 @@ npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
 
-Within one run, the timing tests already run alone. Each timing project starts after the other projects end, and Playwright stops their workers and browsers first. So a split of the run does not protect a timing test from the other tests of that run. A run alone also does not protect it from other work on the computer. On 2026-12-29, on a Windows computer, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed. The CI job gave 3060 to 3174 ms in 6 recent runs on `main`. When you report a local TTI result, give the CPU use too.
+In a full run, the timing tests already run alone. The `fold-time` project starts after the functional projects end, and `tti` starts after `fold-time` ends. Playwright stops the workers and browsers of the earlier projects first. With `--no-deps`, Playwright ignores this order. So a command that names both timing projects also needs `--workers=1`, as CI does.
+
+A run alone does not protect a timing test from other work on the computer. On 2026-12-29, on a Windows computer, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed the [TTI budget](#tti-budget) of 3500 ms. This was one run at each load, so it does not show that CPU use is the only cause. The CI job `End-to-end timing (fold-time, TTI)` gave 3060 to 3174 ms in 6 runs on `main` up to 2026-12-29.
+
+If TTI still fails alone on a busy computer, the result of that CI job decides. Do not reduce the work at start or ask for a new budget for a failure that only load causes. When you report a local TTI result, give the CPU use too (on Windows, read it in Task Manager).
 
 #### Run a spec in Linux Chromium from Windows
 
@@ -934,7 +938,7 @@ How the test stays stable and honest:
 
 The budget does not measure memory, a repeat visit, or the service worker download. It also does not measure the download and install of a content pack. A first visit starts that work only after the first action of the learner ([Content pack at app start](#content-pack-at-app-start)). Bead OtherTongue-hpnr decides if the budget must cover that. The test runs the `e2e` build in Chromium on a desktop, not on a phone.
 
-If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
+If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget. For a local failure on a busy computer, see [timing tests under load](#run-in-two-worktrees-at-the-same-time).
 
 ### Lighthouse on the reference phone
 
