@@ -18,6 +18,8 @@ With arguments, limit steps 2 to 7 to those PRs or beads:
 
 ## Safety rules
 
+These rules are for an agent that runs this skill. The runner of the [factory queue](../../../docs/factory-queue.md#7-what-the-runner-can-stop-delete-and-close) is a script with its own limits. It can stop the sessions that it started, and remove the build files, test containers and test images of a parked bead, without a question. [Scope and authority](../../../docs/factory-queue.md#1-scope-and-authority) has the decision of the human. This gives no authority to an agent.
+
 - Never merge a PR. Never approve a gate. Never remove the label `human`.
 - Never run `bd dolt push`. Never export beads.
 - Never delete a worktree that is dirty, that a session uses, or whose bead is open or in progress.
@@ -171,7 +173,7 @@ Then, for each worktree that you can remove:
 
 This is the one procedure for the factory. `/build-bead` section 8 also uses it. The caller must first verify that the worktree is safe to remove.
 
-On Windows, `git worktree remove` follows a directory junction and deletes the files in its target, even outside the worktree. So remove the links first. Use PowerShell. Type each path as a literal absolute path in single quotes. Do not use a variable. The human and the permission check must be able to read what you delete.
+On Windows, `git worktree remove` follows a directory junction and deletes the files in its target, even outside the worktree. So remove the links first. Use PowerShell. Type each path as a literal absolute path in single quotes. Do not use a variable. The human and the permission check must be able to read what you delete. The queue runner instead logs each full path before it deletes.
 
 1. List the links (Windows only):
 
