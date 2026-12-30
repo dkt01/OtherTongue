@@ -1,7 +1,7 @@
 import { ALL, APP, MAP, NOT_APP, SMOKE } from './map.ts';
 
 /** The specs that run alone, in their own Playwright projects. */
-export const TIMING = ['fold-time.spec.ts', 'tti.spec.ts'];
+export const TIMING = ['fold-time.spec.ts', 'keyboard-timing.spec.ts', 'tti.spec.ts'];
 
 export interface Selection {
   /** Specs that run in Chromium, Firefox and WebKit. */

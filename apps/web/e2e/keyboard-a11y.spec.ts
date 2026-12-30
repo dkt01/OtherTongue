@@ -7,9 +7,9 @@ import { atRest } from './lib/motion';
 // KB-7 (keyboard spec sections 7.1 to 7.5, and the groups 6, 10, 12, 13, 14 and 16 of 12.3). Each
 // test name starts with the spec item. The per-item table (test file and test name) is in the pull
 // request. Items that e2e/keyboard.spec.ts already tests are not tested again here: 7.2 item 1
-// ('6: a press in a gap or on the padding keeps the focus') and 7.2 item 3 ('1: Alt+Down, then
-// Enter on a key types into the field' and '4.1.1 test 7: Tab to the toggle, Enter, then Enter on
-// the first key'), 7.5 toggle size ('7.6: the toggle has the name, the panel id and a 44 x 44 px
+// ('12.3 group 8 (4.1.1 test 6): a press in a gap or on the padding keeps the focus') and 7.2 item 3 ('1: Alt+Down, then
+// Enter on a key types into the field' and '12.3 group 7 (4.1.1 test 7): Tab to the toggle, Enter,
+// then Enter on the first key'), 7.5 toggle size ('7.6: the toggle has the name, the panel id and a 44 x 44 px
 // target') and the 200% and 400% zoom of 7.4 item 9 (the height-cap tests).
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
@@ -236,7 +236,7 @@ test('7.2 item 2: one tab stop, the first key, then the last focused key', async
   await expect(panel(page).locator('button[tabindex="0"]')).toHaveAttribute('data-key-id', 'te-a');
 });
 
-test('7.2 item 4: arrow keys, Home, End, Ctrl+Home and Ctrl+End move in the grid', async ({
+test('12.3 group 5: 7.2 item 4: arrow keys, Home, End, Ctrl+Home and Ctrl+End move in the grid', async ({
   page,
 }) => {
   await intoPanel(page);
@@ -450,7 +450,7 @@ test('12.3 group 6: the sign row hides under a focused sign key, and focus moves
 // ---------------------------------------------------------------------------------------------
 // 7.3 Announcements. Group 10.
 
-test('7.3 items 1, 2: two live regions from the start, the same key twice is announced twice', async ({
+test('12.3 group 10: 7.3 items 1, 2: two live regions from the start, the same key twice is announced twice', async ({
   page,
 }) => {
   await open(page);
@@ -473,7 +473,7 @@ test('7.3 items 1, 2: two live regions from the start, the same key twice is ann
   await expect.poll(() => announced(page)).toEqual(['ka', 'ka', 'ka']);
 });
 
-test('7.3 items 3, 5, 6: backspace announces what it removed, and the messages show in the status', async ({
+test('12.3 group 10: 7.3 items 3, 5, 6: backspace announces what it removed, and the messages show in the status', async ({
   page,
 }) => {
   await focusFirst(page);
@@ -532,7 +532,7 @@ test('7.3 item 6: the same message again is cleared and set again', async ({ pag
     .toBe('nothing to delete||nothing to delete');
 });
 
-test('7.3 item 4: hold on backspace announces the first deletion and then the total', async ({
+test('12.3 group 10: 7.3 item 4: hold on backspace announces the first deletion and then the total', async ({
   page,
 }) => {
   await focusFirst(page);
@@ -792,7 +792,7 @@ test('7.4 item 7: the pressed style shows with data-pressed, for a browser that 
   await expect(kha).not.toHaveAttribute('data-pressed');
 });
 
-test('7.4 item 8: with reduced motion, no transition or animation runs, and repeat still works', async ({
+test('12.3 group 18: 7.4 item 8: with reduced motion, no transition or animation runs, and repeat still works', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

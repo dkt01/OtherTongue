@@ -119,6 +119,9 @@ describe('the selection', () => {
   test('runs a timing test when its spec or code changes', () => {
     expect(select(['apps/web/e2e/tti.spec.ts'], specs).timing).toEqual(['tti.spec.ts']);
     expect(select(['apps/web/e2e/lib/tti.ts'], specs).timing).toEqual(TIMING);
+    expect(select(['apps/web/src/lib/keyboard/dock.svelte.ts'], specs).timing).toEqual([
+      'keyboard-timing.spec.ts',
+    ]);
   });
 
   test('has no deleted spec', () => {

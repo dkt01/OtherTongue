@@ -30,7 +30,8 @@ const caddy = (run) => [
 
 const E2E_SHARD_CI =
   'npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}';
-const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1';
+const E2E_TIMING_CI =
+  'npm run test:e2e -- --project=fold-time --project=tti --project=keyboard-timing --no-deps --workers=1';
 
 // `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file can
 // affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
