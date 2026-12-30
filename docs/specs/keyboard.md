@@ -599,7 +599,7 @@ Note: CPU throttling works only in Chromium (DevTools protocol). WebKit runs the
 Rules:
 
 1. The dock loads the panel with a dynamic `import()`. Nothing in the initial shell imports the panel, the engine or the layout.
-2. A route that has a keyboard field calls `preloadKeyboard()` when the browser is idle.
+2. A route that has a keyboard field calls `preloadKeyboard()` when the browser is idle. `keyboardTarget` does this for each field that it attaches. At that idle time it also lays out the key glyphs one time, out of sight, because the first layout of Telugu text in a page is slow. A focus before the idle time starts the load of the engine and of the panel together.
 3. Render the layout once for each page. Use keyed `{#each}` blocks. Change classes and attributes on context change. Do not rebuild the key tree on each key.
 4. Add no runtime dependency for the keyboard. A new dependency needs an architect review.
 5. `node scripts/check-bundle-size.mjs` fails if the panel (`KeyboardPanel.svelte`) is not a separate lazy chunk, or if an initial chunk imports it.
