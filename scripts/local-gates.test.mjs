@@ -331,6 +331,7 @@ describe('local changes', () => {
   git('switch', '-q', 'main');
   write('main-only.txt', 'x\n');
   commit('main moves');
+  git('update-ref', 'refs/remotes/origin/main', 'main');
   git('switch', '-q', 'work');
   write('reverted.txt', '1\n');
   write('staged.txt', 'x\n');
@@ -391,13 +392,16 @@ describe('local changes', () => {
 
   test('a commit as the base leaves the content rules on the PR base', () => {
     // The head of the branch is the reviewed head of a fix round. origin/main is the PR base.
-    git('update-ref', 'refs/remotes/origin/main', 'main');
     const head = git('rev-parse', 'HEAD').trim();
-    const content = (...args) => {
+    const output = (...args) => {
       const result = cli(...args);
       assert.equal(result.status, 0, result.stderr);
-      return /content:validate -- --base (\S+)/.exec(result.stdout)[1];
+      return result.stdout;
     };
+    const content = (...args) => /content:validate -- --base (\S+)/.exec(output(...args))[1];
+    const compares = (sha, ref) =>
+      `\nContent and API rules compare with ${sha} (merge base with ${ref})\n`;
+    assert.ok(output(`--base=${head}`).includes(compares(base, 'origin/main')));
     assert.equal(content(`--base=${head}`), base);
     assert.equal(content('--base', 'HEAD'), base);
     // The checked-out branch and its remote copy are the PR, not its base.
@@ -408,6 +412,8 @@ describe('local changes', () => {
     git('branch', 'parent', head);
     assert.equal(content('--base', 'parent'), head);
     assert.equal(content(`--base=${head}`, '--pr-base', 'parent'), head);
+    const fromParent = output(`--base=${head}`, '--pr-base', 'parent');
+    assert.ok(fromParent.includes(compares(head, 'parent')), fromParent);
   });
 
   test('a ref that does not exist, or an option as a ref, fails', () => {

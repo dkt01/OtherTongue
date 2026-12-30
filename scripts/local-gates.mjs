@@ -32,12 +32,13 @@ const E2E_SHARD_CI =
   'npm run test:e2e:shard -- ${{ matrix.projects }} --fully-parallel --workers=3 --shard=${{ matrix.shard }}/${{ matrix.total }}';
 const E2E_TIMING_CI = 'npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1';
 
-// `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file
-// can affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
-// merge base of `--base`. `<pr-base>` is the merge base of the PR base. `<image>` is the Caddy image of this worktree. A CI step is a `run:` of ci.yml that
-// the gate stands for and that differs from the command. A one-line step is its text. A longer
-// script is `<step name> #<digest of the script>`: a change of the script changes the digest, so
-// check the gate again. The test prints the new one.
+// `[CI jobs that run the command, command, ...CI steps]`. A gate is needed when a changed file can
+// affect one of its jobs. An empty list is a gate of a job that CI never skips. `<base>` is the
+// merge base of `--base`. `<pr-base>` is the merge base of the PR base. `<image>` is the Caddy
+// image of this worktree. A CI step is a `run:` of ci.yml that the gate stands for and that differs
+// from the command. A one-line step is its text. A longer script is `<step name> #<digest of the
+// script>`: a change of the script changes the digest, so check the gate again. The test prints the
+// new one.
 export const GATES = [
   [['rust-check'], 'cargo fmt --all -- --check'],
   // Through gate.mjs, so that each takes a heavy gate slot. The CI step is the bare command.
@@ -236,7 +237,7 @@ function git(cwd, ...args) {
  * The ref of the PR base: `prBase` if given, else `base` if it names a branch, else origin/main.
  * A commit, for example the reviewed head of a fix round, is not the base of a PR.
  */
-export function prBaseRef(cwd, base, prBase) {
+function prBaseRef(cwd, base, prBase) {
   if (prBase !== undefined) return prBase;
   const name = git(cwd, 'rev-parse', '--symbolic-full-name', base).trim();
   const branch = /^refs\/(?:heads|remotes\/[^/]+)\/(.+)$/.exec(name)?.[1];
@@ -262,16 +263,15 @@ export function localChanges(cwd, base) {
   return { root, mergeBase, files: [...new Set(all)].sort() };
 }
 
-export function report(files, mergeBase, image, prBase = mergeBase, prRef = undefined) {
+export function report(files, mergeBase, image, prBase, prRef) {
   const { run, skip, ciOnly } = plan(files, mergeBase, image, prBase);
   const list = (items) =>
     items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
   return [
     `Changed files against merge base ${mergeBase}: ${files.length}`,
     ...files.map((file) => `  ${file}`),
-    ...(prRef === undefined
-      ? []
-      : ['', `Content and API rules compare with ${prBase} (merge base with ${prRef})`]),
+    '',
+    `Content and API rules compare with ${prBase} (merge base with ${prRef})`,
     '',
     `Run (${run.length}):`,
     ...list(run),
