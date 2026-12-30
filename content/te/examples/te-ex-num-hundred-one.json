@@ -6,7 +6,7 @@
   "script": "నూట ఒకటి",
   "romanization_iso15919": "nūṭa okaṭi",
   "romanization_casual": ["noota okati", "noota okathi", "nuta okati", "nuta okathi"],
-  "translation_en": "One hundred and one.",
+  "translation_en": "one hundred and one",
   "register": "neutral",
   "tags": ["numbers"],
   "sources": [
@@ -17,7 +17,7 @@
       "note": "The text gives this form for 101. Source read on 2026-12-29."
     }
   ],
-  "questions": ["pending-num-101-spoken"],
+  "questions": ["B6-32"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

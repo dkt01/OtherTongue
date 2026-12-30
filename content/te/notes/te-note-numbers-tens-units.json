@@ -4,7 +4,7 @@
   "id": "te-note-numbers-tens-units",
   "language": "te",
   "revision": 1,
-  "text_en": "To join a ten and a one, say the ten first: iravai okati is twenty-one. The word for 99 starts with thombai, the word for 90. You can also see it with bh, as tombhai. You can type either one.",
+  "text_en": "To join a ten and a one, say the ten first: iravai okati is twenty-one. The word for 99 starts with thombai, the word for 90. You can also see it with bh, as thombhai. You can type thombai or thombhai.",
   "items": ["te-iravai-okati", "te-iravai-aidu", "te-tombhai-tommidi"],
   "sources": [
     {
