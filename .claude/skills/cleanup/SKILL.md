@@ -18,7 +18,7 @@ With arguments, limit steps 2 to 7 to those PRs or beads:
 
 ## Safety rules
 
-These rules are for an agent that runs this skill. The runner of the [factory queue](../../../docs/factory-queue.md#7-what-the-runner-can-stop-delete-and-close) is a script with its own limits. It can stop the sessions that it started, and remove the build files, test containers and test images of a parked bead, without a question. [Scope and authority](../../../docs/factory-queue.md#1-scope-and-authority) has the decision of the human. This gives no authority to an agent.
+These rules are for an agent that runs this skill. The runner of the [factory queue](../../../docs/factory-queue.md#7-what-the-runner-can-stop-delete-and-close) is a script with its own limits. It can stop the sessions that it started, close beads, remove finished worktrees, and remove listed build files of a parked bead, without a question. It never removes a container or an image: steps 6 and 7 of this skill stay the only way to remove branches, containers and images. [Scope and authority](../../../docs/factory-queue.md#1-scope-and-authority) has the decision of the human. This gives no authority to an agent.
 
 - Never merge a PR. Never approve a gate. Never remove the label `human`.
 - Never run `bd dolt push`. Never export beads.
