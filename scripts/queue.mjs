@@ -105,7 +105,12 @@ export function isStacked(notes) {
 
 function areaPath(text) {
   const path = text.trim().replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, '');
-  if (!path || /^([A-Za-z]:|\/)/.test(path) || path.split('/').includes('..') || /\p{Cc}/u.test(path)) {
+  if (
+    !path ||
+    /^([A-Za-z]:|\/)/.test(path) ||
+    path.split('/').includes('..') ||
+    /\p{Cc}/u.test(path)
+  ) {
     throw new UsageError(`not a path in the repository: ${oneLine(text)}`);
   }
   return path;
@@ -218,7 +223,8 @@ function blockerWarnings(ctx, picks, queued) {
   } catch (error) {
     if (!(error instanceof QueueError)) throw error;
     return outside.map(
-      (b) => `${b.bead}: blocker ${b.id} is not in the queue. ${error.message}, so its PR is unknown.`,
+      (b) =>
+        `${b.bead}: blocker ${b.id} is not in the queue. ${error.message}, so its PR is unknown.`,
     );
   }
   const withPr = new Set(prs.map((pr) => beadIdForPr(pr, known)));
@@ -378,7 +384,10 @@ function answer(ctx, bead, file) {
   let text;
   try {
     // Windows PowerShell writes a byte order mark.
-    text = ctx.read(file).replace(/^\uFEFF/, '').trim();
+    text = ctx
+      .read(file)
+      .replace(/^\uFEFF/, '')
+      .trim();
   } catch (error) {
     throw new UsageError(`cannot read ${oneLine(file)} (${error.code})`);
   }

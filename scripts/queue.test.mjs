@@ -95,11 +95,14 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
   const set = (short, fields) =>
     updateQueue(
       dir,
-      (q) => void Object.assign(q.entries.find((e) => e.bead === ID(short)), fields),
+      (q) =>
+        void Object.assign(
+          q.entries.find((e) => e.bead === ID(short)),
+          fields,
+        ),
       { processStart: alive },
     );
-  const log = () =>
-    readFileSync(join(dir, 'queue.log'), 'utf8').trim().split('\n').map(JSON.parse);
+  const log = () => readFileSync(join(dir, 'queue.log'), 'utf8').trim().split('\n').map(JSON.parse);
   return { root, primary, dir, calls, queue, state, ids, entry, set, log };
 }
 
@@ -110,7 +113,17 @@ function ok(result) {
 
 test('add keeps the order of the ids and stores the areas', () => {
   const q = fixture([bead('a'), bead('b.2')]);
-  ok(q.queue(['add', 'b.2', ID('a'), '--areas', 'b.2=scripts\\x.mjs,./docs/', '--areas', 'a=new-adr']));
+  ok(
+    q.queue([
+      'add',
+      'b.2',
+      ID('a'),
+      '--areas',
+      'b.2=scripts\\x.mjs,./docs/',
+      '--areas',
+      'a=new-adr',
+    ]),
+  );
   assert.deepEqual(q.ids(), [ID('b.2'), ID('a')]);
   assert.deepEqual(q.entry('b.2').areas, ['scripts/x.mjs', 'docs']);
   assert.equal(q.entry('b.2').state, 'queued');
@@ -225,7 +238,12 @@ test('filters sort by priority and then by age, and the count limits', () => {
   );
   assert.deepEqual(q.ids(), [ID('old'), ID('new')]);
   const list = q.calls.find((c) => c[0] === 'bd' && c.includes('list'));
-  for (const arg of ['--label=factory', '--parent=OtherTongue-cce6', '--type=task', '--priority=1']) {
+  for (const arg of [
+    '--label=factory',
+    '--parent=OtherTongue-cce6',
+    '--type=task',
+    '--priority=1',
+  ]) {
     assert.ok(list.includes(arg), arg);
   }
   assert.ok(list.includes('open,blocked'));
@@ -384,7 +402,10 @@ test('answer accepts only an entry that waits for a start or for the human', () 
   assert.match(q.queue(answer, answerFile('Yes.')).err, /claude attach abc123/);
   assert.equal(q.queue(answer, answerFile(' \n')).code, 2);
   assert.equal(q.queue(['answer', 'a']).code, 2);
-  assert.match(q.queue(['answer', 'gone', '--file', 'x'], answerFile('Yes.')).err, /not in the queue/);
+  assert.match(
+    q.queue(['answer', 'gone', '--file', 'x'], answerFile('Yes.')).err,
+    /not in the queue/,
+  );
 });
 
 test('answer changes no entry if bd cannot write the bead', () => {
@@ -623,21 +644,25 @@ test('two processes replace one old lock, and only one gets it', { timeout: 120_
   await Promise.all(children.map((c) => c.exit));
 });
 
-test('a process that stops in a write leaves the last good file', { timeout: 120_000 }, async () => {
-  const dir = temporary();
-  updateQueue(dir, pause);
-  const before = readFileSync(join(dir, 'queue.json'), 'utf8');
-  const stopped = child(
-    dir,
-    `store.updateQueue(dir, (q) => void (q.settings.max = 1), { rename: () => process.exit(7) });`,
-  );
-  await startTogether([stopped]);
-  assert.equal(await stopped.exit, 7);
-  assert.equal(readFileSync(join(dir, 'queue.json'), 'utf8'), before);
-  assert.ok(existsSync(join(dir, 'queue.lock')));
+test(
+  'a process that stops in a write leaves the last good file',
+  { timeout: 120_000 },
+  async () => {
+    const dir = temporary();
+    updateQueue(dir, pause);
+    const before = readFileSync(join(dir, 'queue.json'), 'utf8');
+    const stopped = child(
+      dir,
+      `store.updateQueue(dir, (q) => void (q.settings.max = 1), { rename: () => process.exit(7) });`,
+    );
+    await startTogether([stopped]);
+    assert.equal(await stopped.exit, 7);
+    assert.equal(readFileSync(join(dir, 'queue.json'), 'utf8'), before);
+    assert.ok(existsSync(join(dir, 'queue.lock')));
 
-  // The next command replaces the lock of the stopped process.
-  updateQueue(dir, (q) => void (q.settings.max = 2));
-  assert.equal(readQueue(dir).settings.max, 2);
-  assert.ok(!existsSync(join(dir, 'queue.lock')));
-});
+    // The next command replaces the lock of the stopped process.
+    updateQueue(dir, (q) => void (q.settings.max = 2));
+    assert.equal(readQueue(dir).settings.max, 2);
+    assert.ok(!existsSync(join(dir, 'queue.lock')));
+  },
+);

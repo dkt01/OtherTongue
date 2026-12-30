@@ -243,7 +243,9 @@ function isQueue(queue) {
   if (!isObject(queue) || !isObject(queue.settings) || !Array.isArray(queue.entries)) return false;
   const { settings, entries } = queue;
   return (
-    Object.entries(DEFAULT_SETTINGS).every(([key, start]) => typeof settings[key] === typeof start) &&
+    Object.entries(DEFAULT_SETTINGS).every(
+      ([key, start]) => typeof settings[key] === typeof start,
+    ) &&
     entries.every(
       (e) =>
         isObject(e) &&
@@ -305,7 +307,10 @@ function writeQueue(path, queue, rename) {
 /** One JSON line for each action. */
 export function appendLog(dir, record, now = () => new Date()) {
   mkdirSync(dir, { recursive: true });
-  appendFileSync(queuePaths(dir).log, `${JSON.stringify({ time: now().toISOString(), ...record })}\n`);
+  appendFileSync(
+    queuePaths(dir).log,
+    `${JSON.stringify({ time: now().toISOString(), ...record })}\n`,
+  );
 }
 
 /**
