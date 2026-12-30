@@ -19,8 +19,15 @@ export function createClickRules(now: () => number = () => performance.now()) {
   let flag: string | null = null;
   let down = false;
   let upAt = -Infinity;
+  /** A key that acts on click only and got a `pointerdown` after the last press of another key. */
+  let armed: string | null = null;
   return {
+    /** A press on a key that acts on `click` only (the hide key). Its next click presses it. */
+    clickOnlyDown(id: string): void {
+      armed = id;
+    },
     pointerDown(id: string): void {
+      armed = null;
       flag = id;
       down = true;
     },
@@ -34,12 +41,18 @@ export function createClickRules(now: () => number = () => performance.now()) {
       if (down && flag === id) flag = null;
     },
     pointerCancel(): void {
+      armed = null;
       flag = null;
       down = false;
     },
     /** True if the click must press the key. `detail` is `event.detail`. */
     click(id: string, detail: number): boolean {
       if (detail === 0) return true;
+      // The flag can still hold a key that left the DOM before its click (the sign row).
+      if (armed === id) {
+        armed = null;
+        return true;
+      }
       const since = now() - upAt;
       if (flag !== id) {
         if (flag === null || since > SAME_PRESS_MS) return true;
