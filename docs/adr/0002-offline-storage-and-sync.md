@@ -58,8 +58,8 @@ Use these Dexie databases:
 
 | Database | Tables | Contents |
 |---|---|---|
-| `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version, with the reader revision of that version ("Content packs", rule 14). The `device` table holds the current user pointer. |
-| `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and the personal app settings that do not sync. A setting that syncs is an event in `events`, not a value in `kv` |
+| `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version, with the reader revision of that version ("Content packs", rule 14). The `device` table holds the current user pointer and the guest pointer. |
+| `ot-user-<userId>` (one for each user who signed in on the device, and one for each guest) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and the personal app settings that do not sync. A setting that syncs is an event in `events`, not a value in `kv` |
 | `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
@@ -75,6 +75,15 @@ Rules:
 3. The app pushes events only in a session of the user who owns them.
 4. The app never shows, folds or pushes the events of another user.
 5. The `deviceId` is a random UUID for each install. Use it only for sync and idempotency. Do not use it for analytics or tracking.
+6. **Guest.** With no current user, a person can choose to use the app without an account. The app then opens the database of that guest, which has a new random guest ID in place of the user ID. The app never pushes the events of a guest, and the offline limit of rule 2 does not apply. A person whose session ended is still the current user, not a guest.
+7. **From guest to account.** After a sign-up or a sign-in, the app asks if it adds the progress of the guest to the account or discards it. "Add" copies the events into the database of the account, with the same IDs and times and with the user ID of the account. It is the one exception to rules 2 and 4. [Guest mode](../specs/guest-mode.md) has the full rules.
+
+Amended 2026-12-29 (bead OtherTongue-oacy.2). The human accepted the decision record of this amendment on 2026-12-29. The question asked if v1 can be simpler. The human selected "Keep all (Recommended)", with the text: "The plan as described. The iPhone rule stops a guest from installing into an empty app." Approval of this text is pending: the human approves it at the merge of the PR of that bead. The amendment makes these changes:
+
+- "Local databases": rules 6 and 7 (new), and the rows `ot-content` and `ot-user-<userId>`.
+- "Storage durability and eviction", rule 1: no install prompt for a guest on iOS (an iPhone or iPad).
+- "Shared devices and sign-out", rule 7 (new).
+- Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. With 1 day, the move puts all older guest practice on the day before the account creation. The cost: an event from a device with a slow clock can keep a wrong time, up to 365 days before the account creation.
 
 ### Content packs
 
@@ -227,7 +236,7 @@ Rules:
 
 ### Storage durability and eviction
 
-1. **Install prompt** (human decision, bead OtherTongue-sup; feature bead OtherTongue-6l7.1). After the first lesson, if the app is not installed, show a gentle prompt. The user can dismiss it. Show the install steps for the platform. On iOS, show Share, then Add to Home Screen. Remember a dismissal.
+1. **Install prompt** (human decision, bead OtherTongue-sup; feature bead OtherTongue-6l7.1). After the first lesson, if the app is not installed, show a gentle prompt. The user can dismiss it. Show the install steps for the platform. On iOS, show Share, then Add to Home Screen. Remember a dismissal. On iOS, do not show the prompt to a guest: the app on the home screen starts empty, and a guest has no account that brings the progress back.
 2. **Prompt wording.** Say that installing helps the device keep progress. Do not promise that data is permanent. The browser can still delete it.
 3. **Persistent storage.** Call `navigator.storage.persist()` after the user installs the app. Do not call it on the first page load. Store the result. Show the result in settings. See Q3 for a call after the first lesson.
 4. **Sync often.** The outbox is the only data at risk. The app can download content packs again.
@@ -244,6 +253,7 @@ Rules:
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
 5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
+7. **Guest.** A guest has no sign-out. The app deletes the database of a guest after the move, after "discard", or after "Delete my progress" in Settings. Until then, each person who opens the app continues as that guest. A move that is not complete waits for its account, with the maximum age of rule 2.
 
 ### Account deletion
 
@@ -340,7 +350,7 @@ Each question has a recommendation. The human answered all of them on 2026-12-05
 
 | # | Question | Recommendation | Human decision (2026-12-05) |
 |---|---|---|---|
-| Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. | Agreed. |
+| Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. | Agreed. Amended 2026-12-29 ("Local databases"): the lower limit is the account creation time minus 365 days. Bead OtherTongue-oacy.14 builds it. Until then, the server uses 1 day. |
 | Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. | Agreed. [ADR-0014](0014-publish-only-from-a-github-release.md) section 7 replaces "runs only on `main`": the environment is `release`, and it allows tags `v*` only. |
 | Q3 | `persist()` timing. Bead OtherTongue-6l7.1 calls it after install. Spike 0004 also says "or after the first lesson". Do we also call it after the first lesson for users who do not install (for example desktop Chrome)? Is Firefox a target browser? | Yes, call it after the first lesson and again on the first start as an installed app. Chrome and Safari show no prompt. Firefox can show a permission prompt (not verified). If Firefox is a target, call it only after install on Firefox. | Agreed. Firefox, Chrome and mobile Safari are target browsers. Call `persist()` after the first lesson and on the first start as an installed app. On Firefox, call it only after install. |
 | Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. | Agreed. |

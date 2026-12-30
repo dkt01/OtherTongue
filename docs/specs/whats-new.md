@@ -14,7 +14,7 @@
 | Home | The app is on home when it shows the place Learn and no lesson is chosen. Script, and Learn with a chosen lesson, are not home |
 | Visit | The time from when home comes on the screen until the user leaves it. A visit starts with an app start on home, with a sign-in, or with a return from another page, from Script or from a chosen lesson |
 | Start | A load of the page. "Reload" on "Update ready" is a start |
-| Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`) |
+| Data ready | The device has the data of the account: the account was made in this page load, or a sync of the account ran to its end on this device at any time (`dataReady` in `apps/web/src/lib/onboarding/decide.ts`). For a guest, the data is always ready ([guest-mode.md section 6](guest-mode.md#6-tour-install-and-whats-new)) |
 
 ## 2. The data file
 
@@ -86,7 +86,7 @@ In each row, the newest text is `0.1.0-alpha.3`, nothing of section 5 shows and 
 | 4 skipped releases: seen `0.1.0-alpha.3`, texts for alpha.4 to alpha.7 | Show alpha.7, alpha.6 and alpha.5, then the line about Settings. On close, write `0.1.0-alpha.7` |
 | New account, also if the app starts on Script | Write, before the tour. No popup, also not after the tour |
 | Old account on a new device, the first pull ends in time | Decide with the pulled events: nothing if the account saw the newest text, or else show |
-| Signed out | No popup and no decision: the sign-in page is in place of home. The first visit after the sign-in decides |
+| Signed out, and no guest | No popup and no decision: the first page is in place of home. The first visit after the sign-in, or after the start as a guest, decides |
 | Second account on the same device | Decide from the events of that account only. What the first account saw does not count |
 | Second device online, the first device closed the popup and synced | Nothing. The pull brings the event before the decision. If the pull does not end in time, the popup can show again |
 | Second device offline | Show, if its own log has no event for this version. Each device can then write its own event. Both events stay in the log, and the highest version wins |
