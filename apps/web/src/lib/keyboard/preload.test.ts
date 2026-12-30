@@ -28,8 +28,8 @@ describe('keyboardTarget preload', () => {
     await vi.waitFor(() => expect(append).toHaveBeenCalled());
 
     expect(append).toHaveBeenCalledTimes(1);
-    const probe = append.mock.calls[0][0] as HTMLElement;
-    expect(probe.textContent).toContain(teluguLayout.pages[0].rows[0][0].glyph);
+    const probe = append.mock.calls[0]![0] as HTMLElement;
+    expect(probe.textContent).toContain(teluguLayout.pages[0]!.rows[0]![0]!.glyph);
     expect(probe.getAttribute('aria-hidden')).toBe('true');
     expect(probe.style.visibility).toBe('hidden');
     expect(probe.isConnected).toBe(false);
