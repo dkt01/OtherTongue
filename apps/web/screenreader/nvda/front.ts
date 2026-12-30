@@ -33,14 +33,17 @@ $class = [System.Text.StringBuilder]::new(256)
 `;
 
 /**
- * Clicks the empty part of the tab bar of the browser window whose title starts with
- * `$env:OT_PAGE_TITLE`. A click outside the Search window closes it, as for a person. The click does
- * not reach the page.
+ * Clicks the empty part of the tab bar of the browser window. A click outside the Search window
+ * closes it, as for a person. The click does not reach the page.
+ *
+ * It finds the window by the name of the browser of Playwright, not by the title of the page. The
+ * app can show a heading before it sets the title: the list of culture notes still had the title
+ * "Other Tongue" then, so no window matched (CI run 52782971038).
  */
 export const CLICK_BROWSER = `${NATIVE}
 [void][OtherTongue.Win]::SetProcessDPIAware()
 $browser = Get-Process chrome -ErrorAction SilentlyContinue |
-  Where-Object { $env:OT_PAGE_TITLE -and $_.MainWindowTitle.StartsWith($env:OT_PAGE_TITLE) } | Select-Object -First 1
+  Where-Object MainWindowTitle -Like '*Google Chrome for Testing' | Select-Object -First 1
 if (-not $browser) { 'no browser window'; return }
 $rect = [OtherTongue.Win+Rect]::new()
 [void][OtherTongue.Win]::GetWindowRect($browser.MainWindowHandle, [ref]$rect)
@@ -54,15 +57,15 @@ Start-Sleep -Milliseconds 500
 `;
 
 /** A failure here must not hide the result of the test, so it returns the error as text. */
-function powershell(script: string, env: Record<string, string> = {}): string {
-  const all: NodeJS.ProcessEnv = { ...process.env, ...env };
+function powershell(script: string): string {
+  const env: NodeJS.ProcessEnv = { ...process.env };
   // The module path of PowerShell 7 breaks Windows PowerShell.
-  delete all.PSModulePath;
+  delete env.PSModulePath;
   try {
     return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], {
       input: asOneBlock(script),
       encoding: 'utf8',
-      env: all,
+      env,
       timeout: 60_000,
       windowsHide: true,
     }).trim();
@@ -80,10 +83,10 @@ const asOneBlock = (script: string) => `& {\n${script}\n}\n\n`;
 export const frontWindow = (): string => powershell(REPORT);
 
 /** Closes the Search window if it is in front. It logs the window that is in front. */
-export function leaveWindowsSearch(pageTitle: string): void {
+export function leaveWindowsSearch(): void {
   const front = frontWindow();
   console.log(`Window in front: ${front}`);
   if (!front.startsWith('process=SearchHost ')) return;
-  console.log(powershell(CLICK_BROWSER, { OT_PAGE_TITLE: pageTitle }));
+  console.log(powershell(CLICK_BROWSER));
   console.log(`Window in front after the click: ${frontWindow()}`);
 }
