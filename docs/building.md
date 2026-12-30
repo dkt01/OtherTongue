@@ -2304,12 +2304,13 @@ Rules for `ci.yml`:
 
 On a pull request, the job `Changed files` runs first. It runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which lists the files that the pull request changes. A job is skipped only when no changed file can affect it. A push to `main` and a release run skip nothing.
 
-The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
+The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script that is not a factory script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
 
 | Changed files | Jobs that run |
 |---|---|
 | Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, the HTML mockups in `design/` but not in `design/keyboard/`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
 | Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| [Factory files](#factory-files): the factory scripts and their tests, and the `.mjs`, `.json` and `.yaml` files in `.claude/`, `.agents/` and `.codex/` | `Web tests` and `Web checks` |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
 | `docs/specs/romanization.md`, `docs/specs/kinship.md`, `docs/specs/keyboard.md` and `docs/legal/alpha-1-privacy-note.md` | The web jobs |
@@ -2325,6 +2326,12 @@ The web jobs are `Web tests`, `Web checks`, all `End-to-end shard` jobs, `End-to
 `Secret scan (gitleaks)` and `Content (schema, validate)` always run. For the content job, [ADR-0008](adr/0008-content-schema.md) section 14, CI job rule 2 requires this. The secret scan job has no skip test. A skipped required check counts as passed, so all 7 required checks report.
 
 `Web checks` and `Rust dependencies (cargo-deny)` check for new advisories. A pull request that skips one of these jobs does not do its advisory check. The push to `main` runs both jobs.
+
+#### Factory files
+
+A factory script runs the software factory, not the app. Only `npm test` (in `Web tests`) and the format and lint checks (in `Web checks`) use it. The list `FACTORY_SCRIPTS` in `scripts/ci-changes.mjs` names these scripts. `scripts/factory-usage.py` and its test are also factory files.
+
+A new script runs every job until it is in the list. Do not add a script that another job runs, for example `scripts/gate.mjs`. `scripts/ci-changes.mjs` is not in the list, because it decides which jobs run. `npm run test:scripts` fails if code of another job names a factory script. A change to `package.json` runs every job, also when it only adds a test file to `test:scripts`.
 
 A test or a build can start to read a new document. Then add a rule to `scripts/ci-changes.mjs`. A change to that script needs the same review as a change to `ci.yml`, because it decides which jobs run.
 
