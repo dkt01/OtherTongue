@@ -21,6 +21,7 @@ Make options only for a design question that the standard does not answer. Each 
 3. Show each option in light and dark mode, and at phone width and desktop width.
 4. Use real Telugu text from `content/` (or the seed list) so the human sees real script shaping. Use `lang="te"`. To render an option, follow "Render a page" in `.claude/agents/accessibility.md`.
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.
+   If you generate the HTML, follow the generator rule in [Design mockups](../../docs/building.md#design-mockups).
 6. Stop. Report to the orchestrator that the options are ready. Do not make the human bead. The orchestrator runs `accessibility`, adds its notes to the README, and then makes the bead.
 
 ## Images on GitHub
