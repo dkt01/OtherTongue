@@ -32,10 +32,11 @@ async function stored(page: Page, userId: string) {
         request.onerror = () => reject(request.error);
       });
     const db = await wait(indexedDB.open(name));
-    const all = (table: string) =>
-      wait(db.transaction(table).objectStore(table).getAll() as IDBRequest<Row[]>);
-    const events = await all('events');
-    const outbox = await all('outbox');
+    // One transaction for the 2 reads. The app can write an event of `byApp` at this time. With 2
+    // transactions, its outbox row can be in the result while its event is not.
+    const both = db.transaction(['events', 'outbox']);
+    const all = (table: string) => wait(both.objectStore(table).getAll() as IDBRequest<Row[]>);
+    const [events, outbox] = await Promise.all([all('events'), all('outbox')]);
     db.close();
     return { events, outbox };
   }, `ot-user-${userId}`);

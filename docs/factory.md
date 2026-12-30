@@ -276,7 +276,7 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 
 The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model. The builder agents are an exception: in Codex, `builder-rust` and `builder-web` use `gpt-6.2-sol`.
 
-The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--model sonnet --effort medium`. The human decided this on 2026-12-13. A change needs a new decision of the human. The two flags replace the user default in these sessions. The variable `CLAUDE_CODE_EFFORT_LEVEL` is stronger than `--effort`. If it overrides the pinned effort, `/dispatch` launches nothing. `node scripts/doctor.mjs --dispatch` shows the pin and warns when the user default differs.
+The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--model sonnet --effort medium`. The runner of the [factory queue](factory-queue.md) uses the same flags. The human decided this on 2026-12-13. A change needs a new decision of the human. The two flags replace the user default in these sessions. The variable `CLAUDE_CODE_EFFORT_LEVEL` is stronger than `--effort`. If it overrides the pinned effort, `/dispatch` launches nothing. `node scripts/doctor.mjs --dispatch` shows the pin and warns when the user default differs.
 
 Each agent in `.claude/agents/` names its model, so the session model does not change it. An agent with no model of its own, for example `general-purpose`, takes the session model. A session that you start by hand takes your user default.
 
@@ -371,9 +371,15 @@ A session is one Claude Code or Codex conversation.
 4. To choose work and start it, run [`/dispatch`](../.claude/skills/dispatch/SKILL.md) in a short session. `/dispatch --plan` only shows the picks. `bd ready` and `pm` also help you choose. Do not build in that session.
 5. Run `node scripts/factory-status.mjs --text` to see the factory status. The report includes PRs, worktrees, branches and sessions. It changes nothing. See [Factory status](building.md#factory-status).
 
+### Factory queue
+
+The factory queue takes many beads in one request. Its runner is a script with no model call. It starts the bead sessions, cleans up, and parks a session that has a question. [factory-queue.md](factory-queue.md) has all its rules. It is specified, but not built (epic OtherTongue-cce6).
+
+Only the runner can stop a queue session, or remove the build files of a parked bead, without a question. It can do this only with the proofs in sections 7 and 8 of that file. It never removes a container, an image or a branch: `/cleanup` does. An agent does not get this authority. The runner never merges a PR, approves a gate, runs `bd dolt push` or exports beads.
+
 ### Parallel sessions
 
-Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, use the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill to start background sessions. It holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
+Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, two things start background sessions: the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill, and the runner of the [factory queue](#factory-queue) when it is built. `/dispatch` holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
 
 ```sh
 claude agents   # list the sessions, read their state, answer their questions
@@ -387,7 +393,7 @@ A background session cannot answer a permission prompt, so it stalls. Do not use
 2. Start only one session for a bead at a time. The bead claim does not stop a second session.
 3. A stack has one worktree. Run only one session for each stack at a time.
 4. After a merge, only one session at a time runs `gh stack sync`.
-5. All sessions share your usage limits, CPU and disk. `/dispatch` runs at most 6 bead sessions unless your request gives a number. With `max=N`, the total never passes N. If a count of new sessions makes the total more than 6, it warns you, asks and waits. If it cannot ask, it starts only up to 6.
+5. All sessions share your usage limits, CPU and disk. `/dispatch` runs at most 6 bead sessions unless your request gives a number. With `max=N`, the total never passes N. If a count of new sessions makes the total more than 6, it warns you, asks and waits. If it cannot ask, it starts only up to 6. The queue runner has its own maximum. It counts all bead sessions, also those that it did not start.
 
 In Codex, open one Codex session for each bead. The same rules apply. In a sandboxed Codex session, `$dispatch` only shows the picks and the commands.
 
