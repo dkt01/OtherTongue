@@ -2186,7 +2186,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test, layout groups of the word path and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`). `lesson-install.spec.ts` runs in WebKit only. | No | The `End-to-end shard` jobs |
-| Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
+| Fold-time guard, TTI budget and [keyboard timings](specs/keyboard.md#9-performance-budget) (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
 | [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
