@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatBead, main } from './bead.mjs';
-// Runs the bead-result tests in test:scripts without a change of package.json.
+// PR 634 owned package.json when this was added, so test:scripts runs these tests from here.
+// Remove this import when test:scripts lists bead-result.test.mjs.
 import './bead-result.test.mjs';
 
 const bead = {

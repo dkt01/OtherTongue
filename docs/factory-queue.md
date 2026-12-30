@@ -196,6 +196,8 @@ node scripts/bead-result.mjs <bead-id> <record.json> [--session <id>]
 | `result_at` | UTC time |
 | `result_after_merge` | `none`, or `steps` |
 
+`bd` stores a numeric `result_pr` as a JSON number. A reader must not compare it strictly with a string.
+
 Long text is in a bead note. The command adds it in the same `bd update` call as the keys. A record with no long text has no note. The first line of the note is `result <result_at>`. Each next line is one field, with one of these prefixes, in this order:
 
 ```text
@@ -207,9 +209,10 @@ Recommendation: <text>
 Reason: <why the session stopped>
 Not saved: <what is not committed or pushed>
 After merge: <step>
+end result
 ```
 
-A `question` has `Question:`, 2 to 4 `Option <n>:` lines and `Recommendation:`. A `stopped` record has `Reason:`. Both can have `Not saved:` lines. Each result can have `After merge:` lines. There are no blank lines, and each line break inside a text becomes a space. The note ends at the end of the notes, or before the first line with no such prefix. To read a record, use the note whose first line has the `result_at` of the metadata.
+A `question` has `Question:`, 2 to 4 `Option <n>:` lines and `Recommendation:`. A `stopped` record has `Reason:`. Both can have `Not saved:` lines. Each result can have `After merge:` lines. There are no blank lines, and each line break inside a text becomes a space. The last line is always `end result`. The note ends at the first `end result` line, so a note that is appended later is not part of the record. To read a record, use the note whose first line has the `result_at` of the metadata.
 
 An escalated PR is a `question`. A new record replaces all keys. Old notes stay.
 

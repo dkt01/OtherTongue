@@ -5,7 +5,10 @@ import { main } from './bead-result.mjs';
 const AT = '2026-12-30T12:00:00.000Z';
 
 /** Runs main with a stub bd. `record` is an object, or the raw text of the file. */
-function call(record, { argv = ['OtherTongue-x', 'r.json'], env, reply = { status: 0 } } = {}) {
+function call(
+  record,
+  { argv = ['OtherTongue-x', 'r.json'], env, read, reply = { status: 0 } } = {},
+) {
   const calls = [];
   const errors = [];
   const code = main(argv, {
@@ -14,7 +17,7 @@ function call(record, { argv = ['OtherTongue-x', 'r.json'], env, reply = { statu
     err: (line) => errors.push(line),
     env: env ?? { CLAUDE_CODE_SESSION_ID: 'claude-1', CODEX_THREAD_ID: 'codex-1' },
     now: () => new Date(AT),
-    read: () => (typeof record === 'string' ? record : JSON.stringify(record)),
+    read: read ?? (() => (typeof record === 'string' ? record : JSON.stringify(record))),
   });
   return { code, calls, errors: errors.join('\n') };
 }
@@ -64,7 +67,7 @@ test('a ready record with no step left has metadata and no note', () => {
 test('a ready record lists each step after the merge', () => {
   const { metadata, note } = written(call({ ...ready, after_merge: ['Run\nit', 'Check it'] }));
   assert.equal(metadata.result_after_merge, 'steps');
-  assert.equal(note, `result ${AT}\nAfter merge: Run it\nAfter merge: Check it`);
+  assert.equal(note, `result ${AT}\nAfter merge: Run it\nAfter merge: Check it\nend result`);
 });
 
 test('a question record has one line for each field', () => {
@@ -82,6 +85,7 @@ test('a question record has one line for each field', () => {
       'Recommendation: A',
       'Not saved: src/a.rs',
       'After merge: Deploy',
+      'end result',
     ].join('\n'),
   );
 });
@@ -89,14 +93,7 @@ test('a question record has one line for each field', () => {
 test('a stopped record has the reason', () => {
   const { metadata, note } = written(call({ ...stopped, pr: 9 }));
   assert.deepEqual(metadata, keys('stopped', '9', 'none'));
-  assert.equal(note, `result ${AT}\nReason: The gate fails.`);
-});
-
-test('each record sets all the keys, so it replaces an old record', () => {
-  for (const record of [ready, question, stopped]) {
-    const { metadata } = written(call(record));
-    assert.deepEqual(Object.keys(metadata), Object.keys(keys()));
-  }
+  assert.equal(note, `result ${AT}\nReason: The gate fails.\nend result`);
 });
 
 test('takes the session id from --session, then Claude Code, then Codex', () => {
@@ -152,6 +149,7 @@ test('refuses wrong arguments and a missing session id', () => {
   const wrong = [
     { argv: [] },
     { argv: ['OtherTongue-x'] },
+    { argv: ['bad id', 'r.json'] },
     { argv: ['OtherTongue-x', 'r.json', 'more'] },
     { argv: ['OtherTongue-x', 'r.json', '--force'] },
     { argv: ['OtherTongue-x', 'r.json', '--session', 'a b'] },
@@ -162,6 +160,16 @@ test('refuses wrong arguments and a missing session id', () => {
     const { code, calls } = call(ready, options);
     assert.deepEqual([code, calls.length], [2, 0], JSON.stringify(options));
   }
+});
+
+test('says "as JSON" only for a parse error', () => {
+  const read = () => {
+    throw new Error('ENOENT');
+  };
+  const missing = call(ready, { read });
+  assert.deepEqual([missing.code, missing.calls.length], [2, 0]);
+  assert.match(missing.errors, /cannot read r\.json: ENOENT/);
+  assert.match(call('not json').errors, /cannot read r\.json as JSON:/);
 });
 
 test('gives an error when bd fails or times out', () => {

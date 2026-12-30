@@ -16,9 +16,9 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
 
 ## 1. Check the bead
 0. Look for earlier work. Run `git fetch origin`, then `git branch -a --list "*bead/<id>-*"`. Find the PR with `gh pr list --state all --limit 1000 --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`. Without `--limit`, the command reads only 30 PRs. If a branch or a PR exists, go to section 1b.
-1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. Look for a `Model:` line in the description and the notes. If there is one, obey [Model line of a bead](../../../docs/factory.md#model-line-of-a-bead) for each subagent that does the work of the bead. If the session cannot use that model, tell the human. Add a bead note with the reason. Then stop before you claim the bead. If the bead has no description, stop and report. If it has no acceptance criteria, do not write them yourself and do not end the session. Start `pm` as a subagent (description `<bead> intake r1 pm`) to write them. Add its note to the bead. Continue when the bead has criteria that `pm` wrote. Stop only if `pm` makes a `human` bead. Then the record is a `question`.
-2. If the bead has label `human`, stop and report the blocker ([Result record](#result-record)).
-   - If the bead has an open blocking dependency, stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
+1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. Look for a `Model:` line in the description and the notes. If there is one, obey [Model line of a bead](../../../docs/factory.md#model-line-of-a-bead) for each subagent that does the work of the bead. If the session cannot use that model, tell the human. Add a bead note with the reason. Write a `stopped` record ([Result record](#result-record)). Then stop before you claim the bead. If the bead has no description, stop and report. If it has no acceptance criteria, do not write them yourself and do not end the session. Start `pm` as a subagent (description `<bead> intake r1 pm`) to write them. Add its note to the bead. Continue when the bead has criteria that `pm` wrote. Stop only if `pm` makes a `human` bead. Then write a `question` record ([Result record](#result-record)).
+2. If the bead has label `human`, stop and report the blocker. Write a `question` record if the human can unblock the work by a choice. If not, write a `stopped` record ([Result record](#result-record)).
+   - If the bead has an open blocking dependency, write a `stopped` record ([Result record](#result-record)) and stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
    - If the notes say `stacked on <parent-id>`, the parent PR must have the label `ready for human`. If it has no open PR, or is not ready, stop.
    - To check, run `gh pr list --state open --json number,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<parent-id>-"))'`.
    - Then run `git branch --list "bead/<parent-id>-*"` to find a local branch.
@@ -172,25 +172,25 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## Result record
-A script reads this record to know how the session ended (`docs/factory-queue.md`). Write it as the last change to the bead, before your report. Write the JSON file in a temporary folder, not in the shared checkout. Then run this command in the bead worktree, or in the current checkout if there is no worktree. `--help` lists the fields.
+A script reads this record to know how the session ended (`docs/factory-queue.md`). Write it as the last change to the bead, before your report. Write the JSON file in a temporary folder, not in the shared checkout. Then run this command in the bead worktree. If there is no worktree, run it in the shared checkout. The command changes no project file. To see the fields of the file, run the command with `--help`.
 
 ```sh
 node scripts/bead-result.mjs <bead-id> <record.json>
 ```
 
-In Codex, add `--session "$CODEX_THREAD_ID"`.
+In Codex, also give `--session`. A Codex session can inherit `CLAUDE_CODE_SESSION_ID`, and that value wins over `CODEX_THREAD_ID`. In a POSIX shell, add `--session "$CODEX_THREAD_ID"`. In PowerShell, add `--session $env:CODEX_THREAD_ID`.
 
 - `ready`: the PR is ready for the human.
 - `question`: the human can unblock the work by a choice. Give the full question, 2 to 4 options and your recommendation, so that the human can answer without the session log. This includes each question to the human and an escalated PR.
-- `stopped`: each other failure or blocker. Also use it if the PR merged and the bead must stay open.
+- `stopped`: a different failure or blocker stopped the session. Also use this result if the PR merged and the bead must stay open.
 
-`after_merge` lists each step that is left after the merge: criteria that need the merge, the cleanup outside the worktree (section 8, step 6) and stacked steps. Do not list the removal of the worktree or `bd close`. Use `[]` only if no step is left, because the queue runner then closes the bead.
+`after_merge` lists each step that is left after the merge. List each acceptance criterion that needs the merge. List the cleanup outside the worktree (section 8, step 6). For a stacked bead, list the stack steps of section 8, step 5 (rules 8 to 12 of `docs/stacked-prs.md`). Do not list the removal of the worktree or `bd close`. Use `[]` only if no step is left. The queue runner can then close the bead, if the conditions of [section 7 of the queue specification](../../../docs/factory-queue.md#7-what-the-runner-can-stop-delete-and-close) hold.
 
 Write no record if the bead is closed. A turn that ends only to wait for a background command or subagent does not end the session.
 
 If the prompt says "The factory queue started this session. Do not open a question dialog.", do not open a question dialog. To ask a question:
 
-1. Save the work: commit and push on the bead branch when the gates permit.
+1. Save the work: if the selected gates pass, commit and push on the bead branch.
 2. Write the `question` record. List in `unsaved` what you did not commit or push.
 3. Report the question and what is not saved. Then end the turn.
 

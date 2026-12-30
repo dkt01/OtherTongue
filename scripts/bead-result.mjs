@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BD_ENV } from './factory-status.mjs';
 
-export const HELP = `Usage: node scripts/bead-result.mjs <bead-id> <record.json> [--session <id>]
+const HELP = `Usage: node scripts/bead-result.mjs <bead-id> <record.json> [--session <id>]
 
 Writes the result record of this session to the bead. A new record replaces the old one.
 The session id is --session, else CLAUDE_CODE_SESSION_ID, else CODEX_THREAD_ID.
@@ -35,7 +35,7 @@ const FIELDS = {
 };
 
 /** An error in the arguments or the record. Nothing is written. */
-export class InvalidError extends Error {}
+class InvalidError extends Error {}
 
 // Each field is one line of the note.
 const oneLine = (text) => text.replace(/[\s\p{Cc}]+/gu, ' ').trim();
@@ -52,7 +52,7 @@ function listField(value, name) {
 }
 
 /** Returns the record with each text on one line. Throws InvalidError. */
-export function checkRecord(input) {
+function checkRecord(input) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new InvalidError('the record must be a JSON object');
   }
@@ -97,7 +97,7 @@ export function checkRecord(input) {
 }
 
 /** The note with the long text, or null if the record has none. */
-export function formatNote(record, at) {
+function formatNote(record, at) {
   const lines = [
     ...(record.question ? [`Question: ${record.question}`] : []),
     ...(record.options ?? []).map((option, i) => `Option ${i + 1}: ${option}`),
@@ -106,11 +106,12 @@ export function formatNote(record, at) {
     ...record.unsaved.map((text) => `Not saved: ${text}`),
     ...record.afterMerge.map((step) => `After merge: ${step}`),
   ];
-  return lines.length ? [`result ${at}`, ...lines].join('\n') : null;
+  // The last line keeps a note that is appended later out of the record.
+  return lines.length ? [`result ${at}`, ...lines, 'end result'].join('\n') : null;
 }
 
 /** The arguments of the one bd call. It sets all the keys, so no old value stays. */
-export function updateArgs(id, record, session, at) {
+function updateArgs(id, record, session, at) {
   const metadata = {
     result: record.result,
     result_pr: record.pr ?? 'none',
@@ -158,10 +159,16 @@ function readInput(argv, env, read) {
     throw new InvalidError('no valid session id. Give --session <id>.');
   }
 
+  let text;
+  try {
+    text = read(file);
+  } catch (error) {
+    throw new InvalidError(`cannot read ${file}: ${error.message}`);
+  }
   let input;
   try {
     // Windows PowerShell writes a byte order mark.
-    input = JSON.parse(read(file).replace(/^\uFEFF/, ''));
+    input = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (error) {
     throw new InvalidError(`cannot read ${file} as JSON: ${error.message}`);
   }
