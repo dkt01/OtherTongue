@@ -6,7 +6,7 @@ members = ["apps/api"]
 edition = "2024"
 license = "BSD-3-Clause"
 repository = "https://github.com/dkt01/OtherTongue"
-rust-version = "1.100"
+rust-version = "1.101"
 publish = false
 
 [workspace.lints.rust]
