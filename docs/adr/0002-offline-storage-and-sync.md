@@ -81,9 +81,9 @@ Rules:
 Amended 2026-12-29 (bead OtherTongue-oacy.2). The human accepted the decision record of this amendment on 2026-12-29. The question asked if v1 can be simpler. The human selected "Keep all (Recommended)", with the text: "The plan as described. The iPhone rule stops a guest from installing into an empty app." Approval of this text is pending: the human approves it at the merge of the PR of that bead. The amendment makes these changes:
 
 - "Local databases": rules 6 and 7 (new), and the rows `ot-content` and `ot-user-<userId>`.
-- "Storage durability and eviction", rule 1: no install prompt for a guest on an iPhone or iPad.
+- "Storage durability and eviction", rule 1: no install prompt for a guest on iOS (an iPhone or iPad).
 - "Shared devices and sign-out", rule 7 (new).
-- Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. If not, older guest practice falls on one day after the move. A wrong, slow clock can then also keep a time up to 365 days before the account.
+- Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. With 1 day, older guest practice falls on one day after the move. The cost: an event from a device with a slow clock can keep a wrong time, up to 365 days before the account creation.
 
 ### Content packs
 

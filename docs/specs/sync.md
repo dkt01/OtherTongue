@@ -38,7 +38,7 @@ No other field is allowed. An event is at most 4 096 bytes as compact JSON.
 
 The server limits the stored `occurredAt` (ADR-0002, question Q1):
 
-- The earliest value is the account creation time minus 1 day. Bead OtherTongue-oacy.14 changes it to 365 days, for the progress of a guest ([guest-mode.md section 7](guest-mode.md#7-api)).
+- The earliest value is the account creation time minus 1 day. Bead OtherTongue-oacy.14 changes 1 day to 365 days, so that guest progress keeps its times after the move ([guest-mode.md section 7](guest-mode.md#7-api)).
 - The latest value is the time of the push plus 5 minutes.
 
 A time outside this range is moved to the nearer limit. A pull returns the limited value. The duplicate check compares the value that the client sent.
