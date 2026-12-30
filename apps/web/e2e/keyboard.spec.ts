@@ -1,10 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
-import { storedSetting } from './lib/lesson';
+import { heading, openLesson, press, storedSetting } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
+import { typingOnly } from './lib/task-layout';
 
-// Keyboard spec sections 4.1.1 (tests 1 to 6 and 8), 4.2, 5.3 and 7. The app has no screen with
-// a keyboard field yet, so the tests add the fields of E2eHarness.svelte.
+// Keyboard spec sections 4.1.1 (tests 1 to 6 and 8), 4.2, 5.3, 7 and 12.3. Most tests add the
+// fields of E2eHarness.svelte. A title with "12.3 group N" covers that group of the table. The
+// project `webkit-keyboard` runs the groups that the table gives to WebKit (playwright.config.ts).
+// keyboard-a11y.spec.ts has the groups 6, 10, 12, 13, 14, 16 and 18, and parts of 5 and 7.
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -13,12 +16,16 @@ const second = (page: Page) => page.getByLabel('Second field');
 const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atomic="true"]');
 
 /**
- * Adds the fields after the home screen has its lessons. With no content pack, as in CI, the home
- * screen shows a load error that takes the focus, and that can happen after a field got it. So
- * each test serves the test course before it opens the app.
+ * Adds the fields after the home screen has its lessons or its load error. The load error takes the
+ * focus, and that can happen after a field got it. So each test serves the test course before it
+ * opens the app. WebKit does not take the test course, and the keyboard does not need it.
  */
 async function addFields(page: Page) {
-  await expect(link(page, 'Open lesson 1')).toBeVisible();
+  await expect(
+    link(page, 'Open lesson 1')
+      .or(page.getByRole('heading', { name: 'The lessons could not load' }))
+      .or(page.getByRole('heading', { name: 'No lessons yet' })),
+  ).toBeVisible();
   await page.evaluate(() => window.otKeyboardHarness!());
 }
 
@@ -38,6 +45,9 @@ async function expectOpenOn(page: Page, field: ReturnType<typeof first>) {
   await expect(field).toBeFocused();
   await expect(panel(page)).toBeVisible();
 }
+
+const caretOf = (page: Page) =>
+  first(page).evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd]);
 
 /** A point in the gap between the first two keys, and one in the padding of the panel. */
 async function deadPoints(page: Page) {
@@ -111,7 +121,7 @@ test('5: a click on a second field keeps the panel and moves the target', async 
   await expect(second(page)).toHaveValue('క');
 });
 
-test('6: a press in a gap or on the padding keeps the focus', async ({ page }) => {
+test('12.3 group 8: 6: a press in a gap or on the padding keeps the focus', async ({ page }) => {
   await focusFirst(page);
   for (const point of await deadPoints(page)) {
     await page.mouse.click(point.x, point.y);
@@ -133,11 +143,42 @@ test('one click types one character at the caret', async ({ page }) => {
   await key(page, 'ka').click();
   await expect(first(page)).toHaveValue('aకb');
   await expect(first(page)).toBeFocused();
-  const caret = await first(page).evaluate((field: HTMLInputElement) => [
-    field.selectionStart,
-    field.selectionEnd,
-  ]);
-  expect(caret).toEqual([2, 2]);
+  expect(await caretOf(page)).toEqual([2, 2]);
+});
+
+test('12.3 group 1: clicks on keys of both pages type a word, with the caret at its end', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  const pages = panel(page).locator('.page');
+  await pages.first().click();
+  await key(page, 'a').click();
+  await pages.nth(1).click();
+  for (const id of ['ma', 'virama', 'ma']) await key(page, id).click();
+  await expect(first(page)).toHaveValue('అమ్మ');
+  await expect(first(page)).toBeFocused();
+  expect(await caretOf(page)).toEqual([4, 4]);
+});
+
+test('12.3 group 15: an arrow key to after a consonant shows the sign row', async ({ page }) => {
+  await focusFirst(page);
+  for (const id of ['ka', 'ma', 'sign-aa']) await key(page, id).click();
+  await expect(first(page)).toHaveValue('కమా');
+  // After a vowel sign, there is no sign row.
+  const signs = panel(page).getByRole('group', { name: 'Vowel signs' });
+  await expect(signs).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft');
+  await expect(signs).toBeVisible();
+});
+
+test('12.3 group 3: a physical keyboard types Latin text, and the panel does not change it', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  await page.keyboard.type('amma Ka');
+  await expect(first(page)).toHaveValue('amma Ka');
+  await expect(first(page)).toBeFocused();
+  await expect(panel(page)).toBeVisible();
 });
 
 test('a caret move updates the context', async ({ page }) => {
@@ -148,7 +189,9 @@ test('a caret move updates the context', async ({ page }) => {
   await expect(panel(page)).toHaveAttribute('data-context', 'default');
 });
 
-test('a drag off a key, then Enter on it, types one character each time', async ({ page }) => {
+test('12.3 group 9: a drag off a key, then Enter on it, types one character each time', async ({
+  page,
+}) => {
   await focusFirst(page);
   const box = (await key(page, 'ka').boundingBox())!;
   const [gap] = await deadPoints(page);
@@ -263,11 +306,7 @@ test.describe('touch', () => {
 
   test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
     await open(page);
-    await first(page).tap();
-    await key(page, 'ka').tap();
-    await expect(first(page)).toHaveValue('క');
-    await key(page, 'sign-i').tap();
-    await expect(first(page)).toHaveValue('కి');
+    await tapLetterAndSign(page);
     for (const point of await deadPoints(page)) {
       // A tap near a key can go to the key (spec section 14, item 9): check focus only.
       await page.touchscreen.tap(point.x, point.y);
@@ -275,6 +314,40 @@ test.describe('touch', () => {
     }
   });
 });
+
+async function tapLetterAndSign(page: Page) {
+  await first(page).tap();
+  await key(page, 'ka').tap();
+  await expect(first(page)).toHaveValue('క');
+  await key(page, 'sign-i').tap();
+  await expect(first(page)).toHaveValue('కి');
+}
+
+// Group 2 of 12.3: a touch device profile for each engine that the table names.
+for (const [name, engine, device] of [
+  ['Pixel-class Chromium', 'chromium', devices['Pixel 7']!],
+  ['iPhone-class WebKit', 'webkit', devices['iPhone 14']!],
+] as const) {
+  test.describe(name, () => {
+    test.skip(({ browserName }) => browserName !== engine, `${name} only`);
+    // The browser comes from the project: `defaultBrowserType` cannot be set in a group.
+    const profile: Partial<typeof device> = { ...device };
+    delete profile.defaultBrowserType;
+    test.use(profile);
+
+    test('12.3 group 2: taps type, the field keeps the focus, and the hide key closes the panel', async ({
+      page,
+    }) => {
+      await open(page);
+      await tapLetterAndSign(page);
+      await expect(first(page)).toHaveAttribute('inputmode', 'none');
+      await expectOpenOn(page, first(page));
+      await key(page, 'hide').tap();
+      await expect(panel(page)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Telugu keys' })).toBeFocused();
+    });
+  });
+}
 
 test('Enter calls onsubmit, breaks a line, or submits the form', async ({ page }) => {
   await focusFirst(page);
@@ -294,7 +367,7 @@ test('Enter calls onsubmit, breaks a line, or submits the form', async ({ page }
   await expect(page.getByTestId('sent')).toHaveText('క');
 });
 
-test('keys wait while the system keyboard composes a word', async ({ page }) => {
+test('12.3 group 4: keys wait while the system keyboard composes a word', async ({ page }) => {
   await focusFirst(page);
   const status = panel(page).getByRole('status');
   await expect(status).toHaveText('');
@@ -308,7 +381,7 @@ test('keys wait while the system keyboard composes a word', async ({ page }) => 
   await expect(status).toHaveText('');
 });
 
-test('the panel loads with no network', async ({ context, page }) => {
+test('12.3 group 11: the panel loads with no network', async ({ context, page }) => {
   await serveCourse(page);
   await page.goto('/');
   // The pack must be installed before the network goes away.
@@ -551,7 +624,9 @@ test('7.6: the toggle has the name, the panel id and a 44 x 44 px target', async
   await expect(toggle(page)).toHaveAttribute('aria-controls', id!);
 });
 
-test('4.1.1 test 7: Tab to the toggle, Enter, then Enter on the first key', async ({ page }) => {
+test('12.3 group 7: 4.1.1 test 7: Tab to the toggle, Enter, then Enter on the first key', async ({
+  page,
+}) => {
   await focusFirst(page);
   await page.keyboard.press('Tab');
   await expect(toggle(page)).toBeFocused();
@@ -564,6 +639,7 @@ test('4.1.1 test 7: Tab to the toggle, Enter, then Enter on the first key', asyn
   await page.keyboard.press('Enter');
   await expect(panel(page)).toBeVisible();
   await expect(key(page, 'ka')).toBeFocused();
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('7.6: the Alt+Down hint shows, is read until Alt+Down is used, and stays visible', async ({
@@ -682,7 +758,7 @@ test('5.1: a toggle press on an unfocused field opens a panel that the desktop u
 test.describe('5.1 on a touch device', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('the field has inputmode none, and only a character key from a physical keyboard collapses', async ({
+  test('12.3 group 3: the field has inputmode none, and only a character key from a physical keyboard collapses', async ({
     page,
   }) => {
     await open(page);
@@ -691,11 +767,17 @@ test.describe('5.1 on a touch device', () => {
     await expect(panel(page)).toBeVisible();
     // No Alt+Down hint on a touch device: the toggle is the way in.
     await expect(page.getByText(/Down: Telugu keys/)).toHaveCount(0);
-    for (const name of ['Tab', 'ArrowLeft', 'Escape', 'Shift', 'Backspace']) {
-      await first(page).press(name === 'Tab' ? 'Shift+Tab' : name);
+    const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+    // Check the panel before a new focus, which would open a collapsed panel again.
+    for (const name of [...arrows, 'Escape', 'Shift', 'Backspace', 'Tab', 'Alt+ArrowDown']) {
+      await first(page).press(name);
+      await expect(panel(page), name).toBeVisible();
       await first(page).focus();
-      await expect(panel(page)).toBeVisible();
     }
+    // Shift+Tab leaves the field group, so the panel closes. A new focus opens it.
+    await first(page).press('Shift+Tab');
+    await first(page).focus();
+    await expect(panel(page)).toBeVisible();
     await first(page).press('a');
     await expect(panel(page)).toHaveCount(0);
     await expect(first(page)).toHaveValue('a');
@@ -704,3 +786,162 @@ test.describe('5.1 on a touch device', () => {
     await expect(panel(page)).toBeVisible();
   });
 });
+
+// Group 17 of 12.3 (spec section 5.3, WCAG 2.4.11), and the placement check of KB-5b: on the
+// playground, which has an input at the top, a 3-line text area and an input at the bottom. The
+// height cap with each pointer type is in "layout by width" and "touch hide key" above.
+
+/** The field shows in full above the panel, and it is on top at its centre. */
+function fieldProblem(page: Page, selector: string) {
+  return page.evaluate((selector) => {
+    const field = document.querySelector<HTMLElement>(selector)!;
+    const keys = document.querySelector('#ot-keyboard-panel')!.getBoundingClientRect();
+    const box = field.getBoundingClientRect();
+    if (box.top < -0.5) return 'the field is above the view';
+    if (box.bottom > keys.top + 0.5) return 'the field is under the panel';
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit === field ? null : 'the field is covered';
+  }, selector);
+}
+
+/** The line of the caret of the text area is in the view and above the panel. */
+function caretLineProblem(page: Page) {
+  return page.evaluate(() => {
+    const area = document.querySelector<HTMLTextAreaElement>('#pg-long')!;
+    const keys = document.querySelector('#ot-keyboard-panel')!.getBoundingClientRect();
+    const style = getComputedStyle(area);
+    // `line-height: normal` has no px value: the content box holds the 3 rows of the area.
+    const line =
+      parseFloat(style.lineHeight) ||
+      (area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) /
+        area.rows;
+    const index = area.value.slice(0, area.selectionStart).split('\n').length - 1;
+    const top =
+      area.getBoundingClientRect().top +
+      parseFloat(style.borderTopWidth) +
+      parseFloat(style.paddingTop) +
+      index * line -
+      area.scrollTop;
+    if (top < -0.5) return 'the caret line is above the view';
+    return top + line > keys.top + 0.5 ? 'the caret line is under the panel' : null;
+  });
+}
+
+/** The key with the focus shows in full: in the key area of the panel, and on top. */
+function focusedKeyProblem(page: Page) {
+  return page.evaluate(() => {
+    const key = document.activeElement as HTMLElement;
+    const area = key.closest('.scroll');
+    if (!area) return null;
+    const box = key.getBoundingClientRect();
+    const view = area.getBoundingClientRect();
+    // Firefox can stop 1.15 px short of the last scroll position (the virama key at 568x320).
+    if (box.top < view.top - 1.5 || box.bottom > view.bottom + 1.5) return 'the key is cut';
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return key.contains(hit) ? null : 'the key is covered';
+  });
+}
+
+/**
+ * A phone with a touch screen, in Chromium. Firefox with `isMobile` lays the page out wider than
+ * the viewport, so there the pointer stays fine, as with the 400% zoom of a desktop.
+ */
+const phone = (width: number, height: number) =>
+  test.use({
+    viewport: { width, height },
+    hasTouch: async ({ browserName }, use) => use(browserName === 'chromium'),
+    isMobile: async ({ browserName }, use) => use(browserName === 'chromium'),
+  });
+
+for (const [width, height] of [...SHORT_VIEWPORTS, [320, 568]] as const) {
+  test.describe(`group 17 at ${width}x${height}`, () => {
+    phone(width, height);
+
+    for (const field of ['#pg-first', '#pg-long', '#pg-last']) {
+      test(`12.3 group 17: the panel does not cover ${field}, also while a key has the focus`, async ({
+        page,
+      }) => {
+        await page.goto('/#/dev/keyboard');
+        const input = page.locator(field);
+        if (field === '#pg-long') {
+          await input.fill('క\nక\nక');
+          await input.blur();
+          await expect(panel(page)).toHaveCount(0);
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
+        await input.focus();
+        await expect(panel(page)).toBeVisible();
+        const check = async () => {
+          const problem = () =>
+            field === '#pg-long' ? caretLineProblem(page) : fieldProblem(page, field);
+          await expect.poll(problem).toBeNull();
+        };
+        await check();
+        expect((await panel(page).boundingBox())!.height).toBeLessThanOrEqual(height / 2 + 0.1);
+        await page.keyboard.press('Alt+ArrowDown');
+        await expect(key(page, 'ka')).toBeFocused();
+        // Down through the key rows to the bottom row, then up again.
+        for (const name of ['', ...Array(5).fill('ArrowDown'), ...Array(5).fill('ArrowUp')]) {
+          if (name) await page.keyboard.press(name);
+          await expect.poll(() => focusedKeyProblem(page), { message: name }).toBeNull();
+        }
+        await check();
+      });
+    }
+  });
+}
+
+// The app has no sticky header of its own on a screen with the keyboard: the header of a lesson is
+// a pinned part, which stops to stick while the keyboard leaves too little room (design standard,
+// "Pinned parts", rules 7 and 8). So this test uses the typed step, with its header 80 px high.
+test.describe('group 17 with an 80 px app header', () => {
+  phone(320, 256);
+
+  test('12.3 group 17: the header does not stick, and neither it nor the panel covers the field', async ({
+    page,
+  }) => {
+    await openLesson(page, { data: typingOnly });
+    await press(page, 'Start lesson');
+    await expect(heading(page)).toHaveText('Type the word in Telugu');
+    await page.addStyleTag({ content: 'main.lesson > header { min-height: 80px; }' });
+    const field = page.getByRole('textbox', { name: 'Your answer in Telugu letters' });
+    await field.focus();
+    await expect(panel(page)).toBeVisible();
+    const header = page.locator('main.lesson > header');
+    expect((await header.boundingBox())!.height).toBeGreaterThanOrEqual(80);
+    await expect(header).not.toHaveCSS('position', /sticky|fixed/);
+    await expect.poll(() => fieldProblem(page, 'main.lesson input[type="text"]')).toBeNull();
+    const headerBox = (await header.boundingBox())!;
+    expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(
+      (await field.boundingBox())!.y + 0.5,
+    );
+  });
+});
+
+// Group 19 of 12.3: images of the panel for the Review Packet. They are in the test output folder.
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const [device, width, height] of [
+    ['phone', 360, 740],
+    ['desktop', 1280, 800],
+  ] as const) {
+    test(`12.3 group 19: a screenshot of the panel, ${colorScheme}, ${device}`, async ({
+      browserName,
+      page,
+    }, info) => {
+      test.skip(browserName !== 'chromium', 'Chromium only');
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height });
+      await page.goto('/#/dev/keyboard');
+      await page.locator('#pg-first').focus();
+      await expect(panel(page)).toBeVisible();
+      // With the sign row.
+      await key(page, 'ka').click();
+      await expect(key(page, 'sign-i')).toBeVisible();
+      await page.evaluate(async () => void (await document.fonts.ready));
+      await expect(panel(page)).toBeInViewport({ ratio: 1 });
+      const path = info.outputPath(`keyboard-${device}-${colorScheme}.png`);
+      await page.screenshot({ path });
+      await info.attach(`keyboard-${device}-${colorScheme}`, { path, contentType: 'image/png' });
+    });
+  }
+}

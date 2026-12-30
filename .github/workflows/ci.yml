@@ -840,7 +840,7 @@ jobs:
       - name: Install the Playwright browsers
         timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium
-      - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
+      - run: npm run test:e2e -- --project=fold-time --project=tti --project=keyboard-timing --no-deps --workers=1
 
   e2e-api:
     name: End-to-end real API

@@ -77,7 +77,7 @@ const union = (...names: string[]) => [...new Set(names)];
  * `/` covers all files in the folder. The first key that covers a file wins, so a key for one file
  * comes before the key of its folder. A folder selects the specs of the code that imports it too.
  * The specs `tti.spec.ts` and `fold-time.spec.ts` are timing tests: only a change of the timing
- * code selects them.
+ * code selects them. A change of the keyboard code selects `keyboard-timing.spec.ts`.
  */
 export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/src/lib/api/': ACCOUNT,
@@ -116,6 +116,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'forced-colors.spec.ts',
     'keyboard.spec.ts',
     'keyboard-a11y.spec.ts',
+    // A timing test: it runs in its own project.
+    'keyboard-timing.spec.ts',
     'recall.spec.ts',
     'typed-step-layout.spec.ts',
     'typing.spec.ts',
