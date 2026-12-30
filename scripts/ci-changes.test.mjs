@@ -166,8 +166,6 @@ describe('filter', () => {
   // path in the code. It cannot see a path that code joins from folder names at run time.
   test('each file that code names runs the jobs of that code', () => {
     const jobsOf = (source) => {
-      // Only `Rust tests` runs an integration test. For a source file, see `partsOf`.
-      if (/^apps\/api\/tests\/.*\.rs$/.test(source)) return ['rust-test'];
       if (/^apps\/api\/.*\.rs$/.test(source)) return ['rust-test', 'rust-check'];
       // A source of the app or the site can be a build input, so each web job can read it. A
       // `.test.` file runs only in `Web tests`.
@@ -180,14 +178,15 @@ describe('filter', () => {
       return [];
     };
     // A file that only the test module of a Rust source reads cannot change a result of
-    // `rust-check`. The module is last in its file: clippy rejects an item after it.
+    // `rust-check`. The module ends at its first `}` with no indent (`cargo fmt`). Code after
+    // it keeps the jobs of the source.
     const partsOf = (source, code) => {
       const jobs = jobsOf(source);
       if (!/^apps\/api\/src\/.*\.rs$/.test(source)) return [[code, jobs]];
-      const [main, ...tests] = code.split(/^#\[cfg\(test\)\]\s*mod \w+ \{/m);
+      const modules = /^#\[cfg\(test\)\]\s*mod \w+ \{[\s\S]*?^\}/gm;
       return [
-        [main, jobs],
-        [tests.join(''), ['rust-test']],
+        [code.replace(modules, ''), jobs],
+        [(code.match(modules) ?? []).join('\n'), ['rust-test']],
       ];
     };
     // Code that compares a name, writes it in a temporary folder or puts it in a message, and

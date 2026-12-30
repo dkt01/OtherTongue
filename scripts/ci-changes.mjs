@@ -31,7 +31,7 @@ export const JOBS = [
 ];
 
 const RUST = ['rust-test', 'rust-check'];
-// For a document that only a Rust test reads. Such a file cannot change a result of `rust-check`.
+// A document that only a Rust test reads cannot change a result of `rust-check`.
 const RUST_TEST = ['rust-test'];
 // The jobs that use the web app or its content packs.
 const WEB = ['web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api', 'caddy-image'];

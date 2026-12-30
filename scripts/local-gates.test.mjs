@@ -71,7 +71,7 @@ describe('plan', () => {
     });
   });
 
-  test('a change of a spec that only a Rust test reads runs no database gate', () => {
+  test('a change of a spec that only a Rust test reads runs cargo test and no check gate', () => {
     assertPlan(['docs/specs/progress.md'], {
       runs: [RUST, `SKIP=cargo-fmt,cargo-clippy,hook-tests ${PRE_COMMIT}`],
       skips: [WEB, E2E, 'cargo fmt --all -- --check', 'npm run test:api-contract'],
