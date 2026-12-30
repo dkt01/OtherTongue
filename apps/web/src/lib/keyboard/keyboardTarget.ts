@@ -70,7 +70,10 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     on(field, 'compositionstart', () => (attached.composing = true));
     on(field, 'compositionend', endComposing);
     on(field, 'input', () => {
-      if (controller.target === field) controller.refresh();
+      if (controller.target !== field) return;
+      controller.refresh();
+      // A key of the panel does not scroll to a new line, as the system keyboard does.
+      controller.showCaretLine(field);
     });
     // Q13: all engines send `selectionchange` to the document.
     on(document, 'selectionchange', () => {

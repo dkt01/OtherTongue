@@ -17,7 +17,11 @@ export interface Placement {
 }
 
 /** `scroller` is the element that scrolls the page: the root element, unless the app shell scrolls. */
-export function createPlacement(scroller: HTMLElement = document.documentElement): Placement {
+export function createPlacement(
+  scroller: HTMLElement = document.documentElement,
+  /** Runs after a reveal, for what `scrollIntoView` cannot do (rule 3: the caret line). */
+  revealed: (field: Element) => void = () => {},
+): Placement {
   const before = { padding: '', scrollPadding: '' };
   let active = false;
 
@@ -41,7 +45,9 @@ export function createPlacement(scroller: HTMLElement = document.documentElement
       scroller.style.scrollPaddingBottom = `${height}px`;
     },
     reveal(field) {
-      field?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (!field) return;
+      field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      revealed(field);
     },
     release,
   };

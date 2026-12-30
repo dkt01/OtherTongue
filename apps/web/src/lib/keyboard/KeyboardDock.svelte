@@ -23,7 +23,7 @@
   });
 
   const controller = $derived(dock.controller);
-  const placement = createPlacement();
+  const placement = createPlacement(undefined, (field) => dock.controller?.showCaretLine(field));
   const place = placeDock(() => dock.controller?.target ?? null, placement);
   // A new target field scrolls into view. This effect only reveals: it never releases or re-pads
   // the page, because the dock attachment (which does) does not depend on the target.

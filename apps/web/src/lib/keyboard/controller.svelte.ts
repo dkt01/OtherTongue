@@ -12,6 +12,7 @@ import type {
   KeyDef,
 } from '@othertongue/lang-te/keyboard';
 import { keyboardText as text } from '../i18n/en';
+import { showCaretLine } from './caret-line';
 import { getSettings } from '../settings/settings.svelte';
 import { keyboardLanguages, type KeyboardLanguage, type KeyboardLanguages } from './languages';
 import {
@@ -466,6 +467,16 @@ export class KeyboardController {
       if (this.#panel === panel) this.#panel = null;
     };
   };
+
+  /**
+   * Scrolls so that the caret line of a text area shows above the panel (section 5.3, rule 3).
+   * Other fields are one line high: `scrollIntoView` shows them in full.
+   */
+  showCaretLine(field: Element): void {
+    if (!this.open || !this.#panel || this.target !== field) return;
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    showCaretLine(field, this.#panel.getBoundingClientRect().top);
+  }
 
   /** Reads the context again, after a change of the text or of the caret. */
   refresh(): void {

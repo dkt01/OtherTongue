@@ -915,17 +915,17 @@ async function fillThreeLines(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-// Spec 5.3 rule 3: in a field that is taller than the space, the line of the caret shows. The
-// product does not do this yet (OtherTongue-3vtx). Remove `fixme` with that fix.
+// Spec 5.3 rule 3: in a field that is taller than the space, the line of the caret shows.
 for (const [width, height] of SHORT_VIEWPORTS) {
   test.describe(`group 17 at ${width}x${height} with 200% text`, () => {
     phone(width, height);
 
-    test.fixme('12.3 group 17: the caret line of a text area taller than the space shows (OtherTongue-3vtx)', async ({
+    test('12.3 group 17: the caret line of a text area taller than the space shows, also after a new line', async ({
       page,
     }) => {
       await page.goto('/#/dev/keyboard');
-      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      // Only the text area has 200% text. With it on `html`, the playground is wider than 320 px.
+      await page.addStyleTag({ content: '#pg-long { font-size: 200%; }' });
       await fillThreeLines(page);
       const area = page.locator('#pg-long');
       await area.focus();
@@ -933,6 +933,15 @@ for (const [width, height] of SHORT_VIEWPORTS) {
       const space = (await panel(page).boundingBox())!.y;
       expect((await area.boundingBox())!.height).toBeGreaterThan(space);
       await expect.poll(() => caretLineProblem(page)).toBeNull();
+      // The panel types a new line. The area and the page follow the caret.
+      await panel(page).locator('[data-key-id$="enter"]').click();
+      await expect(area).toHaveValue('క\nక\nక\n');
+      await expect.poll(() => caretLineProblem(page)).toBeNull();
+      // Spec 7.4 item 9: the key area scrolls to each row, so no key is lost.
+      for (const each of await panel(page).locator('.scroll .row button').all()) {
+        await each.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+        expect(await keyProblem(each, 1.5), (await each.getAttribute('data-key-id'))!).toBeNull();
+      }
     });
   });
 }
