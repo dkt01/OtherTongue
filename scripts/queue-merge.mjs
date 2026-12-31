@@ -118,9 +118,8 @@ function updatePrimary(ctx) {
   if (branch === null || status === null) return stays('the state of the checkout is unknown');
   if (branch.trim() !== 'main') return stays('it is not on main');
   if (status.trim()) return stays('it has changed or untracked files');
-  if (git('pull', '--ff-only', 'origin', 'main') === null)
-    return stays('git pull --ff-only failed');
-  return stays(null);
+  const pulled = git('pull', '--ff-only', 'origin', 'main') !== null;
+  return stays(pulled ? null : 'git pull --ff-only failed');
 }
 
 /** Updates the checkout one time for each new merge, and again while it fails. */

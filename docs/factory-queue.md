@@ -139,6 +139,7 @@ These values are only in the memory of the runner: the 10 minutes, the 180 minut
 2. **The session of the entry has a `pid` again** (same `id` and `sessionId`, or the exact name if no id is saved), for example because the human opened it: a `queued`, `parked`, `review` or `failed` entry goes to `running`. The table in section 6 then applies.
 3. **The runner cannot or must not stop a session that blocks the entry:** `reason` tells the human to run `claude stop <id>`. The entry continues when that session has no `pid`.
 4. **The bead has the label `human`:** this blocks only a start. `reason` names the two ways out: the command `answer`, or the human removes the label.
+5. **The PR of the entry is closed with no merge, or has requested changes:** section 7, "A PR for the human".
 
 Every change that is not in the table or in these rules is an error.
 
