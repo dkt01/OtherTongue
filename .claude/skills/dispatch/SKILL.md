@@ -3,7 +3,7 @@ name: dispatch
 description: Pick high-value ready beads and start one background session for each. Ranks the beads, checks for file and ADR number collisions, and applies the session cap. Launches Claude Code or Codex sessions and records each session in its bead. In queue mode it fills the factory queue from criteria in plain words. Also reports the running sessions and the queue. Use when asked for the next beads, to launch beads in the background, to queue beads, or for the status of bead sessions or of the queue. Arguments are a count, an optional split such as claude=3 codex=2, optional bead ids, queue, --plan, or status.
 ---
 
-# /dispatch [count] [claude=N] [codex=N] [max=N] [bead ids] [--plan] | queue <count> [max=N] [criteria] [--plan] | status
+# /dispatch [count] [claude=N] [codex=N] [max=N] [bead ids] [--plan] | queue [count] [max=N] [criteria] [bead ids] [--plan] | status
 
 Follow `docs/factory.md`. Do the steps in sequence. This skill starts sessions, or puts beads in the [factory queue](../../../docs/factory-queue.md). It does not build a bead.
 
@@ -106,7 +106,7 @@ When two beads collide, only the first can start now:
 - If the later bead needs files or decisions of the earlier one, ask `pm` to mark a stack (`docs/stacked-prs.md`). The later bead starts in a later batch, after the parent PR is `ready for human`.
 - Else, hold the later bead for the next batch.
 
-A bead that collides with a running session or an open PR also waits. A bead also collides with each entry of the factory queue that is not `done`: use the `areas` of the entry. With `--plan`, mark nothing: say what `pm` would mark.
+A bead that collides with a running session or an open PR also waits. A bead also collides with each entry of the factory queue that is not `done`: use the `areas` of the entry. If this rule holds a bead that the human names, or a P0 bead, report the entry. Then ask the human. With `--plan`, mark nothing: say what `pm` would mark.
 
 ## 5. Show the picks
 
@@ -248,11 +248,11 @@ If the log has no session id after one minute, report the first lines of the log
 
 ## Queue mode
 
-Use this mode when the request asks to queue beads. A script, the runner, then starts the sessions with no model call ([factory-queue.md](../../../docs/factory-queue.md)). The queue starts only Claude sessions, and no stacked bead. If the request asks for a Codex split, say that the queue cannot do it, and ask what to do.
+Use this mode when the request asks to queue beads. A script, the runner, then starts the sessions with no model call ([factory-queue.md](../../../docs/factory-queue.md)). The queue starts only Claude sessions. It starts no stacked bead. If the request asks for a Codex split, say that the queue cannot do it. Then ask what to do.
 
 | Argument | Meaning |
 |---|---|
-| `count` | The number of beads to add to the queue. |
+| `count` | The number of beads to add to the queue. With no `count`, named bead ids give the count. With no `count` and no ids, ask the human for the count. |
 | `max=N` | The most bead sessions that can be live at the same time. |
 | criteria | Which beads can go in the queue, in plain words, for example "from the lesson epic" or "P1 tool-debt". With no criteria, each candidate matches. |
 
@@ -260,40 +260,55 @@ Use this mode when the request asks to queue beads. A script, the runner, then s
 
 Do steps 1 to 4, with these changes:
 
+- **Order.** Without criteria, the picks follow the rank of step 3, as in normal dispatch.
 - **Candidates.** `dispatch-candidates.mjs` reads only `bd ready`. Also read the blocked beads (`bd blocked`, `bd list --status open,blocked --limit 0`). Check each bead that you add with `node scripts/bead.mjs <id>`.
 - **Criteria.** Pick only beads that match the criteria of the human. If a match needs judgment, give the reason in the table. If you cannot tell what a criterion means, ask.
-- **Blocked beads.** A bead can go in the queue if each of its open blockers is another pick, a bead with an open PR, or an entry that is not `done`. The runner starts it after the last blocker closes. Hold a bead with any other open blocker.
-- **Stacked beads.** `add` refuses them. List each one under "Skipped on purpose".
-- **Collisions.** Picks that collide all go in the queue. Do not drop one. Do not ask `pm` for a stack. Give the order instead: the bead that must go first comes first. The runner holds the later one while the areas of the earlier one are taken or an open PR changes them. If the later bead needs the files or decisions of the earlier one, the order is not enough: add the link with `bd dep add <later-id> <earlier-id>`, and say so in the report.
-- **Open PRs.** An area of a pick that an open PR changes does not exclude the pick. The runner holds it until the PR closes.
-- **Sessions outside the queue.** The runner cannot see the areas of such a session while its bead has no open PR. If a pick collides with it, add the link `bd dep add <pick-id> <running-id>`, and say so in the report. The pick then starts after that bead closes.
+- **Blocked beads.** A bead can go in the queue only if each of its open blockers is one of these:
+  - another pick
+  - a bead with an open PR
+  - an entry that is not `done`
+  - a running bead that you link for **Sessions outside the queue**
 
-If fewer beads match than `count`, say how many match and add only those. Do not add a bead outside the criteria, also not to fill the count. Say which criterion removed each close bead. If no bead matches, add nothing and stop.
+  The runner starts the bead after the last blocker closes.
+- **Stacked beads.** `add` refuses them. List each one under "Skipped on purpose".
+- **Collisions.** Picks that collide all go in the queue. Do not drop one. Do not ask `pm` for a stack.
+  - Put the bead that must go first before the other one.
+  - The order is weak. The runner holds the later bead only after the earlier one starts ([start checks](../../../docs/factory-queue.md#start-checks)). If the earlier bead is held, the later one can start first. Name this risk in the report.
+  - If the later bead truly needs the files or decisions of the earlier one, plan the link `bd dep add <later-id> <earlier-id>`.
+- **Open PRs.** Do not exclude a pick because an open PR changes its area. The runner holds the pick until that PR closes.
+- **Sessions outside the queue.** The runner cannot see the areas of such a session while its bead has no open PR. If a pick collides with that session, plan the link `bd dep add <pick-id> <running-id>`. The pick then starts after the running bead closes. `add` warns that this blocker is not in the queue and has no open PR. This warning is expected.
+
+If fewer beads match than `count`, say how many match. Add only those. Do not add a bead outside the criteria, also not to fill the count. Say which criterion removed each close bead. If no bead matches, add nothing and stop.
 
 ### Areas
 
-Give each pick the paths that it changes. The runner checks collisions with these areas only, and it uses no model.
+Give each pick the paths that it changes. The runner compares these areas with the areas of other entries. It also compares them with the files of open PRs. It uses no model.
 
-- An area is a file or a folder of the repository, for example `apps/web/src/lib/settings`. A folder covers all files in it. Do not use `*` or `?`.
-- Name the narrowest paths that hold all the changes. A wide area such as `apps/web` holds each other bead that changes a file in it.
+- An area is a file or a folder of the repository, for example `apps/web/src/lib/settings`. A folder includes all files in it. Do not use `*` or `?`.
+- Name the narrowest paths that contain all the changes. A wide area such as `apps/web` collides with each bead that changes a file in that folder.
 - Include each shared file that the bead changes, for example `docs/building.md`.
 - A bead that writes a new ADR also has the area `new-adr`.
-- A pick with no area never starts. If the bead text does not show its files, search the repository. If you still cannot tell, give the widest folder that the bead can change, and say so.
+- A pick with no area never starts. If the bead text does not show its files, search the repository. If you still cannot tell, give the widest folder that the bead can change. Say that you did this.
 
 ### Show and add
 
 1. Print the table and the two lists of step 5, in queue order, with a column `Areas`. Put each blocker before the beads that it blocks. `Why` also names the criterion that the bead matches.
-2. The session cap of step 6 does not apply: the runner counts the live sessions before each start. Do not ask how many to start. If `max` is more than 6, warn that the sessions share the usage limits, CPU and disk.
+2. Do not apply the session cap of step 6, and do not ask how many to start. The runner counts the live sessions before each start. If `max` is more than 6, warn that the sessions share the usage limits, CPU and disk.
 3. Check the command first:
 
    ```sh
    node scripts/queue.mjs add <id> <id> --areas <id>=<path>,<path> --areas <id>=<path> --dry-run
    ```
 
-   The order of the ids is the order of the queue. Give one `--areas` for each id. `add` puts new entries after the entries that the queue has.
-4. With `--plan`, print the command without `--dry-run`, and stop. Run no `bd dep add` and no `set`. Do not start the runner.
-5. Run the command without `--dry-run`. Report each `refused` and `warning` line. Do not work around a refusal.
-6. If the request gives `max=N`, run `node scripts/queue.mjs set max N`. Else keep the setting, and report its value. The setting stays for later requests.
+   The order of the ids is the order of the queue. Give one `--areas` for each id. `add` puts new entries after the entries that the queue has. The dry run does not show the planned links.
+4. With `--plan`, print these commands in this order. Then stop. Run none of them.
+   1. Each planned `bd dep add`.
+   2. `node scripts/queue.mjs set max N`, if the request gives `max=N`.
+   3. The `add` command without `--dry-run`.
+   4. `node scripts/queue.mjs start`, for use only if no runner works.
+5. Run each planned `bd dep add`. If one fails, do not add that pick. Remove its id and its `--areas` from the command. Then apply the **Blocked beads** rule to the other picks again. If no pick stays, stop. Name each added link in the report.
+6. If the request gives `max=N`, run `node scripts/queue.mjs set max N`. Do this before `add`, because a runner that works can start new entries at once. If the command fails, stop and add nothing. With no `max=N`, do not change the setting. Report its value from `node scripts/queue.mjs list`. A new setting stays for later requests.
+7. Run the `add` command without `--dry-run`. Report each `refused` and `warning` line. Do not work around a refusal.
 
 Do not add a `dispatched` note and do not claim a bead. The runner does that.
 
@@ -303,11 +318,19 @@ Run `node scripts/queue.mjs list`. It shows the runner.
 
 - A runner works: it reads the new entries in its next pass. Start nothing.
 - No runner works: the request for the queue permits the start. Run `node scripts/queue.mjs start` from the primary checkout.
-- The harness blocks the command or asks for a permission, or the command fails: do not try another way. Give the human this command for a terminal, with the path of the primary checkout: `cd <primary>` and `node scripts/queue.mjs start` ([start, stop and restart](../../../docs/factory-queue.md#9-start-stop-and-restart)).
+- The harness blocks the command or asks for a permission, or the command fails: do not try another way. Give the human these commands for a terminal: `cd <primary>`, then `node scripts/queue.mjs start`. Replace `<primary>` with the path of the primary checkout ([start, stop and restart](../../../docs/factory-queue.md#9-start-stop-and-restart)).
 
 If `list` shows that the queue is paused, report the reason. Run `resume` only when the human asks for it.
 
-The report gives the entries with their states, the `max`, the runner process id or the start command, and how to see the queue (`/dispatch status`). The runner is a separate process, so this session can end while the queue runs.
+The report gives these facts:
+
+- the entries with their states
+- the `max`
+- the runner process id, or the start command
+- each collision risk and each added link
+- how to see the queue (`/dispatch status`)
+
+The runner is a separate process, so this session can end while the queue runs.
 
 ## Status mode
 
@@ -329,12 +352,14 @@ The report gives the entries with their states, the `max`, the runner process id
 Do this if `<factory-root>/_queue/queue.json` exists.
 
 1. Run `node scripts/queue.mjs list` and `node scripts/queue.mjs questions`.
-2. Report the entries with state and reason, and the runner. If no runner works, give the start command ([Start the runner](#start-the-runner)).
-3. Report each parked question, and each other open question, with its options, its recommendation and what the answer unblocks. Ask one question at a time. A log file of a question with no record can hold private text. Do not copy it to a bead or a PR.
+2. Report the entries with their state and reason, and report the runner. If no runner works, give the human the command of [Start the runner](#start-the-runner). Do not run it.
+3. List each open question with its options, its recommendation and what the answer unblocks. Then ask the human about one question at a time.
+   - A question with no record shows as `not structured`: the session wrote no question on the bead. `questions` then gives the path of the saved end of the session log, or a `claude logs` command. Read that log to find the question.
+   - That log can hold private text. Do not copy it to a bead or a PR.
 4. Report each `failed` entry with its reason. Run `node scripts/queue.mjs retry <id>` only when the human names the bead.
 5. When the human answers in this chat, write the exact words to a new file in a temporary folder outside the repository, with the Write tool. Change nothing and add nothing. Then run `node scripts/queue.mjs answer <id> --file <path>`. `answer` does not accept a `waiting` entry: give the human `claude attach <id>`.
 
-The rule [A session that stopped with no PR](#a-session-that-stopped-with-no-pr) does not apply to an entry that is not `done`: the runner handles it.
+Do not apply the rule [A session that stopped with no PR](#a-session-that-stopped-with-no-pr) to an entry that is `blocked`, `queued`, `starting`, `running`, `waiting`, `parked` or `review`. The runner handles it. Report a `failed` entry as in item 4.
 
 ### A session that stopped with no PR
 
