@@ -726,7 +726,8 @@ describe('read-only', () => {
   test('every process starts in the checked runner and no file is written', () => {
     const source = readFileSync(new URL('./factory-status.mjs', import.meta.url), 'utf8');
     const runner = source.slice(source.indexOf('function start('), source.indexOf('// Parsers'));
-    assert.match(runner, /assertReadOnly\(cmd, args\);/);
+    assert.match(runner, /check\(cmd, args\);/);
+    assert.match(runner, /check = assertReadOnly/);
     const spawns = (text) => text.match(/\b(start|execFile)\(/g)?.length ?? 0;
     assert.equal(spawns(source), spawns(runner));
     assert.doesNotMatch(source, /\b(exec(?!File\()[A-Z]\w*|spawn\w*)\(/);

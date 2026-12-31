@@ -49,6 +49,7 @@ const FACTORY_SCRIPTS = [
   'check-pr-labels',
   'claude-launch',
   'claude-workflow',
+  'cleanup-plan',
   'dispatch-candidates',
   'doctor',
   'factory-status',
