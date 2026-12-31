@@ -2,29 +2,24 @@
 // of links, and the removal of a listed build folder (docs/factory-queue.md section 8). Every
 // doubt keeps the folder. The apply mode of the cleanup script uses it, and the park step of the
 // queue runner can import it.
-import {
-  appendFileSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmdirSync,
-  unlinkSync,
-} from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { assertPlanCommand, recordedWorktree, worktreeBeads } from './cleanup-plan.mjs';
+import { assertPlanCommand, recordedWorktree } from './cleanup-plan.mjs';
 import {
   BD_LIST,
+  BEAD_PREFIX,
+  beadIdFromBranch,
   FACTORY_ROOT_NAME,
   GIT,
   isInside,
+  parseNotes,
   parseWorktreeList,
   pathKey,
   run,
 } from './factory-status.mjs';
+import { appendLog } from './queue-store.mjs';
 
 /** The build folders that can be removed, as full names from the root of a worktree. */
 export const BUILD_FOLDERS = Object.freeze([
@@ -102,13 +97,7 @@ export function removalExec(factoryRoot) {
 /** Writes one line for each action to the local log of the factory. Throws if it cannot. */
 export function factoryLog(factoryRoot, now = () => new Date()) {
   const dir = join(factoryRoot, '_queue');
-  return (entry) => {
-    mkdirSync(dir, { recursive: true });
-    appendFileSync(
-      join(dir, 'queue.log'),
-      `${JSON.stringify({ time: now().toISOString(), ...entry })}\n`,
-    );
-  };
+  return (entry) => appendLog(dir, entry, now);
 }
 
 /** `lstat`, or null if nothing is at the path. Another error is thrown: it is not "missing". */
@@ -223,6 +212,22 @@ export function worktreeDoubt(path, factoryRoot, listed) {
 const kept = (path, reason) => ({ path, status: 'kept', reason });
 
 /**
+ * The beads whose notes can record a worktree: the bead of its branch and of its folder name, and
+ * each layer of a stack folder. The plan has its own rule for the beads that must be closed.
+ */
+function worktreeBeads(w, beads) {
+  const folder = basename(w.path);
+  const bottom = folder.match(/^stack-(.+)$/)?.[1];
+  const layers = bottom
+    ? [...beads.keys()].filter(
+        (id) => parseNotes(beads.get(id).notes, beads).stack === `${BEAD_PREFIX}${bottom}`,
+      )
+    : [];
+  const named = [beadIdFromBranch(w.branch, beads), `${BEAD_PREFIX}${bottom ?? folder}`];
+  return [...new Set([...named, ...layers])].filter((id) => id && beads.has(id));
+}
+
+/**
  * Removes one listed build folder of a verified worktree (docs/factory-queue.md section 8). It
  * checks the proof itself. `inUse` is required: it gives the reason why a live session or a
  * process uses the worktree, or null. The worktree itself stays.
@@ -289,20 +294,29 @@ export async function removeBuildFolder({
 
     const entry = { bead: group[0], action: 'remove build folder', proof: 'listed and ignored' };
     const before = (target) => write({ ...entry, path: target, result: 'deleting' });
+    const stat = lstatSync(path);
+    if (!stat.isSymbolicLink() && !stat.isDirectory()) return kept(path, 'not a folder');
     before(path);
+    // A log error after this point does not change what happened to the files.
+    const finish = (status, reason, text) => {
+      try {
+        write({ ...entry, path, result: text });
+      } catch (error) {
+        const lost = `the log was not written: ${error.message}`;
+        return { path, status, reason: reason ? `${reason}. ${lost}` : lost };
+      }
+      return { path, status, reason };
+    };
     try {
-      if (lstatSync(path).isSymbolicLink()) removeLink(path);
-      else if (!lstatSync(path).isDirectory()) return kept(path, 'not a folder');
+      if (stat.isSymbolicLink()) removeLink(path);
       else {
         if (platform === 'win32') removeLinks(path, before);
         removeTree(path);
       }
     } catch (error) {
-      write({ ...entry, path, result: `failed: ${error.message}` });
-      return { path, status: 'failed', reason: error.message };
+      return finish('failed', error.message, `failed: ${error.message}`);
     }
-    write({ ...entry, path, result: 'removed' });
-    return { path, status: 'removed', reason: null };
+    return finish('removed', null, 'removed');
   } catch (error) {
     return kept(path, `could not check: ${error.message}`);
   }

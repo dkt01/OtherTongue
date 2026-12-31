@@ -2481,29 +2481,34 @@ tests.
 
 ## Cleanup apply
 
-This command removes each factory worktree that passes the
-[cleanup plan](#cleanup-plan), with no question. It deletes files. Run
+This command deletes files. It removes each factory worktree that passes the
+[cleanup plan](#cleanup-plan), and it asks no question. Run
 `git fetch --prune origin` first.
 
 ```bash
 node scripts/cleanup-apply.mjs              # all worktrees that pass
-node scripts/cleanup-apply.mjs --bead <id>  # one bead; can be given again
+node scripts/cleanup-apply.mjs --bead <id>  # one bead; repeat for more beads
 node scripts/cleanup-apply.mjs --json       # the results for scripts
 node scripts/cleanup-apply.mjs --help       # the options and exit codes
 ```
 
 - It makes a new plan immediately before each removal. It keeps the worktree if
   a proof changed, or if a source that can concern it gave a warning.
+- Directly before `git worktree remove`, it reads the changed and ignored files,
+  `scratchpad/` and the Claude sessions again.
 - It archives `scratchpad/` in
   `<factory root>/_scratchpad-archive/<folder>/<UTC time>` and compares the files
   first.
 - It runs `git worktree remove` without `--force`. On Windows it removes the
-  links in the worktree first. It never stops a process. If a folder stays, it
-  reports it.
+  links in the worktree first. If it then keeps the worktree, install the
+  packages again.
+- It never stops a process. It reports each folder that it could not remove.
 - It removes no branch, container or image, and closes no bead.
-- A Codex `app-server` daemon is not a session here. The plan alone still shows
-  `judgment` for it.
+- A Codex `app-server` daemon is not a session for this command. The cleanup
+  plan command still shows `judgment` while one runs.
 - Each action goes to `<factory root>/_queue/queue.log`.
+- Exit codes: 0 done, also if an id of `--bead` has no worktree. 1 a removal
+  failed. 2 wrong option. 3 a worktree of `--bead` is kept.
 
 [`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) has the checks and
 the removal of the listed build folders

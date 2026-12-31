@@ -69,6 +69,19 @@ export const posixCodex = (out) =>
     .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
     .map((m) => ({ pid: Number(m[1]), commandLine: m[2] }));
 
+// An app-server daemon has the subcommand after the program and its options. The
+// same words in the prompt of a session do not make it a daemon.
+const APP_SERVER =
+  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"(?:\\.|[^"\\])*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
+
+/**
+ * True for a Codex `app-server` daemon. It is not a session (docs/factory-queue.md section 5).
+ * These are the rules of `isDaemon` in scripts/queue-sources.mjs. `name` is the base name of the
+ * program.
+ */
+export const isCodexDaemon = ({ name, commandLine }) =>
+  /app-server/.test(name) || APP_SERVER.test(commandLine);
+
 /** The only commands that the script can run. Each entry is a required start of the arguments. */
 const ALLOWED = {
   git: [
@@ -263,7 +276,14 @@ const isBuildOutput = (path) =>
   path.split('/').some((part) => BUILD_OUTPUT.has(part)) ||
   /^apps\/web\/public\/packs(?:\/|$)/.test(path);
 
-/** Parses `git status --porcelain=v1 -z --ignored`. */
+// A setting of the user must not hide untracked files.
+export const STATUS = ['status', '--porcelain=v1', '-z', '--ignored', '--untracked-files=normal'];
+
+/**
+ * Parses the output of `git status` (STATUS). Build output is not in the lists. Untracked files
+ * under a build folder name are in `untrackedBuild`, if there are some: git refuses to remove a
+ * worktree that has them.
+ */
 export function parseStatus(text) {
   const result = { dirty: [], untracked: [], ignored: [] };
   const records = text.split('\0');
@@ -275,6 +295,7 @@ export function parseStatus(text) {
     if (/[RC]/.test(code)) i++;
     if (code === '??' || code === '!!') {
       if (!isBuildOutput(path)) result[code === '??' ? 'untracked' : 'ignored'].push(path);
+      else if (code === '??') (result.untrackedBuild ??= []).push(path);
     } else {
       result.dirty.push(`${code.trim()} ${path}`);
     }
@@ -550,13 +571,7 @@ async function collectWorktree({ w, read, known }) {
         )
       : null;
   const [status, gitDir] = await Promise.all([
-    inWorktree(
-      'git status',
-      statusWarnings,
-      // A setting of the user must not hide untracked files.
-      ['status', '--porcelain=v1', '-z', '--ignored', '--untracked-files=normal'],
-      parseStatus,
-    ),
+    inWorktree('git status', statusWarnings, STATUS, parseStatus),
     inWorktree('git directory', gitDirWarnings, ['rev-parse', '--absolute-git-dir'], (out) => {
       const dir = out.trim();
       if (!dir) throw new Error('empty git directory');
@@ -581,6 +596,7 @@ async function collectWorktree({ w, read, known }) {
     // null means unknown. It does not mean clean.
     dirty: status?.dirty ?? null,
     untracked: status?.untracked ?? null,
+    ...(status?.untrackedBuild && { untrackedBuild: status.untrackedBuild }),
     ignored: status?.ignored ?? null,
     operation,
   };

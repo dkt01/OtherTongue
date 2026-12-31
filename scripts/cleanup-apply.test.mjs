@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -18,8 +19,7 @@ import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
 import { apply, blockingWarning, exitCode, listFiles, parseApplyArgs } from './cleanup-apply.mjs';
-import { isCodexDaemon } from './cleanup-plan.mjs';
-import { run } from './factory-status.mjs';
+import { isCodexDaemon, run } from './factory-status.mjs';
 import {
   assertApplyCommand,
   BUILD_FOLDERS,
@@ -233,6 +233,53 @@ describe('apply removes a finished worktree', { concurrency: 4 }, () => {
     assert.ok(existsSync(world.tree));
     assert.equal(only((await start({ beads: [ID] })).results).status, 'removed');
   });
+
+  test('of each worktree of the bead of --bead, and reports an id with none', async () => {
+    const { world, start } = fixture();
+    const second = join(world.root, 'ab1-second');
+    git(world.primary, 'worktree', 'add', '-q', '-b', 'bead/ab1-second', second);
+    world.beads[0].notes += `\nWorktree (factory managed): ${second}`;
+    const data = await start({ beads: ['ab1', 'zz9'] });
+    assert.equal(data.results.length, 2, JSON.stringify(data.results));
+    assert.deepEqual(data.unmatched, ['zz9']);
+    assert.equal(exitCode({ beads: ['zz9'], results: [] }), 0);
+  });
+
+  test('of a stack, for the id of a layer', async () => {
+    const { world, start } = fixture();
+    const stack = join(world.root, 'stack-ab1');
+    git(world.primary, 'worktree', 'move', world.tree, stack);
+    world.beads[0].notes = `stack bottom; stack ab1. Worktree: ${stack}`;
+    world.beads.push({ id: `${ID}.2`, status: 'closed', notes: 'stacked on ab1; stack ab1' });
+    const data = await start({ beads: ['ab1.2'] });
+    assert.equal(only(data.results).status, 'removed', only(data.results).reason);
+    assert.deepEqual(data.unmatched, []);
+  });
+
+  test('and reads nothing of Docker, CI runs or the remote', async () => {
+    const { world, start } = fixture();
+    await start();
+    assert.deepEqual(
+      world.calls.filter(
+        ([cmd, ...args]) => cmd === 'docker' || args.includes('ls-remote') || args[0] === 'run',
+      ),
+      [],
+    );
+  });
+
+  test('and keeps the status and the archive if the log then fails', async () => {
+    const { world, start } = fixture();
+    put(join(world.tree, 'scratchpad', 'a.txt'));
+    const data = await start({
+      log: (entry) => {
+        if (entry.result === 'removed') throw new Error('disk full');
+      },
+    });
+    const item = only(data.results);
+    assert.equal(item.status, 'removed');
+    assert.match(item.reason, /log was not written: disk full/);
+    assert.ok(existsSync(join(item.archive, 'a.txt')));
+  });
 });
 
 describe('apply keeps a worktree', { concurrency: 4 }, () => {
@@ -336,6 +383,74 @@ describe('apply keeps a worktree', { concurrency: 4 }, () => {
         if (cmd === 'bd' && ++plans === 2) w.agents = [{ id: 's9', pid: 1, cwd: w.tree }];
       };
     }, /live claude session s9/));
+
+  // The log line "deleting" is after both plans and before the last reads.
+  for (const [what, change, reason] of [
+    ['an ignored file appears', (w) => put(join(w.tree, '.env')), /ignored files: \.env/],
+    ['a file changes', (w) => put(join(w.tree, 'apps/web/main.js'), 'new'), /a file changed/],
+    [
+      'scratchpad/ gets a file',
+      (w) => put(join(w.tree, 'scratchpad', 'late.txt')),
+      /scratchpad\/ changed/,
+    ],
+    [
+      'a session starts',
+      (w) => (w.agents = [{ id: 's9', pid: 1, state: 'done', cwd: w.tree }]),
+      /live claude session s9/,
+    ],
+  ]) {
+    test(`if ${what} directly before the removal`, async () => {
+      const { world, start } = fixture();
+      link(world.outside, join(world.tree, 'node_modules', 'pack'));
+      const item = only(
+        (
+          await start({
+            log: (entry) => {
+              if (entry.result === 'deleting') change(world);
+            },
+          })
+        ).results,
+      );
+      assert.equal(item.status, 'kept', JSON.stringify(item));
+      assert.match(item.reason, reason);
+      if (process.platform === 'win32') assert.match(item.reason, /links are removed already/);
+      assert.ok(existsSync(world.tree));
+      assert.ok(existsSync(join(world.outside, 'precious.txt')));
+      assert.deepEqual(removals(world), []);
+    });
+  }
+
+  test('with an untracked file under the name of a build folder', () =>
+    keeps((w) => put(join(w.tree, 'apps/web/test-results/a.txt')), /1 untracked files/));
+
+  test('whose missing folder comes back after the plan', async () => {
+    const { world, start } = fixture();
+    const saved = join(world.base, 'saved');
+    renameSync(world.tree, saved);
+    let lists = 0;
+    world.on = (cmd, args) => {
+      if (args.includes('list') && args.includes('worktree') && ++lists === 2) {
+        renameSync(saved, world.tree);
+      }
+    };
+    const item = only((await start()).results);
+    assert.equal(item.status, 'kept', JSON.stringify(item));
+    assert.match(item.reason, /missing folder came back/);
+    assert.deepEqual(removals(world), []);
+  });
+
+  test('for another reason before a Codex reason', () =>
+    keeps((w) => {
+      w.beads[0].notes += '\ndispatched codex session 1a2b';
+      git(w.tree, 'update-index', '--assume-unchanged', 'apps/web/main.js');
+    }, /index hides changes/));
+
+  test('and does not start in a git hook', async () => {
+    const { world, start } = fixture();
+    world.env = { GIT_DIR: join(world.primary, '.git') };
+    await assert.rejects(start(), /GIT_DIR is set/);
+    assert.deepEqual(world.calls, []);
+  });
 
   test('if scratchpad/ changes after the archive', async () => {
     const { world, start } = fixture();
@@ -490,6 +605,27 @@ describe('remove a build folder', { concurrency: 4 }, () => {
     assert.ok(existsSync(dist));
   });
 
+  test('writes no log line for a path that it keeps', async () => {
+    const f = fixture();
+    put(join(f.world.tree, 'target'));
+    const logged = [];
+    const result = await remove(f, 'target', { log: (entry) => logged.push(entry) });
+    assert.match(result.reason, /not a folder/);
+    assert.deepEqual(logged, []);
+  });
+
+  test('reports a removal as done if the log then fails', async () => {
+    const f = fixture();
+    put(join(f.world.tree, 'target', 'a'));
+    const result = await remove(f, 'target', {
+      log: (entry) => {
+        if (entry.result === 'removed') throw new Error('disk full');
+      },
+    });
+    assert.equal(result.status, 'removed');
+    assert.match(result.reason, /log was not written: disk full/);
+  });
+
   test('keeps a folder below a link', async () => {
     const f = fixture();
     put(join(f.world.outside, 'dist', 'a.js'));
@@ -554,17 +690,30 @@ describe('limits of the scripts', () => {
   });
 
   test('an app-server daemon is not a session', () => {
+    const is = (commandLine, name = 'codex.exe') => isCodexDaemon({ name, commandLine });
+    // The forms of scripts/queue-runner.test.mjs: the runner and the cleanup must agree.
     for (const line of [
       'codex app-server',
-      '"C:\\Program Files\\codex\\codex.exe" app-server --listen stdio://',
+      'codex app-server-broker',
+      '"C:\\a b\\codex.exe" -c k=v app-server',
+      'C:\\a b\\codex.exe app-server --x',
+      'codex.exe -c "a=\\"x\\"" app-server',
+      `codex${' --a'.repeat(40)}${' -c'.repeat(40)} app-server`,
       '/usr/bin/node /usr/lib/codex.js app-server',
-      'codex-app-server-x86_64-pc-windows-msvc.exe',
-      'codex-x86_64-unknown-linux-musl app-server',
     ]) {
-      assert.equal(isCodexDaemon(line), true, line);
+      assert.equal(is(line), true, line);
     }
-    for (const line of ['codex', 'codex exec "app-server"', 'codex resume', 'node a.js', '']) {
-      assert.equal(isCodexDaemon(line), false, line);
+    assert.equal(is('/opt/codex-app-server', 'codex-app-server'), true);
+    assert.equal(is('', 'codex-app-server-x86_64-pc-windows-msvc.exe'), true);
+    for (const line of [
+      'codex',
+      'codex exec "fix the app-server start"',
+      `codex${' --a'.repeat(40)} exec`,
+      'codex resume',
+      'node a.js',
+      '',
+    ]) {
+      assert.equal(is(line), false, line);
     }
   });
 });

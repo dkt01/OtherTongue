@@ -136,12 +136,17 @@ With arguments, ask to stop only the rogue processes of the beads of the argumen
 
 ### Check each worktree
 
-`node scripts/cleanup-apply.mjs` removes the worktrees ([Cleanup apply](../../../docs/building.md#cleanup-apply)). Run it from the primary checkout, after step 3, because it removes only the worktrees of closed beads. With arguments, add `--bead <id>` for each bead of the arguments. It makes a new plan immediately before each removal, archives `scratchpad/`, and removes a worktree only if its item is `pass`. For a folder that is missing, it removes the entry of that worktree only. It makes 1 plan, and 1 more for each removal, so it can take some minutes. A main session runs it in the background, so that no time limit stops a removal.
+`node scripts/cleanup-apply.mjs` removes the worktrees ([Cleanup apply](../../../docs/building.md#cleanup-apply)). Run it after step 3, from the primary checkout. It removes only the worktrees of closed beads.
+
+- With arguments, add `--bead <id>` for each bead of the arguments. Report each id that it lists as having no worktree.
+- It removes a worktree only if its item is `pass` in a new plan. It archives `scratchpad/` first.
+- For a folder that is missing, it removes the entry of that worktree only.
+- It can take some minutes, because it makes one plan and then one more for each removal. A main session runs it in the background, so that no time limit stops a removal.
 
 The script prints three lists:
 
 - `removed`: report each one, with its archive.
-- `kept`: report each one with its reason. The 2 cases under "Ask the human about Codex" are the only ones that you can remove by hand.
+- `kept`: report each one with its reason. You can remove one by hand only in the 2 cases under "Ask the human about Codex". If the reason says that links are removed already, also report that the packages must be installed again.
 - `failed`: report the reason. If the folder is partly removed, complete it with steps 5 to 9 of "Remove a worktree folder".
 
 The plan does these checks, and the script checks them again. Both keep a folder that a process names.
@@ -157,13 +162,23 @@ The plan does these checks, and the script checks them again. Both keep a folder
 
 6. **Pushed.** The tip of the branch is the head of a PR merged into `main`, or is in `origin/main`.
 
-The script also keeps a worktree that is locked, holds another worktree, has a link in `scratchpad/`, or has an index flag that hides a change.
+The script also keeps a worktree in these cases:
 
-**Ask the human about Codex.** A Codex process with no bead id can work in any worktree. The script cannot ask. It keeps a worktree in 2 cases: such a process runs, or a bead note names a Codex session. An `app-server` daemon does not count.
+- It is locked.
+- It holds another worktree.
+- Its `scratchpad/` holds a link.
+- Its index has a flag that hides a change.
 
-After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), also ask in this question if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+**Ask the human about Codex.** A Codex process with no bead id can work in any worktree. The script cannot ask the human. So it keeps a worktree in these 2 cases:
 
-Remove by hand only a worktree of that list for which the human said that no session is open. First run the plan again. The item must be `pass` or `judgment`. Then:
+- Such a process runs. An `app-server` daemon does not count.
+- A bead note names a Codex session.
+
+The script gives one of these 2 reasons only if the worktree passed all other checks.
+
+After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), add to the question: does a Codex session work now? Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+
+Remove a worktree by hand only if it is in that list and the human said that no session is open in it. First run the plan again. The item must be `pass` or `judgment`. Then do these steps:
 
 1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the UTC time from `date -u +%Y-%m-%d-%H%M%S`, for example `2026-12-10-223000`. `mkdir` without `-p` fails if the folder exists. Run the commands of steps 1 and 2 in Git Bash, not in PowerShell.
 

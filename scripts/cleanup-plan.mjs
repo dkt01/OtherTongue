@@ -16,6 +16,7 @@ import {
   collect,
   FACTORY_ROOT_NAME,
   GIT,
+  isCodexDaemon,
   MERGED_PRS,
   mergeProof,
   parseNotes,
@@ -117,7 +118,7 @@ export function afterMergeDoubt(bead, pr) {
 
 const GENERATED =
   /^(?:packages\/api-client\/openapi\.json|packages\/api-client\/src\/generated\/.*|.*\.tsbuildinfo)$/;
-const expectedIgnored = (path) => path.startsWith('scratchpad/') || GENERATED.test(path);
+export const expectedIgnored = (path) => path.startsWith('scratchpad/') || GENERATED.test(path);
 
 // ---------------------------------------------------------------------------
 // Processes
@@ -225,22 +226,6 @@ function ancestors(processes, pid) {
 // Worktree proofs that the removal helper uses too
 // ---------------------------------------------------------------------------
 
-/**
- * The beads of the notes of a worktree: the bead of its branch and of its folder name, and each
- * layer of a stack folder.
- */
-export function worktreeBeads(w, beads) {
-  const folder = basename(w.path);
-  const bottom = folder.match(/^stack-(.+)$/)?.[1];
-  const layers = bottom
-    ? [...beads.keys()].filter(
-        (id) => parseNotes(beads.get(id).notes, beads).stack === `${BEAD_PREFIX}${bottom}`,
-      )
-    : [];
-  const named = [beadIdFromBranch(w.branch, beads), `${BEAD_PREFIX}${bottom ?? folder}`];
-  return [...new Set([...named, ...layers])].filter((id) => id && beads.has(id));
-}
-
 /** True if a note of one of the beads records the path as a factory worktree. */
 export function recordedWorktree(path, group, beads, primary) {
   return group.some((id) => {
@@ -250,17 +235,6 @@ export function recordedWorktree(path, group, beads, primary) {
     const line = (beads.get(id).notes ?? '').split('\n').findLast((l) => l.includes(noted));
     return pathKey(full) === pathKey(path) && !/host[- ]managed/i.test(line ?? '');
   });
-}
-
-/** True for a Codex `app-server` daemon. It is not a session (docs/factory-queue.md section 5). */
-export function isCodexDaemon(commandLine) {
-  const words = [...(commandLine ?? '').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-  const program = () => (words[0] ?? '').split(/[\\/]/).pop().toLowerCase();
-  if (/^node(\.exe)?$/.test(program())) words.shift();
-  if (/^codex-app-server(-[\w-]+)?(\.exe)?$/.test(program())) return true;
-  return /^codex(-[\w-]+-(windows-msvc|darwin|linux-musl))?(\.exe|\.js)?$/.test(program())
-    ? words[1] === 'app-server'
-    : false;
 }
 
 // ---------------------------------------------------------------------------
@@ -412,9 +386,7 @@ export async function plan({
   const codex = status.sessions.filter((s) => s.tool === 'codex');
   const anonymousCodex = codex.some((s) => !s.beadId);
   const daemons = new Set(
-    ignoreCodexDaemons
-      ? (processes ?? []).filter((p) => isCodexDaemon(p.commandLine)).map((p) => p.pid)
-      : [],
+    ignoreCodexDaemons ? (processes ?? []).filter(isCodexDaemon).map((p) => p.pid) : [],
   );
   const anonymousInWorktree = codex.some((s) => !s.beadId && !daemons.has(s.pid));
 
@@ -564,6 +536,8 @@ export async function plan({
       ? beadsOf(folder)
       : w.beadId && [...new Set([w.beadId, ...(beads.has(named) ? [named] : [])])];
     const extra = { path: w.path, branch: w.branch, head: w.head, bead: group?.[0] ?? null };
+    // For --bead of the apply mode: each bead of a stack.
+    if (group) extra.beads = group;
     if (core) return fail(folder, core, extra);
     // Without a branch, the current layer of a stack is unknown.
     if (isStack && !w.branch) return fail(folder, 'detached HEAD', extra);
@@ -581,7 +555,8 @@ export async function plan({
       return fail(folder, 'git state unknown', extra);
     }
     if (w.dirty.length) return fail(folder, `${w.dirty.length} changed files`, extra);
-    if (w.untracked.length) return fail(folder, `${w.untracked.length} untracked files`, extra);
+    const untracked = w.untracked.length + (w.untrackedBuild?.length ?? 0);
+    if (untracked) return fail(folder, `${untracked} untracked files`, extra);
     if (w.operation.length) return fail(folder, `${w.operation.join(', ')} in progress`, extra);
     if (!w.branch) return fail(folder, 'detached HEAD', extra);
     // The tip must be in a merged PR or in origin/main: no commit is only on this machine.
@@ -607,12 +582,16 @@ export async function plan({
     }
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
     // For the apply mode: it cannot ask, so it keeps these two.
-    const codexLine = /(?=.*\bcodex\b)(?=.*\b(session|dispatched|worktree)\b)/i;
-    if (
-      group.some((id) => (beads.get(id).notes ?? '').split('\n').some((l) => codexLine.test(l)))
-    ) {
+    const namesCodexSession = (line) =>
+      /\bcodex\b/i.test(line) && /\b(session|dispatched|worktree)\b/i.test(line);
+    if (group.some((id) => (beads.get(id).notes ?? '').split('\n').some(namesCodexSession))) {
       extra.codexNote = true;
     }
+    // For the apply mode: the same rule for a session list that it reads later. JSON drops it.
+    extra.claudeUser = (list) => {
+      const live = list.filter((s) => !own(s) && (s.state !== 'done' || s.pid));
+      return sessionUse(group, w.path, live);
+    };
     if ((agents ?? []).some((s) => own(s) && s.cwd && isWithin(s.cwd, w.path))) {
       extra.ownSession = true;
     }

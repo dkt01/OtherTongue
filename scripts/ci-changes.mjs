@@ -49,6 +49,7 @@ const FACTORY_SCRIPTS = [
   'check-pr-labels',
   'claude-launch',
   'claude-workflow',
+  'cleanup-apply',
   'cleanup-plan',
   'dispatch-candidates',
   'doctor',
@@ -63,6 +64,7 @@ const FACTORY_SCRIPTS = [
   'queue-start',
   'queue-store',
   'release-notes',
+  'remove-folder',
   'tool-debt',
   'usage-limits',
 ].join('|');

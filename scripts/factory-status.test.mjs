@@ -232,6 +232,7 @@ test('git status leaves out build output', () => {
   assert.deepEqual(parseStatus(out), {
     dirty: ['M src/a.ts', 'R new.ts'],
     untracked: ['notes.txt'],
+    untrackedBuild: ['apps/web/test-results/'],
     ignored: ['elsewhere/packs/', 'scratchpad/'],
   });
 });

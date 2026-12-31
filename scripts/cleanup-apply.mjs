@@ -7,8 +7,8 @@ import { constants, copyFileSync, mkdirSync, readdirSync, realpathSync } from 'n
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { plan } from './cleanup-plan.mjs';
-import { BEAD_PREFIX, GIT, isInside, pathKey } from './factory-status.mjs';
+import { expectedIgnored, plan } from './cleanup-plan.mjs';
+import { BEAD_PREFIX, GIT, isInside, parseStatus, pathKey, STATUS } from './factory-status.mjs';
 import {
   factoryLog,
   INDEX_FLAGS,
@@ -115,13 +115,25 @@ function archiveScratchpad(worktree, factoryRoot, files, now) {
 // Apply
 // ---------------------------------------------------------------------------
 
-const wanted = (item, ids) => {
-  if (!ids.length) return true;
+const isOf = (item, id) => {
   const folder = basename(item.path);
-  return ids.some((id) => {
-    const short = id.replace(BEAD_PREFIX, '');
-    return folder === short || folder === `stack-${short}` || item.bead === BEAD_PREFIX + short;
-  });
+  const short = id.replace(BEAD_PREFIX, '');
+  const full = BEAD_PREFIX + short;
+  return (
+    folder === short ||
+    folder === `stack-${short}` ||
+    item.bead === full ||
+    Boolean(item.beads?.includes(full))
+  );
+};
+
+/**
+ * The output for a command of the plan that reads nothing about a worktree, or null. Each plan
+ * then does not wait for Docker, the CI runs and the remote.
+ */
+const unused = (cmd, args) => {
+  if (cmd === 'docker' || (cmd === 'git' && args.includes('ls-remote'))) return '';
+  return cmd === 'gh' && args[0] === 'run' ? '[]' : null;
 };
 
 export async function apply({
@@ -148,8 +160,11 @@ export async function apply({
   const primary = listedWorktrees(listing.stdout)[0].path;
 
   let factoryRoot = null;
-  const call = (cmd, args, options) =>
-    (exec ?? removalExec(factoryRoot))(cmd, args, options, factoryRoot);
+  const call = (cmd, args, options) => {
+    const stdout = unused(cmd, args);
+    if (stdout !== null) return Promise.resolve({ ok: true, stdout });
+    return (exec ?? removalExec(factoryRoot))(cmd, args, options);
+  };
   const fresh = async () => {
     const data = await plan({
       now: now(),
@@ -173,8 +188,7 @@ export async function apply({
     const folder = basename(item.path);
     const warning = blockingWarning(data.warnings, folder);
     if (warning) return { reason: `a source gave a warning (${warning})` };
-    if (item.status !== 'pass') return { reason: item.reason };
-    if (item.codexNote) return { reason: 'a bead note names a Codex session' };
+    if (item.status === 'fail') return { reason: item.reason };
     if (item.ownSession) return { reason: 'your own session is in the folder' };
     if (
       [cwd, SCRIPT_DIR].some((p) => pathKey(p) === pathKey(item.path) || isInside(p, item.path))
@@ -187,7 +201,15 @@ export async function apply({
     if (!listed.ok) return { reason: `git worktree list: ${listed.reason}` };
     const doubt = worktreeDoubt(item.path, factoryRoot, listedWorktrees(listed.stdout));
     if (doubt) return { reason: doubt };
-    if (!lstatOrNull(item.path)) return { files: null, missing: true };
+    // The two Codex reasons come last: a human can then remove the worktree by hand, so no
+    // other doubt can be left.
+    const codex = (found) => {
+      if (item.status !== 'pass') return { reason: item.reason };
+      return item.codexNote ? { reason: 'a bead note names a Codex session' } : found;
+    };
+    if (!lstatOrNull(item.path)) return codex({ files: null, missing: true });
+    // The plan read no git state of a folder that was missing.
+    if (item.action) return { reason: 'the missing folder came back' };
     const index = await call('git', INDEX_FLAGS, { cwd: item.path });
     if (!index.ok) return { reason: `git ls-files: ${index.reason}` };
     for (const record of index.stdout.split('\0').filter(Boolean)) {
@@ -198,61 +220,116 @@ export async function apply({
         return { reason: 'git tracks a link in it' };
       }
     }
-    return { files: scratchpadFiles(item.path) };
+    return codex({ files: scratchpadFiles(item.path) });
   };
 
   /** A check that cannot run is a reason to keep, not a failed removal. */
   const tryChecks = (data, item) =>
     checks(data, item).catch((error) => ({ reason: `could not check: ${error.message}` }));
 
-  const removeOne = async (seen) => {
+  /**
+   * The proofs that can change in a short time, read again directly before `git worktree remove`.
+   * Returns why the worktree stays, or null.
+   */
+  const lastDoubt = async (item, archived) => {
+    const status = await call('git', [...GIT, ...STATUS], { cwd: item.path });
+    if (!status.ok) return `git status: ${status.reason}`;
+    const { dirty, untracked, untrackedBuild = [], ignored } = parseStatus(status.stdout);
+    if (dirty.length + untracked.length + untrackedBuild.length) return 'a file changed';
+    const unknown = ignored.filter((path) => !expectedIgnored(path));
+    if (unknown.length) return `ignored files: ${unknown.slice(0, 3).join(', ')}`;
+    const files = scratchpadFiles(item.path);
+    if (files && !(archived && sameFiles(archived, files))) {
+      return 'scratchpad/ changed after the archive';
+    }
+    const sessions = [];
+    for (const [args, cwd] of [
+      [['agents', '--json'], null],
+      [['agents', '--json', '--all'], primary],
+    ]) {
+      const list = await call('claude', args, { cwd });
+      if (!list.ok) return `claude: ${list.reason}`;
+      sessions.push(...JSON.parse(list.stdout));
+    }
+    return item.claudeUser(sessions);
+  };
+
+  /** `progress` keeps the path of the archive, also if a later step throws. */
+  const removeOne = async (seen, progress) => {
     const { path, branch, bead } = seen;
-    const result = (status, reason, extra) => ({
+    const result = (status, reason) => ({
       path,
       branch,
       bead,
       status,
       reason,
-      ...extra,
+      ...progress,
     });
     const entry = { bead, path };
-    const before = await tryChecks(first, seen);
-    if (before.reason) return result('kept', before.reason);
+    const beforeArchive = await tryChecks(first, seen);
+    if (beforeArchive.reason) return result('kept', beforeArchive.reason);
 
-    let archive = null;
-    if (before.files) {
+    const archived = beforeArchive.files;
+    if (archived) {
       write({ ...entry, action: 'archive scratchpad', result: 'copying' });
-      archive = archiveScratchpad(path, factoryRoot, before.files, now());
-      const doubt = archiveDoubt(before.files, archive);
-      const files = fileCount(before.files);
+      const archive = archiveScratchpad(path, factoryRoot, archived, now());
+      progress.archive = archive;
+      const doubt = archiveDoubt(archived, archive);
       write({
         ...entry,
         action: 'archive scratchpad',
         archive,
-        result: doubt ?? `${files} files`,
+        result: doubt ?? `${fileCount(archived)} files`,
       });
-      if (doubt) return result('kept', doubt, { archive });
+      if (doubt) return result('kept', doubt);
     }
 
     // Check each proof again, immediately before the removal.
     const data = await fresh();
     const item = data.worktrees.find((w) => pathKey(w.path) === pathKey(path));
-    if (!item) return result('kept', 'the worktree is not in the new plan', { archive });
-    const after = await tryChecks(data, item);
-    if (after.reason) return result('kept', after.reason, { archive });
+    if (!item) return result('kept', 'the worktree is not in the new plan');
+    const again = await tryChecks(data, item);
+    if (again.reason) return result('kept', again.reason);
     if (item.branch !== branch || item.head !== seen.head) {
-      return result('kept', 'the branch or the commit changed', { archive });
+      return result('kept', 'the branch or the commit changed');
     }
-    if (after.files && !(archive && sameFiles(before.files, after.files))) {
-      return result('kept', 'scratchpad/ changed after the archive', { archive });
+    if (again.files && !(archived && sameFiles(archived, again.files))) {
+      return result('kept', 'scratchpad/ changed after the archive');
     }
 
     const removal = { ...entry, action: 'remove worktree', proof: 'pass in two plans' };
     write({ ...removal, result: 'deleting' });
-    if (platform === 'win32' && !after.missing) {
+    let links = 0;
+    if (platform === 'win32' && !again.missing) {
       // git follows a junction and deletes the files of its target.
-      removeLinks(path, (link) => write({ ...removal, path: link, result: 'removing link' }));
+      removeLinks(path, (link) => {
+        write({ ...removal, path: link, result: 'removing link' });
+        links++;
+      });
     }
+    let doubt;
+    try {
+      if (!again.missing) doubt = await lastDoubt(item, archived);
+      else if (lstatOrNull(path)) doubt = 'the missing folder came back';
+    } catch (error) {
+      doubt = `could not check: ${error.message}`;
+    }
+
+    /** A log error after this point does not change the status. */
+    const finish = (status, reason) => {
+      try {
+        write({ ...removal, result: reason ?? status });
+      } catch (error) {
+        const lost = `the log was not written: ${error.message}`;
+        return result(status, reason ? `${reason}. ${lost}` : lost);
+      }
+      return result(status, reason);
+    };
+    if (doubt) {
+      const gone = links ? '. Its links are removed already: install the packages again' : '';
+      return finish('kept', `${doubt}${gone}`);
+    }
+
     const git = await call('git', [...WORKTREE_REMOVE, path], { cwd: primary });
     const listed = await call('git', [...GIT, 'worktree', 'list', '--porcelain'], {
       cwd: primary,
@@ -260,22 +337,22 @@ export async function apply({
     const gone = !lstatOrNull(path);
     const stillListed =
       !listed.ok || listedWorktrees(listed.stdout).some((w) => pathKey(w.path) === pathKey(path));
-    let outcome;
-    if (git.ok && gone && !stillListed) outcome = result('removed', null, { archive });
-    else {
-      const holder = 'a process can hold the folder';
-      const reason = !gone
-        ? `${stillListed ? 'git did not remove it' : 'partial removal'} (${git.reason ?? 'the folder stays'}): ${holder}. Use /cleanup`
-        : `git worktree remove: ${git.reason}`;
-      outcome = result('failed', reason, { archive });
-    }
-    write({ ...removal, result: outcome.reason ?? 'removed' });
-    return outcome;
+    if (git.ok && gone && !stillListed) return finish('removed', null);
+    if (gone) return finish('failed', `git worktree remove: ${git.reason}`);
+    const what = stillListed ? 'git did not remove it' : 'partial removal';
+    return finish(
+      'failed',
+      `${what} (${git.reason ?? 'the folder stays'}): a process can hold the folder, or a file ` +
+        'changed after the last check. Use /cleanup',
+    );
   };
 
-  for (const seen of first.worktrees.filter((w) => wanted(w, beads))) {
+  const unmatched = beads.filter((id) => !first.worktrees.some((w) => isOf(w, id)));
+  const chosen = first.worktrees.filter((w) => !beads.length || beads.some((id) => isOf(w, id)));
+  for (const seen of chosen) {
+    const progress = {};
     try {
-      results.push(await removeOne(seen));
+      results.push(await removeOne(seen, progress));
     } catch (error) {
       const outcome = {
         path: seen.path,
@@ -283,6 +360,7 @@ export async function apply({
         bead: seen.bead,
         status: 'failed',
         reason: error.message,
+        ...progress,
       };
       results.push(outcome);
       try {
@@ -298,19 +376,20 @@ export async function apply({
     }
   }
 
-  return { factoryRoot, warnings: first.warnings, beads, results };
+  return { factoryRoot, warnings: first.warnings, beads, unmatched, results };
 }
 
 // ---------------------------------------------------------------------------
 // Command line
 // ---------------------------------------------------------------------------
 
-export function formatResults({ factoryRoot, warnings, results }) {
+export function formatResults({ factoryRoot, warnings, unmatched = [], results }) {
   const lines = [
     `Cleanup apply. Factory root: ${factoryRoot}`,
     `Warnings: ${warnings.length ? '' : 'none'}`,
     ...warnings.map((w) => `  ${w}`),
   ];
+  if (unmatched.length) lines.push(`No worktree of: ${unmatched.join(', ')}`);
   // The kept worktrees come last, so that a long report shows each change first.
   for (const status of ['removed', 'failed', 'kept']) {
     const items = results.filter((r) => r.status === status);
@@ -331,7 +410,8 @@ Removes each factory worktree that passes the cleanup plan, with no question. It
 scratchpad/ first. It removes no branch, container or image, and it stops no process. Run
 "git fetch --prune origin" first. Each action goes to <factory root>/_queue/queue.log.
 
-  --bead <id>  Only the worktree of this bead. Can be given more than one time.
+  --bead <id>  Only the worktrees of this bead, or of its stack. Can be given more than one
+               time. An id with no worktree is reported.
   --json       Print the results as JSON.
   --help       Print this help.
 
