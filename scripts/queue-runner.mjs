@@ -35,19 +35,13 @@ const TICK_MS = 500;
 export const STEPS = [trackSessions, actOnSignals, parkEntries, startEntries];
 
 /**
- * One pass. A source that fails ends it with no change. It returns a promise if
- * a step must wait, and then the next steps run after it.
+ * One pass. A source that fails ends it with no change.
  */
-export function runPass(ctx, memory, steps = STEPS) {
+export async function runPass(ctx, memory, steps = STEPS) {
   // With no entry to watch or to start, no command runs.
-  if (ctx.queue().entries.every((e) => e.state === 'done')) return undefined;
+  if (ctx.queue().entries.every((e) => e.state === 'done')) return;
   const sources = readSources(ctx);
-  let pending;
-  for (const step of steps) {
-    if (pending) pending = pending.then(() => step(ctx, memory, sources));
-    else pending = step(ctx, memory, sources);
-  }
-  return pending;
+  for (const step of steps) await step(ctx, memory, sources);
 }
 
 /** Why the doctor check does not permit a start, or null. */

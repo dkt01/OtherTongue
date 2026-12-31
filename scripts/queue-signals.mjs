@@ -268,7 +268,7 @@ export function stopSession(ctx, sources, entry, before, signal) {
 }
 
 /** Applies one decision to the entry. */
-function apply(queue, memory, entry, action, log) {
+function apply(queue, memory, entry, action, log, at) {
   const before = `${entry.state} ${entry.reason}`;
   // A later session of the entry starts with a new count.
   memory.missing.delete(entry.bead);
@@ -293,7 +293,10 @@ function apply(queue, memory, entry, action, log) {
     moveEntry(queue, entry.bead, 1);
   } else {
     // The park step says why it cannot stop a waiting session. Keep that.
-    const stuck = action.to === 'waiting' && /does not end|cannot prove/.test(entry.reason ?? '');
+    const refused = memory.refused.get(entry.bead);
+    const stuck = action.to === 'waiting' && refused !== undefined && entry.reason === refused;
+    // The age of a question with no record.
+    if (action.to === 'waiting' && entry.state !== 'waiting') entry.waitingAt = at;
     entry.state = action.to;
     if (!stuck) entry.reason = action.reason;
     // The session works again, so its saved question is not open.
@@ -379,7 +382,7 @@ export function actOnSignals(ctx, memory, sources) {
       const now = queue.entries.find((e) => e.bead === bead);
       // Another command can have changed the queue since the read.
       if (now?.state !== entry.state || now.session?.sessionId !== facts.sessionId) return;
-      apply(queue, memory, now, action, log);
+      apply(queue, memory, now, action, log, ctx.now().toISOString());
     });
     flush();
   }

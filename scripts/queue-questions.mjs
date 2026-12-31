@@ -68,12 +68,11 @@ function questionOf(entry, bead) {
   const saved =
     entry.question?.sessionId === entry.session?.sessionId ? (entry.question ?? null) : null;
   const record = openRecord(entry, bead);
-  if (entry.state === 'parked') return saved ?? record;
-  if (entry.state === 'failed') return saved ?? record;
+  if (entry.state === 'parked' || entry.state === 'failed') return saved ?? record;
   // A waiting entry whose answer no session got is queued again by the runner.
   if (entry.answer && !entry.answer.got && !staleAnswer(entry.answer, bead)) return null;
   if (record) return { ...record, structured: true };
-  return saved ?? { structured: false, at: entry.added, log: null };
+  return saved ?? { structured: false, at: entry.waitingAt ?? entry.added, log: null };
 }
 
 /** The open questions of `waiting`, `parked` and `failed` entries, oldest first. */

@@ -153,7 +153,9 @@ function fixture({ entry: over = {}, session = {}, queued = {} } = {}) {
     }
     // The queue reads the Codex processes with a filter, and park reads them all.
     if (program === 'powershell.exe') {
-      return ok(args.at(-1).includes('codex') ? '' : JSON.stringify(world.processes));
+      if (args.at(-1).includes('codex')) return ok('');
+      world.onProcessList?.();
+      return ok(JSON.stringify(world.processes));
     }
     throw new Error(`unexpected command ${program}`);
   };
@@ -314,6 +316,99 @@ describe('park', { concurrency: 4 }, () => {
       assert.deepEqual(f.stops(), []);
       assert.ok(existsSync(join(f.tree, 'target')));
     }
+  });
+
+  test('a quiet session stays open if queued work can start with it present', async () => {
+    const f = fixture();
+    f.ctx.update((q) => q.entries.splice(1, 1));
+    put(join(f.tree, 'target', 'a'));
+    await f.pass();
+    await f.wait(12);
+    // A free place and an unrelated area: nothing is in the way of this entry.
+    f.ctx.update((q) =>
+      q.entries.push(
+        newEntry({
+          bead: ID('b'),
+          areas: ['dir-b'],
+          added: AT.toISOString(),
+          state: 'queued',
+          reason: null,
+        }),
+      ),
+    );
+    await f.wait(2);
+    assert.deepEqual(f.stops(), []);
+    assert.equal(f.entry().state, 'waiting');
+    assert.equal(f.entry('b').state, 'running');
+    assert.ok(existsSync(join(f.tree, 'target')));
+  });
+
+  test('an entry that two waiting entries block parks neither', async () => {
+    const f = fixture({ queued: { areas: ['dir-a/sub', 'dir-c/sub'] } });
+    f.world.beads.push({ ...f.world.beads[1], id: ID('c'), status: 'in_progress' });
+    f.world.sessions.push({ ...f.world.sessions[0], id: 'dddddddd', sessionId: 'other', pid: 8 });
+    f.ctx.update((q) =>
+      q.entries.push({
+        ...q.entries[0],
+        bead: ID('c'),
+        areas: ['dir-c'],
+        session: { id: 'dddddddd', sessionId: 'other', name: 'c q1', noted: true },
+      }),
+    );
+    await f.pass();
+    await f.wait(30);
+    assert.deepEqual(f.stops(), []);
+    assert.equal(f.entry().state, 'waiting');
+    assert.equal(f.entry('c').state, 'waiting');
+    assert.equal(f.entry('b').state, 'queued');
+  });
+
+  test('a stop of the runner or a removed entry keeps each file that is left', async () => {
+    // The process list is read before the worktree, and then before each folder.
+    for (const [at, change, reason] of [
+      [1, (f) => (f.ctx.shouldStop = () => true), /the runner stops/],
+      [3, (f) => (f.ctx.shouldStop = () => true), /the runner stops/],
+      [1, (f) => f.ctx.update((q) => q.entries.splice(0, 1)), /the queue changed/],
+      [3, (f) => f.ctx.update((q) => q.entries.splice(0, 1)), /the queue changed/],
+    ]) {
+      const f = fixture({ session: ENDED });
+      for (const folder of BUILD_FOLDERS) put(join(f.tree, folder, 'a'));
+      let reads = 0;
+      f.world.onProcessList = () => {
+        if (++reads === at) change(f);
+      };
+      await f.pass();
+      const left = BUILD_FOLDERS.filter((folder) => existsSync(join(f.tree, folder)));
+      assert.equal(left.length, BUILD_FOLDERS.length - (at === 1 ? 0 : 1));
+      assert.ok(f.logged.some((r) => r.action === 'keep-build-files' && reason.test(r.result)));
+    }
+  });
+
+  test('a session that worked again gets a new count before it is lost', async () => {
+    const f = fixture();
+    const [session] = f.world.sessions;
+    f.ctx.update((q) => q.entries.splice(1, 1));
+    f.world.sessions = [];
+    await f.pass();
+    f.world.sessions = [{ ...session, status: 'busy', state: 'working' }];
+    await f.pass();
+    assert.equal(f.entry().state, 'running');
+    await f.pass();
+    f.world.sessions = [];
+    f.ctx.update((q) => (q.entries[0].state = 'waiting'));
+    await f.pass();
+    assert.equal(f.entry().state, 'waiting');
+  });
+
+  test('the reason of a refused stop ends when no stop is due', async () => {
+    const f = fixture(BEHIND);
+    f.world.stop = () => {};
+    await f.pass();
+    await f.wait(12);
+    assert.match(f.entry().reason, /does not end/);
+    f.ctx.update((q) => q.entries.splice(1, 1));
+    await f.wait(2);
+    assert.equal(f.entry().reason, 'it waits');
   });
 
   test('the place of the waiting session counts toward the maximum', async () => {
@@ -523,6 +618,34 @@ test('park, answer and resume: a new session gets the answer and the npm ci note
 const AT_1 = '2026-12-30T10:00:00.000Z';
 const note = (at, question) =>
   `result ${at}\nQuestion: ${question}\nOption 1: A\nOption 2: B\nRecommendation: A\nNot saved: x\nend result\nQuestion: a later note`;
+
+test('an answer that is older than the question does not start the bead or go in the prompt', async () => {
+  const answer = { text: 'Old words.', date: 'd', at: '2026-12-30T10:00:00.000Z', got: false };
+  const f = fixture({ queued: { answer, resume: true } });
+  f.ctx.update((q) => q.entries.splice(0, 1));
+  Object.assign(f.world.beads[1], {
+    labels: ['human'],
+    metadata: { result: 'question', result_at: '2026-12-30T11:00:00.000Z', result_session: 's' },
+  });
+  await f.pass();
+  assert.equal(f.entry('b').state, 'queued');
+  assert.match(f.entry('b').reason, /label human/);
+  f.world.beads[1].labels = [];
+  await f.pass();
+  const prompt = f.calls.find((c) => c[1] === '--bg').at(-1);
+  assert.ok(!prompt.includes('Old words.'));
+});
+
+test('a question with no record has the time when the entry began to wait', async () => {
+  const f = fixture({ entry: { state: 'running' }, session: { state: 'blocked' } });
+  f.world.now += 60_000;
+  await f.pass(2);
+  assert.equal(f.entry().state, 'waiting');
+  const since = f.entry().waitingAt;
+  assert.ok(since > AT.toISOString());
+  const beads = new Map(f.world.beads.map((b) => [b.id, b]));
+  assert.equal(openQuestions(readQueue(f.dir), beads)[0].at, since);
+});
 
 test('a record note ends at its end line', () => {
   assert.deepEqual(readRecordNote(`text\n${note(AT_1, 'Q?')}`, AT_1), {

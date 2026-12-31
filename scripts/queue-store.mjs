@@ -411,6 +411,7 @@ export function newEntry({ bead, areas, added, state, reason }) {
     answer: null,
     record: null,
     question: null,
+    waitingAt: null,
   };
 }
 
