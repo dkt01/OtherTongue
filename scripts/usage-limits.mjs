@@ -83,8 +83,9 @@ function isValid(reading, name, now) {
 
 /**
  * The stored state after one more observation. A later window replaces the
- * stored one. In the same window the used percentage never goes down, and a
- * lower value does not make the stored reading younger.
+ * stored one, and an earlier window does not. In the same window the reading
+ * with the newer activity wins, also when it is lower. With equal activity
+ * times the higher percentage wins.
  */
 export function merge(stored, limits, seenAt, now) {
   const next = {};
@@ -102,14 +103,12 @@ export function merge(stored, limits, seenAt, now) {
       next[name] = incoming;
     } else if (
       incoming.resets_at < old.resets_at - SAME_WINDOW_SECONDS ||
-      incoming.used_percentage < old.used_percentage
+      seenAt < old.seen_at ||
+      (seenAt === old.seen_at && incoming.used_percentage < old.used_percentage)
     ) {
       next[name] = old;
-    } else if (incoming.used_percentage > old.used_percentage) {
-      // A session with less recent activity does not make the reading older.
-      next[name] = { ...incoming, seen_at: Math.max(old.seen_at, seenAt) };
     } else {
-      next[name] = { ...old, seen_at: Math.max(old.seen_at, seenAt) };
+      next[name] = incoming;
     }
   }
   return next;
@@ -185,16 +184,62 @@ function loadState(file) {
 }
 
 /**
- * The time of the last activity of the session. An idle session repeats an old
- * reading, and its transcript file does not change. Undefined if the
- * transcript cannot be read.
+ * The time (Unix seconds) of the last real API response in one transcript file,
+ * or undefined. Claude Code adds lines in time order, so the last one counts.
+ * A synthetic or API error entry is not a response.
+ */
+function responseTime(path) {
+  let time;
+  readLinesBackward(path, (line) => {
+    if (!line.includes('"assistant"')) return false;
+    let entry;
+    try {
+      entry = JSON.parse(line.toString('utf8'));
+    } catch {
+      return false;
+    }
+    if (entry?.type !== 'assistant' || entry.isApiErrorMessage) return false;
+    if (entry.message?.model === '<synthetic>') return false;
+    const seconds = Math.floor(Date.parse(entry.timestamp) / 1000);
+    if (!Number.isFinite(seconds)) return false;
+    time = seconds;
+    return true;
+  });
+  return time;
+}
+
+/** The subagent transcripts of a session, newest change first. */
+function subagentFiles(transcript) {
+  if (!transcript.endsWith('.jsonl')) return [];
+  const root = join(transcript.slice(0, -'.jsonl'.length), 'subagents');
+  return jsonlFiles(root, () => true);
+}
+
+/**
+ * The time of the last API response of the session or its subagents, which use
+ * the same rate limits. The file time does not show this: Claude Code also
+ * writes lines with no response, so an idle session would look active.
+ * Undefined if the transcript cannot be read or no response is found. The
+ * transcript format is internal to Claude Code, so there is no other source.
  */
 function activityTime(transcript, now) {
+  let time;
   try {
-    return Math.min(now, Math.floor(statSync(transcript).mtimeMs / 1000));
+    time = responseTime(transcript);
   } catch {
     return undefined;
   }
+  for (const file of subagentFiles(transcript)) {
+    // A file has no response that is newer than its last change.
+    if (time !== undefined && file.changed <= time) break;
+    try {
+      const found = responseTime(file.path);
+      if (found !== undefined && !(time >= found)) time = found;
+    } catch {
+      // A file that cannot be read gives no time.
+    }
+  }
+  return time === undefined ? undefined : Math.min(now, time);
 }
 
 /** Saves the rate limits of one statusline input. It keeps no other field. */
@@ -242,11 +287,10 @@ function record(env) {
   });
 }
 
-// Codex: session files
+// Files of both tools
 
-/** The session files, newest change first. A resumed session can be in an old date folder. */
-function sessionFiles(env) {
-  const root = join(env.CODEX_HOME || join(homedir(), '.codex'), 'sessions');
+/** The files under `root` with a name that `wanted` accepts, newest change first. */
+function jsonlFiles(root, wanted) {
   let names;
   try {
     names = readdirSync(root, { recursive: true });
@@ -255,7 +299,7 @@ function sessionFiles(env) {
   }
   const files = [];
   for (const name of names) {
-    if (!/^rollout-.*\.jsonl$/.test(basename(name))) continue;
+    if (!name.endsWith('.jsonl') || !wanted(basename(name))) continue;
     const path = join(root, name);
     try {
       files.push({ path, changed: statSync(path).mtimeMs / 1000 });
@@ -264,6 +308,12 @@ function sessionFiles(env) {
     }
   }
   return files.sort((a, b) => b.changed - a.changed);
+}
+
+/** The session files, newest change first. A resumed session can be in an old date folder. */
+function sessionFiles(env) {
+  const root = join(env.CODEX_HOME || join(homedir(), '.codex'), 'sessions');
+  return jsonlFiles(root, (name) => name.startsWith('rollout-'));
 }
 
 /** Calls `visit` for each line from the end of the file until it returns true. */
@@ -294,6 +344,8 @@ function readLinesBackward(path, visit) {
     closeSync(handle);
   }
 }
+
+// Codex: session files
 
 /** The windows of one line of a session file, or [] if it holds no Codex limits. */
 function codexWindows(line) {

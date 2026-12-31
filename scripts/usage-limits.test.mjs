@@ -34,12 +34,27 @@ function sandbox(t) {
 const win = (used, resets) => ({ used_percentage: used, resets_at: resets });
 const stored = (used, resets, seen) => ({ ...win(used, resets), seen_at: seen });
 
-// A transcript that is newer than each `now` of a test, so `now` is the activity time.
+// A transcript line. The content is made up.
+const entry = (time, extra = {}, type = 'assistant') =>
+  `${JSON.stringify({
+    type,
+    timestamp: new Date(time * 1000).toISOString(),
+    message: { model: 'made-up-model' },
+    ...extra,
+  })}\n`;
+
+function writeTranscript(file, text, changed) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+  if (changed !== undefined) utimesSync(file, changed, changed);
+  return file;
+}
+
+// A response that is newer than each `now` of a test, so `now` is the activity time.
 const transcripts = mkdtempSync(join(tmpdir(), 'usage-limits-transcript-'));
 after(() => rmSync(transcripts, { recursive: true, force: true }));
 const TRANSCRIPT = join(transcripts, 'transcript.jsonl');
-writeFileSync(TRANSCRIPT, '');
-utimesSync(TRANSCRIPT, NOW + DAY, NOW + DAY);
+writeTranscript(TRANSCRIPT, entry(NOW + DAY));
 
 const statusline = (rateLimits, extra = {}) =>
   JSON.stringify({
@@ -125,30 +140,51 @@ test('a session with no rate limits keeps the stored reading', (t) => {
   assert.deepEqual(state(env).seven_day, before.seven_day);
 });
 
-test('a lower value or an earlier window does not replace a reading or refresh it', () => {
+test('a newer reading replaces the stored one, also when it is lower', () => {
+  const resets = NOW + HOUR;
+  const old = { seven_day: stored(86, resets, NOW - 600) };
+  const next = merge(old, { seven_day: win(40, resets) }, NOW, NOW);
+  assert.deepEqual(next.seven_day, stored(40, resets, NOW));
+});
+
+test('a reading from older activity does not replace a newer one', () => {
   const resets = NOW + HOUR;
   const old = { five_hour: stored(50, resets, NOW - 600) };
-  for (const value of [win(40, resets), win(90, resets - HOUR), win(49, resets + 1)]) {
-    assert.deepEqual(merge(old, { five_hour: value }, NOW, NOW), old);
+  for (const used of [40, 50, 60]) {
+    assert.deepEqual(merge(old, { five_hour: win(used, resets) }, NOW - DAY, NOW), old);
   }
 });
 
-test('a higher value, an equal value and a later window update the reading', () => {
+test('newer activity with an equal value refreshes the time', () => {
   const resets = NOW + HOUR;
   const old = { five_hour: stored(50, resets, NOW - 600) };
-  const after = (value, seen = NOW) => merge(old, { five_hour: value }, seen, NOW).five_hour;
-  assert.deepEqual(after(win(51, resets)), stored(51, resets, NOW));
-  assert.deepEqual(after(win(50, resets)), stored(50, resets, NOW));
-  // An equal value from an older session does not make the reading older.
-  assert.deepEqual(after(win(50, resets), NOW - DAY), stored(50, resets, NOW - 600));
-  assert.deepEqual(after(win(2, resets + HOUR / 2)), stored(2, resets + HOUR / 2, NOW));
+  const next = merge(old, { five_hour: win(50, resets) }, NOW, NOW);
+  assert.deepEqual(next.five_hour, stored(50, resets, NOW));
 });
 
-test('a higher value from an older session does not make the reading older', () => {
+test('reset times that are 1 s apart are one window', () => {
   const resets = NOW + HOUR;
   const old = { five_hour: stored(50, resets, NOW - 600) };
-  const next = merge(old, { five_hour: win(60, resets) }, NOW - DAY, NOW);
-  assert.deepEqual(next.five_hour, stored(60, resets, NOW - 600));
+  assert.deepEqual(merge(old, { five_hour: win(49, resets + 1) }, NOW - DAY, NOW), old);
+});
+
+test('with equal activity times the higher value wins', () => {
+  const resets = NOW + HOUR;
+  const old = { five_hour: stored(50, resets, NOW) };
+  const after = (used) => merge(old, { five_hour: win(used, resets) }, NOW, NOW).five_hour;
+  assert.deepEqual(after(40), stored(50, resets, NOW));
+  assert.deepEqual(after(60), stored(60, resets, NOW));
+});
+
+test('a later window replaces the reading and an earlier window does not', () => {
+  const resets = NOW + HOUR;
+  const old = { five_hour: stored(50, resets, NOW - 600) };
+  const after = (value, seen) => merge(old, { five_hour: value }, seen, NOW).five_hour;
+  assert.deepEqual(after(win(90, resets - HOUR), NOW), stored(50, resets, NOW - 600));
+  assert.deepEqual(
+    after(win(2, resets + HOUR / 2), NOW - DAY),
+    stored(2, resets + HOUR / 2, NOW - DAY),
+  );
 });
 
 test('a session with no readable transcript saves nothing', (t) => {
@@ -160,17 +196,65 @@ test('a session with no readable transcript saves nothing', (t) => {
   assert.equal(report(env, NOW).claude.five_hour.reason, 'missing');
 });
 
-test('an idle session gives the time of its last activity', (t) => {
+test('an idle session gives the time of its last response', (t) => {
   const { root, env } = sandbox(t);
-  const transcript = join(root, 'transcript.jsonl');
-  writeFileSync(transcript, '');
-  utimesSync(transcript, NOW - 2 * HOUR, NOW - 2 * HOUR);
+  const transcript = writeTranscript(join(root, 'transcript.jsonl'), entry(NOW - 2 * HOUR), NOW);
   const limits = { five_hour: win(5, NOW + HOUR) };
   save(statusline(limits, { transcript_path: transcript }), env, NOW);
   const { five_hour: reading } = report(env, NOW).claude;
   assert.equal(reading.age_seconds, 2 * HOUR);
   assert.equal(reading.used_percentage, 'unknown');
   assert.equal(reading.reason, 'old');
+});
+
+test('a write with no API response does not replace a newer reading', (t) => {
+  const { root, env } = sandbox(t);
+  const resets = NOW + HOUR;
+  const limits = (used) => ({ five_hour: win(used, resets) });
+  save(statusline(limits(86)), env, NOW - 60);
+  const synthetic = { message: { model: '<synthetic>' } };
+  const text = [
+    entry(NOW - HOUR),
+    entry(NOW, synthetic),
+    entry(NOW, { isApiErrorMessage: true, error: 'rate_limit', apiErrorStatus: 429 }),
+    entry(NOW, { content: 'type "assistant"' }, 'user'),
+    entry(NOW, {}, 'queue-operation'),
+    '{"type":"assistant"',
+  ].join('');
+  const transcript = writeTranscript(join(root, 'idle.jsonl'), text, NOW);
+  save(statusline(limits(40), { transcript_path: transcript }), env, NOW);
+  assert.deepEqual(state(env).five_hour, stored(86, resets, NOW - 60));
+});
+
+test('a transcript with no API response saves nothing', (t) => {
+  const { root, env } = sandbox(t);
+  const text = entry(NOW, {}, 'user') + entry(NOW, { timestamp: 'not a time' });
+  const transcript = writeTranscript(join(root, 'new.jsonl'), text);
+  save(statusline({ five_hour: win(5, NOW + HOUR) }, { transcript_path: transcript }), env, NOW);
+  assert.equal(report(env, NOW).claude.five_hour.reason, 'missing');
+});
+
+test('a newer response of a subagent counts', (t) => {
+  const { root, env } = sandbox(t);
+  const transcript = writeTranscript(join(root, 'session.jsonl'), entry(NOW - HOUR), NOW - HOUR);
+  const agents = join(root, 'session', 'subagents');
+  writeTranscript(join(agents, 'agent-a.jsonl'), entry(NOW - 120), NOW - 100);
+  writeTranscript(join(agents, 'workflows', 'wf', 'agent-b.jsonl'), entry(NOW - 30), NOW - 30);
+  // Its file is the newest one, but it holds no response.
+  writeTranscript(join(agents, 'agent-c.jsonl'), entry(NOW, {}, 'user'), NOW);
+  const limits = { five_hour: win(5, NOW + HOUR) };
+  save(statusline(limits, { transcript_path: transcript }), env, NOW);
+  assert.equal(state(env).five_hour.seen_at, NOW - 30);
+});
+
+test('record replaces a high reading with a lower one from a newer response', (t) => {
+  const { root, env } = sandbox(t);
+  const resets = NOW + DAY;
+  save(statusline({ seven_day: win(86, resets) }), env, NOW - 600);
+  const transcript = writeTranscript(join(root, 'transcript.jsonl'), entry(NOW - 60));
+  const input = statusline({ seven_day: win(40, resets) }, { transcript_path: transcript });
+  assert.equal(record(env, input).status, 0);
+  assert.deepEqual(state(env).seven_day, stored(40, resets, NOW - 60));
 });
 
 test('an old reading and a reset window are not reported as used', (t) => {
@@ -258,14 +342,19 @@ test('record stays silent when it cannot write the state', (t) => {
 });
 
 test('many sessions that write at once leave the highest value and no other file', async (t) => {
-  const { env } = sandbox(t);
+  const { root, env } = sandbox(t);
+  // One activity time for all processes. With equal times the higher value wins,
+  // so the result does not depend on the order of the writes.
+  const transcript = writeTranscript(join(root, 'transcript.jsonl'), entry(NOW - 60));
   await Promise.all(
     // A process that cannot get the lock in time does not save, so 9 comes often.
     [3, 9, 1, 9, 2, 9, 4, 9].map((used) => {
       const running = promisify(execFile)(process.execPath, [SCRIPT, 'record'], {
         env: { ...process.env, ...env },
       });
-      running.child.stdin.end(statusline({ five_hour: win(used, NOW + HOUR) }));
+      running.child.stdin.end(
+        statusline({ five_hour: win(used, NOW + HOUR) }, { transcript_path: transcript }),
+      );
       return running;
     }),
   );
