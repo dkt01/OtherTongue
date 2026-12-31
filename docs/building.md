@@ -1886,15 +1886,15 @@ In an audio render bead, an agent can do these steps and the import up to the dr
 npm run tts -- download --models <model folder> --token-file <token file>
 ```
 
-Delete the token file after the step.
+Delete the token file after the step, also after a failure.
 
-An agent in an audio render bead can use the saved read-only Hugging Face login. It copies the saved token to a new temporary file with this command, in Git Bash or a POSIX shell. The command prints nothing and gives the file mode 600. Put the temporary file outside the checkout and the model folder. Windows does not apply the mode, so use a folder of your user profile there.
+An agent in an audio render bead can use the saved read-only Hugging Face login. It copies the saved token to a new token file with this command, in Git Bash or a POSIX shell. The command prints nothing and gives the file mode 600. Put the token file outside the checkout and the model folder. Windows does not apply the mode, so use a folder of your user profile there.
 
 ```sh
-install -m 600 ~/.cache/huggingface/token <token file>
+install -m 600 "${HF_TOKEN_PATH:-${HF_HOME:-$HOME/.cache/huggingface}/token}" <token file>
 ```
 
-If `HF_HOME` is set, the saved file is `$HF_HOME/token`. If `HF_TOKEN_PATH` is set, it names the saved file. Do not read or print the saved file or the temporary file. If the token is printed, stop and ask the human to rotate it. Delete the temporary file after the step, also after a failure. Do not change or delete the saved login.
+The command copies from `$HF_TOKEN_PATH` if it is set. Else it copies from `$HF_HOME/token` if `HF_HOME` is set. Else it copies from `~/.cache/huggingface/token`. Do not print the saved file or the token file. If the token is printed, stop and ask the human to rotate it. Do not change or delete the saved login.
 
 The download command refuses:
 
@@ -1931,7 +1931,7 @@ Give full paths: npm runs the command in the repository root. Each path is outsi
 `plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` builds the plan again and prints it. Confirm it in one of these ways:
 
 - **In a terminal.** Read each text. Then type `render <number of keys>`, for example `render 12`.
-- **With `--confirm <number of keys>`.** An agent uses this way. Run `plan` first. Read each text. Compare it with the requests of the bead. If a text or the number is not as expected, stop and ask the human. Also stop and ask if a text is abusive or unlawful. Then run `render` with the same `--pr` and `--sha`, and add for example `--confirm 12`. The command stops before the render if its plan has another number of keys. Do not use a simulated terminal.
+- **With `--confirm <number of keys>`.** An agent uses this way. Run `plan` first. Read each text. Compare it with the requests of the bead. If a text or the number is not as expected, stop and ask the human. Also stop and ask if a text is abusive or unlawful. A vulgar text that the bead requests is not a reason to stop. Then run `render` with the same `--pr` and `--sha`, and add for example `--confirm 12`. The command stops before the render if its plan has another number of keys. Do not use a simulated terminal.
 
 The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 

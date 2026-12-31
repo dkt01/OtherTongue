@@ -45,7 +45,7 @@ const usage = `Usage:
   npm run tts -- render        --pr <number> --sha <head SHA> --models <folder> --out <new folder>
   npm run tts -- screen-only   --pr <number> --sha <head SHA> --models <folder> --out <new folder>
   npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
-  render, screen-only and add-rendition ask in the terminal, or take --confirm <number of keys>.
+render, screen-only and add-rendition ask in the terminal, or take --confirm <number of keys>.
 Options: --language <id> (default te); --from <folder> with the files of the entries, for
 screen-only and add-rendition (else they come from the releases)`;
 const COMMANDS = ['download', 'convert', 'plan', 'render', 'screen-only', 'add-rendition'];
@@ -166,6 +166,8 @@ async function main(): Promise<void> {
   console.log(formatPlan(listed, mode ?? 'render'));
   await confirmPlan(command, items.length, stated, process.stdin.isTTY ? askTerminal : undefined);
   const image = build();
+  if (toolCommit(repo) !== commit)
+    throw new Error('The checkout changed after the plan. Nothing was rendered.');
 
   const input = mode ? mkdtempSync(join(tmpdir(), 'ot-tts-input-')) : undefined;
   try {

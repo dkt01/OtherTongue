@@ -184,11 +184,12 @@ If compare fails, the human deletes the draft (${remove}) and starts again.`
 
 ${draftSteps}
 
-If compare fails, delete the draft (${remove}) and start again. An agent deletes only a draft that
-it made in the same bead, after the check in docs/building.md, "Audio import" step 2.
+If compare fails, delete the draft (${remove}). Then start again.
+An agent deletes only a draft that it made in the same bead. Run the check in docs/building.md,
+"Audio import" step 2, first.
 
-If compare passes, STOP. Only the human publishes. An agent asks the human to publish, and after
-that it does not change or delete the draft (docs/building.md, "Audio import" step 3).
+If compare passes, STOP. Only the human publishes. An agent asks the human to publish. After that,
+it does not change or delete the draft (docs/building.md, "Audio import" step 3).
 
 The human publishes, outside an agent session:
 

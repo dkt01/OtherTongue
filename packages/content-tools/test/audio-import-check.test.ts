@@ -371,7 +371,7 @@ describe('the release and the restore', () => {
     const at = order.map((part) => text.indexOf(part));
     assert.ok(at.every((index, i) => index > (at[i - 1] ?? -1)));
     assert.match(text, /The human publishes, outside an agent session/);
-    assert.match(text, /agent deletes only a draft that\nit made.*"Audio import" step 2/);
+    assert.match(text, /agent deletes only a draft that it made.*\n"Audio import" step 2/);
     const restore = commands({ ...releaseOf(output()), replaces: TAG }, 'o/r', 'out');
     const steps = [' compare --out', 'Publish only if compare passes', '--draft=false'];
     const found = steps.map((part) => restore.indexOf(part));
