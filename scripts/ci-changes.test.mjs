@@ -93,7 +93,7 @@ describe('filter', () => {
       'scripts/local-gates.test.mjs',
       'scripts/queue-store.mjs',
       '.claude/hooks/guard-git.mjs',
-      '.claude/hooks/test/hooks.test.mjs',
+      '.claude/hooks/test/guard-git.test.mjs',
       '.claude/settings.json',
       '.codex/hooks/a-hook.mjs',
     ]) {
@@ -269,7 +269,7 @@ describe('filter', () => {
     // does not read the file. Add a pair here only when that is true.
     const notRead = [
       ['.claude/hooks/test/codex.test.mjs', 'docs/orchestrator.md'],
-      ['.claude/hooks/test/hooks.test.mjs', 'docs/dev-setup.md'],
+      ['.claude/hooks/test/bd-prime.test.mjs', 'docs/dev-setup.md'],
       ['apps/api/src/routes/mod.rs', 'docs/adr/0015-api-versioning.md'],
       ['infra/upgrade/upgrade.test.mjs', 'docs/operations.md'],
       ['scripts/local-gates.test.mjs', 'docs/building.md'],

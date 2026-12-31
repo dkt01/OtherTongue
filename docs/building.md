@@ -473,8 +473,8 @@ While you work, run only the part that your change touches. Before you open a PR
 | `packages/api-client/` | `npm run check:generated -w packages/api-client` | 2 s |
 | `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
-| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
-| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [4 parts](#infra-tests-in-parts) | 2 to 4 minutes |
+| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 85 s on 2026-12-30 |
+| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [4 parts](#infra-tests-in-parts) | 140 s on 2026-12-30 |
 | `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | `test:scripts`, `test:config` and `test:release`: 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
@@ -489,7 +489,7 @@ The full `npm run test:infra` can take more than 180 s when other work runs on t
 node --test --test-shard=<i>/4 'infra/**/*.test.mjs'
 ```
 
-The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 90 s on the Windows computer with 8 logical processors (measured on 2026-12-29). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 80 s on the Windows computer with 8 logical processors, while other programs also used it (measured on 2026-12-30). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
 
 ### End-to-end tests
 
