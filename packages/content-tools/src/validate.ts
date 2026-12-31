@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBase } from './base.ts';
+import { checkBylineMove } from './bylines/check-move.ts';
+import { readMoves } from './bylines/fix.ts';
 import { loadBatches } from './batches.ts';
 import { checkBatchFiles } from './check-batch-files.ts';
 import { checkChanges } from './check-changes.ts';
@@ -75,6 +77,8 @@ export interface ValidateOptions {
    * Without it, that rule is skipped.
    */
   repoDir?: string;
+  /** Publishers of the writer name move check. Default: the keys of `bylines/byline-moves.json`. */
+  bylinePublishers?: string[];
   /** Folder of the schema migration scripts. Default: `packages/content-tools/migrations`. */
   migrationsDir?: string;
   /** Folder of the spec documents that question IDs name. Default: `docs/specs` of this repository. */
@@ -395,6 +399,8 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     base && checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
   if (base) {
     checkBatchFiles(opts.root, set, base, report, repairs?.files);
+    const publishers = opts.bylinePublishers ?? Object.keys(readMoves());
+    checkBylineMove(corpus, base, report, publishers);
   }
   const audio = checkAudio({
     root: opts.root,
