@@ -70,11 +70,16 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     on(field, 'compositionstart', () => (attached.composing = true));
     on(field, 'compositionend', endComposing);
     on(field, 'input', () => {
-      if (controller.target === field) controller.refresh();
+      if (controller.target !== field) return;
+      controller.refresh();
+      // The system keyboard scrolls to the caret. A key of the panel does not.
+      controller.showCaretLine(field);
     });
     // Q13: all engines send `selectionchange` to the document.
     on(document, 'selectionchange', () => {
-      if (document.activeElement === field) controller.refresh();
+      if (document.activeElement !== field) return;
+      controller.refresh();
+      controller.followCaret(field);
     });
     // The toggle can render after the field, so find it when the event happens.
     const onToggle = (type: string, listener: (event: Event) => void) =>

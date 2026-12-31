@@ -37,6 +37,16 @@ describe('placement', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
   });
 
+  it('runs the step after the reveal, with the field', () => {
+    const field = document.createElement('textarea');
+    field.scrollIntoView = vi.fn();
+    const revealed = vi.fn();
+    const placement = createPlacement(document.createElement('div'), revealed);
+    placement.reveal(field);
+    placement.reveal(null);
+    expect(revealed.mock.calls).toEqual([[field]]);
+  });
+
   it('does nothing without a field', () => {
     expect(() => createPlacement(document.createElement('div')).reveal(null)).not.toThrow();
   });
