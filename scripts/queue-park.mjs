@@ -122,6 +122,12 @@ function requeueForAnswer(ctx, entry) {
 }
 
 /**
+ * The key of the count of passes that do not find a session. It has the bead,
+ * because more than one entry can have no session id.
+ */
+const unseenKey = (entry) => `${entry.bead} ${entry.session?.sessionId}`;
+
+/**
  * Stops the session of one waiting entry, if the rules say so. Returns the entry
  * if it is ready to park, else null. `refusedBefore` is why the last pass could
  * not stop it.
@@ -133,14 +139,14 @@ function stopIfDue(ctx, memory, sources, saved, claimed, refusedBefore) {
   if (!bead || bead.status === 'closed' || sources.merged.has(entry.bead)) return null;
   const listed = listedSession(sources.sessions, entry.session);
   if (listed) {
-    memory.unseen.delete(entry.session.sessionId);
+    memory.unseen.delete(unseenKey(entry));
     const { sessionId } = entry.session;
     if (sessionId && listed.sessionId !== sessionId) return null;
     if (listed.status === 'busy') return null;
   } else {
     // 2 passes must not find the session before it counts as lost.
-    const count = (memory.unseen.get(entry.session.sessionId) ?? 0) + 1;
-    memory.unseen.set(entry.session.sessionId, count);
+    const count = (memory.unseen.get(unseenKey(entry)) ?? 0) + 1;
+    memory.unseen.set(unseenKey(entry), count);
     if (count < LOST_PASSES) return null;
   }
   const gone = !listed?.pid;
@@ -336,8 +342,8 @@ export async function parkEntries(ctx, memory, sources) {
   const claimed = new Set();
   const waiting = ctx.queue().entries.filter((e) => e.state === 'waiting');
   // A session that works again gets a new count of passes that do not find it.
-  const sessions = new Set(waiting.map((e) => e.session?.sessionId));
-  for (const id of memory.unseen.keys()) if (!sessions.has(id)) memory.unseen.delete(id);
+  const keys = new Set(waiting.map(unseenKey));
+  for (const key of memory.unseen.keys()) if (!keys.has(key)) memory.unseen.delete(key);
   for (const { bead } of waiting) {
     if (ctx.shouldStop()) break;
     const entry = ctx.queue().entries.find((e) => e.bead === bead);

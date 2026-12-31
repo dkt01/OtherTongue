@@ -400,6 +400,26 @@ describe('park', { concurrency: 4 }, () => {
     assert.equal(f.entry().state, 'waiting');
   });
 
+  test('two lost sessions with no session id each need their own 2 passes', async () => {
+    const f = fixture();
+    f.world.beads.push({ ...f.world.beads[0], id: ID('c'), notes: '' });
+    f.ctx.update((q) => {
+      const [a] = q.entries;
+      a.session = { ...a.session, sessionId: null };
+      const session = { ...a.session, id: 'dddddddd', name: 'c q1' };
+      q.entries = [a, { ...a, bead: ID('c'), areas: ['dir-c'], session }];
+    });
+    put(join(f.tree, 'target', 'a'));
+    f.world.sessions = [];
+    await f.pass();
+    assert.equal(f.entry().state, 'waiting');
+    assert.equal(f.entry('c').state, 'waiting');
+    assert.ok(existsSync(join(f.tree, 'target')));
+    await f.pass();
+    assert.equal(f.entry().state, 'parked', f.entry().reason);
+    assert.equal(f.entry('c').state, 'parked', f.entry('c').reason);
+  });
+
   test('the reason of a refused stop ends when no stop is due', async () => {
     const f = fixture(BEHIND);
     f.world.stop = () => {};

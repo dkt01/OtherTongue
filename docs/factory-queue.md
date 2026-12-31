@@ -88,7 +88,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `tries` | Sessions that ended with no result record, and lost sessions |
 | `resume` | `true` after the first session. The bead can then have its own claim, branch and PR. |
 | `pr` | The newest PR from the branch of the bead that was not closed before `added` |
-| `answer` | The last answer: exact words, local date, UTC time, and if a session got it. Each new session of the entry gets it. A newer question ends this (section 8). The runner clears it when it uses a record of a session that got it. |
+| `answer` | The last answer: exact words, local date, UTC time, and if a session got it. Each new session of the entry gets it. After a newer `question` record, the entry does not keep it (section 8). The runner clears it when it uses a record of a session that got it. |
 | `record` | `result_at` of the last `question` or `stopped` record, and one of `new`, `idle` or `old` (section 6, "Result record") |
 | `question` | The question that park saved (section 8). A new session and `answer` clear it. |
 | `waitingAt` | UTC time when the entry last became `waiting`. It gives the age of a question with no record. |
@@ -376,18 +376,18 @@ The runner parks each other `waiting` entry in these cases:
 - **The session has no `pid`:** the runner parks it at once. Nobody can answer in the session without a restart. This occurs after a reboot. Claude Code can also end the process of a session that waited for about an hour.
 - **The session is quiet, and it holds back other work:** a `queued` entry fails the start checks now. It passes all of them without the areas and the place of the waiting entry.
 
-An entry that can start now causes no park. An entry that two `waiting` entries block parks neither of them, because it cannot start without only one. A paused queue starts nothing, so it parks no session with a `pid`. In one pass, one `queued` entry causes at most one park.
+An entry that can start now causes no park. A `queued` entry can need two `waiting` entries out of the way before it can start, for example because its areas overlap with both. Then the runner parks neither, because it tests each `waiting` entry alone. A paused queue starts nothing, so it parks no session with a `pid`. In one pass, one `queued` entry causes at most one park.
 
 Else the session stays open, and the human can answer with `claude attach <id>`.
 
 **Park:**
 
 1. Save the question in the entry. With no record, save the end of `claude logs` in `questions/` and mark the question "not structured". If there is no log, save only this mark.
-2. Stop the session (section 6, "Stop"). Do this also if it has no `pid`, but not if it is lost. If the session still has a `pid`, the entry stays `waiting`, and `reason` says why.
+2. Stop the session (section 6, "Stop"). Do this also if it has no `pid`, but not if it is lost. If the runner cannot stop the session, the entry stays `waiting`, and `reason` says why. For example, the process does not end, or a check of "Stop" refuses the command.
 3. Remove the build files below. Before each worktree and each folder, check these points. If one is true, delete no more and log the reason:
    - The bead has a live session.
    - A process names the worktree. A process also counts if the runner cannot read its path under the factory root.
-   - The runner must stop.
+   - The runner is about to stop, for example after `queue.mjs stop`.
    - The entry changed, for example because of `remove`.
 
    If the proof of a path fails, keep that path.

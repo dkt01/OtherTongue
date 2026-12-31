@@ -2524,8 +2524,9 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 [`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) has the checks and
 the removal of the listed build folders. The runner of the
 [factory queue](#factory-queue-commands) uses that removal when it parks a
-session ([Park](factory-queue.md#8-park-answer-and-resume)). The tests of the
-two scripts run with `npm run test:scripts`.
+session ([Park](factory-queue.md#8-park-answer-and-resume)). Park keeps the
+folders if a session works on the bead, or if a process uses the worktree. The
+tests of the two scripts run with `npm run test:scripts`.
 
 ## Factory tool debt
 
