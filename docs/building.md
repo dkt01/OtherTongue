@@ -2794,14 +2794,19 @@ reading. A reading changes only while a session runs. This includes a
 
 All sessions write to the same file:
 
-- A later window replaces the stored one.
-- In one window, the stored percentage does not go down. So the script does not
-  see a real drop before the stored reset time, for example after a plan or account
-  change. Then delete `othertongue-usage-limits.json`.
+- A later window replaces the stored one. An earlier window does not.
 - The age counts from the last activity of the session that gave the reading
-  (the modification time of its transcript). So an idle session cannot make an
-  old reading look new. If the script cannot read the transcript, it saves
-  nothing.
+  (the modification time of its transcript). If the script cannot read the
+  transcript, it saves nothing.
+- In one window, the reading with the newer activity replaces the stored one,
+  also when its percentage is lower. So the script sees a real drop, for example
+  after a plan or account change. An idle session repeats an old reading, and its
+  activity time is old, so it does not replace a newer one. With equal times, the
+  higher percentage stays.
+- A session can have new activity before its next API response. Then it can save
+  an older percentage for a short time, until a session with newer activity saves.
+- If a change moves the reset time earlier, the script keeps the stored window.
+  Then delete `othertongue-usage-limits.json`.
 
 ## Factory usage
 

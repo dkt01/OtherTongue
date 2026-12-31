@@ -83,8 +83,9 @@ function isValid(reading, name, now) {
 
 /**
  * The stored state after one more observation. A later window replaces the
- * stored one. In the same window the used percentage never goes down, and a
- * lower value does not make the stored reading younger.
+ * stored one, and an earlier window does not. In the same window the reading
+ * with the newer activity wins, also when it is lower. With equal times the
+ * higher percentage wins.
  */
 export function merge(stored, limits, seenAt, now) {
   const next = {};
@@ -102,14 +103,12 @@ export function merge(stored, limits, seenAt, now) {
       next[name] = incoming;
     } else if (
       incoming.resets_at < old.resets_at - SAME_WINDOW_SECONDS ||
-      incoming.used_percentage < old.used_percentage
+      seenAt < old.seen_at ||
+      (seenAt === old.seen_at && incoming.used_percentage < old.used_percentage)
     ) {
       next[name] = old;
-    } else if (incoming.used_percentage > old.used_percentage) {
-      // A session with less recent activity does not make the reading older.
-      next[name] = { ...incoming, seen_at: Math.max(old.seen_at, seenAt) };
     } else {
-      next[name] = { ...old, seen_at: Math.max(old.seen_at, seenAt) };
+      next[name] = incoming;
     }
   }
   return next;

@@ -125,30 +125,38 @@ test('a session with no rate limits keeps the stored reading', (t) => {
   assert.deepEqual(state(env).seven_day, before.seven_day);
 });
 
-test('a lower value or an earlier window does not replace a reading or refresh it', () => {
+test('a newer reading replaces the stored one, also when it is lower', () => {
+  const resets = NOW + HOUR;
+  const old = { seven_day: stored(86, resets, NOW - 600) };
+  const next = merge(old, { seven_day: win(40, resets) }, NOW, NOW);
+  assert.deepEqual(next.seven_day, stored(40, resets, NOW));
+});
+
+test('a reading from older activity does not replace a newer one', () => {
   const resets = NOW + HOUR;
   const old = { five_hour: stored(50, resets, NOW - 600) };
-  for (const value of [win(40, resets), win(90, resets - HOUR), win(49, resets + 1)]) {
-    assert.deepEqual(merge(old, { five_hour: value }, NOW, NOW), old);
+  for (const used of [40, 50, 60]) {
+    assert.deepEqual(merge(old, { five_hour: win(used, resets) }, NOW - DAY, NOW), old);
   }
 });
 
-test('a higher value, an equal value and a later window update the reading', () => {
+test('with equal activity times the higher value wins', () => {
   const resets = NOW + HOUR;
-  const old = { five_hour: stored(50, resets, NOW - 600) };
-  const after = (value, seen = NOW) => merge(old, { five_hour: value }, seen, NOW).five_hour;
-  assert.deepEqual(after(win(51, resets)), stored(51, resets, NOW));
-  assert.deepEqual(after(win(50, resets)), stored(50, resets, NOW));
-  // An equal value from an older session does not make the reading older.
-  assert.deepEqual(after(win(50, resets), NOW - DAY), stored(50, resets, NOW - 600));
-  assert.deepEqual(after(win(2, resets + HOUR / 2)), stored(2, resets + HOUR / 2, NOW));
+  const old = { five_hour: stored(50, resets, NOW) };
+  const after = (used) => merge(old, { five_hour: win(used, resets) }, NOW, NOW).five_hour;
+  assert.deepEqual(after(40), stored(50, resets, NOW));
+  assert.deepEqual(after(60), stored(60, resets, NOW));
 });
 
-test('a higher value from an older session does not make the reading older', () => {
+test('a later window replaces the reading and an earlier window does not', () => {
   const resets = NOW + HOUR;
   const old = { five_hour: stored(50, resets, NOW - 600) };
-  const next = merge(old, { five_hour: win(60, resets) }, NOW - DAY, NOW);
-  assert.deepEqual(next.five_hour, stored(60, resets, NOW - 600));
+  const after = (value, seen) => merge(old, { five_hour: value }, seen, NOW).five_hour;
+  assert.deepEqual(after(win(90, resets - HOUR), NOW), stored(50, resets, NOW - 600));
+  assert.deepEqual(
+    after(win(2, resets + HOUR / 2), NOW - DAY),
+    stored(2, resets + HOUR / 2, NOW - DAY),
+  );
 });
 
 test('a session with no readable transcript saves nothing', (t) => {
@@ -258,14 +266,19 @@ test('record stays silent when it cannot write the state', (t) => {
 });
 
 test('many sessions that write at once leave the highest value and no other file', async (t) => {
-  const { env } = sandbox(t);
+  const { root, env } = sandbox(t);
+  const transcript = join(root, 'transcript.jsonl');
+  writeFileSync(transcript, '');
+  utimesSync(transcript, NOW - 60, NOW - 60);
   await Promise.all(
     // A process that cannot get the lock in time does not save, so 9 comes often.
     [3, 9, 1, 9, 2, 9, 4, 9].map((used) => {
       const running = promisify(execFile)(process.execPath, [SCRIPT, 'record'], {
         env: { ...process.env, ...env },
       });
-      running.child.stdin.end(statusline({ five_hour: win(used, NOW + HOUR) }));
+      running.child.stdin.end(
+        statusline({ five_hour: win(used, NOW + HOUR) }, { transcript_path: transcript }),
+      );
       return running;
     }),
   );
