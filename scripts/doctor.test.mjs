@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LAUNCH_FLAGS, SAFETY_LINE } from './claude-launch.mjs';
 import { checks, DISPATCH_PIN, dispatchLine } from './doctor.mjs';
 import { GATES } from './local-gates.mjs';
 
@@ -51,7 +52,7 @@ test('doctor checks each tool that a local gate starts', () => {
   // Scripts that the gates run start these tools. The gate command scan cannot see them.
   const startedByScripts = [
     'timeout', // scripts/ci-playwright-install.test.mjs (npm test)
-    'tar', // infra/upgrade/upgrade.test.mjs (npm test)
+    'tar', // infra/upgrade/fake-host.mjs (npm test)
     'sha256sum', // infra/audio-mirror/test.sh
     'oasdiff', // scripts/api-contract.mjs
   ];
@@ -67,12 +68,20 @@ test('the dispatch launch command passes the pinned model and effort', () => {
   );
   const launches = skill.split('\n').filter((line) => line.includes('claude --bg -n'));
   assert.equal(launches.length, 1);
-  const flags = `--model ${DISPATCH_PIN.model} --effort ${DISPATCH_PIN.effort} `;
-  assert.ok(launches[0].includes(flags), launches[0]);
-  assert.ok(
-    launches[0].includes('--no-chrome --settings .claude/bead-session.settings.json '),
-    launches[0],
+  // The skill and the queue runner read the flags from one source.
+  assert.ok(launches[0].includes(' $flags '), launches[0]);
+  // No launch with no flags: an empty result would leave each flag unpinned.
+  assert.match(
+    skill,
+    /flags="\$\(node scripts\/claude-launch\.mjs\)" && \[ -n "\$flags" \] \|\| \{.*exit 1; \}/,
   );
+  assert.ok(skill.includes(SAFETY_LINE));
+  assert.doesNotMatch(launches[0], /--(model|effort|permission-mode|settings)\b/);
+  assert.deepEqual(LAUNCH_FLAGS, [
+    ...['--model', DISPATCH_PIN.model, '--effort', DISPATCH_PIN.effort],
+    ...['--permission-mode', 'auto', '--no-chrome'],
+    ...['--settings', '.claude/bead-session.settings.json'],
+  ]);
 });
 
 const beadSettings = () =>
@@ -186,7 +195,12 @@ test('--dispatch reads the user and project settings from a path with a space', 
   const root = mkdtempSync(join(tmpdir(), 'ot doctor-'));
   try {
     for (const dir of ['scripts', '.claude', 'user']) mkdirSync(join(root, dir));
-    for (const file of ['package.json', 'scripts/doctor.mjs', 'scripts/playwright-browsers.mjs']) {
+    for (const file of [
+      'package.json',
+      'scripts/claude-launch.mjs',
+      'scripts/doctor.mjs',
+      'scripts/playwright-browsers.mjs',
+    ]) {
       copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
     }
     const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'user') };

@@ -54,7 +54,7 @@ const USES = ['pointerdown', 'keydown', 'click', 'wheel'];
 const loadSheet = () => import('./WhatsNewSheet.svelte');
 
 function store(userId: string, newest: string) {
-  if (getAuth().user?.userId !== userId) return;
+  if (getAuth().ownerId !== userId) return;
   void markReleaseSeen(getEventLog(), newest).catch((error: unknown) =>
     console.warn("what's new: cannot store the seen version", error),
   );
@@ -62,15 +62,15 @@ function store(userId: string, newest: string) {
 
 /** The log gives the facts. A failed read rejects: a fallback value could give "write". */
 function accountFacts({ synced, ...log }: LoadFacts): AccountFacts {
-  const signedUpHere = getAuth().signedUpHere;
-  return { ...log, signedUpHere, dataReady: signedUpHere || synced };
+  const { signedUpHere, dataHere } = getAuth();
+  return { ...log, signedUpHere, dataReady: dataHere || synced };
 }
 
 async function readFacts(userId: string): Promise<AccountFacts> {
   const log = getEventLog();
   const synced = await hasSynced(await log.database());
   const events = await log.events();
-  if (getAuth().user?.userId !== userId) throw new Error('the user changed');
+  if (getAuth().ownerId !== userId) throw new Error('the user changed');
   const { lessons, onboardingDone, releaseSeen } = rebuildProgress(events);
   return accountFacts({
     synced,
@@ -111,7 +111,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
 
   /** A load on Script or on a chosen lesson: checks 1 and 2 only (rule 3). */
   async function askOtherPlace(found: LoadFacts): Promise<void> {
-    const userId = getAuth().user?.userId;
+    const userId = getAuth().ownerId;
     const result = await askOnOtherPlace({
       userId,
       entries,
@@ -127,7 +127,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
    */
   function startVisit(open: (popup: Popup) => void): Visit {
     const auth = getAuth();
-    const userId = auth.user?.userId;
+    const userId = auth.ownerId;
     if (newest === null || !userId) {
       return { check: async () => {}, show: () => {}, end: () => {} };
     }
@@ -173,7 +173,9 @@ export function createVisits(newest: string | null, load = loadSheet) {
 
     /** Waits for the pull, but not past `until` (rules 4 and 5). The use of a control ends it. */
     async function waitForPull(until: number) {
-      if (used || left || !navigator.onLine || auth.expired || (await pulledInThisLoad())) return;
+      // A guest has no pull to wait for.
+      if (used || left || !navigator.onLine || auth.expired || auth.status === 'guest') return;
+      if (await pulledInThisLoad()) return;
       if (used || left) return;
       const start = pageStart();
       let timer: ReturnType<typeof setInterval> | undefined;

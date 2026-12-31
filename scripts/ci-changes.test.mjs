@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -25,6 +25,29 @@ function assertRuns(file, jobs) {
   const skip = skipped([file]);
   for (const job of jobs) assert.ok(!skip.includes(job), `${file} must run ${job}`);
 }
+
+// `node --test` with a glob that matches no file passes with 0 tests. These tests are in a
+// different folder than the files that the globs name, so they still run then.
+test('each test glob matches all the test files of its folder', () => {
+  const { scripts } = JSON.parse(read('package.json'));
+  const hook = /- id: hook-tests\n.*\n +entry: node --test (\S+)\n/.exec(
+    read('.pre-commit-config.yaml'),
+  );
+  assert.ok(hook, 'the hook-tests entry');
+  const quoted = (script) => /^node --test "([^"]+)"$/.exec(scripts[script])[1];
+  const hookTests = ['guard-git', 'guard-secrets', 'wiring', 'codex'].map(
+    (name) => `.claude/hooks/test/${name}.test.mjs`,
+  );
+  for (const [glob, folder, needed] of [
+    [quoted('test:hooks'), '.claude/hooks/test/', hookTests],
+    [hook[1], '.claude/hooks/test/', hookTests],
+    [quoted('test:infra'), 'infra/', ['infra/upgrade/upgrade.test.mjs']],
+  ]) {
+    const found = globSync(glob, { cwd: fileURLToPath(root) }).map((f) => f.replaceAll('\\', '/'));
+    const files = tracked.filter((f) => f.startsWith(folder) && f.endsWith('.test.mjs'));
+    for (const file of [...needed, ...files]) assert.ok(found.includes(file), `${glob}: ${file}`);
+  }
+});
 
 describe('filter', () => {
   test('a change of only documents that nothing reads skips every job in the list', () => {
@@ -71,11 +94,87 @@ describe('filter', () => {
       'design/keyboard/index.html',
       'design/keyboard/compose.mjs',
       'design/standard/check-tokens.mjs',
-      '.claude/hooks/guard-git.mjs',
+      // Not factory scripts: a CI job runs them, they test the job filter, or no rule names
+      // them.
+      'scripts/gate.mjs',
+      'scripts/gate.test.mjs',
+      'scripts/release.mjs',
+      'scripts/ci-changes.test.mjs',
+      'scripts/a-new-script.mjs',
+      'scripts/nested/bead.mjs',
       'a/new/folder/file.txt',
     ]) {
       assert.deepEqual(skipped([file]), [], file);
     }
+  });
+
+  const factory = ['web-test', 'web-build'];
+
+  test('a factory script, hook or setting runs only the jobs that test and lint it', () => {
+    for (const file of [
+      'scripts/local-gates.mjs',
+      'scripts/local-gates.test.mjs',
+      'scripts/queue-store.mjs',
+      '.claude/hooks/guard-git.mjs',
+      '.claude/hooks/test/guard-git.test.mjs',
+      '.claude/settings.json',
+      '.codex/hooks/a-hook.mjs',
+    ]) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => !factory.includes(job)),
+        file,
+      );
+    }
+  });
+
+  test('a setting that Prettier and ESLint do not read runs only the tests', () => {
+    for (const file of ['.codex/hooks.json', '.agents/skills/beads/agents/openai.yaml']) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => job !== 'web-test'),
+        file,
+      );
+    }
+  });
+
+  test('the Python factory script, which no CI job runs or lints, skips every job', () => {
+    for (const file of ['scripts/factory-usage.py', 'scripts/test_factory_usage.py']) {
+      assert.deepEqual(skipped([file]), JOBS, file);
+    }
+  });
+
+  // A factory file skips most jobs. So code of those jobs must not use it.
+  test('no code outside the factory names a factory script', () => {
+    const isFactory = (file) => affects(file).join() === factory.join();
+    const names = tracked
+      .filter((file) => file.startsWith('scripts/') && isFactory(file))
+      .map((file) => posix.basename(file));
+    const sources = names.filter((name) => !name.endsWith('.test.mjs'));
+    assert.ok(sources.length > 10, `only ${sources.length} factory scripts`);
+    const usedBy = (list) => new RegExp(`(scripts/|['"]\\./)(${list.join('|')})(?![\\w.-])`);
+    const used = usedBy(names);
+    const problems = tracked
+      .filter((file) =>
+        /\.(mjs|js|ts|svelte|astro|rs|sh|yml|yaml|toml|json)$|Dockerfile$/.test(file),
+      )
+      // package.json has its own check below. This test names scripts to test the filter.
+      .filter((file) => !/^(package\.json|scripts\/ci-changes\.test\.mjs)$/.test(file))
+      .filter((file) => !isFactory(file) && !/^\.(claude|agents|codex)\//.test(file))
+      .flatMap((file) =>
+        read(file)
+          .split('\n')
+          .filter((line) => !/^\s*(\/?\*|#|<!--)/.test(line))
+          // A comment, also after code, runs nothing.
+          .filter((line) => used.test(line.replace(/(^|\s)\/\/.*$/, '')))
+          .map((line) => `${file}: ${line.trim()}`),
+      );
+    assert.deepEqual(problems, []);
+    const { scripts } = JSON.parse(read('package.json'));
+    // `test:scripts` names each factory test, so only the scripts themselves count here. No CI
+    // job runs the `doctor` and `gates` npm scripts, so they may name a factory script.
+    const runs = Object.keys(scripts).filter((key) => usedBy(sources).test(scripts[key]));
+    assert.deepEqual(runs.sort(), ['doctor', 'gates']);
   });
 
   test('one unknown file runs every job, also beside documents', () => {
@@ -193,7 +292,7 @@ describe('filter', () => {
     // does not read the file. Add a pair here only when that is true.
     const notRead = [
       ['.claude/hooks/test/codex.test.mjs', 'docs/orchestrator.md'],
-      ['.claude/hooks/test/hooks.test.mjs', 'docs/dev-setup.md'],
+      ['.claude/hooks/test/bd-prime.test.mjs', 'docs/dev-setup.md'],
       ['apps/api/src/routes/mod.rs', 'docs/adr/0015-api-versioning.md'],
       ['infra/upgrade/upgrade.test.mjs', 'docs/operations.md'],
       ['scripts/local-gates.test.mjs', 'docs/building.md'],

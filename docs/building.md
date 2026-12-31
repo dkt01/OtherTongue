@@ -318,9 +318,9 @@ CI runs the full checks. Before you open a PR, run only the [local gates for the
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [browser install script](#browser-install-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [usage limits script](#usage-limits), the [dispatch candidate filter](#dispatch-candidates), the dispatch line of `scripts/doctor.mjs`, that `scripts/doctor.mjs` has a check for each local gate tool, the [CI change filter](#jobs-that-a-pull-request-skips), the [local gate list](#local-gates-for-the-changed-files), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground), the [repair of a half-finished browser install](dev-setup.md#end-to-end-tests), the `--check` option of that script for half-finished and missing browsers, the warning and the early stop of [`npm run test:e2e:select`](#selected-end-to-end-tests) for such a browser, the job condition of `.github/workflows/claude.yml`, the [design mockup view and font copy](#design-mockups) and the message of the [API contract check](#api-contract-check) without oasdiff (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests, the browser install tests and the CI change filter tests need `sh` (Git Bash on Windows). The browser install tests also need `timeout`, and they use fake `sudo` and `npx` commands. The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. The browser repair tests need `npm ci`, and they download no browser. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [browser install script](#browser-install-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the [usage limits script](#usage-limits), the [dispatch candidate filter](#dispatch-candidates), the [factory queue commands](#factory-queue-commands) and runner, the dispatch line of `scripts/doctor.mjs`, that `scripts/doctor.mjs` has a check for each local gate tool, the [CI change filter](#jobs-that-a-pull-request-skips), the [local gate list](#local-gates-for-the-changed-files), the [certificate monitor](operations.md#certificate-monitor), the [keyboard playground check](#keyboard-playground), the [repair of a half-finished browser install](dev-setup.md#end-to-end-tests), the `--check` option of that script for half-finished and missing browsers, the warning and the early stop of [`npm run test:e2e:select`](#selected-end-to-end-tests) for such a browser, the job condition of `.github/workflows/claude.yml`, the [design mockup view and font copy](#design-mockups) and the message of the [API contract check](#api-contract-check) without oasdiff (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests, the browser install tests and the CI change filter tests need `sh` (Git Bash on Windows). The browser install tests also need `timeout`, and they use fake `sudo` and `npx` commands. The CI change filter tests also need `git`. The certificate monitor tests need `openssl`. The browser repair tests need `npm ci`, and they download no browser. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard accessibility tests (`keyboard-a11y.spec.ts`) also run in Firefox, and their group 14 in WebKit (project `webkit-keyboard`). The layout tests of the lesson player (`lesson-layout.spec.ts`) and of a typed answer step (`typed-step-layout.spec.ts`) also run in Firefox. The pack signature test and the test of the helper for pinned parts (`pinned-parts.spec.ts`) run in Chromium, Firefox and WebKit. So do the layout groups of the word path (`word-path.spec.ts`). The smoke set (`smoke.spec.ts`) also runs in all three. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. The keyboard tests (`keyboard.spec.ts` and `keyboard-a11y.spec.ts`) also run in Firefox. Their WebKit groups run in the project `webkit-keyboard`. The layout tests of the lesson player (`lesson-layout.spec.ts`) and of a typed answer step (`typed-step-layout.spec.ts`) also run in Firefox. The pack signature test and the test of the helper for pinned parts (`pinned-parts.spec.ts`) run in Chromium, Firefox and WebKit. So do the layout groups of the word path (`word-path.spec.ts`). The smoke set (`smoke.spec.ts`) also runs in all three. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:select` | Runs only the end-to-end tests that the changes of a branch select. CI does not use it. See [Selected end-to-end tests](#selected-end-to-end-tests). |
 | `npm run test:e2e:shard -- --shard=<current>/<total>` | Runs one part of the end-to-end tests, as the `End-to-end shard` jobs do. Other options go to Playwright. See [CI jobs](#ci-jobs). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
@@ -328,6 +328,7 @@ CI runs the full checks. Before you open a PR, run only the [local gates for the
 | `npm run screenshots -w apps/web -- --bead <id> --route <path> [--click <name> ...]` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
+| `npm run fix-bylines -w packages/content-tools` | Moves the writer of each `source` record in [`byline-moves.json`](../packages/content-tools/src/bylines/byline-moves.json) from `author` to `byline`, and sets `author` to the publisher. A second run changes nothing. An open collection PR adds its record IDs to the list after a rebase, then runs it. See the writer name move rule in [Rules against a base commit](#rules-against-a-base-commit). |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
@@ -473,8 +474,8 @@ While you work, run only the part that your change touches. Before you open a PR
 | `packages/api-client/` | `npm run check:generated -w packages/api-client` | 2 s |
 | `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
-| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
-| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [4 parts](#infra-tests-in-parts) | 2 to 4 minutes |
+| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 85 s on 2026-12-30 |
+| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [6 parts](#infra-tests-in-parts) | 140 s on 2026-12-30 |
 | `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | `test:scripts`, `test:config` and `test:release`: 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
@@ -483,13 +484,15 @@ Each part of `npm test` writes its output to `scratchpad/gate-logs/part-<part>.l
 
 #### Infra tests in parts
 
-The full `npm run test:infra` can take more than 180 s when other work runs on the computer. To keep each call short, do not run `npm run test:infra`. Run the command below 4 times from the repository root, one call for each value of `<i>` from 1 to 4. A glob that matches no file passes with 0 tests.
+The full `npm run test:infra` can take more than 180 s when other work runs on the computer. To keep each call short, do not run `npm run test:infra`. Run the command below 6 times from the repository root, one call for each value of `<i>` from 1 to 6. A glob that matches no file passes with 0 tests. A test in `scripts/ci-changes.test.mjs` fails if the glob does not match each test file under `infra/`.
 
 ```sh
-node --test --test-shard=<i>/4 'infra/**/*.test.mjs'
+node --test --test-shard=<i>/6 'infra/**/*.test.mjs'
 ```
 
-The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 90 s on the Windows computer with 8 logical processors (measured on 2026-12-29). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. On 2026-12-31, each of the 6 parts took less than 110 s. This was on the Windows computer with 8 logical processors, with the processors 60 to 100 percent busy. This time has no wait for a [heavy gate slot](#heavy-gate-slots). The 6 parts were not measured while other sessions held all the slots. With 4 parts on 2026-12-30, one part took up to 183 s in that condition, not counting its slot wait.
+
+The 180 s target is for the run of a part without a slot wait. A slot wait or the load of other sessions can make a call longer. Then [rules 4 and 6 of build-bead section 10](../.claude/skills/build-bead/SKILL.md#10-wait-for-ci-and-long-commands) apply. The command above takes no slot. A subagent runs each part through `gate.mjs` (rule 5 of the same section), so it can wait for a slot. Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/6`, and runs all the tests.
 
 ### End-to-end tests
 
@@ -509,7 +512,9 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `path.spec.ts` | The places Learn and Script ([design standard](design-standard/layout-navigation.md#home-on-a-phone)), on a phone and a wide viewport. It uses a test course from the real pack installer (`e2e/lib/course.ts`). It checks the next lesson from progress, also with no network. It checks the page of a new learner: "Open lesson 1" is above the place bar at 360 by 740 px, and the page has no zero and no empty box. It checks the next-lesson card: its word, its draft banner and its word at 200% text. It checks the script path, the helper switches, and the due card, also with a voice list that never arrives. It checks the [letter grid](design-standard/components/learning.md#letter-grid) of Script. It checks the 2 states of a cell in both themes and with forced colors. The state line of a cell has all its words in view. It checks the place of the grid on a phone and on desktop. It checks the page of a done lesson in both themes. That page has the way back, the card, the state tag, the word list and the redo actions. The way back has the hover look. On desktop, the lesson shows beside the path, and its tile has the fill of the current item. It checks the loading, empty, error and no "Next" states. It checks the page of a lesson when its file does not load, and when its file loads after the learner went back to the path. It checks axe in both themes and reflow with large text, also for a done lesson and the letter grid. With 200% text, it checks a done lesson at 320 px, 1000 px and 1280 px. The word of the word list is not smaller than at 100% text. The state tag of a started lesson stays in the card. At 1000 px, a word that is wider than the list keeps its size and scrolls in its own box. |
 | `dictionary.spec.ts` | [Dictionary search](specs/dictionary.md): a Telugu, a romanized and an English query with no network; the entry page and "Back"; the word list of the landing page (scroll to the last word, the learned words, a word learned during a visit, the skip link, a chunk that does not load, large and spaced text; one loading look with no layout shift and no second motion, the entrance and the empty state); the focus from the place "Dictionary"; keyboard-only use on both layouts; no akshara; the messages; no pack; axe in both themes. It runs in Chromium and Firefox. |
 | `culture.spec.ts` | The culture notes of the Dictionary ([festivals spec](specs/festivals.md), sections 8, 11 and 14), with test festivals (`e2e/lib/festival-data.ts`) and a fixed day. It checks the list: its order, the tags "Today" and "About now", the name of each row, and the control of the 2 views. It checks each part of a note, a note with no greeting, the fixed text with the setting off, and a note of a festival whose skin the app does not have. A test gives the app a skin only in the test build (`localStorage` key `otE2eSkins`, `src/lib/festival/skins.ts`). It checks the "not found" page, the link from the word of a festival name, the row in Settings, and a pack with no festival. It checks keyboard-only use: Enter opens a note, "Back" puts the focus on the item that opened the page, and each play control works with Enter and with Space. It checks the titles, the headings, the language tags and the unique names. It checks the list and a note with no network, and axe in both themes on a phone and on desktop. At 320 px with 200% text, the pages have no sideways scroll and no Telugu word is on 2 lines. For that check, the test reads the words from `e2e/lib/course-words.ts`. Each word of the course takes the place of the name of a festival. Each word of the greetings of `content/te/festivals` takes the place of a greeting. It also takes the place of the name of the play control of that greeting. If a new word is too wide, change the size rule of that place in `apps/web/src/lib/culture/culture.css`. This file does not test the case of 2 festivals on one day. Bead OtherTongue-cdta.36 adds that test. |
-| `keyboard-a11y.spec.ts` | Accessibility of the on-screen keyboard ([keyboard spec](specs/keyboard.md) section 7, groups 6, 10, 12, 13, 14 and 16 of section 12.3): accessible names with the glyph and `lang="te"`, the roving focus grid, page buttons, Escape and the focus after hide, the announcements, the colour pairs in light and dark, forced colors, `prefers-contrast: more`, reduced motion, key borders, the key size, and that the keys do not move when the sign row shows or hides. It runs in Chromium and Firefox. Group 14 also runs in WebKit (Playwright project `webkit-keyboard`). |
+| `keyboard-a11y.spec.ts` | Accessibility of the on-screen keyboard ([keyboard spec](specs/keyboard.md) section 7, groups 5, 6, 10, 12, 13, 14, 16 and 18 of section 12.3): accessible names with the glyph and `lang="te"`, the roving focus grid, page buttons, Escape and the focus after hide, the announcements, the colour pairs in light and dark, forced colors, `prefers-contrast: more`, reduced motion, key borders, the key size, and that the keys do not move when the sign row shows or hides. It runs in Chromium and Firefox. Group 14 also runs in WebKit (Playwright project `webkit-keyboard`). |
+| `keyboard.spec.ts` | The on-screen keyboard ([keyboard spec](specs/keyboard.md), sections 4, 5 and 12.3): typing with a pointer, touch and a physical keyboard, IME, the toggle and offline. It also checks the placement of the panel (group 17) on the playground and on the typed step of a lesson. It takes screenshots of the panel. A title with `12.3 group N` covers that group. It runs in Chromium and Firefox. Groups 1, 2, 3, 4, 8 and 15 also run in WebKit (project `webkit-keyboard`). Group 2 uses a Pixel profile in Chromium and an iPhone profile in WebKit. |
+| `keyboard-timing.spec.ts` | The timings of the [keyboard spec](specs/keyboard.md), section 9, in Chromium with a 4x CPU throttle. It measures the first panel open 10 times in each of 2 states. In a cold open, the panel chunk is in the precache, but the page did not load it. The median of the cold opens has the budget. A warm open comes after the idle preload, and it is only reported. The key press time is also only reported. It runs in the project `keyboard-timing`, after the other tests. |
 | `pack-signature.spec.ts` | The [signature check of content packs](#the-check-in-the-app): the current key and the next key install; a version installed with no signature check installs again, signed; a bad signature, one changed byte or a wrong `packId` writes nothing. It runs in Chromium, Firefox and WebKit (Playwright project `webkit`). |
 | `pinned-parts.spec.ts` | The helper for pinned parts (`src/lib/layout/pinned.ts`), on its own test page. The lesson player uses the helper (`lesson-layout.spec.ts`). `places.spec.ts` tests the helper in the frame of the main pages. The spec has the 3 runs of "The test for pinned parts" in the [design notes](../design/OtherTongue-cdta.1/README.md#for-the-build). Run 1 is 100% text at 360 by 553 px. Runs 2 and 3 are 130% and 200% text at 360 by 740 px. In each run, the content keeps 50% of the viewport height or more. The state follows the text size, the viewport and the height of one part. The state does not change again while the heights stay the same. When the state changes, the content in view stays where it was. The spec checks this in each direction, with the page at its top, in its middle and at its end. Each of these cases runs with the focus on no control, in the content and in a bar. A control in a bar that has the focus stays in view when the bars are not pinned. A control in the content that has the focus does not go under a bar. An element outside the part that scrolls does not move the page. The content also keeps its place when a dialog is open and when the helper starts again. It keeps its place when the parts do not fit in the pinned layout after a change. A list that scrolls in the content keeps its own scroll position. The spec runs in Chromium, Firefox and WebKit (Playwright project `webkit`). |
 | `progress.spec.ts` | The progress on the page "You" ([design](../design/OtherTongue-6l7.32/README.md), screen 5): counts from the event log on both layouts and in both themes, keyboard use, the empty state, the due box with a due card, no network, the old address `/progress`, and axe with the `lang="te"` check. |
@@ -557,6 +562,8 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
+To run only the keyboard timings, run `npm run test:e2e -w apps/web -- --project=keyboard-timing --no-deps`.
+
 All three Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. A test of the `firefox` project has 3 minutes, set by `FIREFOX_TEST_TIMEOUT_MS` in `timeouts.ts`. Firefox needs much more CPU time to make each browser context. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
 
 The `firefox` project starts Firefox without the `-silent` argument that Playwright adds. With `-silent`, Firefox can open a window before its session store watches that window. Then `context.close()` fails with a `_maybeDontRestoreTabs` error ([microsoft/playwright#43413](https://github.com/microsoft/playwright/issues/43413), closed as not planned). Without `-silent`, each Firefox launch takes a few seconds more. This change covers only the race at startup. A `newPage` call that stalls during a run can still cause the same error.
@@ -585,7 +592,7 @@ The command compares the work tree with the point where the branch left the base
 
 - the smoke set (`smoke.spec.ts` and `pack-signature.spec.ts`) in Chromium, Firefox and WebKit (CI also runs both specs in all three);
 - each changed spec, and the specs that the map gives for each changed file, in Chromium;
-- a timing test only for a timing change. A change of `tti.spec.ts` or `fold-time.spec.ts` selects that test. A change of `e2e/lib/tti.ts` selects both.
+- a timing test only for a timing change. A change of `tti.spec.ts` or `fold-time.spec.ts` selects that test. A change of `e2e/lib/tti.ts` selects these 2 tests and `keyboard-timing.spec.ts`. A change of the keyboard code selects `keyboard-timing.spec.ts`.
 
 The map is `apps/web/e2e/select/map.ts`. A file of the app with no entry selects all Chromium specs. A new spec or a new folder in `src/lib` needs an entry. If it has none, `npm test` fails. The command does not run `e2e/api/` or `e2e/stack/`. Other options go to Playwright. `OT_E2E_PORT` moves the ports, as for the full run. The base ref must exist in your local repository (`git fetch origin`). Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
 
@@ -620,18 +627,21 @@ npx vite preview --outDir ../../scratchpad/review-dist --port 5300 --strictPort 
 
 The preview sends `/api` to `OT_API_URL`. For the stub API, run `node e2e/lib/api-stub.mjs 5301` in another terminal. Run `export OT_API_URL=http://127.0.0.1:5301` before you start the preview. Vite reads it at start. In PowerShell, use `$env:OT_API_URL = 'http://127.0.0.1:5301'`. After the review, remove it with `unset OT_API_URL`. In PowerShell, remove it with `Remove-Item Env:OT_API_URL`.
 
-The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
+The TTI budget, the fold-time guard and the keyboard timings measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
 
 ```sh
 npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
+npm run test:e2e -w apps/web -- --project=keyboard-timing --no-deps   # keyboard timings
 ```
 
-In a full run, the timing tests already run alone. The `fold-time` project starts after the functional projects end, and `tti` starts after `fold-time` ends. Playwright stops the workers and browsers of the earlier projects first. With `--no-deps`, Playwright ignores this order. So a command that names both timing projects also needs `--workers=1`, as CI does.
+In a full run, the timing tests already run alone. The `fold-time` project starts after the functional projects end, `tti` starts after `fold-time` ends, and `keyboard-timing` starts after `tti` ends. Playwright stops the workers and browsers of the earlier projects first. With `--no-deps`, Playwright ignores this order. So a command that names 2 or more timing projects also needs `--workers=1`, as CI does.
 
-A run alone does not protect a timing test from other work on the computer. On 2026-12-29, on a Windows computer, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed the [TTI budget](#tti-budget) of 3500 ms. This was one run at each load, so it does not show that CPU use is the only cause. The CI job `End-to-end timing (fold-time, TTI)` gave 3060 to 3174 ms in 6 runs on `main` up to 2026-12-29.
+A run alone does not protect a timing test from other work on the computer. On 2026-12-29, on a Windows computer, the TTI test alone passed with a median of 3467 ms at about 40% to 60% CPU use. With 90% to 100% CPU use, it gave 3556 ms and failed the [TTI budget](#tti-budget) of 3500 ms. This was one run at each load, so it does not show that CPU use is the only cause. The CI job `End-to-end timing (fold-time, TTI)` also runs the keyboard timings. It gave 3060 to 3174 ms in 6 runs on `main` up to 2026-12-29.
 
 If TTI still fails alone on a busy computer, the result of that CI job decides. Do not reduce the work at start or ask for a new budget for a failure that only load causes. When you report a local TTI result, give the CPU use too (on Windows, read it in Task Manager).
+
+The same rule applies to `keyboard-timing`: the result of that CI job decides. A computer that is slower than the CI runner can fail the budget of the cold open.
 
 #### Run a spec in Linux Chromium from Windows
 
@@ -950,13 +960,13 @@ The human set these targets on 2026-12-22.
 
 | Check | Target |
 |---|---|
-| Performance score | 90 or higher. Dictionary: 83 or higher |
+| Performance score | 90 or higher. Dictionary: 83 or higher. Lesson start screen: 82 or higher |
 | Accessibility score | 100 |
 | PWA | Each automated check of the Lighthouse 11.7.1 PWA category passes. Lighthouse 12 and later has no PWA category. |
 
-The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, a lesson and the dictionary. The last three are signed-in repeat visits.
+The performance and accessibility scores are each the median of 5 runs. The PWA category runs one time on each page. The targets apply to four pages: the first visit (the sign-in page), the home screen with the path of lessons, the start screen of a lesson and the dictionary. The last three are signed-in repeat visits.
 
-On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). The other targets do not change.
+On 2026-12-24 the human lowered the performance target of the dictionary from 90 to 83 (bead OtherTongue-6l7.252). On 2026-12-30 the human lowered the performance target of the lesson start screen from 90 to 82 (bead OtherTongue-6l7.256, [results](#results-on-2026-12-30)). The other targets do not change.
 
 #### Results on 2026-12-22
 
@@ -986,7 +996,7 @@ The first table gives 83 for the home screen at commit `b5378c48` with pack vers
 
 The margin to the target is small. In the set for `19ecdf21`, 2 of the 5 runs were below 90. Bead OtherTongue-6l7.259 is to split the main JavaScript chunk.
 
-The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near 90, do a second set.
+The signature check of the content pack changes the result. An earlier set of runs with an unsigned pack gave the lesson a score of 92. Sets of runs on the same day also differed by up to about 6 points. For a result near a target, do a second set.
 
 The PWA category ran one time on each page. The PWA target is missed on all four pages. On each page, only one check failed: `content-width` (411 px against 412 px). An empty page on this phone gives the same two widths, but the cause is not confirmed (bead OtherTongue-6l7.254). The other automated PWA checks passed. Lighthouse does not score its three manual PWA checks, and this run did not do them.
 
@@ -1017,6 +1027,33 @@ Before the change, the first visit loaded Dexie to read the current user, so the
 Cumulative layout shift was 0 in each run.
 
 The install now runs after the first action, while the learner can be typing. Input delay during the install was not measured. In one check on the phone, the signed pack was active 3.9 s after the first key. These runs do not measure the time from a first sign-in to the first screen of lessons, or the signed-in pages.
+
+#### Results on 2026-12-30
+
+The runs for OtherTongue-6l7.256 (lesson start screen) are from 2026-12-30, with the same phone, method and Lighthouse 13.9.1. They used content pack `te-core` version 46 and the lesson `te-lesson-apology`. The benchmark index of the phone was between 134 and 388.
+
+| Lesson start screen build | Performance (5 runs) | Median | Accessibility | Total blocking time (median) |
+|---|---|---|---|---|
+| Commit `5a55bd64`, first set | 86, 86, 86, 89, 89 | **86** | 100 | 455 ms |
+| Commit `5a55bd64`, second set | 81, 89, 84, 87, 86 | **86** | 100 | 454 ms |
+| Commit `5a55bd64`, third set | 79, 89, 82, 79, 85 | **82** | 100 | 570 ms |
+| Commit `41c7294e` | 83, 82, 85, 85, 87 | **85** | 100 | 485 ms |
+| Test build from `41c7294e`, not shipped (see below) | 84, 79, 89, 84, 83 | **84** | 100 | 538 ms |
+
+Each median of the shipped app builds meets the lowered target (see [Targets](#targets)), and none reached the old target of 90. The third set has no margin to the new target.
+
+These changes to the lesson start were also tried, all from commit `5a55bd64`:
+
+- Mount the app in its own task.
+- After the data read, render the start screen in its own task.
+- Do not preload the dictionary code during a lesson.
+- Do not play the open animation on a direct load.
+
+With these changes, the median of 5 runs was 83 alone and 85 in runs that alternated with the unchanged app. Then the pinned-parts layout measurement was also removed from the start screen. That build gave a median of 82, and the unchanged app also gave 82 in the same set. None of these changes showed a gain, and none shipped.
+
+The test build removed other work from the app start. It did not check the content pack, run the sync or load the dictionary code at start. It used one connection to the content database. Its main JavaScript chunk did not have Home, the sign-in and sign-up screens, the recovery codes screen, PageShell, ListWaiting or ReviewLoadError (121 KB, against 180 KB before compression). It cut the main-thread task time by about 12% (1631 ms against 1864 ms). This difference is near the 9% noise of the method (see below). The Lighthouse score did not improve. So this test gives no sign that a smaller main chunk can reach 90 on this screen. It also gives no sign that the removal of the database work above can reach 90. Another storage form for the content pack rows and a pre-rendered start screen were not tested.
+
+The score of one build differs by up to 10 points between runs. To compare a small change, use the `TaskDuration` metric of the Chrome DevTools Protocol. Load the page at least 14 times for each build. Alternate the two builds. Compare the median values. In one check, one build gave medians 9% apart with this method.
 
 #### How to measure
 
@@ -1186,6 +1223,7 @@ No check can tell that each row asks for one answer (P4), or that the question c
 | Batch file header lines (section 10, batch file rule 1) | A `**Batch:**` or `**Reviewer:**` line of a text batch file at the base that changes. A base file with no such line can add it once. Other header text, such as `**Date:**`, can change. |
 | Batch file row IDs (batch file rule 2) | A new row (not at the base) with the short ID form `^[A-Z][0-9]{1,2}[a-z]?$`. A new row uses the `B<n>-` form. |
 | Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
+| Writer name move (Amendment 4, data change 2) | The check starts when the resolved `author` of a `source` record of the base changes, and the new `author` is a publisher in [`byline-moves.json`](../packages/content-tools/src/bylines/byline-moves.json) or the record gets a new `byline`. Then these are errors: an added, removed or renamed source; a changed or removed `url`, `accessed`, `title`, `published`, `locator`, `licence` or `note`; a changed `source_type`, `language` or `part_of`; a name of the base that is now in neither `author` nor `byline`; and a changed citation in a lexeme, example, kin rule, note or festival. Make other source and citation edits in a separate pull request. The removal of a `byline` with no change of `author` does not start the check. |
 
 The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). A change of a `**Batch:**` line or of a row ID is an error, except in the [repair of a duplicate](#repair-of-a-duplicate). PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
 
@@ -2181,8 +2219,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check, playground absence check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | Telugu font checks (`check-font-glyphs.mjs` and `check-font-files.mjs`; the second needs the network) | No | `Web checks (format, lint, check, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test, layout groups of the word path and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard accessibility tests in Chromium and Firefox and their sign row group also in WebKit (project `webkit-keyboard`). `lesson-install.spec.ts` runs in WebKit only. | No | The `End-to-end shard` jobs |
-| Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen, `/review` and color choice tests in Chromium and Firefox (Firefox skips the no-network color test and the `/review` service worker test), pack signature test, pinned parts test, layout groups of the word path and smoke set (`smoke.spec.ts`) in Chromium, Firefox and WebKit, the keyboard tests in Chromium and Firefox, and some of their groups also in WebKit (project `webkit-keyboard`). `lesson-install.spec.ts` runs in WebKit only. | No | The `End-to-end shard` jobs |
+| Fold-time guard, TTI budget and [keyboard timings](specs/keyboard.md#9-performance-budget) (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | [NVDA screen reader tests](#screen-reader-tests) (`npm run test:sr:nvda`) | No | Workflow `Screen reader tests`, not required |
 | [TalkBack screen reader tests](#screen-reader-tests) (`npm run test:sr:talkback`) | No | — (needs a phone) |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
@@ -2270,12 +2308,14 @@ Rules for `ci.yml`:
 
 On a pull request, the job `Changed files` runs first. It runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which lists the files that the pull request changes. A job is skipped only when no changed file can affect it. A push to `main` and a release run skip nothing.
 
-The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
+The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script that is not a factory script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
 
 | Changed files | Jobs that run |
 |---|---|
 | Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, the HTML mockups in `design/` but not in `design/keyboard/`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
-| Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `.agents/` and `.codex/` JSON and YAML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| [Factory files](#factory-files): the factory scripts and their tests, the `.mjs` files in `.claude/`, `.agents/` and `.codex/`, and the `.json` and `.yaml` files in `.claude/` | `Web tests` and `Web checks` |
+| `scripts/factory-usage.py` and `scripts/test_factory_usage.py` ([Factory files](#factory-files)) | None of the jobs that can be skipped |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
 | `docs/specs/romanization.md`, `docs/specs/kinship.md`, `docs/specs/keyboard.md` and `docs/legal/alpha-1-privacy-note.md` | The web jobs |
@@ -2301,6 +2341,16 @@ A reference test in `npm run test:scripts` finds quoted names of `.md`, `.json`,
 - `.test.mjs` files in `infra/`.
 
 The test fails if the filter does not run a job of that code for a change of the named file. For a source in `apps/web/` or `apps/site/` that is not a `.test.` file, these jobs are all the web jobs. The test does not read comment lines, and it skips the name `README.md`. It also skips the pairs of source and file in its list of names that the code does not read. It finds a name from the folder of the source, from the repository root, in `docs/specs/` and in `docs/legal/`. So it cannot see other paths that code joins from folder names at run time.
+
+#### Factory files
+
+Factory scripts run the software factory, not the app. Only `npm test` (in `Web tests`) and the format and lint checks (in `Web checks`) use these scripts. The list `FACTORY_SCRIPTS` in `scripts/ci-changes.mjs` names them.
+
+A change to a `.json` or `.yaml` file in `.agents/` or `.codex/` runs `Web tests` but not `Web checks`. Prettier skips these folders (`.prettierignore`), and ESLint does not lint JSON or YAML. ESLint does lint the `.mjs` files in these folders, so a change to one also runs `Web checks`.
+
+No CI job runs or lints `scripts/factory-usage.py` or `scripts/test_factory_usage.py`. Thus a change to them runs none of the jobs that can be skipped. Run [their tests](#factory-usage) on your machine.
+
+A new script runs every job until it is in the list. Do not add a script that another job runs, for example `scripts/gate.mjs`. `scripts/ci-changes.mjs` is not in the list, because it decides which jobs run. `npm run test:scripts` fails if code of another job names a factory script. A change to `package.json` runs every job, also when it only adds a test file to `test:scripts`.
 
 ### API image build cache
 
@@ -2387,6 +2437,94 @@ current state.
 
 The output has local paths and session names. Remove them before you copy the
 output into a PR or another public place.
+
+## Cleanup plan
+
+Run these commands to see what a cleanup can close and remove.
+[`/cleanup`](../.claude/skills/cleanup/SKILL.md) uses the plan. The
+`git fetch` command updates the remote refs. The script changes nothing.
+
+```bash
+git fetch --prune origin
+node scripts/cleanup-plan.mjs               # text
+node scripts/cleanup-plan.mjs --json        # the same data for scripts
+node scripts/cleanup-plan.mjs --since 90d   # older merged PRs
+node scripts/cleanup-plan.mjs --help        # the options
+```
+
+The plan lists beads to close, worktrees, local and `origin` bead branches,
+test containers, test images and rogue processes. Each item is `pass`,
+`judgment` or `fail`, with the first reason that fails. The proofs are those
+of the cleanup skill. The text names each path, branch, container, image and
+process ID to act on. It is at most 20,000 characters. The kept items are at
+the end, so a longer report cuts them first. It then says how many lines it
+cut.
+
+- A bead to close is `pass` only if its result record for that PR says that no
+  step is left after the merge, no criterion names such a step, no note says
+  "Still open" and no stack marker is left. Else it is `judgment`.
+- A source that does not answer is never a pass for an item that needs it. A
+  list that cannot be read is `unknown` (`null` in JSON), not empty.
+- A command line that names a folder under the factory root keeps that
+  worktree. If a path after the factory root cannot be read, the plan keeps
+  every worktree. A variable, a pattern or a short name in any part of the path
+  makes the path unreadable. The script reads each part up to its first space.
+- The plan finds a path only if a separator follows the factory root name. It
+  does not see a relative path, or a root that is in a shell variable.
+- If the branch of a stack worktree is unknown, its beads are unknown. The plan
+  then keeps the worktree, and the processes that name it.
+- For a process, the output has the program name and the paths under the factory
+  root. It never has the command line.
+
+The output has local paths and session IDs. Remove them before you copy the
+output into a PR or another public place.
+
+The command needs the same tools as [Factory status](#factory-status). Docker
+is necessary only for containers and images. `npm run test:scripts` runs its
+tests.
+
+## Cleanup apply
+
+This command deletes files. It removes each factory worktree that passes the
+[cleanup plan](#cleanup-plan), and it asks no question. Run
+`git fetch --prune origin` first.
+
+```bash
+node scripts/cleanup-apply.mjs              # all worktrees that pass
+node scripts/cleanup-apply.mjs --bead <id>  # one bead; repeat for more beads
+node scripts/cleanup-apply.mjs --json       # the results for scripts
+node scripts/cleanup-apply.mjs --help       # the options and exit codes
+```
+
+- It makes a new plan immediately before each removal. It keeps the worktree if
+  a proof changed, or if a source that can concern it gave a warning.
+- Directly before `git worktree remove`, it reads the changed, untracked and
+  ignored files, `scratchpad/` and the Claude sessions again.
+- It archives `scratchpad/` in
+  `<factory root>/_scratchpad-archive/<folder>/<UTC time>` and compares the files
+  first.
+- It runs `git worktree remove` without `--force`. On Windows it removes the
+  links in the worktree first. If it then keeps the worktree, or the removal
+  fails, run `npm ci` in the worktree to install the packages again.
+- It never stops a process. It reports each folder that it could not remove.
+- It removes no branch, container or image, and closes no bead.
+- A Codex `app-server` daemon is not a session for this command. The cleanup
+  plan command still shows `judgment` while one runs.
+- Each action goes to `<factory root>/_queue/queue.log`.
+- If `bd` gave a warning, an id of `--bead` that matches no worktree is not
+  known. The command does not report that it has no worktree.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done, also if an id of `--bead` has no worktree. |
+| 1 | A removal failed, or the command could not run. |
+| 2 | Wrong option. |
+| 3 | A worktree of `--bead` is kept, or an id of `--bead` is not known. |
+
+[`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) has the checks and
+the removal of the listed build folders
+([Park](factory-queue.md#8-park-answer-and-resume)). No command uses that
+removal yet. The tests of the two scripts run with `npm run test:scripts`.
 
 ## Factory tool debt
 
@@ -2491,6 +2629,42 @@ or blank acceptance criteria, the label `human`, or the type `epic` or
 `milestone`. It runs `bd` read-only and changes nothing. It exits with code 1 if
 `bd` fails or prints no JSON, and with code 2 for an argument. The tests use a
 fake `bd` (`npm run test:scripts`).
+
+## Factory queue commands
+
+`node scripts/queue.mjs <command>` reads and changes the queue of
+[factory-queue.md](factory-queue.md). `start`, `stop` and `run` control the
+runner, which starts and stops the sessions. The commands and a pass of the runner make no model call. See
+[start, stop and restart](factory-queue.md#9-start-stop-and-restart). That
+document has the rules for [the files](factory-queue.md#3-files), the settings,
+[the commands](factory-queue.md#4-commands) and [the states](factory-queue.md#5-states).
+
+| Command | Effect |
+|---|---|
+| `add <id>... [--areas <id>=<paths>]... [--count N]` | Adds beads in the order of the ids, at most `N`. `--areas` names what a bead changes, as paths with a comma between them. An entry with no areas never starts. |
+| `add --priority P --label L --parent <epic> --type T --count N` | Adds the open and blocked beads that match, by priority and then by age. Use one filter or more. |
+| `add ... --dry-run` | Shows the picks and the refusals. It changes nothing. |
+| `list` | The entries with state, position, session, PR and reason, then the settings and the runner |
+| `remove <id>`, `move <id> <position>` | The position starts at 1. `remove` does not stop a session. |
+| `pause`, `resume` | With `paused`, the runner starts nothing |
+| `set <name> <number>` | `max` (from 1), `limit5h` and `limitWeek` (1 to 100) |
+| `retry <id>` | Puts a `failed` or `queued` entry at the front. An agent runs it only when the human names the bead. |
+| `answer <id> --file <path>` | Writes the answer of the human to the bead and to the entry. The file holds the exact words. An agent runs it only for an answer that the human gave in that chat. |
+
+An id can omit `OtherTongue-`. The exit code is 0 for success, 1 if `add` adds
+no bead or a command fails, and 2 for wrong arguments. A command with exit code 2
+changes nothing.
+
+The state is in `OtherTongue-wt/_queue/` next to the primary checkout, also when
+the command runs in a worktree. If a command says that a lock file blocked it for
+30 seconds, delete the named file (`.lock` or `.takeover`) only if no
+`queue.mjs` process runs. If
+`queue.json` is damaged, no command writes it: repair it or move it away.
+
+The commands need `git`, `bd` and, for the warning about a blocker, `gh`. They
+read the start time of a process with PowerShell on Windows and with `ps`
+elsewhere. The tests (`npm run test:scripts`) use a fake `bd`, `gh` and `git`
+and a temporary folder. One test needs `git`.
 
 ## Usage limits
 

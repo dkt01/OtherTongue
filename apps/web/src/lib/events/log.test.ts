@@ -223,7 +223,7 @@ describe('progress at start', () => {
   });
 
   it('has one app-wide log, for the signed-in user only', async () => {
-    expect(() => getEventLog()).toThrow('no user is signed in');
+    expect(() => getEventLog()).toThrow('no user or guest');
 
     await setEventLogUser('user-a');
     const shared = getEventLog();
@@ -235,7 +235,7 @@ describe('progress at start', () => {
     expect(getEventLog()).toBe(shared);
 
     await setEventLogUser(null);
-    expect(() => getEventLog()).toThrow('no user is signed in');
+    expect(() => getEventLog()).toThrow('no user or guest');
   });
 });
 

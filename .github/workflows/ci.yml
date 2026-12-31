@@ -757,7 +757,7 @@ jobs:
 
   # The tests of the stub API: 14 parts with 3 workers each, and one browser for each job, so that
   # each job installs one browser only and ends in less than 3 minutes.
-  # The 2 projects that measure time are in e2e-timing.
+  # The 3 projects that measure time are in e2e-timing.
   # A new Playwright project must go into a shard job for its browser, or into e2e-timing
   # (scripts/release.test.mjs checks).
   e2e-shard:
@@ -840,7 +840,7 @@ jobs:
       - name: Install the Playwright browsers
         timeout-minutes: 20
         run: sh scripts/ci-playwright-install.sh chromium
-      - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
+      - run: npm run test:e2e -- --project=fold-time --project=tti --project=keyboard-timing --no-deps --workers=1
 
   e2e-api:
     name: End-to-end real API

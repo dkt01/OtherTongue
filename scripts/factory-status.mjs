@@ -11,7 +11,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BEAD_PREFIX = 'OtherTongue-';
-const FACTORY_ROOT_NAME = 'OtherTongue-wt';
+export const FACTORY_ROOT_NAME = 'OtherTongue-wt';
 const DEFAULT_SINCE_DAYS = 7;
 const PR_LIMIT = 1000;
 
@@ -30,22 +30,57 @@ const BUILD_OUTPUT = new Set([
 ]);
 
 // `--no-optional-locks` stops `git status` from writing a refreshed index.
-const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
-const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
-const POWERSHELL_PROCESSES = [
+export const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
+export const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
+/** Every bead. A script that reads the same list uses these arguments too. */
+export const BD_LIST = [...BD, 'list', '--all', '--limit', '0', '--json'];
+/** The merged PRs, newest first. */
+export const MERGED_PRS = [
+  'pr',
+  'list',
+  '--state',
+  'merged',
+  '--limit',
+  String(PR_LIMIT),
+  '--json',
+  'number,title,headRefName,headRefOid,baseRefName,mergedAt',
+];
+export const POWERSHELL_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
   '-Command',
   "Get-CimInstance Win32_Process -Filter 'Name LIKE ''codex%''' -ErrorAction Stop | " +
     'Select-Object Name,ProcessId,CommandLine | ConvertTo-Json -Compress',
 ];
-const PS_PROCESSES = ['-eo', 'pid=,args='];
+export const PS_PROCESSES = ['-eo', 'pid=,args='];
 
 // Direct downloads include the target platform in the executable name.
-const WINDOWS_CODEX = /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
-const POSIX_CODEX =
+export const WINDOWS_CODEX =
+  /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
+export const POSIX_CODEX =
   /^(?:\S*\/)?codex(?:-app-server)?(?:-(?:aarch64|x86_64)-(?:apple-darwin|unknown-linux-musl))?(?:\s|$)/;
-const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
+export const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
+
+/** The Codex processes in the output of `ps` (PS_PROCESSES). */
+export const posixCodex = (out) =>
+  out
+    .split('\n')
+    .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
+    .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
+    .map((m) => ({ pid: Number(m[1]), commandLine: m[2] }));
+
+// An app-server daemon has the subcommand after the program and its options. The
+// same words in the prompt of a session do not make it a daemon.
+const APP_SERVER =
+  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"(?:\\.|[^"\\])*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
+
+/**
+ * True for a Codex `app-server` daemon. It is not a session (docs/factory-queue.md section 5).
+ * These are the rules of `isDaemon` in scripts/queue-sources.mjs. `name` is the base name of the
+ * program.
+ */
+export const isCodexDaemon = ({ name, commandLine }) =>
+  /app-server/.test(name) || APP_SERVER.test(commandLine);
 
 /** The only commands that the script can run. Each entry is a required start of the arguments. */
 const ALLOWED = {
@@ -98,13 +133,14 @@ function start(cmd, args, options) {
   });
 }
 
-async function run(cmd, args, { cwd } = {}) {
-  assertReadOnly(cmd, args);
+/** Runs a command after `check` accepts it. A script with more commands gives its own check. */
+export async function run(cmd, args, { cwd, check = assertReadOnly, timeout = 60_000 } = {}) {
+  check(cmd, args);
   const options = {
     cwd,
     env: childEnv(),
     encoding: 'utf8',
-    timeout: 60_000,
+    timeout,
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   };
@@ -240,7 +276,14 @@ const isBuildOutput = (path) =>
   path.split('/').some((part) => BUILD_OUTPUT.has(part)) ||
   /^apps\/web\/public\/packs(?:\/|$)/.test(path);
 
-/** Parses `git status --porcelain=v1 -z --ignored`. */
+// A setting of the user must not hide untracked files.
+export const STATUS = ['status', '--porcelain=v1', '-z', '--ignored', '--untracked-files=normal'];
+
+/**
+ * Parses the output of `git status` (STATUS). Build output is not in the lists. Untracked files
+ * under a build folder name are in `untrackedBuild`, if there are some: git refuses to remove a
+ * worktree that has them.
+ */
 export function parseStatus(text) {
   const result = { dirty: [], untracked: [], ignored: [] };
   const records = text.split('\0');
@@ -252,6 +295,7 @@ export function parseStatus(text) {
     if (/[RC]/.test(code)) i++;
     if (code === '??' || code === '!!') {
       if (!isBuildOutput(path)) result[code === '??' ? 'untracked' : 'ignored'].push(path);
+      else if (code === '??') (result.untrackedBuild ??= []).push(path);
     } else {
       result.dirty.push(`${code.trim()} ${path}`);
     }
@@ -289,11 +333,11 @@ export function mergeProof(branch, tip, mergedPrs) {
   };
 }
 
-const pathKey = (path) => {
+export const pathKey = (path) => {
   const full = resolve(path);
   return process.platform === 'win32' ? full.toLowerCase() : full;
 };
-const isInside = (path, parent) => pathKey(path).startsWith(pathKey(parent) + sep);
+export const isInside = (path, parent) => pathKey(path).startsWith(pathKey(parent) + sep);
 
 /** Folders under the factory root that are not a git worktree and do not contain one. */
 export function leftoverFolders(factoryRoot, worktreePaths) {
@@ -354,13 +398,7 @@ export async function collect({
   const primary = resolve(allWorktrees[0].path);
   const factoryRoot = join(dirname(primary), FACTORY_ROOT_NAME);
 
-  const beadList = await read(
-    'bd',
-    'bd',
-    [...BD, 'list', '--all', '--limit', '0', '--json'],
-    JSON.parse,
-    primary,
-  );
+  const beadList = await read('bd', 'bd', BD_LIST, JSON.parse, primary);
   const beadsById = new Map((beadList ?? []).map((b) => [b.id, b]));
   const known = beadList ? beadsById : null;
 
@@ -428,16 +466,7 @@ export async function collect({
 }
 
 async function collectMergedPrs({ json, warn }) {
-  const merged = await json('gh merged PRs', 'gh', [
-    'pr',
-    'list',
-    '--state',
-    'merged',
-    '--limit',
-    String(PR_LIMIT),
-    '--json',
-    'number,title,headRefName,headRefOid,baseRefName,mergedAt',
-  ]);
+  const merged = await json('gh merged PRs', 'gh', MERGED_PRS);
   if (merged?.length === PR_LIMIT) {
     warn('gh merged PRs', `only the newest ${PR_LIMIT} were read`);
   }
@@ -542,12 +571,7 @@ async function collectWorktree({ w, read, known }) {
         )
       : null;
   const [status, gitDir] = await Promise.all([
-    inWorktree(
-      'git status',
-      statusWarnings,
-      ['status', '--porcelain=v1', '-z', '--ignored'],
-      parseStatus,
-    ),
+    inWorktree('git status', statusWarnings, STATUS, parseStatus),
     inWorktree('git directory', gitDirWarnings, ['rev-parse', '--absolute-git-dir'], (out) => {
       const dir = out.trim();
       if (!dir) throw new Error('empty git directory');
@@ -572,6 +596,7 @@ async function collectWorktree({ w, read, known }) {
     // null means unknown. It does not mean clean.
     dirty: status?.dirty ?? null,
     untracked: status?.untracked ?? null,
+    ...(status?.untrackedBuild && { untrackedBuild: status.untrackedBuild }),
     ignored: status?.ignored ?? null,
     operation,
   };
@@ -714,13 +739,7 @@ async function codexSessions({ exec, read, warn, platform, known }) {
             .filter((p) => WINDOWS_CODEX.test(p.Name))
             .map((p) => ({ pid: p.ProcessId, commandLine: p.CommandLine }));
         })
-      : await read('codex processes', 'ps', PS_PROCESSES, (out) =>
-          out
-            .split('\n')
-            .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
-            .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
-            .map((m) => ({ pid: Number(m[1]), commandLine: m[2] })),
-        );
+      : await read('codex processes', 'ps', PS_PROCESSES, posixCodex);
   if (!processes?.length) {
     const installed = await exec('codex', ['--version'], {});
     if (!installed.ok) warn('codex', installed.reason);

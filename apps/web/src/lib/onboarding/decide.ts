@@ -35,8 +35,8 @@ export interface TourQuestion {
   userId: string | undefined;
   /** The course has a lesson. */
   hasLessons: boolean;
-  /** The account was made on this device. */
-  signedUpHere: boolean;
+  /** No sync is due: a guest, or an account that was made on this device. */
+  dataHere: boolean;
   /** True when a sync of this account ran to its end. */
   synced: () => Promise<boolean>;
   onboardingDone: boolean;
@@ -57,7 +57,7 @@ export async function decideTour(question: TourQuestion): Promise<boolean> {
     const due = tourDue({
       onboardingDone: question.onboardingDone,
       hasProgress: question.hasProgress,
-      dataReady: question.signedUpHere || (await question.synced()),
+      dataReady: question.dataHere || (await question.synced()),
       busyPage: question.busyPage(),
     });
     if (due) shown.push(userId);

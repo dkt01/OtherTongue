@@ -33,6 +33,7 @@ export default defineConfig({
       testIgnore: [
         '**/tti.spec.ts',
         '**/fold-time.spec.ts',
+        '**/keyboard-timing.spec.ts',
         ...webkitOnly,
         '**/e2e/api/**',
         '**/e2e/stack/**',
@@ -91,12 +92,12 @@ export default defineConfig({
         '**/smoke.spec.ts',
       ],
     },
-    // Group 14 of the keyboard spec (section 12.3): the keys do not move when the sign row changes.
+    // The groups of the keyboard spec (section 12.3) that its table gives to WebKit.
     {
       name: 'webkit-keyboard',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['**/keyboard-a11y.spec.ts'],
-      grep: /group 14/,
+      testMatch: ['**/keyboard.spec.ts', '**/keyboard-a11y.spec.ts'],
+      grep: /12\.3 group (1|2|3|4|8|14|15)\b/,
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
@@ -110,6 +111,13 @@ export default defineConfig({
       use: chromium,
       testMatch: '**/tti.spec.ts',
       dependencies: ['chromium', 'firefox', 'webkit', 'webkit-keyboard', 'fold-time'],
+    },
+    // The timings of the keyboard spec (section 9). Last, so that nothing runs beside it.
+    {
+      name: 'keyboard-timing',
+      use: chromium,
+      testMatch: '**/keyboard-timing.spec.ts',
+      dependencies: ['chromium', 'firefox', 'webkit', 'webkit-keyboard', 'fold-time', 'tti'],
     },
   ],
   webServer: [

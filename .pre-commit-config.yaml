@@ -71,7 +71,7 @@ repos:
         types_or: [javascript, ts, svelte, astro]
       - id: hook-tests
         name: agent hook tests
-        entry: node --test .claude/hooks/test/hooks.test.mjs .claude/hooks/test/codex.test.mjs
+        entry: node --test .claude/hooks/test/*.test.mjs
         language: system
         files: ^(\.claude/(hooks/|agents/|skills/|settings\.json$)|\.codex/|\.agents/|AGENTS\.md$|CLAUDE\.md$)
         pass_filenames: false

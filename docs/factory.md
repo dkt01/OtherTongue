@@ -373,13 +373,13 @@ A session is one Claude Code or Codex conversation.
 
 ### Factory queue
 
-The factory queue takes many beads in one request. Its runner is a script with no model call. It starts the bead sessions, cleans up, and parks a session that has a question. [factory-queue.md](factory-queue.md) has all its rules. It is specified, but not built (epic OtherTongue-cce6).
+The factory queue takes many beads in one request. Its runner is a script with no model call. It starts the bead sessions, cleans up, and parks a session that has a question. [factory-queue.md](factory-queue.md) has all its rules. The queue commands are built, and the runner starts and stops sessions. Park and the steps after a merge are not built yet (epic OtherTongue-cce6).
 
 Only the runner can stop a queue session, or remove the build files of a parked bead, without a question. It can do this only with the proofs in sections 7 and 8 of that file. It never removes a container, an image or a branch: `/cleanup` does. An agent does not get this authority. The runner never merges a PR, approves a gate, runs `bd dolt push` or exports beads.
 
 ### Parallel sessions
 
-Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, two things start background sessions: the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill, and the runner of the [factory queue](#factory-queue) when it is built. `/dispatch` holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
+Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, two things start background sessions: the [`/dispatch`](../.claude/skills/dispatch/SKILL.md) skill, and the runner of the [factory queue](#factory-queue). `/dispatch` holds the launch commands for Claude Code and Codex, picks the beads, and checks rules 1 to 3 and 5 below.
 
 ```sh
 claude agents   # list the sessions, read their state, answer their questions

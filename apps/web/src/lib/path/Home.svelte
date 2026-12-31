@@ -267,10 +267,11 @@
   /**
    * The home data, and whether a sync ran to its end before the read. The order is important: a
    * first sync that ends during the read has events that the data does not have. A "try again" load
-   * decides no tour, and a sign-up here needs no sync, so those do not read the sync state.
+   * decides no tour, and a guest or a sign-up here needs no sync, so those do not read the sync
+   * state.
    */
   async function readAfterSync(again: boolean) {
-    const synced = !again && !auth.signedUpHere && (await (await loadCode()).syncedNow());
+    const synced = !again && !auth.dataHere && (await (await loadCode()).syncedNow());
     return { synced, found: await read() };
   }
 

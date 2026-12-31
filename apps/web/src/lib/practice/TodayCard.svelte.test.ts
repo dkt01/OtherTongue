@@ -30,7 +30,7 @@ beforeEach(() => {
   log = createEventLog(`card-${run}`);
   store = createPracticeStore({
     userId: () => `card-${run}`,
-    signedUpHere: () => false,
+    dataHere: () => false,
     log: () => log,
     now: () => NOW,
     dayOf: UTC,

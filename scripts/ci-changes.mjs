@@ -38,6 +38,38 @@ const WEB = ['web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api', 'cad
 // The jobs that use the Rust code of the API. `web-test` checks its settings (test:config).
 const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
 
+// The files of the software factory. `Web tests` runs their tests, and `Web checks` formats and
+// lints them. No other job runs them. scripts/ci-changes.test.mjs fails if code of another job
+// names one of these scripts. A script that no rule names affects every job. Do not add a script
+// that a CI job runs, for example gate.mjs, or this script, which decides which jobs run.
+const FACTORY = ['web-test', 'web-build'];
+const FACTORY_SCRIPTS = [
+  'bead',
+  'bead-result',
+  'check-pr-labels',
+  'claude-launch',
+  'claude-workflow',
+  'cleanup-apply',
+  'cleanup-plan',
+  'dispatch-candidates',
+  'doctor',
+  'factory-status',
+  'local-gates',
+  'mockup-view',
+  'queue',
+  'queue-exec',
+  'queue-runner',
+  'queue-sessions',
+  'queue-signals',
+  'queue-sources',
+  'queue-start',
+  'queue-store',
+  'release-notes',
+  'remove-folder',
+  'tool-debt',
+  'usage-limits',
+].join('|');
+
 // `[pattern, jobs that the file can affect]`. The first pattern that matches wins. A test or a
 // build reads some documents, so those rules come before the rule for all other documents.
 // scripts/ci-changes.test.mjs fails if code names a file that these rules hide from its job.
@@ -54,6 +86,13 @@ const RULES = [
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(md|toml)$/, ['web-test']],
+  // The skills, hooks and settings of the agents. Prettier skips .agents/ and .codex/
+  // (.prettierignore), and ESLint reads no JSON or YAML, so `Web checks` does not read these.
+  [/^\.(agents|codex)\/.*\.(json|yaml)$/, ['web-test']],
+  [/^\.(claude|agents|codex)\/.*\.(mjs|json|yaml)$/, FACTORY],
+  [new RegExp(`^scripts/(${FACTORY_SCRIPTS})(\\.test)?\\.mjs$`), FACTORY],
+  // No CI job runs or lints these.
+  [/^scripts\/(test_)?factory[-_]usage\.py$/, []],
   // The design standard. The tests of packages/design-tokens compare the generated tables of
   // `reference/` with a new run of the generator, and the value tables of the chapters with the
   // token data (ADR-0021, section 6).
