@@ -23,7 +23,8 @@
       "romanization_iso15919": "jāgarta",
       "romanization_casual": ["jaagartha", "jaagarta", "jagartha", "jagarta"],
       "gloss_en": ["take care"],
-      "register": "colloquial"
+      "register": "colloquial",
+      "audio": ["fe5b516caa7b03a05dbe69d25e7b3bfd97e66e4b86e51c2fea0d093b4db0c7b1"]
     }
   ],
   "register": "neutral",
@@ -64,5 +65,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 2,
+  "audio": ["c03d95a2f7bb21147b130924750aad1027ee40edf132e06c1fabac5d4a23a3c6"]
 }
