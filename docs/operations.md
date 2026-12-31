@@ -274,7 +274,9 @@ The review portal deletes old data only when the admin runs a command. Run it ea
 
 ## Audio releases
 
-Each import makes one immutable GitHub release with the tag `audio-<language>-<YYYYMMDD>-<n>`, and a `content/audio/<language>/stores/<tag>.json` that lists it ([building.md](building.md#audio-import)). Only the human uploads, publishes and deletes a release. No job deletes one. You can delete an orphan release that no `stores/` file names.
+Each import makes one immutable GitHub release with the tag `audio-<language>-<YYYYMMDD>-<n>`, and a `content/audio/<language>/stores/<tag>.json` that lists it ([building.md](building.md#audio-import)). In an audio render bead, an agent makes the draft pre-release and uploads the files ([ADR-0017 Amendment 1](adr/0017-render-audio-on-a-local-machine.md#amendment-1-agents-render-audio-and-make-the-draft-pre-release)). It can delete only its own draft. Only the human publishes a release and deletes a published one. No job deletes one. The human can delete an orphan release that no `stores/` file names.
+
+Only the human does a restore, a takedown and a mirror run. An agent does not upload files for them.
 
 The workflow `Audio store check` runs each week. If it fails, its log names the `stores/` file and the asset. GitHub turns off scheduled workflows after 60 days with no repository activity. Then run it by hand from the Actions tab.
 
@@ -286,7 +288,7 @@ Use a clean checkout of the newest `origin/main`, and the files of the mirror or
 npm run content:audio-import -- restore --language te --tag <old tag> --from <mirror folder> --out <new folder>
 ```
 
-The command checks each file of the old `stores/` file (name, size, SHA-256 and format), copies it to the new folder and prints the commands. Do the upload, `compare`, publish and `published` steps as for an [import](building.md#audio-import). Then, in a branch:
+The command checks each file of the old `stores/` file (name, size, SHA-256 and format), copies it to the new folder and prints the commands. The human does the draft, upload, `compare`, publish and `published` steps in the printed order, outside an agent session. The new release is also a pre-release. [Audio import](building.md#audio-import) explains each step. Then, in a branch:
 
 ```sh
 npm run content:audio-import -- apply --out <new folder> --into <checkout of the branch>
@@ -300,7 +302,7 @@ Only for abusive or unlawful content ([ADR-0017](adr/0017-render-audio-on-a-loca
 
 Do steps 1 to 3, in this order, for each release that a `stores/` file names and that holds a listed file. Then do step 4. Delete an orphan release that holds a listed file at once.
 
-1. Publish the other files in a new release. Run `restore` as above, with `--without <sha256>` once for each value. Run the upload, `compare`, publish and `published` steps. Do not run `apply` yet. If all files of the release are listed, skip this step.
+1. Publish the other files in a new release. Run `restore` as above, with `--without <sha256>` once for each value. The human does the draft, upload, `compare`, publish and `published` steps, as for a restore. Do not run `apply` yet. If all files of the release are listed, skip this step.
 2. Merge one PR that does all of this:
    - Run `apply` for the folder of step 1. If you skipped step 1, keep the old `stores/` file.
    - Add the values to `content/audio/<language>/takedowns.json`: `{"language_id": "te", "takedowns": [...]}`, sorted, in the canonical form.

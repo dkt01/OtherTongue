@@ -3,6 +3,7 @@
  * (ADR-0017 sections 3 and 6). Temporary git repositories stand in for GitHub. No network.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,7 +12,6 @@ import { checkFlac } from '../src/audio/format/flac.ts';
 import {
   applyStep,
   checkStep,
-  humanOnly,
   readReleasePlan,
   restoreStep,
   trustedFromRepo,
@@ -240,7 +240,10 @@ test('an import and a restore give a content tree that the validator accepts', a
   const next = readReleasePlan(restored);
   assert.equal(next.tag, 'audio-te-20261216-3');
   assert.equal(next.replaces, release.tag);
-  assert.match(commandsText, new RegExp(`gh release create ${next.tag}`));
+  assert.match(commandsText, new RegExp(`gh release create ${next.tag} .*--draft --prerelease`));
+  // A restore stays with the human: create, upload and publish.
+  assert.match(commandsText, /Only the human makes the draft, uploads and publishes/);
+  assert.doesNotMatch(commandsText, /agent in an audio render bead/);
 
   const branch = clone(repo);
   git(repo, 'tag', next.tag, merged);
@@ -326,10 +329,16 @@ test('the check needs a clean checkout of the tool commit, and the pull request'
   await assert.rejects(checkStep(work, out, github(sha), NOW), /clean checkout of the tool commit/);
 });
 
-test('compare and published are for the human, outside an agent session', () => {
+test('compare and published run in an agent session', () => {
+  const cli = join(repoRoot, 'packages/content-tools/src/audio/import-cli.ts');
+  const out = tempFolder();
   for (const command of ['compare', 'published']) {
-    assert.throws(() => humanOnly(command, { CLAUDECODE: '1' }), /Only the human/);
-    humanOnly(command, {});
+    const run = spawnSync(process.execPath, [cli, command, '--out', out], {
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDECODE: '1' },
+    });
+    // It gets to the read of the folder, which has no release.json. No network.
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /ENOENT.*release\.json/);
   }
-  for (const command of ['check', 'apply', 'restore']) humanOnly(command, { CLAUDECODE: '1' });
 });

@@ -176,7 +176,7 @@ describe('rule 4.8.8 and the weekly check', () => {
   });
 });
 
-describe('the compare steps of the human', () => {
+describe('the compare steps of an import', () => {
   const out = () => {
     const dir = tempFolder();
     mkdirSync(join(dir, 'files'));
@@ -187,9 +187,12 @@ describe('the compare steps of the human', () => {
   test('the draft: target, names, sizes and digests; a null digest is computed', async () => {
     const commit = 'c'.repeat(64);
     const plan = { tag: TAG, tool_commit: commit, language_id: 'te', replaces: null, assets };
-    const release = { ...released(), draft: true, immutable: false };
+    const release = { ...released(), draft: true, prerelease: true, immutable: false };
     release.assets[0]!.digest = null;
     assert.deepEqual(await compareDraft(out(), plan, 'o/r', fake(release)), []);
+    release.prerelease = false;
+    assertSome(await compareDraft(out(), plan, 'o/r', fake(release)), /not a pre-release/);
+    release.prerelease = true;
     release.target_commitish = 'main';
     assertSome(await compareDraft(out(), plan, 'o/r', fake(release)), /target differs/);
     await assert.rejects(compareDraft(out(), plan, 'o/r', fake(release, false)), /one release/);

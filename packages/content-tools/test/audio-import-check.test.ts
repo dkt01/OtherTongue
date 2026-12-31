@@ -356,10 +356,26 @@ describe('the release and the restore', () => {
 
   test('the commands name the draft, the commit and the folder', () => {
     const text = commands(releaseOf(output()), 'o/r', 'C:\\out');
-    assert.match(text, /--draft --latest=false --target a{64}/);
+    assert.match(text, /--draft --prerelease --latest=false --target a{64}/);
     assert.match(text, /in 'C:\/out'\/files\/\*/);
     assert.match(commands(releaseOf(output()), 'o/r', "a'b"), /--out 'a'\\''b'/);
-    assert.ok(text.indexOf('compare') < text.indexOf('--draft=false'));
+    // The agent steps, then a stop, then the publish step of the human.
+    const order = [
+      'gh release create',
+      'gh release upload',
+      ' compare --out',
+      'If compare fails',
+      'If compare passes, STOP.',
+      '--draft=false',
+    ];
+    const at = order.map((part) => text.indexOf(part));
+    assert.ok(at.every((index, i) => index > (at[i - 1] ?? -1)));
+    assert.match(text, /The human publishes, outside an agent session/);
+    assert.match(text, /agent deletes only a draft that it made.*\n"Audio import" step 2/);
+    const restore = commands({ ...releaseOf(output()), replaces: TAG }, 'o/r', 'out');
+    const steps = [' compare --out', 'Publish only if compare passes', '--draft=false'];
+    const found = steps.map((part) => restore.indexOf(part));
+    assert.ok(found.every((index, i) => index > (found[i - 1] ?? -1)));
   });
 
   test('a restore copies only checked files, and replaces the old stores file', () => {

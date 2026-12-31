@@ -10,6 +10,8 @@ export interface ReleaseAsset {
 export interface Release {
   tag_name: string;
   draft: boolean;
+  /** Only `compare` reads it: releases from before ADR-0017 Amendment 1 are not pre-releases. */
+  prerelease?: boolean;
   immutable: boolean;
   target_commitish: string;
   assets: ReleaseAsset[];

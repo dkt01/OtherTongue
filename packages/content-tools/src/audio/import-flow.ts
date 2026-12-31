@@ -71,7 +71,7 @@ function matchOutput(release: ReleasePlan, result: Import): void {
     throw new Error('The release does not hold the assets of the output folder');
 }
 
-/** The files that the human uploads are the files of the list: no more, no less, not changed. */
+/** The files to upload are the files of the list: no more, no less, not changed. */
 export function checkFolder(out: string, assets: Asset[]): void {
   const names = readdirSync(join(out, 'files')).sort();
   if (names.join() !== assets.map((a) => a.name).join())
@@ -152,29 +152,62 @@ export function nextTag(language: string, date: string, used: Iterable<string>):
 /** One word of a POSIX shell. */
 const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 
-/** The commands of the human: steps 3 to 7 of ADR-0017 section 3. */
+/**
+ * The printed steps 3 to 7 of ADR-0017 section 3. In an import, an agent can do the steps before
+ * the stop; only the human publishes (Amendment 1, rules 4 and 8). In a restore, the human also
+ * makes the draft and uploads (rule 9).
+ */
 export function commands(release: ReleasePlan, repo: string, out: string): string {
   const { tag, tool_commit: commit } = release;
   const folder = quote(out.replaceAll('\\', '/'));
   const tool = 'npm run content:audio-import --';
+  const restore = release.replaces !== null;
+  const draftSteps = `gh release create ${tag} --repo ${repo} --draft --prerelease --latest=false --target ${commit} --title ${tag} --notes "Audio store. Data only. See ADR-0017."
+for f in ${folder}/files/*; do gh release upload ${tag} "$f" --repo ${repo} || break; done
+${tool} compare --out ${folder}`;
+  const publish = `gh release edit ${tag} --repo ${repo} --draft=false --latest=false`;
+  const after = `${tool} published --out ${folder}
+${tool} apply --out ${folder} --into "<checkout for the PR>"`;
+  const remove = `gh release delete ${tag} --repo ${repo}`;
+  const steps = restore
+    ? `This is a restore. Only the human makes the draft, uploads and publishes, outside an agent session.
+
+${draftSteps}
+
+Publish only if compare passes:
+
+${publish}
+${after}
+
+If compare fails, the human deletes the draft (${remove}) and starts again.`
+    : `Make the draft pre-release and compare it (the agent in an audio render bead, or the human):
+
+${draftSteps}
+
+If compare fails, delete the draft (${remove}). Then start again.
+An agent deletes only a draft that it made in the same bead. Run the check in docs/building.md,
+"Audio import" step 2, first.
+
+If compare passes, STOP. Only the human publishes. An agent asks the human to publish. After that,
+it does not change or delete the draft (docs/building.md, "Audio import" step 3).
+
+The human publishes, outside an agent session:
+
+${publish}
+
+After the publication:
+
+${after}`;
   return `Tag: ${tag}
 Target commit: ${commit}
 Assets: ${release.assets.length}
 
-Run these in Git Bash or a POSIX shell, outside an agent session.
-Only the human uploads and publishes.
+Run these in Git Bash or a POSIX shell.
 
-gh release create ${tag} --repo ${repo} --draft --latest=false --target ${commit} --title ${tag} --notes "Audio store. Data only. See ADR-0017."
-for f in ${folder}/files/*; do gh release upload ${tag} "$f" --repo ${repo} || break; done
-${tool} compare --out ${folder}
-gh release edit ${tag} --repo ${repo} --draft=false --latest=false
-${tool} published --out ${folder}
-${tool} apply --out ${folder} --into "<checkout for the PR>"
-
-If compare fails, delete the draft (gh release delete ${tag} --repo ${repo}) and start again.`;
+${steps}`;
 }
 
-/** Step 4: the draft holds exactly the files, on the tool commit. */
+/** Step 4: the draft is a pre-release that holds exactly the files, on the tool commit. */
 export async function compareDraft(
   out: string,
   release: ReleasePlan,
@@ -184,10 +217,13 @@ export async function compareDraft(
   checkFolder(out, release.assets);
   const found = await draftRelease(api, repo, release.tag);
   const filled = await fillDigests(api, repo, found, MAX_FILE);
-  return checkRelease(release.tag, release.assets, filled, {
+  const errors = checkRelease(release.tag, release.assets, filled, {
     draft: true,
     targetCommit: release.tool_commit,
   });
+  // Not in checkRelease: CI reads older releases that are not pre-releases.
+  if (filled.prerelease !== true) errors.push('release is not a pre-release');
+  return errors;
 }
 
 /**
@@ -343,7 +379,7 @@ export function prepareRestore(restore: Restore): ReleasePlan {
   return release;
 }
 
-/** GitHub with the credentials of the person, and `owner/name` of the repository. */
+/** GitHub with the credentials of the `gh` login, and `owner/name` of the repository. */
 export interface Github {
   api: GitHubApi;
   name: string;
@@ -376,7 +412,7 @@ export async function checkOutput(repo: string, out: string, github: Github) {
   return { trusted, result: checkImport(out, trusted) };
 }
 
-/** Step 1 and 2: check the output, write `release.json`, and give the text for the person. */
+/** Step 1 and 2: check the output, write `release.json`, and give the next commands. */
 export async function checkStep(
   repo: string,
   out: string,
@@ -469,10 +505,4 @@ export async function restoreStep(
     toolCommit: commit,
   });
   return commands(release, github.name, out);
-}
-
-/** Steps 3 to 5 are the human's, outside an agent session (section 3, rule 3). */
-export function humanOnly(command: string, env: Record<string, string | undefined>): void {
-  if ((command === 'compare' || command === 'published') && env.CLAUDECODE)
-    throw new Error('Only the human runs this step, in a terminal outside an agent session');
 }

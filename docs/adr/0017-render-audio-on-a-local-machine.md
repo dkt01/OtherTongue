@@ -7,6 +7,7 @@
 - **Decision record:** in the `--design` field of the bead. The `pm` accepted the decision record (not this ADR) on 2026-12-12, after the skeptic answer and the human's scope answer.
 - **Spec:** none. This ADR is short. The beads in "Follow-up" change the code and the docs.
 - **Relation to other ADRs:** This ADR amends rules in [ADR-0009](0009-generated-audio-build-storage-and-pinning.md), [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) and [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md). Section 9 lists each rule. Each amended rule gets a one-line pointer. The rule text does not change.
+- **Amendment:** [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release) (proposed 2026-12-31, bead OtherTongue-6l7.276): in an audio render bead, an agent renders and makes the draft pre-release. Only the human publishes. The amendment is proposed until the human merges its PR.
 
 ## Context
 
@@ -36,6 +37,8 @@ Human decisions that this ADR applies. Do not change them here.
 
 A person renders audio on a local machine with the `tools/tts` container. The human uploads the files to an immutable GitHub release, and a PR adds the entries. The deployment host pulls a second copy. Only `approved` clips ship.
 
+[Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release) changes D1 and D3: in an audio render bead, an agent can confirm the plan and upload to a draft.
+
 | # | Decision | Section |
 |---|---|---|
 | D1 | The `tools/tts` container renders on a local machine, from one named commit of `main`, with no network after the download. The human confirms the plan of texts first. | 1 |
@@ -48,12 +51,15 @@ A person renders audio on a local machine with the `tools/tts` container. The hu
 ## 1. Local render
 
 1. **Tool.** The person runs the `tools/tts` container (bead OtherTongue-6l7.171) on a local machine. The image, the code, the profile and the lock file come from one named commit of `main` (the **tool commit**). The person builds the image from a clean checkout of that commit. The person does not build it from a working branch.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 1: in an audio render bead, an agent can do the steps of "the person".
 2. **Data.** The tool reads the requested content from one PR. ADR-0009 section 7.2, rule 1 applies. The head is a branch of this repository (no fork), the base is `main`, and the head is not `main`. The tool checks out the named head SHA. It mounts that checkout read-only, as data. It reads only JSON under `content/`. ADR-0009 section 7.2, rules 3 to 6 apply to it: no symbolic links, the `language_id` check, NFC, the length limit and the allowed characters.
 3. **Download step.** Only this step has network access. The human runs it. It downloads and hash-checks the pinned model and tokenizer files (ADR-0009 section 7.6, rules 1, 4 and 5). The token comes from the project account of bead OtherTongue-kcg. The human keeps it in a password manager. For the step, the human writes it to one file outside the checkout and outside the model folder, readable by the human only. The container gets this file as a read-only mount. The human deletes the file after the step. The step never runs `huggingface-cli login`. After the step, the tool checks that the model folder holds no file named `token`. No other step and no output folder gets the token. ADR-0009 section 9, rows "Secret", "Account", "Logs" and "Rotation" stay.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 2: in an audio render bead, an agent can run this step with the saved read-only login.
 4. **Render and screen steps.** These steps run with no network, as a non-root user, on a read-only root file system, with no added capabilities. They load safetensors only, with `local_files_only=True` and `trust_remote_code=False`. They mount the model folder read-only and write only to the output folder. They never mount the home folder, git credentials or the GitHub CLI configuration.
 5. **ASR conversion.** The tool converts the ASR weights to safetensors on the local machine, once. It uses the checks of ADR-0009 section 7.6, rule 6, steps 1 and 2. No conversion workflow and no `model-asr-*` release exist. The profile on `main` records the SHA-256 of the result.
 6. **Which keys.** The tool renders only keys that the branch requests (holders and `requests.json`) and that have no entry on `main` or on the branch. It rebuilds each recipe with the key tool of the tool commit. It never renders a key again (ADR-0009 section 6, rule 10).
 7. **Plan.** Before the render, the tool prints the plan, as the `plan` job of ADR-0009 section 7.3 does. The plan gives the number of keys first. Then it gives each text, `tts_text`, seed, preset ID and key. It stops above 450 keys. The human reads each text and confirms the plan. The tool writes the plan into the output folder. It renders only the keys of the plan.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 3: in an audio render bead, the agent reads each text and confirms with `--confirm <number of keys>`.
 8. **Modes.** `render`, `screen-only` and `add-rendition`, as in ADR-0009 section 7.5, with no attestation step. The entry check of ADR-0009 section 7.5, rule 2 keeps its first two items. For the last two modes, the tool gets each master from a live `stores/` file or from the host copy, and checks its SHA-256 first. A screen-only import makes no release. Its PR changes only `screening` and `status`.
 9. **Output.** The output folder holds the masters, the renditions, the new or changed entries, a draft `stores/` file, the plan and a SHA-256 list. The time budget of ADR-0009 section 7.5 does not apply. One import holds at most 450 keys (section 3).
 
@@ -80,9 +86,13 @@ An **import** is one render run and its release. Steps:
 
 1. The person renders (section 1). The import tool (bead OtherTongue-6l7.174) checks the output folder with the checks of ADR-0009 section 7.4, step 1. These are the SHA-256 list, the sizes, the magic bytes and each key against its rebuilt recipe. They also check the entry schema, empty `reviews` and the status against the screening verdict. No new master SHA-256 is already in an entry. The import tool also checks that each key is in the plan (section 1, rule 7), and runs the format check (section 2, rule 5).
 2. The import tool checks that the tool commit is on `main` on GitHub. Then it prints the tag and the commands. The tag is `audio-<language_id>-<YYYYMMDD>-<n>` (ADR-0009 section 5, rule 1), with the next free `<n>`. The release target is the tool commit. The release is not "latest". Its notes say "Audio store. Data only. See ADR-0017."
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 4: the release is also a pre-release.
 3. **Only the human uploads.** The human creates a draft release and uploads the files, with the human's own GitHub credentials. The human runs steps 3 to 5 in a terminal outside an agent session. Agents prepare the folder and the commands. They never upload, publish or delete a release.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rules 4 and 8: in an audio render bead, an agent makes the draft and uploads to it. Only the human publishes.
 4. **Compare before publication.** The import tool reads the draft through the REST API. Its `target_commitish` must equal the tool commit. The asset names must equal the list, with no missing or extra asset. For each asset, `size` must equal the file size, and `digest` must equal `sha256:` plus the SHA-256 of the list. GitHub Docs do not say that a draft asset has a `digest`. If a `digest` is `null`, the import tool downloads that asset with the human's credentials and computes its SHA-256. If a check fails, the human deletes the draft and starts again. A draft is not immutable.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rules 5 and 6: `compare` also checks the pre-release flag and runs in an agent session. An agent can delete its own draft.
 5. The human publishes the release. The import tool checks that the release has `immutable: true` and that the tag points at the tool commit. It checks that the tool commit is still on `main`.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rules 5, 7 and 8: the agent stops before this step. After it, an agent can run the `published` check.
 6. A PR adds the entries and the `stores/` file. CI runs rule 4.8.8 and the format check (section 4). The human merges it.
 7. The human runs the host mirror (section 6). The person keeps the local output folder until the PR merges and the mirror holds every file.
 
@@ -92,6 +102,7 @@ Rules:
 - **Tags.** Immutable releases lock the tag. Nobody can move or delete it while the release exists. So this ADR adds no tag ruleset for `audio-*`.
 - **No clean-up job.** No job deletes an audio release. A release whose PR never merges stays as an orphan. The human can delete it by hand if no `stores/` file names it.
 - **No bot drafts.** ADR-0009 section 5, rule 3 (a clean-up job for bot drafts) does not apply. The human deletes an abandoned draft by hand.
+  - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 6: an agent can delete its own draft.
 - **Takedown.** Only the human takes down a release that a `stores/` file names (section 6, rule 5).
 - **CI noise.** [ADR-0014](0014-publish-only-from-a-github-release.md) section 1, rules 1 and 2: a release that a person publishes starts the release run. Section 1, rule 4 and section 2, rule 2: the run skips every publish job, because the tag does not start with `v`. The run still runs the build and test jobs once for each import.
 
@@ -122,6 +133,7 @@ Rules:
 2. **Review reads the host copy.** The review portal reads clips from the mirror folder, read-only (bead OtherTongue-fx8t.31). So review of an import starts after its PR merges and the mirror runs.
    - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3 gives the clip route and its checks.
 3. **Restore.** If a release is lost, the human makes a new release with a new tag from the host copy. The human uses steps 2 to 7 of section 3. Step 1 does not apply, because the keys already have entries. In its place, the import tool checks each file against the name, size and SHA-256 in the old `stores/` file, and runs the format check. A PR adds a `stores/` file for the new tag and sets `replaced_by` in the old `stores/` file. The entries do not change, so approvals stay valid. No restore workflow exists.
+   - [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 9: the human still uploads and publishes. The new release is also a pre-release.
 4. **Model files.** The model, tokenizer and converted ASR files (ADR-0006 D1, rule 3; ADR-0009 section 11.4) stay on the local machine only, in the model folder of the container. They are never published. The deployment host keeps no copy. So v1 keeps one copy and no backup of these files (C12). Risk R3 covers a loss.
 5. **Takedown.** Only the human takes down audio, and only for abusive or unlawful content. Bead OtherTongue-6l7.174 builds the list, its CI checks and the steps in `docs/operations.md`. Beads OtherTongue-6l7.173 and OtherTongue-6l7.50 add the list to the mirror and the pack build.
    - **The list.** `content/audio/<language_id>/takedowns.json` holds `language_id` and `takedowns`, a sorted list of SHA-256 values. It has the canonical form of ADR-0009 section 3, rule 3. It holds no reason. CI compares it with the base, and a value is never removed.
@@ -160,7 +172,7 @@ The count is the number of imports. It is at least the number of keys divided by
 | C4 | ADR-0009 section 5, rules 1, 3, 4, 7 and 8 | One release for each import, at most 900 assets. No bot drafts, no bundles, no `model-asr-*` release, no clean-up job. A takedown by the human only (section 6, rule 5). |
 | C5 | ADR-0009 section 6, table row `screened`, and rules 1 and 10 | `screened` does not ship in v1. The local tool does the work of the publish job and of screen-only runs. It skips existing keys (sections 1, 2 and 5). |
 | C6 | ADR-0009 section 7 | Superseded as a workflow. The local container and the import tool keep the checks that this ADR cites: 7.2.1, 7.2.3 to 7.2.6, the plan of 7.3, 7.4 step 1, the modes of 7.5 with no attestation step, 7.6.1, 7.6.4, 7.6.5 and 7.6.7. Rule 7.6.6: convert locally. Rule 7.7.3 (required check) stays. Rule 7.7.4 is replaced (sections 1 and 3). |
-| C7 | ADR-0009 section 9 | No `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs, no tag ruleset. The rows "Secret", "Account", "Logs" and "Rotation" stay. The token stays in the human's password manager (section 1). |
+| C7 | ADR-0009 section 9 | No `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs, no tag ruleset. The rows "Secret", "Account", "Logs" and "Rotation" stay. The token stays in the human's password manager (section 1). [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), rule 2: an agent can use the saved login. |
 | C8 | ADR-0009 sections 10.1, 10.3, 11.3 to 11.6, 13.3 and 13.4 | No provenance step. The format check in the pack build. Mirror after each import, model files on the local machine, manual restore. Build order follows "Follow-up" (sections 4 and 6). |
 | C9 | ADR-0009 options "Where the render workflow runs" and "How unreviewed audio is trusted"; Q4, Q6 and Q8; R1, R3, R4 and R5 | Option D and option B are chosen. Q4 and Q6 do not apply. Q8 option B is final for v1. Risks: see "Residual risks". |
 | C10 | ADR-0006 D4, row `screened`, and Q2 | A `screened` clip does not ship in v1 (section 5). |
@@ -171,6 +183,39 @@ The count is the number of imports. It is at least the number of keys divided by
 ADR-0006 D9 rule 6 and ADR-0012 section 6, rules 2 and 12 do not change. A dictionary item with no approved clip has no clip, in both modes. It shows "No audio for this word" (ADR-0006 D12, rule 3). Bead OtherTongue-a2gs decides if the device voice can speak it.
 
 - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: the device voice can speak such an item, with "Draft audio", in both modes. ADR-0018 amends those rules for dictionary items. Each amended rule has a pointer row in ADR-0018 section 8.
+
+## Amendment 1: agents render audio and make the draft pre-release
+
+**Status:** proposed 2026-12-31 (bead OtherTongue-6l7.276), until the human merges its PR. The decision record is in the `--design` field of the bead. The human answered its scope question on 2026-12-31.
+
+The human, 2026-12-31: "have a PM agent update the other audio rendering beads so agents are also able to render audio and make draft pre-releases to upload to.  I should only need to review audio if a check rejects a rendered clip.  This is a special case since most beads should not be making releases"
+
+An **audio render bead** is a bead whose text asks for a local render of clips and their import. Where a rule below differs from sections 1 to 9, the rule below applies. [building.md](../building.md#audio-import) gives the commands.
+
+1. **Scope.** In an audio render bead, an agent can do the download, the render, the draft pre-release, the upload and the checks. In all other beads, an agent makes no release. This permission does not change the permission settings of the agent program. If that program blocks a step, the agent stops and asks the human.
+2. **Download.** The agent can use the saved read-only Hugging Face login of the human (human, 2026-12-30: "Agent, all lesson audio"). It writes the token to a token file that obeys section 1, rule 3. It deletes the token file after the step, also after a failure. It never prints the token. It does not change or delete the saved login.
+3. **Plan confirmation.** The agent runs `plan`, reads each text and compares it with the requests of the bead. If it finds a text or a number that it does not expect, it stops and asks the human. It also stops and asks if a text is abusive or unlawful. A vulgar text that the bead requests is not a reason to stop. Then it runs the mode with `--confirm <number of keys>`, for the same `--sha`. The tool builds the plan again and stops before the render if the number differs. With no `--confirm`, the tool asks in the terminal. The option applies to `render`, `screen-only` and `add-rendition`. `plan` lists the keys of `render` only. For the other two modes, the agent first runs the mode with `--confirm 0`. The tool prints the list, then exits with an error. This is expected. `--confirm` proves the number only, not that the agent read the texts.
+4. **Draft pre-release.** The import tool prints the create command with `--draft`, `--prerelease` and `--latest=false`. The agent uploads only an output folder that passed `check`. The pre-release flag stays on after the publication. It starts no app release, because the tag does not start with `v` ([ADR-0014](0014-publish-only-from-a-github-release.md) section 1, rule 4). Releases from before this amendment do not change.
+5. **Checks.** `compare` and `published` only read, so they run in an agent session. `compare` also fails if the draft is not a pre-release. The CI rules (section 4) do not check this flag.
+6. **Own draft only.** If `compare` fails, the agent can delete the draft and make it again (human, 2026-12-31: "Yes, it may delete the draft it created"). It must have made that draft in the same bead. Just before the delete, it checks that the release is still a draft. After it asks the human to publish, it does not change or delete the draft. One exception: if the human refuses to publish, the agent can delete it.
+7. **Rejected clip.** "A check rejects a clip" means the screening verdict `removed` (status `screen-failed`, ADR-0009 section 8, rule 3). Only then does the human listen.
+   - The agent uploads the draft first, and `compare` must pass. Then, in one message, it names each rejected clip and its file. In the same message, it asks the human to listen to them. It also asks the human to publish or refuse.
+   - The agent reports `borderline` clips. The human does not have to listen to them (human, 2026-12-31: "That's correct").
+   - What the human hears changes no status. It is not a native speaker approval. Section 5 does not change.
+   - A `screen-only` import has no draft. The agent asks the human to listen before the human merges the PR.
+8. **Stop before publish.** With or without a rejected clip, the agent stops after `compare` and asks the human to publish. Only the human publishes. No tool command publishes, uploads or deletes a release. The tool prints the agent steps, then a stop, then the publish step of the human.
+9. **What stays with the human.** The human deletes a published release, restores, takes down and runs the mirror (section 6). For a restore, the human also makes the draft and uploads the files. The human merges every PR.
+
+**Options not chosen**
+
+| Option | Why not |
+|---|---|
+| A simulated terminal for the plan confirmation | No code change, but it goes around a check that asks for a person. The steps differ on each system. |
+| Read the confirmation from piped input | About the same code. With empty input, the command can end with no render and no clear error. |
+| A separate GitHub login for agents that cannot publish | GitHub has one write permission for drafts and for publication. So the login would not stop a publish. |
+| The agent also publishes | The human did not grant it. A published release is public, and its files cannot change. |
+
+**Risks.** R4 stays: agents use the GitHub login of the human. So "agents never publish" is a process rule, not a technical block. A wrong file still cannot ship (section 5, rule 4). R7 changes: the agent reads each text before the render, not the human. The human can read the texts before the publication.
 
 ## Options considered
 
@@ -244,10 +289,10 @@ The items:
 | R1 | `torch` 2.5.1 has CVE-2025-32434. A library can call `torch.load` on a downloaded file, on the local machine. | Hash-checked files from pinned commits. Safetensors only. The render container has no network, no token, no GitHub credential and no home folder. Its output is checked by SHA-256, magic bytes and format, and only approved bytes ship. |
 | R2 | A person with write access deletes an audio release. | Host mirror, off-host copy, weekly check, manual restore (section 6). |
 | R3 | The local machine is lost, and the Parler gate is closed (ADR-0006 RR3). | No new clips until a new model path exists. Approved clips are in the releases and the host copy, so they are not affected. |
-| R4 | An agent on the local machine uses the human's GitHub login to upload. GitHub cannot tell the two apart. "Agents never upload" is a process rule. | The human runs the upload outside an agent session. A wrong file cannot ship (section 5, rule 4). The human merges every PR. |
+| R4 | An agent on the local machine uses the human's GitHub login to upload. GitHub cannot tell the two apart. "Agents never upload" is a process rule. | The human runs the upload outside an agent session. A wrong file cannot ship (section 5, rule 4). The human merges every PR. [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), "Risks": the rule is now "agents never publish". |
 | R5 | A person renders again and again until a clip passes screening. | Screening only sorts. Only approved clips ship. |
 | R6 | GitHub stops the asset digest or immutable releases. | Rule 4.8.8 fails, and the weekly check fails. The store is replaceable through `stores/` files (ADR-0009 section 12). |
-| R7 | A requested text is abusive, and its render becomes a permanent public asset. | Only a PR of this repository gives texts. The human reads each text in the plan (section 1, rule 7). The human merges every PR. Takedown (section 6, rule 5). |
+| R7 | A requested text is abusive, and its render becomes a permanent public asset. | Only a PR of this repository gives texts. The human reads each text in the plan (section 1, rule 7). The human merges every PR. Takedown (section 6, rule 5). [Amendment 1](#amendment-1-agents-render-audio-and-make-the-draft-pre-release), "Risks": in an audio render bead, the agent reads each text. |
 
 ## Revisit when
 
