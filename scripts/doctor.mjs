@@ -6,6 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { DISPATCH_PIN } from './claude-launch.mjs';
 import { currentProblems } from './playwright-browsers.mjs';
 
 const win = process.platform === 'win32';
@@ -26,9 +27,8 @@ function satisfies(version, range) {
   });
 }
 
-// The model and effort of the bead sessions that /dispatch starts (human decision 2026-12-13,
-// docs/factory.md section 6). The launch command in .claude/skills/dispatch/SKILL.md uses the same values.
-export const DISPATCH_PIN = { model: 'sonnet', effort: 'medium' };
+// The model and effort of the bead sessions come from the shared launch flags.
+export { DISPATCH_PIN };
 
 // The model that the `sonnet` alias starts now. Change it when a new Sonnet model releases.
 const PIN_MODEL_ID = 'claude-sonnet-5-6';

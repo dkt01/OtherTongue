@@ -54,7 +54,7 @@ const bead = (short, over = {}) => ({
 const blocks = (short, status = 'open') => ({ id: ID(short), status, dependency_type: 'blocks' });
 
 /** A queue in a temporary folder, with a fake git, bd and gh. */
-function fixture(beads = [], { prs = [], replies = {} } = {}) {
+function fixture(beads = [], { prs = [], replies = {}, processes = '' } = {}) {
   const root = temporary();
   const primary = join(root, 'OtherTongue');
   const dir = queueDirFor(primary);
@@ -68,6 +68,10 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
     if (command === 'gh pr') return ok(JSON.stringify(prs));
     if (command === 'bd list') return ok(JSON.stringify(beads));
     if (command === 'bd update') return ok();
+    // The reads of list for the sessions from outside the queue.
+    if (command === 'claude agents') return ok('[]');
+    if (program === 'powershell.exe' || program === 'ps') return ok(processes);
+    if (program === 'node') return ok(JSON.stringify({ claude: {} }));
     if (command === 'bd show') {
       const found = beads.filter((b) => args.includes(b.id));
       if (found.length) return ok(`a line of bd\n${JSON.stringify(found)}`);
@@ -75,7 +79,7 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
     }
     throw new Error(`unexpected command ${command}`);
   };
-  const queue = (argv, { env = {}, read } = {}) => {
+  const queue = (argv, { env = {}, read, platform = 'win32' } = {}) => {
     const output = [];
     const errors = [];
     const code = main(argv, {
@@ -86,6 +90,7 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
       now: () => AT,
       read,
       processStart: alive,
+      platform,
     });
     return { code, out: output.join('\n'), err: errors.join('\n') };
   };
@@ -194,7 +199,13 @@ test('add stores a bead with an open blocker as blocked, and warns', () => {
     bead('a', { dependencies: [blocks('x'), blocks('y'), blocks('b'), blocks('z', 'closed')] }),
     bead('b'),
   ];
-  const q = fixture(beads, { prs: [{ number: 3, headRefName: 'bead/y-title', title: 'Y (y)' }] });
+  const pr = (short, fork) => ({
+    headRefName: `bead/${short}-title`,
+    title: `T (${short})`,
+    isCrossRepository: fork,
+  });
+  // The PR of x comes from a fork, so it does not hide the warning for x.
+  const q = fixture(beads, { prs: [pr('y', false), pr('x', true)] });
   const result = ok(q.queue(['add', 'a', 'b', '--areas', 'a=docs', '--areas', 'b=scripts']));
   assert.equal(q.entry('a').state, 'blocked');
   assert.equal(q.entry('a').reason, `blocked by ${ID('x')}, ${ID('y')}, ${ID('b')}`);
@@ -275,7 +286,7 @@ test('add refuses wrong arguments', () => {
     ['add', 'a', '--areas', 'docs'],
     ['add', '--priority', 'high'],
     ['add', 'a', '--nope'],
-    ['start'],
+    ['start', 'a'],
     [],
   ]) {
     assert.equal(q.queue(argv).code, 2, argv.join(' '));
@@ -293,7 +304,7 @@ test('list shows each entry, its position, session, PR and why it waits', () => 
   assert.match(lines[1], /^a +review +1 +abc123 +#12 +-$/);
   assert.match(lines[2], /^b +blocked +2 +- +- +blocked by OtherTongue-a$/);
   assert.match(lines[3], /max 6, limit5h 80, limitWeek 90, paused false/);
-  assert.match(lines[4], /runner: none\. It is not built yet/);
+  assert.match(lines[4], /runner: none\. Start it with: node scripts\/queue\.mjs start/);
 });
 
 test('list shows the process of the runner', () => {
@@ -479,9 +490,9 @@ test('add warns about a bead in progress', () => {
 
 test('an unknown command is named', () => {
   const q = fixture([]);
-  const result = q.queue(['start']);
+  const result = q.queue(['launch']);
   assert.equal(result.code, 2);
-  assert.match(result.err, /unknown command: start/);
+  assert.match(result.err, /unknown command: launch/);
   assert.match(q.queue([]).err, /give a command/);
 });
 
@@ -744,3 +755,34 @@ test(
     assert.ok(!existsSync(join(dir, 'queue.lock')));
   },
 );
+
+test('list shows a session with no id and no name, and a Codex process with no bead id', () => {
+  let cwd;
+  const q = fixture([bead('a'), bead('x')], {
+    replies: {
+      'claude agents': () => ({
+        status: 0,
+        stdout: JSON.stringify([{ pid: 7, sessionId: 'by-hand', cwd }]),
+      }),
+    },
+    processes: JSON.stringify([{ Name: 'codex.exe', ProcessId: 5, CommandLine: 'codex' }]),
+  });
+  cwd = join(q.root, 'OtherTongue-wt', 'x');
+  // One queued entry, which has no session.
+  ok(q.queue(['add', 'a', '--areas', 'a=docs']));
+  const listed = ok(q.queue(['list']));
+  assert.match(listed.out, /claude by-hand: x \(no name\)/);
+  assert.match(listed.out, /codex process 5: bead unknown/);
+});
+
+test('the session that got a changed id must not answer', () => {
+  const q = fixture([bead('a')]);
+  ok(q.queue(['add', 'a', '--areas', 'a=docs']));
+  q.set('a', { session: { id: 'c', sessionId: 'old', changed: 'new', name: 'a q1' } });
+  const result = q.queue(['answer', 'a', '--file', 'x'], {
+    env: { CLAUDE_CODE_SESSION_ID: 'new' },
+    read: () => Buffer.from('yes'),
+  });
+  assert.equal(result.code, 1);
+  assert.match(result.err, /must not answer/);
+});

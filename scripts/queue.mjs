@@ -1,16 +1,26 @@
 #!/usr/bin/env node
-// The commands of the factory queue that a person or an agent runs. They start no
-// session and call no model. The contract is docs/factory-queue.md, and the store
-// is scripts/queue-store.mjs.
+// The commands of the factory queue that a person or an agent runs. No command
+// calls a model. Only the runner (`start` or `run`) starts sessions. The contract
+// is docs/factory-queue.md, and the store is scripts/queue-store.mjs.
 
-import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { removalReason } from './dispatch-candidates.mjs';
-import { BD_ENV, BEAD_PREFIX, beadIdForPr, parseNotes } from './factory-status.mjs';
+import { BEAD_PREFIX, beadIdForPr } from './factory-status.mjs';
+import { guarded, runProgram } from './queue-exec.mjs';
+import {
+  doctorReason,
+  runRunner,
+  runnerOutput,
+  startDetached,
+  statuslineWarning,
+  stopRunner,
+} from './queue-runner.mjs';
+import { SourceError, liveSessions, readSources, readUsage } from './queue-sources.mjs';
 import { localDate } from './tool-debt.mjs';
 import {
+  BLOCKING,
   DEFAULT_SETTINGS,
   NO_AREAS,
   QueueError,
@@ -19,10 +29,13 @@ import {
   checkAnswerable,
   findEntry,
   findPrimary,
+  isStacked,
   lockHolder,
   moveEntry,
   newEntry,
+  oneLine,
   processStartTime,
+  shortId,
   queueDirFor,
   queuePaths,
   readQueue,
@@ -30,6 +43,8 @@ import {
   retryEntry,
   updateQueue,
 } from './queue-store.mjs';
+
+export { isStacked };
 
 export const HELP = `Usage: node scripts/queue.mjs <command>
 
@@ -44,6 +59,9 @@ export const HELP = `Usage: node scripts/queue.mjs <command>
   set <max|limit5h|limitWeek> <number>
   retry <id>
   answer <id> --file <path>
+  start          Start the runner in the background
+  stop           End the runner. The bead sessions continue.
+  run            The runner in the foreground of this terminal
 
 An id can omit "${BEAD_PREFIX}". An entry with no areas never starts.
 Exit codes: 0 done, 1 refused or failed, 2 wrong arguments (nothing changed).`;
@@ -69,22 +87,29 @@ const OPTIONS = {
   set: {},
   retry: {},
   answer: { file: { type: 'string' } },
+  start: {},
+  stop: {},
+  run: {},
 };
 // The number of arguments of each command. add takes any number.
-const ARGUMENTS = { list: 0, remove: 1, move: 2, pause: 0, resume: 0, set: 2, retry: 1, answer: 1 };
+const ARGUMENTS = {
+  list: 0,
+  remove: 1,
+  move: 2,
+  pause: 0,
+  resume: 0,
+  set: 2,
+  retry: 1,
+  answer: 1,
+  start: 0,
+  stop: 0,
+  run: 0,
+};
 
-const BLOCKING = new Set(['blocks', 'conditional-blocks', 'waits-for']);
 // bd show takes about 0.2 s for each bead, so one call must not name many.
 const SHOW_BATCH = 20;
 // A longer text does not fit in one command line on Windows.
 const MAX_ANSWER = 20_000;
-
-// Text from a bead or an argument must not add lines or terminal codes.
-const oneLine = (text) =>
-  String(text)
-    .replace(/[\s\p{Cc}]+/gu, ' ')
-    .trim();
-const shortId = (id) => id.replace(BEAD_PREFIX, '');
 
 export function fullId(text) {
   const short = text.startsWith(BEAD_PREFIX) ? text.slice(BEAD_PREFIX.length) : text;
@@ -98,12 +123,6 @@ function positiveInteger(text, name) {
     throw new UsageError(`${name} must be a whole number from 1`);
   }
   return value;
-}
-
-/** A stack marker that no later note cleared (docs/factory-queue.md section 4). */
-export function isStacked(notes) {
-  const { stackedOn, stackBottom } = parseNotes(notes, { has: () => true });
-  return Boolean(stackedOn) || stackBottom;
 }
 
 function areaPath(text) {
@@ -248,7 +267,7 @@ function blockerWarnings(ctx, picks, queued) {
       '--limit',
       '1000',
       '--json',
-      'number,title,headRefName',
+      'number,title,headRefName,isCrossRepository',
     ]);
   } catch (error) {
     if (!(error instanceof QueueError)) throw error;
@@ -257,7 +276,9 @@ function blockerWarnings(ctx, picks, queued) {
         `${b.bead}: blocker ${b.id} is not in the queue. ${error.message}, so its PR is unknown.`,
     );
   }
-  const withPr = new Set(prs.map((pr) => beadIdForPr(pr, known)));
+  // The repository is public, so a PR from a fork must not hide a warning.
+  const own = prs.filter((pr) => pr.isCrossRepository === false);
+  const withPr = new Set(own.map((pr) => beadIdForPr(pr, known)));
   return outside
     .filter((b) => !withPr.has(b.id))
     .map((b) => `${b.bead}: blocker ${b.id} is not in the queue and has no open PR`);
@@ -402,7 +423,74 @@ function list(ctx) {
   if (runner?.alive) ctx.out(`runner: process ${runner.pid}`);
   else if (runner && runner.alive === undefined) {
     ctx.out(`runner: unknown. The lock names process ${runner.pid}.`);
-  } else ctx.out('runner: none. It is not built yet (OtherTongue-cce6.6).');
+  } else ctx.out('runner: none. Start it with: node scripts/queue.mjs start');
+  if (settings.paused && settings.pausedReason) {
+    ctx.out(`paused: ${oneLine(settings.pausedReason)}`);
+  }
+  listOutside(ctx, { settings, entries });
+  return 0;
+}
+
+/** The usage warning and the live bead sessions that the queue did not start. */
+function listOutside(ctx, queue) {
+  let sources;
+  try {
+    sources = readSources(ctx);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+    ctx.err(`warning: sessions from outside the queue are unknown. ${error.message}`);
+    return;
+  }
+  const warning = statuslineWarning(ctx, sources.usage);
+  if (warning) ctx.err(`warning: ${warning}`);
+  // An entry with no session must not hide a session that has no id or no name.
+  const own = new Set(
+    queue.entries.flatMap((e) => [e.session?.id, e.session?.name]).filter(Boolean),
+  );
+  const lines = [
+    ...liveSessions(sources, queue)
+      .filter(({ session }) => !own.has(session.id) && !own.has(session.name))
+      .map(
+        ({ session, beads }) =>
+          `claude ${session.id ?? session.sessionId}: ${[...beads].map(shortId).join(', ')} (${session.name ?? 'no name'})`,
+      ),
+    ...sources.codex.map(
+      (c) => `codex process ${c.pid}: ${c.bead ? shortId(c.bead) : 'bead unknown'}`,
+    ),
+  ];
+  if (!lines.length) return;
+  ctx.out('Sessions from outside the queue (the queue cannot see their areas with no PR):');
+  lines.forEach((line) => ctx.out(`  ${oneLine(line)}`));
+}
+
+async function start(ctx) {
+  const holder = lockHolder(queuePaths(ctx.dir).runnerLock, { processStart: ctx.processStart });
+  if (holder && holder.alive !== false) {
+    ctx.out(`a runner holds the lock already: process ${holder.pid}`);
+    return holder.alive ? 0 : 1;
+  }
+  const doctor = doctorReason(ctx);
+  if (doctor) throw new QueueError(`${doctor}. The runner is not started.`);
+  let windows;
+  try {
+    windows = readUsage(ctx);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+  }
+  const warning = statuslineWarning(ctx, windows);
+  if (warning) ctx.err(`warning: ${warning}`);
+  const pid = await startDetached(ctx, ctx.startOptions);
+  ctx.out(`runner: process ${pid}`);
+  ctx.out(`log: ${queuePaths(ctx.dir).log}`);
+  ctx.out(`output: ${runnerOutput(ctx.dir)}`);
+  return 0;
+}
+
+async function stop(ctx) {
+  const { pid, ended } = await stopRunner(ctx.dir, { processStart: ctx.processStart });
+  if (!pid) ctx.out('no runner works');
+  else if (ended) ctx.out(`the runner (process ${pid}) ended. The bead sessions continue.`);
+  else ctx.out(`the runner (process ${pid}) is asked to end. It ends after its pass.`);
   return 0;
 }
 
@@ -413,7 +501,7 @@ function answer(ctx, bead, file) {
   const log = (result, saved) =>
     ctx.log({ bead, action: 'answer', session: caller, result }, saved);
   const refuseQueueSession = (queue) => {
-    if (queue.entries.some((e) => e.session?.sessionId === caller)) {
+    if (queue.entries.some((e) => [e.session?.sessionId, e.session?.changed].includes(caller))) {
       throw new QueueError(
         `refused: session ${oneLine(caller)} is the session of an entry, and it must not answer`,
       );
@@ -493,6 +581,9 @@ function setting(name, text) {
 const COMMANDS = {
   add,
   list,
+  start,
+  stop,
+  run: (ctx) => runRunner(ctx),
   remove(ctx, _, [id]) {
     const bead = fullId(id);
     return change(
@@ -532,6 +623,7 @@ const COMMANDS = {
       { action: 'resume' },
       (queue) => {
         queue.settings.paused = false;
+        delete queue.settings.pausedReason;
       },
       () => 'resumed',
     );
@@ -561,17 +653,6 @@ const COMMANDS = {
   },
 };
 
-function runProgram(program, args, { cwd, timeout = 55_000 } = {}) {
-  return spawnSync(program, args, {
-    cwd,
-    timeout,
-    env: { ...process.env, ...BD_ENV, GH_PROMPT_DISABLED: '1', GIT_OPTIONAL_LOCKS: '0' },
-    encoding: 'utf8',
-    maxBuffer: 128 * 1024 * 1024,
-    windowsHide: true,
-  });
-}
-
 function parse(command, args) {
   let parsed;
   try {
@@ -586,7 +667,7 @@ function parse(command, args) {
   return parsed;
 }
 
-/** Returns the exit code. */
+/** Returns the exit code, or a promise of it for start, stop and run. */
 export function main(
   argv,
   {
@@ -597,6 +678,8 @@ export function main(
     now = () => new Date(),
     read = (file) => readFileSync(file),
     processStart = processStartTime,
+    platform = process.platform,
+    startOptions,
   } = {},
 ) {
   if (argv.includes('--help') || argv.includes('-h')) {
@@ -604,6 +687,15 @@ export function main(
     return 0;
   }
   const [command, ...args] = argv;
+  const failure = (error) => {
+    if (error instanceof UsageError) {
+      err(`queue: ${error.message}\nNothing is changed. See --help.`);
+      return 2;
+    }
+    if (!(error instanceof QueueError)) throw error;
+    err(`queue: ${error.message}`);
+    return 1;
+  };
   try {
     if (command === undefined) throw new UsageError('give a command');
     if (!Object.hasOwn(COMMANDS, command)) {
@@ -620,8 +712,15 @@ export function main(
       now,
       read,
       processStart,
+      platform,
+      startOptions,
       primary,
       dir,
+      // Only for the runner and the reads of its sources: the allowlist applies.
+      exec: guarded(run),
+      readText: (file) => readFileSync(file, 'utf8'),
+      shouldStop: () => false,
+      queue: () => readQueue(dir),
       update: (apply) => updateQueue(dir, apply, { processStart }),
       // The log comes after the change, so a failed line must not end the command.
       log: (record, saved = true) => {
@@ -633,18 +732,13 @@ export function main(
         }
       },
     };
-    return COMMANDS[command](ctx, values, positionals);
+    const code = COMMANDS[command](ctx, values, positionals);
+    return code instanceof Promise ? code.catch(failure) : code;
   } catch (error) {
-    if (error instanceof UsageError) {
-      err(`queue: ${error.message}\nNothing is changed. See --help.`);
-      return 2;
-    }
-    if (!(error instanceof QueueError)) throw error;
-    err(`queue: ${error.message}`);
-    return 1;
+    return failure(error);
   }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

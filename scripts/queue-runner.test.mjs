@@ -1,0 +1,982 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ANSWERED_SAFETY_LINE, LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
+import { RefusedCommandError, assertAllowed, guarded, withoutSessionEnv } from './queue-exec.mjs';
+import {
+  runPass,
+  runRunner,
+  startDetached,
+  statuslineWarning,
+  stopRunner,
+  takeRunnerLock,
+} from './queue-runner.mjs';
+import { newMemory } from './queue-sessions.mjs';
+import { printedId, sessionName, usageReason } from './queue-start.mjs';
+import {
+  newEntry,
+  processStartTime,
+  queueDirFor,
+  queuePaths,
+  readQueue,
+  updateQueue,
+} from './queue-store.mjs';
+
+// No test starts a real Claude session or touches the real queue folder: each
+// command is a fake, and each folder is temporary.
+
+const roots = [];
+after(() =>
+  roots.forEach((root) => rmSync(root, { recursive: true, force: true, maxRetries: 10 })),
+);
+
+function temporary() {
+  const root = mkdtempSync(join(tmpdir(), 'ot-runner-'));
+  roots.push(root);
+  return root;
+}
+
+const alive = (pid) => (pid === process.pid ? 'me' : null);
+const AT = new Date('2026-12-30T12:00:00Z');
+const ID = (short) => `OtherTongue-${short}`;
+const fine = (over = {}) => ({ used_percentage: 10, age_seconds: 5, ...over });
+
+const bead = (short, over = {}) => ({
+  id: ID(short),
+  title: `Title of ${short}`,
+  status: 'open',
+  issue_type: 'task',
+  labels: [],
+  acceptance_criteria: '1. Works.',
+  notes: '',
+  dependencies: [],
+  ...over,
+});
+
+/**
+ * A queue with fake sources. `world` is what the fake commands answer, so a test
+ * changes it between two passes. `claude --bg` adds a session to it.
+ */
+function fixture(entries, over = {}) {
+  const root = temporary();
+  const primary = join(root, 'OtherTongue');
+  const dir = queueDirFor(primary);
+  const world = {
+    sessions: [],
+    beads: entries.map((e) => bead(e.short)),
+    prs: [],
+    codex: '',
+    usage: { five_hour: fine(), seven_day: fine() },
+    worktrees: `worktree ${primary}\nHEAD 0\n`,
+    fail: {},
+    launch: (name, session) => {
+      world.sessions.push(session);
+      return { status: 0, stdout: `backgrounded · ${session.id} · ${name}\n` };
+    },
+    ...over,
+  };
+  const calls = [];
+  let started = 0;
+  const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
+  const run = (program, args) => {
+    calls.push([program, ...args]);
+    const key = program === 'claude' && args[0] === '--bg' ? 'launch' : program;
+    if (world.fail[key]) return { status: null, stdout: '', error: { code: 'ETIMEDOUT' } };
+    if (key === 'launch') {
+      const n = ++started;
+      const session = {
+        id: `aaaaaaa${n}`,
+        sessionId: `session-${n}`,
+        name: args[2],
+        cwd: primary,
+        pid: 100 + n,
+        state: 'working',
+        status: 'busy',
+      };
+      return world.launch(args[2], session);
+    }
+    if (program === 'claude') return ok(JSON.stringify(world.sessions));
+    if (program === 'bd' && args.includes('list')) return ok(JSON.stringify(world.beads));
+    if (program === 'bd') return ok();
+    if (program === 'gh') {
+      return ok(JSON.stringify(world.prs.map((pr) => ({ isCrossRepository: false, ...pr }))));
+    }
+    if (program === 'git') return ok(world.worktrees);
+    if (program === 'node') return ok(JSON.stringify({ claude: world.usage }));
+    if (program === 'powershell.exe') return ok(world.codex);
+    throw new Error(`unexpected command ${program} ${args[0]}`);
+  };
+  const logged = [];
+  const ctx = {
+    dir,
+    primary,
+    platform: 'win32',
+    env: {},
+    now: () => AT,
+    exec: guarded(run),
+    queue: () => readQueue(dir),
+    update: (apply) => updateQueue(dir, apply, { processStart: alive }),
+    log: (record) => logged.push(record),
+    out: () => {},
+    err: () => {},
+    shouldStop: () => false,
+    processStart: alive,
+  };
+  const change = (apply) => updateQueue(dir, apply, { processStart: alive });
+  mkdirSync(dir, { recursive: true });
+  change((queue) => {
+    queue.entries = entries.map((e) => ({
+      ...newEntry({
+        bead: ID(e.short),
+        areas: e.areas ?? [`dir-${e.short}`],
+        added: AT.toISOString(),
+        state: e.state ?? 'queued',
+        reason: null,
+      }),
+      ...e.fields,
+    }));
+  });
+  const memory = newMemory();
+  const pass = (times = 1) => {
+    for (let i = 0; i < times; i++) runPass(ctx, memory);
+  };
+  const entry = (short) => readQueue(dir).entries.find((e) => e.bead === ID(short));
+  const launches = () => calls.filter((c) => c[0] === 'claude' && c[1] === '--bg');
+  return { dir, primary, world, calls, logged, ctx, memory, pass, entry, change, launches };
+}
+
+/** A live session that the queue did not start. */
+const foreign = (primary, over = {}) => ({
+  id: 'bbbbbbbb',
+  sessionId: 'foreign',
+  name: 'by hand',
+  cwd: primary,
+  pid: 7,
+  state: 'blocked',
+  status: 'idle',
+  ...over,
+});
+
+const runningEntry = (short, over = {}) => ({
+  short,
+  state: 'running',
+  fields: {
+    resume: true,
+    session: { id: 'cccccccc', sessionId: 'mine', name: `${short} q1`, noted: true },
+  },
+  ...over,
+});
+
+test('a pass starts an entry with the shared flags and writes the dispatched note', () => {
+  const q = fixture([{ short: 'a', fields: { answer: null } }]);
+  q.pass();
+  const [launch] = q.launches();
+  assert.equal(launch[2], '-n');
+  assert.equal(launch[3], `a Title of q${AT.getTime() / 1000}`);
+  assert.deepEqual(launch.slice(4, -1), LAUNCH_FLAGS);
+  const prompt = launch.at(-1);
+  assert.ok(prompt.startsWith(`/build-bead ${ID('a')}\n`), prompt);
+  assert.match(prompt, /The factory queue started this session\. Do not open a question dialog\./);
+  assert.ok(prompt.endsWith(SAFETY_LINE));
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').resume, true);
+  assert.deepEqual(q.entry('a').session, {
+    id: 'aaaaaaa1',
+    sessionId: 'session-1',
+    name: launch[3],
+    noted: true,
+  });
+  const note = q.calls.find((c) => c.includes('--append-notes'));
+  assert.equal(note.at(-1), 'dispatched 2026-12-30T12:00:00Z claude session aaaaaaa1');
+});
+
+test('the prompt names the running areas and quotes the answer', () => {
+  const q = fixture(
+    [
+      runningEntry('a'),
+      { short: 'b', fields: { answer: { text: 'Use B.', date: '2026-12-29', got: false } } },
+    ],
+    {},
+  );
+  q.world.beads[1].labels = ['human'];
+  q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'mine', status: 'idle' })];
+  q.pass();
+  const prompt = q.launches()[0].at(-1);
+  assert.match(prompt, /- a: dir-a/);
+  assert.match(prompt, /2026-12-29/);
+  assert.match(prompt, /\nUse B\.\n/);
+  // The prompt does not both require and forbid the removal of the label.
+  assert.ok(prompt.endsWith(ANSWERED_SAFETY_LINE));
+  assert.ok(!prompt.includes(SAFETY_LINE));
+  assert.equal(q.entry('b').answer.got, true);
+});
+
+test('sessions from outside the queue count toward the maximum, in any state', () => {
+  const q = fixture([{ short: 'a' }, { short: 'b' }]);
+  q.world.beads.push(bead('x'), bead('y'), bead('z'));
+  q.world.sessions = [
+    foreign(q.primary, { name: 'x work', state: 'done' }),
+    // No bead, so it does not count.
+    foreign(q.primary, { id: 'd', name: 'some chat' }),
+    // No process, so it is not live.
+    foreign(q.primary, { id: 'e', name: 'z old', pid: undefined }),
+  ];
+  q.world.codex = JSON.stringify([
+    { Name: 'codex.exe', ProcessId: 1, CommandLine: 'codex exec $build-bead OtherTongue-y' },
+    { Name: 'codex-app-server.exe', ProcessId: 2, CommandLine: 'x OtherTongue-z' },
+    { Name: 'codex.exe', ProcessId: 3, CommandLine: 'codex app-server OtherTongue-x' },
+  ]);
+  q.change((queue) => {
+    queue.settings.max = 3;
+  });
+  q.pass();
+  assert.equal(q.launches().length, 1);
+  assert.equal(q.entry('a').state, 'running');
+  assert.match(q.entry('b').reason, /3 bead sessions are live, and the maximum is 3/);
+});
+
+test('a live session of the bead blocks the start, by name, folder or note', () => {
+  const root = temporary();
+  const cases = [
+    (q) => foreign(q.primary, { name: 'fix a again' }),
+    (q) => foreign(q.primary, { cwd: join(q.primary, '..', 'OtherTongue-wt', 'a', 'apps') }),
+    (q) => {
+      q.world.beads[0].notes = 'dispatched 2026-12-29T00:00:00Z claude session bbbbbbbb';
+      return foreign(root);
+    },
+  ];
+  for (const live of cases) {
+    const q = fixture([{ short: 'a', fields: { resume: true } }]);
+    q.world.sessions = [live(q)];
+    q.pass();
+    assert.equal(q.launches().length, 0);
+    assert.match(q.entry('a').reason, /a live session works on the bead: bbbbbbbb/);
+  }
+});
+
+test('each start check keeps the entry with its reason, and the next one starts', () => {
+  const cases = [
+    [{ status: 'closed' }, /the bead is closed/],
+    [{ status: 'in_progress' }, /claimed.*run retry/],
+    [{ notes: 'dispatched 2026-12-29T00:00:00Z codex session x' }, /dispatched note/],
+    [{ notes: 'stacked on OtherTongue-z' }, /stacked bead/],
+    [{ labels: ['human'] }, /label human/],
+    [{ acceptance_criteria: '' }, /no acceptance criteria/],
+    [{ dependencies: [{ type: 'blocks', depends_on_id: ID('z') }] }, /blocked by OtherTongue-z/],
+  ];
+  for (const [over, reason] of cases) {
+    const q = fixture([{ short: 'a' }, { short: 'b' }]);
+    q.world.beads = [bead('a', over), bead('b'), bead('z')];
+    q.pass();
+    assert.match(q.entry('a').reason, reason);
+    assert.equal(q.entry('a').state, 'queued');
+    assert.equal(q.entry('b').state, 'running');
+  }
+});
+
+test('with resume, the own claim, PR and note do not block', () => {
+  const q = fixture([{ short: 'a', areas: ['docs'], fields: { resume: true } }]);
+  q.world.beads = [
+    bead('a', {
+      status: 'in_progress',
+      notes: 'dispatched 2026-12-29T00:00:00Z claude session old',
+    }),
+  ];
+  q.world.prs = [{ number: 5, headRefName: 'bead/a-x', files: [{ path: 'docs/x.md' }] }];
+  q.pass();
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').pr, 5);
+});
+
+test('areas are compared both ways with other entries and open PRs', () => {
+  const q = fixture([
+    runningEntry('a', { areas: ['scripts/q'] }),
+    { short: 'b', areas: ['scripts'] },
+    { short: 'c', areas: ['apps/web/src'] },
+    { short: 'd', areas: ['new-adr'] },
+    { short: 'e', areas: ['content'] },
+  ]);
+  q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'mine' })];
+  q.world.prs = [
+    {
+      number: 9,
+      headRefName: 'bead/zzz-x',
+      changedFiles: 2,
+      files: [
+        { path: 'apps/web', changeType: 'MODIFIED' },
+        { path: 'docs/adr/0099-x.md', changeType: 'ADDED' },
+      ],
+    },
+  ];
+  q.pass();
+  assert.match(q.entry('b').reason, /area scripts is taken by OtherTongue-a/);
+  assert.match(q.entry('c').reason, /area apps\/web\/src is changed by open PR #9/);
+  assert.match(q.entry('d').reason, /area new-adr is changed by open PR #9/);
+  assert.equal(q.entry('e').state, 'running');
+});
+
+test('a PR with more files than gh pr list gives is read with gh pr diff', () => {
+  const q = fixture([{ short: 'a', areas: ['late/file'] }]);
+  q.world.prs = [{ number: 9, headRefName: 'x', changedFiles: 101, files: [] }];
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    args[1] === 'diff' ? { status: 0, stdout: 'late/file\nother\n' } : exec(program, args, options);
+  q.pass();
+  assert.match(q.entry('a').reason, /open PR #9/);
+});
+
+test('nothing starts at a usage limit, and an old reading at the limit still counts', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.usage = {
+    five_hour: fine({
+      used_percentage: 85,
+      age_seconds: 90_000,
+      resets_at: '2026-12-30T15:00:00Z',
+    }),
+    seven_day: fine(),
+  };
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /5-hour window is at 85% \(limit 80%\) until /);
+});
+
+test('an unknown usage starts one probe, and none while a Claude session is busy', () => {
+  const unknown = { used_percentage: 'unknown', reason: 'missing' };
+  const q = fixture([{ short: 'a' }, { short: 'b' }]);
+  q.world.usage = { five_hour: unknown, seven_day: unknown };
+  q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /a Claude session is busy/);
+  q.world.sessions = [foreign(q.primary)];
+  q.pass();
+  assert.equal(q.launches().length, 1);
+  q.pass();
+  assert.equal(q.launches().length, 1);
+  // A real reading of both windows permits more.
+  q.world.usage = { five_hour: fine(), seven_day: fine() };
+  q.pass();
+  assert.equal(q.launches().length, 2);
+});
+
+test('usageReason treats an old reading below the limit as unknown', () => {
+  const usage = { five_hour: fine({ age_seconds: 1801 }), seven_day: fine() };
+  const settings = { limit5h: 80, limitWeek: 90 };
+  assert.match(usageReason(usage, settings, { busy: true }), /unknown/);
+  assert.equal(usageReason(usage, settings, { busy: false }), null);
+  assert.match(usageReason(usage, settings, { busy: false, starting: true }), /one probe/);
+});
+
+test('a paused queue starts nothing', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.change((queue) => {
+    queue.settings.paused = true;
+  });
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('a').reason, 'the queue is paused');
+});
+
+test('a launch that times out but made a session is found by its name, one time', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.launch = (name, session) => {
+    q.world.sessions.push(session);
+    return { status: null, stdout: '', error: { code: 'ETIMEDOUT' } };
+  };
+  q.pass(3);
+  assert.equal(q.launches().length, 1);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').session.id, 'aaaaaaa1');
+  assert.equal(q.entry('a').tries, 0);
+});
+
+test('a runner that stops before it saves the id does not start a second session', () => {
+  const q = fixture([
+    {
+      short: 'a',
+      state: 'starting',
+      fields: { session: { id: null, sessionId: null, name: 'a Title of q1' } },
+    },
+  ]);
+  q.world.sessions = [foreign(q.primary, { name: 'a Title of q1' })];
+  q.pass(2);
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').session.id, 'bbbbbbbb');
+  assert.equal(q.calls.filter((c) => c.includes('--append-notes')).length, 1);
+});
+
+test('a session that 2 passes do not find is a new try, then the entry fails', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.launch = () => ({ status: 1, stdout: '' });
+  q.pass(1);
+  assert.equal(q.entry('a').state, 'starting');
+  q.pass(1);
+  assert.equal(q.entry('a').state, 'starting');
+  assert.equal(q.entry('a').tries, 0);
+  // The second pass that does not find it: a new try, which starts at once.
+  q.pass(1);
+  assert.equal(q.entry('a').tries, 1);
+  assert.equal(q.launches().length, 2);
+  q.pass(2);
+  assert.equal(q.entry('a').state, 'failed');
+  assert.equal(q.entry('a').tries, 2);
+  q.pass(2);
+  assert.equal(q.launches().length, 2);
+});
+
+test('3 lost beads in a row pause the queue, and resume starts the count again', () => {
+  const lost = (short) => runningEntry(short);
+  const q = fixture([lost('a'), lost('b'), lost('c')]);
+  q.change((queue) => {
+    queue.settings.max = 1;
+  });
+  q.pass(2);
+  const { settings } = readQueue(q.dir);
+  assert.equal(settings.paused, true);
+  assert.match(settings.pausedReason, /3 beads in a row/);
+  assert.equal(q.launches().length, 0);
+  // 2 more sessions are lost while the queue is paused.
+  const more = (short) => {
+    q.world.beads.push(bead(short));
+    q.change((queue) => {
+      queue.entries.push({
+        ...newEntry({ bead: ID(short), areas: [short], added: AT.toISOString() }),
+        ...lost(short).fields,
+        state: 'running',
+      });
+    });
+  };
+  more('d');
+  more('e');
+  q.pass(2);
+  // As `resume` does. Without a new count, the next lost bead would pause again.
+  q.change((queue) => {
+    queue.entries = [];
+    queue.settings.paused = false;
+  });
+  more('f');
+  q.pass(2);
+  assert.equal(q.entry('f').tries, 1);
+  assert.equal(readQueue(q.dir).settings.paused, false);
+});
+
+test('the first result record also starts the lost count again', () => {
+  const q = fixture([runningEntry('a'), runningEntry('b')]);
+  q.change((queue) => {
+    queue.settings.paused = true;
+  });
+  q.pass(2);
+  assert.equal(q.memory.lostBeads.length, 2);
+  q.world.beads[0].metadata = { result_at: '2026-12-30T12:00:00.000Z' };
+  q.pass();
+  assert.deepEqual(q.memory.lostBeads, []);
+});
+
+test('a PR from a fork is dropped: no diff, no area, no PR of the bead', () => {
+  const q = fixture([{ short: 'a', areas: ['docs'] }]);
+  q.world.prs = [
+    {
+      number: 9,
+      isCrossRepository: true,
+      title: `feat: x (${ID('a')})`,
+      headRefName: 'bead/a-x',
+      changedFiles: 500,
+      files: [{ path: 'docs/x.md' }],
+    },
+  ];
+  q.pass(2);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').pr, null);
+  assert.ok(!q.calls.some((c) => c.includes('diff')));
+});
+
+test('a title does not give an entry its PR', () => {
+  const q = fixture([runningEntry('a')]);
+  q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'mine' })];
+  q.world.prs = [{ number: 9, title: `fix (${ID('a')})`, headRefName: 'other', files: [] }];
+  q.pass();
+  assert.equal(q.entry('a').pr, null);
+});
+
+test('a PR whose files cannot be read blocks the starts, and the pass goes on', () => {
+  const q = fixture([runningEntry('a'), { short: 'b' }]);
+  q.world.prs = [{ number: 9, headRefName: 'x', changedFiles: 101, files: [] }];
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    args[1] === 'diff' ? { status: 1, stdout: '' } : exec(program, args, options);
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('b').reason, 'the files of open PR #9 cannot be read');
+  // The pass also did its other work.
+  assert.equal(q.entry('a').reason, 'the session list does not show the session');
+});
+
+test('a Codex process with no bead id counts as one session', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.codex = JSON.stringify([
+    // The words app-server in a prompt do not make a daemon.
+    { Name: 'codex.exe', ProcessId: 1, CommandLine: 'codex exec "fix the app-server start"' },
+    { Name: 'codex.exe', ProcessId: 2, CommandLine: '"C:\\a b\\codex.exe" -c k=v app-server' },
+    { Name: 'codex.exe', ProcessId: 3, CommandLine: 'C:\\a b\\codex.exe app-server --x' },
+    { Name: 'codex.exe', ProcessId: 4, CommandLine: 'codex' },
+    { Name: 'codex.exe', ProcessId: 5, CommandLine: 'codex.exe -c "a=\\"x\\"" app-server' },
+  ]);
+  q.change((queue) => {
+    queue.settings.max = 2;
+  });
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /2 bead sessions are live, and the maximum is 2/);
+});
+
+test('on Linux, a daemon does not count, also after many flags', () => {
+  const q = fixture([{ short: 'a' }]);
+  const flags = ' --a'.repeat(40) + ' -c'.repeat(40);
+  const processes = [
+    '1 /opt/codex-app-server',
+    '2 /opt/codex-app-server-x86_64-unknown-linux-musl --listen x',
+    `3 codex${flags} app-server`,
+    `4 codex${flags} exec`,
+  ].join('\n');
+  q.ctx.platform = 'linux';
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    program === 'ps' ? { status: 0, stdout: processes } : exec(program, args, options);
+  q.change((queue) => {
+    queue.settings.max = 1;
+  });
+  q.pass();
+  assert.equal(q.entry('a').reason, '1 bead sessions are live, and the maximum is 1');
+});
+
+test('a PR that only names the bead in its title holds its areas', () => {
+  const q = fixture([{ short: 'a', areas: ['docs'], fields: { resume: true } }]);
+  q.world.prs = [
+    { number: 9, title: `fix (${ID('a')})`, headRefName: 'other', files: [{ path: 'docs/x' }] },
+  ];
+  q.pass();
+  assert.match(q.entry('a').reason, /area docs is changed by open PR #9/);
+});
+
+test('a stop during the reads before a start starts nothing', () => {
+  const q = fixture([{ short: 'a' }]);
+  let reads = 0;
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) => {
+    if (args[0] === 'agents') reads++;
+    return exec(program, args, options);
+  };
+  q.ctx.shouldStop = () => reads >= 2;
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('a').state, 'queued');
+});
+
+test('a source that prints no list is a source error', () => {
+  for (const program of ['claude', 'bd', 'gh']) {
+    const q = fixture([{ short: 'a' }]);
+    const exec = q.ctx.exec;
+    q.ctx.exec = (name, args, options) =>
+      name === program ? { status: 0, stdout: '{"error":"x"}' } : exec(name, args, options);
+    assert.throws(() => q.pass(), /did not print a list/);
+  }
+});
+
+test('a session with a record, or a waiting entry, is left to the later steps', () => {
+  const q = fixture([runningEntry('a'), runningEntry('b', { state: 'waiting' })]);
+  q.world.beads[0].metadata = { result: 'ready', result_session: 'mine' };
+  q.pass(3);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('b').state, 'waiting');
+  assert.equal(q.entry('a').tries, 0);
+});
+
+test('a session that ended keeps its state, and list gets the reason', () => {
+  const q = fixture([runningEntry('a')]);
+  q.world.sessions = [
+    foreign(q.primary, { id: 'cccccccc', sessionId: 'mine', pid: undefined, state: 'failed' }),
+  ];
+  q.pass(3);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').reason, 'the session has no process (failed)');
+  assert.equal(q.launches().length, 0);
+});
+
+test('a changed session id causes no stop, no deletion and no second session', () => {
+  const q = fixture([runningEntry('a')]);
+  q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'another' })];
+  q.pass(3);
+  assert.equal(q.entry('a').state, 'failed');
+  assert.match(q.entry('a').reason, /claude stop cccccccc/);
+  // Also after retry, while the session lives.
+  q.change((queue) => {
+    Object.assign(queue.entries[0], { state: 'queued', reason: null });
+  });
+  q.pass(2);
+  assert.equal(q.entry('a').state, 'queued');
+  assert.equal(q.launches().length, 0);
+  assert.ok(!q.calls.some((c) => c.includes('stop') || c.includes('rm')));
+});
+
+test('a parked, failed or queued entry whose session has a process again is running', () => {
+  for (const state of ['queued', 'parked', 'review', 'failed']) {
+    const q = fixture([runningEntry('a', { state })]);
+    q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'mine' })];
+    q.pass();
+    assert.equal(q.entry('a').state, 'running', state);
+    assert.equal(q.launches().length, 0);
+  }
+});
+
+test('a pass in which a source fails changes nothing', () => {
+  for (const program of ['claude', 'bd', 'gh', 'git', 'node', 'powershell.exe']) {
+    const q = fixture([runningEntry('a'), { short: 'b' }]);
+    q.world.fail[program] = true;
+    const before = readFileSync(queuePaths(q.dir).queue, 'utf8');
+    for (let i = 0; i < 3; i++) {
+      assert.throws(() => runPass(q.ctx, q.memory), new RegExp(`${program}.*ETIMEDOUT`));
+    }
+    assert.equal(readFileSync(queuePaths(q.dir).queue, 'utf8'), before);
+    assert.equal(q.launches().length, 0);
+  }
+});
+
+test('a note that bd did not take is written by a later pass', () => {
+  const q = fixture([{ short: 'a' }]);
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    args.includes('--append-notes') ? { status: 1 } : exec(program, args, options);
+  q.pass();
+  assert.equal(q.entry('a').session.noted, false);
+  q.ctx.exec = exec;
+  q.pass();
+  assert.equal(q.entry('a').session.noted, true);
+});
+
+test('a queue with only done entries runs no command', () => {
+  const q = fixture([{ short: 'a', state: 'done' }]);
+  q.pass();
+  assert.deepEqual(q.calls, []);
+});
+
+test('the runner refuses each command that is not on its list', () => {
+  const refused = [
+    ['bd', ['export']],
+    ['bd', ['--sandbox', 'export']],
+    ['bd', ['dolt', 'push']],
+    ['bd', ['--sandbox', 'dolt', 'push']],
+    ['bd', ['--sandbox', 'update', ID('a'), '--append-notes', 'approved']],
+    ['bd', ['--sandbox', 'update', ID('a'), '--remove-label', 'human']],
+    ['bd', ['--sandbox', 'close', ID('a'), '--force']],
+    ['bd', ['--sandbox', 'gate', 'approve', 'x']],
+    ['gh', ['pr', 'merge', '1']],
+    ['gh', ['pr', 'review', '1', '--approve']],
+    ['gh', ['api', '-X', 'PUT', 'repos/x/y/pulls/1/merge']],
+    ['git', ['push']],
+    ['git', ['push', 'origin', 'main']],
+    ['git', ['worktree', 'remove', 'x']],
+    ['claude', ['stop', 'abc']],
+    ['claude', ['rm', 'abc']],
+    ['claude', launchArgs('a q1', '/dispatch')],
+    ['claude', ['--bg', '-n', 'a', '--dangerously-skip-permissions', '/build-bead OtherTongue-a']],
+    ['node', ['scripts/queue.mjs', 'run']],
+    ['docker', ['rm', 'x']],
+    ['cmd.exe', ['/c', 'git', 'push']],
+    ['constructor', []],
+  ];
+  let ran = 0;
+  const run = guarded(() => ran++);
+  for (const [program, args] of refused) {
+    assert.throws(() => run(program, args), RefusedCommandError, `${program} ${args.join(' ')}`);
+  }
+  assert.equal(ran, 0);
+  assertAllowed('claude', launchArgs('a q1', `/build-bead ${ID('a')}\n\ntext`));
+});
+
+test('a child process does not get the variables of the calling session', () => {
+  const env = {
+    PATH: 'p',
+    CLAUDECODE: '1',
+    CLAUDE_CODE_SESSION_ID: 's',
+    CLAUDE_CODE_MESSAGING_TOKEN: 't',
+    CLAUDE_CODE_CHILD_SESSION: '1',
+    CLAUDE_EFFORT: 'high',
+    CLAUDE_CONFIG_DIR: 'd',
+    CLAUDE_CODE_GIT_BASH_PATH: 'b',
+    CLAUDE_CODE_EFFORT_LEVEL: 'low',
+  };
+  assert.deepEqual(Object.keys(withoutSessionEnv(env)), [
+    'PATH',
+    'CLAUDE_CONFIG_DIR',
+    'CLAUDE_CODE_GIT_BASH_PATH',
+    'CLAUDE_CODE_EFFORT_LEVEL',
+  ]);
+});
+
+test('the printed id and the session name', () => {
+  assert.equal(printedId('\x1b[32mbackgrounded\x1b[0m · 0a1b2c3d · x'), '0a1b2c3d');
+  assert.equal(printedId('started'), null);
+  const b = bead('a', { title: 'Factory queue: `run` $(x) 6l7.15' });
+  const first = sessionName(b, [], AT);
+  assert.equal(first, `a Factory queue run q${AT.getTime() / 1000}`);
+  assert.notEqual(sessionName(b, [{ name: first }], AT), first);
+});
+
+test('the statusline warning', () => {
+  const ctx = (text) => ({ env: { CLAUDE_CONFIG_DIR: 'd' }, readText: () => text });
+  const set = '{"statusLine":{"command":"node x/usage-limits.mjs record | y"}}';
+  assert.equal(statuslineWarning(ctx(set), undefined), null);
+  assert.match(statuslineWarning(ctx('{}'), undefined), /usage step/);
+  assert.equal(statuslineWarning(ctx('{}'), { five_hour: fine(), seven_day: fine() }), null);
+});
+
+test('only one runner takes the lock, and a lock of a gone process is replaced', () => {
+  const dir = temporary();
+  const release = takeRunnerLock(dir, { processStart: alive });
+  assert.throws(() => takeRunnerLock(dir, { processStart: alive }), /a runner holds the lock/);
+  release();
+  // The system cannot say if the holder lives.
+  writeFileSync(queuePaths(dir).runnerLock, '{"pid":1,"startTime":"x"}');
+  const unknownHolder = (pid) => (pid === process.pid ? 'me' : undefined);
+  assert.throws(
+    () => takeRunnerLock(dir, { processStart: unknownHolder }),
+    /a runner holds the lock: process 1/,
+  );
+  writeFileSync(queuePaths(dir).runnerLock, '{"pid":1,"startTime":"gone"}');
+  takeRunnerLock(dir, { processStart: alive })();
+  assert.equal(existsSync(queuePaths(dir).runnerLock), false);
+});
+
+test('on Linux the start time is the boot id and the start ticks', () => {
+  const stat = `5 (a b) name) S ${Array.from({ length: 18 }, (_, i) => i).join(' ')} 4242 0`;
+  const readProc = (path) => (path.includes('boot_id') ? 'boot\n' : stat);
+  assert.equal(processStartTime(5, { platform: 'linux', readProc }), 'boot:4242');
+  const gone = (path) => {
+    if (path.includes('boot_id')) return 'boot';
+    throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+  };
+  assert.equal(processStartTime(5, { platform: 'linux', readProc: gone }), null);
+});
+
+test('the runner runs passes until stop asks, and frees the lock', async () => {
+  const q = fixture([{ short: 'a' }]);
+  let stopped;
+  let ticks = 0;
+  const sleep = async () => {
+    if (++ticks === 3) stopped = stopRunner(q.dir, { processStart: alive });
+    assert.ok(ticks < 20, 'the runner did not stop');
+  };
+  assert.equal(await runRunner(q.ctx, { intervalMs: 1000, sleep }), 0);
+  assert.deepEqual(await stopped, { pid: process.pid, ended: true });
+  assert.equal(q.launches().length, 1);
+  assert.deepEqual(
+    readdirSync(q.dir).filter((name) => name.startsWith('runner')),
+    [],
+  );
+});
+
+test('a lock that cannot be read does not end the runner, and a removed lock does', async () => {
+  const q = fixture([]);
+  const lock = queuePaths(q.dir).runnerLock;
+  let ticks = 0;
+  const sleep = async () => {
+    ticks++;
+    // A folder in the place of the file gives a read error.
+    if (ticks === 2) {
+      renameSync(lock, `${lock}.aside`);
+      mkdirSync(lock);
+    }
+    if (ticks === 5) {
+      rmSync(lock, { recursive: true });
+      renameSync(`${lock}.aside`, lock);
+    }
+    if (ticks === 7) rmSync(lock);
+    assert.ok(ticks < 20, 'the runner did not stop');
+  };
+  assert.equal(await runRunner(q.ctx, { intervalMs: 500, sleep }), 0);
+  assert.equal(ticks, 7);
+  assert.match(q.logged.at(-1).signal, /the runner lock is gone or names another process/);
+});
+
+test('a damaged lock ends the runner', async () => {
+  const q = fixture([]);
+  let ticks = 0;
+  const sleep = async () => {
+    if (++ticks === 2) writeFileSync(queuePaths(q.dir).runnerLock, 'not a lock');
+    assert.ok(ticks < 20, 'the runner did not stop');
+  };
+  assert.equal(await runRunner(q.ctx, { intervalMs: 500, sleep }), 0);
+  assert.equal(ticks, 2);
+  assert.match(q.logged.at(-1).signal, /the runner lock is gone or names another process/);
+});
+
+test('a failed pass is logged one time and tried again', async () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.fail.gh = true;
+  let ticks = 0;
+  const sleep = async () => {
+    if (++ticks === 5) q.world.fail.gh = false;
+    if (ticks === 8) void stopRunner(q.dir, { processStart: alive });
+  };
+  await runRunner(q.ctx, { intervalMs: 500, sleep });
+  assert.equal(q.logged.filter((r) => r.action === 'pass').length, 1);
+  assert.equal(q.launches().length, 1);
+});
+
+test('the runner does not start when the effort pin is overridden', async () => {
+  const q = fixture([{ short: 'a' }]);
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    args[0] === 'scripts/doctor.mjs'
+      ? { status: 0, stdout: 'WARN x overrides the pinned effort' }
+      : exec(program, args, options);
+  assert.equal(await runRunner(q.ctx), 1);
+  assert.equal(q.launches().length, 0);
+});
+
+/**
+ * A copy of the scripts in a repository in a temporary folder, so that the real
+ * `start`, `run` and `stop` use a temporary queue. The queue is empty, so the
+ * runner runs only git and the doctor script.
+ */
+function repositoryCopy() {
+  const root = temporary();
+  const primary = join(root, 'OtherTongue');
+  mkdirSync(join(primary, 'scripts'), { recursive: true });
+  const source = fileURLToPath(new URL('.', import.meta.url));
+  for (const name of readdirSync(source)) {
+    if (name.endsWith('.mjs') && !name.endsWith('.test.mjs')) {
+      copyFileSync(join(source, name), join(primary, 'scripts', name));
+    }
+  }
+  copyFileSync(join(source, '..', 'package.json'), join(primary, 'package.json'));
+  const git = (...args) => execFileSync('git', args, { cwd: primary, stdio: 'ignore' });
+  git('init', '-q');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x');
+  return { primary, dir: queueDirFor(primary) };
+}
+
+const isAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+test('a started runner lives after the shell that started it is killed with its tree', async (t) => {
+  const { primary, dir } = repositoryCopy();
+  // As in a session: a shell runs a short process that starts the runner as
+  // `queue.mjs start` does and then ends. Later the shell and its tree are killed.
+  const start = join(primary, 'start.mjs');
+  writeFileSync(
+    start,
+    `import { startDetached } from './scripts/queue-runner.mjs';
+console.log(await startDetached({ dir: ${JSON.stringify(dir)}, primary: ${JSON.stringify(primary)}, env: process.env }));
+`,
+  );
+  const shell = join(primary, 'shell.mjs');
+  writeFileSync(
+    shell,
+    `import { spawn } from 'node:child_process';
+spawn(process.execPath, [${JSON.stringify(start)}], { stdio: 'inherit' }).on('exit', () => console.log('started'));
+setInterval(() => {}, 1000);
+`,
+  );
+  const windows = process.platform === 'win32';
+  const starter = spawn(process.execPath, [shell], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+    detached: !windows,
+  });
+  let runner;
+  t.after(() => {
+    // Only the processes that this test started.
+    if (runner && isAlive(runner)) process.kill(runner);
+    if (starter.exitCode === null) starter.kill();
+  });
+  const lines = createInterface({ input: starter.stdout })[Symbol.asyncIterator]();
+  runner = Number((await lines.next()).value);
+  assert.ok(runner > 0);
+  assert.equal((await lines.next()).value, 'started');
+
+  const ended = new Promise((done) => starter.once('exit', done));
+  if (windows) spawnSync('taskkill', ['/T', '/F', '/PID', String(starter.pid)]);
+  else process.kill(-starter.pid, 'SIGKILL');
+  await ended;
+  await new Promise((done) => setTimeout(done, 1000));
+  assert.ok(isAlive(runner), 'the runner ended with the shell');
+
+  // The real stop command ends it.
+  const stop = spawnSync(process.execPath, [join(primary, 'scripts', 'queue.mjs'), 'stop'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(stop.status, 0, stop.stderr);
+  assert.match(stop.stdout, /ended/);
+  assert.equal(existsSync(queuePaths(dir).runnerLock), false);
+  assert.match(readFileSync(queuePaths(dir).log, 'utf8'), /"result":"stopped"/);
+});
+
+test('start reports a runner that does not take the lock', async () => {
+  const dir = temporary();
+  const script = join(dir, 'ends.mjs');
+  writeFileSync(script, 'process.exit(1);\n');
+  await assert.rejects(
+    startDetached({ dir, primary: dir, env: process.env }, { script }),
+    /did not take .* and ended/,
+  );
+});
+
+test('queue.mjs start, a second start and stop, on a copy with a temporary queue', () => {
+  const { primary, dir } = repositoryCopy();
+  const home = temporary();
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: home, CODEX_HOME: home };
+  delete env.CLAUDE_CODE_EFFORT_LEVEL;
+  const queue = (command) =>
+    spawnSync(process.execPath, [join(primary, 'scripts', 'queue.mjs'), command], {
+      encoding: 'utf8',
+      env,
+      timeout: 90_000,
+    });
+  let pid;
+  try {
+    const first = queue('start');
+    assert.equal(first.status, 0, first.stderr);
+    pid = Number(/runner: process (\d+)/.exec(first.stdout)?.[1]);
+    assert.ok(isAlive(pid));
+    assert.match(first.stdout, /log: .*queue\.log/);
+    assert.match(first.stderr, /usage step of the statusline is not found/);
+    assert.match(queue('start').stdout, new RegExp(`already: process ${pid}`));
+    const stopped = queue('stop');
+    assert.match(stopped.stdout, /ended/, `${stopped.status} ${stopped.error} ${stopped.stderr}`);
+    assert.match(queue('stop').stdout, /no runner works/);
+    assert.equal(existsSync(queuePaths(dir).runnerLock), false);
+  } finally {
+    // Only the process that this test started.
+    if (pid && isAlive(pid)) process.kill(pid);
+  }
+});
+
+test('a damaged queue file ends the runner and is not written', async () => {
+  const q = fixture([]);
+  writeFileSync(queuePaths(q.dir).queue, '{');
+  await assert.rejects(runRunner(q.ctx, { sleep: async () => {} }), /damaged/);
+  assert.equal(readFileSync(queuePaths(q.dir).queue, 'utf8'), '{');
+});
