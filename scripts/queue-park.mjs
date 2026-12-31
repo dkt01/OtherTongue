@@ -9,7 +9,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { factoryMentions } from './cleanup-plan.mjs';
 import { beadIdFromBranch, pathKey } from './factory-status.mjs';
 import { openRecord, staleAnswer } from './queue-questions.mjs';
-import { LOST_PASSES, listedSession } from './queue-sessions.mjs';
+import { LOST_PASSES, listedSession, sameSession } from './queue-sessions.mjs';
 import { QUIET_MS, stopSession } from './queue-signals.mjs';
 import { liveSessions, readCodex, readProcesses, readSessions } from './queue-sources.mjs';
 import { startReason } from './queue-start.mjs';
@@ -53,7 +53,7 @@ function saveQuestion(ctx, sources, entry, listed) {
   }
   ctx.update((queue) => {
     const now = queue.entries.find((e) => e.bead === entry.bead);
-    if (now?.session?.sessionId === sessionId) now.question = question;
+    if (sameSession(now?.session, entry.session)) now.question = question;
   });
   if (previous) return;
   ctx.log({
@@ -109,7 +109,7 @@ function stopOrReport(ctx, memory, sources, entry, listed, signal, before) {
 function requeueForAnswer(ctx, entry) {
   ctx.update((queue) => {
     const now = queue.entries.find((e) => e.bead === entry.bead);
-    if (now?.state !== 'waiting' || now.session?.sessionId !== entry.session.sessionId) return;
+    if (now?.state !== 'waiting' || !sameSession(now.session, entry.session)) return;
     Object.assign(now, {
       state: 'queued',
       resume: true,
@@ -192,7 +192,7 @@ function stopIfDue(ctx, memory, sources, saved, claimed, refusedBefore) {
 function haltReason(ctx, entry) {
   if (ctx.shouldStop()) return 'the runner stops';
   const now = ctx.queue().entries.find((e) => e.bead === entry.bead);
-  const same = now?.state === 'waiting' && now.session?.sessionId === entry.session.sessionId;
+  const same = now?.state === 'waiting' && sameSession(now.session, entry.session);
   return same ? null : 'the queue changed';
 }
 
@@ -289,7 +289,7 @@ async function removeBuildFiles(ctx, sources, entry, worktree, report) {
 function setParked(ctx, { entry, signal }, { removed, problems }) {
   const parked = ctx.update((queue) => {
     const now = queue.entries.find((e) => e.bead === entry.bead);
-    if (now?.state !== 'waiting' || now.session?.sessionId !== entry.session.sessionId) {
+    if (now?.state !== 'waiting' || !sameSession(now.session, entry.session)) {
       return false;
     }
     now.state = 'parked';

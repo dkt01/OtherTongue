@@ -26,10 +26,26 @@ export const newMemory = () => ({
   unseen: new Map(),
   refused: new Map(),
   brokenBeads: [],
+  // For the steps after a merge: if the primary checkout was updated one time,
+  // the merges that it was updated for, why it is not updated, and the beads that
+  // this runner cleaned or reported.
+  baseChecked: false,
+  updated: new Set(),
+  notUpdated: null,
+  staleBase: null,
+  cleaned: new Set(),
+  kept: new Map(),
   pausedByRunner: false,
   // null: no pass has read the records yet. '': a pass read them and found none.
   lastRecordAt: null,
 });
+
+/**
+ * True if both are the same session of an entry. A `sessionId` can be null, so
+ * the id and the unique name count too.
+ */
+export const sameSession = (a, b) =>
+  ['sessionId', 'id', 'name'].every((key) => (a?.[key] ?? null) === (b?.[key] ?? null));
 
 /** The listed session of an entry: its id, or its exact name if no id is saved. */
 export function listedSession(sessions, saved) {

@@ -62,7 +62,7 @@ The plan names the bead of each item. List each PR in `Merged PRs with no bead` 
 
 ## 3. Close finished beads
 
-For each `pass` or `judgment` item of `Close beads`, run `node scripts/bead.mjs <id>`. A `pass` item has a result record that lists no step after the merge. That record does not replace condition 5: check it for each item, also for a `pass` item.
+For each `pass` or `judgment` item of `Close beads`, run `node scripts/bead.mjs <id>`. A `pass` item has a result record that lists no step after the merge. That record does not replace condition 5: check it for each item, also for a `pass` item. One exception is for the runner of the factory queue only. The runner is a script and cannot read the criteria, so a record with `result_after_merge` = `none` is its check for condition 5 ([After a merge](../../../docs/factory-queue.md#after-a-merge)).
 
 Close the bead only if all of these are true:
 
