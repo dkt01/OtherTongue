@@ -381,8 +381,15 @@ export async function plan({
     (env.CLAUDE_CODE_SESSION_ID && s.sessionId === env.CLAUDE_CODE_SESSION_ID) ||
     (env.CLAUDE_JOB_DIR && s.id === basename(env.CLAUDE_JOB_DIR));
   const liveAgents = (agents ?? []).filter((s) => s.state !== 'done' && !own(s));
-  // A session with a process is live, also in state done. A removal needs this stricter rule.
-  const withProcess = [...(agents ?? []), ...(allAgents ?? [])].filter((s) => s.pid && !own(s));
+  /**
+   * The sessions that are live for the removal of a worktree, from the outputs of
+   * `claude agents --json` and `claude agents --json --all`. A session with a process is live,
+   * also in state done. The `--all` list also has ended sessions, so only a process counts there.
+   */
+  const removalSessions = (list, all) => [
+    ...list.filter((s) => !own(s) && (s.state !== 'done' || s.pid)),
+    ...all.filter((s) => !own(s) && s.pid),
+  ];
   const codex = status.sessions.filter((s) => s.tool === 'codex');
   const anonymousCodex = codex.some((s) => !s.beadId);
   const daemons = new Set(
@@ -569,7 +576,8 @@ export async function plan({
       const more = unknown.length > 3 ? ` and ${unknown.length - 3} more` : '';
       return fail(folder, `ignored files: ${names}${more}`, { ...extra, ignored: unknown });
     }
-    const used = noSessions ?? sessionUse(group, w.path, [...liveAgents, ...withProcess]);
+    const used =
+      noSessions ?? sessionUse(group, w.path, removalSessions(agents ?? [], allAgents ?? []));
     if (used) return fail(folder, used, extra);
     if (!processes) return fail(folder, 'processes unknown', extra);
     const holding = users.filter((u) => u.folders.has(folder.toLowerCase())).map((u) => u.pid);
@@ -587,11 +595,8 @@ export async function plan({
     if (group.some((id) => (beads.get(id).notes ?? '').split('\n').some(namesCodexSession))) {
       extra.codexNote = true;
     }
-    // For the apply mode: the same rule for a session list that it reads later. JSON drops it.
-    extra.claudeUser = (list) => {
-      const live = list.filter((s) => !own(s) && (s.state !== 'done' || s.pid));
-      return sessionUse(group, w.path, live);
-    };
+    // For the apply mode: the same rule for session lists that it reads later. JSON drops it.
+    extra.claudeUser = (list, all) => sessionUse(group, w.path, removalSessions(list, all));
     if ((agents ?? []).some((s) => own(s) && s.cwd && isWithin(s.cwd, w.path))) {
       extra.ownSession = true;
     }

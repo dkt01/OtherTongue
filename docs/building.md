@@ -2494,21 +2494,28 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 
 - It makes a new plan immediately before each removal. It keeps the worktree if
   a proof changed, or if a source that can concern it gave a warning.
-- Directly before `git worktree remove`, it reads the changed and ignored files,
-  `scratchpad/` and the Claude sessions again.
+- Directly before `git worktree remove`, it reads the changed, untracked and
+  ignored files, `scratchpad/` and the Claude sessions again.
 - It archives `scratchpad/` in
   `<factory root>/_scratchpad-archive/<folder>/<UTC time>` and compares the files
   first.
 - It runs `git worktree remove` without `--force`. On Windows it removes the
-  links in the worktree first. If it then keeps the worktree, install the
-  packages again.
+  links in the worktree first. If it then keeps the worktree, or the removal
+  fails, run `npm ci` in the worktree to install the packages again.
 - It never stops a process. It reports each folder that it could not remove.
 - It removes no branch, container or image, and closes no bead.
 - A Codex `app-server` daemon is not a session for this command. The cleanup
   plan command still shows `judgment` while one runs.
 - Each action goes to `<factory root>/_queue/queue.log`.
-- Exit codes: 0 done, also if an id of `--bead` has no worktree. 1 a removal
-  failed. 2 wrong option. 3 a worktree of `--bead` is kept.
+- If `bd` gave a warning, an id of `--bead` that matches no worktree is not
+  known. The command does not report that it has no worktree.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done, also if an id of `--bead` has no worktree. |
+| 1 | A removal failed, or the command could not run. |
+| 2 | Wrong option. |
+| 3 | A worktree of `--bead` is kept, or an id of `--bead` is not known. |
 
 [`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) has the checks and
 the removal of the listed build folders

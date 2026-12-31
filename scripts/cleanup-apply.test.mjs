@@ -18,7 +18,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
-import { apply, blockingWarning, exitCode, listFiles, parseApplyArgs } from './cleanup-apply.mjs';
+import {
+  apply,
+  blockingWarning,
+  exitCode,
+  formatResults,
+  listFiles,
+  parseApplyArgs,
+} from './cleanup-apply.mjs';
 import { isCodexDaemon, run } from './factory-status.mjs';
 import {
   assertApplyCommand,
@@ -81,6 +88,8 @@ function fixture() {
     outside,
     beads: [{ id: ID, status: 'closed', notes: `Worktree (factory managed): ${tree}` }],
     agents: [],
+    /** The output of `claude agents --json --all`, if it differs from `agents`. */
+    allAgents: null,
     processes: [],
     failing: new Set(),
     env: {},
@@ -114,7 +123,7 @@ function fixture() {
       git: '',
       gh: '[]',
       bd: JSON.stringify(world.beads),
-      claude: JSON.stringify(world.agents),
+      claude: JSON.stringify((args.includes('--all') && world.allAgents) || world.agents),
       codex: 'codex 1',
       docker: '',
       'powershell.exe': processes,
@@ -215,6 +224,14 @@ describe('apply removes a finished worktree', { concurrency: 4 }, () => {
     assert.equal(only((await start()).results).status, 'removed');
   });
 
+  test('if the --all list has an ended session with no pid that a note names', async () => {
+    const { world, start } = fixture();
+    world.beads[0].notes += '\ndispatched claude session s7';
+    world.allAgents = [{ id: 's7', state: 'stopped', cwd: world.tree }];
+    const item = only((await start()).results);
+    assert.equal(item.status, 'removed', item.reason);
+  });
+
   test('entry whose folder is missing, with no prune of other entries', async () => {
     const { world, start } = fixture();
     const other = join(world.base, 'other');
@@ -243,6 +260,18 @@ describe('apply removes a finished worktree', { concurrency: 4 }, () => {
     assert.equal(data.results.length, 2, JSON.stringify(data.results));
     assert.deepEqual(data.unmatched, ['zz9']);
     assert.equal(exitCode({ beads: ['zz9'], results: [] }), 0);
+  });
+
+  test('and does not say that an id has no worktree if bd gave a warning', async () => {
+    const { world, start } = fixture();
+    world.failing.add('bd');
+    const data = await start({ beads: ['ab1.2'] });
+    assert.deepEqual(data.unmatched, []);
+    assert.deepEqual(data.unknown, ['ab1.2']);
+    assert.equal(exitCode(data), 3);
+    assert.match(formatResults(data), /Worktrees not known \(bd warning\): ab1\.2/);
+    assert.doesNotMatch(formatResults(data), /No worktree of/);
+    assert.ok(existsSync(world.tree));
   });
 
   test('of a stack, for the id of a layer', async () => {
@@ -396,6 +425,11 @@ describe('apply keeps a worktree', { concurrency: 4 }, () => {
     [
       'a session starts',
       (w) => (w.agents = [{ id: 's9', pid: 1, state: 'done', cwd: w.tree }]),
+      /live claude session s9/,
+    ],
+    [
+      'a session with a process appears only in the --all list',
+      (w) => (w.allAgents = [{ id: 's9', pid: 1, state: 'stopped', cwd: w.tree }]),
       /live claude session s9/,
     ],
   ]) {

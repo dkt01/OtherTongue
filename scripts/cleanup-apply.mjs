@@ -242,16 +242,16 @@ export async function apply({
     if (files && !(archived && sameFiles(archived, files))) {
       return 'scratchpad/ changed after the archive';
     }
-    const sessions = [];
+    const lists = [];
     for (const [args, cwd] of [
       [['agents', '--json'], null],
       [['agents', '--json', '--all'], primary],
     ]) {
       const list = await call('claude', args, { cwd });
       if (!list.ok) return `claude: ${list.reason}`;
-      sessions.push(...JSON.parse(list.stdout));
+      lists.push(JSON.parse(list.stdout));
     }
-    return item.claudeUser(sessions);
+    return item.claudeUser(...lists);
   };
 
   /** `progress` keeps the path of the archive, also if a later step throws. */
@@ -347,7 +347,11 @@ export async function apply({
     );
   };
 
-  const unmatched = beads.filter((id) => !first.worktrees.some((w) => isOf(w, id)));
+  const missing = beads.filter((id) => !first.worktrees.some((w) => isOf(w, id)));
+  // Without the beads, an id of a layer or of a second worktree matches nothing.
+  const noBeads = first.warnings.some((w) => w.startsWith('bd: '));
+  const unmatched = noBeads ? [] : missing;
+  const unknown = noBeads ? missing : [];
   const chosen = first.worktrees.filter((w) => !beads.length || beads.some((id) => isOf(w, id)));
   for (const seen of chosen) {
     const progress = {};
@@ -376,20 +380,21 @@ export async function apply({
     }
   }
 
-  return { factoryRoot, warnings: first.warnings, beads, unmatched, results };
+  return { factoryRoot, warnings: first.warnings, beads, unmatched, unknown, results };
 }
 
 // ---------------------------------------------------------------------------
 // Command line
 // ---------------------------------------------------------------------------
 
-export function formatResults({ factoryRoot, warnings, unmatched = [], results }) {
+export function formatResults({ factoryRoot, warnings, unmatched, unknown, results }) {
   const lines = [
     `Cleanup apply. Factory root: ${factoryRoot}`,
     `Warnings: ${warnings.length ? '' : 'none'}`,
     ...warnings.map((w) => `  ${w}`),
   ];
   if (unmatched.length) lines.push(`No worktree of: ${unmatched.join(', ')}`);
+  if (unknown.length) lines.push(`Worktrees not known (bd warning): ${unknown.join(', ')}`);
   // The kept worktrees come last, so that a long report shows each change first.
   for (const status of ['removed', 'failed', 'kept']) {
     const items = results.filter((r) => r.status === status);
@@ -415,7 +420,8 @@ scratchpad/ first. It removes no branch, container or image, and it stops no pro
   --json       Print the results as JSON.
   --help       Print this help.
 
-Exit: 0 done. 1 a removal failed. 2 wrong option. 3 a worktree of --bead is kept.
+Exit: 0 done. 1 a removal failed. 2 wrong option. 3 a worktree of --bead is kept, or bd gave a
+warning and an id of --bead matched no worktree.
 `;
 
 export function parseApplyArgs(argv) {
@@ -436,8 +442,9 @@ export function parseApplyArgs(argv) {
   return options;
 }
 
-export const exitCode = ({ beads, results }) => {
+export const exitCode = ({ beads, unknown = [], results }) => {
   if (results.some((r) => r.status === 'failed')) return 1;
+  if (unknown.length) return 3;
   return beads.length && results.some((r) => r.status === 'kept') ? 3 : 0;
 };
 

@@ -138,7 +138,7 @@ With arguments, ask to stop only the rogue processes of the beads of the argumen
 
 `node scripts/cleanup-apply.mjs` removes the worktrees ([Cleanup apply](../../../docs/building.md#cleanup-apply)). Run it after step 3, from the primary checkout. It removes only the worktrees of closed beads.
 
-- With arguments, add `--bead <id>` for each bead of the arguments. Report each id that it lists as having no worktree.
+- With arguments, add `--bead <id>` for each bead of the arguments. Report each id that it lists as having no worktree, or as not known.
 - It removes a worktree only if its item is `pass` in a new plan. It archives `scratchpad/` first.
 - For a folder that is missing, it removes the entry of that worktree only.
 - It can take some minutes, because it makes one plan and then one more for each removal. A main session runs it in the background, so that no time limit stops a removal.
@@ -176,9 +176,9 @@ The script also keeps a worktree in these cases:
 
 The script gives one of these 2 reasons only if the worktree passed all other checks.
 
-After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), add to the question: does a Codex session work now? Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), also ask if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
 
-Remove a worktree by hand only if it is in that list and the human said that no session is open in it. First run the plan again. The item must be `pass` or `judgment`. Then do these steps:
+Remove a worktree by hand only if it is in that list. The human must also say that no session is open in it. First run the plan again. The item must be `pass` or `judgment`. Then do these steps:
 
 1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the UTC time from `date -u +%Y-%m-%d-%H%M%S`, for example `2026-12-10-223000`. `mkdir` without `-p` fails if the folder exists. Run the commands of steps 1 and 2 in Git Bash, not in PowerShell.
 
