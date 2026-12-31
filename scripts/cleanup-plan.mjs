@@ -168,7 +168,6 @@ function parsePosixProcesses(out) {
 
 /** Between the factory root name and its separator: quotes and, on Windows, dots can stand here. */
 const ROOT_GAP = `[."']*[\\\\/]+["'\\\\/]*`;
-const rootFlags = (platform) => (platform === 'win32' ? 'gi' : 'g');
 
 /** The folders that the text after a factory root names, with "." and ".." resolved. */
 function readFolders(tail) {
@@ -179,6 +178,9 @@ function readFolders(tail) {
   let depth = 0;
   for (const part of tail.split(/[<>|;&\r\n]/)[0].split(/[\\/]+/)) {
     const segment = part.replace(/^["']+/, '');
+    // A variable, a pattern or a short name, at any depth: the path can mean another folder.
+    // Only up to the first space, so that the arguments after a path are not read as a name.
+    if (/[$%*?[{~`]/.test(segment.match(/^\S*/)[0])) unreadable = true;
     if (!segment || /^\.(?![\w.-])/.test(segment)) continue;
     if (/^\.\.(?![\w-])/.test(segment)) {
       if (depth) depth--;
@@ -186,11 +188,9 @@ function readFolders(tail) {
       continue;
     }
     if (depth++) continue;
-    const [, name, next] = segment.match(/^([\w.-]*)(.?)/);
-    const folder = name.replace(/\.+$/, '');
+    const folder = segment.match(/^[\w.-]*/)[0].replace(/\.+$/, '');
     if (folder) folders.push(folder);
-    // A variable, a pattern or a short name: the real folder can be another one.
-    if (!folder || /[$%*?[{~`]/.test(next)) unreadable = true;
+    else unreadable = true;
   }
   return { folders, unreadable: unreadable || !folders.length };
 }
@@ -201,7 +201,7 @@ function readFolders(tail) {
  */
 export function factoryMentions(commandLine, platform = process.platform) {
   // A separator can be doubled or escaped. Windows ignores case.
-  const root = new RegExp(`${FACTORY_ROOT_NAME}${ROOT_GAP}`, rootFlags(platform));
+  const root = new RegExp(`${FACTORY_ROOT_NAME}${ROOT_GAP}`, platform === 'win32' ? 'gi' : 'g');
   return [...commandLine.matchAll(root)].map((m) => {
     const { folders, unreadable } = readFolders(commandLine.slice(m.index + m[0].length));
     const path = commandLine.slice(m.index).match(/^[A-Za-z0-9._@\\/-]*/)[0];

@@ -2463,7 +2463,12 @@ cut.
   list that cannot be read is `unknown` (`null` in JSON), not empty.
 - A command line that names a folder under the factory root keeps that
   worktree. If a path after the factory root cannot be read, the plan keeps
-  every worktree.
+  every worktree. A variable, a pattern or a short name in any part of the path
+  makes the path unreadable. The script reads each part up to its first space.
+- The plan finds a path only if a separator follows the factory root name. It
+  does not see a relative path, or a root that is in a shell variable.
+- If the branch of a stack worktree is unknown, its beads are unknown. The plan
+  then keeps the worktree, and the processes that name it.
 - For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
 

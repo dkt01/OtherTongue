@@ -661,6 +661,25 @@ describe('processes', () => {
     ]) {
       assert.deepEqual(read(path), { folders, unreadable: true }, path);
     }
+    // A variable, a pattern or a short name below the folder, at any depth.
+    for (const below of [
+      '$X/a.js',
+      'src/%X%/a.js',
+      'src/a/*.js',
+      'a?/b',
+      '[ab]/c',
+      '{a,b}/c',
+      'PROGRA~1/a.js',
+      '`x`/a.js',
+      'src/pre"$X"/a.js',
+      '..$X/a.js',
+    ]) {
+      const path = `OtherTongue-wt/ab1/${below}`;
+      assert.equal(read(path).unreadable, true, path);
+      assert.equal(read(path).folders[0], 'ab1', path);
+    }
+    // A pattern in an argument after a space is not part of the name.
+    assert.equal(read('OtherTongue-wt/ab1/a.js --grep x*').unreadable, false);
     for (const path of ['OtherTongue-wt/ab1/../cd2', 'OtherTongue-wt\\ab1\\my dir\\..\\..\\cd2']) {
       assert.deepEqual(read(path), { folders: ['ab1', 'cd2'], unreadable: false }, path);
     }
