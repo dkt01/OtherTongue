@@ -297,7 +297,7 @@ The end of a lesson shows the day counts only when the data of the account is on
 
 | ID | Do | Expected result |
 |---|---|---|
-| D1 | On the home screen, activate the place "Dictionary". | The focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
+| D1 | On the home screen, activate the place "Dictionary". Then activate it again. | After the first time, the focus is on the heading "Dictionary", and the reader says it. No keyboard opens. After the second time, the focus is in the search field "Search words", with "Telugu, romanized or English". On iOS, the keyboard opens. |
 | D2 | Read "Only learned words". | A checkbox, checked. |
 | D3 | Type `a`. Wait. | One message with the count of words is read once. If you learned no words, it says so. |
 | D4 | Type `30` in place of `a`. Wait. | The message 'Type the number as a word, for example "thirty".' is read. |

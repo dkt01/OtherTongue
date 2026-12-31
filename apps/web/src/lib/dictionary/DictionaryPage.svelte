@@ -87,16 +87,21 @@
   }
 
   /**
-   * The place "Dictionary", pressed on a dictionary page. The field takes the focus in the tap, as
-   * in App.svelte. An entry page of a phone and the view "Culture notes" have no field: then the
-   * search page comes first.
+   * Handles a press on the place "Dictionary" on a dictionary page (spec section 11.3, rule 7,
+   * decision H21). On the landing page, the field takes the focus in the tap. iOS opens the
+   * keyboard only then. A landing page with no field gives the focus to its title. An entry page
+   * and the view "Culture notes" open the landing page with the focus on its title, as App.svelte
+   * does. So no keyboard covers the word list. A wide screen, with the list beside the entry, obeys
+   * the same rule.
    */
   function openSearch() {
     if (entryId || culture) {
       open(DICTIONARY_PATH);
       flushSync();
+      title()?.focus();
+    } else {
+      (document.getElementById('dictionary-search') ?? title())?.focus();
     }
-    (document.getElementById('dictionary-search') ?? title())?.focus();
   }
 
   const places: ShellNav = {
