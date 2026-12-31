@@ -473,8 +473,8 @@ While you work, run only the part that your change touches. Before you open a PR
 | `packages/api-client/` | `npm run check:generated -w packages/api-client` | 2 s |
 | `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
-| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
-| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [4 parts](#infra-tests-in-parts) | 2 to 4 minutes |
+| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 85 s on 2026-12-30 |
+| `infra/` | `npm run test:infra`. An agent with a 180 s limit for one call runs [6 parts](#infra-tests-in-parts) | 140 s on 2026-12-30 |
 | `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | `test:scripts`, `test:config` and `test:release`: 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
@@ -483,13 +483,15 @@ Each part of `npm test` writes its output to `scratchpad/gate-logs/part-<part>.l
 
 #### Infra tests in parts
 
-The full `npm run test:infra` can take more than 180 s when other work runs on the computer. To keep each call short, do not run `npm run test:infra`. Run the command below 4 times from the repository root, one call for each value of `<i>` from 1 to 4. A glob that matches no file passes with 0 tests.
+The full `npm run test:infra` can take more than 180 s when other work runs on the computer. To keep each call short, do not run `npm run test:infra`. Run the command below 6 times from the repository root, one call for each value of `<i>` from 1 to 6. A glob that matches no file passes with 0 tests. A test in `scripts/ci-changes.test.mjs` fails if the glob does not match each test file under `infra/`.
 
 ```sh
-node --test --test-shard=<i>/4 'infra/**/*.test.mjs'
+node --test --test-shard=<i>/6 'infra/**/*.test.mjs'
 ```
 
-The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 90 s on the Windows computer with 8 logical processors (measured on 2026-12-29). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. On 2026-12-31, each of the 6 parts took less than 110 s. This was on the Windows computer with 8 logical processors, with the processors 60 to 100 percent busy. This time has no wait for a [heavy gate slot](#heavy-gate-slots). The 6 parts were not measured while other sessions held all the slots. With 4 parts on 2026-12-30, one part took up to 183 s in that condition, not counting its slot wait.
+
+The 180 s target is for the run of a part without a slot wait. A slot wait or the load of other sessions can make a call longer. Then [rules 4 and 6 of build-bead section 10](../.claude/skills/build-bead/SKILL.md#10-wait-for-ci-and-long-commands) apply. The command above takes no slot. A subagent runs each part through `gate.mjs` (rule 5 of the same section), so it can wait for a slot. Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/6`, and runs all the tests.
 
 ### End-to-end tests
 

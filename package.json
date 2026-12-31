@@ -29,7 +29,7 @@
     "test:e2e:stack": "npm run test:e2e:stack -w apps/web --",
     "test:sr:nvda": "npm run test:sr:nvda -w apps/web --",
     "test:sr:talkback": "npm run test:sr:talkback -w apps/web --",
-    "test:hooks": "node --test .claude/hooks/test/hooks.test.mjs .claude/hooks/test/codex.test.mjs",
+    "test:hooks": "node --test \".claude/hooks/test/*.test.mjs\"",
     "test:infra": "node --test \"infra/**/*.test.mjs\"",
     "test:config": "node --test scripts/check-config-docs.test.mjs",
     "test:release": "node --test scripts/release.test.mjs scripts/pack-signature.test.mjs",

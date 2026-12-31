@@ -52,7 +52,7 @@ test('doctor checks each tool that a local gate starts', () => {
   // Scripts that the gates run start these tools. The gate command scan cannot see them.
   const startedByScripts = [
     'timeout', // scripts/ci-playwright-install.test.mjs (npm test)
-    'tar', // infra/upgrade/upgrade.test.mjs (npm test)
+    'tar', // infra/upgrade/fake-host.mjs (npm test)
     'sha256sum', // infra/audio-mirror/test.sh
     'oasdiff', // scripts/api-contract.mjs
   ];
