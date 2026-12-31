@@ -1872,6 +1872,8 @@ To revoke a key that leaked, publish the release at once ([ADR-0002](adr/0002-of
 
 A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). Then [Audio import](#audio-import) checks the output and puts it in the repository. Do not push to the PR branch between the render and the import: the import stops if the PR head moved.
 
+In an audio render bead, an agent can do these steps and the import up to the draft pre-release. Only the human publishes ([ADR-0017 Amendment 1](adr/0017-render-audio-on-a-local-machine.md#amendment-1-agents-render-audio-and-make-the-draft-pre-release)). In all other beads, an agent makes no release. If the agent program blocks a step, the agent stops and asks the human.
+
 **You need:**
 
 - Node.js, Git, Docker (Linux containers) and the GitHub CLI (`gh auth status` passes). No Python.
@@ -1884,7 +1886,9 @@ A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a
 npm run tts -- download --models <model folder> --token-file <token file>
 ```
 
-Delete the token file after the step. The command refuses:
+Delete the token file after the step. An agent in an audio render bead can write the token of the saved read-only Hugging Face login to a temporary file and use that file. It deletes the temporary file after the step, also after a failure. It never prints the token, and it does not change or delete the saved login.
+
+The command refuses:
 
 - a model file that is missing, differs from the profile or is not in the profile;
 - a file named `token` or `stored_tokens` in the model folder.
@@ -1914,9 +1918,14 @@ npm run tts -- plan   --pr <number> --sha <head SHA>
 npm run tts -- render --pr <number> --sha <head SHA> --models <model folder> --out <new folder>
 ```
 
-Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `asr/`, `desc/` and `parler/`. The output folder is new or empty. `render`, `screen-only` and `add-rendition` ask in the terminal, so run them in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
+Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `asr/`, `desc/` and `parler/`. The output folder is new or empty. With no `--confirm`, `render`, `screen-only` and `add-rendition` ask in the terminal, so run them in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
 
-`plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
+`plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` builds the plan again and prints it. Confirm it in one of these ways:
+
+- **In a terminal.** Read each text. Then type `render <number of keys>`, for example `render 12`.
+- **With `--confirm <number of keys>`.** An agent uses this way. Run `plan` first, read each text and compare it with the requests of the bead. If a text or the number is not as expected, stop and ask the human. Then run `render` with the same `--pr` and `--sha`, and add for example `--confirm 12`. The command stops before the render if its plan has another number of keys. Do not use a simulated terminal.
+
+The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
 The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries pass `npm run content:validate` after the [import](#audio-import) puts them and their `stores/` file in the repository.
 
@@ -1932,7 +1941,7 @@ npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
 | `screen-only` | `generated`, with no screening | The entries, with new `screening` and `status`. No audio files and no `stores/` file, so no release. |
 | `add-rendition` | With no rendition of the encoding profile of the tool commit | The new renditions, the entries with them added, and a draft `stores/` file. |
 
-Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`.
+Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`, or take `--confirm <number of keys>`. `plan` does not list the keys of these modes. To get their list, an agent runs the mode with `--confirm 0`: the command prints the list and stops. Then the agent reads each text and runs the mode again with the number of keys.
 
 The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB. It stops if the download of one file takes more than 120 seconds.
 
@@ -1942,9 +1951,17 @@ The files of the entries come from the releases that the live `stores/` files na
 
 The person who rendered imports the output folder ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 3). The tool reads GitHub and writes local files. It never uploads, publishes or deletes a release.
 
+| Step | Who |
+|---|---|
+| Check, draft pre-release, upload, `compare` | The agent in an audio render bead, or the human |
+| Listen to a clip that the screening rejected | The human |
+| Publish | Only the human |
+| `published`, `apply`, the PR | The agent or the human |
+| Merge, mirror, restore, takedown | Only the human |
+
 **You need** the checkout that rendered: clean, and with `HEAD` at the tool commit. Keep the output folder until the PR merges and the [mirror](operations.md#audio-mirror) holds every file.
 
-**1. Check the output.** An agent can run this step.
+**1. Check the output.**
 
 ```sh
 npm run content:audio-import -- check --out <output folder>
@@ -1959,25 +1976,48 @@ It stops on the first problem:
 - a [taken-down](operations.md#take-down-audio) file, or a draft `stores/` file that does not list exactly the files;
 - a tool commit that is not on `main` of GitHub.
 
-If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A second run keeps that file only if it matches the output. A `screen-only` output has no files. So it needs no release. Go to step 4.
+If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A second run keeps that file only if it matches the output. A `screen-only` output has no files. So it needs no release. Go to step 5.
 
-**2. Upload a draft, compare and publish.** Only the human does this, in Git Bash or a POSIX shell outside an agent session. Run the printed commands in order: `gh release create ... --draft`, one `gh release upload` for each file, `compare`, `gh release edit ... --draft=false`, `published`.
+**2. Make the draft and compare it.** Use Git Bash or a POSIX shell. Run the printed commands in order, up to the stop:
 
-`compare` reads the draft: the target commit, the names, the sizes and the SHA-256 digests. It downloads an asset that has no digest. If it fails, delete the draft and start again. `compare` and `published` refuse to run when `CLAUDECODE` is set.
+1. `gh release create ... --draft --prerelease --latest=false`. Keep the URL that it prints.
+2. One `gh release upload` for each file.
+3. `compare`. It reads the draft: the pre-release flag, the target commit, the names, the sizes and the SHA-256 digests. It downloads an asset that has no digest.
+
+If `compare` fails, delete the draft and start again from `gh release create`. An agent can delete only a draft that it made in the same bead. Just before the delete, it runs this command:
+
+```sh
+gh api --paginate 'repos/<owner>/<repository>/releases' --jq '.[] | select(.tag_name == "<tag>") | [.draft, .html_url] | @tsv'
+```
+
+The command must print one line, with `true` and the URL of step 1. Then run `gh release delete <tag>`. If the output is different, the agent does not delete. It stops and asks the human.
 
 GitHub never reuses the tag of a deleted immutable release, and `check` cannot see such a tag. If `gh release create` refuses the tag, raise the last number of `tag` in `release.json`. Then run `check` again, and use the commands that it prints.
 
-**3. Check the published release.** `published` checks that the release is immutable, that its tag points at the tool commit and that the tool commit is still on `main`.
+**3. Stop, and ask the human to publish.** The agent sends one message with:
 
-**4. Put the files in the repository.**
+- the tag and the link of the draft;
+- the number of clips with each status;
+- each `screen-borderline` clip, as information. The human does not have to listen to it;
+- each `screen-failed` clip: its text, its flags and the full path of its `.webm` file in `files/`. The agent asks the human to listen to these clips first.
+
+The human then publishes or refuses. To publish, the human runs the printed `gh release edit ... --draft=false` command outside an agent session. What the human hears changes no status, and it is not a native speaker approval.
+
+After this message, the agent does not change or delete the draft. If the human refuses, the agent can delete it with the check of step 2.
+
+A `screen-only` output has no draft. If it has a `screen-failed` clip, the agent asks the human to listen before the merge of the PR.
+
+**4. Check the published release.** `published` checks that the release is immutable, that its tag points at the tool commit and that the tool commit is still on `main`.
+
+**5. Put the files in the repository.**
 
 ```sh
 npm run content:audio-import -- apply --out <output folder> --into <checkout of the PR branch>
 ```
 
-`apply` repeats the checks of steps 1 and 3. Then it writes the entries and the `stores/` file. It never replaces a file with other content. For `screen-only` and `add-rendition` it changes an entry only if the entry is the one that it checked. Run `npm run content:validate -- --base origin/main` in that checkout, commit and open or update the PR.
+`apply` repeats the checks of steps 1 and 4. Then it writes the entries and the `stores/` file. It never replaces a file with other content. For `screen-only` and `add-rendition` it changes an entry only if the entry is the one that it checked. Run `npm run content:validate -- --base origin/main` in that checkout, commit and open or update the PR.
 
-**5. Mirror.** After the merge, run the [audio mirror](operations.md#run-the-mirror).
+**6. Mirror.** After the merge, the human runs the [audio mirror](operations.md#run-the-mirror).
 
 To restore a lost release or to take down a file, see [operations.md](operations.md#audio-releases).
 
