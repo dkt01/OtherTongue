@@ -75,7 +75,9 @@ test('a run of a test npm script is heavy, except with --print', () => {
 test('with low memory, a run starts when no other gate runs', async () => {
   const space = newSpace();
   const only = take('only gate', space, 3, () => true);
-  await (await only.slot)();
+  await (
+    await only.slot
+  )();
   assert.deepEqual(only.lines, []);
 });
 
@@ -98,7 +100,9 @@ for (const slot of [1, 2]) {
     await pause(100);
     assert.ok(!got);
     await release();
-    await (await waiter.slot)();
+    await (
+      await waiter.slot
+    )();
   });
 }
 
@@ -125,7 +129,9 @@ test('a waiting run takes a free slot when memory is free again', async () => {
   const waiter = take('waiter', space, 2, () => low);
   await until(() => waiter.lines.length > 0);
   low = false;
-  await (await waiter.slot)();
+  await (
+    await waiter.slot
+  )();
   await release();
 });
 

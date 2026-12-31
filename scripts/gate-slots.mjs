@@ -172,8 +172,7 @@ export async function takeSlot(
         ? 'gate: waits, because memory is low and another heavy gate runs.'
         : `gate: waits for 1 of ${limit} heavy gate slots.`;
       log(
-        `${reason} Held by:\n` +
-          holders.map((text, i) => `  slot ${busy[i]}: ${text}`).join('\n'),
+        `${reason} Held by:\n` + holders.map((text, i) => `  slot ${busy[i]}: ${text}`).join('\n'),
       );
     }
     await new Promise((resolve) => setTimeout(resolve, poll));
