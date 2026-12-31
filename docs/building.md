@@ -365,10 +365,11 @@ The dictionary CI timing guard measures thread CPU time. The reference-phone che
 
 ### Local gates for the changed files
 
-`npm run gates` prints which local gates the changes of the worktree need, and which they do not need. It runs no gate. Each line has its reason. It uses the [CI rules](#jobs-that-a-pull-request-skips) of `scripts/ci-changes.mjs` with two local rules:
+`npm run gates` prints which local gates the changes of the worktree need, and which they do not need. It runs no gate. Each line has its reason. It uses the [CI rules](#jobs-that-a-pull-request-skips) of `scripts/ci-changes.mjs` with these local rules:
 
 - A change to `content/pack-version.json` needs the same gates as a change to a record in `content/te/`. A change to `content/shipped-ids.json` also needs the gates for the Rust API, which reads that file.
-- Edits limited to comment lines directly before job definitions in `.github/workflows/ci.yml` select the gates for `Web tests` and `Web checks`. The selector compares the committed, staged and unstaged versions with the selected merge base. Other workflow changes select all gates.
+- Edits to Markdown files under `content/plans/` need only the always-run gates. The content validator and pack build skip these plans.
+- Edits limited to comment lines directly before job definitions in `.github/workflows/ci.yml` select the gates for `Web tests` and `Web checks`. The selector compares the committed, staged and unstaged versions with the selected merge base. The rule applies to files with LF or CRLF line endings. Other workflow changes select all gates.
 
 A file that no rule names needs all gates. A gate of a job that CI never skips is always needed.
 

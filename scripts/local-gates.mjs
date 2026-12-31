@@ -186,6 +186,8 @@ export function imageOf(root) {
 }
 
 function localJobs(file, jobCommentsOnly) {
+  // Lesson plans are documents outside the content validator and pack build.
+  if (file.startsWith('content/plans/') && file.endsWith('.md')) return [];
   // Pack versions affect the same builds and tests as the records they describe.
   if (file === 'content/pack-version.json') return affects('content/te/');
   // The API embeds the shipped IDs in addition to their use in the content pack.
@@ -258,11 +260,12 @@ function git(cwd, ...args) {
 
 /** Remove only comments before a job key in the jobs mapping. Keep step scripts intact. */
 function withoutJobComments(text) {
-  return text
-    .replaceAll('\r\n', '\n')
-    .replace(/^jobs:\n(?:[ \t].*\n|\n)*/m, (jobs) =>
-      jobs.replace(/(?:^ {2}#[^\n]*\n)+(?=^ {2}[\w-]+:\n)/gm, ''),
-    );
+  const normalized = text.replaceAll('\r\n', '\n');
+  // YAML parsers can treat other separators as line breaks inside a comment match.
+  if (/[\r\u0085\u2028\u2029]/u.test(normalized)) return undefined;
+  return normalized.replace(/^jobs:\n(?:[ \t].*\n|\n)*/m, (jobs) =>
+    jobs.replace(/(?:^ {2}#[^\n]*\n)+(?=^ {2}[\w-]+:\n)/gm, ''),
+  );
 }
 
 function workflowJobCommentsOnly(root, mergeBase) {
@@ -280,6 +283,7 @@ function workflowJobCommentsOnly(root, mergeBase) {
 
   try {
     const baseline = withoutJobComments(git(root, 'show', `${mergeBase}:${WORKFLOW}`));
+    if (baseline === undefined) return false;
     const versions = [
       git(root, 'show', `HEAD:${WORKFLOW}`),
       git(root, 'show', `:${WORKFLOW}`),

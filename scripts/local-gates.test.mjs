@@ -42,7 +42,7 @@ function assertPlan(files, { runs = [], skips = [] }) {
 
 describe('plan', () => {
   test('a docs-only change skips every gate that CI can skip', () => {
-    const files = ['docs/building.md', 'README.md'];
+    const files = ['docs/building.md', 'README.md', 'content/plans/lesson.md'];
     const { run, skip } = plan(files);
     assert.deepEqual(commands(run), [
       ...GATES.filter(([jobs]) => jobs.length === 0).map(([, command]) =>
@@ -75,8 +75,14 @@ describe('plan', () => {
     }
   });
 
-  test('the API still needs checks when a pack change also changes shipped IDs', () => {
-    assertPlan(['content/pack-version.json', 'content/shipped-ids.json'], {
+  test('a content change with a lesson plan and shipped IDs runs API checks and skips unrelated checks', () => {
+    const files = [
+      'content/plans/2026-12-24-food-lessons-unit12.md',
+      'content/te/lexemes/a.json',
+      'content/pack-version.json',
+      'content/shipped-ids.json',
+    ];
+    assertPlan(files, {
       runs: [
         RUST,
         WEB,
@@ -386,7 +392,7 @@ jobs:
     );
     assert.match(result, / {2}node scripts\/gate.mjs cargo test --locked\n {6}no changed file/);
   };
-  const assertFull = () => assert.match(output(), /\nSkip \(0\):\n {2}none\n/);
+  const assertFull = (message) => assert.match(output(), /\nSkip \(0\):\n {2}none\n/, message);
 
   write(file, text.replace('2 projects', '3 projects'));
   assertCommentsOnly();
@@ -394,6 +400,11 @@ jobs:
   assertCommentsOnly();
   commit('job comment');
   assertCommentsOnly();
+
+  for (const separator of ['\r', '\u0085', '\u2028', '\u2029']) {
+    write(file, text.replace('2 projects', `2${separator}projects`));
+    assertFull(`full selection for U+${separator.codePointAt(0).toString(16)}`);
+  }
 
   for (const line of [
     'This is a scalar value',
