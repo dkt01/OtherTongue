@@ -1,6 +1,7 @@
 /**
  * The reads of GitHub releases for the import tool and the CI checks (ADR-0017 sections 3 and 4).
- * Nothing here writes to GitHub: only the human uploads, publishes and deletes a release.
+ * Nothing here writes to GitHub: no tool command uploads, publishes or deletes a release
+ * (ADR-0017 Amendment 1, rule 8).
  */
 import { sha256 } from './hash.ts';
 import type { Release, ReleaseAsset } from './release-check.ts';
@@ -50,7 +51,7 @@ export async function publishedRelease(
   return found === undefined ? undefined : withAssets(api, repo, found as FoundRelease);
 }
 
-/** The one draft with this tag. It needs the credentials of a person who can write. */
+/** The one draft with this tag. It needs the credentials of a user who can write. */
 export async function draftRelease(
   api: GitHubApi,
   repo: string,

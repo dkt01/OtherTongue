@@ -13,7 +13,6 @@ import {
   checkPublished,
   checkStep,
   compareDraft,
-  humanOnly,
   readReleasePlan,
   restoreStep,
 } from './import-flow.ts';
@@ -31,7 +30,7 @@ const usage = `Usage:
                                             --out <new folder> [--language <id>]
                                             [--without <sha256>]...`;
 
-/** `gh api` with the credentials of the person. */
+/** `gh api` with the credentials of the `gh` login. It only reads. */
 const gh = (args: string[], maxBuffer = 1 << 26) =>
   execFileSync('gh', ['api', ...args], { cwd: repo, maxBuffer, stdio: ['ignore', 'pipe', 'pipe'] });
 const api: GitHubApi = {
@@ -78,13 +77,12 @@ async function main(): Promise<void> {
   const [command = '', ...rest] = positionals;
   if (rest.length || !['check', 'compare', 'published', 'apply', 'restore'].includes(command))
     throw new Error(usage);
-  humanOnly(command, process.env);
   const out = resolve(need('out'));
   if (command === 'check') console.log(await checkStep(repo, out, github(), new Date()));
   else if (command === 'compare') {
     const { name } = github();
     const problems = await compareDraft(out, readReleasePlan(out), name, api);
-    report(problems, 'The draft matches. Publish it now.');
+    report(problems, 'The draft matches. Stop here and ask the human: only the human publishes.');
   } else if (command === 'published') {
     const { name } = github();
     const problems = await checkPublished(repo, readReleasePlan(out), name, api);

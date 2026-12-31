@@ -20,6 +20,8 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { escapeControl } from '../errors.ts';
+import { confirmPlan, parseConfirm } from './confirm.ts';
+import type { Ask } from './confirm.ts';
 import { formatPlan } from './plan.ts';
 import type { PlanItem } from './plan.ts';
 import { checkModels, checkMounts, downloadArgs, offlineArgs, realPath } from './render-docker.ts';
@@ -43,6 +45,7 @@ const usage = `Usage:
   npm run tts -- render        --pr <number> --sha <head SHA> --models <folder> --out <new folder>
   npm run tts -- screen-only   --pr <number> --sha <head SHA> --models <folder> --out <new folder>
   npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
+render, screen-only and add-rendition ask in the terminal, or take --confirm <number of keys>.
 Options: --language <id> (default te); --from <folder> with the files of the entries, for
 screen-only and add-rendition (else they come from the releases)`;
 const COMMANDS = ['download', 'convert', 'plan', 'render', 'screen-only', 'add-rendition'];
@@ -76,15 +79,12 @@ function build(): string {
   }
 }
 
-async function confirm(action: string, count: number): Promise<void> {
-  if (!process.stdin.isTTY) throw new Error('A person must confirm the plan in a terminal');
+const askTerminal: Ask = async (question) => {
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await terminal.question(
-    `\nRead each text. Then type "${action} ${count}" to continue: `,
-  );
+  const answer = await terminal.question(question);
   terminal.close();
-  if (answer.trim() !== `${action} ${count}`) throw new Error('Not confirmed');
-}
+  return answer;
+};
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -97,6 +97,7 @@ async function main(): Promise<void> {
       out: { type: 'string' },
       from: { type: 'string' },
       'token-file': { type: 'string' },
+      confirm: { type: 'string' },
     },
   });
   const need = (name: 'pr' | 'sha' | 'models' | 'out' | 'token-file') => {
@@ -107,6 +108,7 @@ async function main(): Promise<void> {
   const [command = '', ...rest] = positionals;
   if (rest.length || !COMMANDS.includes(command)) throw new Error(usage);
   const { language } = values;
+  const stated = parseConfirm(values.confirm);
   if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Invalid language ID');
 
   const home = realpathSync(homedir());
@@ -163,7 +165,7 @@ async function main(): Promise<void> {
   if (existing?.skipped.length)
     console.log(`Skipped, no holder or request names them:\n${existing.skipped.join('\n')}\n`);
   console.log(formatPlan(listed, mode ?? 'render'));
-  await confirm(command, items.length);
+  await confirmPlan(command, items.length, stated, process.stdin.isTTY ? askTerminal : undefined);
 
   const input = mode ? mkdtempSync(join(tmpdir(), 'ot-tts-input-')) : undefined;
   try {
