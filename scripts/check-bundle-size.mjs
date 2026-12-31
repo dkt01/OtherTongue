@@ -254,9 +254,10 @@ if ([...files.js].some((f) => readFileSync(join(dist, f), 'utf8').includes('othe
 }
 console.log('OK   the dictionary module is not in the initial chunks');
 // The practice code is each module of this folder. It has no chunk of its own: it is in the lazy
-// chunks that import it. These are the lesson player, the home data and the chips of the top bar.
-// The build writes the modules of each JS file to `chunk-modules.json` (`chunkModules` in
-// apps/web/vite.config.ts). A file that has 1 module of the folder or more holds practice code.
+// chunks that import it. These are the lesson player, the home data, the chips of the top bar and
+// the Settings screen (its group "Motivation"). The build writes the modules of each JS file to
+// `chunk-modules.json` (`chunkModules` in apps/web/vite.config.ts). A file that has 1 module of the
+// folder or more holds practice code.
 const PRACTICE = 'src/lib/practice/';
 const MODULE_LIST = join(dist, '.vite', 'chunk-modules.json');
 let modulesOf;

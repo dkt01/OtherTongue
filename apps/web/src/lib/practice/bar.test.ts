@@ -2,7 +2,14 @@
 // view shows the chips, which motion it plays, and when the store reads. The store is a pretend
 // one. TopChips.svelte.test.ts has the real store.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createBar, noteView, pageView, viewStartsNow } from './bar.svelte';
+import {
+  createBar,
+  noteView,
+  pageView,
+  readSettings,
+  settingsSync,
+  viewStartsNow,
+} from './bar.svelte';
 import type { Streak } from './counts';
 import type { PracticeStore } from './store.svelte';
 import type { StreakChange } from './streak';
@@ -11,16 +18,19 @@ const STREAK: Streak = { count: 5, start: 100 };
 
 /**
  * A store that counts its calls. `ready`: the counts are there, and they are those of today.
- * `counts`: the counts are there. They can be those of the day before.
+ * `counts`: the counts are there. They can be those of the day before. `loaded`: a read gave the
+ * settings.
  */
 function pretendStore({
   ready = true,
   note = false,
   counts,
-}: { ready?: boolean; note?: boolean; counts?: boolean } = {}) {
+  loaded,
+}: { ready?: boolean; note?: boolean; counts?: boolean; loaded?: boolean } = {}) {
   const state = {
     ready,
     counts: counts ?? ready,
+    loaded: loaded ?? ready,
     streak: STREAK as Streak | null,
     kind: { kind: 'rise', from: 4 } as StreakChange,
     note,
@@ -39,6 +49,7 @@ function pretendStore({
           before();
           state.ready = true;
           state.counts = true;
+          state.loaded = true;
           resolve();
         };
       });
@@ -49,6 +60,9 @@ function pretendStore({
     },
     get counts() {
       return state.counts ? {} : null;
+    },
+    get loaded() {
+      return state.loaded;
     },
     get view() {
       return { streak: state.streak, note: state.note };
@@ -279,6 +293,129 @@ describe('the reads', () => {
     await settle();
     // The page view was live, so it shows the new counts.
     expect(bar.live).toBe(true);
+  });
+});
+
+describe('the reads of the group "Motivation" of Settings', () => {
+  it('reads if the store has no settings, and one time for the group and the top bar', async () => {
+    const { state, store, settle } = pretendStore({ ready: false });
+    readSettings(store);
+    expect(state.reads).toBe(1);
+    // The top bar of Settings comes with the code of the chips, after the group.
+    createBar({ store, reducedMotion: motion }).view('you');
+    readSettings(store);
+    expect(state.reads).toBe(1);
+    await settle();
+    readSettings(store);
+    expect(state.reads).toBe(1);
+  });
+
+  it('does not read if the store has the settings, also before the first sync ends', () => {
+    // The data of the account is not ready, so the store has no counts. It has the settings.
+    const { state, store } = pretendStore({ ready: false, loaded: true });
+    readSettings(store);
+    expect(state.reads).toBe(0);
+  });
+
+  it('reads again after a sign-out that failed, also while an older read runs', async () => {
+    const { state, store, settle } = pretendStore({ ready: false });
+    readSettings(store);
+    expect(state.reads).toBe(1);
+    // The read that runs is one of the old log: the store drops it.
+    readSettings(store, true);
+    expect(state.reads).toBe(2);
+    await settle();
+  });
+
+  it('reads one time at the start if the store has no settings, and after a sync that changed the events', async () => {
+    const { state, store, settle } = pretendStore({ ready: false });
+    // The group comes into the page: its 2 calls.
+    readSettings(store);
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    await settle();
+    // The group comes into the page again, with the same version.
+    readSettings(store);
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    settingsSync(4, store);
+    expect(state.reads).toBe(2);
+    await settle();
+  });
+
+  it('reads at the start if no read of this module has the events of the version', async () => {
+    // The load step of a page gave the settings to the store, at a version that is not known here.
+    const { state, store, settle } = pretendStore();
+    readSettings(store);
+    expect(state.reads).toBe(0);
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    await settle();
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+  });
+
+  it('reads one time at a cold start on Settings, for the top bar and the group', async () => {
+    const { state, store, settle } = pretendStore({ ready: false });
+    // The top bar is first: it reads when it starts, and then it sees the version.
+    const bar = createBar({ store, reducedMotion: motion });
+    bar.sync(3, false);
+    readSettings(store);
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    await settle();
+  });
+
+  it('reads one time for a sync that the top bar and the group see', async () => {
+    const { state, store, settle } = pretendStore();
+    const bar = createBar({ store, reducedMotion: motion });
+    bar.sync(3, false);
+    // The read of the group at its start.
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    await settle();
+    // The top bar is first.
+    bar.sync(4, false);
+    settingsSync(4, store);
+    expect(state.reads).toBe(2);
+    await settle();
+    // The group is first.
+    settingsSync(5, store);
+    bar.sync(5, false);
+    expect(state.reads).toBe(3);
+    await settle();
+  });
+
+  it('reads for a sync that changed the events while Settings was not there', async () => {
+    const { state, store, settle } = pretendStore();
+    // Learn has a load step, so its top bar saw version 3 and did not read. Then a lesson.
+    createBar({ store, loads: true, reducedMotion: motion }).sync(3, false);
+    settingsSync(4, store);
+    expect(state.reads).toBe(1);
+    await settle();
+  });
+
+  it('reads for a sync version that a top bar with a load step saw and did not read', async () => {
+    const { state, store, settle } = pretendStore();
+    // "You" has a load step. Its top bar and the group saw version 3, and the group read it.
+    const you = createBar({ store, loads: true, reducedMotion: motion });
+    you.sync(3, false);
+    settingsSync(3, store);
+    expect(state.reads).toBe(1);
+    await settle();
+    // A pull stores a new goal. The top bar of "You" sees version 4 and does not read: its page
+    // reads later. The learner opens Settings before that read.
+    you.sync(4, false);
+    expect(state.reads).toBe(1);
+    // The store has the settings of version 3, so only the version can start the read.
+    readSettings(store);
+    settingsSync(4, store);
+    expect(state.reads).toBe(2);
+    await settle();
+    // The top bar of Settings saw the version too. One read is enough.
+    createBar({ store, reducedMotion: motion }).sync(4, false);
+    settingsSync(4, store);
+    expect(state.reads).toBe(2);
   });
 });
 
