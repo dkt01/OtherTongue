@@ -410,6 +410,7 @@ export function newEntry({ bead, areas, added, state, reason }) {
     pr: null,
     answer: null,
     record: null,
+    question: null,
   };
 }
 
@@ -465,10 +466,11 @@ export function checkAnswerable(entry) {
   );
 }
 
-/** A new answer replaces the saved one. */
-export function answerEntry(queue, bead, { text, date }) {
+/** A new answer replaces the saved one. `at` is its UTC time. */
+export function answerEntry(queue, bead, { text, date, at }) {
   const entry = findEntry(queue, bead);
   checkAnswerable(entry);
-  entry.answer = { text, date, got: false };
+  entry.answer = { text, date, at, got: false };
+  entry.question = null;
   requeue(queue, entry);
 }

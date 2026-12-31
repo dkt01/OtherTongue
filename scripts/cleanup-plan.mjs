@@ -30,7 +30,7 @@ export const TEXT_LIMIT = 20_000;
 const DEFAULT_SINCE_DAYS = 7;
 const IMAGE = 'ot-compose-caddy-test';
 
-const WINDOWS_PROCESSES = [
+export const WINDOWS_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
   '-Command',
@@ -39,7 +39,7 @@ const WINDOWS_PROCESSES = [
     "@{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}},CommandLine | " +
     'ConvertTo-Json -Compress',
 ];
-const POSIX_PROCESSES = ['-eo', 'pid=,ppid=,lstart=,time=,args='];
+export const POSIX_PROCESSES = ['-eo', 'pid=,ppid=,lstart=,time=,args='];
 const LS_REMOTE = [...GIT, 'ls-remote', '--heads', 'origin', 'refs/heads/bead/*'];
 const MERGED_REFS = [
   ...GIT,
@@ -124,7 +124,7 @@ export const expectedIgnored = (path) => path.startsWith('scratchpad/') || GENER
 // Processes
 // ---------------------------------------------------------------------------
 
-function parseWindowsProcesses(out) {
+export function parseWindowsProcesses(out) {
   const parsed = JSON.parse(out);
   return (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
     pid: p.ProcessId,
@@ -144,7 +144,7 @@ function cpuSeconds(time) {
 }
 
 /** Throws for a line that it cannot read, so that the process list is then unknown. */
-function parsePosixProcesses(out) {
+export function parsePosixProcesses(out) {
   const line = /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s+([\d:.-]+)(?:\s+(.*))?$/;
   return out
     .split(/\r?\n/)

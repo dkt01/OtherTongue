@@ -9,6 +9,7 @@ import { RefusedCommandError, withoutSessionEnv } from './queue-exec.mjs';
 import { SourceError, readSources } from './queue-sources.mjs';
 import { newMemory, trackSessions } from './queue-sessions.mjs';
 import { actOnSignals } from './queue-signals.mjs';
+import { parkEntries } from './queue-park.mjs';
 import { READING_MAX_AGE_SECONDS, startEntries } from './queue-start.mjs';
 import {
   DamagedQueueError,
@@ -28,17 +29,25 @@ const TICK_MS = 500;
 
 /**
  * The steps of a pass, in order. Each one gets (ctx, memory, sources). A later
- * bead adds its own module before startEntries: park (OtherTongue-cce6.8) and
- * after a merge (cce6.9).
+ * bead adds its own module before startEntries: after a merge
+ * (OtherTongue-cce6.9).
  */
-export const STEPS = [trackSessions, actOnSignals, startEntries];
+export const STEPS = [trackSessions, actOnSignals, parkEntries, startEntries];
 
-/** One pass. A source that fails ends it with no change. */
+/**
+ * One pass. A source that fails ends it with no change. It returns a promise if
+ * a step must wait, and then the next steps run after it.
+ */
 export function runPass(ctx, memory, steps = STEPS) {
   // With no entry to watch or to start, no command runs.
-  if (ctx.queue().entries.every((e) => e.state === 'done')) return;
+  if (ctx.queue().entries.every((e) => e.state === 'done')) return undefined;
   const sources = readSources(ctx);
-  for (const step of steps) step(ctx, memory, sources);
+  let pending;
+  for (const step of steps) {
+    if (pending) pending = pending.then(() => step(ctx, memory, sources));
+    else pending = step(ctx, memory, sources);
+  }
+  return pending;
 }
 
 /** Why the doctor check does not permit a start, or null. */
@@ -146,7 +155,7 @@ export async function runRunner(
     let lastFailure = null;
     while (!ctx.shouldStop()) {
       try {
-        runPass(ctx, memory);
+        await runPass(ctx, memory);
         lastFailure = null;
       } catch (error) {
         const expected =

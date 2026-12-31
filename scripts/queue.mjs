@@ -17,7 +17,8 @@ import {
   statuslineWarning,
   stopRunner,
 } from './queue-runner.mjs';
-import { SourceError, liveSessions, readSources, readUsage } from './queue-sources.mjs';
+import { formatQuestions, openQuestions } from './queue-questions.mjs';
+import { SourceError, liveSessions, readBeads, readSources, readUsage } from './queue-sources.mjs';
 import { localDate } from './tool-debt.mjs';
 import {
   BLOCKING,
@@ -58,6 +59,7 @@ export const HELP = `Usage: node scripts/queue.mjs <command>
   resume
   set <max|limit5h|limitWeek> <number>
   retry <id>
+  questions      The open questions, oldest first
   answer <id> --file <path>
   start          Start the runner in the background
   stop           End the runner. The bead sessions continue.
@@ -86,6 +88,7 @@ const OPTIONS = {
   resume: {},
   set: {},
   retry: {},
+  questions: {},
   answer: { file: { type: 'string' } },
   start: {},
   stop: {},
@@ -100,6 +103,7 @@ const ARGUMENTS = {
   resume: 0,
   set: 2,
   retry: 1,
+  questions: 0,
   answer: 1,
   start: 0,
   stop: 0,
@@ -494,6 +498,20 @@ async function stop(ctx) {
   return 0;
 }
 
+/** Prints the open questions. It changes nothing. */
+function questions(ctx) {
+  const queue = readQueue(ctx.dir);
+  let beads;
+  try {
+    beads = readBeads(ctx);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+    throw new QueueError(error.message);
+  }
+  ctx.out(formatQuestions(openQuestions(queue, beads)));
+  return 0;
+}
+
 /** Writes the answer of the human to the bead and to the entry. */
 function answer(ctx, bead, file) {
   if (file === undefined) throw new UsageError('answer needs --file <path>');
@@ -545,7 +563,7 @@ function answer(ctx, bead, file) {
     onBead = true;
     ctx.update((queue) => {
       refuseQueueSession(queue);
-      answerEntry(queue, bead, { text, date });
+      answerEntry(queue, bead, { text, date, at: ctx.now().toISOString() });
     });
   } catch (error) {
     if (!(error instanceof QueueError)) throw error;
@@ -581,6 +599,7 @@ function setting(name, text) {
 const COMMANDS = {
   add,
   list,
+  questions,
   start,
   stop,
   run: (ctx) => runRunner(ctx),

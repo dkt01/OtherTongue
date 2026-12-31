@@ -649,12 +649,12 @@ test('a source that prints no list is a source error', () => {
   }
 });
 
-test('a record waits until the session is quiet, and a waiting entry is not lost', () => {
+test('a record waits until the session is quiet, and a lost waiting entry is parked', () => {
   const q = fixture([runningEntry('a'), runningEntry('b', { state: 'waiting' })]);
   q.world.beads[0].metadata = { result: 'ready', result_session: 'mine', result_at: 'x' };
   q.pass(3);
   assert.equal(q.entry('a').state, 'running');
-  assert.equal(q.entry('b').state, 'waiting');
+  assert.equal(q.entry('b').state, 'parked');
   assert.equal(q.entry('a').tries, 0);
 });
 
@@ -746,7 +746,13 @@ test('the runner refuses each command that is not on its list', () => {
     ['claude', ['stop', '--all']],
     ['claude', ['stop', 'cccccccc', 'dddddddd']],
     ['claude', ['respawn', 'cccccccc']],
-    ['claude', ['logs', 'cccccccc']],
+    ['claude', ['logs', 'cccccccc', '--follow']],
+    ['claude', ['logs', 'a name']],
+    ['git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', 'ls-files', '-z', '--', '.']],
+    ['git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', 'worktree', 'remove', 'x']],
+    ['git', ['check-ignore', '-q', '--', 'target']],
+    ['bd', ['--readonly', '--sandbox', 'list']],
+    ['powershell.exe', ['-Command', 'Remove-Item x']],
     ['gh', ['pr', 'view', '1', '--web']],
     ['gh', ['pr', 'view', '1', '--json', 'body']],
     ['gh', ['pr', 'close', '1']],
@@ -1149,14 +1155,19 @@ test('a question record or a blocked state gives waiting, and a permission promp
   assert.equal(prompt.entry('a').state, 'running');
 });
 
-test('a waiting entry whose session ended or is gone stays waiting, with no try', () => {
-  for (const sessions of [(q) => [own(q, ended('blocked'))], () => []]) {
+test('a waiting entry whose session ended or is gone is parked, with no try', () => {
+  for (const [sessions, stopped] of [
+    // An ended session is stopped too, so that Claude Code cannot start it again.
+    [(q) => [own(q, ended('blocked'))], ['cccccccc']],
+    // A lost session cannot be stopped.
+    [() => [], []],
+  ]) {
     const q = fixture([runningEntry('a', { state: 'waiting' })]);
     q.world.sessions = sessions(q);
     q.wait(400);
-    assert.equal(q.entry('a').state, 'waiting');
+    assert.equal(q.entry('a').state, 'parked');
     assert.equal(q.entry('a').tries, 0);
-    assert.deepEqual(q.stops(), []);
+    assert.deepEqual(q.stops(), stopped);
     assert.equal(q.launches().length, 0);
   }
 });
@@ -1532,7 +1543,7 @@ test('after a reboot, blocked sessions with no process do not show a broken tool
   q.pass(3);
   assert.deepEqual(
     shorts.map((short) => q.entry(short).state),
-    ['waiting', 'waiting', 'waiting'],
+    ['parked', 'parked', 'parked'],
   );
   assert.equal(readQueue(q.dir).settings.paused, false);
   assert.deepEqual(q.memory.brokenBeads, []);

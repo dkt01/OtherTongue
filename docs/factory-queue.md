@@ -2,9 +2,8 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: partly built.** Built: the result record, the queue commands except `questions`, and a runner that starts, classifies (section 6) and stops sessions. Not built: park (cce6.8) and the steps after a merge (cce6.9). Until then:
+**Status: partly built.** Built: the result record, the queue commands, and a runner that starts, classifies (section 6), parks (section 8) and stops sessions. Not built: the steps after a merge (cce6.9). Until then:
 
-- A `waiting` entry stays `waiting`, also when its session has no process.
 - A closed or merged bead gets its stop and then `review`. `/cleanup` does the rest.
 - A `blocked` entry stays `blocked`.
 
@@ -49,7 +48,7 @@ The folder is `<factory-root>/_queue/`. The factory root is the folder `OtherTon
 | `runner.stop` | Written by `stop`. It holds the process id of the runner that must end. |
 | `runner.out.log` | The terminal output of a runner that `start` started |
 | `queue.log` | One JSON line for each action: UTC time, bead, action, full path or session id, the signal or proof, result |
-| `questions/<short-id>.txt` | The end of a session log, only for a question with no record. It can hold private text. Do not copy it to a bead or a PR. |
+| `questions/<short-id>.txt` | The end of a session log, at most 20,000 characters, only for a question with no record. It can hold private text. Do not copy it to a bead or a PR. |
 
 **Write.** Take `queue.lock`. Read `queue.json` again. Apply the change. Write a temporary file in the same folder and flush it. Rename it over `queue.json`. If another program holds the file (Windows), try the rename again for up to 5 seconds. If it still fails, give an error and keep the old file. In each case, remove the lock at the end.
 
@@ -89,8 +88,10 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `tries` | Sessions that ended with no result record, and lost sessions |
 | `resume` | `true` after the first session. The bead can then have its own claim, branch and PR. |
 | `pr` | The newest PR from the branch of the bead that was not closed before `added` |
-| `answer` | Exact words and local date of the last answer, and if a session got it. Each new session of the entry gets it. The runner clears it only when it uses a record of a session that got it. |
+| `answer` | Exact words, local date and UTC time of the last answer, and if a session got it. Each new session of the entry gets it, unless a `question` record is newer than the answer. The runner clears it when it uses a record of a session that got it, and when park finds a newer question (section 8). |
 | `record` | `result_at` of the last `question` or `stopped` record, and one of `new`, `idle` or `old` (section 6, "Result record") |
+| `question` | The question that park saved (section 8). A new session and `answer` clear it. |
+| `buildFilesRemoved` | `true` after park removed build files. The next launch prompt says so. |
 
 These values are only in the memory of the runner: the 10 minutes, the 180 minutes, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. All other facts that it needs are in the entry.
 
@@ -104,7 +105,7 @@ These values are only in the memory of the runner: the 10 minutes, the 180 minut
 | `list` | Bead, state, position, session, PR, reason. Also shows the process id of the runner, or the start command if none works, the usage warning and the live bead sessions from outside the queue. |
 | `remove <id>`, `move <id> <position>` | `remove` does not stop a session. After it, the runner has no authority over that session. To end a bead, use `remove` before you stop its session. Else the runner starts a new try. |
 | `pause`, `resume`, `set` | Section 3 |
-| `questions` | Open questions of `waiting`, `parked` and `failed` entries, oldest first: bead, question, options, recommendation, PR, and what the answer unblocks |
+| `questions` | Open questions of `waiting`, `parked` and `failed` entries, oldest first: bead, question, options, recommendation, PR, and what the answer unblocks. A question with no record shows as "not structured", with the path of its saved log. A `failed` entry shows only if it has a question. It changes nothing. |
 | `answer <id> --file <path>` | Section 8 |
 | `retry <id>` | `failed` to `queued`, with `tries` 0, at the front. For a `queued` entry it also sets `resume`, so that an old claim, PR or `dispatched` note does not block the start. An agent runs it only when the human names the bead. |
 | `start`, `stop` | Section 9 |
@@ -160,7 +161,7 @@ The runner takes the first `queued` entry that passes all checks. An entry that 
 2. The usage permits a start (section 6, "Usage").
 3. The bead has **no live session**. This has no exception, also not for `resume`, `retry` or an `answer`.
 4. The bead is not closed or deferred, has no open blocker, is not stacked, is not an epic or a milestone and has acceptance criteria (as for `add`). It is not `in_progress`, and has no open PR and no `dispatched` note. For an entry with `resume`, the claim, the PR and the note do not count, because they are its own.
-5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it. The queue prompt lets it remove the label only if the answer resolves the question that is open now. `/build-bead` section 1b gives the removal step.
+5. The bead does not have the label `human`. Exception: the entry has an `answer`, and no `question` record is newer than it. The new session logs it. The queue prompt lets it remove the label only if the answer resolves the question that is open now. `/build-bead` section 1b gives the removal step.
 6. No area is equal to, or inside, an area of another entry that is `starting`, `running` or `waiting` or has a live session, or a file of another open PR. The reverse also fails: such an area or file is inside an area of this entry. An open PR that adds an ADR has the area `new-adr`. `gh pr list` gives at most 100 files, so for a larger PR the runner reads `gh pr diff --name-only`. If that fails, nothing starts, and `reason` names the PR. The runner ignores each PR from a fork.
 
 The runner cannot see the areas of a session from outside the queue that has no PR. `list` names such sessions.
@@ -177,8 +178,8 @@ The prompt has these parts:
 - `/build-bead <id>` and the safety line of `/dispatch`. With an `answer`, the line permits the removal of the label `human` from this bead. The queue prompt permits it only if the answer resolves the question that is open now. If the bead notes hold a newer question or escalation with no answer, the session stops.
 - the line "The factory queue started this session. Do not open a question dialog."
 - the areas of the running entries
-- the `answer`, if there is one
-- with `resume`, the note that an earlier session worked on the bead
+- the `answer`, if there is one and no `question` record is newer than it
+- with `resume`, the note that an earlier session worked on the bead, and that `npm ci` must run first. After park removed build files, it says that they are gone.
 
 If the runner stops between steps 1 and 4, the next runner continues at step 4. It uses the name if no id is saved.
 
@@ -264,7 +265,7 @@ A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 
 **Changed session id.** Claude Code can give a session a new `sessionId` with the same `id` (seen one time). The runner then cannot prove that the session is its own, so the human decides. This is true in each state. The entry remembers the new id, and the runner does not act on that session. After `claude stop` and `retry`, a new session can start. Beads OtherTongue-cce6.6 and OtherTongue-cce6.7 must test this case: no stop, no deletion and no second session.
 
-**Stop.** Each stop is `claude stop <id>` with the proof of section 7. Then the runner reads the list again. If one of these two reads does not show the session, the entry keeps its state, and the rule "Lost session" (section 5) decides. If the session still has a `pid`, the entry keeps its state, `reason` says that the session does not end (section 5, rule 3), and the next pass tries again. Until then the runner starts nothing and deletes nothing for that bead. A lost session counts as a session with no `pid`.
+**Stop.** Each stop is `claude stop <id>` with the proof of section 7. Then the runner reads the list again. If one of these two reads does not show the session, the entry keeps its state, and the rule "Lost session" (section 5) decides. If the session still has a `pid`, the entry keeps its state, `reason` says that the session does not end (section 5, rule 3), and the next pass tries again. Until then the runner starts nothing and deletes nothing for that bead. A lost session counts as a session with no `pid`. A `waiting` session is lost if 2 passes do not find it.
 
 **New try.** Stop the old session first, also if it has no `pid`, because Claude Code can start an ended session again. A lost session cannot be stopped. If it works after all, rule 2 of section 5 applies. When the old session has no `pid`, add 1 to `tries`. If `tries` is 1, the entry goes to `queued` at the front with `resume`. If it is 2 or more, the entry goes to `failed`. The worktree stays in both cases. A reboot leaves listed sessions with no `pid`. If a session has no `pid` in the first pass of a runner, it uses no try. It also does not count for "Broken tool", in any state.
 
@@ -336,14 +337,14 @@ Limits and rules:
 
 | Program | Permitted |
 |---|---|
-| `claude` | `agents --json [--all]`, `logs`, `stop`, and `--bg` with the shared flags |
+| `claude` | `agents --json [--all]`, `logs <id>`, `stop <id>`, and `--bg` with the shared flags |
 | `bd` | `show`, `list`, `ready`, `update --append-notes`, and `close` without `--force` |
 | `gh` | `pr list`, `pr view`, `pr checks` |
 | `git` | `status`, `branch --show-current`, `rev-parse`, `for-each-ref`, `merge-base`, `ls-files`, `check-ignore`, `worktree list`, `fetch`, `pull --ff-only` |
 | `node` | `scripts/doctor.mjs`, `scripts/factory-status.mjs`, the usage script (OtherTongue-cce6.2) and the cleanup script (OtherTongue-cce6.3) |
-| Process list | The commands in "Systems" (section 9) |
+| Process list | The commands in "Systems" (section 9): the Codex processes for each pass, and each process with its command line before park removes build files |
 
-It refuses each other command. [`scripts/queue-exec.mjs`](../scripts/queue-exec.mjs) lists only the commands that the runner uses now, with `gh pr diff --name-only`. A later bead adds its rows with a test. Bead OtherTongue-cce6.6 tests that it refuses `bd export`, `bd dolt`, `gh pr merge` and `git push`. Only the cleanup script has deletion commands. The runner has no `docker` command.
+It refuses each other command. [`scripts/queue-exec.mjs`](../scripts/queue-exec.mjs) lists only the commands that the runner uses now, with `gh pr diff --name-only`. A later bead adds its rows with a test. The `git` reads for build files take only a folder of the list in section 8. Bead OtherTongue-cce6.6 tests that it refuses `bd export`, `bd dolt`, `gh pr merge` and `git push`. Only the cleanup script and its shared helper [`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) have deletion commands. The runner has no `docker` command.
 
 ### After a merge
 
@@ -361,20 +362,22 @@ The runner does these steps for each entry of the row "Closed or merged" (sectio
 
 ## 8. Park, answer and resume
 
-If a `waiting` entry has an `answer` that its session did not get, the runner does not park it. When the session is quiet or has no `pid`, the runner stops it, and the entry goes to `queued` at the front.
+The park step is [`scripts/queue-park.mjs`](../scripts/queue-park.mjs). It does not park an entry of a closed bead or a merged PR, or a session that is `busy`.
+
+If a `waiting` entry has an `answer` that its session did not get, the runner does not park it. When the session is quiet or has no `pid`, the runner stops it, and the entry goes to `queued` at the front. An answer is for a question that is older than it. If a `question` record is newer than the answer, for example because the human continued the old session, the runner clears the answer and parks by the rules below. The words stay in the bead notes. A newer question with no record has no time, so the runner cannot see it. The queue prompt then tells the new session to stop if the notes hold a newer question.
 
 The runner parks each other `waiting` entry in these cases:
 
 - **The session has no `pid`:** the runner parks it at once. Nobody can answer in the session without a restart. This occurs after a reboot. Claude Code can also end the process of a session that waited for about an hour.
-- **The session is quiet, and other work can start in its place:** the runner does the start checks again without this entry, for its areas and for `max`. Another `queued` entry then passes all of them.
+- **The session is quiet, and other work can start in its place:** the runner does the start checks again without this entry, for its areas and for `max`. Another `queued` entry then passes all of them. A paused queue starts nothing, so it parks no session with a `pid`. One `queued` entry is the reason for only one park in a pass.
 
 Else the session stays open, and the human can answer with `claude attach <id>`.
 
 **Park:**
 
-1. Save the question. With no record, save the end of `claude logs` in `questions/` and mark the question "not structured". If there is no log, save only this mark.
-2. Stop the session (section 6, "Stop"). Continue only when it has no `pid`.
-3. Remove the build files below. If the bead has a live session or a process names the worktree, delete nothing and log the reason. If the proof of a path fails, keep that path.
+1. Save the question in the entry. With no record, save the end of `claude logs` in `questions/` and mark the question "not structured". If there is no log, save only this mark.
+2. Stop the session (section 6, "Stop"), also if it has no `pid`. A lost session cannot be stopped. Continue only when it has no `pid`. Else the entry stays `waiting`, and `reason` says why.
+3. Remove the build files below. If the bead has a live session or a process names the worktree, delete nothing and log the reason. A process with a path under the factory root that the runner cannot read counts for each worktree. If the proof of a path fails, keep that path.
 4. Set `parked`. All other files stay, also uncommitted ones.
 
 **Build files.** Only these paths, relative to the root of the worktree:
@@ -400,13 +403,13 @@ The runner has no deletion command of its own. Only the shared remove helper of 
 3. On Windows, remove the links in the path first, as in steps 1 to 3 of [Remove a worktree folder](../.claude/skills/cleanup/SKILL.md#remove-a-worktree-folder). If a link stays, stop.
 4. Remove the folder. Do not follow a link. The worktree itself stays, so do not run `git worktree remove`.
 
-**Answer.** `answer` writes the exact words and the local date to the bead, saves them in the entry, sets `tries` to 0, and moves the entry to the front as `queued`. An agent runs it only for an answer that the human gave in that chat. It accepts an entry that is `blocked`, `queued`, `parked` or `failed`, because these entries wait for a start or for the human. An entry in another state gives an error. For a `waiting` entry, the error gives the `claude attach` command.
+**Answer.** `answer` writes the exact words and the local date to the bead, saves them in the entry with the UTC time, sets `tries` to 0, and moves the entry to the front as `queued`. An agent runs it only for an answer that the human gave in that chat. It accepts an entry that is `blocked`, `queued`, `parked` or `failed`, because these entries wait for a start or for the human. An entry in another state gives an error. For a `waiting` entry, the error gives the `claude attach` command.
 
 A queue session must not answer. `answer` reads the session id of its caller from the variable `CLAUDE_CODE_SESSION_ID` (set in 2.1.358). If this id is the `sessionId` of an entry, or the changed id of its session, `answer` refuses. It logs the id, or `unknown` if the variable is not set.
 
 The entry keeps the answer through a new try, a usage limit and `retry` (section 3, `answer`). So a session that ends before it removes the label `human` does not lose it. A new answer replaces the saved one. The bead notes keep both.
 
-**Resume.** The runner starts a **new** session in the kept worktree. The prompt quotes the answer. It also says that the build files are gone and that the session must run `npm ci` first. If the human opened the old session again, rule 2 of section 5 applies first. Do not send the answer to the old session, because a running session refuses a relayed answer.
+**Resume.** The runner starts a **new** session, which continues in the kept worktree. The prompt quotes the answer. It also says that the build files are gone and that the session must run `npm ci` first. If the human opened the old session again, rule 2 of section 5 applies first. Do not send the answer to the old session, because a running session refuses a relayed answer.
 
 ## 9. Start, stop and restart
 
@@ -426,9 +429,9 @@ If a runner works, `start` prints its process id and starts nothing.
 
 **Stop.** `node scripts/queue.mjs stop` asks the runner to end. It ends within one pass and starts nothing more. The bead sessions continue. In a terminal, Ctrl+C also ends `run`.
 
-**After a reboot.** Nothing starts by itself. Run `start` again. Sessions from before the reboot can show as `failed`, `stopped` or `blocked`. Before its first start, the runner compares each entry with the real sessions, beads, worktrees and PRs. It starts no second session for a bead that has a live one. A `waiting` entry has no process then. With park (cce6.8), it goes to `parked` at once. Until then it stays `waiting`.
+**After a reboot.** Nothing starts by itself. Run `start` again. Sessions from before the reboot can show as `failed`, `stopped` or `blocked`. Before its first start, the runner compares each entry with the real sessions, beads, worktrees and PRs. It starts no second session for a bead that has a live one. A `waiting` entry has no process then, so it goes to `parked` at once.
 
-**Watch.** Use `node scripts/queue.mjs list`, `_queue/runner.out.log` and `_queue/queue.log`, for example `tail -f <factory-root>/_queue/queue.log` (PowerShell: `Get-Content <factory-root>\_queue\queue.log -Wait`). The command `questions` comes with cce6.8.
+**Watch.** Use `node scripts/queue.mjs list`, `_queue/runner.out.log` and `_queue/queue.log`, for example `tail -f <factory-root>/_queue/queue.log` (PowerShell: `Get-Content <factory-root>\_queue\queue.log -Wait`). `node scripts/queue.mjs questions` shows the open questions.
 
 ### Systems
 

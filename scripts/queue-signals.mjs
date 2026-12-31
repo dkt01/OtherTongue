@@ -1,7 +1,7 @@
 // What the runner does when a session finishes, waits, stalls, fails or meets a
 // usage limit: the classification of docs/factory-queue.md section 6, and the
-// stop of a session with the proof of section 7. No model is called. Park
-// (section 8) and the steps after a merge (section 7) are not here.
+// stop of a session with the proof of section 7. No model is called. Park is in
+// queue-park.mjs, and the steps after a merge (section 7) are not here.
 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { LOST_PASSES, countBroken, listedSession, newTry } from './queue-session
 import { readSessions, sessionResult } from './queue-sources.mjs';
 import { moveEntry, oneLine } from './queue-store.mjs';
 
-const QUIET_MS = 10 * 60_000;
+export const QUIET_MS = 10 * 60_000;
 const STALL_MS = 180 * 60_000;
 // One pass adds at most this, so the time of a sleeping computer does not count.
 const MAX_STEP_MS = 5 * 60_000;
@@ -231,7 +231,7 @@ function classify(ctx, entry, facts, sources) {
  * After a stop it puts the new session list in `sources`, so that the start step
  * counts the live sessions without the stopped one.
  */
-function stopSession(ctx, sources, entry, before, signal) {
+export function stopSession(ctx, sources, entry, before, signal) {
   const saved = entry.session;
   const listed = listedSession(readSessions(ctx), saved);
   // One list that misses the session is no proof. The 2-pass rule decides.
@@ -292,8 +292,12 @@ function apply(queue, memory, entry, action, log) {
     });
     moveEntry(queue, entry.bead, 1);
   } else {
+    // The park step says why it cannot stop a waiting session. Keep that.
+    const stuck = action.to === 'waiting' && /does not end|cannot prove/.test(entry.reason ?? '');
     entry.state = action.to;
-    entry.reason = action.reason;
+    if (!stuck) entry.reason = action.reason;
+    // The session works again, so its saved question is not open.
+    if (action.to === 'running') entry.question = null;
     if (broken) countBroken(queue, memory, entry.bead, log);
   }
   if (`${entry.state} ${entry.reason}` !== before) {
