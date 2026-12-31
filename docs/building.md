@@ -2552,6 +2552,10 @@ folders in these cases:
 - The runner stops, the entry changes, or a check cannot run.
 - A folder fails its own proof. Park then keeps only that folder.
 
+After a merge, the runner also runs
+`node scripts/cleanup-apply.mjs --bead <id> --json` for a closed bead that has a
+worktree ([After a merge](factory-queue.md#after-a-merge)).
+
 The tests of the two scripts run with `npm run test:scripts`.
 
 ## Factory tool debt

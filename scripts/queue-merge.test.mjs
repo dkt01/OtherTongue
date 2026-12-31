@@ -75,7 +75,11 @@ function fixture(entries, over = {}) {
     trees: [['a', tree]],
     cleanup: { results: [{ status: 'removed' }] },
     fail: new Set(),
+    events: {},
     ...over,
+  };
+  const record = (id, type) => {
+    world.events[id] = [...(world.events[id] ?? []), { event_type: type }];
   };
   const calls = [];
   const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
@@ -116,7 +120,12 @@ function fixture(entries, over = {}) {
     if (program === 'bd' && args[1] === 'close') {
       if (world.fail.has('close')) return no;
       world.beads.find((b) => b.id === args[2]).status = 'closed';
+      record(args[2], 'closed');
       return ok();
+    }
+    if (program === 'bd' && args[2] === 'history') {
+      if (world.fail.has('history')) return no;
+      return ok(JSON.stringify([{ event_type: 'created' }, ...(world.events[args[3]] ?? [])]));
     }
     if (program === 'bd') return ok(args.includes('list') ? JSON.stringify(world.beads) : '');
     if (program === 'gh' && args[1] === 'view')
@@ -166,7 +175,16 @@ function fixture(entries, over = {}) {
       ...e.fields,
     }));
   });
-  const memory = newMemory();
+  let memory = newMemory();
+  /** A new runner has no memory of the old one. */
+  const restart = () => {
+    memory = newMemory();
+  };
+  /** A close or a reopen by the human or `/cleanup`. */
+  const setStatus = (id, status) => {
+    world.beads.find((b) => b.id === ID(id)).status = status;
+    record(ID(id), status === 'closed' ? 'closed' : 'reopened');
+  };
   const pass = async (times = 1) => {
     for (let i = 0; i < times; i++) {
       await runPass(ctx, memory);
@@ -181,6 +199,8 @@ function fixture(entries, over = {}) {
     calls,
     logged,
     pass,
+    restart,
+    setStatus,
     entry,
     closes: () => found('bd', 'close'),
     cleanups: () => found('node', 'scripts/cleanup-apply.mjs'),
@@ -190,7 +210,7 @@ function fixture(entries, over = {}) {
 }
 
 /** Entry `a` in review with its merged PR, and entry `b` that it blocks. */
-function merged(record = readyRecord(), over = {}) {
+function mergedPair(record = readyRecord(), over = {}) {
   const q = fixture(
     [
       { short: 'a', state: 'review', fields: { pr: 5, session, resume: true, ...over.fields } },
@@ -204,7 +224,7 @@ function merged(record = readyRecord(), over = {}) {
 }
 
 test('a merge closes the bead, cleans up and starts the blocked entry in one pass', async () => {
-  const q = merged();
+  const q = mergedPair();
   await q.pass();
   const reason = `PR #5 merged ${localDate(new Date(MERGED_AT))} (abcdef01)`;
   assert.deepEqual(q.closes(), [['bd', '--sandbox', 'close', ID('a'), '--reason', reason]]);
@@ -241,7 +261,7 @@ test('each condition that does not hold keeps the bead open, with the reason', a
     ],
   ];
   for (const [over, why] of cases) {
-    const q = merged(over.record ?? readyRecord(), over);
+    const q = mergedPair(over.record ?? readyRecord(), over);
     await q.pass(2);
     assert.equal(q.closes().length, 0, String(why));
     assert.equal(q.cleanups().length, 0, String(why));
@@ -254,7 +274,7 @@ test('each condition that does not hold keeps the bead open, with the reason', a
 
 test('a PR that did not merge into main closes nothing', async () => {
   for (const view of [{ baseRefName: 'bead/z' }, { state: 'OPEN' }]) {
-    const q = merged(readyRecord(), { view });
+    const q = mergedPair(readyRecord(), { view });
     await q.pass();
     assert.equal(q.closes().length, 0);
     assert.equal(q.entry('a').state, 'review');
@@ -262,7 +282,7 @@ test('a PR that did not merge into main closes nothing', async () => {
 });
 
 test('an entry in review is done when the bead closes, and its blocker then starts', async () => {
-  const q = merged(readyRecord({ result_after_merge: 'steps' }));
+  const q = mergedPair(readyRecord({ result_after_merge: 'steps' }));
   await q.pass(2);
   assert.equal(q.entry('a').state, 'review');
   // One log line for the result, not one for each pass.
@@ -276,7 +296,7 @@ test('an entry in review is done when the bead closes, and its blocker then star
 });
 
 test('a failed bd close and a failed or kept cleanup are reported, and the queue goes on', async () => {
-  const unclosed = merged(readyRecord(), { world: { fail: new Set(['close']) } });
+  const unclosed = mergedPair(readyRecord(), { world: { fail: new Set(['close']) } });
   await unclosed.pass();
   assert.match(unclosed.entry('a').reason, /bd close failed/);
   assert.equal(unclosed.entry('a').state, 'review');
@@ -286,7 +306,7 @@ test('a failed bd close and a failed or kept cleanup are reported, and the queue
     [{ cleanup: results }, /the worktree is kept: 2 changed files/],
     [{ fail: new Set(['cleanup']) }, /the cleanup failed \(exit 1\)/],
   ]) {
-    const q = merged(readyRecord(), { world });
+    const q = mergedPair(readyRecord(), { world });
     await q.pass(2);
     assert.equal(q.entry('a').state, 'done');
     assert.match(q.entry('a').reason, why);
@@ -296,7 +316,7 @@ test('a failed bd close and a failed or kept cleanup are reported, and the queue
 });
 
 test('the runner waits for the session of the entry to have no process', async () => {
-  const q = merged();
+  const q = mergedPair();
   q.world.beads[0].status = 'closed';
   const busy = { ...session, state: 'working', status: 'busy', pid: 7 };
   q.ctx.update((queue) => {
@@ -322,7 +342,7 @@ test('a primary checkout that is not a clean main is not pulled, and the reason 
     [{ status: ' M a\n' }, /changed or untracked files/],
     [{ fail: new Set(['pull']) }, /pull --ff-only failed/],
   ]) {
-    const q = merged(readyRecord(), { world });
+    const q = mergedPair(readyRecord(), { world });
     await q.pass();
     assert.equal(q.entry('a').state, 'done');
     assert.match(q.entry('a').reason, why);
@@ -332,11 +352,35 @@ test('a primary checkout that is not a clean main is not pulled, and the reason 
   }
 });
 
-test('nothing starts until a failed fetch succeeds', async () => {
-  const q = merged(readyRecord(), { world: { fail: new Set(['fetch']) } });
+test('a failed pull is tried again after the entry is done', async () => {
+  const q = fixture([{ short: 'a', state: 'review' }, { short: 'b' }], {
+    fail: new Set(['pull']),
+  });
+  q.world.beads[0].status = 'closed';
+  await q.pass();
+  assert.equal(q.entry('a').state, 'done');
+  q.world.fail.clear();
+  await q.pass(2);
+  assert.equal(q.pulls().length, 2);
+  assert.equal(q.logged.filter((r) => r.action === 'update-primary').at(-1).result, 'updated');
+});
+
+test('a new runner fetches one time before the first start, also with no merge', async () => {
+  const q = fixture([{ short: 'b' }], { fail: new Set(['fetch']) });
   await q.pass(2);
   assert.equal(q.launches().length, 0);
-  assert.equal(q.entry('b').reason, 'origin is not fetched after a merge');
+  assert.equal(q.entry('b').reason, 'origin is not fetched');
+  q.world.fail.clear();
+  await q.pass(3);
+  assert.equal(q.launches().length, 1);
+  assert.equal(q.calls.filter((c) => c.includes('fetch')).length, 3);
+});
+
+test('nothing starts until a failed fetch succeeds', async () => {
+  const q = mergedPair(readyRecord(), { world: { fail: new Set(['fetch']) } });
+  await q.pass(2);
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('b').reason, 'origin is not fetched');
   q.world.fail.clear();
   await q.pass();
   assert.equal(q.entry('b').state, 'running');
@@ -349,7 +393,7 @@ test('a stack marker, also a cleared one, stops the close and the cleanup', asyn
     'stack bottom',
     'stack a',
   ]) {
-    const q = merged(readyRecord(), { bead: { notes } });
+    const q = mergedPair(readyRecord(), { bead: { notes } });
     await q.pass(2);
     assert.equal(q.closes().length, 0, notes);
     assert.equal(q.cleanups().length, 0, notes);
@@ -398,17 +442,81 @@ test('a blocker that stays open is listed on the entry that waits for it', async
   assert.match(stacked.entry('b').reason, /stack marker/);
 });
 
-test('a blocker that the human opened again is not closed a second time', async () => {
-  const q = blocker();
-  await q.pass();
-  q.world.beads[1].status = 'open';
+test('a bead that was closed and opened again is not closed, also by a new runner', async () => {
+  // The runner closed it, and the human opened it again before a restart.
+  const own = blocker();
+  await own.pass();
+  own.setStatus('z', 'open');
+  own.ctx.update((queue) => {
+    queue.entries[0].state = 'blocked';
+  });
+  own.restart();
+  await own.pass(2);
+  assert.equal(own.closes().length, 1);
+  assert.match(own.entry('b').reason, /closed before and opened again/);
+
+  // /cleanup closed it and the human opened it again, and no pass saw the close.
+  for (const q of [blocker(), mergedPair()]) {
+    const id = q.world.beads.some((b) => b.id === ID('z')) ? 'z' : 'a';
+    q.setStatus(id, 'closed');
+    q.setStatus(id, 'open');
+    await q.pass(2);
+    assert.equal(q.closes().length + q.cleanups().length, 0, id);
+    assert.equal(q.entry('b').state, 'blocked', id);
+  }
+
+  const unknown = mergedPair(readyRecord(), { world: { fail: new Set(['history']) } });
+  await unknown.pass();
+  assert.equal(unknown.closes().length, 0);
+  assert.match(unknown.entry('a').reason, /bd history cannot be read/);
+});
+
+test('a closed blocker with no merged PR gets no cleanup', async () => {
+  const q = blocker({ status: 'closed' });
+  q.world.merged = [];
   await q.pass(2);
-  assert.equal(q.closes().length, 1);
+  assert.equal(q.cleanups().length, 0);
+  assert.equal(q.entry('b').state, 'running');
+});
+
+test('the cleanup of a blocker with no entry waits for its live session', async () => {
+  const q = blocker({ status: 'closed' });
+  q.world.sessions = [{ id: 'dddddddd', name: 'z work', cwd: q.ctx.primary, pid: 3 }];
+  await q.pass(2);
+  assert.equal(q.cleanups().length, 0);
+  q.world.sessions = [];
+  await q.pass();
+  assert.equal(q.cleanups().length, 1);
+});
+
+test('a kept worktree of a blocker with no entry is in the log, and the entry starts', async () => {
+  const q = blocker();
+  q.world.cleanup = { results: [{ status: 'kept', reason: '2 changed files' }] };
+  await q.pass(2);
+  const lines = q.logged.filter((r) => r.action === 'cleanup');
+  assert.deepEqual(
+    lines.map((r) => r.result),
+    ['the worktree is kept: 2 changed files'],
+  );
+  assert.equal(q.entry('b').state, 'running');
+});
+
+test('each queued entry that a kept blocker holds says why, also after a second read', async () => {
+  const q = fixture([{ short: 'a' }, { short: 'b' }]);
+  q.world.beads = [
+    bead('a'),
+    bead('b', blocks('z')),
+    bead('z', { labels: ['human'], metadata: readyRecord() }),
+  ];
+  q.world.merged = [mergedView({ headRefName: 'bead/z-x' })];
+  await q.pass();
+  assert.equal(q.entry('a').state, 'running');
+  assert.match(q.entry('b').reason, /^blocked by OtherTongue-z\. PR #5 .*label human/);
 });
 
 test('a PR closed without a merge marks the entry one time, and nothing is closed or started', async () => {
   for (const state of ['review', 'queued', 'parked']) {
-    const q = merged(readyRecord(), { view: { state: 'CLOSED' }, fields: {} });
+    const q = mergedPair(readyRecord(), { view: { state: 'CLOSED' }, fields: {} });
     q.ctx.update((queue) => {
       queue.entries[0].state = state;
     });
@@ -432,11 +540,11 @@ test('requested changes of a reviewer with access mark an entry in review', asyn
     latestReviews: [{ state, authorAssociation, submittedAt: MERGED_AT }],
   });
   for (const pr of [review('NONE'), review('OWNER', 'APPROVED')]) {
-    const q = merged(readyRecord(), { world: { prs: [pr] } });
+    const q = mergedPair(readyRecord(), { world: { prs: [pr] } });
     await q.pass();
     assert.equal(q.entry('a').state, 'review');
   }
-  const q = merged(readyRecord(), { world: { prs: [review('OWNER')] } });
+  const q = mergedPair(readyRecord(), { world: { prs: [review('OWNER')] } });
   await q.pass(2);
   assert.equal(q.entry('a').state, 'failed');
   assert.match(q.entry('a').reason, /changes are requested on PR #5: run \/build-bead/);

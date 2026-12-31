@@ -83,10 +83,10 @@ function beadReason(entry, sources) {
   // The label `human` has its own check, with its exception.
   const unfit = removalReason({ ...bead, labels: [] });
   if (unfit) return unfit;
-  if (sources.merged.has(entry.bead)) return 'its PR is merged: use /cleanup';
+  if (sources.merged.has(entry.bead)) return 'its PR is merged';
   const blockers = openBlockers(bead, sources.beads);
   if (blockers.length) {
-    const why = blockers.map((id) => sources.stays?.get(id)).filter(Boolean);
+    const why = blockers.map((id) => sources.keptOpen?.get(id)).filter(Boolean);
     return [`blocked by ${blockers.join(', ')}`, ...why].join('. ');
   }
   if (isStacked(bead.notes)) return 'stacked bead';
@@ -265,7 +265,8 @@ export function startEntries(ctx, memory, sources) {
     let reason = startReason(entry, queue, current, launched);
     if (!reason) {
       // Check again immediately before the start.
-      current = readSources(ctx);
+      // The step after a merge found why a blocker stays open. Keep that.
+      current = { ...readSources(ctx), keptOpen: sources.keptOpen };
       reason = startReason(entry, queue, current, launched);
     }
     if (reason) {

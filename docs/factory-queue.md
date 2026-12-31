@@ -2,7 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: built, not tried.** Built: the result record, the queue commands, and a runner that starts, classifies (section 6), parks (section 8) and stops sessions and does the steps after a merge (section 7). The trial with real sessions (cce6.11) is not done. Epic OtherTongue-cce6 builds the queue. Names of commands and fields here are the contract for its child beads.
+**Status: built, not tried.** The result record, the queue commands and the runner are built. The runner starts, classifies (section 6), parks (section 8) and stops sessions. It also does the steps after a merge (section 7). The trial with real sessions (cce6.11) is not done. Epic OtherTongue-cce6 builds the queue. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 
@@ -90,7 +90,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `buildFilesRemoved` | `true` after park removed build files. The next launch prompt says so. |
 | `marked` | The closed PR or the request for changes that already made the entry `failed` (section 7) |
 
-These values are only in the memory of the runner: the 10 minutes, the 180 minutes, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. All other facts that it needs are in the entry.
+These values are only in the memory of the runner: the 10 minutes, the 180 minutes, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. The memory also has the state of the primary checkout, and the beads that the runner cleaned up or reported. A new runner fetches `origin` before its first start. It can run the cleanup script for a bead again, and it logs each kept bead again. All other facts that it needs are in the entry or in `bd`.
 
 ## 4. Commands
 
@@ -309,7 +309,7 @@ It checks each proof again immediately before the action. If a proof fails or is
 | Action | Proof |
 |---|---|
 | **Stop a session** with `claude stop <id>` | `id` and `sessionId` in `claude agents --json --all` are equal to those of the entry, and section 6 or 8 requires the stop. The session is quiet, stalled or has no `pid`. |
-| **Close a bead** | Conditions 1 to 4 of `/cleanup` step 3 hold. The record has `result` = `ready`, `result_pr` = the merged PR and `result_after_merge` = `none`. The bead has no stack marker. Else the bead stays open for `/cleanup`. |
+| **Close a bead** | Conditions 1 to 4 of `/cleanup` step 3 hold. The result record is the check of the runner for condition 5: `result` = `ready`, `result_pr` = the merged PR and `result_after_merge` = `none`. The bead has no stack marker and was not closed before. Else the bead stays open for `/cleanup`. |
 | **Remove a worktree** with the apply mode of the cleanup script | All items of "Proof for a worktree" below |
 | **Remove build files** of a parked bead | Section 8 |
 | **Update the primary checkout** | It is on `main` and clean. Only `git fetch` and `git pull --ff-only`. |
@@ -336,7 +336,7 @@ Limits and rules:
 | Program | Permitted |
 |---|---|
 | `claude` | `agents --json [--all]`, `logs <id>`, `stop <id>`, and `--bg` with the shared flags |
-| `bd` | `show`, `list`, `ready`, `update --append-notes`, and `close` with a reason and no `--force` |
+| `bd` | `show`, `list`, `ready`, `history --events`, `update --append-notes`, and `close` with a reason and no `--force` |
 | `gh` | `pr list`, `pr view`, `pr checks` |
 | `git` | `status`, `branch --show-current`, `rev-parse`, `for-each-ref`, `merge-base`, `ls-files`, `check-ignore`, `worktree list`, `fetch`, `pull --ff-only` |
 | `node` | `scripts/doctor.mjs`, `scripts/factory-status.mjs`, the usage script (OtherTongue-cce6.2) and the cleanup script (OtherTongue-cce6.3) |
@@ -351,16 +351,26 @@ The step is [`scripts/queue-merge.mjs`](../scripts/queue-merge.mjs). To see a me
 The runner does these steps for each entry of the row "Closed or merged" (section 6). It also does them for each bead that blocks an entry and has a merged PR.
 
 1. If the bead has an entry, wait until its session has no `pid`. Section 6 stops the session.
-2. Fetch `origin`, and pull if the primary checkout is a clean `main`. Else report why. Until a fetch succeeds, start nothing.
-3. If the bead is open, close it with the proof above. Keep it open also if a note says "Still open". For a bead with no entry, keep it open if the PR merged before the entry that it blocks was added. One runner closes a bead one time.
-4. If the bead is closed and has a worktree, run the cleanup script for it. If the script fails or keeps the worktree, `reason` says why, and the queue continues.
-5. If the bead is closed, its entry goes to `done`. Else its entry goes to `review`, and `reason` says what is left and "use `/cleanup`". Each later pass tries again. It is `done` when `/cleanup`, the human or the runner closes the bead. For a bead with no entry, the entry that it blocks gets the reason.
+2. Fetch `origin`. If the primary checkout is a clean `main`, pull. Else report why. While this step fails, each pass tries it again. Until a fetch succeeds, start nothing. A new runner also does this step in its first pass, also when there is no merge.
+3. If the bead is open, close it with the proof of the table above. The runner closes a bead only one time, also after a restart. Keep the bead open in these cases:
+   - A note says "Still open".
+   - The bead was closed before. Immediately before a close, the runner reads `bd history <id> --events`. A `closed` or `reopened` event keeps the bead open, also if no pass saw the close. A history that cannot be read also keeps it open.
+   - The bead has no entry, and its PR merged before the blocked entry was added.
+4. If the bead is closed and has a worktree, run the cleanup script for it. If the script fails or keeps the worktree, the queue continues, and `reason` of the entry says why. A bead with no entry has no `reason`. Then only `queue.log` says why, and `/cleanup` lists the worktree.
+5. If the bead is closed, its entry goes to `done`. Else its entry goes to `review`, and `reason` says what is left and "use `/cleanup`". Each later pass checks the bead again. The entry goes to `done` when `/cleanup`, the human or the runner closes the bead. For an open bead with no entry, each entry that it blocks gets the reason.
 
 In the same pass, each `blocked` entry with no open blocker goes to `queued`.
 
-**A PR for the human.** A `blocked`, `queued`, `parked`, `review` or `failed` entry goes to `failed` if its PR is closed without a merge and the bead has no open PR, or if a reviewer with write access requested changes on it. This occurs one time for each closed PR or request (`marked`), so `retry` and `answer` hold. Nothing is closed or started.
+**A PR for the human.** This rule is for a `blocked`, `queued`, `parked`, `review` or `failed` entry. The entry goes to `failed` in these cases:
 
-**Stack marker.** The markers are `stacked on`, `stack bottom` and `stack <bottom-id>` in the bead notes. A cleared marker also counts. If the bead has a marker, the runner omits steps 3 and 4. `reason` says "use `/cleanup`". The runner does not look for children: [stacked-prs.md](stacked-prs.md) puts a marker on each layer.
+- Its PR is closed without a merge, and the bead has no open PR.
+- The owner, a member or a collaborator of the repository requested changes on its PR.
+
+The runner does this one time for each closed PR or request (`marked`). So `retry` and `answer` hold. It closes nothing and starts nothing.
+
+GitHub does not let the author of a PR request changes on it. The owner is the author of the agent PRs of the owner. So for these PRs, a request for changes does not occur.
+
+**Stack marker.** The markers are `stacked on`, `stack bottom` and `stack <bottom-id>` in the bead notes. A cleared marker also counts. If the bead has a marker, the runner omits steps 3 and 4, and `reason` says "use `/cleanup`". Step 2 still runs, so a stacked merge also updates the primary checkout. The runner does not look for children: [stacked-prs.md](stacked-prs.md) puts a marker on each layer.
 
 ## 8. Park, answer and resume
 

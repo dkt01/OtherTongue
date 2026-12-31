@@ -121,6 +121,8 @@ function fixture({ entry: over = {}, session = {}, queued = {} } = {}) {
   const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
   const run = (program, args, options) => {
     calls.push([program, ...args]);
+    // The case repository has no origin.
+    if (program === 'git' && args.includes('fetch')) return ok('');
     if (program === 'git') {
       const r = spawnSync('git', args, { cwd: options.cwd, encoding: 'utf8' });
       return { status: r.status, stdout: r.stdout, stderr: r.stderr, error: r.error };

@@ -72,6 +72,12 @@ export function readBeads(ctx) {
   return new Map(list.map((bead) => [bead.id, bead]));
 }
 
+/** The events of one bead, for example `closed` and `reopened`. */
+export function readEvents(ctx, id) {
+  const args = ['--readonly', '--sandbox', 'history', id, '--events', '--json'];
+  return parseList(read(ctx, 'bd', args, 90_000), 'bd history');
+}
+
 const ADR_FILE = /^docs\/adr\/\d{4}-[^/]+\.md$/;
 
 /** All changed files of a PR, or null if they cannot be read. */
@@ -165,9 +171,9 @@ function readBlockerPrs(ctx, known, merged) {
 /**
  * What became of the PRs that left the open list, for each entry of the queue.
  * `merged`: the beads whose PR is merged into main, with each merge. It also has
- * the blocking beads with no entry. `closedPrs`: a PR closed without a merge,
- * the one of the record of the session first. `unknownPrs`: a number that gh
- * cannot resolve. It counts as not merged.
+ * the blocking beads with no entry. `closedPrs`: a PR closed without a merge.
+ * If there are two, the one of the record of the session wins. `unknownPrs`: a
+ * number that gh cannot resolve. It counts as not merged.
  */
 function readLeftPrs(ctx, known, open) {
   const { beads } = known;
@@ -337,12 +343,16 @@ function ownerOf({ beads, worktrees, primary, factoryRoot }) {
   };
 }
 
+/** The open PRs, each with the bead that it belongs to. */
+export const readBeadPrs = (ctx, beads) =>
+  readPrs(ctx).map((pr) => ({ ...pr, bead: beadIdForPr(pr, beads) }));
+
 /** All sources at one time. */
 export function readSources(ctx) {
   const sessions = readSessions(ctx);
   const beads = readBeads(ctx);
   const codex = readCodex(ctx, beads);
-  const prs = readPrs(ctx).map((pr) => ({ ...pr, bead: beadIdForPr(pr, beads) }));
+  const prs = readBeadPrs(ctx, beads);
   const worktrees = parseWorktreeList(read(ctx, 'git', ['worktree', 'list', '--porcelain']));
   const usage = readUsage(ctx);
   const factoryRoot = join(dirname(ctx.primary), FACTORY_ROOT_NAME);

@@ -26,12 +26,13 @@ export const newMemory = () => ({
   unseen: new Map(),
   refused: new Map(),
   brokenBeads: [],
-  // For the steps after a merge: the merges that the primary checkout has, why it
-  // is not updated, and the beads that this runner closed, cleaned or reported.
+  // For the steps after a merge: if the primary checkout was updated one time,
+  // the merges that it was updated for, why it is not updated, and the beads that
+  // this runner cleaned or reported.
+  baseChecked: false,
   updated: new Set(),
   notUpdated: null,
   staleBase: null,
-  closed: new Set(),
   cleaned: new Set(),
   kept: new Map(),
   pausedByRunner: false,

@@ -64,6 +64,7 @@ const ALLOWED = {
     exactly('--sandbox', 'update', BEAD, '--append-notes', NOTE),
     exactly(...BD_LIST),
     exactly('--sandbox', 'close', BEAD, '--reason', CLOSE_REASON),
+    exactly('--readonly', '--sandbox', 'history', BEAD, '--events', '--json'),
   ],
   gh: [
     exactly('pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS),
