@@ -1,7 +1,7 @@
 // The install prompt (design/OtherTongue-6l7.36, option C, screens 8 to 13; bead 6l7.1).
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
-import { button, finishLesson, openLesson } from './lib/lesson';
+import { button, finishLesson, heading, openLesson } from './lib/lesson';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
@@ -42,6 +42,26 @@ test.describe('with an install button', () => {
     await sendInstallEvent(page);
     await finishLesson(page);
     await expect(box(page)).toHaveCount(0);
+  });
+
+  test('a held Enter on "Not now" does not press "Back to the path"', async ({ page }) => {
+    await openLesson(page);
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    await sendInstallEvent(page);
+    await finishLesson(page);
+    await button(page, 'Not now').focus();
+    await page.keyboard.down('Enter');
+    await expect(box(page)).toHaveCount(0);
+    await expect(button(page, 'Back to the path')).toBeFocused();
+    // A second `down` with no `up` between is a key repeat.
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(heading(page)).toHaveText('Lesson complete');
+    await expect(button(page, 'Back to the path')).toBeFocused();
+
+    // A new press of the key presses the button.
+    await page.keyboard.press('Enter');
+    await expect(heading(page)).not.toHaveText('Lesson complete');
   });
 
   test('"Install" opens the browser dialog and moves the focus to "Back to the path"', async ({

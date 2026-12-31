@@ -17,6 +17,7 @@
   import { gainLines } from './gains';
   import type { ItemView } from './items';
   import Marigold from './Marigold.svelte';
+  import { ignoreKeyRepeat } from './press';
   import { scrollFromBar } from './reveal';
   import { hasLongWords, tabStopWhenScrolls } from './word-table';
 
@@ -124,7 +125,14 @@
 <!-- svelte-ignore a11y_no_static_element_interactions (a scroll key from a button of the bar) -->
 <div class="abar" onkeydown={(event) => scrollFromBar(event, scroller)}>
   <div class="actions">
-    <button type="button" class="btn primary" bind:this={pathButton} onclick={onpath}>
+    <!-- The key that closed the install box can still be down when the focus comes here. -->
+    <button
+      type="button"
+      class="btn primary"
+      bind:this={pathButton}
+      onkeydown={ignoreKeyRepeat}
+      onclick={onpath}
+    >
       Back to the path
     </button>
     <button type="button" class="btn link" onclick={onagain}>Do the lesson again</button>
