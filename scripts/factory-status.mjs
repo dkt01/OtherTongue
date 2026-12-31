@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 export const BEAD_PREFIX = 'OtherTongue-';
 export const FACTORY_ROOT_NAME = 'OtherTongue-wt';
 const DEFAULT_SINCE_DAYS = 7;
-export const PR_LIMIT = 1000;
+const PR_LIMIT = 1000;
 
 /** Directory names that hold build output. Untracked and ignored files below them are not listed. */
 const BUILD_OUTPUT = new Set([
@@ -32,6 +32,19 @@ const BUILD_OUTPUT = new Set([
 // `--no-optional-locks` stops `git status` from writing a refreshed index.
 export const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
 export const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
+/** Every bead. A script that reads the same list uses these arguments too. */
+export const BD_LIST = [...BD, 'list', '--all', '--limit', '0', '--json'];
+/** The merged PRs, newest first. */
+export const MERGED_PRS = [
+  'pr',
+  'list',
+  '--state',
+  'merged',
+  '--limit',
+  String(PR_LIMIT),
+  '--json',
+  'number,title,headRefName,headRefOid,baseRefName,mergedAt',
+];
 const POWERSHELL_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
@@ -355,13 +368,7 @@ export async function collect({
   const primary = resolve(allWorktrees[0].path);
   const factoryRoot = join(dirname(primary), FACTORY_ROOT_NAME);
 
-  const beadList = await read(
-    'bd',
-    'bd',
-    [...BD, 'list', '--all', '--limit', '0', '--json'],
-    JSON.parse,
-    primary,
-  );
+  const beadList = await read('bd', 'bd', BD_LIST, JSON.parse, primary);
   const beadsById = new Map((beadList ?? []).map((b) => [b.id, b]));
   const known = beadList ? beadsById : null;
 
@@ -429,16 +436,7 @@ export async function collect({
 }
 
 async function collectMergedPrs({ json, warn }) {
-  const merged = await json('gh merged PRs', 'gh', [
-    'pr',
-    'list',
-    '--state',
-    'merged',
-    '--limit',
-    String(PR_LIMIT),
-    '--json',
-    'number,title,headRefName,headRefOid,baseRefName,mergedAt',
-  ]);
+  const merged = await json('gh merged PRs', 'gh', MERGED_PRS);
   if (merged?.length === PR_LIMIT) {
     warn('gh merged PRs', `only the newest ${PR_LIMIT} were read`);
   }

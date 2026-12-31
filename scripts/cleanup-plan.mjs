@@ -3,22 +3,24 @@
 // node scripts/cleanup-plan.mjs --help
 //
 // It changes nothing. Every command passes `assertPlanCommand`. It never prints a command line:
-// for a process, it prints only the program name and the path under the factory root.
+// for a process, it prints only the program name and the paths under the factory root.
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   assertReadOnly,
-  BD,
+  BD_LIST,
   BEAD_PREFIX,
+  beadIdFromBranch,
   collect,
   FACTORY_ROOT_NAME,
   GIT,
+  MERGED_PRS,
+  mergeProof,
   parseNotes,
   parseSince,
   parseWorktreeList,
-  PR_LIMIT,
   run,
 } from './factory-status.mjs';
 
@@ -133,26 +135,50 @@ function parseWindowsProcesses(out) {
   }));
 }
 
-function parsePosixProcesses(out) {
-  const line = /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s+([\d:.-]+)\s+(.*)$/;
-  return out
-    .split('\n')
-    .map((text) => text.match(line))
-    .filter(Boolean)
-    .map(([, pid, ppid, start, time, args]) => ({
-      pid: Number(pid),
-      ppid: Number(ppid),
-      name: basename(args.split(' ')[0]),
-      start: new Date(start).toISOString(),
-      cpuSeconds: time.split(/[:-]/).reduce((sum, part) => sum * 60 + Number(part), 0),
-      commandLine: args,
-    }));
+/** The `time` column of ps, as seconds: [days-]hours:minutes:seconds or minutes:seconds. */
+function cpuSeconds(time) {
+  const [days, clock] = time.includes('-') ? time.split('-') : [0, time];
+  const seconds = clock.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  return Math.floor(Number(days) * 86_400 + seconds);
 }
 
-/** The first path under the factory root in a command line. It can hold no option value. */
-const FACTORY_PATH = new RegExp(
-  `${FACTORY_ROOT_NAME}[\\\\/]([A-Za-z0-9._-]+)[A-Za-z0-9._@\\\\/-]*`,
-);
+/** Throws for a line that it cannot read, so that the process list is then unknown. */
+function parsePosixProcesses(out) {
+  const line = /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s+([\d:.-]+)(?:\s+(.*))?$/;
+  return out
+    .split(/\r?\n/)
+    .filter((text) => text.trim())
+    .map((text) => {
+      const match = text.match(line);
+      if (!match) throw new Error('unknown ps line');
+      const [, pid, ppid, start, time, args = ''] = match;
+      return {
+        pid: Number(pid),
+        ppid: Number(ppid),
+        name: basename(args.split(' ')[0]),
+        start: new Date(start).toISOString(),
+        cpuSeconds: cpuSeconds(time),
+        commandLine: args,
+      };
+    });
+}
+
+/**
+ * Each mention of the factory root in a command line. The folder is null if it cannot be read.
+ * The path holds only path characters, so it can hold no option value.
+ */
+export function factoryMentions(commandLine, platform = process.platform) {
+  // A separator can be doubled or escaped. Windows ignores case.
+  const root = new RegExp(`${FACTORY_ROOT_NAME}[\\\\/]+`, platform === 'win32' ? 'gi' : 'g');
+  return [...commandLine.matchAll(root)].map((m) => {
+    const name = commandLine.slice(m.index + m[0].length).match(/^[^\\/\s"'<>|:*?]*/)[0];
+    const path = commandLine.slice(m.index).match(/^[A-Za-z0-9._@\\/-]*/)[0];
+    // A ".." can leave the folder.
+    const leaves = name === '.' || /(^|[\\/])\.\.([\\/]|$)/.test(path);
+    const folder = !name || leaves ? null : platform === 'win32' ? name.toLowerCase() : name;
+    return { folder, path: folder && path };
+  });
+}
 
 /** This process and its parents. They are never rogue. */
 function ancestors(processes, pid) {
@@ -170,8 +196,13 @@ const pass = (name, extra) => ({ name, status: 'pass', reason: null, ...extra })
 const fail = (name, reason, extra) => ({ name, status: 'fail', reason, ...extra });
 const judge = (name, reason, extra) => ({ name, status: 'judgment', reason, ...extra });
 
-/** The sources that all proofs need (cleanup skill, step 1). */
-const CORE = /^(bd|gh merged PRs|gh open PRs|git branches): /;
+const ANONYMOUS_CODEX = 'a Codex process with no bead id runs: ask the human';
+
+/**
+ * The sources that all proofs need (cleanup skill, step 1). The limit of the merged PRs is not
+ * a failed source: an item whose PR was not read has no proof.
+ */
+const CORE = /^(bd|gh merged PRs|gh open PRs|git branches): (?!only the newest )/;
 
 export async function plan({
   since,
@@ -222,28 +253,9 @@ export async function plan({
   };
 
   const lines = (out) => out.split(/\r?\n/).filter(Boolean);
-  const beadList = await read(
-    'bd',
-    'bd',
-    [...BD, 'list', '--all', '--limit', '0', '--json'],
-    JSON.parse,
-  );
-  // The same command as factory-status, so the cache answers.
-  const merged = await read(
-    'gh merged PRs',
-    'gh',
-    [
-      'pr',
-      'list',
-      '--state',
-      'merged',
-      '--limit',
-      String(PR_LIMIT),
-      '--json',
-      'number,title,headRefName,headRefOid,baseRefName,mergedAt',
-    ],
-    JSON.parse,
-  );
+  // The same commands as factory-status, so the cache answers.
+  const beadList = await read('bd', 'bd', BD_LIST, JSON.parse);
+  const merged = await read('gh merged PRs', 'gh', MERGED_PRS, JSON.parse);
   // factory-status lists the sessions with no working directory. Use its answer.
   const agents = await read('claude', 'claude', ['agents', '--json'], JSON.parse, null);
   const allAgents = await read('claude', 'claude', ['agents', '--json', '--all'], JSON.parse);
@@ -259,7 +271,7 @@ export async function plan({
     MERGED_REFS,
     (out) => new Set(lines(out)),
   );
-  const tags = await read('docker', 'docker', IMAGE_LIST, lines);
+  const tags = await read('docker images', 'docker', IMAGE_LIST, lines);
   const processes =
     platform === 'win32'
       ? await read('processes', 'powershell.exe', WINDOWS_PROCESSES, parseWindowsProcesses)
@@ -277,7 +289,12 @@ export async function plan({
   const closed = (id) => beads.get(id)?.status === 'closed';
   const openPrs = status.openPrs;
 
-  /** The beads of a worktree folder or image tag, or null if the name identifies none. */
+  const sameName = (a, b) => (platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+  /**
+   * The beads of a worktree folder or image tag, or null if they are not all known. A stack
+   * worktree also has the bead of its checked-out branch, whatever the notes of that bead say.
+   */
   const beadsOf = (folder) => {
     const bottom = folder.match(/^stack-(.+)$/)?.[1];
     const id = `${BEAD_PREFIX}${bottom ?? folder}`;
@@ -285,7 +302,9 @@ export async function plan({
     if (!bottom) return [id];
     // A child that was cleared from a stack keeps its "stack <bottom>" note. It is not a layer.
     const layers = ids.filter((b) => notes.get(b).stack === id && !notes.get(b).stackedOnCleared);
-    return [...new Set([id, ...layers])];
+    const branch = allWorktrees.find((w) => sameName(basename(w.path), folder))?.branch;
+    const current = branch ? beadIdFromBranch(branch, beads) : id;
+    return current ? [...new Set([id, ...layers, current])] : null;
   };
 
   /** Why the beads are not finished, or null. */
@@ -305,7 +324,10 @@ export async function plan({
 
   const belongs = (session, id) =>
     namesBead(session.name, id) ||
-    [session.id, session.sessionId].some((x) => x && beads.get(id).notes?.includes(x));
+    // A note often has only the first 8 characters of a session id.
+    [session.id, session.sessionId, session.sessionId?.slice(0, 8)].some(
+      (x) => x && beads.get(id).notes?.includes(x),
+    );
 
   /** Why a live session can use the folder or the beads, or null. */
   const sessionUse = (group, folder) => {
@@ -314,8 +336,8 @@ export async function plan({
         return `live claude session ${s.id ?? s.sessionId}`;
       }
     }
-    const process = codex.find((s) => group.includes(s.beadId));
-    return process ? `live codex process ${process.pid}` : null;
+    const session = codex.find((s) => group.includes(s.beadId));
+    return session ? `live codex process ${session.pid}` : null;
   };
 
   // --- Processes -----------------------------------------------------------
@@ -325,39 +347,50 @@ export async function plan({
   if (processes) {
     const mine = ancestors(processes, pid);
     const rogue = [];
+    const seen = new Set();
     for (const p of processes) {
-      const match = p.commandLine.match(FACTORY_PATH);
-      if (!match || mine.has(p.pid)) continue;
-      const folder = match[1];
-      holders.set(folder.toLowerCase(), [...(holders.get(folder.toLowerCase()) ?? []), p.pid]);
-      const group = beadsOf(folder);
+      const mentions = factoryMentions(p.commandLine, platform);
+      if (!mentions.length) continue;
+      seen.add(p.pid);
+      if (mine.has(p.pid)) continue;
+      // One path for each folder. Each folder is held, and each must pass.
+      const folders = new Map();
+      for (const { folder, path } of mentions) {
+        if (folder && !folders.has(folder)) folders.set(folder, path);
+      }
+      const groups = [];
+      let blocked = mentions.some((m) => !m.folder)
+        ? 'a path under the factory root cannot be read'
+        : null;
+      for (const folder of folders.keys()) {
+        holders.set(folder.toLowerCase(), [...(holders.get(folder.toLowerCase()) ?? []), p.pid]);
+        const group = beadsOf(folder);
+        if (group) {
+          groups.push(...group);
+          blocked ??=
+            unfinished(group, folder.startsWith('stack-')) ??
+            sessionUse(group, join(factoryRoot, folder));
+        } else blocked ??= 'the folder identifies no bead';
+      }
       const item = {
         pid: p.pid,
         start: p.start,
         cpuSeconds: p.cpuSeconds,
-        bead: group?.[0] ?? null,
-        path: match[0],
+        bead: groups[0] ?? null,
+        path: [...folders.values()].join(', ') || FACTORY_ROOT_NAME,
       };
       const name = `${p.pid} ${p.name}`;
-      const reason =
-        core ??
-        noSessions ??
-        (group
-          ? (unfinished(group, folder.startsWith('stack-')) ??
-            sessionUse(group, join(factoryRoot, folder)))
-          : 'the folder identifies no bead');
+      const reason = core ?? noSessions ?? blocked;
       if (reason) processItems.push(fail(name, reason, item));
       else {
         item.doneSessions = (allAgents ?? [])
-          .filter((s) => s.state === 'done' && !own(s) && group.some((id) => belongs(s, id)))
+          .filter((s) => s.state === 'done' && !own(s) && groups.some((id) => belongs(s, id)))
           .map((s) => s.id ?? s.sessionId);
-        rogue.push({ ...pass(name, item), process: p });
+        const rated = anonymousCodex ? judge(name, ANONYMOUS_CODEX, item) : pass(name, item);
+        rogue.push({ ...rated, process: p });
       }
     }
     // A child of a rogue process can name no folder. It has the bead of its parent.
-    const seen = new Set(
-      processes.filter((p) => FACTORY_PATH.test(p.commandLine)).map((p) => p.pid),
-    );
     for (let i = 0; i < rogue.length; i++) {
       const parent = rogue[i];
       for (const p of processes) {
@@ -366,14 +399,15 @@ export async function plan({
         if (!p.start || !parent.process.start || p.start < parent.process.start) continue;
         seen.add(p.pid);
         rogue.push({
-          ...pass(`${p.pid} ${p.name}`, {
-            pid: p.pid,
-            start: p.start,
-            cpuSeconds: p.cpuSeconds,
-            bead: parent.bead,
-            path: `child of ${parent.pid}`,
-            doneSessions: parent.doneSessions,
-          }),
+          name: `${p.pid} ${p.name}`,
+          status: parent.status,
+          reason: parent.reason,
+          pid: p.pid,
+          start: p.start,
+          cpuSeconds: p.cpuSeconds,
+          bead: parent.bead,
+          path: `child of ${parent.pid}`,
+          doneSessions: parent.doneSessions,
           process: p,
         });
       }
@@ -391,7 +425,7 @@ export async function plan({
     const bead = pr.beadId && beads.get(pr.beadId);
     if (!bead || bead.status === 'closed') continue;
     if (close.some((c) => c.name === bead.id)) continue;
-    const item = { pr: pr.number };
+    const item = { pr: pr.number, bead: bead.id };
     const other = openPrs.find((p) => p.beadId === bead.id);
     const reason =
       core ??
@@ -399,7 +433,12 @@ export async function plan({
       (['open', 'in_progress'].includes(bead.status) ? null : `status is ${bead.status}`) ??
       (other ? `PR #${other.number} is open` : null) ??
       (bead.labels?.includes('human') ? 'label human' : null);
-    const doubt = reason ? null : afterMergeDoubt(bead, pr.number);
+    let doubt = null;
+    if (!reason) {
+      if (/still open/i.test(bead.notes ?? '')) doubt = 'a note says "Still open"';
+      else if (notes.get(bead.id).stackedOn) doubt = 'a stack marker in the notes is not cleared';
+      else doubt = afterMergeDoubt(bead, pr.number);
+    }
     close.push(
       reason
         ? fail(bead.id, reason, item)
@@ -413,11 +452,13 @@ export async function plan({
 
   const worktreeItem = (w) => {
     const folder = basename(w.path);
-    const extra = { path: w.path, branch: w.branch };
-    if (!w.exists) return pass(folder, { ...extra, action: 'git worktree prune' });
-    if (core) return fail(folder, core, extra);
     const isStack = folder.startsWith('stack-');
     const group = isStack ? beadsOf(folder) : w.beadId && [w.beadId];
+    const extra = { path: w.path, branch: w.branch, bead: group?.[0] ?? null };
+    if (core) return fail(folder, core, extra);
+    if (!w.exists) return pass(folder, { ...extra, action: 'git worktree prune' });
+    // Without a branch, the current layer of a stack is unknown.
+    if (isStack && !w.branch) return fail(folder, 'detached HEAD', extra);
     if (!group) return fail(folder, 'the bead of the worktree is unknown', extra);
     const notDone = unfinished(group, isStack);
     if (notDone) return fail(folder, notDone, extra);
@@ -452,7 +493,7 @@ export async function plan({
     if (holding) return fail(folder, `process ${holding.join(', ')} names the folder`, extra);
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
     if (anonymousCodex) {
-      return judge(folder, 'a Codex process with no bead id runs: ask the human', extra);
+      return judge(folder, ANONYMOUS_CODEX, extra);
     }
     return pass(folder, extra);
   };
@@ -462,7 +503,7 @@ export async function plan({
   // --- Branches ------------------------------------------------------------
 
   const localBranches = status.branches.map((b) => {
-    const extra = { tip: b.tip };
+    const extra = { tip: b.tip, bead: b.beadId };
     if (core) return fail(b.name, core, extra);
     if (!b.beadId) return fail(b.name, 'the bead of the branch is unknown', extra);
     if (!closed(b.beadId)) {
@@ -480,51 +521,60 @@ export async function plan({
     return pass(b.name, extra);
   });
 
-  const remoteBranches = (remoteRefs ?? []).map(({ name, tip }) => {
-    const extra = { tip };
-    if (core) return fail(name, core, extra);
-    const short = name.match(/^bead\/(?:OtherTongue-)?([a-z0-9]+(?:\.\d+)*)(?:-|$)/)?.[1];
-    const id = `${BEAD_PREFIX}${short}`;
-    if (!beads.has(id)) return fail(name, 'the bead of the branch is unknown', extra);
-    if (!closed(id)) return fail(name, `bead ${short} is ${beads.get(id).status}`, extra);
-    const proof = merged.find(
-      (p) => p.headRefName === name && p.headRefOid === tip && p.baseRefName === 'main',
-    );
-    if (!proof) return fail(name, 'the tip is not the head of a PR merged into main', extra);
-    const user = openPrs.find((p) => p.base === name || p.headRefName === name);
-    if (user) return fail(name, `open PR #${user.number} uses it`, extra);
-    return pass(name, { ...extra, proof: `head of merged PR #${proof.number}` });
-  });
+  // Null means that the source did not answer. It does not mean "none".
+  const remoteBranches =
+    remoteRefs &&
+    remoteRefs.map(({ name, tip }) => {
+      const id = beadIdFromBranch(name, beads);
+      const extra = { tip, bead: id };
+      if (core) return fail(name, core, extra);
+      if (!id) return fail(name, 'the bead of the branch is unknown', extra);
+      if (!closed(id)) {
+        return fail(name, `bead ${shortId(id)} is ${beads.get(id).status}`, extra);
+      }
+      const proof = mergeProof(name, tip, merged);
+      if (!proof.tipIsMergedHead) {
+        return fail(name, 'the tip is not the head of a PR merged into main', extra);
+      }
+      const user = openPrs.find((p) => p.base === name || p.headRefName === name);
+      if (user) return fail(name, `open PR #${user.number} uses it`, extra);
+      return pass(name, { ...extra, proof: `head of merged PR #${proof.mergedPr}` });
+    });
 
   // --- Containers and images -----------------------------------------------
 
-  const dockerWarning = failed(/^docker: /);
-  const containers = status.containers.map((c) => {
-    if (core) return fail(c.name, core);
+  const containerItem = (c) => {
     const found = containerBeads(c.name, ids);
-    if (found.length !== 1) {
-      return fail(c.name, found.length ? 'the name can mean two beads' : 'the name names no bead');
-    }
     const [id] = found;
-    if (!closed(id)) return fail(c.name, `bead ${shortId(id)} is ${beads.get(id).status}`);
-    return pass(c.name, { bead: id });
-  });
+    const extra = { bead: found.length === 1 ? id : null };
+    if (core) return fail(c.name, core, extra);
+    if (found.length !== 1) {
+      const reason = found.length ? 'the name can mean two beads' : 'the name names no bead';
+      return fail(c.name, reason, extra);
+    }
+    if (!closed(id)) return fail(c.name, `bead ${shortId(id)} is ${beads.get(id).status}`, extra);
+    return pass(c.name, extra);
+  };
+  const containers = failed(/^docker: /) ? null : status.containers.map(containerItem);
 
-  const images = (tags ?? []).map((tag) => {
+  const imageItem = (tag) => {
     const name = `${IMAGE}:${tag}`;
-    if (core) return fail(name, core);
-    if (dockerWarning) return fail(name, `source unknown (${dockerWarning})`);
     const group = beadsOf(tag);
-    if (!group) return fail(name, 'the tag names no bead');
+    const extra = { bead: group?.[0] ?? null };
+    if (core) return fail(name, core, extra);
+    if (!group) return fail(name, 'the tag names no bead', extra);
     const notDone = unfinished(group, tag.startsWith('stack-'));
-    if (notDone) return fail(name, notDone);
+    if (notDone) return fail(name, notDone, extra);
     const folder = join(factoryRoot, tag);
     const present = existsSync(folder) || allWorktrees.some((w) => basename(w.path) === tag);
-    if (present && !goes.has(pathKey(folder))) return fail(name, 'the worktree folder exists');
+    if (present && !goes.has(pathKey(folder))) {
+      return fail(name, 'the worktree folder exists', extra);
+    }
     const used = noSessions ?? sessionUse(group, folder);
-    if (used) return fail(name, used);
-    return pass(name, present ? { after: `remove worktree ${folder}` } : {});
-  });
+    if (used) return fail(name, used, extra);
+    return pass(name, { ...extra, ...(present && { after: `remove worktree ${folder}` }) });
+  };
+  const images = tags && tags.map(imageItem);
 
   return {
     generatedAt: status.generatedAt,
@@ -590,7 +640,7 @@ export function formatText(data, limit = TEXT_LIMIT) {
     `Warnings: ${data.warnings.length ? '' : 'none'}`,
     ...data.warnings.map((w) => `  ${w}`),
   ];
-  // All items to act on come first, so that a cut never hides one of them.
+  // The kept items come last, so that a cut removes their lines first.
   const kept = [];
   for (const [section, title] of Object.entries(TITLES)) {
     const items = data[section];
@@ -612,11 +662,11 @@ export function formatText(data, limit = TEXT_LIMIT) {
   }
   const list = (values) => (values.length ? values.join(', ') : 'none');
   out.push(
-    ...kept,
     '',
     `Folders that git does not track (never removed): ${list(data.leftoverFolders.map((p) => basename(p)))}`,
     `Merged PRs with no bead: ${list(data.unmappedPrs.map((n) => `#${n}`))}`,
     `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'})`))}`,
+    ...kept,
   );
 
   const text = out.join('\n');
@@ -670,7 +720,13 @@ async function main(argv) {
     process.stdout.write(HELP);
     return 0;
   }
-  const data = await plan({ since: options.since });
+  let data;
+  try {
+    data = await plan({ since: options.since });
+  } catch (error) {
+    process.stderr.write(`cleanup plan failed: ${error.message}\n`);
+    return 1;
+  }
   process.stdout.write(`${options.json ? JSON.stringify(data, null, 2) : formatText(data)}\n`);
   return 0;
 }

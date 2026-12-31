@@ -2436,29 +2436,36 @@ output into a PR or another public place.
 
 ## Cleanup plan
 
-Run this command to see what a cleanup can close and remove. It changes
-nothing. [`/cleanup`](../.claude/skills/cleanup/SKILL.md) uses it.
+Run these commands to see what a cleanup can close and remove.
+[`/cleanup`](../.claude/skills/cleanup/SKILL.md) uses the plan. The
+`git fetch` command updates the remote refs. The script changes nothing.
 
 ```bash
 git fetch --prune origin
 node scripts/cleanup-plan.mjs               # text
 node scripts/cleanup-plan.mjs --json        # the same data for scripts
 node scripts/cleanup-plan.mjs --since 90d   # older merged PRs
+node scripts/cleanup-plan.mjs --help        # the options
 ```
 
 The plan lists beads to close, worktrees, local and `origin` bead branches,
 test containers, test images and rogue processes. Each item is `pass`,
 `judgment` or `fail`, with the first reason that fails. The proofs are those
 of the cleanup skill. The text names each path, branch, container, image and
-process ID to act on. It is at most 20,000 characters. A longer report cuts the
-kept items first and says so.
+process ID to act on. It is at most 20,000 characters. The kept items are at
+the end, so a longer report cuts them first. It then says how many lines it
+cut.
 
 - A bead to close is `pass` only if its result record for that PR says that no
-  step is left after the merge, and no criterion names such a step. Else it is
-  `judgment`.
-- A source that does not answer is never a pass for an item that needs it.
-- For a process, the output has the program name and the path under the factory
+  step is left after the merge, no criterion names such a step, no note says
+  "Still open" and no stack marker is left. Else it is `judgment`.
+- A source that does not answer is never a pass for an item that needs it. A
+  list that cannot be read is `unknown` (`null` in JSON), not empty.
+- For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
+
+The output has local paths and session IDs. Remove them before you copy the
+output into a PR or another public place.
 
 The command needs the same tools as [Factory status](#factory-status). Docker
 is necessary only for containers and images. `npm run test:scripts` runs its

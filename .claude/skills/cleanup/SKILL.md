@@ -46,7 +46,13 @@ Each plan item has one of these states:
 | `judgment` | The script cannot decide. The step for the item says what you must do. |
 | `fail` | Keep the item. Report the reason that the plan gives. |
 
-Read `Warnings` in the plan. An unknown source is never a pass: the plan shows each item that needs it as `fail`. If a warning starts with `bd`, `gh merged PRs`, `gh open PRs` or `git branches`, stop and report. Report each other warning, and continue.
+Read `Warnings` in the plan. An unknown source is never a pass: the plan shows each item that needs it as `fail`. A list that shows `unknown` is not empty: do nothing for it. Do these steps for the warnings:
+
+- A warning starts with `bd`, `gh merged PRs`, `gh open PRs` or `git branches`: stop and report. The exception is `only the newest 1000 were read`: report it, and continue.
+- A warning starts with `claude` or `codex processes`: you cannot see all sessions. Remove no worktree and no image. Stop no process and no session.
+- Report each other warning, and continue.
+
+If the text says that lines are cut, run the plan again with `--json`. Read the items from that output. Each item has a `bead` field.
 
 ## 2. Map each merged PR to a bead
 
@@ -54,7 +60,7 @@ The plan names the bead of each item. List each PR in `Merged PRs with no bead` 
 
 ## 3. Close finished beads
 
-For each `pass` or `judgment` item of `Close beads`, run `node scripts/bead.mjs <id>`. A `pass` item has a result record that lists no step after the merge. For a `judgment` item, find out if condition 5 below holds.
+For each `pass` or `judgment` item of `Close beads`, run `node scripts/bead.mjs <id>`. A `pass` item has a result record that lists no step after the merge. That record does not replace condition 5: check it for each item, also for a `pass` item.
 
 Close the bead only if all of these are true:
 
@@ -89,7 +95,7 @@ First do "Find rogue processes". A rogue process can hold a folder that you want
 
 ### Find rogue processes
 
-A test run or a server can continue after its session ends. It then uses CPU and holds files. `Stop processes` in the plan lists each rogue process and its children. It searches all processes, because the worktree of a rogue process can be gone already. If it has no `pass` item, continue with "Check each worktree". Steps 1 and 2 are the commands that you use to check the processes again in steps 4 and 5.
+A test run or a server can continue after its session ends. It then uses CPU and holds files. `Stop processes` in the plan lists each rogue process and its children. It searches all processes, because the worktree of a rogue process can be gone already. If it has no `pass` or `judgment` item, continue with "Check each worktree". For a `judgment` item, a Codex process with no bead id runs. Ask the human in step 3 if that session uses the process. Steps 1 and 2 are the commands that you use to check the processes again in steps 4 and 5.
 
 1. List the processes that name a folder under the factory root. On Windows, run this command, and the child command of step 2, in PowerShell. Do not use Git Bash: it expands `$_` and `$PID`.
 
@@ -104,7 +110,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
    The command excludes only its own PowerShell process. The list can contain a parent of that process, for example your session. To find your parents, start at `$PID` (Linux and macOS: `$$`) and follow `ParentProcessId` (`ppid`) upward.
 
 2. A process is rogue only if all of these are true:
-   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
+   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR (see condition 1 of "Check each worktree"). If the command line names more than one folder, each folder must meet these conditions.
    - No live session uses the folder or belongs to the bead (check 5 of "Check each worktree"). Step 3 tells how to match a session to a bead.
    - It is not your own process or one of your parents.
 
@@ -124,7 +130,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
 5. Run step 1 and the child command of step 2 again. Report each process that stays.
 
-A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. Report these processes in each run, with or without arguments.
+A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only. Report these processes in each run, with or without arguments.
 
 With arguments, ask to stop only the rogue processes of the beads of the arguments. Report each other rogue process.
 
@@ -134,12 +140,17 @@ Check each item of `Remove worktrees`.
 
 An item with `folder missing` has no folder. Run `git worktree prune --verbose`. Report each line that it prints.
 
-Remove each other worktree only if the plan shows it as `pass`, or as `judgment` and the human answers the Codex question below. The plan does these checks, and also keeps a folder that a process names:
+Remove each other worktree only if one of these is true:
 
-1. **Closed.** The bead of the worktree is closed. For a stack worktree, each bead whose notes say `stack <bottom-id>` is closed, and no layer has an open PR.
+- The plan shows it as `pass`.
+- The plan shows it as `judgment`, and the human says that no Codex session is open in it (see the question below).
+
+The plan does these checks. It also keeps a folder that a process names.
+
+1. **Closed.** The bead of the worktree is closed. For a stack worktree, these beads are closed: each bead whose notes say `stack <bottom-id>`, and the bead of the checked-out branch. No layer has an open PR. A child that was cleared from the stack is not a layer.
 2. **Verified path and owner.** The path is a direct child of the factory root, and `git worktree list` lists it. The bead notes record this path as a factory worktree. A host-managed worktree stays, for the host or the human to remove (`/build-bead` section 8).
-3. **Clean.** `dirty`, `untracked` and `operation` are each an empty list, not `null`. The worktree has a branch (it is not detached).
-4. **No other ignored files.** Each path in `ignored` is under `scratchpad/`, or is a file that a command makes again: `packages/api-client/openapi.json`, `packages/api-client/src/generated/` or `*.tsbuildinfo`. Other ignored files can be private data that exists in no other place. Report their names.
+3. **Clean.** The git state is known. The worktree has no changed file, no untracked file and no git operation in progress. It has a branch (it is not detached).
+4. **No other ignored files.** Each ignored file is under `scratchpad/`, or is a file that a command makes again: `packages/api-client/openapi.json`, `packages/api-client/src/generated/` or `*.tsbuildinfo`. Other ignored files can be private data that exists in no other place. Report their names.
 5. **No live session.** Ignore your own session and each Claude session with state `done`. All of these must be true:
    - No other Claude session or Codex process names this bead. For a stack, check each bead of the stack.
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
@@ -260,10 +271,10 @@ A container passes only if its name identifies one bead and that bead is closed.
 
 The Compose gate makes the image `ot-compose-caddy-test:<tag>`. `<tag>` is the name of the worktree folder ([Local gates](../../../docs/building.md#local-gates-for-the-changed-files)): the short id, or `stack-<bottom-id>`. The image stays after you remove the worktree.
 
-The `Remove images` items of the plan are these images. An image passes only if all of these are true:
+The `Remove images` items of the plan are these images. An image passes only if all of these are true. For a stack, the beads are those of condition 1 of "Check each worktree".
 
 1. Its tag identifies a bead, and that bead is closed. For `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
-2. No worktree folder has the name of the tag.
+2. No worktree folder has the name of the tag. The exception is a worktree that the plan removes. The item then says `after: remove worktree`.
 3. No live session uses it. Ignore your own session and each Claude session with state `done`. No other Claude session or Codex process names the bead (for a stack, each bead of the stack). `claude agents --json` shows no other session with a `cwd` in the path `<factory-root>/<tag>`. A Codex process with no bead id does not block the removal.
 
 For each `pass` item, run `docker image rm ot-compose-caddy-test:<tag>`. Do not add `-f`. An item with `after: remove worktree` waits until that worktree is gone. If Docker refuses, keep the image and report its message.

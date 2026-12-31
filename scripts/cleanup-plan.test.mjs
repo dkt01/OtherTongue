@@ -8,6 +8,7 @@ import {
   afterMergeDoubt,
   assertPlanCommand,
   containerBeads,
+  factoryMentions,
   formatText,
   namesBead,
   parseArgs,
@@ -87,7 +88,10 @@ function scenario(change = () => {}) {
     if (cmd === 'git') name = `git ${args.includes('--merged') ? 'merged' : args[3]}`;
     if (cmd === 'gh') name = args[0] === 'pr' ? `gh ${args[3]}` : 'gh run';
     if (cmd === 'docker') name = `docker ${args[0]}`;
-    if (world.failing.includes(name)) return { ok: false, reason: 'command not found', stdout: '' };
+    // The process list and the Codex check use the same program on Windows.
+    const all = cmd === 'powershell.exe' && !args[3].includes('codex');
+    if ((all && world.failing.includes('all processes')) || world.failing.includes(name))
+      return { ok: false, reason: 'command not found', stdout: '' };
     const outputs = {
       'git worktree': () =>
         world.worktrees
@@ -113,6 +117,10 @@ function scenario(change = () => {}) {
           .map((Names) => JSON.stringify({ Names, State: 'exited', Status: 'Exited' }))
           .join('\n'),
       'docker image': () => world.tags,
+      ps: () =>
+        args.includes('pid=,args=')
+          ? world.processes.map((p) => `${p.ProcessId} ${p.CommandLine}`).join('\n')
+          : world.ps,
       'powershell.exe': () =>
         JSON.stringify(
           args[3].includes('codex')
@@ -122,8 +130,8 @@ function scenario(change = () => {}) {
     };
     return { ok: true, stdout: outputs[name]() };
   };
-  const run = () =>
-    plan({ now, exec, platform: 'win32', repoDir: primary, env: world.env, pid: 999 });
+  const run = (platform = 'win32') =>
+    plan({ now, exec, platform, repoDir: primary, env: world.env, pid: 999 });
   return { world, run, calls };
 }
 
@@ -185,6 +193,16 @@ describe('a finished bead', () => {
 });
 
 describe('a worktree is kept', () => {
+  test('but a missing folder is pruned, if the sources are known', async () => {
+    const gone = (w) => rmSync(w.tree, { recursive: true });
+    const item = only((await scenario(gone).run()).worktrees);
+    assert.equal(item.status, 'pass');
+    assert.equal(item.action, 'git worktree prune');
+    await keepsWorktree((w) => {
+      gone(w);
+      w.failing.push('bd');
+    }, /source unknown/);
+  });
   test('for an open bead', () =>
     keepsWorktree((w) => (w.beads[0].status = 'in_progress'), /ab1 is in_progress/));
   test('for an unknown bead', () =>
@@ -214,6 +232,7 @@ describe('a worktree is kept', () => {
       const path = join(w.root, 'stack-ab1');
       mkdirSync(path);
       w.worktrees[1] = { path, head: 'aaa', branch: null };
+      w.tags = '';
       w.beads[0].notes = `Worktree: ${path}`;
     }, /detached HEAD/));
   test('with an ignored file that no command makes again', () =>
@@ -266,6 +285,44 @@ describe('a worktree is kept', () => {
     const data = await stack('stacked on OtherTongue-ab1. stack ab1').run();
     assert.match(only(data.worktrees).reason, /ab1\.2 is open/);
   });
+  for (const [why, notes] of [
+    [
+      'a cleared note',
+      'stacked on OtherTongue-ab1. stack ab1\nstacked on OtherTongue-ab1 is cleared',
+    ],
+    ['no stack note', ''],
+  ]) {
+    test(`for an open layer with ${why} that the stack worktree has checked out`, async () => {
+      const world = stack(notes);
+      world.world.worktrees[1].branch = 'bead/ab1.2-y';
+      world.world.processes = [proc(5, `node ${join(world.world.root, 'stack-ab1', 'a.js')}`)];
+      const data = await world.run();
+      assert.match(only(data.worktrees).reason, /ab1\.2 is open/);
+      assert.match(only(data.images).reason, /ab1\.2 is open/);
+      assert.match(only(data.processes).reason, /ab1\.2 is open/);
+    });
+  }
+  test('for a stack worktree on a branch that names no bead', async () => {
+    const world = stack('');
+    world.world.worktrees[1].branch = 'topic';
+    assert.match(only((await world.run()).worktrees).reason, /bead of the worktree is unknown/);
+  });
+  test('for an open PR of a stack layer', async () => {
+    const world = stack('stack ab1');
+    world.world.beads[1].status = 'closed';
+    world.world.open = [
+      {
+        number: 9,
+        title: 'x (ab1.2)',
+        headRefName: 'bead/ab1.2-y',
+        baseRefName: 'main',
+        labels: [],
+      },
+    ];
+    const data = await world.run();
+    assert.match(only(data.worktrees).reason, /stack layer PR #9 is open/);
+    assert.match(only(data.images).reason, /stack layer PR #9 is open/);
+  });
   test('but not for a child that was cleared from the stack', async () => {
     const data = await stack(
       'stacked on OtherTongue-ab1. stack ab1\nstacked on OtherTongue-ab1 is cleared',
@@ -308,11 +365,47 @@ describe('unknown sources', () => {
     assert.match(formatText(data), /Stop processes.*: unknown/);
   });
 
-  test('without docker or the remote, the text says so', async () => {
-    const data = await scenario((w) => w.failing.push('docker ps', 'git ls-remote')).run();
-    assert.deepEqual(data.remoteBranches, []);
-    assert.equal(only(data.images).status, 'fail');
-    assert.match(formatText(data), /git ls-remote: command not found/);
+  test('a source that does not answer gives unknown, not none', async () => {
+    const data = await scenario((w) =>
+      w.failing.push('docker ps', 'docker image', 'git ls-remote'),
+    ).run();
+    for (const key of ['remoteBranches', 'containers', 'images'])
+      assert.equal(data[key], null, key);
+    const text = formatText(data);
+    assert.match(text, /Delete remote branches: unknown/);
+    assert.match(text, /Remove containers: unknown/);
+    assert.match(text, /Remove images: unknown/);
+    assert.match(text, /git ls-remote: command not found/);
+  });
+
+  test('without only the process list, worktrees stay', async () => {
+    const data = await scenario((w) => w.failing.push('all processes')).run();
+    assert.equal(data.processes, null);
+    assert.equal(only(data.worktrees).reason, 'processes unknown');
+  });
+
+  for (const source of ['bd', 'gh merged']) {
+    test(`without ${source}, a process stays`, async () => {
+      const data = await scenario((w) => {
+        w.failing.push(source);
+        w.processes = [proc(10, `node ${join(w.root, 'ab1', 'a.js')}`)];
+      }).run();
+      assert.match(only(data.processes).reason, /source unknown/);
+    });
+  }
+
+  test('the limit of the merged PRs is not an unknown source', async () => {
+    const data = await scenario((w) => {
+      const old = { ...w.merged[0], headRefName: 'other', mergedAt: '2025-01-01T00:00:00Z' };
+      w.merged.push(...Array.from({ length: 999 }, (_, i) => ({ ...old, number: 100 + i })));
+      w.remote += 'ccc\trefs/heads/bead/ab1-old\n';
+    }).run();
+    assert.match(data.warnings.join(), /only the newest 1000/);
+    assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+    assert.deepEqual(
+      data.remoteBranches.map((b) => b.status),
+      ['pass', 'fail'],
+    );
   });
 });
 
@@ -371,6 +464,14 @@ describe('containers and images', () => {
     assert.deepEqual(beads('ot-pg-cdta-73-5'), ['cdta.73.5']);
     assert.deepEqual(beads('ot-pg-6l7-271-2f'), ['6l7.271.2']);
     assert.deepEqual(beads('ot-mail-uei-5'), ['uei.5']);
+  });
+
+  test('a container stays when its name can mean two beads', async () => {
+    const data = await scenario((w) => {
+      w.beads.push({ id: 'OtherTongue-pg', status: 'closed' });
+      w.containers = ['ot-pg-ab1'];
+    }).run();
+    assert.match(only(data.containers).reason, /two beads/);
   });
 
   test('a container stays without one closed bead', async () => {
@@ -443,6 +544,21 @@ describe('beads to close', () => {
       assert.match(item.reason, reason);
     }
   });
+
+  test('needs judgment for a note about open work or a stack marker', async () => {
+    for (const [note, reason] of [
+      ['cleanup: PR #7 merged. Still open: the release.', /Still open/],
+      ['stacked on OtherTongue-ab1.2', /stack marker/],
+    ]) {
+      const data = await open((w) => {
+        w.beads[0].notes += `\n${note}`;
+        w.beads.push({ id: 'OtherTongue-ab1.2', status: 'closed' });
+      });
+      assert.equal(only(data.close).status, 'judgment');
+      assert.match(only(data.close).reason, reason);
+      assert.equal(only(data.close).bead, ID);
+    }
+  });
 });
 
 describe('processes', () => {
@@ -482,6 +598,104 @@ describe('processes', () => {
     }
   });
 
+  test('each form of a path under the factory root is read', () => {
+    for (const path of [
+      'C:\\x\\OtherTongue-wt\\ab1\\a.js',
+      'C:/x/OtherTongue-wt/ab1/a.js',
+      'C:\\\\x\\\\OtherTongue-wt\\\\ab1\\\\a.js',
+      'C:\\/x\\/OtherTongue-wt\\/ab1\\/a.js',
+      'c:\\x\\othertongue-wt\\AB1\\a.js',
+      '/c/x/OtherTongue-wt//ab1',
+    ]) {
+      const mentions = factoryMentions(`node "${path}" --key=${PRIVATE}`, 'win32');
+      assert.deepEqual(
+        mentions.map((m) => m.folder),
+        ['ab1'],
+        path,
+      );
+      assert.ok(!mentions[0].path.includes(PRIVATE));
+    }
+    assert.deepEqual(factoryMentions('/x/othertongue-wt/ab1', 'linux'), []);
+    for (const path of [
+      'OtherTongue-wt/ x',
+      'OtherTongue-wt\\"',
+      'OtherTongue-wt/*',
+      'OtherTongue-wt/../x',
+      'OtherTongue-wt/ab1/../cd2',
+    ]) {
+      assert.equal(factoryMentions(path, 'win32')[0].folder, null, path);
+    }
+  });
+
+  test('every folder of a command line is held and must pass', async () => {
+    for (const [second, reason] of [
+      ['cd2', /cd2 is open/],
+      ['nothing', /identifies no bead/],
+      ['*', /cannot be read/],
+    ]) {
+      const data = await scenario((w) => {
+        w.beads.push({ id: 'OtherTongue-cd2', status: 'open' });
+        w.processes = [
+          proc(10, `node ${join(w.root, 'ab1', 'a.js')} ${w.root}/${second}/b --k=${PRIVATE}`),
+        ];
+      }).run();
+      assert.match(only(data.processes).reason, reason);
+      assert.match(only(data.worktrees).reason, /process 10 names the folder/);
+      assert.ok(!JSON.stringify(data).includes(PRIVATE));
+    }
+    const data = await scenario((w) => {
+      w.beads.push({ id: 'OtherTongue-cd2', status: 'closed' });
+      w.processes = [proc(10, `node ${w.root}/ab1/a ${w.root}/cd2/b`)];
+    }).run();
+    assert.equal(only(data.processes).status, 'pass', only(data.processes).reason);
+  });
+
+  test('a process needs judgment while a codex process with no bead runs', async () => {
+    const data = await scenario((w) => {
+      w.processes = [
+        proc(10, `node ${join(w.root, 'ab1', 'a.js')}`),
+        proc(11, 'node worker', { ParentProcessId: 10 }),
+        proc(5, 'codex app-server', { Name: 'codex.exe' }),
+      ];
+    }).run();
+    assert.deepEqual(
+      data.processes.map((p) => p.status),
+      ['judgment', 'judgment'],
+    );
+  });
+
+  test('a session id in the notes can be its first 8 characters', () =>
+    keepsWorktree((w) => {
+      w.beads[0].notes += '\ndispatched claude session feedbeef';
+      w.agents = [{ id: 's1', sessionId: 'feedbeef-1111-2222', state: 'working', cwd: w.primary }];
+    }, /live claude session s1/));
+
+  test('on Linux, the ps output is read, with the days of the CPU time', async () => {
+    const { world, run } = scenario();
+    const path = join(world.root, 'ab1', 'a.js');
+    world.ps =
+      `     10     1 Thu Jan  1 00:00:00 2026 1-02:03:04 node ${path}\n` +
+      `     11    10 Thu Jan  1 00:00:01 2026 00:00:05 node worker\n` +
+      `     12     1 Thu Jan  1 00:00:01 2026 00:00:00 \n`;
+    const data = await run('linux');
+    assert.deepEqual(data.warnings, []);
+    assert.deepEqual(
+      data.processes.map((p) => [p.pid, p.status, p.cpuSeconds]),
+      [
+        [10, 'pass', 93_784],
+        [11, 'pass', 5],
+      ],
+    );
+  });
+
+  test('a ps line that cannot be read makes the processes unknown', async () => {
+    const { world, run } = scenario();
+    world.ps = 'something else\n';
+    const data = await run('linux');
+    assert.equal(data.processes, null);
+    assert.equal(only(data.worktrees).reason, 'processes unknown');
+  });
+
   test('the own process and its parents are never listed', async () => {
     const data = await scenario((w) => {
       const line = `node ${join(w.root, 'ab1', 'a.js')}`;
@@ -512,6 +726,7 @@ test('the text fits in one tool result and keeps every item to act on', async ()
   const text = formatText(data);
   assert.ok(text.length <= TEXT_LIMIT, String(text.length));
   assert.match(text, /more lines are cut/);
+  assert.match(text, /Codex processes:/);
   for (let i = 0; i < 20; i++) assert.ok(text.includes(`ot-ab1-${i}\n`), String(i));
 });
 
