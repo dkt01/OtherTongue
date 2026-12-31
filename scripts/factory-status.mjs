@@ -45,20 +45,29 @@ export const MERGED_PRS = [
   '--json',
   'number,title,headRefName,headRefOid,baseRefName,mergedAt',
 ];
-const POWERSHELL_PROCESSES = [
+export const POWERSHELL_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
   '-Command',
   "Get-CimInstance Win32_Process -Filter 'Name LIKE ''codex%''' -ErrorAction Stop | " +
     'Select-Object Name,ProcessId,CommandLine | ConvertTo-Json -Compress',
 ];
-const PS_PROCESSES = ['-eo', 'pid=,args='];
+export const PS_PROCESSES = ['-eo', 'pid=,args='];
 
 // Direct downloads include the target platform in the executable name.
-const WINDOWS_CODEX = /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
-const POSIX_CODEX =
+export const WINDOWS_CODEX =
+  /^codex(?:-app-server)?(?:-(?:aarch64|x86_64)-pc-windows-msvc)?\.exe$/i;
+export const POSIX_CODEX =
   /^(?:\S*\/)?codex(?:-app-server)?(?:-(?:aarch64|x86_64)-(?:apple-darwin|unknown-linux-musl))?(?:\s|$)/;
-const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
+export const NODE_CODEX = /^(?:\S*\/)?node\s+(?:\S*\/)?codex(?:\.js)?(?:\s|$)/;
+
+/** The Codex processes in the output of `ps` (PS_PROCESSES). */
+export const posixCodex = (out) =>
+  out
+    .split('\n')
+    .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
+    .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
+    .map((m) => ({ pid: Number(m[1]), commandLine: m[2] }));
 
 /** The only commands that the script can run. Each entry is a required start of the arguments. */
 const ALLOWED = {
@@ -303,11 +312,11 @@ export function mergeProof(branch, tip, mergedPrs) {
   };
 }
 
-const pathKey = (path) => {
+export const pathKey = (path) => {
   const full = resolve(path);
   return process.platform === 'win32' ? full.toLowerCase() : full;
 };
-const isInside = (path, parent) => pathKey(path).startsWith(pathKey(parent) + sep);
+export const isInside = (path, parent) => pathKey(path).startsWith(pathKey(parent) + sep);
 
 /** Folders under the factory root that are not a git worktree and do not contain one. */
 export function leftoverFolders(factoryRoot, worktreePaths) {
@@ -713,13 +722,7 @@ async function codexSessions({ exec, read, warn, platform, known }) {
             .filter((p) => WINDOWS_CODEX.test(p.Name))
             .map((p) => ({ pid: p.ProcessId, commandLine: p.CommandLine }));
         })
-      : await read('codex processes', 'ps', PS_PROCESSES, (out) =>
-          out
-            .split('\n')
-            .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
-            .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
-            .map((m) => ({ pid: Number(m[1]), commandLine: m[2] })),
-        );
+      : await read('codex processes', 'ps', PS_PROCESSES, posixCodex);
   if (!processes?.length) {
     const installed = await exec('codex', ['--version'], {});
     if (!installed.ok) warn('codex', installed.reason);

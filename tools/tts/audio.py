@@ -125,9 +125,18 @@ def encoded_ok(master: Path, rendition: Path) -> bool:
 
     import screening
 
+    def peak_db(samples) -> float:
+        peak = true_peak(samples)
+        return 20 * math.log10(peak) if peak > 0 else float("-inf")
+
     wav, sr = read_master(master)
     voiced_s = voiced_seconds(wav, sr)
     decoded = decode(rendition, 48000)
-    peak = true_peak(decoded)
-    peak_db = 20 * math.log10(peak) if peak > 0 else float("-inf")
-    return screening.encode_ok(peak_db, voiced_s, lufs(decoded, 48000) if voiced_s >= 0.4 else None)
+    decoded_db, master_db = peak_db(decoded), peak_db(wav)
+    loud = lufs(decoded, 48000) if voiced_s >= 0.4 else None
+    ok = screening.encode_ok(decoded_db, master_db, voiced_s, loud)
+    if not ok:  # The entry records only the flag, so print the measured values.
+        measured = "not measured" if loud is None else f"{loud:.2f} LUFS"
+        print(f"encoded-file check failed: master {master.name} {master_db:.2f} dBTP, "
+              f"rendition {rendition.name} {decoded_db:.2f} dBTP, {measured}, voiced {voiced_s:.2f} s")
+    return ok

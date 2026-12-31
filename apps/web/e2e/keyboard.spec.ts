@@ -906,6 +906,40 @@ for (const [width, height] of [...SHORT_VIEWPORTS, [320, 568]] as const) {
   });
 }
 
+/**
+ * The line of the caret, from the browser's own layout: a copy of the text area with the same text
+ * in one text node gives the box of the character after the caret. Then it shows above the panel.
+ */
+function wrappedCaretProblem(page: Page) {
+  return page.evaluate(() => {
+    const area = document.querySelector<HTMLTextAreaElement>('#pg-long')!;
+    const keys = document.querySelector('#ot-keyboard-panel')!.getBoundingClientRect();
+    const style = getComputedStyle(area);
+    const copy = document.createElement('div');
+    for (const name of ['font', 'letter-spacing', 'padding', 'white-space', 'overflow-wrap']) {
+      copy.style.setProperty(name, style.getPropertyValue(name));
+    }
+    copy.style.width = `${area.clientWidth}px`;
+    copy.style.boxSizing = 'border-box';
+    copy.textContent = area.value;
+    document.body.append(copy);
+    const range = document.createRange();
+    range.setStart(copy.firstChild!, area.selectionStart);
+    range.setEnd(copy.firstChild!, area.selectionStart + 1);
+    const inCopy = range.getBoundingClientRect();
+    const fromTop = inCopy.top - copy.getBoundingClientRect().top;
+    copy.remove();
+    const inner = area.getBoundingClientRect().top + area.clientTop;
+    const top = inner + fromTop - area.scrollTop;
+    const bottom = top + inCopy.height;
+    if (top < inner - 0.5 || bottom > inner + area.clientHeight + 0.5) {
+      return 'the caret line is scrolled out of the text area';
+    }
+    if (top < -0.5) return 'the caret line is above the view';
+    return bottom > keys.top + 0.5 ? 'the caret line is under the panel' : null;
+  });
+}
+
 /** Puts 3 lines in the text area, with the caret on the last one, and closes the panel. */
 async function fillThreeLines(page: Page) {
   const area = page.locator('#pg-long');
@@ -915,17 +949,29 @@ async function fillThreeLines(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-// Spec 5.3 rule 3: in a field that is taller than the space, the line of the caret shows. The
-// product does not do this yet (OtherTongue-3vtx). Remove `fixme` with that fix.
+/**
+ * 200% text in the text area only: with it on `html`, the playground is wider than 320 px. The
+ * other rules let its fields shrink to the view. With the Linux font, their default width is more
+ * than 320 px, a phone then zooms out, and a tap on a key can miss.
+ */
+const LARGE_TEXT_AREA = `
+  main { grid-template-columns: minmax(0, 1fr); }
+  input, textarea { box-sizing: border-box; width: 100%; }
+  #pg-long { font-size: 200%; }
+`;
+
+// Spec 5.3 rule 3: in a field that is taller than the space, the line of the caret shows.
 for (const [width, height] of SHORT_VIEWPORTS) {
   test.describe(`group 17 at ${width}x${height} with 200% text`, () => {
     phone(width, height);
 
-    test.fixme('12.3 group 17: the caret line of a text area taller than the space shows (OtherTongue-3vtx)', async ({
+    test('12.3 group 17: the caret line of a text area taller than the space shows, also after a new line, and each key row scrolls into view', async ({
       page,
     }) => {
       await page.goto('/#/dev/keyboard');
-      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await page.addStyleTag({ content: LARGE_TEXT_AREA });
+      // A phone zooms out from a page that is wider than the view, and a tap can then miss.
+      expect(await page.evaluate(() => innerWidth)).toBe(width);
       await fillThreeLines(page);
       const area = page.locator('#pg-long');
       await area.focus();
@@ -933,9 +979,46 @@ for (const [width, height] of SHORT_VIEWPORTS) {
       const space = (await panel(page).boundingBox())!.y;
       expect((await area.boundingBox())!.height).toBeGreaterThan(space);
       await expect.poll(() => caretLineProblem(page)).toBeNull();
+      // The panel types a new line. The area and the page follow the caret.
+      await panel(page).locator('[data-key-id$="enter"]').click();
+      await expect(area).toHaveValue('క\nక\nక\n');
+      await expect.poll(() => caretLineProblem(page)).toBeNull();
+      // Spec 7.4 item 9: the key area scrolls to each row, so no key is lost. The keys have the
+      // default size here: this does not check keys with 200% text.
+      for (const button of await panel(page).locator('.scroll .row button').all()) {
+        await button.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+        const id = (await button.getAttribute('data-key-id'))!;
+        expect(await keyProblem(button, 1.5), id).toBeNull();
+      }
     });
   });
 }
+
+// The caret is inside a word that wrapped: the measure must keep the word whole.
+test.describe('group 17 at 320x256 with a wrapped word', () => {
+  phone(320, 256);
+
+  test('12.3 group 17: the caret line shows with the caret inside a wrapped word', async ({
+    page,
+  }) => {
+    await page.goto('/#/dev/keyboard');
+    await page.addStyleTag({ content: LARGE_TEXT_AREA });
+    const area = page.locator('#pg-long');
+    // Two short lines, then a line with a long word that does not fit beside the first one.
+    await area.fill(`a\nabc ${'m'.repeat(10)}`);
+    await area.blur();
+    await expect(panel(page)).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(9, 9));
+    await area.focus();
+    await expect(panel(page)).toBeVisible();
+    await expect.poll(() => wrappedCaretProblem(page)).toBeNull();
+    // The caret moves with no key and no pointer, as with a screen reader.
+    await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 0));
+    await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(6, 6));
+    await expect.poll(() => wrappedCaretProblem(page)).toBeNull();
+  });
+});
 
 // A lesson has no sticky header of its own. Its header is a pinned part: it stays in view while
 // `main.lesson` has `data-pinned="true"` (design standard, "Pinned parts", rules 7 and 8). So this

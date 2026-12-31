@@ -548,6 +548,22 @@ describe('target and panel', () => {
     expect(controller.context).toBe('start');
   });
 
+  it('follows a caret that moves with no pointer, not a press or a selection', async () => {
+    const field = await target();
+    const show = vi.spyOn(controller, 'showCaretLine');
+    const change = () => document.dispatchEvent(new Event('selectionchange'));
+    field.value = 'కక';
+    field.setSelectionRange(1, 1);
+    change();
+    expect(show).toHaveBeenCalledTimes(1);
+    field.setSelectionRange(0, 2);
+    change();
+    document.dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true, button: 0 }));
+    field.setSelectionRange(2, 2);
+    change();
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
   it('clears the target when the field goes away', async () => {
     const field = await target();
     cleanups.pop()?.();
