@@ -489,7 +489,9 @@ The full `npm run test:infra` can take more than 180 s when other work runs on t
 node --test --test-shard=<i>/6 'infra/**/*.test.mjs'
 ```
 
-The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. On 2026-12-31, each of the 6 parts took less than 110 s. This was on the Windows computer with 8 logical processors, with the processors 60 to 100 percent busy. This time has no wait for a [heavy gate slot](#heavy-gate-slots). The command below takes no slot. A subagent runs each part through `gate.mjs` ([rule 5 of build-bead section 10](../.claude/skills/build-bead/SKILL.md#10-wait-for-ci-and-long-commands)), so a slot wait can add to the time of a call. No split removes that wait. Rule 6 of the same section says what to do when a tool timeout stops a command that waits. Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/6`, and runs all the tests.
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. On 2026-12-31, each of the 6 parts took less than 110 s. This was on the Windows computer with 8 logical processors, with the processors 60 to 100 percent busy. This time has no wait for a [heavy gate slot](#heavy-gate-slots). The 6 parts were not measured while other sessions held all the slots. With 4 parts on 2026-12-30, one part took up to 183 s in that condition, not counting its slot wait.
+
+The 180 s target is for the run of a part without a slot wait. A slot wait or the load of other sessions can make a call longer. Then [rules 4 and 6 of build-bead section 10](../.claude/skills/build-bead/SKILL.md#10-wait-for-ci-and-long-commands) apply. The command above takes no slot. A subagent runs each part through `gate.mjs` (rule 5 of the same section), so it can wait for a slot. Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/6`, and runs all the tests.
 
 ### End-to-end tests
 

@@ -2,7 +2,7 @@
 
 Claude Code registers these hooks in `.claude/settings.json`. Codex registers them in `.codex/hooks.json` and runs them only after you trust them ([docs/codex.md](../../docs/codex.md#set-up)). In Codex, `guard-secrets` runs on `apply_patch`, and `guard-git` checks each command as bash, and on Windows also as PowerShell. In Codex, `guard-git` also blocks merge text anywhere in a command and a bare interactive shell. If a Codex guard script cannot load, it blocks the call.
 
-These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). They have no dependencies. They and their tests use a Node.js version of `engines` in `package.json`.
+These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). They have no dependencies. The hooks and their tests need a Node.js version that `engines` in `package.json` allows.
 
 | Hook | Event | What it does |
 |---|---|---|
@@ -83,7 +83,7 @@ On Windows, `guard-git` also does not block these deletions:
 - `git worktree remove` that `find -exec` runs.
 - A command other than `git worktree remove` that deletes a folder.
 
-If `node` is missing, the hooks fail open: Claude Code and Codex both treat the error as non-blocking. The project requires Node.js (`engines` in `package.json`).
+If `node` is missing, the hooks fail open: Claude Code and Codex both treat the error as non-blocking. The project requires a Node.js version that `engines` in `package.json` allows.
 
 ## Test
 
