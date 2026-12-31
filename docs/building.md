@@ -2461,6 +2461,9 @@ cut.
   "Still open" and no stack marker is left. Else it is `judgment`.
 - A source that does not answer is never a pass for an item that needs it. A
   list that cannot be read is `unknown` (`null` in JSON), not empty.
+- A command line that names a folder under the factory root keeps that
+  worktree. If a path after the factory root cannot be read, the plan keeps
+  every worktree.
 - For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
 

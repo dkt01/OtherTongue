@@ -163,20 +163,53 @@ function parsePosixProcesses(out) {
     });
 }
 
+// The holds are simple and careful on purpose, not a command line parser. A name after the
+// factory root holds that folder, whatever follows it. What cannot be read holds every worktree.
+
+/** Between the factory root name and its separator: quotes and, on Windows, dots can stand here. */
+const ROOT_GAP = `[."']*[\\\\/]+["'\\\\/]*`;
+const rootFlags = (platform) => (platform === 'win32' ? 'gi' : 'g');
+
+/** The folders that the text after a factory root names, with "." and ".." resolved. */
+function readFolders(tail) {
+  // The root folder itself: nothing follows the separator.
+  if (!tail || /^\s/.test(tail)) return { folders: [], unreadable: false };
+  const folders = [];
+  let unreadable = false;
+  let depth = 0;
+  for (const part of tail.split(/[<>|;&\r\n]/)[0].split(/[\\/]+/)) {
+    const segment = part.replace(/^["']+/, '');
+    if (!segment || /^\.(?![\w.-])/.test(segment)) continue;
+    if (/^\.\.(?![\w-])/.test(segment)) {
+      if (depth) depth--;
+      else unreadable = true;
+      continue;
+    }
+    if (depth++) continue;
+    const [, name, next] = segment.match(/^([\w.-]*)(.?)/);
+    const folder = name.replace(/\.+$/, '');
+    if (folder) folders.push(folder);
+    // A variable, a pattern or a short name: the real folder can be another one.
+    if (!folder || /[$%*?[{~`]/.test(next)) unreadable = true;
+  }
+  return { folders, unreadable: unreadable || !folders.length };
+}
+
 /**
- * Each mention of the factory root in a command line. The folder is null if it cannot be read.
- * The path holds only path characters, so it can hold no option value.
+ * Each mention of the factory root in a command line, with the folders that it names. The path
+ * holds only path characters, so it can hold no option value.
  */
 export function factoryMentions(commandLine, platform = process.platform) {
   // A separator can be doubled or escaped. Windows ignores case.
-  const root = new RegExp(`${FACTORY_ROOT_NAME}[\\\\/]+`, platform === 'win32' ? 'gi' : 'g');
+  const root = new RegExp(`${FACTORY_ROOT_NAME}${ROOT_GAP}`, rootFlags(platform));
   return [...commandLine.matchAll(root)].map((m) => {
-    const name = commandLine.slice(m.index + m[0].length).match(/^[^\\/\s"'<>|:*?]*/)[0];
+    const { folders, unreadable } = readFolders(commandLine.slice(m.index + m[0].length));
     const path = commandLine.slice(m.index).match(/^[A-Za-z0-9._@\\/-]*/)[0];
-    // A ".." can leave the folder.
-    const leaves = name === '.' || /(^|[\\/])\.\.([\\/]|$)/.test(path);
-    const folder = !name || leaves ? null : platform === 'win32' ? name.toLowerCase() : name;
-    return { folder, path: folder && path };
+    return {
+      folders: platform === 'win32' ? folders.map((f) => f.toLowerCase()) : folders,
+      unreadable,
+      path: folders.length ? path : null,
+    };
   });
 }
 
@@ -294,17 +327,29 @@ export async function plan({
   /**
    * The beads of a worktree folder or image tag, or null if they are not all known. A stack
    * worktree also has the bead of its checked-out branch, whatever the notes of that bead say.
+   * Without that branch they are unknown. Only the image of a removed stack worktree then uses
+   * the notes alone.
    */
-  const beadsOf = (folder) => {
+  const beadsOf = (folder, { image = false } = {}) => {
     const bottom = folder.match(/^stack-(.+)$/)?.[1];
     const id = `${BEAD_PREFIX}${bottom ?? folder}`;
     if (!beads.has(id)) return null;
     if (!bottom) return [id];
     // A child that was cleared from a stack keeps its "stack <bottom>" note. It is not a layer.
     const layers = ids.filter((b) => notes.get(b).stack === id && !notes.get(b).stackedOnCleared);
-    const branch = allWorktrees.find((w) => sameName(basename(w.path), folder))?.branch;
-    const current = branch ? beadIdFromBranch(branch, beads) : id;
+    const tree = allWorktrees.find((w) => sameName(basename(w.path), folder));
+    const removed = !tree && !existsSync(join(factoryRoot, folder));
+    let current = image && removed ? id : null;
+    if (tree?.branch) current = beadIdFromBranch(tree.branch, beads);
     return current ? [...new Set([id, ...layers, current])] : null;
+  };
+
+  /** Why `beadsOf` gave null. */
+  const noGroup = (folder, otherwise) => {
+    const bottom = folder.match(/^stack-(.+)$/)?.[1];
+    return bottom && beads.has(`${BEAD_PREFIX}${bottom}`)
+      ? 'the branch of the stack worktree is unknown'
+      : otherwise;
   };
 
   /** Why the beads are not finished, or null. */
@@ -343,7 +388,8 @@ export async function plan({
   // --- Processes -----------------------------------------------------------
 
   const processItems = [];
-  const holders = new Map();
+  /** The processes that name the factory root. */
+  const users = [];
   if (processes) {
     const mine = ancestors(processes, pid);
     const rogue = [];
@@ -355,29 +401,36 @@ export async function plan({
       if (mine.has(p.pid)) continue;
       // One path for each folder. Each folder is held, and each must pass.
       const folders = new Map();
-      for (const { folder, path } of mentions) {
-        if (folder && !folders.has(folder)) folders.set(folder, path);
+      for (const mention of mentions) {
+        for (const folder of mention.folders) {
+          if (!folders.has(folder)) folders.set(folder, mention.path);
+        }
       }
+      const unreadable = mentions.some((m) => m.unreadable);
+      users.push({
+        pid: p.pid,
+        folders: new Set([...folders.keys()].map((f) => f.toLowerCase())),
+        unreadable,
+      });
       const groups = [];
-      let blocked = mentions.some((m) => !m.folder)
-        ? 'a path under the factory root cannot be read'
-        : null;
+      let blocked = null;
+      if (unreadable) blocked = 'a path under the factory root cannot be read';
+      else if (!folders.size) blocked = 'it names no folder under the factory root';
       for (const folder of folders.keys()) {
-        holders.set(folder.toLowerCase(), [...(holders.get(folder.toLowerCase()) ?? []), p.pid]);
         const group = beadsOf(folder);
         if (group) {
           groups.push(...group);
           blocked ??=
             unfinished(group, folder.startsWith('stack-')) ??
             sessionUse(group, join(factoryRoot, folder));
-        } else blocked ??= 'the folder identifies no bead';
+        } else blocked ??= noGroup(folder, 'the folder identifies no bead');
       }
       const item = {
         pid: p.pid,
         start: p.start,
         cpuSeconds: p.cpuSeconds,
         bead: groups[0] ?? null,
-        path: [...folders.values()].join(', ') || FACTORY_ROOT_NAME,
+        path: [...new Set(folders.values())].join(', ') || FACTORY_ROOT_NAME,
       };
       const name = `${p.pid} ${p.name}`;
       const reason = core ?? noSessions ?? blocked;
@@ -429,6 +482,7 @@ export async function plan({
     const other = openPrs.find((p) => p.beadId === bead.id);
     const reason =
       core ??
+      noSessions ??
       (pr.baseRefName !== 'main' ? `PR #${pr.number} did not merge into main` : null) ??
       (['open', 'in_progress'].includes(bead.status) ? null : `status is ${bead.status}`) ??
       (other ? `PR #${other.number} is open` : null) ??
@@ -489,8 +543,14 @@ export async function plan({
     const used = noSessions ?? sessionUse(group, w.path);
     if (used) return fail(folder, used, extra);
     if (!processes) return fail(folder, 'processes unknown', extra);
-    const holding = holders.get(folder.toLowerCase());
-    if (holding) return fail(folder, `process ${holding.join(', ')} names the folder`, extra);
+    const holding = users.filter((u) => u.folders.has(folder.toLowerCase())).map((u) => u.pid);
+    if (holding.length) {
+      return fail(folder, `process ${holding.join(', ')} names the folder`, extra);
+    }
+    const unreadable = users.find((u) => u.unreadable);
+    if (unreadable) {
+      return fail(folder, `process ${unreadable.pid} has a path that cannot be read`, extra);
+    }
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
     if (anonymousCodex) {
       return judge(folder, ANONYMOUS_CODEX, extra);
@@ -559,10 +619,10 @@ export async function plan({
 
   const imageItem = (tag) => {
     const name = `${IMAGE}:${tag}`;
-    const group = beadsOf(tag);
+    const group = beadsOf(tag, { image: true });
     const extra = { bead: group?.[0] ?? null };
     if (core) return fail(name, core, extra);
-    if (!group) return fail(name, 'the tag names no bead', extra);
+    if (!group) return fail(name, noGroup(tag, 'the tag names no bead'), extra);
     const notDone = unfinished(group, tag.startsWith('stack-'));
     if (notDone) return fail(name, notDone, extra);
     const folder = join(factoryRoot, tag);

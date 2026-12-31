@@ -357,6 +357,17 @@ describe('unknown sources', () => {
     assert.equal(only(data.containers).status, 'pass');
   });
 
+  test('without the sessions, no bead passes to close', async () => {
+    for (const source of ['claude', 'powershell.exe']) {
+      const data = await scenario((w) => {
+        w.beads[0].status = 'in_progress';
+        w.failing.push(source);
+      }).run();
+      assert.equal(only(data.close).status, 'fail');
+      assert.match(only(data.close).reason, /sessions unknown/);
+    }
+  });
+
   test('without the process list, processes are unknown and worktrees stay', async () => {
     // The codex check uses the same program, so it fails too.
     const data = await scenario((w) => w.failing.push('powershell.exe')).run();
@@ -378,7 +389,7 @@ describe('unknown sources', () => {
     assert.match(text, /git ls-remote: command not found/);
   });
 
-  test('without only the process list, worktrees stay', async () => {
+  test('when only the process list fails, worktrees stay', async () => {
     const data = await scenario((w) => w.failing.push('all processes')).run();
     assert.equal(data.processes, null);
     assert.equal(only(data.worktrees).reason, 'processes unknown');
@@ -599,6 +610,13 @@ describe('processes', () => {
   });
 
   test('each form of a path under the factory root is read', () => {
+    const read = (line) => {
+      const mentions = factoryMentions(line, 'win32');
+      return {
+        folders: mentions.flatMap((m) => m.folders),
+        unreadable: mentions.some((m) => m.unreadable),
+      };
+    };
     for (const path of [
       'C:\\x\\OtherTongue-wt\\ab1\\a.js',
       'C:/x/OtherTongue-wt/ab1/a.js',
@@ -606,26 +624,98 @@ describe('processes', () => {
       'C:\\/x\\/OtherTongue-wt\\/ab1\\/a.js',
       'c:\\x\\othertongue-wt\\AB1\\a.js',
       '/c/x/OtherTongue-wt//ab1',
+      '"C:\\x\\OtherTongue-wt"\\ab1',
+      'C:/x/OtherTongue-wt/"ab1"',
+      'C:/x/OtherTongue-wt/./ab1',
     ]) {
-      const mentions = factoryMentions(`node "${path}" --key=${PRIVATE}`, 'win32');
-      assert.deepEqual(
-        mentions.map((m) => m.folder),
-        ['ab1'],
-        path,
-      );
-      assert.ok(!mentions[0].path.includes(PRIVATE));
+      const line = `node "${path}" --key=${PRIVATE}`;
+      assert.deepEqual(read(line), { folders: ['ab1'], unreadable: false }, path);
+      assert.ok(!factoryMentions(line, 'win32')[0].path.includes(PRIVATE));
+    }
+    for (const end of [';', '&&', ',', ')', "'", '"', '|', '>', '.', '. Then', ':', '=1']) {
+      const line = `cd /x/OtherTongue-wt/ab1${end}`;
+      assert.deepEqual(read(line), { folders: ['ab1'], unreadable: false }, end);
+    }
+    for (const id of ['uei.5', 'stack-cdta.12']) {
+      assert.deepEqual(read(`OtherTongue-wt/${id}.`).folders, [id]);
     }
     assert.deepEqual(factoryMentions('/x/othertongue-wt/ab1', 'linux'), []);
-    for (const path of [
-      'OtherTongue-wt/ x',
-      'OtherTongue-wt\\"',
-      'OtherTongue-wt/*',
-      'OtherTongue-wt/../x',
-      'OtherTongue-wt/ab1/../cd2',
+
+    // The root folder itself names no folder, and hides none.
+    for (const line of [
+      'code C:\\x\\OtherTongue-wt',
+      'code C:\\x\\OtherTongue-wt\\',
+      'code "C:\\x\\OtherTongue-wt\\" --wait',
+      "grep 'OtherTongue-wt[\\/]'",
     ]) {
-      assert.equal(factoryMentions(path, 'win32')[0].folder, null, path);
+      assert.deepEqual(read(line), { folders: [], unreadable: false }, line);
+    }
+    for (const [path, folders] of [
+      ['OtherTongue-wt/*', []],
+      ['OtherTongue-wt/$ID/a', []],
+      ['OtherTongue-wt/<id>', []],
+      ['OtherTongue-wt/../x', ['x']],
+      ['OtherTongue-wt/ab1/../../x', ['ab1', 'x']],
+      ['OtherTongue-wt/ab*', ['ab']],
+      ['OtherTongue-wt/ab1${N}', ['ab1']],
+    ]) {
+      assert.deepEqual(read(path), { folders, unreadable: true }, path);
+    }
+    for (const path of ['OtherTongue-wt/ab1/../cd2', 'OtherTongue-wt\\ab1\\my dir\\..\\..\\cd2']) {
+      assert.deepEqual(read(path), { folders: ['ab1', 'cd2'], unreadable: false }, path);
     }
   });
+
+  test('an npm shim path holds the worktree, and its process is read', async () => {
+    const data = await scenario((w) => {
+      const shim = `${w.tree}\\node_modules\\.bin\\\\..\\vite\\bin\\vite.js`;
+      w.processes = [proc(10, `"node" "${shim}"`)];
+    }).run();
+    assert.equal(only(data.worktrees).reason, 'process 10 names the folder');
+    assert.equal(only(data.images).status, 'fail');
+    assert.equal(only(data.processes).status, 'pass', only(data.processes).reason);
+    assert.equal(only(data.processes).bead, ID);
+  });
+
+  test('a path that cannot be read, alone, keeps every worktree', async () => {
+    const data = await scenario((w) => {
+      w.processes = [proc(10, `node ${w.root}/$ID/a.js`)];
+    }).run();
+    assert.equal(only(data.worktrees).reason, 'process 10 has a path that cannot be read');
+    assert.equal(only(data.images).status, 'fail');
+    assert.match(only(data.processes).reason, /cannot be read/);
+  });
+
+  test('a process that names only the root folder keeps no worktree', async () => {
+    const data = await scenario((w) => {
+      w.processes = [proc(10, `code "${w.root}/"`)];
+    }).run();
+    assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+    assert.match(only(data.processes).reason, /names no folder/);
+  });
+
+  for (const [why, change] of [
+    ['has a detached HEAD', (w) => (w.worktrees[1].branch = null)],
+    ['is not listed by git', (w) => w.worktrees.pop()],
+    [
+      'is gone',
+      (w) => {
+        rmSync(w.worktrees[1].path, { recursive: true });
+        w.worktrees.pop();
+      },
+    ],
+  ]) {
+    test(`a process of a stack folder that ${why} does not pass`, async () => {
+      const { world, run } = stack('');
+      world.processes = [proc(10, `node ${join(world.root, 'stack-ab1', 'a.js')}`)];
+      change(world);
+      const data = await run();
+      assert.equal(only(data.processes).status, 'fail');
+      assert.equal(only(data.processes).reason, 'the branch of the stack worktree is unknown');
+      const gone = why === 'is gone';
+      assert.equal(only(data.images).status, gone ? 'pass' : 'fail', only(data.images).reason);
+    });
+  }
 
   test('every folder of a command line is held and must pass', async () => {
     for (const [second, reason] of [

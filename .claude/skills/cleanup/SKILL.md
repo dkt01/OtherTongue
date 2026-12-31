@@ -46,10 +46,10 @@ Each plan item has one of these states:
 | `judgment` | The script cannot decide. The step for the item says what you must do. |
 | `fail` | Keep the item. Report the reason that the plan gives. |
 
-Read `Warnings` in the plan. An unknown source is never a pass: the plan shows each item that needs it as `fail`. A list that shows `unknown` is not empty: do nothing for it. Do these steps for the warnings:
+Read `Warnings` in the plan. An unknown source is never a pass. The plan shows each item that needs it as `fail`, or shows a whole list as `unknown`. A list that shows `unknown` is not empty: do nothing for it. Do these steps for the warnings:
 
 - A warning starts with `bd`, `gh merged PRs`, `gh open PRs` or `git branches`: stop and report. The exception is `only the newest 1000 were read`: report it, and continue.
-- A warning starts with `claude` or `codex processes`: you cannot see all sessions. Remove no worktree and no image. Stop no process and no session.
+- A warning starts with `claude` or `codex processes`: you cannot see all sessions. Close no bead. Remove no worktree and no image. Stop no process and no session.
 - Report each other warning, and continue.
 
 If the text says that lines are cut, run the plan again with `--json`. Read the items from that output. Each item has a `bead` field.
@@ -130,7 +130,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
 5. Run step 1 and the child command of step 2 again. Report each process that stays.
 
-A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only. Report these processes in each run, with or without arguments.
+A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only, and the plan keeps every worktree while it runs. So is a process of a stack folder whose checked-out branch is unknown. Report these processes in each run, with or without arguments.
 
 With arguments, ask to stop only the rogue processes of the beads of the arguments. Report each other rogue process.
 
