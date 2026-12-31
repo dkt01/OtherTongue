@@ -138,7 +138,7 @@ class Signals(Stubs):
         long, short = wave((500, 0.5)), wave((300, 0.5))
         self.assertEqual(check(long, 10 ** (-3 / 20), -16), (True, True))
         self.assertEqual(check(long, 10 ** (-3 / 20), -20), (False, True))
-        self.assertEqual(check(long, 1.0, -16, master=10 ** (-1.5 / 20)), (False, True))  # 0 dBTP.
+        self.assertEqual(check(long, 1.0, -16, master=10 ** (-1.5 / 20)), (False, True))  # A 0 dBTP decode fails with a -1.5 dBTP master too.
         self.assertIn("master m.flac -1.50 dBTP, rendition r.webm 0.00 dBTP, -16.00 LUFS,", messages[-1])
         # The master is at the limit, so a quiet rendition with a low peak passes.
         self.assertEqual(check(long, 10 ** (-3 / 20), -20, master=10 ** (-1.5 / 20)), (True, True))

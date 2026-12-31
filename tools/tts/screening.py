@@ -1,8 +1,8 @@
 """The screening rule `screen-v1` (ADR-0009 section 8) and the encoded-file check (ADR-0006 D7 rule 2).
 
 Standard library only. The numbers come from `audio.py` and `asr.py`. The CER method and the
-thresholds are those of the spike (spikes/tts/generate.py). A change to the CER method or to the
-thresholds needs a new profile name. A change to the encoded-file check does not.
+thresholds are those of the spike (spikes/tts/generate.py). A change to that CER method or to those
+thresholds needs a new profile name.
 """
 
 from __future__ import annotations

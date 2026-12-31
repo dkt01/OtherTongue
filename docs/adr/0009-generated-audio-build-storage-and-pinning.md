@@ -555,7 +555,7 @@ If a new key gives a master SHA-256 that an entry already has, step 1 rejects th
 ### 8. Screening step
 
 1. **Signals.** The workflow uses the spike rule ([spike 0001](../spikes/0001-tts.md), "Automatic screening"). Signal A: the character error rate (CER) of the ASR transcript is above 0.5. Signal B: a signal check fails (`very-short`, `low-peak`, `near-silent`, `long-trailing-silence`), or the speech length is outside 0.5 to 2.0 times the predicted length.
-2. **Encoded-file check.** The workflow also runs the encoded-file check of ADR-0006 D7 rule 2 (true peak, loudness window and loudness floor, and the master's true peak for the exception) on each rendition. A failure adds the flag `encode-check-failed`.
+2. **Encoded-file check.** The workflow also runs the encoded-file check of ADR-0006 D7 rule 2 (true peak, loudness window, loudness floor and the master's true peak for the exception) on each rendition. A failure adds the flag `encode-check-failed`.
 3. **Verdict.** `encode-check-failed`, or A and B: `removed` (status `screen-failed`). A or B only: `borderline` (status `screen-borderline`). Neither: `pass` (status `screened`).
 4. **ASR model.** `vasista22/whisper-telugu-medium` at commit `bc8626d162a43fd3c9febcc34c27e5780815014e` (Apache-2.0, not gated), loaded from the converted safetensors file (7.6). It is used in the build only. It never ships.
 5. **ASR never approves.** A `pass` verdict does not make a clip `approved`. The spike showed that ASR misses stress errors.
