@@ -168,7 +168,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   ),
   // The practice code has the day counts (docs/specs/practice-days.md). The lesson end shows them,
   // and so do the chips of the top bar and the note on Learn. The page shell and the load step of
-  // home import this code. A bead that shows the counts on another page adds the spec of that page
+  // home import this code. Settings imports it for the group "Motivation", and its tests are in
+  // practice-days.spec.ts. A bead that shows the counts on another page adds the spec of that page
   // here. The time guard of the counts is in `fold-time.spec.ts`, a timing test.
   'apps/web/src/lib/practice/': union(
     ...HOME,
@@ -214,6 +215,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'lesson.spec.ts',
     'letter-names.spec.ts',
     'path.spec.ts',
+    // The group "Motivation" of Settings: the 2 controls of the day counts.
+    'practice-days.spec.ts',
     'recall.spec.ts',
     'recognition.spec.ts',
     'style.spec.ts',

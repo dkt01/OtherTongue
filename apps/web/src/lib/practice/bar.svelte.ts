@@ -21,6 +21,9 @@
  *   module: a page view that is not live has no card
  *   (docs/design-standard/components/learning.md, '"Today" card', rule 2). card.svelte.ts decides
  *   the motion of the card.
+ * - **The group "Motivation" of Settings** needs the settings of the store, also when the code of
+ *   the chips did not load. It reads with `readSettings` and `settingsSync`. They share the reads
+ *   of this module, so the top bar and the group do not read the log 2 times for one cause.
  */
 import { getPractice, type PracticeStore } from './store.svelte';
 import type { Streak } from './counts';
@@ -95,6 +98,35 @@ function read(store: PracticeStore) {
 /** A read, if the store needs one and none runs. */
 function readIfNeeded(store: PracticeStore) {
   if (running === 0 && store.needsRead()) read(store);
+}
+
+/**
+ * True if a sync changed the events since the last call for this store, by any caller. The first
+ * call for a store gives false: its reader has the events of now.
+ */
+function syncChanged(store: PracticeStore, version: number): boolean {
+  const seenVersion = seenVersions.get(store);
+  seenVersions.set(store, version);
+  return seenVersion !== undefined && version !== seenVersion;
+}
+
+/**
+ * For the group "Motivation" of Settings: a read, if the store has no settings of this sign-in and
+ * no read runs. `again`: the event log of the user is a new one with no page load, after a
+ * sign-out that failed. The store then lost its memory, and a read that runs now can be one of the
+ * old log, which the store drops. So a new read starts in each case.
+ */
+export function readSettings(store: PracticeStore = getPractice(), again = false) {
+  if (again || (running === 0 && !store.loaded)) read(store);
+}
+
+/**
+ * For the group "Motivation" of Settings: the sync version, at the start and after each change. A
+ * sync that changed the events needs a read, so that a control shows a choice of another device
+ * (section 7, rule 5). The top bar of the page does the same, and only the first of the 2 reads.
+ */
+export function settingsSync(version: number, store: PracticeStore = getPractice()) {
+  if (syncChanged(store, version)) read(store);
 }
 
 /** The device asks for reduced motion now. */
@@ -221,10 +253,8 @@ export function createBar(options: BarOptions = {}) {
     sync(version: number, syncing: boolean) {
       const ended = wasSyncing && !syncing;
       wasSyncing = syncing;
-      const seenVersion = seenVersions.get(store);
-      seenVersions.set(store, version);
       // A page with a load step reads the events itself, and gives them to the store.
-      if (seenVersion !== undefined && version !== seenVersion && !loads) return read(store);
+      if (syncChanged(store, version) && !loads) return read(store);
       // Only for counts that are not there. Counts of the day before stay until a moment of
       // section 3: the end of a sync is not one. Not `readIfNeeded`: a read that runs now can be
       // older than the end of the sync.

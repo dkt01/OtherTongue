@@ -288,6 +288,87 @@ describe('a read', () => {
   });
 });
 
+describe('loaded: the settings are those of a read', () => {
+  it('is false before the first read, and true after it', async () => {
+    await pulled([setting(jan(8), { dailyGoal: 20 })]);
+    const store = newStore();
+    const seen = observe(() => store.loaded);
+    flushSync();
+    // The defaults show, and they are not the choices of the learner.
+    expect(store.loaded).toBe(false);
+    expect(store.settings).toEqual(DEFAULTS);
+    const start = await store.begin();
+    expect(store.loaded).toBe(false);
+    store.finish(start, await log().events());
+    flushSync();
+    expect(store.loaded).toBe(true);
+    expect(store.settings.dailyGoal).toBe(20);
+    // It does not wait for the first sync of the account (section 7, rule 5).
+    expect(store.counts).toBeNull();
+    expect(seen.log.at(0)).toBe(false);
+    expect(seen.log.at(-1)).toBe(true);
+    seen.stop();
+  });
+
+  it('is true after a read that failed: the defaults apply, and the page shows (row 73)', async () => {
+    quiet();
+    const noEvents = { ...log(), events: () => Promise.reject(new Error('cannot read')) };
+    const store = newStore({ log: () => noEvents });
+    await store.read();
+    expect(store.loaded).toBe(true);
+    expect(store.settings).toEqual(DEFAULTS);
+  });
+
+  it('a choice before the first read does not make it true', async () => {
+    const store = newStore();
+    await store.setDailyGoal(20);
+    expect(store.loaded).toBe(false);
+    await store.read();
+    expect(store.loaded).toBe(true);
+    expect(store.settings.dailyGoal).toBe(20);
+  });
+
+  it('is false with no user, and for a user with no event log', async () => {
+    quiet();
+    const none = newStore({
+      log: () => {
+        throw new Error('event log: no user or guest');
+      },
+    });
+    await none.read();
+    expect(none.loaded).toBe(false);
+    page.user = undefined;
+    const store = newStore();
+    await store.read();
+    expect(store.loaded).toBe(false);
+  });
+
+  it('is false again when the same user has a new event log, until the next read', async () => {
+    await pulled([setting(jan(8), { showDayCount: false })]);
+    await synced();
+    const store = newStore();
+    await store.read();
+    expect(store.loaded).toBe(true);
+    // A sign-out that failed: the app made a new log for the same user, with no page load.
+    await log().close();
+    logs.delete(page.user!);
+    expect(store.loaded).toBe(false);
+    expect(store.settings).toEqual(DEFAULTS);
+    await store.read();
+    expect(store.loaded).toBe(true);
+    expect(store.settings.showDayCount).toBe(false);
+  });
+
+  it('is false for another user, until the read of that user', async () => {
+    const store = newStore();
+    await store.read();
+    page.user = user('b');
+    expect(store.loaded).toBe(false);
+    await store.read();
+    expect(store.loaded).toBe(true);
+  });
+});
+
 describe('when the page must read', () => {
   it('row 30: after midnight, or after a change of the zone offset', async () => {
     await pulled([

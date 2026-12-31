@@ -10,6 +10,8 @@
  * - **Not ready.** `counts` is null before the first read, after a failed read and while the data
  *   of the account is not ready. Then `view` shows nothing, and the store saves no seen streak and
  *   no seen note. The settings do not wait: they have the values of the events on this device.
+ * - **Before the first read,** `settings` has the defaults, and `loaded` is false. The defaults are
+ *   then not the choices of the learner, so a control of Settings does not show them as a choice.
  * - **No step rejects.** A failed read gives the defaults (section 7, rule 7). A choice of this
  *   page load stays, if its write failed or the learner made it during that read. A failed write
  *   of a setting makes `persistent` false (section 7, rule 7). `dayNoteSeen` is a setting too:
@@ -112,6 +114,8 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
   let settings = $state.raw<LearnerSettings>(DEFAULTS);
   let rejectedNote = $state(false);
   let persistent = $state(true);
+  /** A read of this sign-in ended: `settings` has the values of its events, or the defaults. */
+  let loaded = $state(false);
 
   /** The clock, the local day and the zone offset of the last read. */
   let readAt = 0;
@@ -152,6 +156,7 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     settings = DEFAULTS;
     rejectedNote = false;
     persistent = true;
+    loaded = false;
     readDay = readOffset = NaN;
     seen = {};
     unsaved = {};
@@ -224,6 +229,8 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     if (!signIn || !sameSignIn(signIn, signInNow()) || start.read < applied) return;
     adopt(signIn);
     applied = start.read;
+    // Also after a failed read: the defaults apply, and the page shows (section 7, rule 7).
+    loaded = true;
     if (start.failed || !events) {
       failRead(start);
       return;
@@ -359,6 +366,13 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     /** The synced settings of the last read, with the choices made here. Reactive. */
     get settings(): LearnerSettings {
       return mine() ? settings : DEFAULTS;
+    },
+    /**
+     * True when a read of this sign-in ended, also a read that failed. Until then, `settings` has
+     * the defaults, and the group "Motivation" of Settings shows no choice. Reactive.
+     */
+    get loaded(): boolean {
+      return mine() && loaded;
     },
     /** What shows now. Reactive. */
     get view(): PracticeView {

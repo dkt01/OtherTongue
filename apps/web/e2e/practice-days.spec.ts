@@ -1,10 +1,23 @@
-// The chips of the top bar, the note "New: days practiced" and the "Today" card of Learn on desktop
-// (docs/specs/practice-days.md, section 10; docs/design-standard/components/learning.md, "Day
-// count and daily goal"). Each test has a fixed clock. A row number is the number of the case
-// table of the spec. The store and the counts have unit tests in src/lib/practice/.
+// The chips of the top bar, the note "New: days practiced", the "Today" card of Learn on desktop
+// and the group "Motivation" of Settings (docs/specs/practice-days.md, section 10;
+// docs/design-standard/components/learning.md, "Day count and daily goal";
+// docs/design-standard/components/content.md, "Settings group"). Each test has a fixed clock. A row
+// number is the number of the case table of the spec. The store and the counts have unit tests in
+// src/lib/practice/.
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { answer, expectNoViolations, SESSION } from './lib/account';
-import { DESKTOP, finishCourseLesson, h1, link, openHome, PHONE, place, row } from './lib/course';
+import { answer, expectNoViolations, SESSION, tabTo } from './lib/account';
+import {
+  DESKTOP,
+  finishCourseLesson,
+  h1,
+  link,
+  openHome,
+  PHONE,
+  place,
+  row,
+  serveCourse,
+  settleHome,
+} from './lib/course';
 import { motionEnd, release, takeMotions, watchMotion, type Motion } from './lib/motion';
 import { systemColors } from './lib/pixels';
 import { waitForServiceWorker } from './lib/service-worker';
@@ -115,6 +128,13 @@ const card = (page: Page) => page.locator('main section.today');
 const goalRow = (page: Page) => card(page).locator('.row.goal');
 const dayRow = (page: Page) => card(page).locator('.row.day');
 const lastLine = (page: Page) => card(page).locator('.last');
+/** The group "Motivation" of Settings, and its 2 controls. */
+const motivation = (page: Page) => page.getByRole('region', { name: 'Motivation' });
+const goalGroup = (page: Page) => motivation(page).getByRole('group', { name: 'Daily goal' });
+const goalChoice = (page: Page, name: string) =>
+  goalGroup(page).getByRole('radio', { name, exact: true });
+const showDays = (page: Page) =>
+  motivation(page).getByRole('checkbox', { name: 'Show the day count' });
 
 /** What a screen reader reads: the text with no hidden part. */
 const words = (part: Locator) =>
@@ -146,6 +166,12 @@ const settings = (page: Page) =>
       .map((event) => event.payload),
   );
 
+/** The same payloads, in the order of their text: the log has no order of time. */
+const inOrder = (payloads: object[]) => payloads.map((payload) => JSON.stringify(payload)).sort();
+/** The `setting.changed` events of the log are these, in any order. */
+const expectSettings = (page: Page, payloads: object[]) =>
+  expect.poll(async () => inOrder(await settings(page))).toEqual(inOrder(payloads));
+
 /** The top bar and `main` have no live region with a count. */
 async function expectNoLiveCount(page: Page) {
   await expect(bar(page).locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
@@ -158,6 +184,8 @@ async function expectNoLiveCount(page: Page) {
 interface Stored {
   id: string;
   type?: string;
+  occurredAt?: string;
+  payload?: Record<string, unknown>;
   serverSeq: number;
 }
 
@@ -191,6 +219,12 @@ async function serveHeldSync(page: Page) {
       held = false;
       for (const go of waiting.splice(0)) go();
     },
+    /** The `setting.changed` events that the server has, in the order of their times. */
+    settings: () =>
+      stored
+        .filter((event) => event.type === 'setting.changed')
+        .sort((one, other) => one.occurredAt!.localeCompare(other.occurredAt!))
+        .map((event) => event.payload!),
     /** An event of another device of the learner, on the server. */
     fromOtherDevice({ type, payload, at }: Seed) {
       stored.push({
@@ -744,13 +778,22 @@ test.describe('a cold start on another main page', () => {
     const letGo = await holdRequests(page, '**/assets/TopChips-*.js');
     await page.goto('/settings');
     await expect(h1(page)).toHaveText('Settings');
+    // The group does not wait for the code of the chips: it reads its settings itself.
+    await expect(goalChoice(page, '10 answers')).toBeChecked();
     letGo();
     await synced(page);
     await expect(chips(page)).toHaveCount(0);
 
-    // The goal changes to 20 on another device, and a sync brings it.
-    server.fromOtherDevice({ ...goalOf(20), at: jan(10, 11) });
+    // The goal changes to 30 on another device, and a sync brings it.
+    server.fromOtherDevice({ ...goalOf(30), at: jan(10, 11) });
     await syncNow(context);
+    await expect.poll(() => settings(page)).toContainEqual({ dailyGoal: 30 });
+    await expect(chips(page)).toHaveCount(0);
+    await expect(goalChoice(page, '30 answers')).toBeChecked();
+
+    // The learner sets the goal to 20: the control shows it, and the app saves it.
+    await goalChoice(page, '20 answers').click();
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
     await expect.poll(() => settings(page)).toContainEqual({ dailyGoal: 20 });
     await expect(chips(page)).toHaveCount(0);
 
@@ -2026,5 +2069,581 @@ test.describe('the "Today" card with the sync API', () => {
     await expect(h1(page)).toHaveText('Learn');
     await expectWords(dayRow(page), '2 days practiced, 2 in a row');
     expect(await words(dayRow(page))).toBe(await words(dayChip(page)));
+  });
+});
+
+// --- The group "Motivation" of Settings ---------------------------------------------------------
+
+const DAILY_GOAL_HINT =
+  'Counts the answers that you give each day. Nothing happens when you miss the goal. “Off” hides the goal at the top, on the “Today” card on desktop, and at the end of a lesson or a short review. Saved with your progress.';
+const SHOW_DAY_COUNT_HINT =
+  'Counts the days on which you answered 1 item or more, and the days in a row up to today. Turn this off to hide the 2 counts at the top, on the “Today” card on desktop, and after a lesson or a short review. The app sends no reminders. Saved with your progress.';
+
+/** The headings of the groups of Settings, in the order of the page. */
+const groupNames = (page: Page) =>
+  page.locator('main').getByRole('heading', { level: 2 }).allInnerTexts();
+
+/** The group has the settings of this device: its controls are available. */
+const settingsShown = (page: Page) => expect(showDays(page)).toBeEnabled();
+
+/** Opens Settings from the place "You", as a learner does. */
+async function openSettings(page: Page) {
+  await you(page).click();
+  await expect(h1(page)).toHaveText('You');
+  await link(page, 'Settings').click();
+  await expect(h1(page)).toHaveText('Settings');
+  await settingsShown(page);
+}
+
+/** A cold start on Settings. */
+async function loadSettings(page: Page) {
+  await page.goto('/settings');
+  await expect(h1(page)).toHaveText('Settings');
+  await settingsShown(page);
+}
+
+/** From a main page to Learn, up to its content. */
+async function openLearn(page: Page) {
+  await place(page, 'Learn').click();
+  await expect(h1(page)).toHaveText('Learn');
+  await expect(content(page)).toBeVisible();
+}
+
+/** The lines of the day counts at an end, and the text "Welcome back.". */
+const endGoalLine = (page: Page) => page.locator('main li.goal');
+const endDayLine = (page: Page) => page.locator('main li.day');
+const endRegion = (page: Page) => page.locator('main .end [role="status"]');
+const welcomeBack = (page: Page) => page.getByText('Welcome back.');
+/** Longer than the wait of the app before it writes the status region of an end (150 ms). */
+const NO_TEXT_MS = 600;
+
+/**
+ * The next lesson of the test course, from Learn to its end and back to Learn. `atEnd` runs on the
+ * end screen. A lesson of this course has no quiz, so it adds no answer.
+ */
+async function nextLesson(page: Page, atEnd: () => Promise<unknown>) {
+  await link(page, 'Open next lesson').click();
+  await finishCourseLesson(page, atEnd);
+  await expect(content(page)).toBeVisible();
+}
+
+test.describe('the group "Motivation" of Settings', () => {
+  test('is after "Sync", and it has the 2 controls with the hints of the standard. A new learner has the goal Off (row 71)', async ({
+    page,
+  }) => {
+    await start(page, []);
+    await openSettings(page);
+    const groups = await groupNames(page);
+    expect(groups.indexOf('Motivation')).toBe(groups.indexOf('Sync') + 1);
+    expect(groups.indexOf('Motivation')).toBeLessThan(groups.indexOf('Account'));
+
+    await expect(goalGroup(page).getByRole('radio')).toHaveCount(4);
+    await expect(goalGroup(page).locator('label')).toHaveText([
+      'Off',
+      '10 answers',
+      '20 answers',
+      '30 answers',
+    ]);
+    await expect(goalChoice(page, 'Off')).toBeChecked();
+    await expect(showDays(page)).toBeChecked();
+    // One control for the days practiced and the days in a row: the streak has none of its own.
+    await expect(motivation(page).getByRole('checkbox')).toHaveCount(1);
+    await expect(motivation(page)).not.toContainText(/streak/i);
+    // The hint of each setting is the description of its control.
+    await expect(goalGroup(page)).toHaveAccessibleDescription(DAILY_GOAL_HINT);
+    await expect(showDays(page)).toHaveAccessibleDescription(SHOW_DAY_COUNT_HINT);
+    await expect(motivation(page).getByText(DAILY_GOAL_HINT)).toBeVisible();
+    await expect(motivation(page).getByText(SHOW_DAY_COUNT_HINT)).toBeVisible();
+    // The row of a choice is the target, and it has the smallest size of a target.
+    for (const row of await goalGroup(page).locator('label').all()) {
+      const { width, height } = await box(row);
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    }
+    expect((await box(showDays(page).locator('xpath=..'))).height).toBeGreaterThanOrEqual(44);
+    // A page view of Settings writes nothing.
+    expect(await settings(page)).toEqual([]);
+  });
+
+  test('a learner with practice and no choice has the goal Off, and a choice stays after a reload (rows 71 and 74)', async ({
+    page,
+  }) => {
+    await start(page, [NOTE_SEEN, ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))]);
+    await expect(goalChip(page)).toHaveCount(0);
+    await openSettings(page);
+    await expect(goalChoice(page, 'Off')).toBeChecked();
+    await expect(showDays(page)).toBeChecked();
+
+    await goalChoice(page, '20 answers').click();
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await showDays(page).click();
+    await expect(showDays(page)).not.toBeChecked();
+    // One event for each choice.
+    await expectSettings(page, [NOTE_SEEN.payload, { dailyGoal: 20 }, { showDayCount: false }]);
+
+    await page.reload();
+    await expect(h1(page)).toHaveText('Settings');
+    await settingsShown(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    expect(await settings(page)).toHaveLength(3);
+  });
+
+  test('at 320 px with 200% text, the keyboard alone makes each choice, and nothing scrolls sideways', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await start(page, [NOTE_SEEN, ...TWELVE_DAYS]);
+    await openSettings(page);
+    await textSize(page, 200);
+    await expect(page.locator('.shell')).toHaveAttribute('data-pinned', 'false');
+    await expectNoSidewaysScroll(page);
+
+    // From the title, the Tab key reaches the radio group: its stop is the choice that shows.
+    await h1(page).focus();
+    for (let press = 0; press < 12; press += 1) {
+      await page.keyboard.press('Tab');
+      if (await goalChoice(page, 'Off').evaluate((radio) => radio === document.activeElement))
+        break;
+    }
+    await expect(goalChoice(page, 'Off')).toBeFocused();
+    // The focus alone is not a choice.
+    expect(await settings(page)).toEqual([NOTE_SEEN.payload]);
+    // An arrow key moves the choice.
+    await page.keyboard.press('ArrowDown');
+    await expect(goalChoice(page, '10 answers')).toBeFocused();
+    await expect(goalChoice(page, '10 answers')).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    // The control with the focus is in view. The edge of a box can be a part of a px outside.
+    await expect(goalChoice(page, '20 answers')).toBeInViewport({ ratio: 0.95 });
+    // The next stop is the check box, and the Space key turns it off.
+    await tabTo(page, 'Show the day count');
+    await expect(showDays(page)).toBeInViewport({ ratio: 0.95 });
+    await page.keyboard.press('Space');
+    await expect(showDays(page)).not.toBeChecked();
+    // One event for each choice: 10, then 20, then the check box.
+    await expectSettings(page, [
+      NOTE_SEEN.payload,
+      { dailyGoal: 10 },
+      { dailyGoal: 20 },
+      { showDayCount: false },
+    ]);
+
+    // Each word of the group is in the window.
+    for (const part of await motivation(page).locator('h2, legend, label, .hint').all()) {
+      const { x, width } = await box(part);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(320);
+    }
+    await expectNoSidewaysScroll(page);
+
+    // The choices are those of the next page load.
+    await page.reload();
+    await expect(h1(page)).toHaveText('Settings');
+    await settingsShown(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+  });
+
+  test('with the day count off, "Welcome back." shows, and no note shows and none is saved (rows 42 and 49)', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(NOW);
+    await openHome(page);
+    // Practice on 2 January only: 7 days with no practice before today. The learner did not see
+    // the note.
+    await seed(page, [DONE, ...practiceOn(2)]);
+    await loadSettings(page);
+    await showDays(page).click();
+    await expect(showDays(page)).not.toBeChecked();
+
+    await openLearn(page);
+    await expect(chips(page)).toHaveCount(0);
+    await expect(note(page)).toHaveCount(0);
+    await nextLesson(page, async () => {
+      // The control does not hide the text: it has no count.
+      await expect(welcomeBack(page)).toBeVisible();
+      await expect(endDayLine(page)).toHaveCount(0);
+    });
+    await expect(chips(page)).toHaveCount(0);
+    await expect(note(page)).toHaveCount(0);
+    // The app did not save the note as seen.
+    expect(await settings(page)).toEqual([{ showDayCount: false }]);
+
+    // With the day count on again, the note shows: the learner did not see it.
+    await openSettings(page);
+    await showDays(page).click();
+    await expect(showDays(page)).toBeChecked();
+    await openLearn(page);
+    await expectWords(dayChip(page), '2 days practiced, 1 in a row');
+    await expect(note(page)).toBeVisible();
+    await expect.poll(() => settings(page)).toContainEqual({ dayNoteSeen: true });
+  });
+
+  test('with no network, Settings opens, each choice is saved, and the next page view shows it (row 83)', async ({
+    page,
+    context,
+  }) => {
+    await page.clock.setFixedTime(NOW);
+    await openHome(page);
+    await waitForServiceWorker(page);
+    await seed(page, [DONE, NOTE_SEEN, ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))]);
+    await context.setOffline(true);
+    await reload(page);
+    await expectWords(dayChip(page), '12 days practiced, 5 in a row');
+    await expect(goalChip(page)).toHaveCount(0);
+
+    await openSettings(page);
+    await goalChoice(page, '20 answers').click();
+    await showDays(page).click();
+    await expect.poll(() => settings(page)).toHaveLength(3);
+    await openLearn(page);
+    await expectWords(goalChip(page), '14 of 20 answers today');
+    await expect(dayChip(page)).toHaveCount(0);
+
+    await reload(page);
+    await expectWords(goalChip(page), '14 of 20 answers today');
+    await expect(dayChip(page)).toHaveCount(0);
+    await openSettings(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+  });
+
+  test('after a sign-out that failed, the group has the choices again, and a choice keeps the other one', async ({
+    page,
+  }) => {
+    await start(page, [NOTE_SEEN, goalOf(20), HIDE_DAYS, ...TWELVE_DAYS]);
+    await openSettings(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    // The sync state loads after the page, and it moves "Sign out" down.
+    await expect(page.locator('.syncpanel')).toBeVisible();
+    // The device cannot save the sign-out.
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+        if (this.name === 'device') throw new DOMException('full', 'QuotaExceededError');
+        return put.apply(this, args);
+      };
+    });
+    // Notes each time the check box stops to be available, and each time it is available again.
+    await showDays(page).evaluate((control) => {
+      const available: boolean[] = [];
+      (window as unknown as { otAvailable: boolean[] }).otAvailable = available;
+      new MutationObserver(() => available.push(!(control as HTMLInputElement).disabled)).observe(
+        control,
+        { attributes: true, attributeFilter: ['disabled'] },
+      );
+    });
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    // The app asks first, because the events of the test are not synced.
+    const lose = page.getByRole('button', { name: /^Sign out and lose (it|them)$/ });
+    const failed = page.getByText('We could not sign you out. Try again.');
+    await expect(lose.or(failed)).toBeVisible();
+    if (await lose.isVisible()) await lose.click();
+    await expect(failed).toBeVisible();
+
+    // The user has a new event log, and the group reads it at once, before the next choice. During
+    // that read, the controls are not available.
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { otAvailable: boolean[] }).otAvailable),
+      )
+      .toEqual([false, true]);
+    await settingsShown(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    await goalChoice(page, '10 answers').click();
+    await expect(goalChoice(page, '10 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    await expect.poll(() => settings(page)).toContainEqual({ dailyGoal: 10 });
+  });
+});
+
+test.describe('the 2 controls and the 3 places', () => {
+  // The "Today" card is on desktop only.
+  test.use({ viewport: DESKTOP });
+
+  test('"Daily goal" shows and hides the goal in the top bar, on the "Today" card and at the lesson end, and a new goal applies to the answers of today (row 80)', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    // A goal of 20, and 14 answers today.
+    await start(page, BOTH);
+    await expectWords(goalChip(page), '14 of 20 answers today');
+    await expectWords(goalRow(page), '14 of 20 answers today');
+    await nextLesson(page, async () => {
+      // The learner did not reach the goal: no line.
+      await expect(endDayLine(page)).toBeVisible();
+      await expect(endGoalLine(page)).toHaveCount(0);
+    });
+
+    // From 20 to 10: the 3 places have the new goal.
+    await openSettings(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await goalChoice(page, '10 answers').click();
+    await expect(goalChoice(page, '10 answers')).toBeChecked();
+    await openLearn(page);
+    await expectWords(goalChip(page), '14 of 10 answers today');
+    await expectWords(goalRow(page), '14 of 10 answers today');
+    await nextLesson(page, async () => {
+      await expectWords(endGoalLine(page), '14 answers today. You reached your goal of 10.');
+    });
+
+    // Off: the goal is in none of the 3 places. The day count stays in each of them.
+    await openSettings(page);
+    await goalChoice(page, 'Off').click();
+    await expect(goalChoice(page, 'Off')).toBeChecked();
+    await openLearn(page);
+    await expect(goalChip(page)).toHaveCount(0);
+    await expect(card(page).locator('.row.goal, .ring')).toHaveCount(0);
+    await expectWords(dayChip(page), '12 days practiced, 5 in a row');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await nextLesson(page, async () => {
+      await expect(endDayLine(page)).toBeVisible();
+      await expect(endGoalLine(page)).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText(/answers today|goal/);
+    });
+    await expect.poll(() => settings(page)).toHaveLength(4);
+  });
+
+  test('"Show the day count" hides and shows the 2 counts in the top bar, on the "Today" card and at the lesson end, and the goal stays (rows 69 and 76)', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    // A goal of 10, and 14 answers today: each place has the goal and the day count.
+    await start(page, [NOTE_SEEN, goalOf(10), ...TWELVE_DAYS, ...answersAt(14, jan(10, 9))]);
+    await expectWords(dayChip(page), '12 days practiced, 5 in a row');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+
+    await openSettings(page);
+    await showDays(page).click();
+    await expect(showDays(page)).not.toBeChecked();
+    await openLearn(page);
+    // The top bar and the card: no days practiced and no days in a row. The goal stays.
+    await expect(dayChip(page)).toHaveCount(0);
+    await expect(bar(page)).not.toContainText(/practiced|in a row/);
+    await expect(card(page).locator('.row.day, .day-flower')).toHaveCount(0);
+    await expect(card(page).locator('.row')).toHaveCount(1);
+    await expectWords(goalChip(page), '14 of 10 answers today');
+    await expectWords(goalRow(page), '14 of 10 answers today');
+    // The lesson end: no day line, and the status region stays empty. The goal line stays.
+    await nextLesson(page, async () => {
+      await expectWords(endGoalLine(page), '14 answers today. You reached your goal of 10.');
+      await expect(endDayLine(page)).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText(/practiced|in a row/);
+      await page.waitForTimeout(NO_TEXT_MS);
+      await expect(endRegion(page)).toHaveText('');
+    });
+    // The end saved no streak as seen.
+    expect((await seenRows(page))['streakSeen:end']).toBeUndefined();
+
+    // On again: each of the 3 places has the 2 counts.
+    await openSettings(page);
+    await showDays(page).click();
+    await expect(showDays(page)).toBeChecked();
+    await openLearn(page);
+    await expectWords(dayChip(page), '12 days practiced, 5 in a row');
+    await expectWords(dayRow(page), '12 days practiced, 5 in a row');
+    await expect(card(page).locator('.row')).toHaveCount(2);
+    await nextLesson(page, async () => {
+      await expectWords(endDayLine(page), '12 days practiced, 5 in a row');
+      await expectWords(endGoalLine(page), '14 answers today. You reached your goal of 10.');
+    });
+  });
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`axe finds no violations in the group "Motivation" of Settings, in the ${colorScheme} theme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await start(page, BOTH);
+    await openSettings(page);
+    await goalChoice(page, '10 answers').click();
+    await expect(goalChoice(page, '10 answers')).toBeChecked();
+    await expectNoViolations(page);
+    await page.setViewportSize(DESKTOP);
+    await expect(motivation(page)).toBeVisible();
+    await expectNoViolations(page);
+  });
+}
+
+test.describe('the group "Motivation" with the sync API', () => {
+  // So that `page.route` sees the requests to the API.
+  test.use({ serviceWorkers: 'block' });
+
+  test.beforeEach(async ({ page }) => {
+    await answer(page, 'session', 200, SESSION);
+    await page.clock.setFixedTime(NOW);
+  });
+
+  const account = [DONE, NOTE_SEEN, ...practiceOn(8, 9, 10), ...answersAt(3, jan(10, 9))];
+
+  /** A sign-in on a new device: its first page is Settings, and its first sync did not end. */
+  async function openOnNewDevice(page: Page) {
+    await serveCourse(page);
+    await page.goto('/settings');
+    await expect(h1(page)).toHaveText('Settings');
+  }
+
+  test('the choices come back after a sign-out and a new sign-in (row 75)', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(120_000);
+    const server = await serveHeldSync(page);
+    await answer(page, 'login', 200, SESSION);
+    await answer(page, 'logout', 204, {});
+    await openHome(page);
+    await synced(page);
+    await seed(page, account, { synced: false });
+    await loadSettings(page);
+    await goalChoice(page, '20 answers').click();
+    await showDays(page).click();
+    await expect(showDays(page)).not.toBeChecked();
+    // Each choice is an event of the account.
+    await syncNow(context);
+    await expect
+      .poll(() => server.settings())
+      .toEqual([NOTE_SEEN.payload, { dailyGoal: 20 }, { showDayCount: false }]);
+    await synced(page);
+
+    // Sign-out removes the data of the user from the device.
+    await expect(page.locator('.syncpanel')).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.getByLabel('Username').fill(SESSION.username);
+    await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await settleHome(page);
+    await synced(page);
+
+    // After the first sync: the goal is 20, and the day count is off.
+    await openSettings(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    await openLearn(page);
+    await expectWords(goalChip(page), '3 of 20 answers today');
+    await expect(dayChip(page)).toHaveCount(0);
+    // The new sign-in wrote no event of its own.
+    expect(server.settings()).toHaveLength(3);
+  });
+
+  test('a second device shows the defaults until its first sync ends, and then the choices of the account (rows 94 and 101)', async ({
+    page,
+  }) => {
+    const server = await serveHeldSync(page);
+    for (const event of [...account, goalOf(20), HIDE_DAYS]) server.fromOtherDevice(event);
+    server.hold();
+    await openOnNewDevice(page);
+    // The controls do not wait for the sync: they are available, with the defaults.
+    await settingsShown(page);
+    await expect(goalChoice(page, 'Off')).toBeChecked();
+    await expect(goalChoice(page, 'Off')).toBeEnabled();
+    await expect(showDays(page)).toBeChecked();
+    expect(await settings(page)).toEqual([]);
+
+    server.release();
+    await synced(page);
+    // The sync brought the values, and the controls show them. The learner set nothing.
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect(showDays(page)).not.toBeChecked();
+    expect(server.settings()).toHaveLength(3);
+
+    await place(page, 'Learn').click();
+    await settleHome(page);
+    await expectWords(goalChip(page), '3 of 20 answers today');
+    await expect(dayChip(page)).toHaveCount(0);
+    await expect(note(page)).toHaveCount(0);
+  });
+
+  test('a goal that the learner sets before the first sync ends wins over the goal of the account (row 100)', async ({
+    page,
+  }) => {
+    const server = await serveHeldSync(page);
+    for (const event of [...account, goalOf(10)]) server.fromOtherDevice(event);
+    server.hold();
+    await openOnNewDevice(page);
+    await settingsShown(page);
+    await expect(goalChoice(page, 'Off')).toBeChecked();
+
+    await goalChoice(page, '20 answers').click();
+    // The control shows 20 at once.
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expectSettings(page, [{ dailyGoal: 20 }]);
+
+    server.release();
+    await synced(page);
+    // After the sync, the goal is 20 on this device and in the account: the latest choice wins.
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+    await expect.poll(() => server.settings().at(-1)).toEqual({ dailyGoal: 20 });
+    expect(server.settings().filter((payload) => 'dailyGoal' in payload)).toEqual([
+      { dailyGoal: 10 },
+      { dailyGoal: 20 },
+    ]);
+    await page.reload();
+    await expect(h1(page)).toHaveText('Settings');
+    await settingsShown(page);
+    await expect(goalChoice(page, '20 answers')).toBeChecked();
+  });
+
+  for (const how of ['a click', 'the Space key'] as const) {
+    test(`before the first sync ends, ${how} on the goal that shows is a choice, and it writes one event (row 106)`, async ({
+      page,
+    }) => {
+      const server = await serveHeldSync(page);
+      // The account has the goal 20. This device does not have it yet, so the control shows Off.
+      for (const event of [...account, goalOf(20)]) server.fromOtherDevice(event);
+      server.hold();
+      await openOnNewDevice(page);
+      await settingsShown(page);
+      await expect(goalChoice(page, 'Off')).toBeChecked();
+
+      if (how === 'a click') await goalChoice(page, 'Off').click();
+      else {
+        await goalChoice(page, 'Off').focus();
+        // The focus alone is not a choice.
+        expect(await settings(page)).toEqual([]);
+        await page.keyboard.press('Space');
+      }
+      await expectSettings(page, [{ dailyGoal: 0 }]);
+      await expect(goalChoice(page, 'Off')).toBeChecked();
+
+      server.release();
+      await synced(page);
+      // After the sync, the goal is Off on this device and in the account.
+      await expect(goalChoice(page, 'Off')).toBeChecked();
+      await expect.poll(() => server.settings().at(-1)).toEqual({ dailyGoal: 0 });
+      // One event with the goal 0, and no more.
+      expect(server.settings().filter((payload) => 'dailyGoal' in payload)).toEqual([
+        { dailyGoal: 20 },
+        { dailyGoal: 0 },
+      ]);
+      const local = (await settings(page)).filter((payload) => payload.dailyGoal === 0);
+      expect(local).toHaveLength(1);
+    });
+  }
+
+  test('a device that synced before shows the day chip until its pull brings the choice of another device (row 105)', async ({
+    page,
+  }) => {
+    const server = await serveHeldSync(page);
+    await openHome(page);
+    await synced(page);
+    await seed(page, [DONE, NOTE_SEEN, ...practiceOn(8, 9, 10)], { synced: false });
+    // The learner turned the day count off on another device, and this device did not pull it yet.
+    server.fromOtherDevice({ ...HIDE_DAYS, at: jan(10, 11) });
+    server.hold();
+    await reload(page);
+    await expectWords(dayChip(page), '3 days practiced, 3 in a row');
+
+    server.release();
+    // The pull ends: the chip goes away, and it leaves no empty group.
+    await expect(dayChip(page)).toHaveCount(0);
+    await expect(bar(page).locator('.stats')).toHaveCount(0);
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expect(dayChip(page)).toHaveCount(0);
   });
 });

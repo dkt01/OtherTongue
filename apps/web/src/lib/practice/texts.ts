@@ -25,3 +25,28 @@ export const reachedGoal = (goal: number) => `You reached your goal of ${goal}.`
 
 /** The text of a lesson end after 7 or more missed days. It names no day and no count. */
 export const WELCOME_BACK = 'Welcome back.';
+
+/** The name of the group of Settings that has the 2 controls. */
+export const MOTIVATION = 'Motivation';
+
+/** The name of the first control of the group. */
+export const DAILY_GOAL = 'Daily goal';
+
+/** The choices of "Daily goal", in the order of the row. `0` is Off. */
+export const GOAL_CHOICES = [
+  [0, 'Off'],
+  [10, '10 answers'],
+  [20, '20 answers'],
+  [30, '30 answers'],
+] as const;
+
+/** The hint of "Daily goal". It names the 3 places, and it says where the value is saved. */
+export const DAILY_GOAL_HINT =
+  'Counts the answers that you give each day. Nothing happens when you miss the goal. “Off” hides the goal at the top, on the “Today” card on desktop, and at the end of a lesson or a short review. Saved with your progress.';
+
+/** The name of the second control: one control for the days practiced and the days in a row. */
+export const SHOW_DAY_COUNT = 'Show the day count';
+
+/** The hint of "Show the day count". It does not say what occurs after a day with no practice. */
+export const SHOW_DAY_COUNT_HINT =
+  'Counts the days on which you answered 1 item or more, and the days in a row up to today. Turn this off to hide the 2 counts at the top, on the “Today” card on desktop, and after a lesson or a short review. The app sends no reminders. Saved with your progress.';

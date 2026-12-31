@@ -1,7 +1,8 @@
 <!--
   Settings (design/OtherTongue-uei.42, screens 11 to 13, with the look of
-  design/OtherTongue-cdta.1, option B, screen 13). It has the sync state, the account and
-  the colors: each other group or setting comes with the bead that builds it. The page is below
+  design/OtherTongue-cdta.1, option B, screen 13). It has the sync state, the group "Motivation",
+  the account and the colors: each other group or setting comes with the bead that builds it. The
+  groups are in the order of docs/design-standard/components/content.md. The page is below
   the place "You". It is a lazy chunk, and the service worker precaches it, so it opens offline.
 -->
 <script lang="ts">
@@ -24,6 +25,7 @@
   import AboutGroup from './AboutGroup.svelte';
   import FestivalsGroup from './FestivalsGroup.svelte';
   import KeyboardChoice from './KeyboardChoice.svelte';
+  import MotivationGroup from './MotivationGroup.svelte';
   import { getSettings } from './settings.svelte';
 
   let {
@@ -46,6 +48,8 @@
   let failed = $state(false);
   /** Sign-out waits while the unsent review answers go out. */
   let sending = $state(false);
+  /** The sign-outs that failed. Each one gives the user a new event log with no page load. */
+  let failures = $state(0);
   /** The person left this screen. */
   let gone = false;
   let heading: HTMLElement;
@@ -72,6 +76,8 @@
     failed = !(await auth.signOut());
     busy = false;
     if (!failed) return;
+    // The practice store lost the settings of the group "Motivation": the group reads them again.
+    failures += 1;
     // The dialog is gone, with the focus that it had.
     await tick();
     signOutButton.focus();
@@ -108,6 +114,7 @@
     <p class="back"><PageLink href={YOU_PATH} {onnavigate}>Back to You</PageLink></p>
     <h1 tabindex="-1" bind:this={heading}>Settings</h1>
     <SyncPanel {onnavigate} />
+    <MotivationGroup renewed={failures} />
     <FestivalsGroup {onnavigate} />
     <section class="group" aria-labelledby="account-title">
       <h2 id="account-title">Account</h2>
