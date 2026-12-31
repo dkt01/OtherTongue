@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 export const BEAD_PREFIX = 'OtherTongue-';
 export const FACTORY_ROOT_NAME = 'OtherTongue-wt';
 const DEFAULT_SINCE_DAYS = 7;
-const PR_LIMIT = 1000;
+export const PR_LIMIT = 1000;
 
 /** Directory names that hold build output. Untracked and ignored files below them are not listed. */
 const BUILD_OUTPUT = new Set([
@@ -30,8 +30,8 @@ const BUILD_OUTPUT = new Set([
 ]);
 
 // `--no-optional-locks` stops `git status` from writing a refreshed index.
-const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
-const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
+export const GIT = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
+export const BD = ['--readonly', '--sandbox', '--dolt-auto-commit', 'off'];
 const POWERSHELL_PROCESSES = [
   '-NoProfile',
   '-NonInteractive',
@@ -98,8 +98,9 @@ function start(cmd, args, options) {
   });
 }
 
-async function run(cmd, args, { cwd } = {}) {
-  assertReadOnly(cmd, args);
+/** Runs a command after `check` accepts it. A script with more commands gives its own check. */
+export async function run(cmd, args, { cwd, check = assertReadOnly } = {}) {
+  check(cmd, args);
   const options = {
     cwd,
     env: childEnv(),

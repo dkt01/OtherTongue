@@ -2434,6 +2434,36 @@ current state.
 The output has local paths and session names. Remove them before you copy the
 output into a PR or another public place.
 
+## Cleanup plan
+
+Run this command to see what a cleanup can close and remove. It changes
+nothing. [`/cleanup`](../.claude/skills/cleanup/SKILL.md) uses it.
+
+```bash
+git fetch --prune origin
+node scripts/cleanup-plan.mjs               # text
+node scripts/cleanup-plan.mjs --json        # the same data for scripts
+node scripts/cleanup-plan.mjs --since 90d   # older merged PRs
+```
+
+The plan lists beads to close, worktrees, local and `origin` bead branches,
+test containers, test images and rogue processes. Each item is `pass`,
+`judgment` or `fail`, with the first reason that fails. The proofs are those
+of the cleanup skill. The text names each path, branch, container, image and
+process ID to act on. It is at most 20,000 characters. A longer report cuts the
+kept items first and says so.
+
+- A bead to close is `pass` only if its result record for that PR says that no
+  step is left after the merge, and no criterion names such a step. Else it is
+  `judgment`.
+- A source that does not answer is never a pass for an item that needs it.
+- For a process, the output has the program name and the path under the factory
+  root. It never has the command line.
+
+The command needs the same tools as [Factory status](#factory-status). Docker
+is necessary only for containers and images. `npm run test:scripts` runs its
+tests.
+
 ## Factory tool debt
 
 A tool debt bead records a problem with a factory or developer tool, such as a
