@@ -219,7 +219,13 @@ describe('apply removes a finished worktree', { concurrency: 4 }, () => {
 
   test('if only an app-server daemon runs, or a done session has no process', async () => {
     const { world, start } = fixture();
-    world.processes = [proc(5, 'codex app-server', 'codex.exe')];
+    world.processes = [
+      proc(5, 'codex app-server', 'codex.exe'),
+      proc(6, 'codex.exe app-server daemon pid-update-loop', 'codex.exe'),
+      // A rogue process of another closed bead.
+      proc(7, `node ${join(world.root, 'cd2', 'a.js')}`),
+    ];
+    world.beads.push({ id: 'OtherTongue-cd2', status: 'closed' });
     world.agents = [{ id: 's1', name: 'ab1', state: 'done', cwd: world.primary }];
     assert.equal(only((await start()).results).status, 'removed');
   });

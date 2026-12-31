@@ -292,11 +292,38 @@ describe('a worktree is kept', () => {
     }, /live codex process 5/));
   test('as a judgment for a codex process with no bead', async () => {
     const data = await scenario((w) => {
-      w.processes = [proc(5, 'codex app-server', { Name: 'codex.exe' })];
+      w.processes = [proc(5, 'codex exec', { Name: 'codex.exe' })];
     }).run();
     assert.equal(only(data.worktrees).status, 'judgment');
     assert.equal(only(data.images).status, 'pass');
+    assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false }]);
+    assert.match(formatText(data), /Codex processes: 5 \(no bead\)$/m);
   });
+  test('but not for app-server daemons, which are not sessions even if they name the bead', async () => {
+    const { world, run } = scenario((w) => {
+      w.processes = [
+        proc(5, 'codex app-server', { Name: 'codex.exe' }),
+        proc(6, 'codex.exe app-server daemon pid-update-loop', { Name: 'codex.exe' }),
+        proc(7, 'codex -c k=v app-server --x OtherTongue-ab1', { Name: 'codex.exe' }),
+      ];
+    });
+    world.processes.push(proc(10, `node ${join(world.root, 'cd2', 'a.js')}`));
+    world.beads.push({ id: 'OtherTongue-cd2', status: 'closed' });
+    const data = await run();
+    assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+    assert.equal(only(data.images).status, 'pass', only(data.images).reason);
+    assert.equal(only(data.processes).status, 'pass', only(data.processes).reason);
+    assert.ok(data.codexProcesses.every((p) => p.daemon));
+    const text = formatText(data);
+    assert.match(text, /5 \(no bead, daemon\), 6 \(no bead, daemon\), 7 \(ab1, daemon\)/);
+    // A rogue process that passes still needs a yes from the human.
+    assert.match(text, /Stop processes \(ask the human first\) \(1 of 1\)/);
+  });
+  test('for an app-server daemon that names the folder', () =>
+    keepsWorktree((w) => {
+      const line = `codex app-server --cwd ${join(w.tree, 'x')}`;
+      w.processes = [proc(5, line, { Name: 'codex.exe' })];
+    }, /process 5 names the folder/));
   test('for a process that names the folder', () =>
     keepsWorktree((w) => {
       w.processes = [proc(5, `node ${join(w.tree, 'server.js')}`)];
@@ -790,7 +817,7 @@ describe('processes', () => {
       w.processes = [
         proc(10, `node ${join(w.root, 'ab1', 'a.js')}`),
         proc(11, 'node worker', { ParentProcessId: 10 }),
-        proc(5, 'codex app-server', { Name: 'codex.exe' }),
+        proc(5, 'codex exec', { Name: 'codex.exe' }),
       ];
     }).run();
     assert.deepEqual(

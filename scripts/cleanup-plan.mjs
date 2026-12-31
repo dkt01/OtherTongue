@@ -261,7 +261,6 @@ export async function plan({
   repoDir = fileURLToPath(new URL('..', import.meta.url)),
   env = process.env,
   pid = process.pid,
-  ignoreCodexDaemons = false,
 } = {}) {
   // factory-status and this script read the same sources. Run each command one time.
   const cache = new Map();
@@ -390,12 +389,11 @@ export async function plan({
     ...list.filter((s) => !own(s) && (s.state !== 'done' || s.pid)),
     ...all.filter((s) => !own(s) && s.pid),
   ];
-  const codex = status.sessions.filter((s) => s.tool === 'codex');
-  const anonymousCodex = codex.some((s) => !s.beadId);
-  const daemons = new Set(
-    ignoreCodexDaemons ? (processes ?? []).filter(isCodexDaemon).map((p) => p.pid) : [],
-  );
-  const anonymousInWorktree = codex.some((s) => !s.beadId && !daemons.has(s.pid));
+  // An app-server daemon is not a session (docs/factory-queue.md section 5).
+  const daemons = new Set((processes ?? []).filter(isCodexDaemon).map((p) => p.pid));
+  const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
+  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid));
+  const anonymousCodex = codexSessions.some((s) => !s.beadId);
 
   const belongs = (session, id) =>
     namesBead(session.name, id) ||
@@ -411,7 +409,7 @@ export async function plan({
         return `live claude session ${s.id ?? s.sessionId}`;
       }
     }
-    const session = codex.find((s) => group.includes(s.beadId));
+    const session = codexSessions.find((s) => group.includes(s.beadId));
     return session ? `live codex process ${session.pid}` : null;
   };
 
@@ -600,7 +598,7 @@ export async function plan({
     if ((agents ?? []).some((s) => own(s) && s.cwd && isWithin(s.cwd, w.path))) {
       extra.ownSession = true;
     }
-    if (anonymousInWorktree) return judge(folder, ANONYMOUS_CODEX, extra);
+    if (anonymousCodex) return judge(folder, ANONYMOUS_CODEX, extra);
     return pass(folder, extra);
   };
   const worktrees = status.worktrees.map(worktreeItem);
@@ -697,7 +695,11 @@ export async function plan({
     processes: processes ? processItems : null,
     leftoverFolders: status.leftoverFolders,
     unmappedPrs: status.mergedPrs.filter((p) => !p.beadId).map((p) => p.number),
-    codexProcesses: codex.map((s) => ({ pid: s.pid, bead: s.beadId })),
+    codexProcesses: codexProcesses.map((s) => ({
+      pid: s.pid,
+      bead: s.beadId,
+      daemon: daemons.has(s.pid),
+    })),
     openPrs,
   };
 }
@@ -771,7 +773,7 @@ export function formatText(data, limit = TEXT_LIMIT) {
     '',
     `Folders that git does not track (never removed): ${list(data.leftoverFolders.map((p) => basename(p)))}`,
     `Merged PRs with no bead: ${list(data.unmappedPrs.map((n) => `#${n}`))}`,
-    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'})`))}`,
+    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'}${p.daemon ? ', daemon' : ''})`))}`,
     ...kept,
   );
 

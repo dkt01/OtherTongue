@@ -166,15 +166,7 @@ export async function apply({
     return (exec ?? removalExec(factoryRoot))(cmd, args, options);
   };
   const fresh = async () => {
-    const data = await plan({
-      now: now(),
-      exec: call,
-      platform,
-      repoDir,
-      env,
-      pid,
-      ignoreCodexDaemons: true,
-    });
+    const data = await plan({ now: now(), exec: call, platform, repoDir, env, pid });
     factoryRoot = data.factoryRoot;
     return data;
   };
