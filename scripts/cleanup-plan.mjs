@@ -392,8 +392,8 @@ export async function plan({
   // An app-server daemon is not a session (docs/factory-queue.md section 5).
   const daemons = new Set((processes ?? []).filter(isCodexDaemon).map((p) => p.pid));
   const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
-  const codex = codexProcesses.filter((s) => !daemons.has(s.pid));
-  const anonymousCodex = codex.some((s) => !s.beadId);
+  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid));
+  const anonymousCodex = codexSessions.some((s) => !s.beadId);
 
   const belongs = (session, id) =>
     namesBead(session.name, id) ||
@@ -409,7 +409,7 @@ export async function plan({
         return `live claude session ${s.id ?? s.sessionId}`;
       }
     }
-    const session = codex.find((s) => group.includes(s.beadId));
+    const session = codexSessions.find((s) => group.includes(s.beadId));
     return session ? `live codex process ${session.pid}` : null;
   };
 

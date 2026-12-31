@@ -299,7 +299,7 @@ describe('a worktree is kept', () => {
     assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false }]);
     assert.match(formatText(data), /Codex processes: 5 \(no bead\)$/m);
   });
-  test('but not for app-server daemons, also one that names the bead', async () => {
+  test('but not for app-server daemons, which are not sessions even if they name the bead', async () => {
     const { world, run } = scenario((w) => {
       w.processes = [
         proc(5, 'codex app-server', { Name: 'codex.exe' }),
@@ -319,6 +319,11 @@ describe('a worktree is kept', () => {
     // A rogue process that passes still needs a yes from the human.
     assert.match(text, /Stop processes \(ask the human first\) \(1 of 1\)/);
   });
+  test('for an app-server daemon that names the folder', () =>
+    keepsWorktree((w) => {
+      const line = `codex app-server --cwd ${join(w.tree, 'x')}`;
+      w.processes = [proc(5, line, { Name: 'codex.exe' })];
+    }, /process 5 names the folder/));
   test('for a process that names the folder', () =>
     keepsWorktree((w) => {
       w.processes = [proc(5, `node ${join(w.tree, 'server.js')}`)];

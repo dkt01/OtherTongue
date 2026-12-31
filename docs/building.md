@@ -2481,8 +2481,8 @@ cut.
   then keeps the worktree, and the processes that name it.
 - For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
-- A Codex `app-server` daemon is not a session. It does not make an item `fail`
-  or `judgment` as a session does. A daemon that names a folder under the factory
+- A Codex `app-server` daemon is not a session. It does not by itself make an item
+  `fail` or `judgment`, as a session does. A daemon that names a folder under the factory
   root still keeps it, as each process does. `Codex processes` marks it `daemon`
   (`daemon: true` in JSON). Another Codex process with no bead id makes a
   worktree or a rogue process that passes all other checks `judgment`.

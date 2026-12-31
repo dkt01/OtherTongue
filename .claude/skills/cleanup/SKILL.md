@@ -52,7 +52,7 @@ Read `Warnings` in the plan. An unknown source is never a pass. The plan shows e
 - A warning starts with `claude` or `codex processes`: you cannot see all sessions. Close no bead. Remove no worktree and no image. Stop no process and no session.
 - Report each other warning, and continue.
 
-A Codex `app-server` daemon is not a session. The plan marks it `daemon` in `Codex processes`. Where a step speaks of a Codex session, or of a Codex process as a sign of one, ignore each daemon. Never ask the human if a daemon works. A daemon is still a process: it keeps a folder that it names, and it can be a rogue process (step 5).
+A Codex `app-server` daemon is not a session. The plan marks it `daemon` in `Codex processes`. Where a step names a Codex session, or a Codex process as a sign of one, ignore each daemon. Never ask the human if a daemon works. A daemon is still a process: it keeps a folder that it names, and it can be a rogue process (step 5).
 
 If the text says that lines are cut, run the plan again with `--json`. Read the items from that output. Each item has a `bead` field.
 
@@ -160,7 +160,7 @@ The plan does these checks, and the script checks them again. Both keep a folder
 5. **No live session.** Ignore your own session and each Claude session with state `done`. For the removal of a worktree, a `done` session that still has a `pid` is live too. All of these must be true:
    - No other Claude session or Codex process names this bead. For a stack, check each bead of the stack.
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
-   - If the bead notes give the worktree to a Codex session, no Codex process without a bead id runs.
+   - If the bead notes give the worktree to a Codex session, no non-daemon Codex process without a bead id runs.
 
 6. **Pushed.** The tip of the branch is the head of a PR merged into `main`, or is in `origin/main`.
 
@@ -178,7 +178,13 @@ The script also keeps a worktree in these cases:
 
 The script gives one of these 2 reasons only if the worktree passed all other checks.
 
-After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), and `Codex processes` lists a process with no bead id that is not a daemon, also ask if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+
+In the same question, also ask if a Codex session works now. Do this only if all of these are true:
+
+- The store is larger than the size limit of step 7b (item 1).
+- The plan has no `claude`, `codex processes` or `processes` warning.
+- `Codex processes` lists a process with no bead id that is not a daemon.
 
 Remove a worktree by hand only if it is in that list. The human must also say that no session is open in it. First run the plan again. The item must be `pass` or `judgment`. Then do these steps:
 
