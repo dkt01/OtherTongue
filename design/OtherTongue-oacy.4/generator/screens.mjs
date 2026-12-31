@@ -47,7 +47,7 @@ export const PARTS = [
     n: 3,
     title: 'The question: add or discard',
     answer:
-      'The standard gives the error summary and the look of each control. It does not give the form of a question with 2 answers, or the form of its result: 3 options.',
+      'The standard gives the error summary and the look of each control. It does not give the form of a question with 2 answers, or the form of its result: 3 options. Where an option has a confirm step for “Discard”, the step is the sheet of the standard.',
   },
   {
     n: 4,
@@ -129,7 +129,7 @@ function tile([word, roman, meaning, title, state]) {
   return `<li><a class="wtile ${state}" href="#0">${mark}<span class="w" lang="te">${word}</span><span class="l2"><span lang="te-Latn">${roman}</span> · ${meaning}</span><span class="l3">${title}</span><span class="l4">${facts}</span></a></li>`;
 }
 
-function learn(slot = '') {
+function learn(slot = '', describedBy = '') {
   const switches = ['Romanization', 'English', 'Sound']
     .map(
       (name) =>
@@ -139,7 +139,7 @@ function learn(slot = '') {
   const next = `<div class="nextcard"><span class="ghost" lang="te" aria-hidden="true">అ</span><p class="kicker">Next lesson · Unit 1 · Lesson 4 · Speech</p><p class="banner">${ic('alert')}<span>Draft lesson, not yet checked by a native speaker</span></p><p class="word" lang="te">ధన్యవాదాలు</p><p class="helpers"><strong lang="te-Latn">dhanyavaadaalu</strong> · thank you (formal)</p><h4 class="lt">Thank you, and showing respect</h4><a class="btn oncard large" href="#0">Open next lesson</a></div>`;
   const due = `<div class="duecard"><p class="count">${ic('review')} 10 items due</p><a class="btn" href="#0">Review 10 items now</a><p class="hint">A short review has 10 of them and starts at once. Your next lesson also takes up to 10.</p></div>`;
   const path = `<div class="pathbox"><h4><button type="button" class="unit" aria-expanded="true"><span class="kicker quiet">Unit 1</span><span class="ut">Greetings and my name</span><span class="uc">3 of 4 done</span><span class="bar" aria-hidden="true"><span></span></span>${ic('up')}</button></h4><ol class="tiles">${TILES.map(tile).join('')}</ol></div>`;
-  return `<div class="page homepage"><div class="home"><h3 class="t1" tabindex="-1">Learn</h3><div class="switches" role="group" aria-label="Helpers">${switches}</div>${slot}<div class="cols">${next}${due}${path}</div></div></div>`;
+  return `<div class="page homepage"><div class="home"><h3 class="t1" tabindex="-1"${describedBy ? ` aria-describedby="${describedBy}"` : ''}>Learn</h3><div class="switches" role="group" aria-label="Helpers">${switches}</div>${slot}<div class="cols">${next}${due}${path}</div></div></div>`;
 }
 
 // ---- The first page (part 1) ----
@@ -148,20 +148,34 @@ const ADULTS = '<p>Other Tongue is for adults (18 or older).</p>';
 const PRIVACY = '<p><a class="link alone" href="#0">Your data in Alpha 1 (privacy note)</a></p>';
 const START_HINT = 'You need no invite code. Your progress is saved on this device only.';
 const START_ERROR = `<p class="err" role="alert">${ic('alert')}<span>We could not save on this device, so the app did not start. Free some space on the device, or use a window that is not private. Then try again.</span></p>`;
-const DELETED = '<p class="status" role="status">Your progress is deleted from this device.</p>';
+const DELETED = 'Your progress is deleted from this device.';
 const ACCOUNT_LINES =
   '<p class="lines"><span>Do you have an account? <a class="link alone" href="#0">Sign in</a></span><span>Do you have an invite code? <a class="link alone" href="#0">Create an account</a></span></p>';
-const ACCOUNT_BUTTONS =
-  '<span class="actions"><a class="btn" href="#0">Sign in</a><a class="btn" href="#0">Create an account</a></span>';
-const WITH_ACCOUNT =
-  '<ul class="facts"><li>Your progress syncs to our server and to each device where you sign in.</li><li>To create an account, you need an invite code.</li></ul>';
+
+/** "Sign in" and "Create an account". Each link can have the id of the text that describes it. */
+function accountButtons(signIn = '', create = '') {
+  const by = (id) => (id ? ` aria-describedby="${id}"` : '');
+  return `<span class="actions"><a class="btn" href="#0"${by(signIn)}>Sign in</a><a class="btn" href="#0"${by(create)}>Create an account</a></span>`;
+}
+
+/** The facts about an account, then the 2 links (option B). Each fact describes one link. */
+function withAccount(ctx) {
+  const sync = ctx.id();
+  const invite = ctx.id();
+  return `<ul class="facts"><li id="${sync}">Your progress syncs to our server and to each device where you sign in.</li><li id="${invite}">To create an account, you need an invite code.</li></ul>${accountButtons(sync, invite)}`;
+}
 
 function authFrame(content) {
   return `<div class="authp"><div class="masthead">${BRAND}</div><div class="greeting"><span class="ghost" lang="te" aria-hidden="true">అ</span><p class="word" lang="te">నమస్కారం</p><p><span lang="te-Latn">namaskaaram</span> · hello (respectful)</p><p class="wide-only">Telugu for talking with family and friends, and for films.</p></div><div class="authmain"><div class="page flow">${content}</div></div></div>`;
 }
 
 function firstPage(ctx, { failed = false, deleted = false } = {}) {
-  const head = `<h3 class="t1" tabindex="-1">Welcome</h3>${deleted ? DELETED : ''}${ADULTS}`;
+  // After the delete, the title has the result line as its description. The line is not a live
+  // region: a region that has its text when the page loads can stay unsaid.
+  const line = deleted ? ctx.id() : '';
+  const head = deleted
+    ? `<h3 class="t1" tabindex="-1" aria-describedby="${line}">Welcome</h3><p class="result-line" id="${line}">${DELETED}</p>${ADULTS}`
+    : `<h3 class="t1" tabindex="-1">Welcome</h3>${ADULTS}`;
   const error = failed ? START_ERROR : '';
   const hint = ctx.id();
   if (ctx.opt === 'a') {
@@ -173,7 +187,7 @@ function firstPage(ctx, { failed = false, deleted = false } = {}) {
   }
   if (ctx.opt === 'b') {
     return authFrame(
-      `${head}<div class="card"><h4 class="t2">Without an account</h4><ul class="facts"><li>You need no invite code.</li><li>Your progress is saved on this device only. No copy is on our server.</li><li>If you sign in later, the app asks if you want to add this progress to the account.</li></ul><button type="button" class="btn primary large">Start without an account</button>${error}</div><div class="card"><h4 class="t2">With an account</h4>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>${PRIVACY}`,
+      `${head}<div class="card"><h4 class="t2">Without an account</h4><ul class="facts" id="${hint}"><li>You need no invite code.</li><li>Your progress is saved on this device only. No copy is on our server.</li><li>If you sign in later, the app asks if you want to add this progress to the account.</li></ul><button type="button" class="btn primary large" aria-describedby="${hint}">Start without an account</button>${error}</div><div class="card"><h4 class="t2">With an account</h4>${withAccount(ctx)}</div>${PRIVACY}`,
     );
   }
   return authFrame(
@@ -193,14 +207,14 @@ const DEVICE_FACTS =
   '<ul class="facts"><li>It is saved in this browser only.</li><li>No copy is on our server.</li><li>Each person who opens the app on this device continues with it.</li></ul>';
 
 const devicePanel = (buttons) =>
-  `<div class="devpanel">${ic('info')}<span class="grow"><strong>${DEVICE_ONLY}</strong><span>No copy is on our server. ${SYNC_FACT}</span></span>${buttons ? ACCOUNT_BUTTONS : ''}</div>`;
+  `<div class="devpanel">${ic('info')}<span class="grow"><strong>${DEVICE_ONLY}</strong><span>No copy is on our server. ${SYNC_FACT}</span></span>${buttons ? accountButtons() : ''}</div>`;
 
 function you(ctx) {
   let parts;
   if (ctx.opt === 'a') {
     parts = `<p>${NO_ACCOUNT}</p>${WAYS}<div class="group"><h4 class="t2">On this device</h4>${devicePanel(true)}</div>`;
   } else if (ctx.opt === 'b') {
-    parts = `<p>${NO_ACCOUNT}</p>${WAYS}<div class="card"><h4 class="t2">Your progress is on this device</h4>${DEVICE_FACTS}<h5 class="t3">With an account</h5>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>`;
+    parts = `<p>${NO_ACCOUNT}</p>${WAYS}<div class="card"><h4 class="t2">Your progress is on this device</h4>${DEVICE_FACTS}<h5 class="t3">With an account</h5>${withAccount(ctx)}</div>`;
   } else {
     parts = `<p>${DEVICE_ONLY}</p>${WAYS}${ACCOUNT_LINES}`;
   }
@@ -255,12 +269,15 @@ function settingsPage(ctx) {
     );
     groups = `<div class="group"><h4 class="t2">On this device</h4>${devicePanel(false)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4>${signIn}${create}${deleteRow(ctx)}</div>${device}`;
   } else if (ctx.opt === 'b') {
-    groups = `<div class="group"><h4 class="t2">Progress on this device</h4>${DEVICE_FACTS}${deleteRow(ctx)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4><p>${NO_ACCOUNT}</p>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>${device}`;
+    groups = `<div class="group"><h4 class="t2">Progress on this device</h4>${DEVICE_FACTS}${deleteRow(ctx)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4><p>${NO_ACCOUNT}</p>${withAccount(ctx)}</div>${device}`;
   } else {
+    // Each sentence of the hint describes one link.
+    const sync = ctx.id();
+    const invite = ctx.id();
     const account = setting(
       'Sign in or create an account',
-      `${SYNC_FACT} To create an account, you need an invite code.`,
-      () => ACCOUNT_BUTTONS,
+      `<span id="${sync}">${SYNC_FACT}</span> <span id="${invite}">To create an account, you need an invite code.</span>`,
+      () => accountButtons(sync, invite),
       ctx,
     );
     groups = `${festivals}<div class="group"><h4 class="t2">Account</h4><p>${DEVICE_ONLY}</p>${account}${deleteRow(ctx)}</div>${device}`;
@@ -273,8 +290,8 @@ const settings = (ctx, inert = false) =>
 
 // ---- The question (part 3) ----
 
-function plainFrame(content) {
-  return `<div class="plainp"><div class="masthead">${BRAND}</div><div class="page flow">${content}</div>${REPORT_BUTTON}</div>`;
+function plainFrame(content, inert = false) {
+  return `<div class="plainp"${inert ? ' inert' : ''}><div class="masthead">${BRAND}</div><div class="page flow">${content}</div>${REPORT_BUTTON}</div>`;
 }
 
 const OFFLINE_SEND =
@@ -285,22 +302,53 @@ const DISCARD_TEXT =
 const ASK = 'What do you want to do with this progress?';
 const COPY_ERROR = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device, and the account ${NAME} did not change. Free some space on this device, then try again. Or discard the progress.</p></div>`;
 
-function question(ctx, { failed = false } = {}) {
+/**
+ * A sheet for a confirm step (components/feedback.md, "Sheet and side panel"). The title names the
+ * dialog, and the first text describes it. "Cancel" is the main button.
+ */
+function confirmSheet(ctx, { title, texts, danger }) {
+  const name = ctx.id();
+  const about = ctx.id();
+  const [first, ...rest] = texts;
+  return `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="${name}" aria-describedby="${about}"><div class="sheetbar"><h4 class="t2" id="${name}" tabindex="-1">${title}</h4><button type="button" class="btn">Close</button></div><div class="sheetbody"><p id="${about}">${first}</p>${rest.map((text) => `<p>${text}</p>`).join('')}<div class="actions"><button type="button" class="btn primary">Cancel</button><button type="button" class="btn danger">${danger}</button></div></div></div>`;
+}
+
+/** The confirm step of "Discard" in B and C: one press on "Discard" is not final. */
+const discardSheet = (ctx) =>
+  confirmSheet(ctx, {
+    title: 'Discard this progress?',
+    texts: [DISCARD_TEXT, `The account ${NAME} does not change.`],
+    danger: 'Discard this progress',
+  });
+
+function question(ctx, { failed = false, discard = false } = {}) {
   const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>11</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? COPY_ERROR : ''}`;
   if (ctx.opt === 'a') {
+    // The short name of an answer is the name of its radio. The explanation is its description.
     const group = ctx.id();
+    const answer = (name, text, checked) => {
+      const label = ctx.id();
+      const about = ctx.id();
+      return `<label class="box"><input type="radio" name="${group}" aria-labelledby="${label}" aria-describedby="${about}"${checked ? ' checked' : ''}><span><span class="name" id="${label}">${name}</span><span id="${about}">${text}</span></span></label>`;
+    };
     return plainFrame(
-      `${head}<fieldset class="boxes"><legend>${ASK}</legend><label class="box"><input type="radio" name="${group}"${failed ? ' checked' : ''}><span><span class="name">Add it to this account</span><span>${ADD_TEXT}</span></span></label><label class="box"><input type="radio" name="${group}"><span><span class="name">Discard it</span><span>${DISCARD_TEXT}</span></span></label></fieldset><p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>`,
+      `${head}<fieldset class="boxes"><legend>${ASK}</legend>${answer('Add it to this account', ADD_TEXT, failed)}${answer('Discard it', DISCARD_TEXT, discard)}</fieldset><p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>`,
     );
   }
+  // In B and C, the text of an answer describes its button. "Discard" opens a confirm step.
+  const add = ctx.id();
+  const drop = ctx.id();
+  const sheet = discard ? discardSheet(ctx) : '';
   if (ctx.opt === 'b') {
-    return plainFrame(
-      `${head}<p><strong>${ASK}</strong></p><div class="qcards"><div class="card"><h4 class="t2">Add it to this account</h4><p>${ADD_TEXT}</p><button type="button" class="btn">Add to this account</button></div><div class="card"><h4 class="t2">Discard it</h4><p>${DISCARD_TEXT}</p><button type="button" class="btn danger">Discard this progress</button></div></div>`,
-    );
+    return `${plainFrame(
+      `${head}<p><strong>${ASK}</strong></p><div class="qcards"><div class="card"><h4 class="t2">Add it to this account</h4><p id="${add}">${ADD_TEXT}</p><button type="button" class="btn" aria-describedby="${add}">Add to this account</button></div><div class="card"><h4 class="t2">Discard it</h4><p id="${drop}">${DISCARD_TEXT}</p><button type="button" class="btn danger" aria-describedby="${drop}">Discard this progress</button></div></div>`,
+      discard,
+    )}${sheet}`;
   }
-  return plainFrame(
-    `${head}<p><strong>${ASK}</strong></p><dl class="answers"><div><dt>Add</dt><dd>${ADD_TEXT}</dd></div><div><dt>Discard</dt><dd>${DISCARD_TEXT}</dd></div></dl><div class="actions"><button type="button" class="btn">Add to this account</button><button type="button" class="btn danger">Discard this progress</button></div>`,
-  );
+  return `${plainFrame(
+    `${head}<p><strong>${ASK}</strong></p><dl class="answers"><div><dt>Add</dt><dd id="${add}">${ADD_TEXT}</dd></div><div><dt>Discard</dt><dd id="${drop}">${DISCARD_TEXT}</dd></div></dl><div class="actions"><button type="button" class="btn" aria-describedby="${add}">Add to this account</button><button type="button" class="btn danger" aria-describedby="${drop}">Discard this progress</button></div>`,
+    discard,
+  )}${sheet}`;
 }
 
 const ADDED = `It is now in the account ${NAME}.<span class="net-on"> It syncs to our server and to your other devices.</span><span class="net-off"> You are offline. The app sends it to our server when you are online again.</span>`;
@@ -309,12 +357,16 @@ const DISCARDED = `The app deleted it from this device. The account ${NAME} did 
 function result(ctx, kind) {
   const title = kind === 'add' ? 'Progress added' : 'Progress discarded';
   const text = kind === 'add' ? ADDED : DISCARDED;
+  const about = ctx.id();
   if (ctx.opt === 'a') {
+    // The title takes the focus, and the text is its description (result bar, rule 4).
     return plainFrame(
-      `<h3 class="t1" tabindex="-1">${title}</h3><p>${text}</p><div class="actions"><a class="btn primary large" href="#0">Continue</a></div>`,
+      `<h3 class="t1" tabindex="-1" aria-describedby="${about}">${title}</h3><p id="${about}">${text}</p><div class="actions"><a class="btn primary large" href="#0">Continue</a></div>`,
     );
   }
   if (ctx.opt === 'b') {
+    // In the app, the status region is empty in the first render. The focus goes to the title
+    // "Learn", and then the app puts the text in the region. A static page cannot show this.
     return shell({
       place: 'learn',
       youLine: USER_LINE,
@@ -322,10 +374,12 @@ function result(ctx, kind) {
       body: `${learn()}${REPORT_BUTTON}`,
     });
   }
+  // The note is not a live region (note for a new feature, rule 5). The title "Learn" takes the
+  // focus, and the note is its description.
   return shell({
     place: 'learn',
     youLine: USER_LINE,
-    body: `${learn(`<p class="qnote">${ic('check')}<span><strong>${title}.</strong> ${text}</span></p>`)}${REPORT_BUTTON}`,
+    body: `${learn(`<p class="qnote" id="${about}">${ic('check')}<span><strong>${title}.</strong> ${text}</span></p>`, about)}${REPORT_BUTTON}`,
   });
 }
 
@@ -340,8 +394,14 @@ function needsAccount(ctx) {
 }
 
 function deleteSheet(ctx) {
-  const title = ctx.id();
-  return `${settings(ctx, true)}<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="${title}"><div class="sheetbar"><h4 class="t2" id="${title}" tabindex="-1">Delete your progress?</h4><button type="button" class="btn">Close</button></div><div class="sheetbody"><p>The app deletes your progress and your settings from this device. No copy is on our server, so you cannot undo this.</p><p>Your colors, your keyboard choice and the downloaded lessons stay. After the delete, the app shows its first page.</p><div class="actions"><button type="button" class="btn primary">Cancel</button><button type="button" class="btn danger">Delete my progress</button></div></div></div>`;
+  return `${settings(ctx, true)}${confirmSheet(ctx, {
+    title: 'Delete your progress?',
+    texts: [
+      'The app deletes your progress and your settings from this device. No copy is on our server, so you cannot undo this.',
+      'Your colors, your keyboard choice and the downloaded lessons stay. After the delete, the app shows its first page.',
+    ],
+    danger: 'Delete my progress',
+  })}`;
 }
 
 const INSTALL_INTRO =
@@ -445,12 +505,27 @@ export const SCREENS = [
     about:
       'It shows after a sign-up (after the recovery codes), a sign-in, a recovery code or a mailed reset link, if the guest has lesson progress. It takes the place of each page. It has 2 answers and no “not now”. It shows the username, and it shows counts of the progress, so that the person can see if the progress is theirs.',
     notes: {
-      a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start.',
-      b: '2 cards, side by side on desktop. Each card has its text and its own button. One press answers.',
-      c: 'A short list of the 2 answers, then 2 buttons in one row. One press answers.',
+      a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start. The short name of an answer is the name of its radio button, and the explanation is its description.',
+      b: '2 cards, side by side on desktop. Each card has its text and its own button, and the text describes the button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
+      c: 'A short list of the 2 answers, then 2 buttons in one row. The text of an answer describes its button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
     },
     net: 'No network: the text of “Add” says that the app sends the progress later. Both answers work.',
     render: (ctx) => question(ctx),
+  },
+  {
+    n: '6b',
+    part: 3,
+    fixed: (opt) => opt !== 'a',
+    title: 'The question: before “Discard” is final',
+    about:
+      'The app cannot undo a discard. Thus one press does not discard: the person can go back before the progress is gone (WCAG 3.3.4). The question keeps its 2 answers and has no “not now”. A way back is not a third answer: the question stays until the person answers.',
+    notes: {
+      a: '“Discard it” is selected, and nothing changed. The person can select the other answer. Only “Continue” discards. A has no overlay.',
+      b: 'A press on “Discard this progress” opens a sheet, in the form of the sheet for “Delete my progress” (screen 11). The focus goes to its title. “Cancel” is the main button. “Cancel”, “Close” and the Escape key change nothing, and the focus goes back to “Discard this progress”. The cards are below the sheet.',
+      c: 'The same sheet as in B. The list and the 2 buttons are below it.',
+    },
+    net: `${NO_CHANGE} “Discard” needs no network.`,
+    render: (ctx) => question(ctx, { discard: true }),
   },
   {
     n: 7,
@@ -473,9 +548,9 @@ export const SCREENS = [
     about:
       'The copy is complete. The progress is in the account on this device, and the app starts a sync.',
     notes: {
-      a: 'A result page with one button. The focus goes to its title. “Continue” opens the app.',
-      b: 'The app shows at once. A notice above the page says the result, with “Got it”.',
-      c: 'The app shows at once. A quiet note in the notice slot of the page says the result, for one page view.',
+      a: 'A result page with one button. The focus goes to its title, and the text is the description of the title. Thus a screen reader says the title and then the text. “Continue” opens the app.',
+      b: 'The app shows at once. A notice above the page says the result, with “Got it”. The focus goes to the title “Learn”. The status region of the notice is empty in the first render, and the app puts the text in it after the focus moved. Thus a screen reader says “Learn” and then the result. After “Got it”, the notice goes away and the focus goes to the title “Learn” again. This file is static, so it shows the region with its text.',
+      c: 'The app shows at once. A quiet note in the notice slot of the page says the result, for one page view. The focus goes to the title “Learn”, and the note is the description of the title. Thus a screen reader says “Learn” and then the result. The note has no button and is not a live region.',
     },
     net: 'No network: the text says that the app sends the progress later. In B and C, the place “You” says “Offline”.',
     render: (ctx) => result(ctx, 'add'),
@@ -487,9 +562,9 @@ export const SCREENS = [
     about:
       'The guest progress is gone. The account did not change, and the app shows the progress of the account.',
     notes: {
-      a: 'The result page, with the text for “Discard”.',
-      b: 'The notice, with the text for “Discard”.',
-      c: 'The quiet note, with the text for “Discard”.',
+      a: 'The result page, with the text for “Discard”. The focus and the description are as on screen 8.',
+      b: 'The notice, with the text for “Discard”. The focus and the status region are as on screen 8.',
+      c: 'The quiet note, with the text for “Discard”. The focus and the description are as on screen 8.',
     },
     net: 'No network: “Discard” needs no network. In B and C, the place “You” says “Offline”.',
     render: (ctx) => result(ctx, 'discard'),
@@ -511,7 +586,7 @@ export const SCREENS = [
     fixed: true,
     title: '“Delete my progress”: the confirm step',
     about:
-      'The row is in Settings (screen 5): a danger button and a line that says what it removes. A press opens a sheet (standard: template “Overlay”). “Cancel” and “Close” change nothing. The page below is Settings of the option.',
+      'The row is in Settings (screen 5): a danger button and a line that says what it removes. A press opens a sheet (standard: template “Overlay”). The title is the name of the dialog, and the first text is its description. “Cancel” and “Close” change nothing. The page below is Settings of the option.',
     net: `${NO_CHANGE} The delete needs no network.`,
     render: (ctx) => deleteSheet(ctx),
   },
@@ -520,11 +595,11 @@ export const SCREENS = [
     part: 5,
     title: 'After the delete: the first page',
     about:
-      'The first page shows again, in this tab and in each other tab. A status line below the title says the result. The focus goes to the title. The line is the standard answer. The page is the first page of the option.',
+      'The first page shows again, in this tab and in each other tab. A line below the title says the result. The focus goes to the title, and the line is the description of the title. Thus a screen reader says “Welcome” and then the line. The line is not a live region, because a region that has its text when the page loads can stay unsaid. This is the standard answer for a result (result bar, rule 4). The page is the first page of the option.',
     notes: {
-      a: 'The first page of A, with the status line.',
-      b: 'The first page of B, with the status line.',
-      c: 'The first page of C, with the status line.',
+      a: 'The first page of A, with the result line.',
+      b: 'The first page of B, with the result line.',
+      c: 'The first page of C, with the result line.',
     },
     net: NO_CHANGE,
     render: (ctx) => firstPage(ctx, { deleted: true }),

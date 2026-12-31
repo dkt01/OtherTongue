@@ -1497,7 +1497,8 @@ html:has(#w-320:checked) .dev.sw.fixed {
   color: var(--c-color-wrong);
 }
 
-.dev .status {
+/* The line that says a result below a page title. The title has it as its description. */
+.dev .result-line {
   min-height: 1.5rem;
   color: var(--s-color-text-muted);
 }

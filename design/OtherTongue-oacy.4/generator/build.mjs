@@ -123,7 +123,9 @@ const kind = (screen) =>
 
 /** A frame: the window of a device with one screen in it. */
 function frame(screen, ctx, classes, theme) {
-  const all = ['dev', ...classes, screen.fixed ? 'fixed' : ''].filter(Boolean).join(' ');
+  // A screen can have an overlay in some options only: `fixed` is then a function of the option.
+  const fixed = typeof screen.fixed === 'function' ? screen.fixed(ctx.opt) : screen.fixed;
+  const all = ['dev', ...classes, fixed ? 'fixed' : ''].filter(Boolean).join(' ');
   return `<div class="pg-frame"><div class="${all}"${theme ? ` data-theme="${theme}"` : ''}>${screen.render(ctx)}</div></div>`;
 }
 
@@ -181,7 +183,7 @@ function optionFile(option) {
       file,
       title: `Guest mode: option ${option.letter}, “${option.name}”`,
       lead: `<p>${option.idea}</p>
-<p>Each screen shows 4 frames: phone and desktop, light and dark. The choices “Text” and “Network” below change each frame. With 200% text, a desktop frame shows the phone layout: a window of 1120 px then has the room of a window of 560 px. The 3 option files have the same 14 screens with the same numbers and the same sample data. The controls in the frames do nothing. No native speaker has verified the Telugu text.</p>`,
+<p>Each screen shows 4 frames: phone and desktop, light and dark. The choices “Text” and “Network” below change each frame. With 200% text, a desktop frame shows the phone layout: a window of 1120 px then has the room of a window of 560 px. The 3 option files have the same ${SCREENS.length} screens with the same numbers and the same sample data. The controls in the frames do nothing. No native speaker has verified the Telugu text.</p>`,
       tools: TEXT_SIZE + NETWORK,
       body,
     }),
