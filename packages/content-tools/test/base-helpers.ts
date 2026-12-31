@@ -64,6 +64,7 @@ function reusedRepo(tree: Tree): string {
 /**
  * Commit a valid tree (after `setup`) as the base, apply `edit` to a copy of it, and validate the
  * result against the base. `today` is the day of the run for the festival date warning.
+ * `bylinePublishers` replaces the publisher list of the writer name move check.
  */
 export function compare(
   edit: (head: Tree) => void,
@@ -71,6 +72,7 @@ export function compare(
   migrationsDir?: string,
   tree: () => Tree = validTree,
   today?: string,
+  bylinePublishers?: string[],
 ) {
   const base = tree();
   setup(base);
@@ -85,6 +87,7 @@ export function compare(
     schemaDir,
     migrationsDir,
     today,
+    bylinePublishers,
   });
   return { ...result, errorLines: lines(result.errors) };
 }

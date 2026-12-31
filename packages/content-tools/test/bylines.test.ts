@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fixBylines, moveByline } from '../src/bylines/fix.ts';
 import { compare } from './base-helpers.ts';
+import { FEST, festivalTree } from './festival-helpers.ts';
 import { rec, writeTree } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
@@ -37,13 +38,17 @@ const setup = (tree: Tree) => {
 const move = (tree: Tree, path: string) =>
   void tree.set(path, moveByline(rec(tree, path), PUBLISHER) as Json);
 
+/** Compare with `PUBLISHER` as the one publisher of the move list. */
+const check = (edit: (head: Tree) => void, base: (tree: Tree) => void = setup) =>
+  compare(edit, base, undefined, undefined, undefined, [PUBLISHER]).errorLines;
+
 /** Move both writers, then apply `edit`, and return the errors of the move check. */
 function moved(edit: (head: Tree) => void = () => {}): string[] {
-  return compare((head) => {
+  return check((head) => {
     move(head, ONE);
     move(head, TWO);
     edit(head);
-  }, setup).errorLines;
+  });
 }
 
 const assertError = (errors: string[], pattern: RegExp) =>
@@ -59,7 +64,32 @@ describe('byline move check', () => {
 
   test('a dropped name fails', () => {
     const errors = moved((head) => void delete rec(head, TWO).byline);
-    assertError(errors, /te-src-test-two: byline: byline move: the name "Writer two"/);
+    assertError(errors, /te-src-test-two: byline: writer name move: the name "Writer two"/);
+  });
+
+  test('every name dropped for the publisher fails', () => {
+    const errors = check((head) => {
+      rec(head, ONE).author = PUBLISHER;
+      rec(head, TWO).author = PUBLISHER;
+    });
+    assertError(errors, /te-src-test-one: byline: writer name move: the name "Writer one"/);
+    assertError(errors, /the name "Writer two".*separate PR/);
+  });
+
+  test('one record with its name and URL dropped fails', () => {
+    const errors = check((head) => {
+      rec(head, ONE).author = PUBLISHER;
+      rec(head, ONE).url = null;
+    });
+    assertError(errors, /te-src-test-one: byline: writer name move: the name "Writer one"/);
+    assertError(errors, /te-src-test-one: url: writer name move/);
+  });
+
+  test('a changed source_type or an added part_of fails', () => {
+    const typed = moved((head) => void (rec(head, ONE).source_type = 'book'));
+    assertError(typed, /te-src-test-one: source_type: writer name move/);
+    const child = moved((head) => void (rec(head, ONE).part_of = 'te-src-test-two'));
+    assertError(child, /te-src-test-one: part_of: writer name move/);
   });
 
   test('a changed name fails', () => {
@@ -69,30 +99,30 @@ describe('byline move check', () => {
 
   test('a dropped URL fails', () => {
     const errors = moved((head) => void (rec(head, TWO).url = null));
-    assertError(errors, /te-src-test-two: url: byline move/);
+    assertError(errors, /te-src-test-two: url: writer name move/);
   });
 
   test('a URL that loses its oldid fails', () => {
     const errors = moved((head) => void (rec(head, ONE).url = 'https://example.org/one'));
-    assertError(errors, /te-src-test-one: url: byline move/);
+    assertError(errors, /te-src-test-one: url: writer name move/);
   });
 
   for (const field of ['accessed', 'title', 'published', 'locator', 'licence', 'note']) {
     test(`a changed ${field} fails`, () => {
       const value = { accessed: '2026-12-02', published: '2025', licence: 'CC-BY-4.0' }[field];
       const errors = moved((head) => void (rec(head, ONE)[field] = value ?? 'other'));
-      assertError(errors, new RegExp(`te-src-test-one: ${field}: byline move`));
+      assertError(errors, new RegExp(`te-src-test-one: ${field}: writer name move`));
     });
   }
 
   test('an added, removed or renamed source fails', () => {
     const added = moved((head) => void head.set(file('new'), source('new')));
-    assertError(added, /te-src-test-new: id: byline move: a move must not add/);
-    const removed = compare((head) => {
+    assertError(added, /te-src-test-new: id: writer name move: a move must not add/);
+    const removed = check((head) => {
       move(head, ONE);
       head.delete(TWO);
-    }, setup).errorLines;
-    assertError(removed, /te-src-test-two: id: byline move: .*removed or renamed/);
+    });
+    assertError(removed, /te-src-test-two: id: writer name move: .*removed or renamed/);
   });
 
   test('a changed citation fails', () => {
@@ -101,26 +131,46 @@ describe('byline move check', () => {
       tinu.sources = [{ source: 'te-src-test-one' }];
       tinu.revision = 2;
     });
-    assertError(errors, /te-tinu: sources: byline move: a move must not change a citation/);
+    assertError(errors, /te-tinu: sources: writer name move: a move must not change a citation/);
   });
 
+  for (const [folder, path, list] of [
+    ['notes', FEST.harvestNote, (record: Json) => record],
+    ['festivals', FEST.harvest, (record: Json) => (record.dates as Json[])[0] as Json],
+  ] as const) {
+    test(`a changed citation in ${folder} fails`, () => {
+      const errors = compare(
+        (head) => {
+          move(head, ONE);
+          list(rec(head, path)).sources = [{ source: 'te-src-test-one' }];
+        },
+        setup,
+        undefined,
+        festivalTree,
+        undefined,
+        [PUBLISHER],
+      ).errorLines;
+      assertError(errors, /: sources\S*: writer name move: a move must not change a citation/);
+    });
+  }
+
   test('a change that moves no name can add, edit and remove', () => {
-    const errors = compare((head) => {
+    const errors = check((head) => {
       head.set(file('new'), source('new'));
       rec(head, ONE).url = 'https://example.org/other';
       delete rec(head, TWO).author;
-    }, setup).errorLines;
+    });
     assert.deepEqual(errors, []);
   });
 
   test('the removal of a byline on request passes', () => {
-    const errors = compare(
+    const errors = check(
       (head) => void delete rec(head, ONE).byline,
       (base) => {
         setup(base);
         move(base, ONE);
       },
-    ).errorLines;
+    );
     assert.deepEqual(errors, []);
   });
 });
@@ -133,6 +183,17 @@ describe('byline move script', () => {
     const keys = Object.keys(source('one'));
     keys.splice(keys.indexOf('author') + 1, 0, 'byline');
     assert.deepEqual(Object.keys(next), keys);
+  });
+
+  test('it rejects a record with no author', () => {
+    const record = source('one');
+    delete record.author;
+    assert.throws(() => moveByline(record, PUBLISHER), /no author to move/);
+  });
+
+  test('it rejects a record whose byline differs from its author', () => {
+    const record = { ...source('one'), byline: 'Other writer' };
+    assert.throws(() => moveByline(record, PUBLISHER), /byline that differs/);
   });
 
   test('it changes only the listed records, and a second run changes nothing', () => {

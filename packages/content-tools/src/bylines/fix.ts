@@ -6,11 +6,14 @@ import { parseJson } from '../base.ts';
 /** The record IDs by publisher, which becomes `author`. See `byline-moves.json`. */
 export type Moves = Record<string, string[]>;
 
+export const readMoves = (): Moves =>
+  JSON.parse(readFileSync(new URL('./byline-moves.json', import.meta.url), 'utf8')) as Moves;
+
 type Json = Record<string, unknown>;
 
 /**
- * The record with its writer in `byline` and `publisher` in `author`. Undefined if there is nothing
- * to do: `author` is the publisher already. `byline` takes the place after `author`.
+ * A copy of the record with the old `author` in `byline` and `publisher` in `author`. The `byline`
+ * key comes directly after the `author` key. Returns undefined if `author` is `publisher` already.
  */
 export function moveByline(record: Json, publisher: string): Json | undefined {
   const { author, byline } = record;
