@@ -65,7 +65,7 @@ export const PARTS = [
     n: 6,
     title: 'The install text for a guest',
     answer:
-      'The standard and the install design of the app today answer this part: the same card in Help, the same row in Settings, and a tip box before the steps. Only the words change. One answer, the same in A, B and C.',
+      'The standard and the install design of the app today answer this part: the same card in Help, the same row in Settings, and a tip box before the steps. Only the words and their order change. One answer, the same in A, B and C.',
   },
 ];
 
@@ -137,7 +137,7 @@ function learn(slot = '', describedBy = '') {
     )
     .join('');
   const next = `<div class="nextcard"><span class="ghost" lang="te" aria-hidden="true">అ</span><p class="kicker">Next lesson · Unit 1 · Lesson 4 · Speech</p><p class="banner">${ic('alert')}<span>Draft lesson, not yet checked by a native speaker</span></p><p class="word" lang="te">ధన్యవాదాలు</p><p class="helpers"><strong lang="te-Latn">dhanyavaadaalu</strong> · thank you (formal)</p><h4 class="lt">Thank you, and showing respect</h4><a class="btn oncard large" href="#0">Open next lesson</a></div>`;
-  const due = `<div class="duecard"><p class="count">${ic('review')} 10 items due</p><a class="btn" href="#0">Review 10 items now</a><p class="hint">A short review has 10 of them and starts at once. Your next lesson also takes up to 10.</p></div>`;
+  const due = `<div class="duecard"><p class="count">${ic('review')} 12 items due</p><a class="btn" href="#0">Review 10 items now</a><p class="hint">A short review has 10 of them and starts at once. Your next lesson also takes up to 10.</p></div>`;
   const path = `<div class="pathbox"><h4><button type="button" class="unit" aria-expanded="true"><span class="kicker quiet">Unit 1</span><span class="ut">Greetings and my name</span><span class="uc">3 of 4 done</span><span class="bar" aria-hidden="true"><span></span></span>${ic('up')}</button></h4><ol class="tiles">${TILES.map(tile).join('')}</ol></div>`;
   return `<div class="page homepage"><div class="home"><h3 class="t1" tabindex="-1"${describedBy ? ` aria-describedby="${describedBy}"` : ''}>Learn</h3><div class="switches" role="group" aria-label="Helpers">${switches}</div>${slot}<div class="cols">${next}${due}${path}</div></div></div>`;
 }
@@ -147,7 +147,7 @@ function learn(slot = '', describedBy = '') {
 const ADULTS = '<p>Other Tongue is for adults (18 or older).</p>';
 const PRIVACY = '<p><a class="link alone" href="#0">Your data in Alpha 1 (privacy note)</a></p>';
 const START_HINT = 'You need no invite code. Your progress is saved on this device only.';
-const START_ERROR = `<p class="err" role="alert">${ic('alert')}<span>We could not save on this device, so the app did not start. Free some space on the device, or use a window that is not private. Then try again.</span></p>`;
+const START_ERROR = `<p class="err" role="alert">${ic('alert')}<span>The app could not save on this device, so it did not start. Free some space on the device, or use a window that is not private. Then try again.</span></p>`;
 const DELETED = 'Your progress is deleted from this device.';
 const ACCOUNT_LINES =
   '<p class="lines"><span>Do you have an account? <a class="link alone" href="#0">Sign in</a></span><span>Do you have an invite code? <a class="link alone" href="#0">Create an account</a></span></p>';
@@ -197,7 +197,7 @@ function firstPage(ctx, { failed = false, deleted = false } = {}) {
 
 // ---- "You" and Settings (part 2) ----
 
-const PROGRESS = `<div class="group"><h4 class="t2">Progress</h4><p class="stat"><strong>3</strong> lessons done of 130 in the app now</p><p class="stat"><strong>11</strong> items in review</p><p class="due">${ic('review')}<span><strong>10 items are due for review.</strong></span></p><h5 class="t3">Lessons by unit</h5><ul class="plain" role="list"><li><span class="grow">Unit 1. Greetings and my name</span><span>3 of 4 done</span></li><li><span class="grow">Unit 2. Goodbyes and politeness</span><span>0 of 4 done</span></li></ul></div>`;
+const PROGRESS = `<div class="group"><h4 class="t2">Progress</h4><p class="stat"><strong>3</strong> lessons done of 130 in the app now</p><p class="stat"><strong>14</strong> items in review</p><p class="due">${ic('review')}<span><strong>12 items are due for review.</strong></span></p><h5 class="t3">Lessons by unit</h5><ul class="plain" role="list"><li><span class="grow">Unit 1. Greetings and my name</span><span>3 of 4 done</span></li><li><span class="grow">Unit 2. Goodbyes and politeness</span><span>0 of 4 done</span></li></ul></div>`;
 const WAYS =
   '<p class="ways"><a class="btn" href="#0">Settings</a><a class="btn" href="#0">Help</a></p>';
 const DEVICE_ONLY = 'Your progress is saved on this device only.';
@@ -233,7 +233,7 @@ function setting(name, hint, control, ctx) {
 const deleteRow = (ctx) =>
   setting(
     'Delete my progress',
-    'Removes your progress and your settings from this device. You cannot undo this.',
+    'Removes your progress and your learning settings from this device. You cannot undo this.',
     (id) =>
       `<button type="button" class="btn danger" aria-describedby="${id}">Delete my progress</button>`,
     ctx,
@@ -250,21 +250,34 @@ function radios(name, hint, choices, ctx) {
   return `<fieldset aria-describedby="${group}"><legend><strong>${name}</strong></legend><span class="hint" id="${group}">${hint}</span><div class="options">${items}</div></fieldset>`;
 }
 
+// The hint of the row "Not installed". On an iPhone or iPad, the row of a guest has the fact that
+// comes before the steps, and it does not say that installing keeps the progress.
+const ROW_HINT = 'Installing helps this device keep your progress. It is not a guarantee.';
+const ROW_HINT_IOS =
+  'The app on the home screen starts empty. Your progress in this browser does not go with it.';
+
+/** The group "This device" of Settings. Its last row is the install row for a guest (part 6). */
+function deviceGroup(ctx, ios = false) {
+  return `<div class="group"><h4 class="t2">This device</h4>${radios('Colors', 'System follows your device. Saved on this device.', ['System', 'Light', 'Dark'], ctx)}${radios('Telugu keyboard', 'Automatic shows the Telugu keys on the screen. System uses the keyboard of your device. Saved on this device.', ['Automatic', 'System'], ctx)}${setting('Not installed', ios ? ROW_HINT_IOS : ROW_HINT, (id) => `<button type="button" class="btn" aria-describedby="${id}">Show install steps</button>`, ctx)}</div>`;
+}
+
+const SETTINGS_HEAD = `<p class="back"><a class="btn quiet" href="#0">${ic('back')}Back to You</a></p><h3 class="t1" tabindex="-1">Settings</h3>`;
+
 function settingsPage(ctx) {
-  const festivals = `<div class="group"><h4 class="t2">Festivals</h4>${setting('Culture notes', 'Read about each festival on any day of the year.', () => '<a class="btn" href="#0">Open culture notes</a>', ctx)}</div>`;
-  const device = `<div class="group"><h4 class="t2">This device</h4>${radios('Colors', 'System follows your device. Saved on this device.', ['System', 'Light', 'Dark'], ctx)}${radios('Telugu keyboard', 'Automatic shows the Telugu keys on the screen. System uses the keyboard of your device. Saved on this device.', ['Automatic', 'System'], ctx)}${setting('Not installed', 'Installing helps this device keep your progress. It is not a guarantee.', () => '<button type="button" class="btn">Show install steps</button>', ctx)}</div>`;
+  const festivals = `<div class="group"><h4 class="t2">Festivals</h4>${setting('Culture notes', 'Read about each festival on any day of the year.', (id) => `<a class="btn" href="#0" aria-describedby="${id}">Open culture notes</a>`, ctx)}</div>`;
+  const device = deviceGroup(ctx);
   let groups;
   if (ctx.opt === 'a') {
     const signIn = setting(
       'Sign in',
       'For a person who has an account.',
-      () => '<a class="btn" href="#0">Sign in</a>',
+      (id) => `<a class="btn" href="#0" aria-describedby="${id}">Sign in</a>`,
       ctx,
     );
     const create = setting(
       'Create an account',
       'You need an invite code.',
-      () => '<a class="btn" href="#0">Create an account</a>',
+      (id) => `<a class="btn" href="#0" aria-describedby="${id}">Create an account</a>`,
       ctx,
     );
     groups = `<div class="group"><h4 class="t2">On this device</h4>${devicePanel(false)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4>${signIn}${create}${deleteRow(ctx)}</div>${device}`;
@@ -282,11 +295,19 @@ function settingsPage(ctx) {
     );
     groups = `${festivals}<div class="group"><h4 class="t2">Account</h4><p>${DEVICE_ONLY}</p>${account}${deleteRow(ctx)}</div>${device}`;
   }
-  return `<div class="page cards"><p class="back"><a class="btn quiet" href="#0">${ic('back')}Back to You</a></p><h3 class="t1" tabindex="-1">Settings</h3>${groups}</div>${REPORT_NOTE}`;
+  return `<div class="page cards">${SETTINGS_HEAD}${groups}</div>${REPORT_NOTE}`;
 }
 
 const settings = (ctx, inert = false) =>
   shell({ place: 'you', youLine: guestLine(ctx.opt), body: settingsPage(ctx), inert });
+
+/** Settings on an iPhone or iPad: only the group that has the install row. */
+const settingsIos = (ctx) =>
+  shell({
+    place: 'you',
+    youLine: guestLine(ctx.opt),
+    body: `<div class="page cards">${SETTINGS_HEAD}${deviceGroup(ctx, true)}</div>${REPORT_NOTE}`,
+  });
 
 // ---- The question (part 3) ----
 
@@ -322,7 +343,7 @@ const discardSheet = (ctx) =>
   });
 
 function question(ctx, { failed = false, discard = false } = {}) {
-  const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>11</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? COPY_ERROR : ''}`;
+  const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>14</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? COPY_ERROR : ''}`;
   if (ctx.opt === 'a') {
     // The short name of an answer is the name of its radio. The explanation is its description.
     const group = ctx.id();
@@ -397,8 +418,8 @@ function deleteSheet(ctx) {
   return `${settings(ctx, true)}${confirmSheet(ctx, {
     title: 'Delete your progress?',
     texts: [
-      'The app deletes your progress and your settings from this device. No copy is on our server, so you cannot undo this.',
-      'Your colors, your keyboard choice and the downloaded lessons stay. After the delete, the app shows its first page.',
+      'The app deletes your progress and your learning settings from this device, for example your daily goal. No copy is on our server, so you cannot undo this.',
+      'Your colors, your keyboard choice and the downloaded content packs (the lessons and their sound) stay. After the delete, the app shows its first page.',
     ],
     danger: 'Delete my progress',
   })}`;
@@ -406,7 +427,10 @@ function deleteSheet(ctx) {
 
 const INSTALL_INTRO =
   '<p>Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data.</p>';
-const INSTALL_IOS = `${INSTALL_INTRO}<div class="tip">${ic('info')}<p><strong>The app on the home screen starts empty.</strong> It keeps its own data. Your progress in Safari does not go with it.</p></div><ol class="steps"><li><strong class="own">Open the Share menu</strong>In Safari, it is in the toolbar or under the More button (…).</li><li><strong class="own">Choose “Add to Home Screen”</strong>Scroll down in the menu if you do not see it.</li><li>Press <strong>“Add”</strong>, then open Other Tongue from the new icon.</li></ol><p>Your progress in Safari stays in Safari. Safari and the app on the home screen do not share progress.</p>`;
+// On an iPhone or iPad, the text of a guest starts with the fact that the app on the home screen
+// starts empty. It does not have INSTALL_INTRO, which says that installing keeps the progress.
+// The page can be open in a browser that is not Safari, so the text says "this browser".
+const INSTALL_IOS = `<div class="tip">${ic('info')}<p><strong>The app on the home screen starts empty.</strong> It keeps its own data. Your progress in this browser does not go with it.</p></div><p>Installing helps this device keep the progress that you make in the app on the home screen. It is not a guarantee: the device can still delete app data.</p><ol class="steps"><li><strong class="own">Open the Share menu</strong>In Safari, it is in the toolbar or under the More button (…).</li><li><strong class="own">Choose “Add to Home Screen”</strong>Scroll down in the menu if you do not see it.</li><li>Press <strong>“Add”</strong>, then open Other Tongue from the new icon.</li></ol><p>Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress.</p>`;
 const INSTALL_MENU = `${INSTALL_INTRO}<p>This page has no install button now. Look in the browser menu for “Install app” or “Add to Home screen”. In Safari on a Mac, choose File, then “Add to Dock”.</p><div class="tip">${ic('info')}<p><strong>In Safari on a Mac, the app in the Dock starts empty.</strong> It keeps its own data. Your progress in Safari does not go with it.</p></div><p>If the menu has neither item, keep using Other Tongue here. The app works offline.</p><p>Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or your usual browser, and install from there. That browser starts empty: your progress here does not go with it.</p>`;
 
 function help(ctx, text) {
@@ -428,7 +452,7 @@ export const SCREENS = [
     part: 1,
     title: 'The first page',
     about:
-      'A person with no account and no guest progress opens the app, at any address. The page says that the app is for adults (18 or older), and it links the privacy note. Only a press on “Start without an account” makes a guest.',
+      'This page shows when the device has no signed-in account and no guest. It takes the place of each page but the privacy note and the account forms. It says that the app is for adults (18 or older), and it links the privacy note. Only a press on “Start without an account” makes a guest.',
     notes: {
       a: '3 buttons of the full width, each with a hint below it. “Start without an account” is the main button.',
       b: '2 cards: “Without an account” and “With an account”. Each card has its facts and its buttons.',
@@ -489,7 +513,7 @@ export const SCREENS = [
     part: 2,
     title: 'Settings, for a guest',
     about:
-      'Settings has no sync panel, no email address, no recovery codes and no sign-out. It has “Sign in”, “Create an account” and “Delete my progress” (part 5). The row “Not installed” is the install row for a guest (part 6). The groups “Reading” and “About” do not change, and they are not drawn.',
+      'Settings has no sync panel, no email address, no recovery codes and no sign-out. It has “Sign in”, “Create an account” and “Delete my progress” (part 5). The row “Not installed” is the install row for a guest (part 6). It has the text for a device that is not an iPhone or iPad. Screen 13b shows the row on an iPhone or iPad. The groups “Reading” and “About” do not change, and they are not drawn.',
     notes: {
       a: 'The panel is the first group, where “Sync” is today. The group “Account” has 3 rows, and “Delete my progress” is where “Sign out” is today.',
       b: 'The first group, “Progress on this device”, has the facts and “Delete my progress”. The group “Account” has the facts about an account and the 2 buttons.',
@@ -503,11 +527,11 @@ export const SCREENS = [
     part: 3,
     title: 'The question',
     about:
-      'It shows after a sign-up (after the recovery codes), a sign-in, a recovery code or a mailed reset link, if the guest has lesson progress. It takes the place of each page. It has 2 answers and no “not now”. It shows the username, and it shows counts of the progress, so that the person can see if the progress is theirs.',
+      'The question shows after each way to sign in, if the guest has lesson progress. The ways are a sign-up (after the recovery codes), a sign-in, a recovery code and a mailed reset link. The question takes the place of each page but the privacy note and the pages of the mailed links. It has 2 answers and no “not now”. It shows the username. It also shows counts of the progress, so that the person can see if the progress is theirs.',
     notes: {
       a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start. The short name of an answer is the name of its radio button, and the explanation is its description.',
       b: '2 cards, side by side on desktop. Each card has its text and its own button, and the text describes the button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
-      c: 'A short list of the 2 answers, then 2 buttons in one row. The text of an answer describes its button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
+      c: 'A short list of the 2 answers, then 2 buttons. On a phone, one button is below the other. On desktop, they are side by side. The text of an answer describes its button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
     },
     net: 'No network: the text of “Add” says that the app sends the progress later. Both answers work.',
     render: (ctx) => question(ctx),
@@ -521,8 +545,8 @@ export const SCREENS = [
       'The app cannot undo a discard. Thus one press does not discard: the person can go back before the progress is gone (WCAG 3.3.4). The question keeps its 2 answers and has no “not now”. A way back is not a third answer: the question stays until the person answers.',
     notes: {
       a: '“Discard it” is selected, and nothing changed. The person can select the other answer. Only “Continue” discards. A has no overlay.',
-      b: 'A press on “Discard this progress” opens a sheet, in the form of the sheet for “Delete my progress” (screen 11). The focus goes to its title. “Cancel” is the main button. “Cancel”, “Close” and the Escape key change nothing, and the focus goes back to “Discard this progress”. The cards are below the sheet.',
-      c: 'The same sheet as in B. The list and the 2 buttons are below it.',
+      b: 'A press on “Discard this progress” opens a sheet, in the form of the sheet for “Delete my progress” (screen 11). The focus goes to its title. “Cancel” is the main button. “Cancel”, “Close” and the Escape key change nothing, and the focus goes back to “Discard this progress”. The cards are behind the sheet.',
+      c: 'The same sheet as in B. The list and the 2 buttons are behind it.',
     },
     net: `${NO_CHANGE} “Discard” needs no network.`,
     render: (ctx) => question(ctx, { discard: true }),
@@ -586,7 +610,7 @@ export const SCREENS = [
     fixed: true,
     title: '“Delete my progress”: the confirm step',
     about:
-      'The row is in Settings (screen 5): a danger button and a line that says what it removes. A press opens a sheet (standard: template “Overlay”). The title is the name of the dialog, and the first text is its description. “Cancel” and “Close” change nothing. The page below is Settings of the option.',
+      'The row “Delete my progress” is in Settings (screen 5). It has a danger button, and a line that says what the button removes. A press on the button opens this sheet (standard: template “Overlay”). The title of the sheet is the name of the dialog, and the first text is its description. “Cancel” and “Close” change nothing. The page behind the sheet is the Settings page of the option.',
     net: `${NO_CHANGE} The delete needs no network.`,
     render: (ctx) => deleteSheet(ctx),
   },
@@ -610,9 +634,19 @@ export const SCREENS = [
     std: true,
     title: 'Help: the install text on an iPhone or iPad',
     about:
-      'A tip box before the steps says that the app on the home screen starts empty, and that the progress in Safari does not go with it. The text does not tell the guest to sign in, and it has no word about synced progress or an account.',
+      'The first item is a tip box. It says that the app on the home screen starts empty, and that the progress in this browser does not go with it. The next text says what installing helps to keep: the progress that the person makes in the app on the home screen. The text does not tell the guest to sign in, and it has no word about synced progress or an account.',
     net: `${NO_CHANGE} Help works offline.`,
     render: (ctx) => help(ctx, INSTALL_IOS),
+  },
+  {
+    n: '13b',
+    part: 6,
+    std: true,
+    title: 'Settings: the install row on an iPhone or iPad',
+    about:
+      'The row “Not installed” is the last row of the group “This device” (screen 5). On an iPhone or iPad, the hint of a guest says that the app on the home screen starts empty, and that the progress in this browser does not go with it. It does not say that installing keeps the progress. “Show install steps” opens the text of screen 13. The other groups of Settings are as on screen 5, and they are not drawn here.',
+    net: `${NO_CHANGE} Settings works offline.`,
+    render: (ctx) => settingsIos(ctx),
   },
   {
     n: 14,

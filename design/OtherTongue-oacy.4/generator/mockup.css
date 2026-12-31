@@ -189,7 +189,6 @@ body {
 }
 
 .pg-head a,
-.pg a.pg-link,
 .pg-toc a {
   color: #8a0f3d;
   text-underline-offset: 3px;
@@ -551,10 +550,6 @@ html:has(#w-320:checked) .dev.sw.fixed {
   font-size: var(--c-type-size-body);
   font-weight: var(--c-type-weight-strong);
   line-height: var(--c-type-leading-dense);
-}
-
-.dev .muted {
-  color: var(--s-color-text-muted);
 }
 
 .dev .kicker {
@@ -1785,6 +1780,18 @@ html:has(#w-320:checked) .dev.sw.fixed {
 
   .dev .ghost {
     display: none;
+  }
+
+  /*
+   * A button is a system button (components/actions.md, "Button", rule 5). The tokens give the
+   * main button `Highlight` and `HighlightText`. The browser then paints a plate of `Canvas`
+   * behind the text, and the label cannot be seen. The app has the same rule in
+   * apps/web/src/app.css.
+   */
+  .dev .btn.primary {
+    border-color: ButtonBorder;
+    background: ButtonFace;
+    color: ButtonText;
   }
 
   .dev .box:has(:checked) {

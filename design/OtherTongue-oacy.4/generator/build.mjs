@@ -192,7 +192,7 @@ function optionFile(option) {
 
 /** The compare page draws a screen that the standard answers one time, with the frame of option A. */
 const STD_NOTE =
-  'The frame is from option A. In B and C, the place “You” has no second line, and a page below a sheet is the page of that option.';
+  'The frame is from option A. In B and C, the place “You” has no second line, and a page behind a sheet is the page of that option.';
 
 function compareFile() {
   const id = ids();
