@@ -55,6 +55,7 @@ class Rule(unittest.TestCase):
                 (-1.5, -1.5, 1, -23.1, False),
                 (-3.2, -2, 1, -18, True),  # The master decides if the clip is peaky.
                 (-1.5, -2.1, 1, -18, False),
+                (-1.5, -0.9, 1, -18, False),  # The master is above the limit, so no exception.
                 (-3, -3, 0.3, None, True), (-0.4, -3, 0.3, None, False),  # A short clip: peak only.
                 (-3, -1.5, 1, None, False)):
             with self.subTest((decoded, master, voiced, lufs)):

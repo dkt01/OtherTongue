@@ -118,6 +118,8 @@ class Signals(Stubs):
             self.gain(long, peak=0.0)
 
     def test_encoded_file_check(self):
+        messages = []
+
         def check(wav, peak, lufs=None, master=None):
             meter = mock.Mock(return_value=lufs)
             decoded = [48000]
@@ -130,12 +132,14 @@ class Signals(Stubs):
                     mock.patch("builtins.print") as printed:
                 ok = audio.encoded_ok(Path("m.flac"), Path("r.webm"))
             self.assertEqual(printed.called, not ok)  # A failed clip prints its values.
+            messages.extend(call.args[0] for call in printed.call_args_list)
             return ok, meter.called
 
         long, short = wave((500, 0.5)), wave((300, 0.5))
         self.assertEqual(check(long, 10 ** (-3 / 20), -16), (True, True))
         self.assertEqual(check(long, 10 ** (-3 / 20), -20), (False, True))
-        self.assertEqual(check(long, 1.0, -16), (False, True))  # 0 dBTP.
+        self.assertEqual(check(long, 1.0, -16, master=10 ** (-1.5 / 20)), (False, True))  # 0 dBTP.
+        self.assertIn("master m.flac -1.50 dBTP, rendition r.webm 0.00 dBTP, -16.00 LUFS,", messages[-1])
         # The master is at the limit, so a quiet rendition with a low peak passes.
         self.assertEqual(check(long, 10 ** (-3 / 20), -20, master=10 ** (-1.5 / 20)), (True, True))
         self.assertEqual(check(short, 0.5), (True, False))

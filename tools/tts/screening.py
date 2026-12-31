@@ -1,7 +1,8 @@
 """The screening rule `screen-v1` (ADR-0009 section 8) and the encoded-file check (ADR-0006 D7 rule 2).
 
 Standard library only. The numbers come from `audio.py` and `asr.py`. The CER method and the
-thresholds are those of the spike (spikes/tts/generate.py). A change needs a new profile name.
+thresholds are those of the spike (spikes/tts/generate.py). A change to the CER method or to the
+thresholds needs a new profile name. A change to the encoded-file check does not.
 """
 
 from __future__ import annotations
@@ -66,8 +67,8 @@ def encode_ok(decoded_peak_db: float, master_peak_db: float, voiced_s: float, lu
     if -17 <= lufs <= -15:
         return True
     # A peaky clip reaches the peak limit before the loudness target. The master shows this. The
-    # encoding moves the true peak, so the rendition does not.
-    return -2 <= master_peak_db and -23 <= lufs < -17
+    # encoding moves the true peak, so the rendition peak does not show it.
+    return -2 <= master_peak_db <= -1 and -23 <= lufs < -17
 
 
 def record(asr: dict, text: str, transcript: str, duration_s: float, signals, encoded: bool) -> dict:
