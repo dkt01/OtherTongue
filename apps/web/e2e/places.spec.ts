@@ -37,10 +37,6 @@ async function expectPlace(page: Page, [name, path, title]: (typeof PLACES)[numb
   await expect(place(page, name)).toHaveAttribute('aria-current', 'page');
 }
 
-/** The dictionary gives its search field the focus. Each other place gives it to its title. */
-const expectFocus = (page: Page, name: Name) =>
-  expect(name === 'Dictionary' ? field(page) : h1(page)).toBeFocused();
-
 for (const [layout, viewport] of [
   ['phone', PHONE],
   ['desktop', DESKTOP],
@@ -51,18 +47,31 @@ for (const [layout, viewport] of [
     for (const how of ['a click', 'a tap', 'the Enter key'] as const) {
       test(`each place opens with ${how}, and takes the focus`, async ({ page }) => {
         await openHome(page);
-        // The dictionary screens load at idle time: then the place can give the field in its tap.
+        // The dictionary screens load at idle time: then the place can show its page in its tap.
         await page.waitForLoadState('networkidle');
-        for (const entry of PLACES) {
-          const target = place(page, entry[0]);
+        const open = async (name: Name) => {
+          const target = place(page, name);
           if (how === 'a click') await target.click();
           else if (how === 'a tap') await target.tap();
           else {
             await target.focus();
             await page.keyboard.press('Enter');
           }
+        };
+        for (const entry of PLACES) {
+          await open(entry[0]);
           await expectPlace(page, entry);
-          await expectFocus(page, entry[0]);
+          // Each place gives the focus to its title. The Dictionary too: its search field does not
+          // have it, so no keyboard covers the word list (spec dictionary.md 11.3, rule 7, H21).
+          await expect(h1(page)).toBeFocused();
+          if (entry[0] !== 'Dictionary') continue;
+          await expect(field(page)).toBeVisible();
+          // On its own page, the place "Dictionary" gives the search field, with no new address.
+          const entries = await page.evaluate(() => history.length);
+          await open(entry[0]);
+          await expect(field(page)).toBeFocused();
+          await expectPlace(page, entry);
+          expect(await page.evaluate(() => history.length)).toBe(entries);
         }
       });
     }
@@ -214,7 +223,9 @@ test('with no network, each address opens, also after a reload and with "Back"',
   await expect(place(page, 'You')).toHaveAccessibleName('You, Offline');
   // The places also work with no network.
   await place(page, 'Dictionary').click();
-  await expect(field(page)).toBeFocused();
+  await expect(h1(page)).toHaveText('Dictionary');
+  await expect(h1(page)).toBeFocused();
+  await expect(field(page)).toBeVisible();
   await place(page, 'Script').click();
   await expect(h1(page)).toHaveText('Script');
   await place(page, 'You').click();

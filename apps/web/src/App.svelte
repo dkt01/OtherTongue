@@ -101,7 +101,7 @@
   });
 
   // The dictionary screens are a lazy chunk. It loads at idle time, so that the place "Dictionary"
-  // can render the field in its tap.
+  // can render the landing page in its tap.
   let dictionary = $state.raw<typeof import('./lib/dictionary/screen')>();
   let dictionaryFailed = $state(false);
   const loadDictionaryScreen = () =>
@@ -162,8 +162,10 @@
   }
 
   /**
-   * The place "Dictionary". iOS opens the keyboard only for a focus in the handler of the tap, so
-   * the field renders and takes the focus before this returns (spec dictionary.md 11.3, rule 7).
+   * The place "Dictionary", pressed on another page, or while the file of the screens loads. The
+   * landing page opens with the focus on its title, not in the search field, so no keyboard covers
+   * the word list (spec dictionary.md 11.3, rule 7, decision H21). The screens handle a press on a
+   * dictionary page (DictionaryPage.svelte).
    */
   function openSearch() {
     if (location.pathname !== DICTIONARY_PATH) history.pushState(null, '', DICTIONARY_PATH);
@@ -171,8 +173,7 @@
     path = DICTIONARY_PATH;
     lessonId = null;
     flushSync();
-    const field = document.getElementById('dictionary-search');
-    (field ?? document.getElementById('dictionary-title'))?.focus();
+    focusTitle();
   }
 
   function goHome() {

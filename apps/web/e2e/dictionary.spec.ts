@@ -52,11 +52,26 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search words' });
 /** The status region of the dictionary. The update notices have their own region in `main`. */
 const status = (page: Page) => page.locator('main .contents [role="status"]');
-/** The place "Dictionary" of the bar or the rail: it gives the search field. */
+/**
+ * The place "Dictionary" of the bar or the rail. From another page, it opens the landing page with
+ * the focus on the title. On the landing page, it gives the search field (spec section 11.3, rule
+ * 7, decision H21).
+ */
 const dictionaryPlace = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dictionary' });
 /**
- * Opens the search soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
+ * To the search field by the keyboard, from a page that is not a dictionary page: the first Enter
+ * on the place opens the landing page, and the second gives the field.
+ */
+async function openField(page: Page) {
+  await dictionaryPlace(page).press('Enter');
+  await expect(h1(page)).toHaveText('Dictionary');
+  await expect(h1(page)).toBeFocused();
+  await dictionaryPlace(page).press('Enter');
+  await expect(field(page)).toBeFocused();
+}
+/**
+ * Opens the landing page soon after a reload. Not with a click: Firefox can lose the `mousedown` of a
  * Playwright click, then no `click` event fires (microsoft/playwright#44265). Other tests in this
  * file still click the link.
  */
@@ -121,9 +136,9 @@ function indexCodePath(): string {
 
 /**
  * Waits for the idle preload of the dictionary screens (spec dictionary.md 11.3, rule 7). A tap on
- * the place "Dictionary" before it puts the focus on the heading, not in the field. The signal is
- * the request for the index code: only the screen chunk makes it, when it runs. This does not
- * navigate, so the test fails if the preload does not run.
+ * the place "Dictionary" before it shows the loading page first, which has no search field. The
+ * signal is the request for the index code: only the screen chunk makes it, when it runs. This does
+ * not navigate, so the test fails if the preload does not run.
  */
 async function waitForDictionaryPreload(page: Page) {
   await page.waitForFunction(
@@ -199,8 +214,11 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await openSearchAfterReload(page);
   await expect(page).toHaveURL('/dictionary');
   await expect(page).toHaveTitle('Dictionary - Other Tongue');
+  // On arrival, the title has the focus, so no keyboard covers the word list.
+  await expect(h1(page)).toBeFocused();
+  // A second press on the place gives the field. No other search control is there.
+  await dictionaryPlace(page).press('Enter');
   await expect(field(page)).toBeFocused();
-  // The place is the one way to the field. No other search control is there.
   await expect(dictionaryPlace(page)).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: /search/i })).toHaveCount(0);
 
@@ -233,15 +251,113 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(result(page, 'అమ్మ')).toHaveCount(1);
 });
 
-test('the field has the focus when the tap handler of the place "Dictionary" returns', async ({
+test('the focus is at its place when the tap handler of the place "Dictionary" returns', async ({
   page,
 }) => {
   await openCourse(page);
-  const focused = await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-focus="place-dictionary"]')!.click();
-    return document.activeElement?.id;
+  /** What has the focus when the handler returns, and if the field is in the page then. */
+  const tap = () =>
+    page.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-focus="place-dictionary"]')!.click();
+      return [document.activeElement?.id, !!document.getElementById('dictionary-search')];
+    });
+  // From Learn: the title of the landing page. The field is in the page, without the focus.
+  expect(await tap()).toEqual(['dictionary-title', true]);
+  // On the landing page: the field, inside the tap. Only then does iOS open the keyboard.
+  expect(await tap()).toEqual(['dictionary-search', true]);
+  await expect(page).toHaveURL('/dictionary');
+});
+
+for (const [from, viewport, path] of [
+  ['Learn', PHONE, '/'],
+  ['an entry page of a phone', PHONE, '/dictionary/te-akka'],
+  ['an entry page of desktop', DESKTOP, '/dictionary/te-akka'],
+] as const) {
+  test(`from ${from}, the place "Dictionary" opens the landing page with the focus on the title`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCourse(page);
+    if (path !== '/') {
+      await page.goto(path);
+      await expect(h1(page)).toHaveText('అక్క');
+      // On desktop, the list and its field are beside the word.
+      await expect(field(page)).toBeVisible({ visible: viewport === DESKTOP });
+    }
+    const entries = await page.evaluate(() => history.length);
+
+    await dictionaryPlace(page).click();
+    await expect(page).toHaveURL('/dictionary');
+    await expect(page).toHaveTitle('Dictionary - Other Tongue');
+    await expect(h1(page)).toHaveText('Dictionary');
+    await expect(h1(page)).toBeFocused();
+    // The field does not have the focus, so no keyboard covers the word list. It is empty, and the
+    // list starts at its first letter.
+    await expect(field(page)).toBeVisible();
+    await expect(field(page)).not.toBeFocused();
+    await expect(field(page)).toHaveValue('');
+    await expect(wordList(page).getByRole('heading', { level: 2 }).first()).toBeInViewport();
+    expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+    // The focus stays on the title after the words load.
+    await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+    await expect(h1(page)).toBeFocused();
+
+    // On the landing page, the place gives the field, and the history gets no entry.
+    await dictionaryPlace(page).click();
+    await expect(field(page)).toBeFocused();
+    await expect(page).toHaveURL('/dictionary');
+    expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+
+    await page.goBack();
+    await expect(page).toHaveURL(path);
   });
-  expect(focused).toBe('dictionary-search');
+}
+
+test.describe('when the place "Dictionary" is pressed before the file of the screens loads', () => {
+  // With a service worker, the route below does not get the request.
+  test.use({ serviceWorkers: 'block' });
+
+  /**
+   * On the loading page, which has the title and no field. The first function lets the file of the
+   * screens come, and the second one the index code: the words load until then.
+   */
+  async function openLoadingPage(page: Page) {
+    await page.setViewportSize(PHONE);
+    // The idle preload asks for the file, and it does not arrive.
+    const screens = await hold(page, chunkPath('src/lib/dictionary/screen.ts'));
+    const index = await hold(page, indexCodePath());
+    await openHome(page, '/', words());
+    await setFilter(page, false);
+    await dictionaryPlace(page).click();
+    await expect(page).toHaveURL('/dictionary');
+    await expect(h1(page)).toHaveText('Dictionary');
+    await expect(h1(page)).toBeFocused();
+    await expect(field(page)).toHaveCount(0);
+    return [screens, index] as const;
+  }
+
+  test('the title has the focus again when the screens and the words come', async ({ page }) => {
+    const [screens, index] = await openLoadingPage(page);
+    screens();
+    // The screens show a new title, and the words still load.
+    await expect(field(page)).toBeVisible();
+    index();
+    await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+    await expect(h1(page)).toBeFocused();
+    await expect(field(page)).not.toBeFocused();
+  });
+
+  test('the title does not take the focus from a control that the learner went to', async ({
+    page,
+  }) => {
+    const [screens, index] = await openLoadingPage(page);
+    screens();
+    // The learner goes to the check box while the words load.
+    await onlyLearned(page).focus();
+    index();
+    await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+    await expect(onlyLearned(page)).toBeFocused();
+  });
 });
 
 test('a vowel letter shows no akshara, and a match marks whole aksharas', async ({ page }) => {
@@ -279,8 +395,7 @@ test('with no network, one letter finds words and opens one', async ({ page, con
   await waitForDictionaryPreload(page);
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
-  await dictionaryPlace(page).press('Enter');
-  await expect(field(page)).toBeFocused();
+  await openField(page);
 
   // A query of punctuation only counts as an empty field, so the word list shows.
   await page.keyboard.type('30');
@@ -339,8 +454,7 @@ for (const [layout, viewport] of [
   test(`on a ${layout}, the keyboard shows more, opens a word and goes back`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openCourse(page, many());
-    await dictionaryPlace(page).press('Enter');
-    await expect(field(page)).toBeFocused();
+    await openField(page);
     await page.keyboard.type('padam');
     await expect(status(page)).toHaveText('60 words. 50 shown.');
     await expect(results(page)).toHaveCount(50);
@@ -367,18 +481,31 @@ for (const [layout, viewport] of [
   });
 }
 
-test('on an entry page of a phone, the place "Dictionary" gives the field', async ({ page }) => {
+test('on an entry page of a phone, the place "Dictionary" opens the landing page, then gives the field', async ({
+  page,
+}) => {
   await page.setViewportSize(PHONE);
   await openCourse(page);
   await page.goto('/dictionary/te-akka');
   await expect(h1(page)).toHaveText('అక్క');
 
-  // By the keyboard only. The place bar comes after the page.
-  for (let i = 0; i < 40; i++) {
-    await page.keyboard.press('Tab');
-    if (await dictionaryPlace(page).evaluate((link) => link === document.activeElement)) break;
-  }
-  await expect(dictionaryPlace(page)).toBeFocused();
+  // By the keyboard only. The place bar comes after the page, so after each word of the list.
+  const toPlace = async () => {
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press('Tab');
+      if (await dictionaryPlace(page).evaluate((link) => link === document.activeElement)) break;
+    }
+    await expect(dictionaryPlace(page)).toBeFocused();
+  };
+  await toPlace();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/dictionary');
+  await expect(h1(page)).toHaveText('Dictionary');
+  await expect(h1(page)).toBeFocused();
+  await expect(field(page)).not.toBeFocused();
+
+  // The second Enter on the place gives the field.
+  await toPlace();
   await page.keyboard.press('Enter');
   await expect(field(page)).toBeFocused();
   await page.keyboard.type('amma');
@@ -737,8 +864,7 @@ test.describe('only learned words', () => {
 
   test('the keyboard reaches the toggle and "Show all words"', async ({ page }) => {
     await openCourse(page, words(), '/', true);
-    await dictionaryPlace(page).press('Enter');
-    await expect(field(page)).toBeFocused();
+    await openField(page);
     await page.keyboard.type('amma');
     await page.keyboard.press('Tab');
     await expect(onlyLearned(page)).toBeFocused();
@@ -838,7 +964,9 @@ test.describe('word list', () => {
   async function openList(page: Page, items = long(), learnedOnly = false) {
     await openCourse(page, items, '/', learnedOnly);
     await dictionaryPlace(page).press('Enter');
-    await expect(field(page)).toBeFocused();
+    // Section 16.6, rule 1: on arrival, the title has the focus, and the field does not.
+    await expect(h1(page)).toBeFocused();
+    await expect(field(page)).toBeVisible();
   }
 
   for (const [layout, viewport] of [
