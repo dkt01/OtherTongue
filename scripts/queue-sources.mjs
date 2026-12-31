@@ -104,7 +104,7 @@ function readPrs(ctx) {
 // An app-server daemon has the subcommand after the program and its options. The
 // same words in the prompt of a session do not make it a daemon.
 const APP_SERVER =
-  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"[^"]*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
+  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"(?:\\.|[^"\\])*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
 
 const isDaemon = (p) => /app-server/.test(p.name) || APP_SERVER.test(p.commandLine);
 

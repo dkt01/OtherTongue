@@ -204,7 +204,7 @@ test('add stores a bead with an open blocker as blocked, and warns', () => {
     title: `T (${short})`,
     isCrossRepository: fork,
   });
-  // The PR of z comes from a fork, so it does not hide the warning for x.
+  // The PR of x comes from a fork, so it does not hide the warning for x.
   const q = fixture(beads, { prs: [pr('y', false), pr('x', true)] });
   const result = ok(q.queue(['add', 'a', 'b', '--areas', 'a=docs', '--areas', 'b=scripts']));
   assert.equal(q.entry('a').state, 'blocked');

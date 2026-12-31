@@ -146,7 +146,7 @@ export function buildPrompt(entry, queue) {
   }
   if (entry.answer) {
     lines.push(
-      `The human answered a question on this bead on ${entry.answer.date}. The answer is also in the bead notes. If the bead has the label human and this answer resolves the question that is open now, the answer is the reason to remove it (/build-bead section 1b). If the notes hold a newer question or escalation than this answer, keep the label and stop. The exact words:`,
+      `The human answered a question on this bead on ${entry.answer.date}. The answer is also in the bead notes. If the bead has the label human, remove it only if this answer resolves the question that is open now. Section 1b of /build-bead gives the command. If the notes hold a newer question or escalation with no answer, keep the label. In that case, also stop and report it. The exact words:`,
       entry.answer.text,
     );
   }

@@ -535,6 +535,7 @@ test('a Codex process with no bead id counts as one session', () => {
     { Name: 'codex.exe', ProcessId: 2, CommandLine: '"C:\\a b\\codex.exe" -c k=v app-server' },
     { Name: 'codex.exe', ProcessId: 3, CommandLine: 'C:\\a b\\codex.exe app-server --x' },
     { Name: 'codex.exe', ProcessId: 4, CommandLine: 'codex' },
+    { Name: 'codex.exe', ProcessId: 5, CommandLine: 'codex.exe -c "a=\\"x\\"" app-server' },
   ]);
   q.change((queue) => {
     queue.settings.max = 2;
@@ -544,7 +545,7 @@ test('a Codex process with no bead id counts as one session', () => {
   assert.match(q.entry('a').reason, /2 bead sessions are live, and the maximum is 2/);
 });
 
-test('on Linux, a daemon does not count, and many flags are read fast', () => {
+test('on Linux, a daemon does not count, also after many flags', () => {
   const q = fixture([{ short: 'a' }]);
   const flags = ' --a'.repeat(40) + ' -c'.repeat(40);
   const processes = [

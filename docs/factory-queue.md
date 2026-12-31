@@ -154,7 +154,7 @@ The runner takes the first `queued` entry that passes all checks. An entry that 
 2. The usage permits a start (section 6, "Usage").
 3. The bead has **no live session**. This has no exception, also not for `resume`, `retry` or an `answer`.
 4. The bead is not closed or deferred, has no open blocker, is not stacked, is not an epic or a milestone and has acceptance criteria (as for `add`). It is not `in_progress`, and has no open PR and no `dispatched` note. For an entry with `resume`, the claim, the PR and the note do not count, because they are its own.
-5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it. It removes the label (`/build-bead` section 1b) only if the answer resolves the question that is open now.
+5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it. The queue prompt lets it remove the label only if the answer resolves the question that is open now. `/build-bead` section 1b gives the removal step.
 6. No area is equal to, or inside, an area of another entry that is `starting`, `running` or `waiting` or has a live session, or a file of another open PR. The reverse also fails: such an area or file is inside an area of this entry. An open PR that adds an ADR has the area `new-adr`. `gh pr list` gives at most 100 files, so for a larger PR the runner reads `gh pr diff --name-only`. If that fails, nothing starts, and `reason` names the PR. The runner ignores each PR from a fork.
 
 The runner cannot see the areas of a session from outside the queue that has no PR. `list` names such sessions.
@@ -168,7 +168,7 @@ The runner cannot see the areas of a session from outside the queue that has no 
 
 The prompt has these parts:
 
-- `/build-bead <id>` and the safety line of `/dispatch`. With an `answer`, the line permits the removal of the label `human` from this bead, only if the answer resolves the open question. If the bead notes hold a newer question or escalation, the session stops.
+- `/build-bead <id>` and the safety line of `/dispatch`. With an `answer`, the line permits the removal of the label `human` from this bead. The queue prompt permits it only if the answer resolves the question that is open now. If the bead notes hold a newer question or escalation with no answer, the session stops.
 - the line "The factory queue started this session. Do not open a question dialog."
 - the areas of the running entries
 - the `answer`, if there is one
