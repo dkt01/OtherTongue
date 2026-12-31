@@ -2481,6 +2481,11 @@ cut.
   then keeps the worktree, and the processes that name it.
 - For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
+- A Codex `app-server` daemon is not a session. It does not make an item `fail`
+  or `judgment` as a session does. A daemon that names a folder under the factory
+  root still keeps it, as each process does. `Codex processes` marks it `daemon`
+  (`daemon: true` in JSON). Another Codex process with no bead id makes a
+  worktree or a rogue process that passes all other checks `judgment`.
 
 The output has local paths and session IDs. Remove them before you copy the
 output into a PR or another public place.
@@ -2514,8 +2519,7 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
   fails, run `npm ci` in the worktree to install the packages again.
 - It never stops a process. It reports each folder that it could not remove.
 - It removes no branch, container or image, and closes no bead.
-- A Codex `app-server` daemon is not a session for this command. The cleanup
-  plan command still shows `judgment` while one runs.
+- A Codex `app-server` daemon is not a session, as in the plan.
 - Each action goes to `<factory root>/_queue/queue.log`.
 - If `bd` gave a warning, an id of `--bead` that matches no worktree is not
   known. The command does not report that it has no worktree.
