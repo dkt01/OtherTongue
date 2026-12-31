@@ -4,6 +4,12 @@
 
 import { dirname, join } from 'node:path';
 import {
+  POSIX_PROCESSES,
+  WINDOWS_PROCESSES,
+  parsePosixProcesses,
+  parseWindowsProcesses,
+} from './cleanup-plan.mjs';
+import {
   BEAD_PREFIX,
   FACTORY_ROOT_NAME,
   POWERSHELL_PROCESSES,
@@ -170,7 +176,7 @@ const APP_SERVER =
 
 const isDaemon = (p) => /app-server/.test(p.name) || APP_SERVER.test(p.commandLine);
 
-function readCodex(ctx, known) {
+export function readCodex(ctx, known) {
   const windows = (ctx.platform ?? process.platform) === 'win32';
   let processes;
   if (windows) {
@@ -190,6 +196,19 @@ function readCodex(ctx, known) {
   return processes
     .filter((p) => !isDaemon(p))
     .map((p) => ({ pid: p.pid, bead: beadIdFromCommandLine(p.commandLine, known) }));
+}
+
+/** Every process with its command line, to see which one names a worktree. */
+export function readProcesses(ctx) {
+  const windows = (ctx.platform ?? process.platform) === 'win32';
+  const out = windows
+    ? read(ctx, 'powershell.exe', WINDOWS_PROCESSES)
+    : read(ctx, 'ps', POSIX_PROCESSES);
+  try {
+    return (windows ? parseWindowsProcesses : parsePosixProcesses)(out);
+  } catch {
+    throw new SourceError('the process list cannot be read');
+  }
 }
 
 export function readUsage(ctx) {

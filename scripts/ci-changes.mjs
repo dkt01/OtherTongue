@@ -58,6 +58,8 @@ const FACTORY_SCRIPTS = [
   'mockup-view',
   'queue',
   'queue-exec',
+  'queue-park',
+  'queue-questions',
   'queue-runner',
   'queue-sessions',
   'queue-signals',

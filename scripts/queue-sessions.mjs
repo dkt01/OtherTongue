@@ -21,6 +21,10 @@ export const newMemory = () => ({
   firstPassDone: false,
   // The PR numbers of records that gh cannot resolve, already in the log.
   namedPrs: new Set(),
+  // For park: the passes that do not find a waiting session, and the refused
+  // stops that are already in the log.
+  unseen: new Map(),
+  refused: new Map(),
   brokenBeads: [],
   pausedByRunner: false,
   // null: no pass has read the records yet. '': a pass read them and found none.
@@ -47,6 +51,8 @@ export function confirmStart(entry, listed) {
   entry.state = 'running';
   entry.reason = null;
   entry.resume = true;
+  entry.question = null;
+  entry.buildFilesRemoved = false;
   if (entry.answer) entry.answer.got = true;
 }
 
@@ -145,6 +151,7 @@ function track(queue, entry, sources, memory, log) {
   // The session has a process again, for example because the human opened it.
   if (entry.state !== 'blocked' && listed?.pid) {
     entry.state = 'running';
+    entry.question = null;
     entry.reason = 'its session has a process again';
     log({ bead: entry.bead, action: 'session-again', session: listed.id, result: 'running' });
   }

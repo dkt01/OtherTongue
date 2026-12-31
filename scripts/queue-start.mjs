@@ -5,6 +5,7 @@ import { ANSWERED_SAFETY_LINE, SAFETY_LINE, launchArgs } from './claude-launch.m
 import { removalReason } from './dispatch-candidates.mjs';
 import { beadIdFromBranch } from './factory-status.mjs';
 import { dispatchedSession, liveSessions, readSessions, readSources } from './queue-sources.mjs';
+import { staleAnswer } from './queue-questions.mjs';
 import { confirmStart, listedSession, writeNotes } from './queue-sessions.mjs';
 import { BLOCKING, NO_AREAS, isStacked, oneLine, shortId } from './queue-store.mjs';
 import { localDate } from './tool-debt.mjs';
@@ -126,13 +127,16 @@ export function startReason(entry, queue, sources, launched = new Set()) {
   const unfit = beadReason(entry, sources);
   if (unfit) return unfit;
   const bead = sources.beads.get(entry.bead);
-  if ((bead.labels ?? []).includes('human') && !entry.answer) {
+  const answered = entry.answer && !staleAnswer(entry.answer, bead);
+  if ((bead.labels ?? []).includes('human') && !answered) {
     return 'the bead has the label human: run answer, or the human removes the label';
   }
   return areaReason(entry, queue, sources, live);
 }
 
-export function buildPrompt(entry, queue) {
+export function buildPrompt(entry, queue, bead) {
+  // An answer must not go to a question that was asked after it.
+  const answer = staleAnswer(entry.answer, bead) ? null : entry.answer;
   const others = queue.entries
     .filter((e) => e.bead !== entry.bead && ['starting', 'running', 'waiting'].includes(e.state))
     .map((e) => `- ${shortId(e.bead)}: ${e.areas.map(oneLine).join(', ')}`);
@@ -141,17 +145,20 @@ export function buildPrompt(entry, queue) {
     lines.push('Other sessions change these areas. Do not change files there:', ...others);
   }
   if (entry.resume) {
+    const files = entry.buildFilesRemoved
+      ? 'The queue removed the build files of its worktree, so'
+      : 'Build files can be gone, so';
     lines.push(
-      'An earlier session worked on this bead. Continue in its worktree if one exists. Build files can be gone, so run npm ci there first.',
+      `An earlier session worked on this bead. Continue in its worktree if one exists. ${files} run npm ci there first.`,
     );
   }
-  if (entry.answer) {
+  if (answer) {
     lines.push(
-      `The human answered a question on this bead on ${entry.answer.date}. The answer is also in the bead notes. If the bead has the label human, remove it only if this answer resolves the question that is open now. Section 1b of /build-bead gives the command. If the notes hold a newer question or escalation with no answer, keep the label. In that case, also stop and report it. The exact words:`,
-      entry.answer.text,
+      `The human answered a question on this bead on ${answer.date}. The answer is also in the bead notes. If the bead has the label human, remove it only if this answer resolves the question that is open now. Section 1b of /build-bead gives the command. If the notes hold a newer question or escalation with no answer, keep the label. In that case, also stop and report it. The exact words:`,
+      answer.text,
     );
   }
-  lines.push(entry.answer ? ANSWERED_SAFETY_LINE : SAFETY_LINE);
+  lines.push(answer ? ANSWERED_SAFETY_LINE : SAFETY_LINE);
   return lines.join('\n');
 }
 
@@ -182,7 +189,7 @@ function start(ctx, bead, sources, launched) {
     if (entry?.state !== 'queued' || queue.settings.paused) return;
     if (startReason(entry, queue, sources, launched)) return;
     name = sessionName(sources.beads.get(bead), sources.sessions, ctx.now());
-    prompt = buildPrompt(entry, queue);
+    prompt = buildPrompt(entry, queue, sources.beads.get(bead));
     Object.assign(entry, {
       state: 'starting',
       reason: null,

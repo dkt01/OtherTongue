@@ -2541,9 +2541,11 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 | 3 | A worktree of `--bead` is kept, or an id of `--bead` is not known. |
 
 [`scripts/remove-folder.mjs`](../scripts/remove-folder.mjs) has the checks and
-the removal of the listed build folders
-([Park](factory-queue.md#8-park-answer-and-resume)). No command uses that
-removal yet. The tests of the two scripts run with `npm run test:scripts`.
+the removal of the listed build folders. The runner of the
+[factory queue](#factory-queue-commands) uses that removal when it parks a
+session ([Park](factory-queue.md#8-park-answer-and-resume)). Park keeps the
+folders if a session works on the bead, or if a process uses the worktree. The
+tests of the two scripts run with `npm run test:scripts`.
 
 ## Factory tool debt
 
@@ -2653,7 +2655,8 @@ fake `bd` (`npm run test:scripts`).
 
 `node scripts/queue.mjs <command>` reads and changes the queue of
 [factory-queue.md](factory-queue.md). `start`, `stop` and `run` control the
-runner, which starts and stops the sessions. The commands and a pass of the runner make no model call. See
+runner, which starts, parks and stops the sessions. When the runner parks a
+session, it deletes the listed build folders in the worktree of that bead. The commands and a pass of the runner make no model call. See
 [start, stop and restart](factory-queue.md#9-start-stop-and-restart). That
 document has the rules for [the files](factory-queue.md#3-files), the settings,
 [the commands](factory-queue.md#4-commands) and [the states](factory-queue.md#5-states).
@@ -2668,6 +2671,7 @@ document has the rules for [the files](factory-queue.md#3-files), the settings,
 | `pause`, `resume` | With `paused`, the runner starts nothing |
 | `set <name> <number>` | `max` (from 1), `limit5h` and `limitWeek` (1 to 100) |
 | `retry <id>` | Puts a `failed` or `queued` entry at the front. An agent runs it only when the human names the bead. |
+| `questions` | The open questions, oldest first, with what each answer unblocks. It changes nothing. |
 | `answer <id> --file <path>` | Writes the answer of the human to the bead and to the entry. The file holds the exact words. An agent runs it only for an answer that the human gave in that chat. |
 
 An id can omit `OtherTongue-`. The exit code is 0 for success, 1 if `add` adds

@@ -5,7 +5,9 @@
 
 import { spawnSync } from 'node:child_process';
 import { LAUNCH_FLAGS } from './claude-launch.mjs';
-import { BD_ENV, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
+import { POSIX_PROCESSES, WINDOWS_PROCESSES } from './cleanup-plan.mjs';
+import { BD_ENV, BD_LIST, GIT, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
+import { BUILD_FOLDERS } from './remove-folder.mjs';
 
 export const OPEN_PR_FIELDS =
   'number,title,headRefName,changedFiles,files,isCrossRepository,labels,statusCheckRollup';
@@ -31,25 +33,40 @@ const launch = (args) =>
   LAUNCH_FLAGS.every((flag, i) => args[3 + i] === flag) &&
   args.at(-1).startsWith('/build-bead OtherTongue-');
 
+/** A read of git for one build folder of the list, as the removal helper runs it. */
+const buildFolderRead = (start) => (args) =>
+  BUILD_FOLDERS.includes(args.at(-1)) && exactly(...GIT, ...start, args.at(-1))(args);
+
 const ALLOWED = {
   // The runner also checks before each stop that the queue started the session.
-  claude: [exactly('agents', '--json', '--all'), exactly('stop', /^[0-9a-f]{8}$/), launch],
+  claude: [
+    exactly('agents', '--json', '--all'),
+    exactly('logs', /^[0-9a-f]{8}$/),
+    exactly('stop', /^[0-9a-f]{8}$/),
+    launch,
+  ],
   bd: [
     exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),
     exactly('--sandbox', 'update', BEAD, '--append-notes', NOTE),
+    exactly(...BD_LIST),
   ],
   gh: [
     exactly('pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS),
     exactly('pr', 'diff', /^\d+$/, '--name-only'),
     exactly('pr', 'view', /^\d+$/, '--json', PR_VIEW_FIELDS),
   ],
-  git: [exactly('worktree', 'list', '--porcelain')],
+  git: [
+    exactly('worktree', 'list', '--porcelain'),
+    exactly(...GIT, 'worktree', 'list', '--porcelain'),
+    buildFolderRead(['check-ignore', '-q', '--']),
+    buildFolderRead(['ls-files', '-z', '--']),
+  ],
   node: [
     exactly('scripts/doctor.mjs', '--dispatch'),
     exactly('scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)),
   ],
-  'powershell.exe': [exactly(...POWERSHELL_PROCESSES)],
-  ps: [exactly(...PS_PROCESSES)],
+  'powershell.exe': [exactly(...POWERSHELL_PROCESSES), exactly(...WINDOWS_PROCESSES)],
+  ps: [exactly(...PS_PROCESSES), exactly(...POSIX_PROCESSES)],
 };
 
 export class RefusedCommandError extends Error {}
@@ -89,6 +106,8 @@ export function runProgram(program, args, { cwd, timeout = 55_000 } = {}) {
       GH_PROMPT_DISABLED: '1',
       GH_NO_UPDATE_NOTIFIER: '1',
       GIT_OPTIONAL_LOCKS: '0',
+      // The full process list of ps has dates, which the reader expects in English.
+      ...(program === 'ps' ? { LC_ALL: 'C' } : {}),
     },
     encoding: 'utf8',
     maxBuffer: 128 * 1024 * 1024,

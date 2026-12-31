@@ -373,7 +373,8 @@ test('answer writes the exact words to the bead and the entry', () => {
   assert.equal(q.ids()[0], ID('a'));
   const { state, tries } = q.entry('a');
   assert.deepEqual([state, tries], ['queued', 0]);
-  assert.deepEqual(q.entry('a').answer, { text: words, date: '2026-12-30', got: false });
+  const at = AT.toISOString();
+  assert.deepEqual(q.entry('a').answer, { text: words, date: '2026-12-30', at, got: false });
   const update = q.calls.find((c) => c.includes('update'));
   assert.deepEqual(update.slice(0, 5), ['bd', '--sandbox', 'update', ID('a'), '--append-notes']);
   assert.equal(update[5], `answer of the human, 2026-12-30 (queue.mjs answer):\n${words}`);
