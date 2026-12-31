@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { measureCaretLine, scrollToShow, showCaretLine } from './caret-line';
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
   vi.restoreAllMocks();
 });
@@ -26,14 +27,12 @@ describe('scrollToShow', () => {
 });
 
 describe('the caret line of a text area', () => {
-  // jsdom has no layout: each line of the copy is 20 px high, under 5 px of padding.
+  // The test DOM has no layout: give the range of the character after the caret its box.
   function layOut() {
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return 5 + 20 * (this.previousSibling!.textContent!.split('\n').length - 1);
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      const lines = this.startContainer.previousSibling!.textContent!.split('\n').length - 1;
+      return [{ top: 5 + 20 * lines, height: 20 }] as unknown as DOMRectList;
     });
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
   }
 
   function textArea(value: string, caret: number) {
@@ -50,6 +49,27 @@ describe('the caret line of a text area', () => {
     expect(document.body.children).toHaveLength(1);
   });
 
+  it.each([
+    ['ab cdef', 5, ['ab cd', 'ef\u200b']],
+    ['ab\ncd', 2, ['ab', '\u200b']],
+  ])('copies %j with no line break before the text after the caret', (value, caret, texts) => {
+    layOut();
+    const area = textArea(value, caret);
+    const append = vi.spyOn(document.body, 'append');
+    measureCaretLine(area);
+    const mirror = append.mock.calls[0]![0] as HTMLElement;
+    expect([...mirror.childNodes].map((node) => node.textContent)).toEqual(texts);
+  });
+
+  it('measures the start of a backward selection', () => {
+    layOut();
+    const area = textArea('క\nక\nక', 0);
+    area.setSelectionRange(2, 5, 'backward');
+    expect(measureCaretLine(area).top).toBe(25);
+    area.setSelectionRange(2, 5, 'forward');
+    expect(measureCaretLine(area).top).toBe(45);
+  });
+
   it('scrolls the text area and then the page to the caret line', () => {
     layOut();
     const scrollBy = vi.fn();
@@ -61,6 +81,5 @@ describe('the caret line of a text area', () => {
     // The third line ends at 65 px in an area of 50 px. In the view it is then at 130 to 150 px.
     expect(area.scrollTop).toBe(15);
     expect(scrollBy).toHaveBeenCalledWith({ top: 30, behavior: 'instant' });
-    vi.unstubAllGlobals();
   });
 });

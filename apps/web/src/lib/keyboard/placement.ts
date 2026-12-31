@@ -4,7 +4,8 @@ import { untrack } from 'svelte';
  * Panel placement (keyboard spec section 5.3, rules 1 and 2). The dock is fixed to the bottom.
  * While the panel is open, the scroll container gets bottom padding equal to the panel height,
  * and the target field scrolls into view above the panel, so that the panel never hides the
- * focused field (WCAG 2.4.11). Rule 3, the height cap, is in the panel (KB-6).
+ * focused field (WCAG 2.4.11). Rule 3, the height cap, is in the panel (KB-6). Rule 3 also asks
+ * for the caret line of a field that is taller than the space: the `revealed` step does that.
  */
 
 export interface Placement {
@@ -71,7 +72,8 @@ export function placeDock(getField: () => Element | null, placement = createPlac
       lastHeight = height;
       lastField = field;
       placement.setHeight(height);
-      if (grew || fieldChanged) placement.reveal(field);
+      // The step after the reveal reads reactive state: the attachment must not depend on it.
+      if (grew || fieldChanged) untrack(() => placement.reveal(field));
     };
     const observer = new ResizeObserver(update);
     observer.observe(dock);

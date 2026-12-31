@@ -72,12 +72,14 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     on(field, 'input', () => {
       if (controller.target !== field) return;
       controller.refresh();
-      // A key of the panel does not scroll to a new line, as the system keyboard does.
+      // The system keyboard scrolls to the caret. A key of the panel does not.
       controller.showCaretLine(field);
     });
     // Q13: all engines send `selectionchange` to the document.
     on(document, 'selectionchange', () => {
-      if (document.activeElement === field) controller.refresh();
+      if (document.activeElement !== field) return;
+      controller.refresh();
+      controller.followCaret(field);
     });
     // The toggle can render after the field, so find it when the event happens.
     const onToggle = (type: string, listener: (event: Event) => void) =>

@@ -43,16 +43,22 @@ export function measureCaretLine(area: HTMLTextAreaElement): Line {
     width: `${area.clientWidth}px`,
   });
   mirror.lang = area.lang;
-  const caret = area.selectionEnd;
-  const marker = document.createElement('span');
-  // A zero width space gives the marker the height of a line, also at the end of the text. The
-  // text after the caret stays, so that a word that the caret splits wraps as in the text area.
-  marker.textContent = '\u200b';
-  mirror.append(area.value.slice(0, caret), marker, area.value.slice(caret));
+  // The caret is the end of the selection that moves.
+  const caret = area.selectionDirection === 'backward' ? area.selectionStart : area.selectionEnd;
+  // The text after the caret stays, so that a word that the caret splits wraps as in the text
+  // area. The box of its first character is where the caret is. At the end of a line, a zero width
+  // space stands for it. The space must not come before other text: a line can break after it.
+  const after = area.value.slice(caret);
+  const rest = document.createTextNode(`${after.startsWith('\n') ? '' : after}\u200b`);
+  mirror.append(area.value.slice(0, caret), rest);
   document.body.append(mirror);
-  // The marker is as high as the font. A line with a set height has half the rest above it.
-  const height = parseFloat(style.lineHeight) || marker.offsetHeight;
-  const top = marker.offsetTop - (height - marker.offsetHeight) / 2;
+  const first = document.createRange();
+  first.setStart(rest, 0);
+  first.setEnd(rest, String.fromCodePoint(rest.data.codePointAt(0)!).length);
+  const box = first.getClientRects()[0]!;
+  // The box is as high as the font. A line with a set height has half the rest above it.
+  const height = parseFloat(style.lineHeight) || box.height;
+  const top = box.top - mirror.getBoundingClientRect().top - (height - box.height) / 2;
   mirror.remove();
   return { top, height };
 }

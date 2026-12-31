@@ -478,6 +478,15 @@ export class KeyboardController {
     showCaretLine(field, this.#panel.getBoundingClientRect().top);
   }
 
+  /**
+   * The caret moved with no key and no pointer, for example by a screen reader: its line shows.
+   * A pointer press or a selection of text is the user's own move, and the page stays.
+   */
+  followCaret(field: KeyboardField): void {
+    if (this.#pressed || field.selectionStart !== field.selectionEnd) return;
+    this.showCaretLine(field);
+  }
+
   /** Reads the context again, after a change of the text or of the caret. */
   refresh(): void {
     const field = this.target;
