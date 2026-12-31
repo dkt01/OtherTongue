@@ -489,7 +489,7 @@ The full `npm run test:infra` can take more than 180 s when other work runs on t
 node --test --test-shard=<i>/4 'infra/**/*.test.mjs'
 ```
 
-The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. Each part took less than 80 s on the Windows computer with 8 logical processors, while other programs also used it (measured on 2026-12-30). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
+The parts divide the list of test files, so a new `*.test.mjs` file under `infra/` is in one part. On the Windows computer with 8 logical processors, each part took less than 80 s while other programs used the computer. Parts took up to 183 s while other sessions held all the [heavy gate slots](#heavy-gate-slots) (measured on 2026-12-30). Put `--test-shard` before the file list. Node ignores it after the list, for example in `npm run test:infra -- --test-shard=1/4`, and runs all the tests.
 
 ### End-to-end tests
 
