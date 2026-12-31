@@ -68,12 +68,13 @@ export const stopFile = (dir) => join(dir, 'runner.stop');
 export const runnerOutput = (dir) => join(dir, 'runner.out.log');
 
 /**
- * The process id in a lock file; null if there is no lock; undefined if the lock
- * cannot be read now. It asks the system nothing.
+ * The process id in a lock file; null if there is no lock or it names no process;
+ * undefined if the lock cannot be read now. It asks the system nothing.
  */
 function lockPid(path) {
   const text = readLock(path);
-  return text === null ? null : parseLock(text)?.pid;
+  if (typeof text !== 'string') return text;
+  return parseLock(text)?.pid ?? null;
 }
 
 /**

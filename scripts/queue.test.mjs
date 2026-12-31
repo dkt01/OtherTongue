@@ -79,7 +79,7 @@ function fixture(beads = [], { prs = [], replies = {}, processes = '' } = {}) {
     }
     throw new Error(`unexpected command ${command}`);
   };
-  const queue = (argv, { env = {}, read } = {}) => {
+  const queue = (argv, { env = {}, read, platform = 'win32' } = {}) => {
     const output = [];
     const errors = [];
     const code = main(argv, {
@@ -90,6 +90,7 @@ function fixture(beads = [], { prs = [], replies = {}, processes = '' } = {}) {
       now: () => AT,
       read,
       processStart: alive,
+      platform,
     });
     return { code, out: output.join('\n'), err: errors.join('\n') };
   };
@@ -198,7 +199,13 @@ test('add stores a bead with an open blocker as blocked, and warns', () => {
     bead('a', { dependencies: [blocks('x'), blocks('y'), blocks('b'), blocks('z', 'closed')] }),
     bead('b'),
   ];
-  const q = fixture(beads, { prs: [{ number: 3, headRefName: 'bead/y-title', title: 'Y (y)' }] });
+  const pr = (short, fork) => ({
+    headRefName: `bead/${short}-title`,
+    title: `T (${short})`,
+    isCrossRepository: fork,
+  });
+  // The PR of z comes from a fork, so it does not hide the warning for x.
+  const q = fixture(beads, { prs: [pr('y', false), pr('x', true)] });
   const result = ok(q.queue(['add', 'a', 'b', '--areas', 'a=docs', '--areas', 'b=scripts']));
   assert.equal(q.entry('a').state, 'blocked');
   assert.equal(q.entry('a').reason, `blocked by ${ID('x')}, ${ID('y')}, ${ID('b')}`);
@@ -763,7 +770,7 @@ test('list shows a session with no id and no name, and a Codex process with no b
   cwd = join(q.root, 'OtherTongue-wt', 'x');
   // One queued entry, which has no session.
   ok(q.queue(['add', 'a', '--areas', 'a=docs']));
-  const listed = ok(q.queue(['list'], { platform: 'win32' }));
+  const listed = ok(q.queue(['list']));
   assert.match(listed.out, /claude by-hand: x \(no name\)/);
   assert.match(listed.out, /codex process 5: bead unknown/);
 });

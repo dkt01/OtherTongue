@@ -79,6 +79,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `added` | UTC time of `add` |
 | `state`, `reason` | Section 5. `reason` says why the entry waits or failed. |
 | `session` | `id`, `sessionId`, `name` of the last session that the queue started |
+| `session.changed` | The new `sessionId` of that session, if Claude Code changed it (section 6, "Changed session id") |
 | `tries` | Sessions that ended with no result record, and lost sessions |
 | `resume` | `true` after the first session. The bead can then have its own claim, branch and PR. |
 | `pr` | The newest PR from the branch of the bead that was not closed before `added` |
@@ -141,7 +142,7 @@ For requested changes, the human starts `/build-bead <id>` with the request, bec
 
 ### Live sessions
 
-A session is **live** if it has a `pid`. The state does not matter: a `done` session can still work. This is stricter than `/dispatch`, which ignores `done`. A Codex process is live while it runs. Codex `app-server` daemons are not sessions.
+A session is **live** if it has a `pid`. The state does not matter: a `done` session can still work. This is stricter than `/dispatch`, which ignores `done`. A Codex process is live while it runs. Codex `app-server` daemons are not sessions. On Linux and macOS, a Codex session that runs through `node` can count as 2 sessions.
 
 A live session belongs to a bead if its name contains the short id as a whole id, its `cwd` is in the worktree of the bead, or its id is in the entry or in the last `dispatched` note of the bead. A name counts only if the session has no `cwd`, or its `cwd` is in the primary checkout or the factory root.
 
@@ -153,7 +154,7 @@ The runner takes the first `queued` entry that passes all checks. An entry that 
 2. The usage permits a start (section 6, "Usage").
 3. The bead has **no live session**. This has no exception, also not for `resume`, `retry` or an `answer`.
 4. The bead is not closed or deferred, has no open blocker, is not stacked, is not an epic or a milestone and has acceptance criteria (as for `add`). It is not `in_progress`, and has no open PR and no `dispatched` note. For an entry with `resume`, the claim, the PR and the note do not count, because they are its own.
-5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it and removes the label (`/build-bead` section 1b).
+5. The bead does not have the label `human`. Exception: the entry has an `answer`. The new session logs it. It removes the label (`/build-bead` section 1b) only if the answer resolves the question that is open now.
 6. No area is equal to, or inside, an area of another entry that is `starting`, `running` or `waiting` or has a live session, or a file of another open PR. The reverse also fails: such an area or file is inside an area of this entry. An open PR that adds an ADR has the area `new-adr`. `gh pr list` gives at most 100 files, so for a larger PR the runner reads `gh pr diff --name-only`. If that fails, nothing starts, and `reason` names the PR. The runner ignores each PR from a fork.
 
 The runner cannot see the areas of a session from outside the queue that has no PR. `list` names such sessions.
@@ -167,7 +168,7 @@ The runner cannot see the areas of a session from outside the queue that has no 
 
 The prompt has these parts:
 
-- `/build-bead <id>` and the safety line of `/dispatch`. With an `answer`, the line permits the removal of the label `human` from this bead.
+- `/build-bead <id>` and the safety line of `/dispatch`. With an `answer`, the line permits the removal of the label `human` from this bead, only if the answer resolves the open question. If the bead notes hold a newer question or escalation, the session stops.
 - the line "The factory queue started this session. Do not open a question dialog."
 - the areas of the running entries
 - the `answer`, if there is one

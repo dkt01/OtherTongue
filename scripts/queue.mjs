@@ -267,7 +267,7 @@ function blockerWarnings(ctx, picks, queued) {
       '--limit',
       '1000',
       '--json',
-      'number,title,headRefName',
+      'number,title,headRefName,isCrossRepository',
     ]);
   } catch (error) {
     if (!(error instanceof QueueError)) throw error;
@@ -276,7 +276,9 @@ function blockerWarnings(ctx, picks, queued) {
         `${b.bead}: blocker ${b.id} is not in the queue. ${error.message}, so its PR is unknown.`,
     );
   }
-  const withPr = new Set(prs.map((pr) => beadIdForPr(pr, known)));
+  // The repository is public, so a PR from a fork must not hide a warning.
+  const own = prs.filter((pr) => pr.isCrossRepository === false);
+  const withPr = new Set(own.map((pr) => beadIdForPr(pr, known)));
   return outside
     .filter((b) => !withPr.has(b.id))
     .map((b) => `${b.bead}: blocker ${b.id} is not in the queue and has no open PR`);

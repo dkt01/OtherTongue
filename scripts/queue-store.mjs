@@ -191,7 +191,6 @@ export function renameWithRetry(
   }
 }
 
-/** The text of a lock file. null: no file. undefined: not readable now. */
 /** The text of a lock; null if there is none; undefined if it cannot be read now. */
 export function readLock(path) {
   try {

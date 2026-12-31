@@ -104,7 +104,7 @@ function readPrs(ctx) {
 // An app-server daemon has the subcommand after the program and its options. The
 // same words in the prompt of a session do not make it a daemon.
 const APP_SERVER =
-  /^\s*(?:"[^"]*"|[A-Za-z]:\\.*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"[^"]*"|\S+)|\s+--?[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
+  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"[^"]*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
 
 const isDaemon = (p) => /app-server/.test(p.name) || APP_SERVER.test(p.commandLine);
 
@@ -119,7 +119,11 @@ function readCodex(ctx, known) {
       .filter((p) => WINDOWS_CODEX.test(p?.Name))
       .map((p) => ({ pid: p.ProcessId, name: p.Name, commandLine: p.CommandLine ?? '' }));
   } else {
-    processes = posixCodex(read(ctx, 'ps', PS_PROCESSES)).map((p) => ({ ...p, name: '' }));
+    // The name is the base name of the program, as a daemon can have its own program.
+    processes = posixCodex(read(ctx, 'ps', PS_PROCESSES)).map((p) => ({
+      ...p,
+      name: p.commandLine.trim().split(/\s+/)[0].split('/').at(-1),
+    }));
   }
   return processes
     .filter((p) => !isDaemon(p))

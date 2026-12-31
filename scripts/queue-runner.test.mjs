@@ -544,6 +544,35 @@ test('a Codex process with no bead id counts as one session', () => {
   assert.match(q.entry('a').reason, /2 bead sessions are live, and the maximum is 2/);
 });
 
+test('on Linux, a daemon does not count, and many flags are read fast', () => {
+  const q = fixture([{ short: 'a' }]);
+  const flags = ' --a'.repeat(40) + ' -c'.repeat(40);
+  const processes = [
+    '1 /opt/codex-app-server',
+    '2 /opt/codex-app-server-x86_64-unknown-linux-musl --listen x',
+    `3 codex${flags} app-server`,
+    `4 codex${flags} exec`,
+  ].join('\n');
+  q.ctx.platform = 'linux';
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    program === 'ps' ? { status: 0, stdout: processes } : exec(program, args, options);
+  q.change((queue) => {
+    queue.settings.max = 1;
+  });
+  q.pass();
+  assert.equal(q.entry('a').reason, '1 bead sessions are live, and the maximum is 1');
+});
+
+test('a PR that only names the bead in its title holds its areas', () => {
+  const q = fixture([{ short: 'a', areas: ['docs'], fields: { resume: true } }]);
+  q.world.prs = [
+    { number: 9, title: `fix (${ID('a')})`, headRefName: 'other', files: [{ path: 'docs/x' }] },
+  ];
+  q.pass();
+  assert.match(q.entry('a').reason, /area docs is changed by open PR #9/);
+});
+
 test('a stop during the reads before a start starts nothing', () => {
   const q = fixture([{ short: 'a' }]);
   let reads = 0;
@@ -781,6 +810,18 @@ test('a lock that cannot be read does not end the runner, and a removed lock doe
   };
   assert.equal(await runRunner(q.ctx, { intervalMs: 500, sleep }), 0);
   assert.equal(ticks, 7);
+  assert.match(q.logged.at(-1).signal, /the runner lock is gone or names another process/);
+});
+
+test('a damaged lock ends the runner', async () => {
+  const q = fixture([]);
+  let ticks = 0;
+  const sleep = async () => {
+    if (++ticks === 2) writeFileSync(queuePaths(q.dir).runnerLock, 'not a lock');
+    assert.ok(ticks < 20, 'the runner did not stop');
+  };
+  assert.equal(await runRunner(q.ctx, { intervalMs: 500, sleep }), 0);
+  assert.equal(ticks, 2);
   assert.match(q.logged.at(-1).signal, /the runner lock is gone or names another process/);
 });
 

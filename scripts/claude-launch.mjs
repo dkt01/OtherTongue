@@ -28,9 +28,9 @@ export const LAUNCH_FLAGS = [
 export const SAFETY_LINE =
   'Do not merge a PR, approve a gate, remove a human label, run bd dolt push or export beads.';
 
-/** The same line for a prompt that quotes an answer: the session removes the label of its bead. */
+/** The same line for a prompt that quotes an answer: the session can remove the label of its bead. */
 export const ANSWERED_SAFETY_LINE =
-  'Do not merge a PR, approve a gate, run bd dolt push or export beads. Do not remove a human label, except from this bead for the answer above.';
+  'Do not merge a PR, approve a gate, run bd dolt push or export beads. Do not remove a human label, except from this bead, and only if the answer above resolves the question that is open now. If the bead notes hold a newer question or escalation than that answer, keep the label, stop and report it.';
 
 /** The arguments of `claude` for one background session. The prompt is one argument. */
 export const launchArgs = (name, prompt) => ['--bg', '-n', name, ...LAUNCH_FLAGS, prompt];

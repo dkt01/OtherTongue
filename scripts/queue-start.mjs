@@ -3,6 +3,7 @@
 
 import { ANSWERED_SAFETY_LINE, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
 import { removalReason } from './dispatch-candidates.mjs';
+import { beadIdFromBranch } from './factory-status.mjs';
 import { dispatchedSession, liveSessions, readSessions, readSources } from './queue-sources.mjs';
 import { confirmStart, listedSession, writeNotes } from './queue-sessions.mjs';
 import { BLOCKING, NO_AREAS, isStacked, oneLine, shortId } from './queue-store.mjs';
@@ -64,7 +65,8 @@ function areaReason(entry, queue, sources, live) {
     if (area) return `area ${area} is taken by ${other.bead}`;
   }
   for (const pr of sources.prs) {
-    if (pr.bead === entry.bead) continue;
+    // Only the branch makes a PR the own one. A title can name any bead.
+    if (beadIdFromBranch(pr.headRefName, sources.beads) === entry.bead) continue;
     const area = hit(pr.areas);
     if (area) return `area ${area} is changed by open PR #${pr.number}`;
     if (pr.unread) return `the files of open PR #${pr.number} cannot be read`;
@@ -144,7 +146,7 @@ export function buildPrompt(entry, queue) {
   }
   if (entry.answer) {
     lines.push(
-      `The human answered a question on this bead on ${entry.answer.date}. The answer is also in the bead notes. If the bead has the label human, this answer is the reason to remove it (/build-bead section 1b). The exact words:`,
+      `The human answered a question on this bead on ${entry.answer.date}. The answer is also in the bead notes. If the bead has the label human and this answer resolves the question that is open now, the answer is the reason to remove it (/build-bead section 1b). If the notes hold a newer question or escalation than this answer, keep the label and stop. The exact words:`,
       entry.answer.text,
     );
   }
