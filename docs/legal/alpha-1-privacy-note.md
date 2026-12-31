@@ -19,7 +19,7 @@ Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it 
 - Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
 - The note is a notice only. It has no tick box and no terms version. The user does not accept it.
 - **Placeholder.** Fill the placeholder in square brackets before Alpha 1 opens:
-  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. The setting is `OT_CONTACT_EMAIL`, and the public route `GET /api/v1/contact` gives it. The app reads the route and shows the address as a mail link. If the request fails, or the server has no address, the app shows this text in its place: "The contact address is not available now. To show it, the app needs an internet connection. Try again later. If a person sent you an invite, you can ask that person." Alpha 1 must not open while the server has no address.
+  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. The setting is `OT_CONTACT_EMAIL`, and the public route `GET /api/v1/contact` gives it. The app reads the route and shows the address as a mail link. If the request fails, or the server has no address, the app shows this text in its place: "The contact address is not available now. If you are offline, connect to the internet. Then open this page again. If a person sent you an invite, you can ask that person." Alpha 1 must not open while the server has no address.
 - The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
 - The general privacy policy for all users (gate G6) must include each point of this note.
 
@@ -72,7 +72,7 @@ The app asks if you want to add the guest progress to the account or discard it.
   - Our server also gets the random code for your device that is in the guest data. It does not get the random code for the guest.
   - If the guest and your account have different choices for a setting, the latest choice counts. So "Add" can change a setting of your account, for example your daily goal.
   - After the copy, the app deletes the guest data from the device. The progress is then part of your account, and we keep it as long as the account.
-  - If the copy is not complete, the guest data waits on the device. The app tries again each time it starts while you are signed in to the same account, and each time you sign in to it. The data waits for 18 months at most.
+  - If the copy is not complete, the guest data waits on the device. The app tries again each time it starts while you are signed in to the same account, and each time you sign in to that account. After 18 months, the app deletes the data the next time it opens.
 - **Discard:** the app deletes the progress, the settings and the random codes of the guest from the device. It sends none of them to our server. You cannot undo this.
 
 ### What our server keeps
@@ -159,7 +159,7 @@ Progress from Alpha 0, the earlier test that had no accounts, does not move to y
 - **Backups:** at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. Deleted data stays in backups until the system or the admin deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
 - **Guest data on your device:** no time limit. It stays until you delete it, discard it or add it to an account, or until your browser deletes it. The app also deletes it if a person signs in and the guest has no lesson progress.
-- **Guest data that waits because "Add" is not complete:** 18 months at most. Then the app deletes it. If we delete the account first, the app can delete the data earlier.
+- **Guest data that waits because "Add" is not complete:** 18 months. After that, the app deletes it the next time it opens. If we delete the account first, the app can delete the data earlier.
 
 ### Your rights
 
@@ -174,9 +174,9 @@ If you have an account:
 
 If you are a guest:
 
-- **See:** the app shows your progress. We cannot send you a copy of it, because the app does not send us the progress of a guest. If another person added your progress to their account, we have it as part of that account. We cannot know that it is yours.
-- **Delete:** select "Delete my progress" in Settings, and confirm. The app then deletes the progress, the settings and the random codes of the guest from this device. The color choice, the keyboard choices and the downloaded lessons and audio stay. You can also clear the data of the app in your browser. You do not have to ask the admin.
-- **Request log:** ask the admin about the lines of your visits. The log does not hold your name. The admin needs your IP address and the time of the visit to find them. Ask soon, because we keep the log for 14 days at most. Other people can use the same IP address, so the admin cannot always know which lines are yours.
+- **See:** the app shows your progress. We cannot send you a copy of it, because the app does not send us the progress of a guest. If another person added your progress to their account, we have it as part of that account. We cannot tell whether that progress is yours.
+- **Delete:** select "Delete my progress" in Settings. Then confirm. The app then deletes the progress, the settings and the random codes of the guest from this device. The color choice, the keyboard choices and the downloaded lessons and audio stay. You can also clear the data of the app in your browser. You do not have to ask the admin.
+- **Request log:** ask the admin about the lines of your visits. The log does not hold your name. The admin needs your IP address and the time of the visit to find them. Ask within 14 days of the visit. We keep the log for 14 days at most, and some lines can be gone sooner. Other people can use the same IP address, so the admin cannot always know which lines are yours.
 
 **Complain, with or without an account:** you can tell the admin, and you can complain to a data protection authority. In India this is the Data Protection Board of India. Indian law asks you to tell the admin first. In the EU or the UK, use the authority of your country.
 
@@ -227,7 +227,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Guest: "Add" sends all events with the device code, and then deletes the guest data | Spec section 3, "Add", section 2, rule 1, and section 5, "Requests" | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: for a setting, the latest choice counts | Spec section 3, "Result" | No, bead OtherTongue-oacy.8 |
 | Guest: original times, up to 365 days before the account creation | Spec section 7 | No, bead OtherTongue-oacy.14. The limit is 1 day now |
-| Guest: a copy that is not complete: the app tries again at each start and each sign-in; it waits for 18 months at most, less after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
+| Guest: a copy that is not complete: the app tries again at each start and each sign-in; after 18 months, it deletes the data the next time it opens, or earlier after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
 | Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
 | Guest: rights and contact address | `GET /api/v1/contact` needs no session. The admin has no data of a guest but the request log (Spec section 5). The search by IP address and time follows from the fields of that log | Contact address: yes. Answer: process |
@@ -254,7 +254,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
    - OtherTongue-oacy.14 (365 days)
    - OtherTongue-oacy.15 ("Delete my progress")
 
-   Do not publish a release that has the guest text but not all of these beads. If a release must go out earlier, first take the guest text out of the note. The check before step 1 of [Make a release, Steps](../deploy.md#steps) tells the person who makes the release to do this. Two more points:
+   Do not publish a release that has the guest text but not all of these beads. If you must publish earlier, first remove the guest text from the note. The check before step 1 of [Make a release, Steps](../deploy.md#steps) tells the person who makes the release to do this. Two more points:
    - The words "Add", "Discard" and "Delete my progress" are the names in the spec. If the design (beads OtherTongue-oacy.4 to oacy.6) gives other names, the bead that builds the screen changes this note too.
    - The sign-up screen says "Other Tongue is invite-only for now." That is false when guest mode is live. Bead OtherTongue-oacy.9 or oacy.10 must change it.
 
