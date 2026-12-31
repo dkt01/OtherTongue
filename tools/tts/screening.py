@@ -1,7 +1,8 @@
 """The screening rule `screen-v1` (ADR-0009 section 8) and the encoded-file check (ADR-0006 D7 rule 2).
 
 Standard library only. The numbers come from `audio.py` and `asr.py`. The CER method and the
-thresholds are those of the spike (spikes/tts/generate.py). A change needs a new profile name.
+thresholds are those of the spike (spikes/tts/generate.py). A change to that CER method or to those
+thresholds needs a new profile name.
 """
 
 from __future__ import annotations
@@ -52,9 +53,12 @@ def cer(ref: str, hyp: str) -> float:
     return prev[-1] / max(len(r), 1)
 
 
-def encode_ok(true_peak_db: float, voiced_s: float, lufs: float | None) -> bool:
-    """The measures of a decoded rendition. `lufs` is not used for a clip under 0.4 s of voice."""
-    if true_peak_db > -1:
+def encode_ok(decoded_peak_db: float, master_peak_db: float, voiced_s: float, lufs: float | None) -> bool:
+    """The measures of a decoded rendition, and the true peak of its master.
+
+    `lufs` is the loudness of the rendition. A clip under 0.4 s of voice does not use it.
+    """
+    if decoded_peak_db > -0.5:
         return False
     if voiced_s < 0.4:
         return True
@@ -62,8 +66,9 @@ def encode_ok(true_peak_db: float, voiced_s: float, lufs: float | None) -> bool:
         return False
     if -17 <= lufs <= -15:
         return True
-    # A peaky clip reaches the peak limit before the loudness target.
-    return -2 <= true_peak_db and -23 <= lufs < -17
+    # A peaky clip reaches the peak limit before the loudness target. The master shows this. The
+    # encoding moves the true peak, so the rendition peak does not show it.
+    return -2 <= master_peak_db <= -1 and -23 <= lufs < -17
 
 
 def record(asr: dict, text: str, transcript: str, duration_s: float, signals, encoded: bool) -> dict:
