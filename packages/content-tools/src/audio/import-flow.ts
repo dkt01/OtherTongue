@@ -162,7 +162,7 @@ export function commands(release: ReleasePlan, repo: string, out: string): strin
   const folder = quote(out.replaceAll('\\', '/'));
   const tool = 'npm run content:audio-import --';
   const restore = release.replaces !== null;
-  const draft = `gh release create ${tag} --repo ${repo} --draft --prerelease --latest=false --target ${commit} --title ${tag} --notes "Audio store. Data only. See ADR-0017."
+  const draftSteps = `gh release create ${tag} --repo ${repo} --draft --prerelease --latest=false --target ${commit} --title ${tag} --notes "Audio store. Data only. See ADR-0017."
 for f in ${folder}/files/*; do gh release upload ${tag} "$f" --repo ${repo} || break; done
 ${tool} compare --out ${folder}`;
   const publish = `gh release edit ${tag} --repo ${repo} --draft=false --latest=false`;
@@ -172,17 +172,23 @@ ${tool} apply --out ${folder} --into "<checkout for the PR>"`;
   const steps = restore
     ? `This is a restore. Only the human makes the draft, uploads and publishes, outside an agent session.
 
-${draft}
+${draftSteps}
+
+Publish only if compare passes:
+
 ${publish}
 ${after}
 
 If compare fails, the human deletes the draft (${remove}) and starts again.`
     : `Make the draft pre-release and compare it (the agent in an audio render bead, or the human):
 
-${draft}
+${draftSteps}
 
-STOP. Only the human publishes. An agent asks the human to publish, and after that it does not
-change or delete the draft (docs/building.md, "Audio import" step 3).
+If compare fails, delete the draft (${remove}) and start again. An agent deletes only a draft that
+it made in the same bead, after the check in docs/building.md, "Audio import" step 2.
+
+If compare passes, STOP. Only the human publishes. An agent asks the human to publish, and after
+that it does not change or delete the draft (docs/building.md, "Audio import" step 3).
 
 The human publishes, outside an agent session:
 
@@ -190,10 +196,7 @@ ${publish}
 
 After the publication:
 
-${after}
-
-If compare fails, delete the draft (${remove}) and start again. An agent deletes only a draft that
-it made in the same bead, after the check in docs/building.md, "Audio import" step 2.`;
+${after}`;
   return `Tag: ${tag}
 Target commit: ${commit}
 Assets: ${release.assets.length}

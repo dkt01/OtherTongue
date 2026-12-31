@@ -82,7 +82,10 @@ async function main(): Promise<void> {
   else if (command === 'compare') {
     const { name } = github();
     const problems = await compareDraft(out, readReleasePlan(out), name, api);
-    report(problems, 'The draft matches. Stop here and ask the human: only the human publishes.');
+    report(
+      problems,
+      'The draft matches. Only the human publishes it: an agent stops here and asks.',
+    );
   } else if (command === 'published') {
     const { name } = github();
     const problems = await checkPublished(repo, readReleasePlan(out), name, api);

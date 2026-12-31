@@ -1886,9 +1886,17 @@ In an audio render bead, an agent can do these steps and the import up to the dr
 npm run tts -- download --models <model folder> --token-file <token file>
 ```
 
-Delete the token file after the step. An agent in an audio render bead can write the token of the saved read-only Hugging Face login to a temporary file and use that file. It deletes the temporary file after the step, also after a failure. It never prints the token, and it does not change or delete the saved login.
+Delete the token file after the step.
 
-The command refuses:
+An agent in an audio render bead can use the saved read-only Hugging Face login. It copies the saved token to a new temporary file with this command, in Git Bash or a POSIX shell. The command prints nothing and gives the file mode 600. Put the temporary file outside the checkout and the model folder. Windows does not apply the mode, so use a folder of your user profile there.
+
+```sh
+install -m 600 ~/.cache/huggingface/token <token file>
+```
+
+If `HF_HOME` is set, the saved file is `$HF_HOME/token`. If `HF_TOKEN_PATH` is set, it names the saved file. Do not read or print the saved file or the temporary file. If the token is printed, stop and ask the human to rotate it. Delete the temporary file after the step, also after a failure. Do not change or delete the saved login.
+
+The download command refuses:
 
 - a model file that is missing, differs from the profile or is not in the profile;
 - a file named `token` or `stored_tokens` in the model folder.
@@ -1923,7 +1931,7 @@ Give full paths: npm runs the command in the repository root. Each path is outsi
 `plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` builds the plan again and prints it. Confirm it in one of these ways:
 
 - **In a terminal.** Read each text. Then type `render <number of keys>`, for example `render 12`.
-- **With `--confirm <number of keys>`.** An agent uses this way. Run `plan` first, read each text and compare it with the requests of the bead. If a text or the number is not as expected, stop and ask the human. Then run `render` with the same `--pr` and `--sha`, and add for example `--confirm 12`. The command stops before the render if its plan has another number of keys. Do not use a simulated terminal.
+- **With `--confirm <number of keys>`.** An agent uses this way. Run `plan` first. Read each text. Compare it with the requests of the bead. If a text or the number is not as expected, stop and ask the human. Also stop and ask if a text is abusive or unlawful. Then run `render` with the same `--pr` and `--sha`, and add for example `--confirm 12`. The command stops before the render if its plan has another number of keys. Do not use a simulated terminal.
 
 The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
@@ -1941,7 +1949,7 @@ npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
 | `screen-only` | `generated`, with no screening | The entries, with new `screening` and `status`. No audio files and no `stores/` file, so no release. |
 | `add-rendition` | With no rendition of the encoding profile of the tool commit | The new renditions, the entries with them added, and a draft `stores/` file. |
 
-Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`, or take `--confirm <number of keys>`. `plan` does not list the keys of these modes. To get their list, an agent runs the mode with `--confirm 0`: the command prints the list and stops. Then the agent reads each text and runs the mode again with the number of keys.
+Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`, or take `--confirm <number of keys>`. `plan` does not list the keys of these modes. To get their list, an agent runs the mode with `--confirm 0`. The command prints the list, then exits with an error. This is expected. Then the agent reads each text and runs the mode again with the number of keys.
 
 The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB. It stops if the download of one file takes more than 120 seconds.
 
@@ -1990,18 +1998,20 @@ If `compare` fails, delete the draft and start again from `gh release create`. A
 gh api --paginate 'repos/<owner>/<repository>/releases' --jq '.[] | select(.tag_name == "<tag>") | [.draft, .html_url] | @tsv'
 ```
 
-The command must print one line, with `true` and the URL of step 1. Then run `gh release delete <tag>`. If the output is different, the agent does not delete. It stops and asks the human.
+The command must print one line, with `true` and the URL of step 1. Then run `gh release delete <tag> --repo <owner>/<repository>`. If the output is different, the agent does not delete. It stops and asks the human.
 
 GitHub never reuses the tag of a deleted immutable release, and `check` cannot see such a tag. If `gh release create` refuses the tag, raise the last number of `tag` in `release.json`. Then run `check` again, and use the commands that it prints.
 
 **3. Stop, and ask the human to publish.** The agent sends one message with:
 
-- the tag and the link of the draft;
-- the number of clips with each status;
-- each `screen-borderline` clip, as information. The human does not have to listen to it;
-- each `screen-failed` clip: its text, its flags and the full path of its `.webm` file in `files/`. The agent asks the human to listen to these clips first.
+- The tag and the link of the draft.
+- The link of the PR.
+- The full path of `plan.json` in the output folder. It holds each text.
+- The number of clips with each status.
+- Each `screen-borderline` clip, as information. The human does not have to listen to it.
+- Each `screen-failed` clip: its text, its flags and the full path of its `.webm` file in `files/`. The agent asks the human to listen to these clips first.
 
-The human then publishes or refuses. To publish, the human runs the printed `gh release edit ... --draft=false` command outside an agent session. What the human hears changes no status, and it is not a native speaker approval.
+The human then publishes or refuses. Before the publication, the human can run `compare` again. To publish, the human runs the printed `gh release edit ... --draft=false` command outside an agent session. What the human hears changes no status, and it is not a native speaker approval.
 
 After this message, the agent does not change or delete the draft. If the human refuses, the agent can delete it with the check of step 2.
 

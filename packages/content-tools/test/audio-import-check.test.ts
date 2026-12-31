@@ -364,13 +364,18 @@ describe('the release and the restore', () => {
       'gh release create',
       'gh release upload',
       ' compare --out',
-      'STOP.',
+      'If compare fails',
+      'If compare passes, STOP.',
       '--draft=false',
     ];
     const at = order.map((part) => text.indexOf(part));
     assert.ok(at.every((index, i) => index > (at[i - 1] ?? -1)));
     assert.match(text, /The human publishes, outside an agent session/);
     assert.match(text, /agent deletes only a draft that\nit made.*"Audio import" step 2/);
+    const restore = commands({ ...releaseOf(output()), replaces: TAG }, 'o/r', 'out');
+    const steps = [' compare --out', 'Publish only if compare passes', '--draft=false'];
+    const found = steps.map((part) => restore.indexOf(part));
+    assert.ok(found.every((index, i) => index > (found[i - 1] ?? -1)));
   });
 
   test('a restore copies only checked files, and replaces the old stores file', () => {
