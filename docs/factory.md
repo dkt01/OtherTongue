@@ -373,7 +373,7 @@ A session is one Claude Code or Codex conversation.
 
 ### Factory queue
 
-The factory queue takes many beads in one request. Its runner is a script with no model call. It starts the bead sessions, cleans up, and parks a session that has a question. [factory-queue.md](factory-queue.md) has all its rules. The queue commands and the runner are built. The trial with real sessions is not done (epic OtherTongue-cce6).
+The factory queue takes many beads in one request: the queue mode of [`/dispatch`](../.claude/skills/dispatch/SKILL.md#queue-mode) picks the beads that match the criteria of the human and adds them. Its runner is a script with no model call. It starts the bead sessions, cleans up, and parks a session that has a question. [factory-queue.md](factory-queue.md) has all its rules. The queue commands and the runner are built. The trial with real sessions is not done (epic OtherTongue-cce6).
 
 Only the runner can stop a queue session, or remove the build files of a parked bead, without a question. After a merge, it also closes a bead and removes its worktree. It can do this only with the proofs in sections 7 and 8 of that file. It never removes a container, an image or a branch: `/cleanup` does. An agent does not get this authority. The runner never merges a PR, approves a gate, runs `bd dolt push` or exports beads.
 
