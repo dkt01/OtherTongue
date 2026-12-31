@@ -71,7 +71,8 @@ describe('filter', () => {
       'design/keyboard/index.html',
       'design/keyboard/compose.mjs',
       'design/standard/check-tokens.mjs',
-      // CI jobs run these scripts, or they decide which jobs run.
+      // Not factory scripts: a CI job runs them, they test the job filter, or no rule names
+      // them.
       'scripts/gate.mjs',
       'scripts/gate.test.mjs',
       'scripts/release.mjs',
@@ -91,13 +92,10 @@ describe('filter', () => {
       'scripts/local-gates.mjs',
       'scripts/local-gates.test.mjs',
       'scripts/queue-store.mjs',
-      'scripts/factory-usage.py',
-      'scripts/test_factory_usage.py',
       '.claude/hooks/guard-git.mjs',
       '.claude/hooks/test/hooks.test.mjs',
       '.claude/settings.json',
-      '.codex/hooks.json',
-      '.agents/skills/beads/agents/openai.yaml',
+      '.codex/hooks/a-hook.mjs',
     ]) {
       assert.deepEqual(
         skipped([file]),
@@ -107,15 +105,32 @@ describe('filter', () => {
     }
   });
 
+  test('a setting that Prettier and ESLint do not read runs only the tests', () => {
+    for (const file of ['.codex/hooks.json', '.agents/skills/beads/agents/openai.yaml']) {
+      assert.deepEqual(
+        skipped([file]),
+        JOBS.filter((job) => job !== 'web-test'),
+        file,
+      );
+    }
+  });
+
+  test('the Python factory script, which no CI job runs or lints, skips every job', () => {
+    for (const file of ['scripts/factory-usage.py', 'scripts/test_factory_usage.py']) {
+      assert.deepEqual(skipped([file]), JOBS, file);
+    }
+  });
+
   // A factory file skips most jobs. So code of those jobs must not use it.
   test('no code outside the factory names a factory script', () => {
     const isFactory = (file) => affects(file).join() === factory.join();
     const names = tracked
       .filter((file) => file.startsWith('scripts/') && isFactory(file))
-      .map((file) => posix.basename(file))
-      .filter((name) => !/(\.test\.mjs|\.py)$/.test(name));
-    assert.ok(names.length > 10, `only ${names.length} factory scripts`);
-    const used = new RegExp(`(scripts/|['"]\\./)(${names.join('|')})(?![\\w.-])`);
+      .map((file) => posix.basename(file));
+    const sources = names.filter((name) => !name.endsWith('.test.mjs'));
+    assert.ok(sources.length > 10, `only ${sources.length} factory scripts`);
+    const usedBy = (list) => new RegExp(`(scripts/|['"]\\./)(${list.join('|')})(?![\\w.-])`);
+    const used = usedBy(names);
     const problems = tracked
       .filter((file) =>
         /\.(mjs|js|ts|svelte|astro|rs|sh|yml|yaml|toml|json)$|Dockerfile$/.test(file),
@@ -133,7 +148,9 @@ describe('filter', () => {
       );
     assert.deepEqual(problems, []);
     const { scripts } = JSON.parse(read('package.json'));
-    const runs = Object.keys(scripts).filter((key) => used.test(scripts[key]));
+    // `test:scripts` names each factory test, so only the scripts themselves count here. No CI
+    // job runs the `doctor` and `gates` npm scripts, so they may name a factory script.
+    const runs = Object.keys(scripts).filter((key) => usedBy(sources).test(scripts[key]));
     assert.deepEqual(runs.sort(), ['doctor', 'gates']);
   });
 

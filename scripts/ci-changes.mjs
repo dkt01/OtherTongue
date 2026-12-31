@@ -40,7 +40,7 @@ const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
 
 // The files of the software factory. `Web tests` runs their tests, and `Web checks` formats and
 // lints them. No other job runs them. scripts/ci-changes.test.mjs fails if code of another job
-// names one of them. A script that is not in this list affects every job. Do not add a script
+// names one of these scripts. A script that no rule names affects every job. Do not add a script
 // that a CI job runs, for example gate.mjs, or this script, which decides which jobs run.
 const FACTORY = ['web-test', 'web-build'];
 const FACTORY_SCRIPTS = [
@@ -76,10 +76,13 @@ const RULES = [
   [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
   [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(md|toml)$/, ['web-test']],
-  // The skills, hooks and settings of the agents.
+  // The skills, hooks and settings of the agents. Prettier skips .agents/ and .codex/
+  // (.prettierignore), and ESLint reads no JSON or YAML, so `Web checks` does not read these.
+  [/^\.(agents|codex)\/.*\.(json|yaml)$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(mjs|json|yaml)$/, FACTORY],
   [new RegExp(`^scripts/(${FACTORY_SCRIPTS})(\\.test)?\\.mjs$`), FACTORY],
-  [/^scripts\/(test_)?factory[-_]usage\.py$/, FACTORY],
+  // No CI job runs or lints these.
+  [/^scripts\/(test_)?factory[-_]usage\.py$/, []],
   // The design standard. The tests of packages/design-tokens compare the generated tables of
   // `reference/` with a new run of the generator, and the value tables of the chapters with the
   // token data (ADR-0021, section 6).
