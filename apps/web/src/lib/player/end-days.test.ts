@@ -20,7 +20,7 @@ let log: EventLog;
 const newStore = () =>
   createPracticeStore({
     userId: () => page.user,
-    signedUpHere: () => false,
+    dataHere: () => false,
     log: () => log,
     now: () => page.now,
     dayOf: UTC,

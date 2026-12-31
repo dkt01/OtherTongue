@@ -30,7 +30,7 @@ beforeEach(() => {
   log = createEventLog(`chips-${run}`);
   store = createPracticeStore({
     userId: () => `chips-${run}`,
-    signedUpHere: () => false,
+    dataHere: () => false,
     log: () => log,
     now: () => NOW,
     dayOf: UTC,
@@ -424,7 +424,7 @@ describe('a return into view', () => {
     let now = jan(9, 23, 50);
     store = createPracticeStore({
       userId: () => `chips-${run}`,
-      signedUpHere: () => false,
+      dataHere: () => false,
       log: () => log,
       now: () => now,
       dayOf: UTC,

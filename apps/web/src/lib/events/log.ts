@@ -42,12 +42,12 @@ export function onEventAppended(listener: (userId: string) => void): () => void 
  *   cut off, so a timeout never means "maybe stored".
  * - A failed open is tried again by the next call.
  */
-export function createEventLog(userId: string) {
+export function createEventLog(userId: string, { create = true } = {}) {
   let opening: Promise<{ db: UserDb; deviceId: string }> | undefined;
   let persisting: Promise<void> | undefined;
 
   async function open() {
-    const db = await openUserDb(userId);
+    const db = await openUserDb(userId, { create });
     try {
       return { db, deviceId: await getDeviceId(db) };
     } catch (e) {
@@ -158,18 +158,19 @@ export type EventLog = ReturnType<typeof createEventLog>;
 let shared: { userId: string; log: EventLog } | undefined;
 
 /**
- * Makes the app-wide log the log of this user, or of nobody (ADR-0002, "Local databases"
- * rule 2). With no user, the app writes no learner event (docs/specs/progress.md section 10,
+ * Makes the app-wide log the log of this user or guest, or of nobody (ADR-0002, "Local databases"
+ * rule 2). The log of a guest never makes a database. With nobody, the app writes no learner event (docs/specs/progress.md section 10,
  * rule 6). The promise ends when the database of the earlier user is closed.
  */
-export function setEventLogUser(userId: string | null): Promise<void> {
+export function setEventLogUser(userId: string | null, { guest = false } = {}): Promise<void> {
   if (shared && shared.userId === userId) return Promise.resolve();
   const old = shared;
-  shared = userId === null ? undefined : { userId, log: createEventLog(userId) };
+  shared =
+    userId === null ? undefined : { userId, log: createEventLog(userId, { create: !guest }) };
   return old?.log.close() ?? Promise.resolve();
 }
 
-/** The log of the signed-in user. Throws when there is none. */
+/** The log of the signed-in user or of the guest. Throws when there is none. */
 export function getEventLog(): EventLog {
   if (!shared) throw new Error('event log: no user is signed in');
   return shared.log;

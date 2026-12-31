@@ -12,8 +12,11 @@ export type UserDb = Dexie & {
 
 export const userDbName = (userId: string) => `ot-user-${userId}`;
 
-/** Opens `ot-user-<userId>` (ADR-0002, "Local databases"). */
-export async function openUserDb(userId: string): Promise<UserDb> {
+/**
+ * Opens `ot-user-<userId>` (ADR-0002, "Local databases"). With `create: false`, it never makes the
+ * database: the open fails if it is gone (docs/specs/guest-mode.md section 2, rule 2).
+ */
+export async function openUserDb(userId: string, { create = true } = {}): Promise<UserDb> {
   const Dexie = await loadDexie();
   const db = new Dexie(userDbName(userId)) as UserDb;
   db.version(1).stores({
@@ -28,6 +31,12 @@ export async function openUserDb(userId: string): Promise<UserDb> {
     db.close();
     return false;
   });
+  // A throw here stops the upgrade that makes the database, so none stays.
+  if (!create) {
+    db.on('populate', () => {
+      throw new Error('event log: the database is gone');
+    });
+  }
   await db.open();
   return db;
 }

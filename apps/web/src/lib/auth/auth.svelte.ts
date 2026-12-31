@@ -5,8 +5,11 @@
  * The device keeps the current user, so a start with no network keeps that user. The server
  * then confirms the session when it can. A `401` does not sign the user out: it sets `expired`,
  * and the app asks for a new sign-in. The local data stays.
+ *
+ * With no user, the device can have a guest (docs/specs/guest-mode.md). A guest has no session.
  */
 import { setEventLogUser, withTimeout } from '../events/log';
+import { uuidv4 } from '../events/uuid';
 import type {
   RecoverRequest,
   ResetConfirmRequest,
@@ -15,6 +18,7 @@ import type {
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
 import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore } from './device';
+import { withGuestLock } from './guest-lock';
 import { heldReview } from './review-unsent';
 import { userData, type UserData } from './user-data';
 
@@ -34,7 +38,7 @@ export interface NewAccount {
   renewed?: boolean;
 }
 
-export type Status = 'loading' | 'error' | 'signedOut' | 'signedIn';
+export type Status = 'loading' | 'error' | 'signedOut' | 'guest' | 'signedIn';
 
 /** What another tab must learn: the user of the device changed, or only the session. */
 export type Change = 'user' | 'session';
@@ -56,6 +60,8 @@ const RETRY_MAX_MS = 10 * 60_000;
 export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let status = $state<Status>('loading');
   let user = $state.raw<CurrentUser | null>(null);
+  /** `currentGuestId` of the device. With a user, this guest waits for an answer. */
+  let guestId = $state<string | null>(null);
   let expired = $state(false);
   let deletionNotice = $state(false);
   /** In memory only: from the last session answer of the user. With no answer, it is false. */
@@ -79,6 +85,10 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   /** One clean-up of earlier users at a time. */
   let cleaning = Promise.resolve();
 
+  /** The user and the guest that this tab knows. */
+  const known = () => ({ userId: user?.userId ?? null, guestId });
+  const useGuestLog = (id: string) => setEventLogUser(id, { guest: true });
+
   const isReviewer = (session: SessionInfo) => session.roles?.includes('reviewer') === true;
 
   function retryLater() {
@@ -89,11 +99,13 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
 
   async function sendLogout(): Promise<void> {
     try {
-      if ((await device.read()).pendingLogout) {
+      const { userId, guestId, pendingLogout } = await device.read();
+      if (pendingLogout) {
         const result = await api.logout();
         // `401`: the server has no such session any more.
         if (!result.ok && result.failure.code !== 'unauthenticated') return retryLater();
-        await device.write({ pendingLogout: false });
+        const expect = { userId, guestId };
+        if (!(await device.write({ pendingLogout: false, expect }))) return retryLater();
       }
       wait = RETRY_MS;
     } catch (error) {
@@ -131,42 +143,47 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /**
-   * Deletes what earlier users left on the device (ADR-0002, "Shared devices and sign-out"). A
-   * failure stays on the list, for the next start, sign-in or sign-out.
+   * Deletes what earlier users and guests left on the device (ADR-0002, "Shared devices and
+   * sign-out"). A failure stays on the list, for the next start, sign-in or sign-out. It runs in
+   * the lock of the guest, so it never deletes the database of a start that runs now.
    */
   function cleanUp(): Promise<void> {
     const warn = (error: unknown) => console.warn('auth: cannot clear an earlier user', error);
-    cleaning = cleaning
-      .then(async () => {
-        const { userId, cleanUps, waiting } = await device.read();
-        for (const due of cleanUps) {
-          try {
-            let left = 0;
-            // The data of the current user stays: they signed in again.
-            if (due.userId !== userId) {
-              if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
-              else await withTimeout(users.removeUser(due.userId));
-            }
-            await device.write({
-              cleaned: due.userId,
-              waiting: { userId: due.userId, since: left ? utcNow() : null },
-            });
-          } catch (error) {
-            warn(error);
-          }
-        }
-        for (const old of waiting) {
-          if (old.userId === userId || !tooOld(old.since)) continue;
-          try {
-            await withTimeout(users.removeUser(old.userId));
-            await device.write({ waiting: { userId: old.userId, since: null } });
-          } catch (error) {
-            warn(error);
-          }
-        }
-      })
-      .catch(warn);
+    cleaning = cleaning.then(() => withGuestLock(cleanNow)).catch(warn);
     return cleaning;
+
+    async function cleanNow() {
+      const { userId, guestId, cleanUps, waiting } = await device.read();
+      // A write that does not match leaves its row for the next pass: the tab that changed the user
+      // or the guest tells this one to load again.
+      const expect = { userId, guestId };
+      for (const due of cleanUps) {
+        try {
+          let left = 0;
+          // The data of the current user stays: they signed in again.
+          if (due.userId !== userId) {
+            if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
+            else await withTimeout(users.removeUser(due.userId));
+          }
+          await device.write({
+            expect,
+            cleaned: due.userId,
+            waiting: { userId: due.userId, since: left ? utcNow() : null },
+          });
+        } catch (error) {
+          warn(error);
+        }
+      }
+      for (const old of waiting) {
+        if (old.userId === userId || !tooOld(old.since)) continue;
+        try {
+          await withTimeout(users.removeUser(old.userId));
+          await device.write({ expect, waiting: { userId: old.userId, since: null } });
+        } catch (error) {
+          warn(error);
+        }
+      }
+    }
   }
 
   /**
@@ -211,9 +228,13 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     status = 'loading';
     try {
       await prepare?.();
-      const { userId } = await withTimeout(device.read());
+      const found = await withTimeout(device.read());
+      const { userId } = found;
+      guestId = found.guestId;
       if (userId === null) {
-        status = 'signedOut';
+        if (guestId) await useGuestLog(guestId);
+        status = guestId ? 'guest' : 'signedOut';
+        // The one request of a guest that needs a session: a sign-out that the server did not get.
         void flushLogout();
       } else {
         const username = await withTimeout(users.readUsername(userId)).catch(() => '');
@@ -245,13 +266,15 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     // Before the first request of this user (portal spec section 8, rule 4).
     heldReview()?.seeUser(userId);
     let previous: string | null;
+    let guest: string | null;
     try {
       // A running clean-up can be of this user.
       await cleaning;
-      previous = (await withTimeout(device.read())).userId;
+      ({ userId: previous, guestId: guest } = await withTimeout(device.read()));
       const other = previous !== null && previous !== userId ? previous : null;
       if (other) await setEventLogUser(null);
       await withTimeout(users.saveUsername(userId, session.username));
+      // No `expect`: the server accepted the session, so it counts also if another tab made a guest.
       await device.write({
         userId,
         pendingLogout: false,
@@ -264,6 +287,11 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       if (user) await setEventLogUser(user.userId);
       return failed('storage');
     }
+    // Another tab can have made a guest since the read.
+    guestId = await withTimeout(device.read()).then(
+      (after) => after.guestId,
+      () => guest,
+    );
     await cleanUp();
     await setEventLogUser(userId);
     if (user?.userId !== userId) renewFailure = undefined;
@@ -345,6 +373,78 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     return request;
   }
 
+  /** Another tab changed the user or the guest: this one loads the state again. */
+  function outdated() {
+    hear('user');
+  }
+
+  /**
+   * The press on "use without an account" (guest-mode.md section 1). The new ID waits on the
+   * clean-up list while the database has no `currentGuestId`, so a failure or a close between the
+   * two steps leaves a database that the app deletes. False: there is no new guest.
+   */
+  async function startGuest(): Promise<boolean> {
+    if (status !== 'signedOut') return false;
+    const expect = { userId: null, guestId: null };
+    let id: string | undefined;
+    const started = await withGuestLock(async () => {
+      try {
+        const now = await withTimeout(device.read());
+        if (now.userId !== null || now.guestId !== null) return 'outdated';
+        id = uuidv4();
+        const due = { userId: id, keepUnsent: false };
+        if (!(await device.write({ cleanUp: due, expect }))) return 'outdated';
+        await withTimeout(users.createGuest(id));
+        const stored = await device.write({ guestId: id, cleaned: id, expect });
+        return stored ? 'done' : 'outdated';
+      } catch (error) {
+        console.warn('auth: cannot start a guest', error);
+        return 'failed';
+      }
+    });
+    if (started !== 'done' || !id) {
+      await cleanUp();
+      if (started === 'outdated') outdated();
+      return false;
+    }
+    await useGuestLog(id);
+    guestId = id;
+    status = 'guest';
+    announce('user');
+    return true;
+  }
+
+  /**
+   * Discards the current guest and its data (guest-mode.md sections 3 and 4): the answer "discard",
+   * and "Delete my progress". The database goes on the clean-up list, so a failed delete is tried
+   * again. False: nothing changed.
+   */
+  async function discardGuest(): Promise<boolean> {
+    const id = guestId;
+    if (!id) return false;
+    const guestOnly = status === 'guest';
+    const done = await withGuestLock(async () => {
+      const expect = known();
+      try {
+        // No write of this tab goes to the database after this.
+        if (guestOnly) await setEventLogUser(null);
+        const due = { userId: id, keepUnsent: false };
+        if (await device.write({ guestId: null, cleanUp: due, expect })) return true;
+        outdated();
+      } catch (error) {
+        console.warn('auth: cannot discard the guest', error);
+      }
+      if (guestOnly) await useGuestLog(id);
+      return false;
+    });
+    if (!done) return false;
+    guestId = null;
+    await cleanUp();
+    if (guestOnly) status = 'signedOut';
+    announce('user');
+    return true;
+  }
+
   /** The number of unsynced changes, or `null` if the app cannot read it. */
   async function unsynced(): Promise<number | null> {
     if (!user) return 0;
@@ -364,12 +464,19 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     const current = user;
     if (!current) return true;
     try {
+      const expect = known();
       await setEventLogUser(null);
-      await device.write({
+      const saved = await device.write({
         userId: null,
         pendingLogout: true,
         cleanUp: { userId: current.userId, keepUnsent: false },
+        expect,
       });
+      if (!saved) {
+        await setEventLogUser(current.userId);
+        outdated();
+        return false;
+      }
     } catch (error) {
       console.warn('auth: cannot sign out', error);
       await setEventLogUser(current.userId);
@@ -384,7 +491,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     newAccount = null;
     signedUpHere = false;
     renewFailure = undefined;
-    status = 'signedOut';
+    // A guest that waited for an answer is the guest of the device again.
+    if (guestId) await useGuestLog(guestId);
+    status = guestId ? 'guest' : 'signedOut';
     announce('user');
     void flushLogout();
     return true;
@@ -430,6 +539,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     flushLogout,
     signIn: (username: string, password: string) => open(() => api.login(username, password)),
     signUp,
+    startGuest,
+    discardGuest,
     renewCodes,
     /** A form showed the failure of the request for new codes. */
     renewalShown: () => (renewFailure = undefined),
@@ -463,6 +574,21 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     },
     get user() {
       return user;
+    },
+    /** `currentGuestId`. With a signed-in user, this guest waits for an answer. */
+    get guestId() {
+      return guestId;
+    },
+    /** Whose data the app shows: the user, or the guest. A key for what is in memory. */
+    get ownerId(): string | undefined {
+      return user?.userId ?? (status === 'guest' ? (guestId ?? undefined) : undefined);
+    },
+    /**
+     * The device has all the data with no sync: of a guest, or of an account that was made here
+     * (docs/specs/guest-mode.md section 6, rule 1).
+     */
+    get dataHere() {
+      return status === 'guest' || signedUpHere;
     },
     /** The server has no session for the current user. */
     get expired() {

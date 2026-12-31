@@ -32,9 +32,12 @@ export function startSync(auth: Auth) {
       const id = userId;
       untrack(() => {
         controller.user(id);
-        // The first start as an installed app asks the browser to keep the data.
-        if (id) void persistAtInstalledStart();
       });
+    });
+    // The first start as an installed app asks the browser to keep the data, also of a guest.
+    const owner = $derived(auth.ownerId);
+    $effect(() => {
+      if (owner) untrack(() => void persistAtInstalledStart());
     });
     // After a new sign-in of the same user.
     let expired = false;

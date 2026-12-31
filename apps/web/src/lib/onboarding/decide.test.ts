@@ -44,7 +44,7 @@ describe('decideTour', () => {
   const question = (change: Partial<TourQuestion> = {}): TourQuestion => ({
     userId: 'u1',
     hasLessons: true,
-    signedUpHere: false,
+    dataHere: false,
     synced: async () => true,
     onboardingDone: false,
     hasProgress: false,
@@ -62,7 +62,7 @@ describe('decideTour', () => {
 
   it('takes a sign-up on this device as ready, with no sync', async () => {
     const synced = vi.fn(async () => false);
-    expect(await decideTour(question({ signedUpHere: true, synced }))).toBe(true);
+    expect(await decideTour(question({ dataHere: true, synced }))).toBe(true);
     expect(synced).not.toHaveBeenCalled();
   });
 

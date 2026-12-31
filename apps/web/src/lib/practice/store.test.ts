@@ -41,7 +41,7 @@ const log = () => logOf(page.user!);
 function newStore(over: Partial<PracticeDeps> = {}) {
   return createPracticeStore({
     userId: () => page.user,
-    signedUpHere: () => page.signedUpHere,
+    dataHere: () => page.signedUpHere,
     log,
     now: () => page.now,
     dayOf: UTC,
