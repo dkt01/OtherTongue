@@ -186,7 +186,7 @@ function classify(ctx, entry, facts, sources) {
   if (record?.result === 'ready' && sources.closedPrs.get(entry.bead) === record.pr) {
     if (!gone && !quiet && !stalled) return null;
     const signal = `PR #${record.pr} is closed without a merge`;
-    return { signal, stop: 'alive', to: 'failed', reason: signal, used: true };
+    return { signal, stop: 'listed', to: 'failed', reason: signal, used: true };
   }
 
   // A `ready` or `stopped` record also ends a session that stays busy.
@@ -347,7 +347,7 @@ export function actOnSignals(ctx, memory, sources) {
   for (const [bead, number] of sources.unknownPrs) {
     if (memory.namedPrs.has(`${bead} ${number}`)) continue;
     memory.namedPrs.add(`${bead} ${number}`);
-    const result = `gh cannot resolve PR #${number} of the result record, so it is not merged`;
+    const result = `gh cannot resolve PR #${number}, so it is not merged.`;
     ctx.log({ bead, action: 'pr-view', result });
   }
   for (const [bead, facts] of readFacts(ctx, memory, sources)) {

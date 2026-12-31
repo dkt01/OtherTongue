@@ -104,7 +104,7 @@ function viewPr(ctx, number) {
 function readLeftPrs(ctx, beads, open) {
   const merged = new Set();
   const closedPrs = new Map();
-  const unknownPrs = new Map();
+  const unknownPrs = [];
   const listed = new Set(open.map((pr) => pr.number));
   for (const entry of ctx.queue().entries) {
     const bead = beads.get(entry.bead);
@@ -113,10 +113,10 @@ function readLeftPrs(ctx, beads, open) {
     const result = sessionResult(bead, entry.session?.sessionId);
     const recorded = result ? Number(result.result_pr) : null;
     for (const number of new Set([entry.pr, recorded])) {
-      if (!Number.isSafeInteger(number) || listed.has(number)) continue;
+      if (!Number.isSafeInteger(number) || number <= 0 || listed.has(number)) continue;
       const view = viewPr(ctx, number);
       if (!view) {
-        unknownPrs.set(entry.bead, number);
+        unknownPrs.push([entry.bead, number]);
         continue;
       }
       const own =

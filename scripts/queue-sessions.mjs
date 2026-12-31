@@ -57,7 +57,7 @@ export function confirmStart(entry, listed) {
 export function countBroken(queue, memory, bead, log) {
   if (!memory.brokenBeads.includes(bead)) memory.brokenBeads.push(bead);
   if (memory.brokenBeads.length < BROKEN_BEADS) return;
-  const reason = `${BROKEN_BEADS} beads in a row had a session that was lost, ended or waited with no result record: ${memory.brokenBeads.join(', ')}. Check the tools, then run resume.`;
+  const reason = `${BROKEN_BEADS} beads in a row had a session that was lost, ended or waited with no result record: ${memory.brokenBeads.join(', ')}. Check the tools. Then run resume.`;
   Object.assign(queue.settings, { paused: true, pausedReason: reason });
   memory.pausedByRunner = true;
   memory.brokenBeads = [];

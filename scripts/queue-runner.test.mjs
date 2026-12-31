@@ -1646,6 +1646,7 @@ test('a PR closed without a merge fails the entry, also before the session is qu
     q.wait(30);
     assert.equal(q.entry('a').state, 'failed');
     assert.equal(q.entry('a').reason, 'PR #5 is closed without a merge');
+    assert.deepEqual(q.stops(), ['cccccccc'], session.state);
     assert.equal(q.entry('a').tries, 0);
     assert.equal(q.launches().length, 0);
   }
