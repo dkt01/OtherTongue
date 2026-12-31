@@ -7,6 +7,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEventLog, type EventLog } from '../events/log';
 import type { UserEvent } from '../events/types';
+import { createBar } from '../practice/bar.svelte';
 import { createPracticeStore, type PracticeStore } from '../practice/store.svelte';
 import { DAILY_GOAL_HINT, SHOW_DAY_COUNT_HINT } from '../practice/texts';
 import { LAST_SUCCESS_KEY } from '../sync/engine';
@@ -164,27 +165,36 @@ describe('the values', () => {
     expect(box(target).checked).toBe(false);
   });
 
-  it('before the read ends, no choice shows and no control is available', async () => {
+  it('before the read ends, the goal shows no choice and no control is available', async () => {
     await pulled([setting(jan(8), { dailyGoal: 20 }), setting(jan(8), { showDayCount: false })]);
     const { target } = render();
     // The defaults are not the choices of the learner.
     expect(chosen(target)).toBeNull();
     expect(radios(target).every((input) => input.disabled)).toBe(true);
     expect(box(target).disabled).toBe(true);
+    // A check box has no state "no choice": it shows its default.
+    expect(box(target).checked).toBe(true);
     await loaded(target);
     expect(radios(target).some((input) => input.disabled)).toBe(false);
     expect(chosen(target)).toBe('20');
     expect(box(target).checked).toBe(false);
   });
 
-  it('shows the settings at once if the store has them', async () => {
+  it('shows the settings at once if the store has them, and reads one time for each sync version', async () => {
     await pulled([setting(jan(8), { dailyGoal: 30 })]);
     await store.read();
     const read = vi.spyOn(store, 'read');
-    const { target } = render();
-    expect(chosen(target)).toBe('30');
-    expect(box(target).disabled).toBe(false);
-    expect(read).not.toHaveBeenCalled();
+    const first = render();
+    expect(chosen(first.target)).toBe('30');
+    expect(box(first.target).disabled).toBe(false);
+    // The group does not know the sync version of those settings, so it reads.
+    expect(read).toHaveBeenCalledTimes(1);
+    await Promise.all(read.mock.results.map((result) => result.value));
+    cleanup();
+    // The group comes into the page again, and no sync ran: its read has the events of now.
+    const second = render();
+    expect(chosen(second.target)).toBe('30');
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('does not wait for the first sync of the account', async () => {
@@ -217,17 +227,6 @@ describe('a choice', () => {
     expect(store.settings.dailyGoal).toBe(20);
     await store.saved();
     expect(await written()).toEqual([{ dailyGoal: 20 }]);
-  });
-
-  it('of a goal with a `change` event and no `click` also writes one event', async () => {
-    const { target } = await open();
-    const control = radio(target, 30);
-    control.checked = true;
-    control.dispatchEvent(new Event('change', { bubbles: true }));
-    flushSync();
-    expect(chosen(target)).toBe('30');
-    await store.saved();
-    expect(await written()).toEqual([{ dailyGoal: 30 }]);
   });
 
   it('of the goal that shows now writes nothing when the data of the account is ready', async () => {
@@ -353,6 +352,26 @@ describe('a new value from another place', () => {
     expect(box(target).checked).toBe(false);
     // The controls stay available during that read.
     expect(radios(target).some((input) => input.disabled)).toBe(false);
+  });
+
+  it('a sync version that a top bar with a load step saw and did not read shows its choice', async () => {
+    // The group was in the page before, so a read of this sync version ran.
+    const first = await open([setting(jan(8), { dailyGoal: 30 })]);
+    expect(chosen(first.target)).toBe('30');
+    cleanup();
+    // On "You", a pull stores the choice of another device. The top bar of that page has a load
+    // step: it sees the new version and does not read. The page did not read yet.
+    await pulled([setting(jan(9), { dailyGoal: 10 })]);
+    syncStore.dataChanged();
+    createBar({ store, loads: true }).sync(syncStore.version, false);
+    expect(store.settings.dailyGoal).toBe(30);
+    // The learner opens Settings. The store has settings, so only the version can start the read.
+    const { target } = render();
+    expect(box(target).disabled).toBe(false);
+    await vi.waitFor(() => {
+      flushSync();
+      expect(chosen(target)).toBe('10');
+    });
   });
 
   it('after a sign-out that failed, the group reads the settings of the new event log', async () => {

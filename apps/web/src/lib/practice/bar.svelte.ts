@@ -24,6 +24,9 @@
  * - **The group "Motivation" of Settings** needs the settings of the store, also when the code of
  *   the chips did not load. It reads with `readSettings` and `settingsSync`. They share the reads
  *   of this module, so the top bar and the group do not read the log 2 times for one cause.
+ * - **Seen is not read.** A top bar with a load step sees a sync version and does not read: its
+ *   page reads later. So the group does not trust a version that a bar saw. It reads, unless a
+ *   read of this module started at that version (`readVersions`).
  */
 import { getPractice, type PracticeStore } from './store.svelte';
 import type { Streak } from './counts';
@@ -89,7 +92,15 @@ let running = 0;
  */
 const seenVersions = new WeakMap<PracticeStore, number>();
 
+/**
+ * For each store, the sync version that the callers saw last when the last read of this module
+ * started. That read has the events of that version, or newer ones. `undefined`: the read started
+ * before the first call of `syncChanged` for the store.
+ */
+const readVersions = new WeakMap<PracticeStore, number | undefined>();
+
 function read(store: PracticeStore) {
+  readVersions.set(store, seenVersions.get(store));
   running++;
   // `read` never rejects.
   void store.read().then(() => running--);
@@ -102,12 +113,15 @@ function readIfNeeded(store: PracticeStore) {
 
 /**
  * True if a sync changed the events since the last call for this store, by any caller. The first
- * call for a store gives false: its reader has the events of now.
+ * call for a store gives false: its reader has the events of now. A read of this module that
+ * started before that call is such a reader, so it gets the version of the call.
  */
 function syncChanged(store: PracticeStore, version: number): boolean {
   const seenVersion = seenVersions.get(store);
   seenVersions.set(store, version);
-  return seenVersion !== undefined && version !== seenVersion;
+  if (seenVersion !== undefined) return version !== seenVersion;
+  if (readVersions.has(store)) readVersions.set(store, version);
+  return false;
 }
 
 /**
@@ -116,17 +130,21 @@ function syncChanged(store: PracticeStore, version: number): boolean {
  * sign-out that failed. The store then lost its memory, and a read that runs now can be one of the
  * old log, which the store drops. So a new read starts in each case.
  */
-export function readSettings(store: PracticeStore = getPractice(), again = false) {
+export function readSettings(store: PracticeStore, again = false) {
   if (again || (running === 0 && !store.loaded)) read(store);
 }
 
 /**
  * For the group "Motivation" of Settings: the sync version, at the start and after each change. A
- * sync that changed the events needs a read, so that a control shows a choice of another device
- * (section 7, rule 5). The top bar of the page does the same, and only the first of the 2 reads.
+ * control must show a choice of another device (section 7, rule 5). So the group needs a read of
+ * this version: one starts, unless the last read of this module started at this version. A version
+ * that a bar only saw is not enough. A top bar with a load step does not read, and its page can go
+ * away before it reads. The top bar of Settings and the group see each new version, and only the
+ * first of the 2 reads.
  */
-export function settingsSync(version: number, store: PracticeStore = getPractice()) {
-  if (syncChanged(store, version)) read(store);
+export function settingsSync(version: number, store: PracticeStore) {
+  syncChanged(store, version);
+  if (readVersions.get(store) !== version) read(store);
 }
 
 /** The device asks for reduced motion now. */

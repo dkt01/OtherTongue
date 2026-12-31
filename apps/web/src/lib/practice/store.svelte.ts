@@ -11,7 +11,8 @@
  *   of the account is not ready. Then `view` shows nothing, and the store saves no seen streak and
  *   no seen note. The settings do not wait: they have the values of the events on this device.
  * - **Before the first read,** `settings` has the defaults, and `loaded` is false. The defaults are
- *   then not the choices of the learner, so a control of Settings does not show them as a choice.
+ *   then not the choices of the learner. So no control of Settings is available then, and the goal
+ *   shows no choice.
  * - **No step rejects.** A failed read gives the defaults (section 7, rule 7). A choice of this
  *   page load stays, if its write failed or the learner made it during that read. A failed write
  *   of a setting makes `persistent` false (section 7, rule 7). `dayNoteSeen` is a setting too:
@@ -369,7 +370,8 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     },
     /**
      * True when a read of this sign-in ended, also a read that failed. Until then, `settings` has
-     * the defaults, and the group "Motivation" of Settings shows no choice. Reactive.
+     * the defaults. The group "Motivation" of Settings then has no control that is available, and
+     * its goal shows no choice. Reactive.
      */
     get loaded(): boolean {
       return mine() && loaded;

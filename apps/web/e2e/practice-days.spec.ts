@@ -3,7 +3,8 @@
 // docs/design-standard/components/learning.md, "Day count and daily goal";
 // docs/design-standard/components/content.md, "Settings group"). Each test has a fixed clock. A row
 // number is the number of the case table of the spec. The store and the counts have unit tests in
-// src/lib/practice/.
+// src/lib/practice/. The spec runs in Chromium. The 2 tests with the mark `IN_FIREFOX` also run in
+// Firefox: the keys of the group "Motivation".
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION, tabTo } from './lib/account';
 import {
@@ -30,6 +31,15 @@ const janDay = (date: number) => Date.UTC(2027, 0, date) / DAY_MS;
 const NOW = jan(10);
 
 test.use({ timezoneId: 'UTC', viewport: PHONE });
+
+/**
+ * In Firefox, only the tests with this mark run. The goal control has code for the Space key that
+ * only Firefox needs (src/lib/settings/MotivationGroup.svelte), and Firefox is a keyboard platform.
+ */
+const IN_FIREFOX = '@firefox';
+test.beforeEach(({ browserName }, info) => {
+  test.skip(browserName !== 'chromium' && !info.title.includes(IN_FIREFOX), 'Chromium only');
+});
 
 interface Seed {
   type: string;
@@ -2188,7 +2198,7 @@ test.describe('the group "Motivation" of Settings', () => {
     expect(await settings(page)).toHaveLength(3);
   });
 
-  test('at 320 px with 200% text, the keyboard alone makes each choice, and nothing scrolls sideways', async ({
+  test(`at 320 px with 200% text, the keyboard alone makes each choice, and nothing scrolls sideways ${IN_FIREFOX}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 740 });
@@ -2344,7 +2354,10 @@ test.describe('the group "Motivation" of Settings', () => {
     await expect(failed).toBeVisible();
 
     // The user has a new event log, and the group reads it at once, before the next choice. During
-    // that read, the controls are not available.
+    // that read, the controls are not available. This test does not prove the read that the group
+    // starts for its prop `renewed`: another read also runs here, so the test passes without it. The
+    // unit test "after a sign-out that failed, the group reads the settings of the new event log"
+    // (src/lib/settings/MotivationGroup.svelte.test.ts) fails without that read.
     await expect
       .poll(() =>
         page.evaluate(() => (window as unknown as { otAvailable: boolean[] }).otAvailable),
@@ -2588,8 +2601,13 @@ test.describe('the group "Motivation" with the sync API', () => {
     await expect(goalChoice(page, '20 answers')).toBeChecked();
   });
 
-  for (const how of ['a click', 'the Space key'] as const) {
-    test(`before the first sync ends, ${how} on the goal that shows is a choice, and it writes one event (row 106)`, async ({
+  // Chromium gives no `click` for the Space key on the choice that shows, and Firefox gives one.
+  // So the case of that key also runs in Firefox.
+  for (const [how, mark] of [
+    ['a click', ''],
+    ['the Space key', ` ${IN_FIREFOX}`],
+  ] as const) {
+    test(`before the first sync ends, ${how} on the goal that shows is a choice, and it writes one event (row 106)${mark}`, async ({
       page,
     }) => {
       const server = await serveHeldSync(page);

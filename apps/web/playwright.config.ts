@@ -74,6 +74,8 @@ export default defineConfig({
         '**/places.spec.ts',
         // Only the tests with the mark @firefox: the keys and Escape in the popup "What's new".
         '**/e2e/whats-new.spec.ts',
+        // Only the tests with the mark @firefox: the keys of the group "Motivation" of Settings.
+        '**/e2e/practice-days.spec.ts',
         '**/smoke.spec.ts',
       ],
     },

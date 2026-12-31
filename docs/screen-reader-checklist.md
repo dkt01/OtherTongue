@@ -4,7 +4,15 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
 
 - **Status:** Advisory. A failure does not block gate G3 (human decision, 2026-12-05). A failure gets a bug bead.
 - **Scope:** Core units 1 to 9 (human decision, 2026-12-06), and the app screens that a learner uses with them.
-- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). The exceptions are the popup "What's new" (section 5, "What's new popup"), the day counts in the top bar (section 5, "Day counts in the top bar"), the review audio card (section 13), the "Today" card (section 5, the steps J1 to J6), the day counts at the end of a lesson (section 6.9) and the group "Motivation" of Settings (section 10, the steps V1 to V9): a person runs those steps with NVDA and TalkBack. The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+- **Not here:** NVDA and TalkBack have automated tests ([spike 0007](spikes/0007-screen-reader-tests.md)). Those tests do not have the steps of the parts in this list. A person runs those steps with NVDA and TalkBack:
+  - the popup "What's new" (section 5, "What's new popup")
+  - the day counts in the top bar (section 5, "Day counts in the top bar")
+  - the review audio card (section 13)
+  - the "Today" card (section 5, the steps J1 to J6)
+  - the day counts at the end of a lesson (section 6.9)
+  - the group "Motivation" of Settings (section 10, the steps V1 to V9)
+
+  The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -344,7 +352,7 @@ The end of a lesson shows the day counts only when the data of the account is on
 
 | ID | Do | Expected result |
 |---|---|---|
-| G1 | Open the place "You". Activate the link "Settings". | The heading "Settings" has the focus. The first link is "Back to You". Headings "Sync", "Motivation", "Account", "This device", "Reading". |
+| G1 | Open the place "You". Activate the link "Settings". | The heading "Settings" has the focus. The first link is "Back to You". Headings "Sync", "Motivation", "Festivals", "Account", "This device", "Reading", "About". |
 | G2 | Read "Colors" and "Telugu keyboard". | Two radio groups with their names and hints. The chosen button is checked. |
 | G3 | Change "Colors". Then select the choice that was checked before. | Each time, the new button is checked. The focus does not move. |
 | G4 | Activate "Sign out". If all changes synced, it signs out at once. | The heading "Sign in" has the focus. |
@@ -354,19 +362,19 @@ The end of a lesson shows the day counts only when the data of the account is on
 
 Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps.
 
-The group has 2 settings: "Daily goal" and "Show the day count". Each one hides a count in 3 places: the top bar, the "Today" card of the wide layout, and the end of a lesson. Use an account with practice, so that the top bar has a day count (section 5, step K2). Continue only when the place "You" says "Synced". For V4 and V6, the account must have 1 or more quiz answers today: finish a lesson with a quiz first. Do the steps in their order. Directly after Settings opens, the 2 controls can be unavailable for a moment, and "Daily goal" can have no choice. That is correct.
+The group has 2 settings: "Daily goal" and "Show the day count". Each one hides something in 3 places: the top bar, the "Today" card of the wide layout, and the end of a lesson. "Daily goal" hides the goal. "Show the day count" hides the days practiced and the days in a row. Use an account with practice, so that the top bar has a day count (section 5, step K2). Continue only when the place "You" says "Synced". For V4 and V6, the account must have 1 or more quiz answers today: finish a lesson with a quiz first. Do the steps in their order. Directly after Settings opens, the 2 controls can be unavailable for a moment, and "Daily goal" can have no choice. That is correct.
 
 | ID | Do | Expected result |
 |---|---|---|
 | V1 | Open Settings (G1). List the headings. | The heading "Motivation" has level 2. It comes directly after the heading "Sync". |
-| V2 | Move to the first control of the group "Motivation". | The reader says the group "Daily goal" and its hint: "Counts the answers that you give each day. Nothing happens when you miss the goal. “Off” hides the goal at the top, on the “Today” card on desktop, and at the end of a lesson or a short review. Saved with your progress." It says a radio button with its name, its state and its place, for example "Off, radio button, checked, 1 of 4". An account that never set a goal has "Off" checked. |
+| V2 | Move to the first control of the group "Motivation". | The reader says the group "Daily goal" and its hint: "Counts the answers that you give each day. Nothing happens when you miss the goal. “Off” hides the goal at the top, on the “Today” card on desktop, and at the end of a lesson or a short review. Saved with your progress." For the radio button of that control, it says the name, the state and the place, for example "Off, radio button, checked, 1 of 4". An account that never set a goal has "Off" checked. |
 | V3 | Read the choices of the group. | 4 radio buttons: "Off", "10 answers", "20 answers" and "30 answers". One of them is checked. |
-| V4 | Select "20 answers". With a keyboard, use the arrow keys. On a phone, activate the choice. Then open "Learn" and read the banner. | In Settings, the reader says "20 answers" and that it is checked. The focus does not move, and the reader says no other message. On "Learn", the banner has the answers of today and the goal, for example "14 of 20 answers today" (section 5, step K6). |
+| V4 | Select "20 answers". With a keyboard, use the arrow keys. On a phone, activate the choice. Open "Learn". Read the banner. | In Settings, the reader says "20 answers" and that it is checked. With the arrow keys, the focus moves to each choice on the way, and the reader says each one. At the end, the focus is on "20 answers". On a phone, the focus stays on the choice that you activated. The reader says no other message. On "Learn", the banner has the answers of today and the goal, for example "14 of 20 answers today" (section 5, step K6). |
 | V5 | Open Settings. Move to "Show the day count". | A check box "Show the day count", checked. The reader says its hint: "Counts the days on which you answered 1 item or more, and the days in a row up to today. Turn this off to hide the 2 counts at the top, on the “Today” card on desktop, and after a lesson or a short review. The app sends no reminders. Saved with your progress." The group has no second check box, and no control for the days in a row. |
-| V6 | Uncheck "Show the day count". Then open "Learn" and read the banner. In the wide layout, also read the region "Today". | In Settings, the reader says that the check box is not checked. The focus does not move. On "Learn", the banner and the region "Today" have no days practiced and no days in a row. They have no empty item in that place. The goal of step V4 stays. |
+| V6 | Uncheck "Show the day count". Open "Learn". Read the banner. In the wide layout, read the region "Today" too. | In Settings, the reader says that the check box is not checked. The focus does not move. On "Learn", the banner and the region "Today" have no days practiced and no days in a row. The reader reads nothing in the place of the 2 counts. The goal of step V4 stays. |
 | V7 | Finish a lesson. After the last step, use no key and no touch. Then read from the heading to the table. | The focus is on "Lesson complete", and the reader says it. The reader does not say a count by itself. The page has no day line. |
-| V8 | In Settings, check "Show the day count" again, and select "Off" in "Daily goal". Then open "Learn" and read the banner. | Each control says its new state. On "Learn", the banner has the day count again (section 5, step K2), and it has no goal. |
-| V9 | Select "10 answers", and wait until the place "You" says "Synced". Then open Settings on a second device with the same account, after its place "You" says "Synced". If you have no second device, sign out and sign in again on the same device (section 1, item 1). | The group "Daily goal" has "10 answers" checked, and "Show the day count" is checked: the 2 settings are those of the account. |
+| V8 | In Settings, check "Show the day count" again. Select "Off" in "Daily goal". Open "Learn". Read the banner. | Each control says its new state. On "Learn", the banner has the day count again (section 5, step K2), and it has no goal. |
+| V9 | Select "10 answers". Wait until the place "You" says "Synced". On a second device with the same account, wait until its place "You" says "Synced". Then open Settings on that device. If you have no second device, sign out on the same device. Then sign in again (section 1, item 1). | The group "Daily goal" has "10 answers" checked, and "Show the day count" is checked: the 2 settings are those of the account. |
 
 ## 11. Braille display
 

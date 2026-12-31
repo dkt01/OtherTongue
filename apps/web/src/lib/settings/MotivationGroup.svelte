@@ -8,9 +8,13 @@
 
   - The 2 values are `setting.changed` events, so they sync (docs/specs/practice-days.md,
     section 7). The practice store reads and writes them. A choice applies at once.
-  - Before the store read the events of this device, a control shows no choice and is not
-    available. The defaults are then not the choices of the learner. The store never puts an older
+  - Before the store has read the events of this device, no control is available. The defaults
+    are then not the choices of the learner. So the goal shows no choice. The check box has no
+    such state: it shows its default, and it is not available. The store never puts an older
     value in the place of a newer choice.
+  - The group reads the events when it comes into the page, unless a read of this sync version
+    started before (../practice/bar.svelte.ts). The store can have the settings of an older
+    version: the controls then show them at once, and the read brings the newer choice.
   - The controls do not wait for the first sync of the account (section 7, rule 5). Until that
     sync ends, a choice of the goal that shows now is also a choice, and the store saves it. A
     radio button gives no `change` event for it, so each choice comes from the `click` event: a
@@ -50,17 +54,19 @@
   const loaded = $derived(store.loaded);
   const settings = $derived(store.settings);
 
-  let reads = untrack(() => renewed);
+  /** The value of `renewed` that the effect below saw last. */
+  let seenRenewed = untrack(() => renewed);
 
   $effect(() => {
-    const again = renewed !== reads;
-    reads = renewed;
+    const again = renewed !== seenRenewed;
+    seenRenewed = renewed;
     // Tracked: a store that lost its settings needs a read.
     const missing = !store.loaded;
     if (again || missing) untrack(() => readSettings(store, again));
   });
 
-  // A sync can bring a choice of another device: the control then shows it.
+  // A sync can bring a choice of another device: the control then shows it. Also at the start: the
+  // settings of the store can be older than the last sync.
   $effect(() => {
     const { version } = syncStore;
     untrack(() => settingsSync(version, store));
@@ -81,11 +87,6 @@
     event.preventDefault();
     choose(goal);
   }
-
-  /** A browser that gives `change` with no `click` before it. After a click, the value is set. */
-  function changed(goal: Goal) {
-    if (store.settings.dailyGoal !== goal) choose(goal);
-  }
 </script>
 
 <section class="group" aria-labelledby="motivation-title">
@@ -104,7 +105,6 @@
             disabled={!loaded}
             onclick={() => choose(goal)}
             onkeyup={(event) => spaceKey(event, goal)}
-            onchange={() => changed(goal)}
           />
           {label}
         </label>
@@ -178,8 +178,10 @@
     outline: 3px solid var(--s-color-accent);
     outline-offset: 2px;
   }
-  /* Before the store read the settings: the row is not a target. */
-  label:has(:disabled) {
+  /* Before the store has read the settings: the row is not a target. The second selector has more
+     weight than the rule of the check box row (../path/path.css, `.toggle`). */
+  .options label:has(:disabled),
+  .setting .grow label.toggle:has(:disabled) {
     cursor: default;
   }
 </style>
