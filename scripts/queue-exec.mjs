@@ -7,7 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { LAUNCH_FLAGS } from './claude-launch.mjs';
 import { BD_ENV, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
 
-export const OPEN_PR_FIELDS = 'number,title,headRefName,changedFiles,files,isCrossRepository';
+export const OPEN_PR_FIELDS =
+  'number,title,headRefName,changedFiles,files,isCrossRepository,labels,updatedAt,statusCheckRollup';
+export const PR_VIEW_FIELDS = 'number,state,baseRefName,headRefName,isCrossRepository';
 export const USAGE_MAX_AGE_MINUTES = 100_000;
 
 const BEAD = /^OtherTongue-[a-z0-9]+(\.\d+)*$/;
@@ -30,7 +32,8 @@ const launch = (args) =>
   args.at(-1).startsWith('/build-bead OtherTongue-');
 
 const ALLOWED = {
-  claude: [exactly('agents', '--json', '--all'), launch],
+  // The runner also checks before each stop that the queue started the session.
+  claude: [exactly('agents', '--json', '--all'), exactly('stop', /^[0-9a-f]{8}$/), launch],
   bd: [
     exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),
     exactly('--sandbox', 'update', BEAD, '--append-notes', NOTE),
@@ -38,6 +41,7 @@ const ALLOWED = {
   gh: [
     exactly('pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS),
     exactly('pr', 'diff', /^\d+$/, '--name-only'),
+    exactly('pr', 'view', /^\d+$/, '--json', PR_VIEW_FIELDS),
   ],
   git: [exactly('worktree', 'list', '--porcelain')],
   node: [

@@ -1,7 +1,8 @@
-// The runner's view of the sessions that it started: it confirms a start, finds a
-// lost session, keeps a changed session id away from each action and writes the
-// `dispatched` note. Stall, finished, failed and waiting signals are not here:
-// they are the steps of later beads (docs/factory-queue.md section 6).
+// The runner's view of the sessions that it started: it confirms a start, counts
+// the passes that do not find a session, keeps a changed session id away from
+// each action and writes the `dispatched` note. What a finished, waiting,
+// stalled, failed or lost session gets is in queue-signals.mjs
+// (docs/factory-queue.md section 6).
 
 import { beadIdFromBranch } from './factory-status.mjs';
 import { moveEntry, oneLine } from './queue-store.mjs';
@@ -13,7 +14,12 @@ const MAX_TRIES = 2;
 /** The values that only the memory of the runner holds. A restart sets them to 0. */
 export const newMemory = () => ({
   missing: new Map(),
-  lostBeads: [],
+  // The timers of each session, and the sessions that had no process in the
+  // first pass.
+  watch: new Map(),
+  ended: new Map(),
+  watched: false,
+  brokenBeads: [],
   pausedByRunner: false,
   // null: no pass has read the records yet. '': a pass read them and found none.
   lastRecordAt: null,
@@ -42,14 +48,17 @@ export function confirmStart(entry, listed) {
   if (entry.answer) entry.answer.got = true;
 }
 
-/** Counts lost beads in a row. At 3 different beads, the queue pauses. */
-function countLost(queue, memory, bead, log) {
-  if (!memory.lostBeads.includes(bead)) memory.lostBeads.push(bead);
-  if (memory.lostBeads.length < BROKEN_BEADS) return;
-  const reason = `the sessions of ${BROKEN_BEADS} beads in a row were lost: ${memory.lostBeads.join(', ')}. Check the tools, then run resume.`;
+/**
+ * Counts, in a row, the beads whose session was lost, or ended or waits with no
+ * record. At 3 different beads, the queue pauses.
+ */
+export function countBroken(queue, memory, bead, log) {
+  if (!memory.brokenBeads.includes(bead)) memory.brokenBeads.push(bead);
+  if (memory.brokenBeads.length < BROKEN_BEADS) return;
+  const reason = `the sessions of ${BROKEN_BEADS} beads in a row were lost, or ended or wait with no result record: ${memory.brokenBeads.join(', ')}. Check the tools, then run resume.`;
   Object.assign(queue.settings, { paused: true, pausedReason: reason });
   memory.pausedByRunner = true;
-  memory.lostBeads = [];
+  memory.brokenBeads = [];
   log({ action: 'pause', signal: 'broken tool', result: reason });
 }
 
@@ -71,9 +80,6 @@ export function newTry(queue, entry, cause, log) {
   log({ bead: entry.bead, action: 'new-try', signal: cause, result: entry.state });
 }
 
-const hasRecord = (bead, session) =>
-  Boolean(session?.sessionId) && bead?.metadata?.result_session === session.sessionId;
-
 /** A new result record from any session shows that the tools work. */
 function resetAfterRecord(memory, beads) {
   let newest = memory.lastRecordAt ?? '';
@@ -81,7 +87,7 @@ function resetAfterRecord(memory, beads) {
     const at = bead.metadata?.result_at;
     if (typeof at === 'string' && at > newest) newest = at;
   }
-  if (memory.lastRecordAt !== null && newest > memory.lastRecordAt) memory.lostBeads = [];
+  if (memory.lastRecordAt !== null && newest > memory.lastRecordAt) memory.brokenBeads = [];
   memory.lastRecordAt = newest;
 }
 
@@ -113,25 +119,24 @@ function track(queue, entry, sources, memory, log) {
         confirmStart(entry, listed);
         log({ bead: entry.bead, action: 'confirm', session: entry.session.id, result: 'running' });
       } else if (entry.state === 'running') {
-        // Only information. A later step decides what an ended session means.
+        // Only information. The next step decides what an ended session means.
         if (!listed.pid) entry.reason = `${ENDED} (${oneLine(listed.state ?? 'unknown state')})`;
         else if (entry.reason?.startsWith(ENDED)) entry.reason = null;
       }
       return;
     }
     // A waiting entry with no session is not a new try (section 6, "Waiting").
-    // A record of the session is read by a later step.
     if (entry.state === 'waiting') return;
-    if (hasRecord(sources.beads.get(entry.bead), entry.session)) return;
     const count = (memory.missing.get(entry.bead) ?? 0) + 1;
-    if (count < LOST_PASSES) {
-      memory.missing.set(entry.bead, count);
+    memory.missing.set(entry.bead, count);
+    // The next step decides for a running session: it can have a result record.
+    if (entry.state === 'running' || count < LOST_PASSES) {
       entry.reason = 'the session list does not show the session';
       return;
     }
     memory.missing.delete(entry.bead);
     newTry(queue, entry, 'the session is lost', log);
-    countLost(queue, memory, entry.bead, log);
+    countBroken(queue, memory, entry.bead, log);
     return;
   }
 
@@ -150,7 +155,7 @@ export function trackSessions(ctx, memory, sources) {
   ctx.update((queue) => {
     if (memory.pausedByRunner && !queue.settings.paused) {
       memory.pausedByRunner = false;
-      memory.lostBeads = [];
+      memory.brokenBeads = [];
     }
     for (const entry of [...queue.entries]) {
       // Only the branch: a title can name any bead.

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { RefusedCommandError, withoutSessionEnv } from './queue-exec.mjs';
 import { SourceError, readSources } from './queue-sources.mjs';
 import { newMemory, trackSessions } from './queue-sessions.mjs';
+import { actOnSignals } from './queue-signals.mjs';
 import { READING_MAX_AGE_SECONDS, startEntries } from './queue-start.mjs';
 import {
   DamagedQueueError,
@@ -27,10 +28,10 @@ const TICK_MS = 500;
 
 /**
  * The steps of a pass, in order. Each one gets (ctx, memory, sources). A later
- * bead adds its own module here: the signals (OtherTongue-cce6.7), park
- * (cce6.8) and after a merge (cce6.9) go between these two.
+ * bead adds its own module before startEntries: park (OtherTongue-cce6.8) and
+ * after a merge (cce6.9).
  */
-export const STEPS = [trackSessions, startEntries];
+export const STEPS = [trackSessions, actOnSignals, startEntries];
 
 /** One pass. A source that fails ends it with no change. */
 export function runPass(ctx, memory, steps = STEPS) {

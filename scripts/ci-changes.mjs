@@ -58,6 +58,7 @@ const FACTORY_SCRIPTS = [
   'queue-exec',
   'queue-runner',
   'queue-sessions',
+  'queue-signals',
   'queue-sources',
   'queue-start',
   'queue-store',

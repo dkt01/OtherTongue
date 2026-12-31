@@ -2,7 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: partly built. Built: the result record, the queue commands except `questions`, and a runner that starts sessions and finds lost ones. Not built: the finished, waiting, stalled, failed and usage limit signals (cce6.7), park (cce6.8) and the steps after a merge (cce6.9). The runner does not stop a session yet. An entry stays `running` and holds its areas. A `blocked` entry stays `blocked`. Do not use the runner for real work before cce6.7.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
+**Status: partly built. Built: the result record, the queue commands except `questions`, and a runner that starts sessions, classifies them (section 6) and stops them. Not built: park (cce6.8) and the steps after a merge (cce6.9). So a `waiting` entry stays `waiting`, also when its session has no process. A closed or merged bead gets its stop and then `review`, and `/cleanup` does the rest. A `blocked` entry stays `blocked`. The trial with real sessions (cce6.11) is not done.** Epic OtherTongue-cce6 builds it. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 
@@ -176,7 +176,7 @@ The prompt has these parts:
 
 If the runner stops between steps 1 and 4, the next runner continues at step 4. It uses the name if no id is saved.
 
-**Lost session.** This is for `starting` and `running` entries with no result record of that session. A session is lost only if 2 passes do not find its id or its exact name in `claude agents --json --all`. This is also the rule for a launch that failed or timed out, because the session can exist. A lost session is a new try (section 6). So a launch that always fails cannot repeat without a limit.
+**Lost session.** This is for `starting` and `running` entries. A `running` entry whose session has a result record waits until the session is quiet, and then section 6 applies to the record. A session is lost only if 2 passes do not find its id or its exact name in `claude agents --json --all`. This is also the rule for a launch that failed or timed out, because the session can exist. A lost session is a new try (section 6). So a launch that always fails cannot repeat without a limit.
 
 ## 6. Signals
 
@@ -248,7 +248,7 @@ Use the first row that applies. The first row is for an entry in any state (sect
 | **Finished** | Record `ready` | Stop the session. `review`. |
 | **Stopped with a reason** | Record `stopped` | Stop the session. `failed`. No new try, because the session found a blocker. |
 | **Waiting** | Record `question`. Or state `blocked` and not `busy` in 2 passes. Or the entry is `waiting` and its session has no `pid` or is lost. | `waiting`. `reason` has `waitingFor`, for example `permission prompt`. Section 8 says when it stops. |
-| **Usage limit** | No record, the session is quiet, the state is not `working` or `blocked`, and a window is at 100% (the last real reading, until its reset time) | Stop the session. `queued` at the front with `resume`. No try is counted. |
+| **Usage limit** | No record, the session is quiet or lost, the state is not `working` or `blocked`, and a window is at 100% (the last real reading, until its reset time) | Stop the session. `queued` at the front with `resume`. No try is counted. |
 | **Failed** | No record, and the session is lost. Or no record, and the session is quiet with one of these: no `pid` and not `blocked`, state `failed` or `stopped`, or state `done` with 0 background tasks. | New try |
 | **Stalled** | No record, not `blocked`, and no change for 180 minutes | New try |
 | **Running** | None of these | none |
@@ -259,11 +259,11 @@ A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 
 **Stop.** Each stop is `claude stop <id>` with the proof of section 7. Then the runner reads the list again. If the session still has a `pid`, the entry keeps its state, `reason` says that the session does not end (section 5, rule 3), and the next pass tries again. Until then the runner starts nothing and deletes nothing for that bead. A lost session counts as a session with no `pid`.
 
-**New try.** (The built runner starts a new try only for a lost session.) Stop the old session first, also if it has no `pid`, because Claude Code can start an ended session again. A lost session cannot be stopped. If it works after all, rule 2 of section 5 applies. When the old session has no `pid`, add 1 to `tries`. If `tries` is 1, the entry goes to `queued` at the front with `resume`. If it is 2 or more, the entry goes to `failed`. The worktree stays in both cases. A listed session that has no `pid` in the first pass of a runner (a reboot) uses no try and does not count for "Broken tool".
+**New try.** Stop the old session first, also if it has no `pid`, because Claude Code can start an ended session again. A lost session cannot be stopped. If it works after all, rule 2 of section 5 applies. When the old session has no `pid`, add 1 to `tries`. If `tries` is 1, the entry goes to `queued` at the front with `resume`. If it is 2 or more, the entry goes to `failed`. The worktree stays in both cases. A listed session that has no `pid` in the first pass of a runner (a reboot) uses no try and does not count for "Broken tool".
 
-**Broken tool.** If the sessions of 3 different beads in a row are lost, or end or wait with no record, set `paused` and give the reason. A usage limit does not count. A record from any session, and the command `resume`, set this count to 0. The built runner counts lost sessions only (cce6.7 adds the other ends).
+**Broken tool.** If the sessions of 3 different beads in a row are lost, or end or wait with no record, set `paused` and give the reason. A usage limit does not count. A record from any session, and the command `resume`, set this count to 0.
 
-**Stall limit.** Each of these is a change: a new `state` or `status` of the session, an update of the bead, a new tip of the bead branch, or an update of the PR or its checks. The limit is long because a subagent, a gate or a CI wait can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
+**Stall limit.** Each of these is a change: a new `state` or `status` of the session, an update of the bead, a new tip of the bead branch (the `HEAD` of its worktree in `git worktree list`), or an update of the PR or its checks. The limit is long because a subagent, a gate or a CI wait can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
 
 ### Documented and undocumented signals
 
@@ -332,6 +332,8 @@ Limits and rules:
 It refuses each other command. [`scripts/queue-exec.mjs`](../scripts/queue-exec.mjs) lists only the commands that the runner uses now, with `gh pr diff --name-only`. A later bead adds its rows with a test. Bead OtherTongue-cce6.6 tests that it refuses `bd export`, `bd dolt`, `gh pr merge` and `git push`. Only the cleanup script has deletion commands. The runner has no `docker` command.
 
 ### After a merge
+
+Until cce6.9, the runner does only step 1. A `running` or `waiting` entry then goes to `review`, and `reason` says "use `/cleanup`". A `queued` entry of a merged PR does not start. To see a merge, the runner reads each PR of an entry that is not in the open list with `gh pr view`.
 
 The runner does these steps for each entry of the row "Closed or merged" (section 6). It also does them for each bead that blocks an entry and has a merged PR.
 
@@ -410,7 +412,7 @@ If a runner works, `start` prints its process id and starts nothing.
 
 **Stop.** `node scripts/queue.mjs stop` asks the runner to end. It ends within one pass and starts nothing more. The bead sessions continue. In a terminal, Ctrl+C also ends `run`.
 
-**After a reboot.** Nothing starts by itself. Run `start` again. Sessions from before the reboot can show as `failed`, `stopped` or `blocked`. Before its first start, the runner compares each entry with the real sessions, beads, worktrees and PRs. It starts no second session for a bead that has a live one. With park (cce6.8), a `waiting` entry has no process then, so it goes to `parked` at once.
+**After a reboot.** Nothing starts by itself. Run `start` again. Sessions from before the reboot can show as `failed`, `stopped` or `blocked`. Before its first start, the runner compares each entry with the real sessions, beads, worktrees and PRs. It starts no second session for a bead that has a live one. A `waiting` entry has no process then. With park (cce6.8), it goes to `parked` at once. Until then it stays `waiting`.
 
 **Watch.** Use `node scripts/queue.mjs list`, `_queue/runner.out.log` and `_queue/queue.log`, for example `tail -f <factory-root>/_queue/queue.log` (PowerShell: `Get-Content <factory-root>\_queue\queue.log -Wait`). The command `questions` comes with cce6.8.
 

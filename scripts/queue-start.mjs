@@ -82,6 +82,7 @@ function beadReason(entry, sources) {
   // The label `human` has its own check, with its exception.
   const unfit = removalReason({ ...bead, labels: [] });
   if (unfit) return unfit;
+  if (sources.merged.has(entry.bead)) return 'its PR is merged: use /cleanup';
   const blockers = openBlockers(bead, sources.beads);
   if (blockers.length) return `blocked by ${blockers.join(', ')}`;
   if (isStacked(bead.notes)) return 'stacked bead';

@@ -17,7 +17,7 @@ import {
   pathKey,
   posixCodex,
 } from './factory-status.mjs';
-import { OPEN_PR_FIELDS, USAGE_MAX_AGE_MINUTES } from './queue-exec.mjs';
+import { OPEN_PR_FIELDS, PR_VIEW_FIELDS, USAGE_MAX_AGE_MINUTES } from './queue-exec.mjs';
 import { shortId } from './queue-store.mjs';
 
 /** A source that is unknown. */
@@ -71,6 +71,38 @@ function diffPaths(ctx, number) {
   }
 }
 
+const checkText = (c) => [c.name ?? c.context, c.status ?? c.state, c.conclusion].join(' ');
+
+/**
+ * The beads of the queue whose PR is merged into main. The open list does not
+ * have a merged PR, so each PR of an entry that left that list is read.
+ */
+function readMerged(ctx, beads, open) {
+  const merged = new Set();
+  const listed = new Set(open.map((pr) => pr.number));
+  for (const entry of ctx.queue().entries) {
+    const bead = beads.get(entry.bead);
+    if (entry.state === 'done' || !bead || bead.status === 'closed') continue;
+    // The PR of a record counts also if no pass saw it open.
+    const { result_pr: pr, result_session: session } = bead.metadata ?? {};
+    const recorded = session && session === entry.session?.sessionId ? Number(pr) : null;
+    for (const number of new Set([entry.pr, recorded])) {
+      if (!Number.isSafeInteger(number) || listed.has(number)) continue;
+      const args = ['pr', 'view', String(number), '--json', PR_VIEW_FIELDS];
+      const view = parseJson(read(ctx, 'gh', args), 'gh pr view', '{');
+      if (
+        view.state === 'MERGED' &&
+        view.baseRefName === 'main' &&
+        view.isCrossRepository === false &&
+        beadIdFromBranch(view.headRefName, beads) === entry.bead
+      ) {
+        merged.add(entry.bead);
+      }
+    }
+  }
+  return merged;
+}
+
 /**
  * The open PRs of this repository, each with the areas that its files give. The
  * repository is public, so a PR from a fork is dropped before anything reads it.
@@ -97,6 +129,10 @@ function readPrs(ctx) {
         headRefName: pr.headRefName,
         areas: addsAdr ? [...paths, 'new-adr'] : paths,
         unread,
+        labels: (pr.labels ?? []).map((label) => label.name),
+        updatedAt: pr.updatedAt ?? null,
+        // Sorted, so that only a change of a check gives another list.
+        checks: (pr.statusCheckRollup ?? []).map(checkText).sort(),
       };
     });
 }
@@ -197,7 +233,8 @@ export function readSources(ctx) {
   const usage = readUsage(ctx);
   const factoryRoot = join(dirname(ctx.primary), FACTORY_ROOT_NAME);
   const owners = ownerOf({ beads, worktrees, primary: ctx.primary, factoryRoot });
-  return { sessions, beads, codex, prs, usage, owners };
+  const merged = readMerged(ctx, beads, prs);
+  return { sessions, beads, codex, prs, worktrees, merged, usage, owners };
 }
 
 /**
