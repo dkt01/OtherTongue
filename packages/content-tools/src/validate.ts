@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBase } from './base.ts';
+import { checkBylineMove } from './bylines/check-move.ts';
 import { loadBatches } from './batches.ts';
 import { checkBatchFiles } from './check-batch-files.ts';
 import { checkChanges } from './check-changes.ts';
@@ -395,6 +396,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     base && checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
   if (base) {
     checkBatchFiles(opts.root, set, base, report, repairs?.files);
+    checkBylineMove(corpus, base, report);
   }
   const audio = checkAudio({
     root: opts.root,
