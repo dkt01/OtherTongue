@@ -27,7 +27,11 @@ function read(ctx, program, args, timeout) {
   const what = `${program} ${args.find((a) => !a.startsWith('-'))}`;
   const result = ctx.exec(program, args, { cwd: ctx.primary, timeout });
   if (result.error || result.status !== 0) {
-    throw new SourceError(`${what} failed (${result.error?.code ?? `exit ${result.status}`})`);
+    const error = new SourceError(
+      `${what} failed (${result.error?.code ?? `exit ${result.status}`})`,
+    );
+    error.stderr = result.stderr;
+    throw error;
   }
   return result.stdout;
 }
@@ -73,34 +77,57 @@ function diffPaths(ctx, number) {
 
 const checkText = (c) => [c.name ?? c.context, c.status ?? c.state, c.conclusion].join(' ');
 
+/** The result metadata of a bead if this session wrote it, or null. */
+export const sessionResult = (bead, sessionId) =>
+  sessionId && bead?.metadata?.result_session === sessionId ? bead.metadata : null;
+
+// gh prints this for a number that is not a PR. Each other failure is unknown.
+const NO_SUCH_PR = /Could not resolve to a PullRequest/;
+
+/** `gh pr view` of one PR, or null if the number is not a PR. */
+function viewPr(ctx, number) {
+  const args = ['pr', 'view', String(number), '--json', PR_VIEW_FIELDS];
+  try {
+    return parseJson(read(ctx, 'gh', args), 'gh pr view', '{');
+  } catch (error) {
+    if (!(error instanceof SourceError) || !NO_SUCH_PR.test(error.stderr)) throw error;
+    return null;
+  }
+}
+
 /**
- * The beads of the queue whose PR is merged into main. The open list does not
- * have a merged PR, so each PR of an entry that left that list is read.
+ * What became of the PRs that left the open list, for each entry of the queue.
+ * `merged`: the beads whose PR is merged into main. `closedPrs`: the PR of the
+ * record of the session, closed without a merge. `unknownPrs`: a number that gh
+ * cannot resolve. It counts as not merged.
  */
-function readMerged(ctx, beads, open) {
+function readLeftPrs(ctx, beads, open) {
   const merged = new Set();
+  const closedPrs = new Map();
+  const unknownPrs = new Map();
   const listed = new Set(open.map((pr) => pr.number));
   for (const entry of ctx.queue().entries) {
     const bead = beads.get(entry.bead);
     if (entry.state === 'done' || !bead || bead.status === 'closed') continue;
     // The PR of a record counts also if no pass saw it open.
-    const { result_pr: pr, result_session: session } = bead.metadata ?? {};
-    const recorded = session && session === entry.session?.sessionId ? Number(pr) : null;
+    const result = sessionResult(bead, entry.session?.sessionId);
+    const recorded = result ? Number(result.result_pr) : null;
     for (const number of new Set([entry.pr, recorded])) {
       if (!Number.isSafeInteger(number) || listed.has(number)) continue;
-      const args = ['pr', 'view', String(number), '--json', PR_VIEW_FIELDS];
-      const view = parseJson(read(ctx, 'gh', args), 'gh pr view', '{');
-      if (
-        view.state === 'MERGED' &&
-        view.baseRefName === 'main' &&
-        view.isCrossRepository === false &&
-        beadIdFromBranch(view.headRefName, beads) === entry.bead
-      ) {
-        merged.add(entry.bead);
+      const view = viewPr(ctx, number);
+      if (!view) {
+        unknownPrs.set(entry.bead, number);
+        continue;
       }
+      const own =
+        view.isCrossRepository === false &&
+        beadIdFromBranch(view.headRefName, beads) === entry.bead;
+      if (!own) continue;
+      if (view.state === 'MERGED' && view.baseRefName === 'main') merged.add(entry.bead);
+      if (view.state === 'CLOSED' && number === recorded) closedPrs.set(entry.bead, number);
     }
   }
-  return merged;
+  return { merged, closedPrs, unknownPrs };
 }
 
 /**
@@ -130,7 +157,6 @@ function readPrs(ctx) {
         areas: addsAdr ? [...paths, 'new-adr'] : paths,
         unread,
         labels: (pr.labels ?? []).map((label) => label.name),
-        updatedAt: pr.updatedAt ?? null,
         // Sorted, so that only a change of a check gives another list.
         checks: (pr.statusCheckRollup ?? []).map(checkText).sort(),
       };
@@ -233,8 +259,8 @@ export function readSources(ctx) {
   const usage = readUsage(ctx);
   const factoryRoot = join(dirname(ctx.primary), FACTORY_ROOT_NAME);
   const owners = ownerOf({ beads, worktrees, primary: ctx.primary, factoryRoot });
-  const merged = readMerged(ctx, beads, prs);
-  return { sessions, beads, codex, prs, worktrees, merged, usage, owners };
+  const left = readLeftPrs(ctx, beads, prs);
+  return { sessions, beads, codex, prs, worktrees, ...left, usage, owners };
 }
 
 /**

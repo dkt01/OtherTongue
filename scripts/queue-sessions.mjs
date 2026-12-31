@@ -7,7 +7,7 @@
 import { beadIdFromBranch } from './factory-status.mjs';
 import { moveEntry, oneLine } from './queue-store.mjs';
 
-const LOST_PASSES = 2;
+export const LOST_PASSES = 2;
 const BROKEN_BEADS = 3;
 const MAX_TRIES = 2;
 
@@ -16,9 +16,11 @@ export const newMemory = () => ({
   missing: new Map(),
   // The timers of each session, and the sessions that had no process in the
   // first pass.
-  watch: new Map(),
+  timers: new Map(),
   ended: new Map(),
-  watched: false,
+  firstPassDone: false,
+  // The PR numbers of records that gh cannot resolve, already in the log.
+  namedPrs: new Set(),
   brokenBeads: [],
   pausedByRunner: false,
   // null: no pass has read the records yet. '': a pass read them and found none.
@@ -55,7 +57,7 @@ export function confirmStart(entry, listed) {
 export function countBroken(queue, memory, bead, log) {
   if (!memory.brokenBeads.includes(bead)) memory.brokenBeads.push(bead);
   if (memory.brokenBeads.length < BROKEN_BEADS) return;
-  const reason = `the sessions of ${BROKEN_BEADS} beads in a row were lost, or ended or wait with no result record: ${memory.brokenBeads.join(', ')}. Check the tools, then run resume.`;
+  const reason = `${BROKEN_BEADS} beads in a row had a session that was lost, ended or waited with no result record: ${memory.brokenBeads.join(', ')}. Check the tools, then run resume.`;
   Object.assign(queue.settings, { paused: true, pausedReason: reason });
   memory.pausedByRunner = true;
   memory.brokenBeads = [];

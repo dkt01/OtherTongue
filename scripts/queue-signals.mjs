@@ -6,23 +6,26 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { beadIdFromBranch } from './factory-status.mjs';
-import { countBroken, listedSession, newTry } from './queue-sessions.mjs';
-import { readSessions } from './queue-sources.mjs';
+import { LOST_PASSES, countBroken, listedSession, newTry } from './queue-sessions.mjs';
+import { readSessions, sessionResult } from './queue-sources.mjs';
 import { moveEntry, oneLine } from './queue-store.mjs';
 
-export const QUIET_MS = 10 * 60_000;
-export const STALL_MS = 180 * 60_000;
+const QUIET_MS = 10 * 60_000;
+const STALL_MS = 180 * 60_000;
 // One pass adds at most this, so the time of a sleeping computer does not count.
 const MAX_STEP_MS = 5 * 60_000;
 const BLOCKED_PASSES = 2;
-const LOST_PASSES = 2;
 const RESULTS = new Set(['ready', 'question', 'stopped']);
 const READY_LABEL = 'ready for human';
+const NOT_LISTED = 'the session list does not show the session';
+// The reasons of a refused stop. They end when the session works again.
+const REFUSED = new RegExp(
+  `cannot prove that it started|not stopped now|does not end|${NOT_LISTED}`,
+);
 
 /** The result record of this session on the bead, or null. */
 function recordOf(bead, saved) {
-  const { result, result_at: at, result_session: session, result_pr: pr } = bead?.metadata ?? {};
-  if (!saved?.sessionId || session !== saved.sessionId) return null;
+  const { result, result_at: at, result_pr: pr } = sessionResult(bead, saved?.sessionId) ?? {};
   return RESULTS.has(result) && typeof at === 'string' ? { result, at, pr: Number(pr) } : null;
 }
 
@@ -38,7 +41,7 @@ function phaseOf(saved, record, busy) {
 }
 
 /** The entry whose session the pass can judge. A `starting` one is not confirmed. */
-const watched = (entry) =>
+const isWatched = (entry) =>
   entry.state !== 'done' && entry.state !== 'starting' && Boolean(entry.session);
 
 /** The id of the session is the same, but Claude Code gave it a new sessionId. */
@@ -52,7 +55,7 @@ function progress(entry, sources) {
     (w) => beadIdFromBranch(w.branch, sources.beads) === entry.bead,
   );
   const pr = sources.prs.find((p) => p.number === entry.pr);
-  return [bead?.updated_at, tree?.head, pr?.updatedAt, pr?.checks];
+  return [bead?.updated_at, tree?.head, pr?.checks];
 }
 
 /**
@@ -66,7 +69,7 @@ function observe(ctx, memory, entry, listed, sources) {
   const own = [Boolean(listed?.pid), listed?.state, listed?.status];
   const quietSign = JSON.stringify(own);
   const stallSign = JSON.stringify([own, progress(entry, sources)]);
-  let seen = memory.watch.get(entry.bead);
+  let seen = memory.timers.get(entry.bead);
   if (seen?.key !== key) seen = { key, at: now, quietMs: 0, stallMs: 0, blocked: 0 };
   const step = Math.min(Math.max(now - seen.at, 0), MAX_STEP_MS);
   const next = {
@@ -78,7 +81,7 @@ function observe(ctx, memory, entry, listed, sources) {
     stallMs: seen.stallSign === stallSign ? seen.stallMs + step : 0,
     blocked: listed?.state === 'blocked' && !busy ? seen.blocked + 1 : 0,
   };
-  memory.watch.set(entry.bead, next);
+  memory.timers.set(entry.bead, next);
   return next;
 }
 
@@ -108,10 +111,55 @@ function prReady(record, entry, sources) {
   );
 }
 
+/** The row "Closed or merged", for an entry in any state, or null. */
+function afterMerge(entry, { closed, unsure, gone, settled }) {
+  const signal = closed ? 'the bead is closed' : 'the PR of the bead is merged';
+  if ((!gone && !settled) || unsure) return null;
+  // Each other state keeps its reason: the start step can change it.
+  const moves = ['running', 'waiting', 'review'].includes(entry.state);
+  if (!moves && gone) return null;
+  return {
+    signal,
+    stop: 'alive',
+    to: moves ? 'review' : entry.state,
+    reason: `${signal}: use /cleanup`,
+  };
+}
+
+/** The row of a record that the runner can use. */
+function byRecord(record, prompt) {
+  if (record.result === 'ready') {
+    return {
+      signal: `finished: result record ready, PR #${record.pr}`,
+      stop: 'alive',
+      to: 'review',
+      reason: `PR #${record.pr} is ready for the human`,
+      used: true,
+    };
+  }
+  if (record.result === 'stopped') {
+    return {
+      signal: 'result record stopped',
+      stop: 'alive',
+      to: 'failed',
+      reason: `the session stopped with a reason: see the bead note "result ${record.at}"`,
+      used: true,
+    };
+  }
+  return {
+    signal: 'result record question',
+    to: 'waiting',
+    reason: `it has a question${prompt}`,
+    used: true,
+  };
+}
+
 /**
- * The first row of the table in section 6 that applies, or null. `to` is the
- * next state. `stop` is `alive` to stop a session that has a process, or
- * `listed` to stop it also with none.
+ * The first row of the table in section 6 that applies, or null. `signal` is for
+ * the log, `to` is the next state (or `try` or `usage`) and `reason` is for the
+ * entry. `stop` is `alive` to stop a session that has a process, or `listed` to
+ * stop it also with none. `used` marks a record that is now used, and `broken`
+ * an end that counts for "Broken tool".
  */
 function classify(ctx, entry, facts, sources) {
   const { listed, lost, seen, record, phase } = facts;
@@ -121,60 +169,33 @@ function classify(ctx, entry, facts, sources) {
   const state = listed?.state;
   const gone = !listed?.pid;
 
+  // 2 passes must not find a running session before it counts as lost.
+  const unsure = !listed && entry.state === 'running' && !lost;
+
   const closed = sources.beads.get(entry.bead)?.status === 'closed';
   if (closed || sources.merged.has(entry.bead)) {
-    const signal = closed ? 'the bead is closed' : 'the PR of the bead is merged';
-    if (!gone && !quiet && !stalled) return null;
-    // 2 passes must not find a running session before it counts as lost.
-    if (!listed && entry.state === 'running' && !lost) return null;
-    // Each other state keeps its reason: the start step can change it.
-    const moves = ['running', 'waiting', 'review'].includes(entry.state);
-    if (!moves && gone) return null;
-    return {
-      signal,
-      stop: 'alive',
-      to: moves ? 'review' : entry.state,
-      reason: `${signal}: use /cleanup`,
-    };
+    return afterMerge(entry, { closed, unsure, gone, settled: quiet || stalled });
   }
   if (entry.state !== 'running' && entry.state !== 'waiting') return null;
   if (entry.state === 'waiting' && busy) {
     return { signal: 'the session is busy again', to: 'running', reason: null };
   }
-  // 2 passes must not find a running session before it counts as lost.
-  if (!listed && entry.state === 'running' && !lost) return null;
+  if (unsure) return null;
 
+  // The human closed the PR, so no new session must start for it.
+  if (record?.result === 'ready' && sources.closedPrs.get(entry.bead) === record.pr) {
+    if (!gone && !quiet && !stalled) return null;
+    const signal = `PR #${record.pr} is closed without a merge`;
+    return { signal, stop: 'alive', to: 'failed', reason: signal, used: true };
+  }
+
+  // A `ready` or `stopped` record also ends a session that stays busy.
   const usable =
     record &&
-    quiet &&
+    (quiet || (stalled && record.result !== 'question')) &&
     (record.result === 'ready' ? prReady(record, entry, sources) : phase !== 'old');
-  if (usable && record.result === 'ready') {
-    return {
-      signal: `finished: result record ready, PR #${record.pr}`,
-      stop: 'alive',
-      to: 'review',
-      reason: `PR #${record.pr} is ready for the human`,
-      used: true,
-    };
-  }
-  if (usable && record.result === 'stopped') {
-    return {
-      signal: 'result record stopped',
-      stop: 'alive',
-      to: 'failed',
-      reason: `the session stopped with a reason: see the bead note "result ${record.at}"`,
-      used: true,
-    };
-  }
   const prompt = listed?.waitingFor ? `: ${oneLine(listed.waitingFor)}` : '';
-  if (usable) {
-    return {
-      signal: 'result record question',
-      to: 'waiting',
-      reason: `it has a question${prompt}`,
-      used: true,
-    };
-  }
+  if (usable) return byRecord(record, prompt);
   const blocked = seen.blocked >= BLOCKED_PASSES;
   if (blocked || (entry.state === 'waiting' && gone)) {
     return {
@@ -200,31 +221,31 @@ function classify(ctx, entry, facts, sources) {
     failed = `the session is ${state} with no result record`;
   } else if (quiet && state === 'done' && backgroundTasks(ctx, listed.id) === 0) {
     failed = 'the session is done with no result record and no background task';
-  } else if (stalled && state !== 'blocked') failed = 'no change for 180 minutes';
+  } else if (stalled && state !== 'blocked') failed = `no change for ${STALL_MS / 60_000} minutes`;
   return failed && { signal: failed, stop: 'listed', to: 'try', broken: true };
 }
 
 /**
  * Stops the session with the proof of section 7, read again immediately before.
  * Returns null if it has no process now, else why the entry keeps its state.
+ * After a stop it puts the new session list in `sources`, so that the start step
+ * counts the live sessions without the stopped one.
  */
-function stopSession(ctx, sources, entry, seen, signal) {
+function stopSession(ctx, sources, entry, before, signal) {
   const saved = entry.session;
-  const fresh = readSessions(ctx);
-  const listed = listedSession(fresh, saved);
-  if (!listed) {
-    sources.sessions = fresh;
-    return null;
-  }
+  const listed = listedSession(readSessions(ctx), saved);
+  // One list that misses the session is no proof. The 2-pass rule decides.
+  if (!listed) return NOT_LISTED;
   const manual = `run claude stop ${oneLine(saved.id ?? listed.id ?? saved.name)}`;
-  if (!saved.id || !saved.sessionId || listed.sessionId !== saved.sessionId) {
-    return listed.pid ? `the queue cannot prove that it started the session: ${manual}` : null;
-  }
+  const unproven = `the queue cannot prove that it started the session: ${manual}`;
+  // Another sessionId is never the session of the queue, also with no process.
+  if (saved.sessionId && listed.sessionId !== saved.sessionId) return unproven;
+  if (!saved.id || !saved.sessionId) return listed.pid ? unproven : null;
   // The session changed after the pass read it, so the signal is not true now.
   const same =
-    listed.state === seen?.state &&
-    listed.status === seen?.status &&
-    Boolean(listed.pid) === Boolean(seen?.pid);
+    listed.state === before.state &&
+    listed.status === before.status &&
+    Boolean(listed.pid) === Boolean(before.pid);
   if (!same) return 'the session changed, so it is not stopped now';
   const now = ctx.queue().entries.find((e) => e.bead === entry.bead);
   if (now?.session?.sessionId !== saved.sessionId || now.state !== entry.state) {
@@ -232,18 +253,17 @@ function stopSession(ctx, sources, entry, seen, signal) {
   }
 
   // Logged before the command, so that a failed read after it does not hide it.
-  const record = { bead: entry.bead, action: 'stop', session: saved.id };
-  ctx.log({ ...record, signal, result: 'asked' });
+  const line = { bead: entry.bead, action: 'stop', session: saved.id };
+  ctx.log({ ...line, signal, result: 'asked' });
   const result = ctx.exec('claude', ['stop', saved.id], { cwd: ctx.primary, timeout: 90_000 });
   const after = readSessions(ctx);
   sources.sessions = after;
-  const alive = Boolean(listedSession(after, saved)?.pid);
+  const left = listedSession(after, saved);
+  const alive = Boolean(left?.pid);
   const failed = result.error?.code ?? (result.status !== 0 ? `exit ${result.status}` : null);
-  ctx.log({
-    ...record,
-    result: alive ? 'the session still has a process' : 'no process',
-    ...(failed ? { error: failed } : {}),
-  });
+  const outcome = alive ? 'the session still has a process' : 'no process';
+  ctx.log({ ...line, result: left ? outcome : NOT_LISTED, ...(failed ? { error: failed } : {}) });
+  if (!left) return NOT_LISTED;
   return alive ? `the session does not end: ${manual}` : null;
 }
 
@@ -253,11 +273,13 @@ function apply(queue, memory, entry, action, log) {
   // A later session of the entry starts with a new count.
   memory.missing.delete(entry.bead);
   if (action.used && entry.answer?.got) entry.answer = null;
+  // After a reboot, a session that ended uses no try and shows no broken tool.
+  const rebooted = memory.ended.get(entry.bead) === entry.session.sessionId;
+  const broken = action.broken && !rebooted;
   if (action.to === 'try' || action.to === 'usage') {
-    const rebooted = memory.ended.get(entry.bead) === entry.session.sessionId;
     if (action.to === 'try' && !rebooted) {
       newTry(queue, entry, action.signal, log);
-      if (action.broken) countBroken(queue, memory, entry.bead, log);
+      if (broken) countBroken(queue, memory, entry.bead, log);
       return;
     }
     Object.assign(entry, {
@@ -272,7 +294,7 @@ function apply(queue, memory, entry, action, log) {
   } else {
     entry.state = action.to;
     entry.reason = action.reason;
-    if (action.broken) countBroken(queue, memory, entry.bead, log);
+    if (broken) countBroken(queue, memory, entry.bead, log);
   }
   if (`${entry.state} ${entry.reason}` !== before) {
     log({
@@ -288,13 +310,15 @@ function apply(queue, memory, entry, action, log) {
 /** The values of the pass for each entry with a session, and the record phase. */
 function readFacts(ctx, memory, sources) {
   const facts = new Map();
-  const first = !memory.watched;
-  memory.watched = true;
+  const first = !memory.firstPassDone;
+  memory.firstPassDone = true;
   ctx.update((queue) => {
     for (const entry of queue.entries) {
-      if (!watched(entry)) continue;
+      if (!isWatched(entry)) continue;
       const listed = listedSession(sources.sessions, entry.session);
       if (changed(entry.session, listed)) continue;
+      const works = entry.state === 'running' && listed?.status === 'busy';
+      if (works && REFUSED.test(entry.reason ?? '')) entry.reason = null;
       // After a reboot, a session that ended uses no try (section 6, "New try").
       if (first && listed && !listed.pid) memory.ended.set(entry.bead, entry.session.sessionId);
       else if (listed?.pid) memory.ended.delete(entry.bead);
@@ -320,10 +344,16 @@ export function actOnSignals(ctx, memory, sources) {
   const records = [];
   const log = (record) => records.push(record);
   const flush = () => records.splice(0).forEach((record) => ctx.log(record));
+  for (const [bead, number] of sources.unknownPrs) {
+    if (memory.namedPrs.has(`${bead} ${number}`)) continue;
+    memory.namedPrs.add(`${bead} ${number}`);
+    const result = `gh cannot resolve PR #${number} of the result record, so it is not merged`;
+    ctx.log({ bead, action: 'pr-view', result });
+  }
   for (const [bead, facts] of readFacts(ctx, memory, sources)) {
     if (ctx.shouldStop()) break;
     const entry = ctx.queue().entries.find((e) => e.bead === bead);
-    if (!entry || !watched(entry) || entry.session.sessionId !== facts.sessionId) continue;
+    if (!entry || !isWatched(entry) || entry.session.sessionId !== facts.sessionId) continue;
     const action = classify(ctx, entry, facts, sources);
     if (!action) continue;
 

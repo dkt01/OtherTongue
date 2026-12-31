@@ -127,7 +127,12 @@ function fixture(entries, over = {}) {
       return ok();
     }
     if (program === 'claude') return ok(JSON.stringify(world.sessions));
-    if (program === 'gh' && args[1] === 'view') return ok(JSON.stringify(world.views[args[2]]));
+    if (program === 'gh' && args[1] === 'view') {
+      const view = world.views[args[2]];
+      if (view) return ok(JSON.stringify(view));
+      const stderr = 'GraphQL: Could not resolve to a PullRequest with the number.';
+      return { status: 1, stdout: '', stderr };
+    }
     if (program === 'bd' && args.includes('list')) return ok(JSON.stringify(world.beads));
     if (program === 'bd') return ok();
     if (program === 'gh') {
@@ -522,7 +527,7 @@ test('3 lost beads in a row pause the queue, and resume starts the count again',
   assert.equal(readQueue(q.dir).settings.paused, false);
 });
 
-test('the first result record also starts the lost count again', () => {
+test('the first result record also sets the broken-tool count to 0', () => {
   const q = fixture([runningEntry('a'), runningEntry('b')]);
   q.change((queue) => {
     queue.settings.paused = true;
@@ -1206,7 +1211,7 @@ test('each change starts the stall time again, and sleep time does not count', (
     (q) => (q.world.sessions[0].status = 'idle'),
     (q) => (q.world.beads[0].updated_at = 'later'),
     (q) => (q.world.worktrees += `\nworktree ${q.primary}-a\nHEAD 2\nbranch refs/heads/bead/a-x\n`),
-    (q) => (q.world.prs = [{ ...readyPr(), updatedAt: 'later' }]),
+    (q) => (q.world.prs = [readyPr()]),
     (q) =>
       (q.world.prs = [{ ...readyPr(), statusCheckRollup: [{ name: 'CI', status: 'QUEUED' }] }]),
   ];
@@ -1362,8 +1367,9 @@ test('the proof is read again immediately before a stop', () => {
   const changes = [
     [(s) => (s.sessionId = 'another'), /cannot prove/],
     [(s) => (s.status = 'busy'), /changed, so it is not stopped/],
-    [(s, q) => q.change((queue) => (queue.entries[0].state = 'parked')), /./],
-    [(s, q) => q.change((queue) => (queue.entries = [])), /./],
+    // The queue changed: the entry is not touched.
+    [(s, q) => q.change((queue) => (queue.entries[0].state = 'parked')), null],
+    [(s, q) => q.change((queue) => (queue.entries = [])), null],
   ];
   for (const [change, reason] of changes) {
     const q = running(done);
@@ -1380,7 +1386,8 @@ test('the proof is read again immediately before a stop', () => {
     q.wait(2);
     assert.equal(reads, 2, change.toString());
     assert.deepEqual(q.stops(), [], change.toString());
-    if (q.entry('a')?.state === 'running') assert.match(q.entry('a').reason, reason);
+    if (reason) assert.match(q.entry('a').reason, reason);
+    else assert.equal(q.entry('a')?.reason ?? null, null);
   }
 });
 
@@ -1508,4 +1515,138 @@ test('rule 4: the label human blocks only a start', () => {
   queued.world.beads[0].labels = ['human'];
   queued.pass();
   assert.match(queued.entry('a').reason, /run answer, or the human removes the label/);
+});
+
+test('after a reboot, blocked sessions with no process do not show a broken tool', () => {
+  const shorts = ['a', 'b', 'c'];
+  const q = fixture(
+    shorts.map((short, i) =>
+      runningEntry(short, {
+        fields: { session: { id: `cccccc0${i}`, sessionId: short, name: short, noted: true } },
+      }),
+    ),
+  );
+  q.world.sessions = shorts.map((short, i) =>
+    own(q, { id: `cccccc0${i}`, sessionId: short, name: short, ...ended('blocked') }),
+  );
+  q.pass(3);
+  assert.deepEqual(
+    shorts.map((short) => q.entry(short).state),
+    ['waiting', 'waiting', 'waiting'],
+  );
+  assert.equal(readQueue(q.dir).settings.paused, false);
+  assert.deepEqual(q.memory.brokenBeads, []);
+});
+
+/** The next stop reads the session list, and `change` edits what it gets. */
+function atStop(q, change, at = 2) {
+  const exec = q.ctx.exec;
+  let reads = 0;
+  q.ctx.exec = (program, args, options) => {
+    const result = exec(program, args, options);
+    if (args[0] !== 'agents' || ++reads !== at) return result;
+    return { ...result, stdout: JSON.stringify(change(JSON.parse(result.stdout))) };
+  };
+}
+
+test('one session list that misses the session is no proof for a new session', () => {
+  const q = running(done);
+  q.wait(2);
+  q.world.jobs.cccccccc = { inFlight: { tasks: 0 } };
+  q.wait(8);
+  atStop(q, () => []);
+  q.wait(2);
+  assert.deepEqual(q.stops(), []);
+  assert.equal(q.entry('a').tries, 0);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').reason, 'the session list does not show the session');
+  assert.equal(q.launches().length, 0);
+});
+
+test('a list after the stop that misses the session is no proof', () => {
+  const q = running(done);
+  q.world.beads[0].metadata = record('stopped');
+  q.wait(10);
+  atStop(q, () => [], 3);
+  q.wait(2);
+  assert.deepEqual(q.stops(), ['cccccccc']);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').reason, 'the session list does not show the session');
+  q.wait(12);
+  assert.equal(q.entry('a').state, 'failed');
+  assert.equal(q.stops().length, 1);
+});
+
+test('another sessionId at the stop is no proof, also with no process', () => {
+  const q = running(ended('failed'));
+  q.world.sessions = [own(q, done)];
+  q.pass();
+  q.world.sessions = [own(q, ended('failed'))];
+  q.wait(10);
+  atStop(q, ([s]) => [{ ...s, sessionId: 'another' }]);
+  q.wait(2);
+  assert.deepEqual(q.stops(), []);
+  assert.equal(q.entry('a').tries, 0);
+  assert.match(q.entry('a').reason, /cannot prove.*claude stop cccccccc/);
+  assert.equal(q.launches().length, 0);
+});
+
+test('a refused stop leaves no reason on a session that works again', () => {
+  const q = running(done);
+  q.world.beads[0].metadata = record('stopped');
+  q.world.stop = () => {};
+  q.wait(12);
+  assert.match(q.entry('a').reason, /does not end/);
+  q.world.sessions = [own(q)];
+  q.wait(2);
+  assert.equal(q.entry('a').reason, null);
+});
+
+test('a PR number that gh cannot resolve is named one time and stops no pass', () => {
+  const q = running(done);
+  q.world.beads[0].metadata = record('ready', { result_pr: 99 });
+  q.pass(3);
+  const named = q.logged.filter((r) => r.action === 'pr-view');
+  assert.equal(named.length, 1);
+  assert.match(named[0].result, /#99/);
+  assert.equal(q.entry('a').state, 'running');
+});
+
+test('a PR comment does not start the stall time again', () => {
+  const q = running();
+  q.world.prs = [{ ...readyPr(), updatedAt: '1' }];
+  q.wait(120);
+  q.world.prs = [{ ...readyPr(), updatedAt: '2' }];
+  q.wait(62);
+  assert.deepEqual(q.stops(), ['cccccccc']);
+});
+
+test('a busy session with a usable ready or stopped record is not a new try', () => {
+  for (const [result, state] of [
+    ['ready', 'review'],
+    ['stopped', 'failed'],
+  ]) {
+    const q = running();
+    q.world.beads[0].metadata = record(result, { result_pr: 5 });
+    q.world.prs = [readyPr()];
+    q.wait(182);
+    assert.deepEqual(q.stops(), ['cccccccc'], result);
+    assert.equal(q.entry('a').state, state);
+    assert.equal(q.entry('a').tries, 0);
+    assert.equal(q.launches().length, 0);
+  }
+});
+
+test('a PR closed without a merge fails the entry, also before the session is quiet', () => {
+  const view = { state: 'CLOSED', baseRefName: 'main', headRefName: 'bead/a-x' };
+  for (const session of [done, ended('done')]) {
+    const q = running(session);
+    q.world.beads[0].metadata = record('ready', { result_pr: 5 });
+    q.world.views[5] = { ...view, isCrossRepository: false };
+    q.wait(30);
+    assert.equal(q.entry('a').state, 'failed');
+    assert.equal(q.entry('a').reason, 'PR #5 is closed without a merge');
+    assert.equal(q.entry('a').tries, 0);
+    assert.equal(q.launches().length, 0);
+  }
 });

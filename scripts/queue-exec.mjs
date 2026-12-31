@@ -8,7 +8,7 @@ import { LAUNCH_FLAGS } from './claude-launch.mjs';
 import { BD_ENV, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
 
 export const OPEN_PR_FIELDS =
-  'number,title,headRefName,changedFiles,files,isCrossRepository,labels,updatedAt,statusCheckRollup';
+  'number,title,headRefName,changedFiles,files,isCrossRepository,labels,statusCheckRollup';
 export const PR_VIEW_FIELDS = 'number,state,baseRefName,headRefName,isCrossRepository';
 export const USAGE_MAX_AGE_MINUTES = 100_000;
 
